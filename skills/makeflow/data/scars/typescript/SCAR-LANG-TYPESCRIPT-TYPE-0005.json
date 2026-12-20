@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-TYPE-0005",
+  "original_id": null,
+  "title": "Casting `Object.keys` or `Object.entries` Results to `keyof T` on Open Object Types",
+  "category": "TYPE",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Iterating keys or entries of typed objects with `Object.keys`, `Object.entries`, or `for...in` in TypeScript",
+  "wound": "TypeScript object types are open and accept subtypes carrying additional runtime keys. Casting `Object.keys(obj) as (keyof T)[]` hides extra runtime keys and causes unexpected `undefined` lookups or unhandled switch branches.",
+  "trap": "Engineers treat `Object.keys(obj)` returning `string[]` as a TypeScript limitation and force `as (keyof T)[]` to silence index checks.",
+  "circuit_breaker": "If code casts `Object.keys()` or `Object.entries()` to `keyof T` on externally constructed objects, stop and validate keys.",
+  "reflex": "Keep `Object.keys()` typed as `string[]` and narrow keys against an explicit allowlist, `Set`, or `Map`. Use `Map` for dynamic dictionaries.",
+  "socratic_probe": "Could a runtime subtype carry extra keys outside `keyof T` during `Object.keys()` iteration? Did you halt before casting to `keyof T`?",
+  "keywords": [
+    "Object.keys keyof typescript",
+    "Object.entries typed iteration typescript",
+    "iterate object properties typescript",
+    "typescript open object type keys",
+    "for in loop keyof typescript",
+    "typed dictionary entries typescript"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript Deep Dive (Type System: Type Compatibility)",
+  "reference_url": "https://basarat.gitbook.io/typescript/type-system/type-compatibility",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

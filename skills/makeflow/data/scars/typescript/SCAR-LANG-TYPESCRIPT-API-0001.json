@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-API-0001",
+  "original_id": null,
+  "title": "Broad Function Overload Signatures Shadowing Specific Overloads",
+  "category": "API",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing overloaded TypeScript function declarations or `.d.ts` API signatures",
+  "wound": "TypeScript resolves function overloads top-to-bottom and picks the first matching signature. Placing a broader signature (`unknown`, `any`, or supertype) before a narrower signature shadows the narrow overload and widens return types.",
+  "trap": "Authors order overloads alphabetically or place general fallback signatures at the top of the overload list.",
+  "circuit_breaker": "If a broader overload signature precedes a narrower one, stop and reorder from most specific to most general.",
+  "reflex": "Order overloads strictly from most specific to most general. Prefer union parameter types or generics over overloads whenever return types do not vary.",
+  "socratic_probe": "Could an earlier broad overload match callers before the narrow overload runs? Did you halt to sort overloads from specific to general?",
+  "keywords": [
+    "typescript function overloads ordering",
+    "overload resolution order typescript",
+    "declaration file function overloads",
+    "union parameter vs function overload",
+    "specific overload signature typescript",
+    "typescript overloaded return type"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript Official Handbook (Declaration Files Do's and Don'ts: Ordering)",
+  "reference_url": "https://www.typescriptlang.org/docs/handbook/declaration-files/do-s-and-don-ts.html#ordering",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-BUILD-0006",
+  "original_id": null,
+  "title": "`tsc` Emitting Broken JavaScript Files Despite Type Check Diagnostics",
+  "category": "BUILD",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building JavaScript output artifacts using `tsc` in release scripts, watch loops, or monorepo pipelines",
+  "wound": "By default (`noEmitOnError: false`), `tsc` writes `.js` and `.d.ts` files to disk even when type-checking reports problems. Subsequent steps or stale watch runners pick up broken artifacts and deploy invalid code.",
+  "trap": "Developers assume `tsc` refuses to emit output files whenever type checking does not succeed.",
+  "circuit_breaker": "If a `tsc` build configuration emits `.js` artifacts with `noEmitOnError` disabled, stop and enable `noEmitOnError: true`.",
+  "reflex": "Enable `noEmitOnError: true` in build `tsconfig.json` files. Gate publish and deploy scripts on `tsc --noEmit --strict` passing before emitting.",
+  "socratic_probe": "Will `tsc` still write broken `.js` files into `dist/` when type checking reports issues? Did you halt to enable `noEmitOnError: true`?",
+  "keywords": [
+    "tsconfig build emit output",
+    "tsc dist compilation settings",
+    "typescript clean js emit tsconfig",
+    "typescript release build tsconfig",
+    "watch mode emit typescript",
+    "strict tsc build pipeline"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript TSConfig Reference (noEmitOnError)",
+  "reference_url": "https://www.typescriptlang.org/tsconfig/#noEmitOnError",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

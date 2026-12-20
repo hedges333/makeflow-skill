@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-TYPE-0004",
+  "original_id": null,
+  "title": "Excess-Property Check Bypass Through Intermediate Variables and Structural Widening",
+  "category": "TYPE",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing pre-constructed object variables or spread copies into narrower TypeScript DTO or API parameters",
+  "wound": "TypeScript runs excess-property checks only on fresh inline object literals. Passing an intermediate variable silently forwards extra properties such as internal tokens or sensitive columns into serialized responses or database writes.",
+  "trap": "Developers assume a function parameter type strips or rejects extra object properties at compile time and runtime.",
+  "circuit_breaker": "If a variable with extra fields passes to a narrower serializer or persistence boundary, stop and project fields explicitly.",
+  "reflex": "Construct boundary DTOs by picking explicit allowed fields rather than forwarding wider objects. Strip unknown keys with a runtime schema parser.",
+  "socratic_probe": "Could an intermediate variable carry extra hidden fields past TypeScript freshness checks? Did you stop to pick explicit boundary fields?",
+  "keywords": [
+    "typescript excess property checking",
+    "structural typing extra fields typescript",
+    "pass object variable to narrow type",
+    "typescript dto field projection",
+    "object literal freshness typescript",
+    "spread object into interface typescript"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript Deep Dive (Type System: Freshness)",
+  "reference_url": "https://basarat.gitbook.io/typescript/type-system/freshness",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-ARCH-0002",
+  "original_id": null,
+  "title": "Silent Subclass Method Detachment Without `noImplicitOverride`",
+  "category": "ARCH",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TS4114"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Extending base classes or abstract template classes (`BaseScript`, framework controllers) in TypeScript",
+  "wound": "Without `noImplicitOverride: true`, renaming or removing a base class method leaves subclass overrides orphaned. Template Method hooks break silently at runtime without any compiler warning.",
+  "trap": "Developers refactor base class method names assuming TypeScript detects disconnected subclass overrides under `strict: true`.",
+  "circuit_breaker": "If a TypeScript project uses class inheritance without `noImplicitOverride: true`, stop and enable the flag.",
+  "reflex": "Enable `noImplicitOverride: true` in `tsconfig.json` and annotate every overriding method with `override`. Prefer object composition over inheritance where possible.",
+  "socratic_probe": "Could renaming a base class method silently detach subclass overrides when `noImplicitOverride` is disabled? Did you halt to add `override` and enable `noImplicitOverride`?",
+  "keywords": [
+    "tsconfig noImplicitOverride",
+    "typescript class override keyword",
+    "subclass method base class refactor",
+    "abstract class template method typescript",
+    "typescript inheritance method override",
+    "strict class hierarchy typescript"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript TSConfig Reference (noImplicitOverride)",
+  "reference_url": "https://www.typescriptlang.org/tsconfig/#noImplicitOverride",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

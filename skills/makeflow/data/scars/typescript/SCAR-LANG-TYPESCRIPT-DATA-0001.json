@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-DATA-0001",
+  "original_id": null,
+  "title": "Structural Interchangeability of Primitive Identifiers Without Branded Types",
+  "category": "DATA",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing multiple domain identifiers, currencies, or units sharing primitive `string` or `number` types across functions",
+  "wound": "Because TypeScript is structurally typed, `type UserId = string` and `type TenantId = string` are identical aliases. Swapping arguments (`getOrder(tenantId, userId)`) compiles cleanly and corrupts cross-tenant queries or writes.",
+  "trap": "Engineers create plain type aliases over `string` or `number` expecting nominal compile-time argument checking.",
+  "circuit_breaker": "If a function accepts distinct IDs or units typed as plain `string` or `number`, stop and brand them.",
+  "reflex": "Define opaque branded types using a unique symbol tag (`type UserId = string & { readonly [userIdBrand]: unique symbol }`) or parameter objects at domain seams.",
+  "socratic_probe": "Could callers swap `UserId` and `TenantId` arguments because both alias `string`? Did you halt to introduce branded types or named parameters?",
+  "keywords": [
+    "typescript branded types",
+    "nominal typing string id typescript",
+    "opaque type unique symbol typescript",
+    "distinct domain id types typescript",
+    "type alias string parameter order",
+    "distinct parameter types typescript"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript Deep Dive (Type System: Nominal Typing)",
+  "reference_url": "https://basarat.gitbook.io/typescript/main-1/nominaltyping",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

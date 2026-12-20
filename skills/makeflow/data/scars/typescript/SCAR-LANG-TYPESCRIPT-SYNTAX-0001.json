@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-SYNTAX-0001",
+  "original_id": null,
+  "title": "Numeric `enum` Reverse Mappings and Arbitrary Number Assignability",
+  "category": "SYNTAX",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining enumerated domain constants or iterating enum values in TypeScript",
+  "wound": "Numeric `enum` declarations emit bidirectional reverse mappings (`Enum[0] = \"A\"`), doubling `Object.keys()` and `Object.values()` output. Numeric enums also permit arbitrary numeric assignments in bitwise and numeric expressions.",
+  "trap": "Developers declare TypeScript `enum Status { Pending, Active }` expecting a simple closed set of values like Rust or Java enums.",
+  "circuit_breaker": "If a new domain constant uses a numeric `enum`, stop and replace it with an `as const` object.",
+  "reflex": "Model domain enums with `const Status = { Pending: 'pending', Active: 'active' } as const` and derive `type Status = (typeof Status)[keyof typeof Status]`.",
+  "socratic_probe": "Will a numeric `enum` emit reverse-mapping keys that corrupt `Object.values()` iteration? Did you halt to use an `as const` union object?",
+  "keywords": [
+    "typescript enum vs as const",
+    "numeric enum reverse mapping typescript",
+    "Object.values typescript enum",
+    "typescript string union constants",
+    "closed enum variants typescript",
+    "define domain constants typescript"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript Official Handbook (Enums: Objects vs Enums)",
+  "reference_url": "https://www.typescriptlang.org/docs/handbook/enums.html#objects-vs-enums",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

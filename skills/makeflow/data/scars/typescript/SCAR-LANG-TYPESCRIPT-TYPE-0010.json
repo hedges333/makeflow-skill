@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-TYPE-0010",
+  "original_id": null,
+  "title": "Distributive Conditional Types Splitting Naked Union Type Parameters",
+  "category": "TYPE",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing TypeScript generic conditional types (`T extends U ? X : Y`) over union or `never` type parameters",
+  "wound": "A naked type parameter `T` in `T extends U ? X : Y` distributes over each member of a union and collapses `never` straight to `never`. Utility types silently return split unions or `never` instead of checking the whole type.",
+  "trap": "Developers write `T extends string ? ...` expecting TypeScript to test the full union `T` as one unit.",
+  "circuit_breaker": "If a conditional type tests a union as a single unit or checks `never`, stop and wrap `[T] extends [U]`.",
+  "reflex": "Wrap both sides in single-element tuples (`[T] extends [U] ? X : Y`) to disable distribution. Add compile-time type tests covering unions and `never`.",
+  "socratic_probe": "Will a naked `T extends U` distribute across union members or collapse `never` unexpectedly? Did you halt to wrap `[T] extends [U]`?",
+  "keywords": [
+    "typescript conditional type union",
+    "distributive conditional types typescript",
+    "check never in conditional type",
+    "tuple wrap conditional type typescript",
+    "generic utility type union typescript",
+    "typescript type manipulation extends"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript Official Handbook (Conditional Types: Distributive Conditional Types)",
+  "reference_url": "https://www.typescriptlang.org/docs/handbook/2/conditional-types.html#distributive-conditional-types",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

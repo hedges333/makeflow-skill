@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-BUILD-0005",
+  "original_id": null,
+  "title": "`skipLibCheck: true` Masking Broken Local and Emitted `.d.ts` Declaration Files",
+  "category": "BUILD",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Maintaining handwritten `.d.ts` ambient files or publishing TypeScript libraries with `skipLibCheck: true`",
+  "wound": "`skipLibCheck: true` skips type-checking on all `.d.ts` files, including project-authored `.d.ts` files and generated declaration output. Invalid declarations, missing imports, and conflicting global types ship silently to consumers.",
+  "trap": "Teams enable `skipLibCheck: true` globally for fast local builds and assume their own `.d.ts` files are still checked.",
+  "circuit_breaker": "If a library publishes `.d.ts` files and only checks types with `skipLibCheck: true`, stop and verify emitted declarations without it.",
+  "reflex": "Run a CI declaration-check step against emitted `.d.ts` files with `skipLibCheck: false` or `arethetypeswrong`. Keep handwritten `.d.ts` files minimal and tested.",
+  "socratic_probe": "Does `skipLibCheck: true` hide defects in project-owned or emitted `.d.ts` files? Did you stop to type-check emitted declarations with `skipLibCheck: false`?",
+  "keywords": [
+    "tsconfig skipLibCheck declaration files",
+    "verify emitted d.ts typescript",
+    "publish typescript package declarations",
+    "check handwritten d.ts typescript",
+    "typescript library declaration validation",
+    "tsconfig declaration build check"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript TSConfig Reference (skipLibCheck)",
+  "reference_url": "https://www.typescriptlang.org/tsconfig/#skipLibCheck",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

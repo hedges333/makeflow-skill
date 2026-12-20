@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-TEST-0001",
+  "original_id": null,
+  "title": "Partial Test Doubles Cast With `as unknown as T` Masking Interface Drift",
+  "category": "TEST",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating stub or mock objects for TypeScript interfaces and service dependencies in Vitest or Jest unit tests",
+  "wound": "Casting partial mocks with `as unknown as Service` disables compile-time checks on method signatures and return types. When `Service` changes in production, tests keep compiling and passing against obsolete shapes while production breaks.",
+  "trap": "Test authors cast minimal object literals with `as unknown as Service` to avoid implementing unused methods on a wide interface.",
+  "circuit_breaker": "If a test double casts an untyped stub with `as unknown as T`, stop and use typed fakes.",
+  "reflex": "Depend on narrow segregated interfaces (`Pick<Service, 'fetch'>`). Build typed test doubles with `satisfies` or reusable factory helpers.",
+  "socratic_probe": "Would `as unknown as Service` hide renamed methods or changed return types in test doubles? Did you halt to build typed fakes with `satisfies` or `Pick`?",
+  "keywords": [
+    "typescript unit test mock interface",
+    "vitest jest typed test double typescript",
+    "stub dependency satisfies typescript",
+    "Pick narrow service interface test",
+    "typed factory builder mock typescript",
+    "typescript mock partial object"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google TypeScript Style Guide (Type Assertions and Type Annotations)",
+  "reference_url": "https://google.github.io/styleguide/tsguide.html#type-assertions-and-type-annotations",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

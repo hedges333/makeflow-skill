@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-PUB-0001",
+  "original_id": null,
+  "title": "Misordered `\"types\"` Condition in `package.json` `exports` Breaking Resolution",
+  "category": "PUB",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring conditional `exports` in `package.json` for ESM, CommonJS, or dual TypeScript packages",
+  "wound": "TypeScript resolves `package.json` `exports` conditions in exact key order. Placing `\"types\"` after `\"import\"`, `\"require\"`, or `\"default\"` causes TypeScript to match the JavaScript entry first and ignore the declared `.d.ts` file.",
+  "trap": "Package authors append `\"types\"` at the end of an `exports` object assuming key order does not matter in JSON.",
+  "circuit_breaker": "If `\"types\"` appears after `\"import\"`, `\"require\"`, or `\"default\"` in `package.json` `exports`, stop and move `\"types\"` first.",
+  "reflex": "Always place `\"types\"` as the first key inside every conditional `exports` block. Provide separate `.d.mts` and `.d.cts` entries for dual ESM and CommonJS exports.",
+  "socratic_probe": "Does `\"types\"` appear first inside every conditional branch of `package.json` `exports`? Did you halt to separate `.d.mts` and `.d.cts` types for dual packages?",
+  "keywords": [
+    "package.json exports types order",
+    "typescript dual package d.mts d.cts",
+    "conditional exports typescript resolution",
+    "publish typescript npm package exports",
+    "nodenext package exports types",
+    "typescript subpath exports typing"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript Official Handbook (Modules Reference: package.json exports)",
+  "reference_url": "https://www.typescriptlang.org/docs/handbook/modules/reference.html#packagejson-exports",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

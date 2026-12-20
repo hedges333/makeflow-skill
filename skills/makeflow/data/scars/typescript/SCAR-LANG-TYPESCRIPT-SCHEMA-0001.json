@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-SCHEMA-0001",
+  "original_id": null,
+  "title": "Treating Erased Compile-Time Interfaces as Runtime Input Schemas",
+  "category": "SCHEMA",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Accepting HTTP request bodies, webhook payloads, CLI JSON files, or persisted storage records in TypeScript",
+  "wound": "TypeScript interfaces and type aliases disappear completely at emit time. Typing an HTTP handler parameter as `req.body: OrderPayload` performs zero validation and admits missing keys, wrong primitives, and prototype keys into domain logic.",
+  "trap": "Engineers trust typed Express, Fastify, or RPC handler signatures as runtime input validation guarantees.",
+  "circuit_breaker": "If an HTTP, queue, or file boundary trusts an interface without a runtime parser, halt and add validation.",
+  "reflex": "Parse every external payload through a runtime schema library (Zod, Valibot, or TypeBox). Derive static TypeScript types directly from that schema.",
+  "socratic_probe": "Does every external boundary validate incoming bytes at runtime instead of trusting erased TypeScript interfaces? Did you halt to derive types from a runtime schema?",
+  "keywords": [
+    "typescript runtime schema validation",
+    "validate http request body typescript",
+    "derive typescript type from schema",
+    "zod valibot boundary parsing typescript",
+    "compile time type erasure typescript",
+    "untrusted json boundary typescript"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google TypeScript Style Guide (Type Assertions and Type Annotations)",
+  "reference_url": "https://google.github.io/styleguide/tsguide.html#type-assertions-and-type-annotations",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

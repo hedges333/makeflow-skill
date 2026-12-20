@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-DEP-0001",
+  "original_id": null,
+  "title": "Wildcard `declare module '*'` Ambient Shims Silently Spreading `any` Across Imports",
+  "category": "DEP",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Importing untyped third-party packages, asset files, or legacy JavaScript modules in TypeScript",
+  "wound": "Adding a broad `declare module '*'` shim types every unknown or misspelled package import as `any`. Even under `strict: true`, `any` spreads silently into inferred variable and return types across the codebase.",
+  "trap": "Developers silence one missing `@types/*` package with a catch-all `declare module '*'` file instead of typing the specific module.",
+  "circuit_breaker": "If a declaration file contains catch-all `declare module '*'`, stop and replace it with explicit per-module declarations.",
+  "reflex": "Install matching `@types/*` packages or write narrow typed `declare module 'exact-pkg'` shims scoped only to real exports. Restrict asset wildcards to exact extensions (`*.svg`).",
+  "socratic_probe": "Could a catch-all `declare module '*'` mask misspelled imports and spread `any` across inferred types? Did you halt to scope declarations per module?",
+  "keywords": [
+    "typescript declare module wildcard",
+    "missing types package shim typescript",
+    "untyped npm package declaration typescript",
+    "ambient module declaration typescript",
+    "asset import declaration svg typescript",
+    "typed third party module imports typescript"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript Official Handbook (Modules: Wildcard Module Declarations)",
+  "reference_url": "https://www.typescriptlang.org/docs/handbook/modules.html#wildcard-module-declarations",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

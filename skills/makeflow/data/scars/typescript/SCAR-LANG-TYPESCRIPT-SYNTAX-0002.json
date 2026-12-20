@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-SYNTAX-0002",
+  "original_id": null,
+  "title": "`const enum` Inlining Breaking `isolatedModules`, Transpilers, and Published `.d.ts` Packages",
+  "category": "SYNTAX",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TS2748"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring TypeScript code compiled by `esbuild`, `swc`, Babel, `isolatedModules`, or published as npm `.d.ts` packages",
+  "wound": "`const enum` requires whole-program cross-file inlining and emits no runtime object. Single-file transpilers and downstream library consumers hit missing runtime symbols or stale inlined values across package versions.",
+  "trap": "Developers choose `const enum` to save runtime object allocations without checking single-file bundler or library `.d.ts` compatibility.",
+  "circuit_breaker": "If any TypeScript file declares `const enum`, stop immediately and remove it.",
+  "reflex": "Replace `const enum` with an `as const` object and derived string literal union type. Enable `isolatedModules: true` in `tsconfig.json`.",
+  "socratic_probe": "Will `const enum` break single-file transpilers or downstream `.d.ts` consumers? Did you halt to replace `const enum` with an `as const` object?",
+  "keywords": [
+    "typescript const enum",
+    "isolatedModules tsconfig typescript",
+    "esbuild swc typescript enum",
+    "publish typescript library enum",
+    "const enum ambient d.ts",
+    "google typescript style enum"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript Official Handbook (Enums: const enum Pitfalls)",
+  "reference_url": "https://www.typescriptlang.org/docs/handbook/enums.html#const-enum-pitfalls",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

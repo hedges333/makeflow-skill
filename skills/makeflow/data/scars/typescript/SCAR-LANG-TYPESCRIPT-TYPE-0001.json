@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-TYPE-0001",
+  "original_id": null,
+  "title": "Type Assertions (`as T`) Bypassing Runtime Validation at I/O Boundaries",
+  "category": "TYPE",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Casting parsed JSON, HTTP payloads, environment config, or external data with `as T` in TypeScript",
+  "wound": "Type assertions (`as T` and `as unknown as T`) erase completely during compilation and execute zero runtime checks. Malformed API or JSON payloads pass through silently and crash downstream code with `TypeError`.",
+  "trap": "Developers cast `JSON.parse()` or HTTP responses with `as ExpectedType` assuming TypeScript validates the object shape at runtime.",
+  "circuit_breaker": "If external data enters typed code through `as T` without runtime validation, stop immediately.",
+  "reflex": "Type untrusted inputs as `unknown`. Validate every external payload with a runtime schema parser or type guard before narrowing.",
+  "socratic_probe": "Does `as T` skip runtime validation on untrusted external input? Did you halt to parse `unknown` inputs with a runtime schema?",
+  "keywords": [
+    "typescript type assertion as",
+    "JSON parse typed response typescript",
+    "typescript fetch json typing",
+    "parse external api payload typescript",
+    "unknown to typed object typescript",
+    "double cast unknown typescript"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript Official Handbook (Everyday Types: Type Assertions)",
+  "reference_url": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

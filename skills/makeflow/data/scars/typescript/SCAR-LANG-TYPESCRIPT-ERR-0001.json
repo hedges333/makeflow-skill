@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-ERR-0001",
+  "original_id": null,
+  "title": "Casting Caught `unknown` Values Directly With `as Error` Instead of Narrowing",
+  "category": "ERR",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Handling exceptions inside `try` and `catch` blocks or `.catch()` rejection callbacks in TypeScript",
+  "wound": "JavaScript code and libraries can throw strings, plain objects, numbers, or `null`. Casting `(err as Error).message` compiles under `tsc --strict` and throws secondary `TypeError` or logs `undefined` when non-Error values are thrown.",
+  "trap": "Developers satisfy `useUnknownInCatchVariables` by asserting `err as Error` instead of performing a runtime check.",
+  "circuit_breaker": "If a `catch` block asserts `err as Error` without checking `instanceof Error`, stop and narrow safely.",
+  "reflex": "Narrow caught `unknown` values with `err instanceof Error` or a shared helper (`toErrorMessage(err)`) that handles strings and structured objects safely.",
+  "socratic_probe": "What happens when a library throws a string or plain object into a `catch` block using `err as Error`? Did you halt to narrow `unknown` with `instanceof Error`?",
+  "keywords": [
+    "typescript catch block unknown",
+    "useUnknownInCatchVariables tsconfig",
+    "narrow caught exception typescript",
+    "try catch clause typing typescript",
+    "handle thrown value typescript",
+    "promise rejection unknown typescript"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript TSConfig Reference (useUnknownInCatchVariables)",
+  "reference_url": "https://www.typescriptlang.org/tsconfig/#useUnknownInCatchVariables",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
