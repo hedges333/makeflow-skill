@@ -166,7 +166,9 @@ class TestSessionStartScript(unittest.TestCase):
       self.assertIn("prodDatabases=['orders_live']", msg)
       self.assertIn("testDatabases=['orders_test']", msg)
       self.assertIn("prodHosts=['db.prod.internal']", msg)
-      mock_title.assert_called_once_with(repo_root=ws_dir)
+      mock_title.assert_called_once_with(
+          repo_root=ws_dir, direct_tty_only=True
+      )
 
   def test_parked_session_injects_local_resume_note_without_network(self):
     """Reads 70_parking_state.json locally and injects PARKED status note without subprocess calls (GH-47)."""
@@ -373,7 +375,9 @@ class TestSessionStartScript(unittest.TestCase):
       msg = data["injectSteps"][0]["systemMessage"]["systemMessage"]
       self.assertIn("2 state card(s)", msg)
       self.assertIn(artifact_state_dir, msg)
-      mock_title.assert_called_once_with(repo_root=work_dir)
+      mock_title.assert_called_once_with(
+          repo_root=work_dir, direct_tty_only=True
+      )
 
   def test_refresh_state_makefile_invoked_for_workspace_and_non_plugin_cwd(self):
     """Verifies refresh_state_makefile_if_ignored runs for workspace roots or non-plugin cwd (GH-203)."""
@@ -457,6 +461,14 @@ class TestSessionStartScript(unittest.TestCase):
 
 class TestSessionStartHelpersAndMain(unittest.TestCase):
   """Unit tests for set_dynamic_terminal_title and main() compatibility entrypoint (GH-203)."""
+
+  def test_set_dynamic_terminal_title_uses_direct_tty_only(self):
+    """Verifies set_dynamic_terminal_title writes via direct_tty_only=True to protect JSON stdout (GH-565 NBO-3)."""
+    with mock.patch("lib.terminal_title.set_terminal_title") as mock_title:
+      set_dynamic_terminal_title("/fake/repo")
+    mock_title.assert_called_once_with(
+        repo_root="/fake/repo", direct_tty_only=True
+    )
 
   def test_set_dynamic_terminal_title_catches_only_import_and_os_errors(self):
     """Verifies set_dynamic_terminal_title swallows ImportError/OSError and re-raises others (GH-203)."""

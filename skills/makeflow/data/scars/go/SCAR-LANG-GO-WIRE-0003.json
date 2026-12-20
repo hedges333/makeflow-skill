@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-GO-WIRE-0003",
+  "original_id": null,
+  "title": "Decoding JSON Numbers into `any` Corrupting 64-Bit Integers via `float64`",
+  "category": "WIRE",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Unmarshaling dynamic JSON payloads into `map[string]any` or `interface{}` fields containing large integers or identifiers",
+  "wound": "`json.Unmarshal` decodes every JSON number inside `any` as `float64`. Integers exceeding $2^{53}$ lose lower bits silently, corrupting snowflake IDs, nanosecond timestamps, and financial cent counters.",
+  "trap": "Developers unmarshal webhook or dynamic payloads into `map[string]any` assuming Go preserves exact integer precision on round-trips.",
+  "circuit_breaker": "If dynamic JSON containing 64-bit integer IDs decodes into `any` without `UseNumber()`, stop and preserve exact numbers.",
+  "reflex": "Unmarshal into strongly typed structs with `int64` or `uint64` fields whenever possible. When decoding dynamic payloads, call `dec.UseNumber()` on `json.Decoder` and parse `json.Number`.",
+  "socratic_probe": "Will decoding dynamic JSON into `map[string]any` truncate 64-bit integer IDs into `float64`? Should you stop and use typed structs or `dec.UseNumber()`?",
+  "keywords": [
+    "golang json map string any",
+    "go json UseNumber",
+    "golang json int64 precision",
+    "go json Number parsing",
+    "golang dynamic json unmarshal",
+    "go interface json float64"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Standard Library encoding/json Package (golang/go)",
+  "reference_url": "https://pkg.go.dev/encoding/json#Unmarshal",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-GO-PERF-0001",
+  "original_id": null,
+  "title": "Unbounded `io.ReadAll` and Per-Request `regexp.Compile` Exhausting Memory and CPU",
+  "category": "PERF",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading HTTP or network streams with `io.ReadAll` or matching patterns with `regexp` inside loops and request handlers",
+  "wound": "Calling `io.ReadAll` directly on an untrusted HTTP body or stream allows a malicious or oversized response to exhaust process RAM and trigger OOM termination. Calling `regexp.Compile` inside request handlers or loops repeatedly rebuilds NFA state machines and spikes CPU and heap allocations.",
+  "trap": "Developers use `io.ReadAll(resp.Body)` without a size cap and compile regular expressions inline inside handler functions.",
+  "circuit_breaker": "If handlers call unbounded `io.ReadAll` or compile static regexes per call, stop and add caps.",
+  "reflex": "Cap reads with `io.LimitReader` or `http.MaxBytesReader` before `io.ReadAll`. Precompile static patterns at package level with `regexp.MustCompile`.",
+  "socratic_probe": "Could an oversized stream cause `io.ReadAll` to exhaust memory or repeated `regexp.Compile` to spike CPU? Should you stop to wrap `io.LimitReader` and precompile `regexp.MustCompile`?",
+  "keywords": [
+    "golang io ReadAll stream",
+    "go io LimitReader body cap",
+    "golang regexp MustCompile package",
+    "go http body size limit",
+    "golang regexp handler performance",
+    "go streaming reader memory"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Standard Library io and regexp Packages (golang/go)",
+  "reference_url": "https://pkg.go.dev/regexp",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

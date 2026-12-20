@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-ASYNC-0002",
+  "original_id": null,
+  "title": "`Promise.all()` Rejecting Early Without Cancelling Sibling Background Promises",
+  "category": "ASYNC",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running concurrent asynchronous operations or batch writes with `Promise.all()` in JavaScript",
+  "wound": "`Promise.all()` rejects as soon as one task rejects, while sibling promises keep running in the background. Uncancelled writes mutate state after the caller moves on, and later rejections go unobserved.",
+  "trap": "Developers assume `Promise.all()` cancels remaining tasks on the first rejection or settles every promise before returning.",
+  "circuit_breaker": "If concurrent tasks perform side effects or require full settlement tracking, stop and choose `Promise.allSettled()` or `AbortController`.",
+  "reflex": "Use `Promise.allSettled()` when every outcome must be inspected. Pass a shared `AbortController.signal` to cancel sibling requests when one task aborts.",
+  "socratic_probe": "What happens to sibling writes after `Promise.all()` rejects on the first task? Did you halt to use `Promise.allSettled()` or `AbortController`?",
+  "keywords": [
+    "Promise all concurrent requests",
+    "Promise allSettled batch operations",
+    "AbortController cancel parallel tasks",
+    "concurrent async writes javascript",
+    "parallel fetch requests nodejs",
+    "cancel sibling promises AbortSignal"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Globals AbortController)",
+  "reference_url": "https://nodejs.org/api/globals.html#class-abortcontroller",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

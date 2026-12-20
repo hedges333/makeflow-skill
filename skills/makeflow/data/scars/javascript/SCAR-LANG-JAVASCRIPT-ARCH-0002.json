@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-ARCH-0002",
+  "original_id": null,
+  "title": "Circular Module Imports Exposing Partial CommonJS Exports or ESM Temporal Dead Zone",
+  "category": "ARCH",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ReferenceError",
+    "TypeError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Structuring module imports and barrel `index.js` files across CommonJS or ES modules in JavaScript",
+  "wound": "Circular `require()` returns an unfinished `exports` object with `undefined` properties. Circular ESM `import` throws `ReferenceError` when top-level code reads a binding inside the Temporal Dead Zone.",
+  "trap": "Developers re-export every internal file through one barrel `index.js` and import siblings through that barrel.",
+  "circuit_breaker": "If two modules import each other directly or through a barrel `index.js`, halt and break the cycle.",
+  "reflex": "Extract shared types, constants, and helpers into an acyclic lower-layer module. Import concrete sibling files inside a package instead of the root barrel.",
+  "socratic_probe": "Does any barrel `index.js` or sibling import form a module cycle? Did you halt to extract shared helpers into an acyclic lower layer?",
+  "keywords": [
+    "nodejs circular require exports",
+    "esm circular import module",
+    "javascript barrel index js",
+    "module initialization order nodejs",
+    "decouple sibling modules javascript",
+    "commonJS module exports cycle"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Modules Cycles)",
+  "reference_url": "https://nodejs.org/api/modules.html#cycles",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

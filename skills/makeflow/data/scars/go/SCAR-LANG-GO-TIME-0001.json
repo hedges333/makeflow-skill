@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-GO-TIME-0001",
+  "original_id": null,
+  "title": "Unstopped `time.NewTicker` and Loop-Allocated `time.After` Retaining Timers",
+  "category": "TIME",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing periodic polling loops, timeouts inside `for`/`select` loops, or long-lived worker tickers",
+  "wound": "Calling `time.After(d)` inside a high-frequency `for`/`select` loop allocates a fresh timer every iteration and retains uncollected timers until expiration on Go < 1.23. Unstopped `time.NewTicker` instances also retain runtime resources across canceled workers.",
+  "trap": "Developers write `case <-time.After(timeout):` inside loops for brevity or omit `defer ticker.Stop()` when exiting worker loops.",
+  "circuit_breaker": "If a loop calls `time.After` per iteration or omits `ticker.Stop()`, stop and use a reusable timer.",
+  "reflex": "Create one `time.NewTimer(d)` outside the loop, pair it with `defer timer.Stop()`, and reset it cleanly each iteration. Always pair `time.NewTicker` with `defer ticker.Stop()`.",
+  "socratic_probe": "Does this `for`/`select` loop allocate `time.After` on every iteration or omit `ticker.Stop()`? Should you stop and reuse one `time.NewTimer` with `defer Stop()`?",
+  "keywords": [
+    "golang time After select loop",
+    "go time NewTimer Reset Stop",
+    "golang time NewTicker defer Stop",
+    "go periodic polling goroutine",
+    "golang loop timeout select"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Standard Library time Package (golang/go)",
+  "reference_url": "https://pkg.go.dev/time#After",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

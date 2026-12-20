@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-GO-TEST-0001",
+  "original_id": null,
+  "title": "Shared Mutable Test State Blocking `t.Parallel()` and Skipping Race Detection",
+  "category": "TEST",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing table-driven unit tests, subtests (`t.Run`), and concurrent package test suites in Go",
+  "wound": "Sharing mutable fixtures, environment variables, or hardcoded `/tmp` paths across subtests causes intermittent cross-test interference under `t.Parallel()`. Running plain `go test` without `-race` misses hidden concurrent data races until production.",
+  "trap": "Developers construct shared fixture maps outside `t.Run` or skip `-race` in local and CI test runs.",
+  "circuit_breaker": "If subtests share mutable state or fixed `/tmp` paths, stop and isolate each subtest with `t.TempDir()` and fresh fixtures.",
+  "reflex": "Allocate fresh fixtures and `t.TempDir()` per `t.Run` subtest. Use `t.Setenv()` for env tests, and run `go test -race ./...`.",
+  "socratic_probe": "Do subtests share mutable fixtures or hardcoded temp paths that break `t.Parallel()`? Should you stop to isolate fixtures with `t.TempDir()` and run `go test -race`?",
+  "keywords": [
+    "golang table driven tests",
+    "go t Parallel subtest isolation",
+    "golang t TempDir fixture",
+    "go test race detector",
+    "golang t Run subtests",
+    "go t Setenv test"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google Go Style Guide Decisions (google/styleguide)",
+  "reference_url": "https://google.github.io/styleguide/go/decisions#table-driven-tests",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

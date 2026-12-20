@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-ERR-0001",
+  "original_id": null,
+  "title": "Manual Stream `.pipe()` Chains Dropping Errors and Leaking File Descriptors",
+  "category": "ERR",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ERR_STREAM_PREMATURE_CLOSE"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Piping Node.js readable, transform, and writable streams across files, compression, or HTTP responses",
+  "wound": "Chaining `readable.pipe(transform).pipe(writable)` does not propagate `error` events or destroy upstream streams when a stage aborts. Open file descriptors accumulate and unhandled stream events terminate the process.",
+  "trap": "Developers follow legacy `.pipe()` tutorials assuming `.pipe()` manages stream teardown and error forwarding automatically.",
+  "circuit_breaker": "If Node.js code chains streams with `.pipe()` instead of `stream.promises.pipeline()`, halt and replace `.pipe()`.",
+  "reflex": "Compose Node.js streams with `await stream.promises.pipeline(source, ...transforms, destination)` so Node.js forwards errors and destroys every stream on exit.",
+  "socratic_probe": "Will manual `.pipe()` chains leave upstream file descriptors open when a downstream stream aborts? Did you halt to switch to `stream.promises.pipeline()`?",
+  "keywords": [
+    "nodejs stream pipe transform",
+    "stream promises pipeline nodejs",
+    "nodejs gzip file stream",
+    "pipe readable to writable stream",
+    "http response stream pipeline",
+    "stream cleanup teardown nodejs"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Stream pipeline)",
+  "reference_url": "https://nodejs.org/api/stream.html#streampipelinesource-transforms-destination-options",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

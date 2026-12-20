@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-GO-SEC-0002",
+  "original_id": null,
+  "title": "Rendering HTML With `text/template` Instead of Context-Aware `html/template`",
+  "category": "SEC",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Generating HTML pages, emails, or web fragments from Go templates with dynamic data",
+  "wound": "`text/template` performs zero context-aware escaping for HTML, attributes, URLs, or scripts. Interpolating user-controlled values through `text/template` or unvalidated `template.HTML` casts introduces direct cross-site scripting (XSS) vulnerabilities.",
+  "trap": "Developers import `text/template` by habit or cast dynamic strings to `template.HTML` to bypass auto-escaping.",
+  "circuit_breaker": "If HTML rendering uses `text/template` or untrusted `template.HTML`, stop and switch to `html/template`.",
+  "reflex": "Use `html/template` for all HTML rendering so Go applies context-aware escaping automatically. Never wrap untrusted user strings in `template.HTML`, `template.JS`, or `template.URL`.",
+  "socratic_probe": "Does this HTML renderer import `html/template` instead of `text/template` and avoid casting untrusted strings to `template.HTML`? Should you stop and enforce `html/template`?",
+  "keywords": [
+    "golang html template rendering",
+    "go text template vs html template",
+    "golang template escaping",
+    "go web template xss prevention",
+    "golang template HTML safe"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Standard Library html/template Package (golang/go)",
+  "reference_url": "https://pkg.go.dev/html/template",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

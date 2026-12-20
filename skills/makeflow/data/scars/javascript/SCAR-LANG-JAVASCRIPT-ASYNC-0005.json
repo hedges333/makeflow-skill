@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-ASYNC-0005",
+  "original_id": null,
+  "title": "`Array.prototype.forEach()` Silently Discarding Returned Async Promises",
+  "category": "ASYNC",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Iterating arrays with asynchronous callbacks in JavaScript",
+  "wound": "Passing an `async` callback to `items.forEach(async (item) => ...)` discards every returned promise. Code after `forEach` executes before async work finishes, and thrown exceptions escape as unhandled rejections.",
+  "trap": "Developers expect `Array.prototype.forEach()` to await `async` callbacks sequentially like a `for...of` loop.",
+  "circuit_breaker": "If code passes an `async` function to `.forEach()`, stop and replace it with `for...of` or `.map()` with `Promise.all()`.",
+  "reflex": "Use `for (const item of items) { await work(item); }` for sequential execution. Use `await Promise.all(items.map(work))` or bounded concurrency for parallel execution.",
+  "socratic_probe": "Does passing an `async` callback to `Array.prototype.forEach()` drop every returned promise? Did you halt to use `for...of` or `Promise.all(items.map(...))`?",
+  "keywords": [
+    "async await inside array loop",
+    "javascript forEach async callback",
+    "sequential async array iteration",
+    "for of loop await javascript",
+    "Promise all map array async",
+    "iterate items asynchronously javascript"
+  ],
+  "license": "MIT",
+  "reference_source": "Airbnb JavaScript Style Guide (Iterators and Generators)",
+  "reference_url": "https://github.com/airbnb/javascript#iterators-and-generators",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

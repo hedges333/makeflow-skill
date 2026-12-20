@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-GO-DATA-0003",
+  "original_id": null,
+  "title": "Exposing Internal Slices or Maps Directly Across Package and Struct Boundaries",
+  "category": "DATA",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing caller-provided slices or maps in structs, or returning internal collection fields from getters",
+  "wound": "Retaining a caller's slice or map directly lets external mutations silently corrupt internal invariants and race with internal locks. Returning internal slice or map references creates the same uncontrolled mutation hazard in reverse.",
+  "trap": "Developers assign `s.items = items` in constructors or `return s.cache` in getters because slices and maps look like lightweight values.",
+  "circuit_breaker": "If a struct retains an inbound slice or map or returns an internal one directly, stop and clone it.",
+  "reflex": "Clone inbound slices and maps (`slices.Clone`, `maps.Clone`) before storing them inside a struct. Return defensive copies from getters whenever callers should not mutate internal state.",
+  "socratic_probe": "Can callers mutate this struct's internal slice or map after construction or getter return? Should you stop and clone collections at the boundary?",
+  "keywords": [
+    "golang defensive copy slice map",
+    "go struct getter slice",
+    "golang constructor map parameter",
+    "go maps Clone slices Clone",
+    "golang encapsulate slice field",
+    "go API boundary collection"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Uber Go Style Guide (uber-go/guide)",
+  "reference_url": "https://github.com/uber-go/guide/blob/master/style.md#copy-slices-and-maps-at-boundaries",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

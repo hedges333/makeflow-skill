@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-GO-CONC-0007",
+  "original_id": null,
+  "title": "Storing `context.Context` Inside Structs Coupling Unrelated Request Lifetimes",
+  "category": "CONC",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing Go service clients, repositories, or helper structs that execute cancellable operations",
+  "wound": "Storing a `context.Context` field inside a struct couples every future method call to one constructor or request lifetime. Once that context cancels, unrelated operations fail mysteriously and tracing spans mix across requests.",
+  "trap": "Developers stash `ctx` on a struct to avoid adding `ctx context.Context` as the first parameter of each method signature.",
+  "circuit_breaker": "If a struct stores `context.Context` as a field instead of accepting `ctx` per method, stop and refactor to parameter passing.",
+  "reflex": "Pass `ctx context.Context` explicitly as the first parameter of every I/O, RPC, and cancellable method. Never store `context.Context` inside a struct field, and always `defer cancel()` on derived contexts.",
+  "socratic_probe": "Does this struct store `context.Context` in a field instead of accepting it per method? Should you stop and pass `ctx` as the first parameter?",
+  "keywords": [
+    "golang context struct field",
+    "go context first parameter",
+    "golang request cancellation propagation",
+    "go context lifetime design",
+    "golang service method signature",
+    "go WithTimeout defer cancel"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google Go Style Guide Decisions (google/styleguide)",
+  "reference_url": "https://google.github.io/styleguide/go/decisions#contexts",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

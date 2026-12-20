@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-GO-ERR-0002",
+  "original_id": null,
+  "title": "`defer` Inside Loops Holding Files, Locks, and Connections Until Function Exit",
+  "category": "ERR",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Opening files, acquiring mutexes, or making HTTP calls inside a `for` loop in Go",
+  "wound": "`defer` statements execute when the enclosing function returns, not when a loop iteration ends. Deferring `f.Close()`, `mu.Unlock()`, or `resp.Body.Close()` inside a loop exhausts file descriptors, piles up memory, or self-deadlocks on the next lock acquisition.",
+  "trap": "Developers place `defer` right after acquiring a resource inside a `for` loop expecting block-scoped RAII teardown.",
+  "circuit_breaker": "If a `for` loop defers a file, lock, or response close, stop and extract an iteration helper.",
+  "reflex": "Extract per-iteration resource work into a helper or anonymous function so `defer` runs at each iteration end.",
+  "socratic_probe": "Does this `defer` inside a `for` loop hold files, locks, or HTTP bodies until the outer function exits? Should you stop and extract a per-iteration helper function?",
+  "keywords": [
+    "golang defer inside for loop",
+    "go close files in loop",
+    "golang loop resource cleanup",
+    "go mutex unlock in loop",
+    "golang defer function scope",
+    "go batch file processing"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Blog Defer, Panic, and Recover (golang/go)",
+  "reference_url": "https://go.dev/blog/defer-panic-and-recover",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

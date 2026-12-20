@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-I18N-0001",
+  "original_id": null,
+  "title": "UTF-16 Code-Unit Indexing and Regexes Without `/u` Splitting Surrogate Pairs",
+  "category": "I18N",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Measuring length, truncating, slicing, or regex-matching Unicode user text in JavaScript",
+  "wound": "`str.length`, `str[i]`, and `str.slice(0, n)` operate on UTF-16 code units rather than Unicode code points or graphemes. Slicing emoji or supplementary CJK text produces broken lone surrogates.",
+  "trap": "Developers assume `str.length` counts visible characters and omit the `/u` or `/v` flag on regular expressions.",
+  "circuit_breaker": "If code slices user text with `str.slice()` or matches Unicode without `/u` or `/v`, stop and use Unicode APIs.",
+  "reflex": "Iterate code points with `for...of` or `Array.from(str)` and segment graphemes with `Intl.Segmenter`. Add `/u` or `/v` to Unicode regexes.",
+  "socratic_probe": "Could `str.slice()` or a regex without `/u` split surrogate pairs or grapheme clusters in user text? Did you stop to use `Intl.Segmenter` and `/u`?",
+  "keywords": [
+    "javascript truncate unicode string",
+    "Intl Segmenter grapheme count",
+    "javascript emoji string length",
+    "regex unicode flag javascript",
+    "iterate unicode code points javascript",
+    "slice international text safely"
+  ],
+  "license": "MIT",
+  "reference_source": "ESLint Core Rule Rationale (require-unicode-regexp)",
+  "reference_url": "https://eslint.org/docs/latest/rules/require-unicode-regexp",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

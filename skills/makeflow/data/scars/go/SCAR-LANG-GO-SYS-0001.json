@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-GO-SYS-0001",
+  "original_id": null,
+  "title": "`exec.CommandContext` Hanging on Grandchild Processes Holding Open Pipes",
+  "category": "SYS",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running external commands or shell tools with `os/exec` and `exec.CommandContext` timeouts in Go",
+  "wound": "`exec.CommandContext` sends `SIGKILL` only to the direct child PID on cancellation. If that child spawned grandchild processes that inherited stdout or stderr pipes, `cmd.Wait()` blocks indefinitely waiting for pipes to close.",
+  "trap": "Developers rely on `exec.CommandContext(ctx, ...)` alone assuming context cancellation terminates the entire process tree and unblocks `cmd.Output()` immediately.",
+  "circuit_breaker": "If `exec.CommandContext` spawns processes that may fork children without `WaitDelay` or process-group termination, stop and configure both.",
+  "reflex": "Set `cmd.WaitDelay` and a custom `cmd.Cancel` killing the process group (`Setpgid: true`). Pass explicit argument slices without shells.",
+  "socratic_probe": "Can a grandchild process keep stdout or stderr pipes open after `exec.CommandContext` cancels? Should you stop and configure `cmd.WaitDelay` and process-group `cmd.Cancel`?",
+  "keywords": [
+    "golang os exec CommandContext",
+    "go exec WaitDelay Cancel",
+    "golang subprocess timeout pipes",
+    "go Setpgid process group",
+    "golang exec Output CombinedOutput",
+    "go external command cancellation"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Standard Library os/exec Package (golang/go)",
+  "reference_url": "https://pkg.go.dev/os/exec#Cmd",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

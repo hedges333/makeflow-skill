@@ -1,13 +1,14 @@
-"""Deterministic PreInvocation hook for post-compaction state reload (GH-392).
+"""Deterministic PreInvocation hook for compaction reload and terminal title restore (GH-392, GH-565).
 
 Detects completed ``CHECKPOINT`` compaction boundaries in Antigravity
-``transcript.jsonl`` files and persists per-conversation cursors inside
-``.workflow/state/compaction_cursor.json``.
+``transcript.jsonl`` files, persists per-conversation cursors inside
+``.workflow/state/compaction_cursor.json``, and restores the active Makeflow
+terminal title directly on the controlling TTY before model calls.
 """
 
 import json
 import os
-from typing import Any, Dict, List, Optional, Sequence, TextIO
+from typing import Any, Dict, List, Optional, Sequence, TextIO, Tuple
 
 from lib.active_state import (
     COMPACTION_CURSOR_FILENAME,
@@ -257,6 +258,26 @@ def build_compaction_reload_message(
   )
 
 
+def _resolve_workspace_paths(payload: Dict[str, Any]) -> Tuple[List[str], str]:
+  """Extracts workspace paths with ``cwd`` fallback and artifact directory."""
+  workspace_paths, artifact_dir = extract_hook_workspace_context(payload)
+  if not workspace_paths:
+    raw_cwd = payload.get("cwd")
+    if isinstance(raw_cwd, str) and raw_cwd.strip():
+      workspace_paths = [raw_cwd.strip()]
+  return workspace_paths, artifact_dir
+
+
+def _restore_active_ticket_title(state_dir: str) -> None:
+  """Restores the active ticket terminal title via direct TTY, failing open on I/O errors."""
+  try:
+    from lib.terminal_title import restore_hook_terminal_title
+
+    restore_hook_terminal_title(state_dir)
+  except (OSError, ImportError):
+    pass
+
+
 def _resolve_conversation_key(
     payload: Dict[str, Any], transcript_path: str
 ) -> str:
@@ -268,7 +289,7 @@ def _resolve_conversation_key(
 
 
 class PreInvocationScript(BaseScript):
-  """CLI runner for the Makeflow PreInvocation compaction reload hook (GH-392)."""
+  """CLI runner for the Makeflow PreInvocation hook (GH-392, GH-565)."""
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
     """Parses CLI flags without consuming stdin.
@@ -280,8 +301,9 @@ class PreInvocationScript(BaseScript):
     parser = SilentArgumentParser(
         prog="pre_invocation.py",
         description=(
-            "PreInvocation hook runner that detects mid-session context "
-            "compaction boundaries and injects fresh Makeflow state reminders."
+            "PreInvocation hook runner that restores the active ticket "
+            "terminal title and injects fresh Makeflow state reminders after "
+            "mid-session context compaction."
         ),
     )
     parser.parse_args(self.raw_args)
@@ -299,16 +321,18 @@ class PreInvocationScript(BaseScript):
     """
     try:
       payload = read_hook_payload(self.stdin)
+      workspace_paths, artifact_dir = _resolve_workspace_paths(payload)
+      state_dir = find_state_dir(workspace_paths, artifact_dir)
+      if not is_ticket_active(state_dir):
+        return self._emit_empty()
+
+      _restore_active_ticket_title(state_dir)
+
       raw_transcript = payload.get("transcriptPath", "")
       transcript_path = (
           raw_transcript.strip() if isinstance(raw_transcript, str) else ""
       )
       if not transcript_path:
-        return self._emit_empty()
-
-      workspace_paths, artifact_dir = extract_hook_workspace_context(payload)
-      state_dir = find_state_dir(workspace_paths, artifact_dir)
-      if not is_ticket_active(state_dir):
         return self._emit_empty()
 
       latest_step = find_latest_compaction_step(transcript_path)

@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-GO-CONC-0002",
+  "original_id": null,
+  "title": "`sync.WaitGroup.Add` Races Across Goroutine Boundaries and Premature Reuse Panics",
+  "category": "CONC",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Coordinating concurrent worker lifecycles with `sync.WaitGroup` across helper functions or loops",
+  "wound": "Calling `wg.Add(1)` inside a spawned goroutine or helper races with `wg.Wait()`, letting `Wait()` return early before workers execute. Reusing a `WaitGroup` while a previous `Wait()` is active panics at runtime.",
+  "trap": "Developers place `wg.Add(1)` inside worker helpers for encapsulation or reuse one `WaitGroup` across overlapping batches.",
+  "circuit_breaker": "If `wg.Add` executes inside a spawned goroutine or concurrently with `wg.Wait()`, stop and move `wg.Add` before the `go` statement.",
+  "reflex": "Call `wg.Add(1)` synchronously in the parent goroutine before launching `go`, and pair it with `defer wg.Done()` inside the worker. Finish every `Wait()` before reusing a `WaitGroup`.",
+  "socratic_probe": "Could `wg.Wait()` execute before `wg.Add(1)` runs inside a child goroutine? Should you stop and move `wg.Add` synchronously before `go`?",
+  "keywords": [
+    "golang sync WaitGroup",
+    "go WaitGroup Add Done Wait",
+    "golang wait for goroutines",
+    "go concurrent batch coordination",
+    "golang worker group lifecycle",
+    "go WaitGroup reuse"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Standard Library sync Package (golang/go)",
+  "reference_url": "https://pkg.go.dev/sync#WaitGroup",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-GO-CONC-0004",
+  "original_id": null,
+  "title": "Concurrent Map Read and Write Triggering Unrecoverable Runtime Fatal Throw",
+  "category": "CONC",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Sharing a Go `map` across HTTP handlers, background workers, or concurrent goroutines",
+  "wound": "Reading and writing a built-in Go `map` concurrently triggers an unrecoverable runtime fatal throw that `recover()` cannot catch. One unsynchronized write brings down the entire service process immediately.",
+  "trap": "Developers assume concurrent readers with occasional writes or HTTP handler `recover()` middleware will stay safe on a plain `map`.",
+  "circuit_breaker": "If multiple goroutines access a shared `map` with any writer without synchronization, stop and add locking or `sync.Map`.",
+  "reflex": "Guard shared maps with `sync.RWMutex` or `sync.Mutex` around all reads and writes. Use `sync.Map` only for write-once or disjoint-key caches, and verify with `go test -race`.",
+  "socratic_probe": "Can any goroutine write to this shared `map` while another goroutine reads or iterates? Should you stop and guard all map access with a mutex?",
+  "keywords": [
+    "golang shared map goroutines",
+    "go concurrent map access",
+    "golang map RWMutex cache",
+    "go sync Map usage",
+    "golang thread safe cache",
+    "go race detector map"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Effective Go (golang/go)",
+  "reference_url": "https://go.dev/doc/effective_go#maps",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

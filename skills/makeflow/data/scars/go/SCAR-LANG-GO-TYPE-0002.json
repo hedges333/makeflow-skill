@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-GO-TYPE-0002",
+  "original_id": null,
+  "title": "Unchecked Single-Value Interface Type Assertion Panicking at Runtime",
+  "category": "TYPE",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Narrowing an `any`, `interface{}`, or domain interface value to a concrete type in Go",
+  "wound": "Single-value type assertion `v := x.(ConcreteType)` panics immediately when `x` holds a different dynamic type or `nil`. Unrecovered panics terminate the goroutine and crash the entire Go process.",
+  "trap": "Developers use single-value assertions assuming upstream callers always pass one concrete implementation into an interface parameter or context value.",
+  "circuit_breaker": "If code asserts an interface with `x.(T)` without comma-ok or a type switch, stop and add an `ok` check.",
+  "reflex": "Always use the two-value form `v, ok := x.(T)` or a `switch v := x.(type)` statement. Handle mismatched or `nil` values explicitly.",
+  "socratic_probe": "Could `x.(T)` encounter `nil` or another concrete type at runtime? Should you stop and switch to comma-ok `v, ok := x.(T)` or a type switch?",
+  "keywords": [
+    "golang type assertion",
+    "go interface concrete cast",
+    "golang context value extraction",
+    "go any type conversion",
+    "golang type switch",
+    "go interface narrowing"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Uber Go Style Guide (uber-go/guide)",
+  "reference_url": "https://github.com/uber-go/guide/blob/master/style.md#handle-type-assertion-failures",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-GO-DATA-0002",
+  "original_id": null,
+  "title": "Small Sub-Slice Pinning Multi-Megabyte Backing Arrays in Heap Memory",
+  "category": "DATA",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Extracting small byte slices, regex matches, or records from large file or network buffers",
+  "wound": "Returning or caching a small sub-slice `buf[start:end]` keeps a pointer into the entire original backing array. The garbage collector cannot reclaim megabytes of unused buffer memory while that tiny slice stays live.",
+  "trap": "Developers slice directly into a large read buffer for zero-copy parsing and store the sub-slice in long-lived structs or caches.",
+  "circuit_breaker": "If long-lived state retains a small sub-slice of a large temporary buffer, stop and copy the needed bytes.",
+  "reflex": "Copy retained sub-slices into an exact-sized slice (`slices.Clone(buf[start:end])` or `append([]byte(nil), buf[start:end]...)`). For strings sliced from large buffers, use `strings.Clone`.",
+  "socratic_probe": "Does a cached sub-slice or substring retain a pointer to a multi-megabyte buffer? Should you stop and clone only the needed bytes with `slices.Clone` or `strings.Clone`?",
+  "keywords": [
+    "golang subslice memory retention",
+    "go large buffer slice",
+    "golang strings Clone",
+    "go regexp Find subslice",
+    "golang cache byte slice",
+    "go backing array garbage collection"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Blog Slices: usage and internals (golang/go)",
+  "reference_url": "https://go.dev/blog/slices-intro#a-possible-gotcha",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

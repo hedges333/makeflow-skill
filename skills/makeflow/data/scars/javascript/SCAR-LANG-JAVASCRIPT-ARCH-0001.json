@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-ARCH-0001",
+  "original_id": null,
+  "title": "Dual-Package Hazard Splitting Module State and `instanceof` Across ESM and CommonJS",
+  "category": "ARCH",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Publishing or loading Node.js packages that expose both ESM (`import`) and CommonJS (`require`) entrypoints",
+  "wound": "Loading one package through both `import` and `require` creates two separate module instances in Node.js. Shared registries split across copies, and `instanceof` checks return `false` across boundaries.",
+  "trap": "Package authors ship parallel transpiled ESM and CommonJS copies of stateful classes assuming Node.js shares one module cache.",
+  "circuit_breaker": "If a dual ESM and CommonJS package owns module state or custom classes, stop before shipping duplicate builds.",
+  "reflex": "Implement stateful code once in CommonJS with a thin ESM wrapper, or isolate shared state in one canonical subpath module.",
+  "socratic_probe": "Could loading both ESM and CommonJS entrypoints split module state or `instanceof` checks? Did you stop to isolate shared state in one module?",
+  "keywords": [
+    "nodejs package exports import require",
+    "dual esm commonjs package",
+    "javascript instanceof custom class",
+    "nodejs conditional exports module",
+    "shared module state esm cjs",
+    "package json exports map"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Packages Dual Package Hazard)",
+  "reference_url": "https://nodejs.org/api/packages.html#dual-package-hazard",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

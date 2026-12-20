@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-GO-DATA-0004",
+  "original_id": null,
+  "title": "Relying on Randomized Map Iteration Order in Serialization, Hashing, or Tests",
+  "category": "DATA",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Iterating over Go maps to build deterministic strings, digests, CLI output, or ordered slices",
+  "wound": "The Go runtime intentionally randomizes `for k := range m` iteration order. Code that concatenates strings, computes signatures, or asserts output order directly from map iteration produces nondeterministic results and intermittent test failures.",
+  "trap": "Developers expect map iteration order to match insertion order or remain stable across small test inputs.",
+  "circuit_breaker": "If deterministic output, hashing, or assertions depend on `range` order over a `map`, stop and sort the keys first.",
+  "reflex": "Sort map keys explicitly with `slices.Sorted(maps.Keys(m))` or `slices.Sort(keys)` before generating deterministic output, hashes, or ordered test comparisons.",
+  "socratic_probe": "Does any deterministic output, hash, or assertion depend on `for range` order over this `map`? Should you stop and sort keys with `slices.Sorted(maps.Keys(m))`?",
+  "keywords": [
+    "golang map range order",
+    "go deterministic map iteration",
+    "golang sort map keys",
+    "go maps Keys slices Sorted",
+    "golang map serialization order",
+    "go hash map entries"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Language Specification (golang/go)",
+  "reference_url": "https://go.dev/ref/spec#For_range",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -8,10 +8,10 @@ PostToolUse hook that restores the Makeflow terminal title (GH-565).
 
 The Antigravity CLI writes its own terminal title when an ``ask_question``
 picker closes. This hook runs after the ``ask_question`` tool step. When a
-ticket is active, it sets the Makeflow ticket title again. On handled I/O,
-JSON, and import errors, the hook prints ``{}`` and exits ``0``. Any other
-error exits non-zero, and the host hook runner fails open. So the hook never
-blocks the agent.
+ticket is active, it restores the Makeflow ticket title directly on the
+controlling TTY without writing to stdout. On handled I/O, JSON, and import
+errors, the hook prints ``{}`` and exits ``0``. Any other error exits non-zero,
+and the host hook runner fails open. So the hook never blocks the agent.
 
 ## Classes
 

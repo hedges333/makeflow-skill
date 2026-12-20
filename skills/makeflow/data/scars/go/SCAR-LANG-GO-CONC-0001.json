@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-GO-CONC-0001",
+  "original_id": null,
+  "title": "Goroutine Leaks on Abandoned Channels Without Cancellation Exit Paths",
+  "category": "CONC",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Spawning worker goroutines that send results over channels or wait on downstream consumers",
+  "wound": "A worker goroutine sending on an unbuffered channel blocks forever when the caller exits early on timeout or cancellation. Leaked goroutines accumulate memory, hold locks, and never terminate until process restart.",
+  "trap": "Developers launch fire-and-forget goroutines with bare `ch <- result` sends assuming the caller will always read every result.",
+  "circuit_breaker": "If a goroutine sends on a channel without `ctx.Done()` or buffering, stop and add an exit path.",
+  "reflex": "Guard channel sends with `select` on `ctx.Done()` or buffer the result channel to the exact sender count. Track goroutine lifetimes explicitly and wait for termination on shutdown.",
+  "socratic_probe": "If the caller cancels early, how does this goroutine exit its channel send? Should you stop to add `ctx.Done()` selection or sized buffering?",
+  "keywords": [
+    "golang goroutine worker channel",
+    "go unbuffered channel send",
+    "golang goroutine lifecycle",
+    "go select ctx done",
+    "golang concurrent fan out",
+    "go worker cancellation",
+    "golang background goroutine"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Uber Go Style Guide (uber-go/guide)",
+  "reference_url": "https://github.com/uber-go/guide/blob/master/style.md#dont-fire-and-forget-goroutines",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

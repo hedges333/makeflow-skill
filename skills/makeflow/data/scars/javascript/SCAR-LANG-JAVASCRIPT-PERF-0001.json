@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-PERF-0001",
+  "original_id": null,
+  "title": "Ignoring `Writable.write()` Backpressure Return Value Exhausting Heap Memory",
+  "category": "PERF",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing large datasets, exports, or binary streams to Node.js `Writable` streams in loops",
+  "wound": "Calling `writable.write(chunk)` in a tight loop without awaiting `'drain'` when `.write()` returns `false` buffers gigabytes in RAM until V8 terminates out of memory.",
+  "trap": "Developers ignore the boolean return value of `writable.write()` assuming Node.js throttles fast producers automatically.",
+  "circuit_breaker": "If a loop calls `writable.write()` without checking `false` and awaiting `'drain'`, halt and add backpressure handling.",
+  "reflex": "Prefer `stream.promises.pipeline()` with an async generator source. When writing manually, await `events.once(writable, 'drain')` whenever `writable.write()` returns `false`.",
+  "socratic_probe": "What happens to heap memory when a fast loop ignores `writable.write()` returning `false`? Did you halt to await `'drain'` or use `pipeline()`?",
+  "keywords": [
+    "nodejs writable stream write loop",
+    "stream backpressure drain event",
+    "write large file stream nodejs",
+    "async generator stream pipeline",
+    "highWaterMark writable buffer nodejs",
+    "stream csv jsonl export nodejs"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Backpressuring in Streams)",
+  "reference_url": "https://nodejs.org/en/learn/modules/backpressuring-in-streams",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

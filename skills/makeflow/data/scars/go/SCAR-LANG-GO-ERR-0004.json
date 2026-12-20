@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-GO-ERR-0004",
+  "original_id": null,
+  "title": "Calling `panic` for Recoverable Library Failures Instead of Returning Values",
+  "category": "ERR",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing reusable Go library packages, parsers, configuration loaders, or worker functions",
+  "wound": "Calling `panic()` on bad input, missing files, or network failures crashes the entire Go process. A parent goroutine's `recover()` cannot catch a panic thrown inside a child goroutine.",
+  "trap": "Developers use `panic()` like exceptions in other languages to avoid threading `error` return values up call stacks.",
+  "circuit_breaker": "If library code calls `panic()` on runtime or user-input conditions outside `Must*` startup helpers, stop and return `error`.",
+  "reflex": "Return explicit `error` values across library APIs so callers decide retry, fallback, or exit policies. Reserve `panic` strictly for impossible programmer invariants or startup `Must*` wrappers.",
+  "socratic_probe": "Can untrusted input or runtime I/O trigger this `panic()` inside a library package? Should you stop and return an `error` value instead?",
+  "keywords": [
+    "golang panic vs return err",
+    "go library api design",
+    "golang Must helper startup",
+    "go recover goroutine boundary",
+    "golang idiom avoid panic"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Uber Go Style Guide (uber-go/guide)",
+  "reference_url": "https://github.com/uber-go/guide/blob/master/style.md#dont-panic",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

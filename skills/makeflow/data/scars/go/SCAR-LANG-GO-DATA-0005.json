@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-GO-DATA-0005",
+  "original_id": null,
+  "title": "Writing to a Zero-Value `nil` Map Triggering Runtime Assignment Panic",
+  "category": "DATA",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Inserting entries into struct map fields, lazily initialized caches, or zero-value Go structs",
+  "wound": "Reading, ranging, or deleting from a `nil` map succeeds without complaint, but writing `m[k] = v` panics immediately with `assignment to entry in nil map`. Zero-value structs with uninitialized map fields crash on first mutation.",
+  "trap": "Developers assume maps behave like slices where `append` works on a `nil` slice, or rely on zero-value struct initialization without lazy allocation.",
+  "circuit_breaker": "If code writes `m[k] = v` on a map that may be zero-valued or uninitialized, stop and initialize it before writing.",
+  "reflex": "Allocate maps with `make(map[K]V)` in constructors or guard writes lazily (`if s.m == nil { s.m = make(map[K]V) }`) so zero-value structs stay safe.",
+  "socratic_probe": "Could `m[k] = v` execute on a zero-value or `nil` map field? Should you stop and allocate the map in a constructor or lazy guard?",
+  "keywords": [
+    "golang nil map initialization",
+    "go zero value struct map",
+    "golang make map field",
+    "go lazy map allocation",
+    "golang map assignment struct",
+    "go empty map constructor"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Effective Go (golang/go)",
+  "reference_url": "https://go.dev/doc/effective_go#maps",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-GO-DB-0002",
+  "original_id": null,
+  "title": "Unbounded `sql.DB` Pool Defaults and Transactions Missing `defer tx.Rollback()`",
+  "category": "DB",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Opening `*sql.DB` pools and executing multi-statement transactions with `db.BeginTx`",
+  "wound": "Default `sql.DB` leaves `MaxOpenConns` unlimited and `ConnMaxLifetime` unset, exhausting database server slots or holding stale connections behind firewalls. Omitting `defer tx.Rollback()` leaves aborted transactions open and locks rows when early returns or panics occur.",
+  "trap": "Developers open `*sql.DB` with defaults or call `tx.Rollback()` only on individual `if err != nil` branches.",
+  "circuit_breaker": "If `*sql.DB` leaves pool limits unconfigured or `BeginTx` lacks `defer tx.Rollback()`, stop and configure pool bounds and deferred rollback.",
+  "reflex": "Share one `*sql.DB` per database with explicit `SetMaxOpenConns`, `SetMaxIdleConns`, and `SetConnMaxLifetime`. Call `defer tx.Rollback()` immediately after `BeginTx` succeeds before `tx.Commit()`.",
+  "socratic_probe": "Are `SetMaxOpenConns` and `SetConnMaxLifetime` configured on this `*sql.DB`, and does every `BeginTx` call `defer tx.Rollback()`? Should you stop and add both?",
+  "keywords": [
+    "golang sql DB connection pool",
+    "go SetMaxOpenConns SetConnMaxLifetime",
+    "golang sql BeginTx Commit Rollback",
+    "go database sql transaction",
+    "golang sql Open pool tuning"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Standard Library database/sql Package (golang/go)",
+  "reference_url": "https://pkg.go.dev/database/sql#DB.SetMaxOpenConns",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

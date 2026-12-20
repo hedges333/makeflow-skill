@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-DATA-0001",
+  "original_id": null,
+  "title": "Shallow Object Spread and `Object.assign()` Aliasing Nested Mutable State",
+  "category": "DATA",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Cloning nested configuration objects, fixtures, or domain state in JavaScript",
+  "wound": "Cloning nested objects with `{ ...config }`, `[...rows]`, or `Object.assign({}, config)` copies only top-level references. Mutating nested arrays or maps silently corrupts the original source object.",
+  "trap": "Developers assume object spread syntax creates an independent deep copy of nested data structures.",
+  "circuit_breaker": "If cloned objects contain nested arrays, objects, Maps, or Sets that callers mutate, stop and deep-clone.",
+  "reflex": "Use `structuredClone(value)` for independent deep copies of nested data, or construct fresh copies explicitly at every modified nesting level.",
+  "socratic_probe": "Do nested arrays or objects inside `{ ...config }` remain aliased to the source object? Did you stop to use `structuredClone()` or immutable nested updates?",
+  "keywords": [
+    "javascript clone nested object",
+    "structuredClone deep copy nodejs",
+    "object spread shallow copy",
+    "Object assign nested config",
+    "immutable state update javascript",
+    "copy test fixture safely javascript"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Globals structuredClone)",
+  "reference_url": "https://nodejs.org/api/globals.html#structuredclonevalue-options",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
