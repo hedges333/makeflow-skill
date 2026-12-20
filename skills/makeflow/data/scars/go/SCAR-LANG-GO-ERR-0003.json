@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-GO-ERR-0003",
+  "original_id": null,
+  "title": "Eager `defer` Argument Evaluation and Discarded Writable File `Close()` Errors",
+  "category": "ERR",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing files with `defer f.Close()` or logging/recording exit status with `defer`",
+  "wound": "Go evaluates `defer` call arguments immediately when the `defer` statement runs, so `defer logResult(err)` captures the initial `nil` value instead of the return-time value. Bare `defer f.Close()` on writable files also discards buffered flush failures silently, causing data loss.",
+  "trap": "Developers write `defer f.Close()` for output files or `defer cleanup(err)` expecting deferred evaluation at return time.",
+  "circuit_breaker": "If a writable file uses bare `defer f.Close()` or `defer` captures a mutable variable, stop and wrap a closure.",
+  "reflex": "Wrap return-time checks inside `defer func() { ... }()`. On writable files, check `f.Close()` explicitly or join its return value into the named return `err` with `errors.Join`.",
+  "socratic_probe": "Does `defer` evaluate `err` eagerly or discard a writable `f.Close()` flush failure? Should you stop and capture return-time state inside `defer func()`?",
+  "keywords": [
+    "golang defer argument evaluation",
+    "go writable file defer Close",
+    "golang named return defer closure",
+    "go os Create Close flush",
+    "golang defer func capture"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Blog Defer, Panic, and Recover (golang/go)",
+  "reference_url": "https://go.dev/blog/defer-panic-and-recover",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

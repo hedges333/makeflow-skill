@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-GO-TIME-0002",
+  "original_id": null,
+  "title": "Comparing `time.Time` With `==` Failing on Monotonic Clocks and Locations",
+  "category": "TIME",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Comparing timestamps, asserting round-tripped structs in tests, or using `time.Time` as map keys",
+  "wound": "`time.Now()` attaches a monotonic clock reading and location pointer to `time.Time`. Comparing a live `time.Time` against a JSON-decoded or UTC-converted timestamp with `==` or `reflect.DeepEqual` returns `false` even for the exact same instant.",
+  "trap": "Developers compare `t1 == t2` or assert structs containing `time.Time` with `reflect.DeepEqual` expecting instant equality.",
+  "circuit_breaker": "If code compares `time.Time` with `==` or keys maps on `time.Now()`, stop and use `Equal` or `Round(0)`.",
+  "reflex": "Compare instants with `t1.Equal(t2)`, normalize storage timestamps with `.UTC().Round(0)`, and measure elapsed durations with `time.Since(start)`.",
+  "socratic_probe": "Could monotonic clock fields or timezone pointers make `==` or `reflect.DeepEqual` disagree on identical `time.Time` instants? Should you stop and compare with `t1.Equal(t2)`?",
+  "keywords": [
+    "golang time Time equality",
+    "go time Equal monotonic clock",
+    "golang time Round UTC",
+    "go reflect DeepEqual timestamp",
+    "golang time Since duration",
+    "go timestamp json roundtrip"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Standard Library time Package (golang/go)",
+  "reference_url": "https://pkg.go.dev/time#hdr-Monotonic_Clocks",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-GO-CONC-0006",
+  "original_id": null,
+  "title": "Capturing Mutable Loop State in Closures Across Goroutines and Older Go Versions",
+  "category": "CONC",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Launching goroutines or deferring closures inside `for` loops over slices, pointers, or shared variables",
+  "wound": "In modules targeting Go 1.21 or earlier, loop iterator variables share one address across iterations so spawned goroutines observe the final value and race. Even on Go 1.22+, closures capturing outer mutable state or reused buffer slices still race concurrently.",
+  "trap": "Developers capture loop or outer scratch variables directly inside `go func() { ... }()` assuming each iteration snapshots all referenced state.",
+  "circuit_breaker": "If a loop goroutine captures mutable outer state or targets `go 1.21`, stop and pass values explicitly.",
+  "reflex": "Pass per-iteration values as explicit parameters to `go func(item T) { ... }(item)` and avoid sharing mutable scratch buffers across goroutines. Verify concurrent loops with `go test -race`.",
+  "socratic_probe": "Does this loop goroutine capture mutable outer state or target Go 1.21 loop-variable semantics? Should you stop and pass iteration values as explicit parameters?",
+  "keywords": [
+    "golang goroutine inside for loop",
+    "go closure loop variable",
+    "golang loopvar go 1.22",
+    "go parallel loop goroutines",
+    "golang range closure capture",
+    "go concurrent slice processing"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Wiki CommonMistakes (golang/go)",
+  "reference_url": "https://go.dev/wiki/CommonMistakes#using-goroutines-on-loop-iterator-variables",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

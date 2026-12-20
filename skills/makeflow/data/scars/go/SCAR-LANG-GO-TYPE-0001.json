@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-GO-TYPE-0001",
+  "original_id": null,
+  "title": "Typed-Nil Pointer Wrapped in Interface Failing Non-Nil Checks",
+  "category": "TYPE",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Returning custom pointer types or concrete error structs through Go interface return values such as `error`",
+  "wound": "Returning a typed `nil` pointer such as `var p *MyError` inside an `error` interface produces a non-nil interface value. Callers checking `err != nil` treat successful execution as a failure and trigger false recovery paths or nil-pointer dereferences.",
+  "trap": "Developers declare a concrete pointer variable like `var err *CustomError` and return it directly at function exit assuming a nil pointer creates a nil interface.",
+  "circuit_breaker": "If a function returning an interface returns a concrete pointer variable on success, stop and return literal `nil`.",
+  "reflex": "Return literal `nil` on success paths in interface-returning functions. Declare local error variables with interface type `error` instead of concrete pointer types.",
+  "socratic_probe": "Does any function returning `error` return a concrete pointer variable that could hold a typed `nil`? Should you halt and return literal `nil` on success paths?",
+  "keywords": [
+    "golang custom err type",
+    "go interface nil check",
+    "golang return concrete pointer",
+    "go typed nil interface",
+    "go err interface return",
+    "golang custom struct err",
+    "go nil interface comparison"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go FAQ (golang/go)",
+  "reference_url": "https://go.dev/doc/faq#nil_error",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

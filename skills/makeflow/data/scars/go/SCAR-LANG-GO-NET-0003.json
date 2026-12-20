@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-GO-NET-0003",
+  "original_id": null,
+  "title": "Allocating Per-Request `http.Transport` or Mutating Shared `http.DefaultTransport`",
+  "category": "NET",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring custom TLS settings, proxies, or connection limits on Go `net/http` clients",
+  "wound": "Constructing a fresh `http.Transport` inside each request handler bypasses connection pooling and leaves idle connections open across ephemeral ports. Mutating global `http.DefaultTransport` in place causes data races and breaks unrelated packages.",
+  "trap": "Developers instantiate `&http.Client{Transport: &http.Transport{...}}` inside helper functions or modify `http.DefaultTransport` fields directly.",
+  "circuit_breaker": "If a per-request function allocates a new `http.Transport` or mutates `http.DefaultTransport`, stop and share one cloned transport.",
+  "reflex": "Construct one long-lived `*http.Client` at startup and share it safely across goroutines. Derive custom transports via `http.DefaultTransport.(*http.Transport).Clone()`.",
+  "socratic_probe": "Does request-scoped code allocate a new `http.Transport` or mutate global `http.DefaultTransport`? Should you stop and share one cloned `*http.Transport`?",
+  "keywords": [
+    "golang http Transport Clone",
+    "go custom TLS http client",
+    "golang shared http Client",
+    "go http DefaultTransport settings",
+    "golang connection pooling transport"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Standard Library net/http Package (golang/go)",
+  "reference_url": "https://pkg.go.dev/net/http#Transport",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-GO-DATA-0006",
+  "original_id": null,
+  "title": "Mutating Struct Copies Inside `for _, v := range slice` Loops",
+  "category": "DATA",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Updating struct fields in place while iterating over a slice of value structs (`[]Item`)",
+  "wound": "The second variable `v` in `for _, v := range items` receives a copy of each element. Assigning `v.Status = \"done\"` mutates only the local copy, leaving every element in `items` unchanged silently.",
+  "trap": "Developers from reference-typed languages assume `range` yields a mutable reference to each struct element inside `[]Item`.",
+  "circuit_breaker": "If a `for _, v := range` loop mutates fields on a value struct `v`, stop and index the slice by `i`.",
+  "reflex": "Iterate by index (`for i := range items { items[i].Field = value }`) whenever mutating struct elements inside a slice.",
+  "socratic_probe": "Does `for _, v := range items` mutate a local struct copy instead of the slice element? Should you stop and index `items[i]` directly?",
+  "keywords": [
+    "golang range slice mutate struct",
+    "go update slice elements in place",
+    "golang for range value copy",
+    "go slice struct loop update",
+    "golang range index vs value"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Language Specification (golang/go)",
+  "reference_url": "https://go.dev/ref/spec#For_range",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

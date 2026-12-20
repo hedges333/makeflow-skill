@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-GO-NET-0001",
+  "original_id": null,
+  "title": "`http.DefaultClient` and `http.Server` Running With Infinite Default Timeouts",
+  "category": "NET",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Making outbound HTTP requests or exposing `net/http` servers in Go services and CLIs",
+  "wound": "`http.DefaultClient`, `http.Get`, and `http.ListenAndServe` configure zero timeouts by default. One stalled upstream peer or slowloris client holds sockets and goroutines open indefinitely until the server runs out of descriptors.",
+  "trap": "Developers use convenience package functions `http.Get(url)` and `http.ListenAndServe(addr, mux)` in production services assuming sane built-in deadlines exist.",
+  "circuit_breaker": "If production code calls `http.Get`, `http.DefaultClient`, or `http.ListenAndServe` without timeouts, stop and construct configured structs.",
+  "reflex": "Construct explicit `&http.Client{Timeout: ...}` with transport timeouts and pass `context.Context` via `http.NewRequestWithContext`. Run servers through `&http.Server` with `ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout`, and `IdleTimeout`.",
+  "socratic_probe": "Do your HTTP client and server structs define explicit timeouts instead of using `http.DefaultClient` or `http.ListenAndServe`? Should you halt and set finite deadlines?",
+  "keywords": [
+    "golang http client timeout",
+    "go http Server ListenAndServe",
+    "golang http Get Post",
+    "go ReadHeaderTimeout IdleTimeout",
+    "golang http NewRequestWithContext",
+    "go net http production config"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Standard Library net/http Package (golang/go)",
+  "reference_url": "https://pkg.go.dev/net/http#Server",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

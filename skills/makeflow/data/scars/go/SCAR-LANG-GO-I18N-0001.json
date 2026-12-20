@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-GO-I18N-0001",
+  "original_id": null,
+  "title": "Slicing and Measuring Go `string` by Bytes Splitting Multi-Byte UTF-8 Runes",
+  "category": "I18N",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Truncating display text, counting characters, or indexing user-facing UTF-8 strings in Go",
+  "wound": "`len(s)` and `s[:n]` measure and slice raw UTF-8 bytes rather than Unicode code points. Truncating a string at byte index `n` splits multi-byte characters and produces corrupted replacement runes (`U+FFFD`).",
+  "trap": "Developers index `s[i]` or truncate with `s[:maxLen]` assuming one byte equals one character.",
+  "circuit_breaker": "If code truncates or counts human-readable UTF-8 text using `len(s)` or `s[:n]`, stop and switch to rune-aware indexing.",
+  "reflex": "Iterate characters with `for _, r := range s` and count runes with `utf8.RuneCountInString(s)`. Truncate on valid rune boundaries using `range` offsets or `[]rune(s)`.",
+  "socratic_probe": "Could `s[:n]` or `len(s)` split a multi-byte UTF-8 character in user-facing text? Should you stop and use `range` or `utf8.RuneCountInString`?",
+  "keywords": [
+    "golang string truncate utf8",
+    "go len string vs rune count",
+    "golang utf8 RuneCountInString",
+    "go string indexing runes",
+    "golang unicode character slicing",
+    "go string bytes vs runes"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Blog Strings, bytes, runes and characters in Go (golang/go)",
+  "reference_url": "https://go.dev/blog/strings",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

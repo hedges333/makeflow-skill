@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-GO-CONC-0003",
+  "original_id": null,
+  "title": "Embedded `sync.Mutex` Exposing Lock Methods on Exported Struct APIs",
+  "category": "CONC",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Adding a `sync.Mutex` or `sync.RWMutex` to a Go struct to synchronize field access",
+  "wound": "Embedding `sync.Mutex` anonymously inside an exported struct promotes `Lock()` and `Unlock()` into the public API. External callers can acquire locks directly, invert lock order, or copy the struct across interfaces.",
+  "trap": "Developers embed `sync.Mutex` directly in structs as shorthand for calling `s.Lock()` instead of naming a private field.",
+  "circuit_breaker": "If an exported struct embeds `sync.Mutex` or `sync.RWMutex` anonymously, stop and replace it with an unexported field `mu`.",
+  "reflex": "Declare synchronization primitives as unexported named fields (`mu sync.Mutex`) inside structs. Pass mutex-owning structs strictly by pointer and document which fields `mu` guards.",
+  "socratic_probe": "Does embedding `sync.Mutex` expose `Lock()` and `Unlock()` on this exported struct API? Should you stop and use an unexported `mu` field?",
+  "keywords": [
+    "golang struct sync Mutex",
+    "go embedded mutex",
+    "golang sync RWMutex field",
+    "go struct thread safety",
+    "golang mutex encapsulation",
+    "go exported struct locking"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Uber Go Style Guide (uber-go/guide)",
+  "reference_url": "https://github.com/uber-go/guide/blob/master/style.md#zero-value-mutexes-are-valid",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-GO-DATA-0001",
+  "original_id": null,
+  "title": "Sub-Slice Backing Array Aliasing Overwriting Neighboring Elements on `append`",
+  "category": "DATA",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating sub-slices (`s[:n]`) and appending elements or passing sub-slices to callers",
+  "wound": "A two-index sub-slice `s[:n]` inherits the remaining capacity of the parent backing array. Calling `append(sub, x)` writes `x` directly into `s[n]`, silently corrupting the parent slice or sibling sub-slices.",
+  "trap": "Developers treat sub-slices as independent value copies and call `append` without constraining capacity or cloning.",
+  "circuit_breaker": "If code appends to a two-index sub-slice derived from a shared backing array, stop and cap capacity or clone first.",
+  "reflex": "Cap sub-slice capacity with a three-index expression `s[:n:n]` so `append` allocates a fresh backing array. Use `slices.Clone` or `copy` when returning an independent slice.",
+  "socratic_probe": "Does `append` on this sub-slice have spare capacity that overwrites the parent backing array? Should you stop and apply `s[:n:n]` or `slices.Clone`?",
+  "keywords": [
+    "golang subslice append",
+    "go slice backing array",
+    "golang three index slice expression",
+    "go slice capacity aliasing",
+    "golang slice prefix append",
+    "go slices Clone copy"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Blog Slices: usage and internals (golang/go)",
+  "reference_url": "https://go.dev/blog/slices-intro",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

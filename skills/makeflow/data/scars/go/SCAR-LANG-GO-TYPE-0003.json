@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-GO-TYPE-0003",
+  "original_id": null,
+  "title": "Mixed Value and Pointer Receivers Causing Silent Mutation Loss and Method-Set Drift",
+  "category": "TYPE",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining methods on structs that mutate state, hold synchronization primitives, or satisfy Go interfaces",
+  "wound": "Mixing value and pointer receivers on one struct causes value-receiver methods to mutate temporary copies and discard changes. Unaddressable values stored in maps or interfaces also fail to satisfy pointer-receiver interfaces.",
+  "trap": "Developers pick value receivers for read helpers and pointer receivers for setters on the same stateful or mutex-bearing struct.",
+  "circuit_breaker": "If a struct mutates fields or contains a `sync` primitive while declaring value receivers, stop and standardize on pointer receivers.",
+  "reflex": "Use pointer receivers on every method when any method mutates state, uses synchronization primitives, or handles large structs. Reserve value receivers strictly for small immutable types.",
+  "socratic_probe": "Do mixed value and pointer receivers on this struct risk copying state or synchronization fields? Should you stop and unify methods on pointer receivers?",
+  "keywords": [
+    "golang method receiver pointer value",
+    "go struct method set",
+    "golang interface method satisfaction",
+    "go struct receiver consistency",
+    "golang pointer receiver design",
+    "go mutable struct methods"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Wiki CodeReviewComments (golang/go)",
+  "reference_url": "https://go.dev/wiki/CodeReviewComments#receiver-type",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

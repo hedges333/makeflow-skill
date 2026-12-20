@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-GO-WIRE-0001",
+  "original_id": null,
+  "title": "`nil` Slice Marshaling as JSON `null` Instead of Empty Array `[]`",
+  "category": "WIRE",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Returning Go slices in JSON HTTP API responses or serialized wire structs",
+  "wound": "`encoding/json` marshals a `nil` slice (`var items []Item`) as JSON `null` rather than `[]`. Strict frontend clients and OpenAPI schema validators reject `null` where an array type is required.",
+  "trap": "Developers prefer `var items []Item` per Go style guidance without realizing `json.Marshal` distinguishes `nil` slices from allocated empty slices.",
+  "circuit_breaker": "If an API response struct contains a slice that must serialize as `[]` when empty, stop and initialize it non-nil.",
+  "reflex": "Initialize wire-contract slices with `make([]T, 0)` or `[]T{}` before `json.Marshal` when schemas require `[]`. Document `omitempty` behavior explicitly on optional array fields.",
+  "socratic_probe": "Will a `nil` slice in this JSON response marshal as `null` and break API clients? Should you stop and initialize an empty slice `make([]T, 0)`?",
+  "keywords": [
+    "golang json marshal empty slice",
+    "go nil slice json null",
+    "golang api response array json",
+    "go encoding json slice field",
+    "golang make slice zero length json",
+    "go struct json omitempty"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Standard Library encoding/json Package (golang/go)",
+  "reference_url": "https://pkg.go.dev/encoding/json#Marshal",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
