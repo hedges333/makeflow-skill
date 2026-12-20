@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-API-0001",
+  "original_id": null,
+  "title": "Detached Method References Losing `this` Binding in Callbacks",
+  "category": "API",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TypeError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing object or class methods as callbacks to event listeners, timers, or array helpers in JavaScript",
+  "wound": "Passing `service.handle` directly to `setTimeout`, `addEventListener`, or `.map()` detaches the receiver object. Calling `this` inside `handle` then throws `TypeError` in strict mode or mutates globals.",
+  "trap": "Developers assume passing `obj.method` preserves `obj` as the `this` receiver like bound methods in Python or Dart.",
+  "circuit_breaker": "If a callback passes an unbound `obj.method` reference that reads `this`, stop and wrap or bind the receiver.",
+  "reflex": "Pass an arrow wrapper like `(...args) => service.handle(...args)` at the call site. Alternatively bind class methods once in the constructor.",
+  "socratic_probe": "Will passing `obj.method` directly to a callback drop the receiver binding? Did you stop to wrap the call in an arrow function?",
+  "keywords": [
+    "pass class method as callback",
+    "javascript arrow function callback",
+    "bind this in event listener",
+    "setTimeout object method handler",
+    "array map instance method",
+    "preserve receiver context javascript"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google JavaScript Style Guide (Arrow Functions)",
+  "reference_url": "https://google.github.io/styleguide/jsguide.html#features-functions-arrow-functions",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

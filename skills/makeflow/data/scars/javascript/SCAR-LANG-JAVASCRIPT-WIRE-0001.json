@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-WIRE-0001",
+  "original_id": null,
+  "title": "Silent 64-Bit Integer Precision Loss Parsing Large Numeric IDs With `JSON.parse()`",
+  "category": "WIRE",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Parsing JSON payloads containing 64-bit database IDs, snowflake identifiers, or high-precision counters in JavaScript",
+  "wound": "JavaScript `Number` represents integers accurately only up to `Number.MAX_SAFE_INTEGER` (2^53 - 1). `JSON.parse()` silently rounds larger 64-bit integer IDs to neighboring values, corrupting foreign keys and lookups.",
+  "trap": "Developers parse external API JSON responses with plain `JSON.parse()` assuming numeric IDs survive intact across 64-bit backends.",
+  "circuit_breaker": "If JSON carries 64-bit IDs above `Number.MAX_SAFE_INTEGER`, halt and use string transport or `BigInt` parsing.",
+  "reflex": "Transport 64-bit integer IDs as JSON strings on wire contracts. When reading legacy numeric IDs, parse raw source text into `BigInt` via `JSON.parse` reviver `context.source`.",
+  "socratic_probe": "Could any 64-bit backend ID exceed `Number.MAX_SAFE_INTEGER` during `JSON.parse()`? Did you halt to transport 64-bit IDs as strings or parse into `BigInt`?",
+  "keywords": [
+    "JSON parse 64 bit integer ID",
+    "Number MAX_SAFE_INTEGER javascript",
+    "snowflake ID json parsing nodejs",
+    "BigInt json reviver context source",
+    "database bigint api json javascript",
+    "large integer wire serialization javascript"
+  ],
+  "license": "MIT",
+  "reference_source": "ESLint Core Rule Rationale (no-loss-of-precision)",
+  "reference_url": "https://eslint.org/docs/latest/rules/no-loss-of-precision",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

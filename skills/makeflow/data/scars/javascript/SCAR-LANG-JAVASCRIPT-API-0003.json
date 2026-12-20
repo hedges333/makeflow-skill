@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-API-0003",
+  "original_id": null,
+  "title": "Default Parameters and Destructuring Ignoring Explicit `null` Inputs",
+  "category": "API",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TypeError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Applying default values to function arguments or destructured JSON fields that may be `null` in JavaScript",
+  "wound": "Parameter and destructuring defaults like `const { role = 'viewer' } = payload` apply only when a property is `undefined`. Explicit JSON `null` bypasses the default and triggers downstream `TypeError`.",
+  "trap": "Developers assume JavaScript default parameter and destructuring fallbacks replace both `undefined` and `null` values.",
+  "circuit_breaker": "If parsed JSON or API input can supply `null` for a defaulted field, stop and guard with nullish coalescing.",
+  "reflex": "Normalize nullable inputs with the nullish coalescing operator (`payload.role ?? 'viewer'`) or validate schemas at module boundaries.",
+  "socratic_probe": "Will destructuring defaults leave explicit JSON `null` values untouched? Did you stop to apply nullish coalescing `??` at the boundary?",
+  "keywords": [
+    "javascript destructuring default value",
+    "function default parameter null",
+    "nullish coalescing operator json",
+    "optional json field fallback",
+    "normalize nullable api payload",
+    "default config options javascript"
+  ],
+  "license": "MIT",
+  "reference_source": "Airbnb JavaScript Style Guide (Functions Default Parameters)",
+  "reference_url": "https://github.com/airbnb/javascript#functions--defaults",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

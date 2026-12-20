@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-MATH-0001",
+  "original_id": null,
+  "title": "Binary Float Currency Drift, `NaN` Comparisons, and `parseInt()` Trailing Text",
+  "category": "MATH",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Computing money totals, checking `NaN`, or parsing integer strings from user input in JavaScript",
+  "wound": "Binary floating-point math produces `0.1 + 0.2 !== 0.3` in currency totals. Checking `val === NaN` is always `false`, and `parseInt(\"42px\", 10)` silently returns `42` while ignoring trailing characters.",
+  "trap": "Developers store prices as decimal `Number` values and use `parseInt(input, 10)` to validate whole-string integers.",
+  "circuit_breaker": "If code stores currency in `Number` floats or validates strict numeric strings with `parseInt()`, halt and switch parsers.",
+  "reflex": "Store currency in integer minor units or `BigInt`. Validate numeric strings with strict regex plus `Number()` and check `Number.isNaN()` and `Number.isFinite()`.",
+  "socratic_probe": "Will `parseInt()` silently accept trailing non-digits or binary floats drift on currency totals? Did you halt to use minor units and `Number.isFinite()`?",
+  "keywords": [
+    "javascript currency arithmetic money",
+    "parse integer string javascript",
+    "Number isNaN Number isFinite",
+    "validate numeric input string",
+    "parseInt radix strict validation",
+    "minor units integer cents javascript"
+  ],
+  "license": "MIT",
+  "reference_source": "Airbnb JavaScript Style Guide (Type Casting and Coercion)",
+  "reference_url": "https://github.com/airbnb/javascript#coercion--numbers",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-TEST-0001",
+  "original_id": null,
+  "title": "Shared Mutable Module Singletons and Unrestored Mocks Bleeding Across Test Cases",
+  "category": "TEST",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing `node:test`, Vitest, or Jest suites that stub methods, mutate `process.env`, or share module caches",
+  "wound": "Mutating module-level caches, `process.env`, or `mock.method()` stubs without resetting them in teardown lets earlier test cases alter later tests, creating order-dependent CI flakes.",
+  "trap": "Developers stub global functions or mutate shared fixture objects inside individual tests assuming each test runs in a fresh Node.js module registry.",
+  "circuit_breaker": "If a test mutates `process.env`, shared module state, or global mocks without `t.after()` or `afterEach()` cleanup, stop and isolate it.",
+  "reflex": "Prefer constructor dependency injection over global mocks. Restore every `mock.method()`, timer mock, and `process.env` override inside `t.after()` or `afterEach()` hooks.",
+  "socratic_probe": "Could mutated `process.env`, shared caches, or active `mock.method()` stubs bleed into sibling tests? Did you stop to reset state in `t.after()`?",
+  "keywords": [
+    "nodejs test runner mock method",
+    "vitest jest restore mocks afterEach",
+    "isolate process env in tests",
+    "node test t after cleanup",
+    "shared module cache unit tests",
+    "dependency injection test doubles javascript"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Test Runner Mocking)",
+  "reference_url": "https://nodejs.org/api/test.html#mocking",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

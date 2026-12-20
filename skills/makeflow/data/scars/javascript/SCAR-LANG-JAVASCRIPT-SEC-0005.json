@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-SEC-0005",
+  "original_id": null,
+  "title": "Path Traversal Bypass via `path.join()` and Prefix `startsWith()` Checks",
+  "category": "SEC",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Resolving user-supplied filenames, upload paths, or static asset routes beneath a base directory in Node.js",
+  "wound": "`path.join(baseDir, userPath)` allows `../` segments to escape `baseDir`. Checking `resolved.startsWith(baseDir)` without a trailing `path.sep` still matches sibling directories like `/srv/app-secret` for `/srv/app`.",
+  "trap": "Developers assume `path.join()` confines relative segments inside the first argument or that bare `startsWith(baseDir)` verifies directory containment.",
+  "circuit_breaker": "If untrusted file paths join a base directory without canonical separator or `path.relative()` containment checks, halt and enforce containment.",
+  "reflex": "Resolve both paths with `path.resolve()` (and `fs.realpath()` when symlinks exist). Verify `path.relative(root, target)` neither starts with `..` nor is absolute.",
+  "socratic_probe": "Could `../` segments or a sibling directory prefix bypass `path.join()` or `startsWith(baseDir)`? Did you halt to verify containment with `path.relative()`?",
+  "keywords": [
+    "nodejs resolve user upload path",
+    "serve static file path join",
+    "verify path inside base directory",
+    "path relative containment check nodejs",
+    "fs realpath symlink directory check",
+    "safe filename resolution nodejs"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Security Best Practices Path Traversal)",
+  "reference_url": "https://nodejs.org/en/learn/getting-started/security-best-practices#path-traversal-cwe-22",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

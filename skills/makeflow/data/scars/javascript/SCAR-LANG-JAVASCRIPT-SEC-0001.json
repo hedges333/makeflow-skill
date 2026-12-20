@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-SEC-0001",
+  "original_id": null,
+  "title": "Prototype Pollution via Dynamic Property Writes, Deep Merges, and Plain-Object Lookups",
+  "category": "SEC",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Merging untrusted JSON payloads or indexing plain objects by dynamic user keys in JavaScript",
+  "wound": "Recursive merges or dynamic assignments like `target[key] = value` with `__proto__`, `constructor`, or `prototype` pollute `Object.prototype` globally. Plain lookups like `dict[key]` also return inherited methods like `toString`.",
+  "trap": "Developers use plain `{}` objects as dynamic key-value maps and write custom recursive object merges without filtering prototype keys.",
+  "circuit_breaker": "If untrusted keys index or merge into plain objects, halt and switch to `Map`, `Object.create(null)`, and key allowlists.",
+  "reflex": "Store dynamic key-value pairs in `Map` or `Object.create(null)`. Check own properties with `Object.hasOwn(obj, key)` and reject `__proto__`, `constructor`, and `prototype`.",
+  "socratic_probe": "Could untrusted JSON keys like `__proto__` or `constructor` mutate `Object.prototype` or read inherited properties? Did you halt to use `Map` or `Object.hasOwn()`?",
+  "keywords": [
+    "javascript dynamic object key lookup",
+    "deep merge json config javascript",
+    "Object create null dictionary",
+    "javascript Map vs plain object",
+    "Object hasOwn property check",
+    "merge untrusted json payload"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Security Best Practices Prototype Pollution)",
+  "reference_url": "https://nodejs.org/en/learn/getting-started/security-best-practices#prototype-pollution-attacks-cwe-1321",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

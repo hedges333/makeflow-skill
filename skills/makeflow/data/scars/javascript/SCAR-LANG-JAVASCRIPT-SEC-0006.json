@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-SEC-0006",
+  "original_id": null,
+  "title": "Uninitialized Heap Memory Exposure via `Buffer.allocUnsafe()` Before Full Overwrite",
+  "category": "SEC",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Allocating binary `Buffer` instances for network frames, IPC messages, or file serialization in Node.js",
+  "wound": "`Buffer.allocUnsafe()` returns pooled slab memory containing old bytes from prior requests, tokens, or keys. Transmitting or reading partially filled slices exposes sensitive memory across requests.",
+  "trap": "Developers pick `Buffer.allocUnsafe()` as a micro-optimization without guaranteeing every allocated byte is overwritten before reading.",
+  "circuit_breaker": "If code allocates a `Buffer` with `allocUnsafe()` without guaranteed full-length overwrite or `.fill(0)`, halt and use `Buffer.alloc()`.",
+  "reflex": "Allocate zero-initialized buffers with `Buffer.alloc(size)` by default. Reserve `Buffer.allocUnsafe()` strictly for profiled hot paths that write every byte deterministically.",
+  "socratic_probe": "Could a `Buffer.allocUnsafe()` slice expose old heap memory before every byte is written? Did you halt to switch to zero-filled `Buffer.alloc()`?",
+  "keywords": [
+    "nodejs allocate binary Buffer",
+    "Buffer alloc vs Buffer allocUnsafe",
+    "create fixed size byte buffer",
+    "serialize binary protocol frame nodejs",
+    "zero initialized buffer nodejs",
+    "nodejs buffer pool memory"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Buffer allocUnsafe Safety)",
+  "reference_url": "https://nodejs.org/api/buffer.html#what-makes-bufferallocunsafe-and-bufferallocunsafeslow-unsafe",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

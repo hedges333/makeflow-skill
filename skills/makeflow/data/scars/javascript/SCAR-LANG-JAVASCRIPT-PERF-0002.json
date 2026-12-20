@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-PERF-0002",
+  "original_id": null,
+  "title": "Unbounded `EventEmitter` Listener Registration Leaking Closures and Memory",
+  "category": "PERF",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "MaxListenersExceededWarning"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Attaching per-request listeners to long-lived Node.js `EventEmitter`, `process`, or socket objects",
+  "wound": "Registering `.on(...)` callbacks inside request handlers or loops on shared emitters without removing them retains closures and request buffers forever, raising `MaxListenersExceededWarning` and exhausting memory.",
+  "trap": "Developers silence `MaxListenersExceededWarning` by calling `emitter.setMaxListeners(0)` instead of removing listeners on teardown.",
+  "circuit_breaker": "If code calls `setMaxListeners(0)` or registers per-request listeners on a shared emitter without `.off()` cleanup, halt immediately.",
+  "reflex": "Remove listeners with `emitter.off(event, fn)` or `AbortSignal` on request close, or use `.once()` for single-shot events. Investigate warnings with `--trace-warnings`.",
+  "socratic_probe": "Does every per-request listener registered on a shared emitter detach on close? Did you stop before silencing `MaxListenersExceededWarning` with `setMaxListeners(0)`?",
+  "keywords": [
+    "nodejs EventEmitter setMaxListeners",
+    "remove event listener emitter off",
+    "per request listener process signal",
+    "MaxListenersExceededWarning nodejs",
+    "cleanup socket event listener",
+    "AbortSignal addEventListener cleanup"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Events emitter.setMaxListeners)",
+  "reference_url": "https://nodejs.org/api/events.html#emittersetmaxlistenersn",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

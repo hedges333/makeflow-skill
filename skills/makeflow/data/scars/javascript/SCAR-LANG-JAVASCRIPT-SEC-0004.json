@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-SEC-0004",
+  "original_id": null,
+  "title": "Command Injection via `child_process.exec()` or `shell: true` With Dynamic Arguments",
+  "category": "SEC",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Executing external CLI binaries with dynamic filenames or user arguments from Node.js",
+  "wound": "Calling `child_process.exec()` or `spawn(..., { shell: true })` interpolates dynamic values into `/bin/sh` or `cmd.exe`. Shell metacharacters like `$(...)`, backticks, or pipes execute arbitrary commands.",
+  "trap": "Developers build one command string with template literals and pass it to `exec()` for convenience.",
+  "circuit_breaker": "If dynamic input enters `child_process.exec()` or `shell: true`, halt and use `execFile()` or `spawn()` arrays.",
+  "reflex": "Invoke binaries directly with `execFile(bin, args, { shell: false })` or `spawn(bin, args, { shell: false })` and place `--` before positional operands.",
+  "socratic_probe": "Does any child process call interpolate dynamic values into a shell command string? Did you halt to use `execFile()` with an argument array?",
+  "keywords": [
+    "nodejs run cli command subprocess",
+    "child process execFile argument array",
+    "spawn external binary nodejs",
+    "pass filename to child process",
+    "nodejs subprocess shell false",
+    "run git command from nodejs"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Child Process execFile)",
+  "reference_url": "https://nodejs.org/api/child_process.html#child_processexecfilefile-args-options-callback",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

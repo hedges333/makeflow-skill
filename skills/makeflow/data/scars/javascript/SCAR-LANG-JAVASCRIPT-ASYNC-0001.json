@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-ASYNC-0001",
+  "original_id": null,
+  "title": "Unhandled Promise Rejections and Detached Async Chains Terminating Node.js",
+  "category": "ASYNC",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ERR_UNHANDLED_REJECTION"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Launching background async tasks or storing promises before awaiting them in Node.js and JavaScript",
+  "wound": "Creating an unawaited promise or attaching `.catch()` in a later event-loop turn triggers `unhandledRejection`. Modern Node.js terminates the process immediately by default on unhandled rejections.",
+  "trap": "Developers kick off background async functions without awaiting them or create a promise early and await it after an unrelated `await`.",
+  "circuit_breaker": "If an async call or stored promise lacks an immediate `await` or synchronous `.catch()`, stop and bind rejection handling.",
+  "reflex": "Await promises directly, return them to callers, or attach `.catch()` synchronously in the same turn.",
+  "socratic_probe": "Can any spawned promise reject before an `await` or `.catch()` attaches in the same turn? Did you stop to bind immediate rejection handling?",
+  "keywords": [
+    "javascript background async task",
+    "nodejs unhandledRejection handler",
+    "store promise before await",
+    "fire and forget async function",
+    "promise chain catch attachment",
+    "async callback rejection nodejs"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Process unhandledRejection Event)",
+  "reference_url": "https://nodejs.org/api/process.html#event-unhandledrejection",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-SEC-0002",
+  "original_id": null,
+  "title": "Predictable Security Tokens Generated With `Math.random()` Instead of `node:crypto`",
+  "category": "SEC",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Generating session IDs, API keys, reset tokens, CSRF nonces, or verification codes in JavaScript",
+  "wound": "`Math.random()` runs a non-cryptographic generator whose internal state can be recovered from observed outputs. Attackers then predict future session tokens, password reset links, and CSRF nonces.",
+  "trap": "Developers reach for `Math.random().toString(36)` because it needs zero imports and looks random in manual tests.",
+  "circuit_breaker": "If security tokens, session IDs, or nonces rely on `Math.random()`, halt immediately and switch to `node:crypto`.",
+  "reflex": "Generate security tokens with `crypto.randomBytes(32).toString('base64url')`, `crypto.randomUUID()`, or `crypto.randomInt()` in Node.js (or `crypto.getRandomValues()` in browsers).",
+  "socratic_probe": "Does any token, session ID, or nonce generator call `Math.random()` instead of OS cryptographic entropy? Did you halt to switch to `node:crypto`?",
+  "keywords": [
+    "javascript generate session token",
+    "nodejs crypto randomBytes api key",
+    "crypto randomUUID csrf nonce",
+    "generate verification code nodejs",
+    "cryptographic random string javascript",
+    "password reset token generator nodejs"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Crypto randomBytes)",
+  "reference_url": "https://nodejs.org/api/crypto.html#cryptorandombytessize-callback",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
