@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-DOTNET-WEB-0001",
+  "original_id": null,
+  "title": "Accessing `HttpContext` Outside Request Scope or Concurrently Across Background Threads",
+  "category": "WEB",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [
+    "aspnet-core"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading `HttpContext` or `IHttpContextAccessor` inside ASP.NET Core endpoints, services, or background tasks",
+  "wound": "`HttpContext` is not thread-safe and is recycled after the response finishes, so reading it from `Task.Run` or parallel tasks causes `ObjectDisposedException` or cross-request data corruption.",
+  "trap": "Developers capture `HttpContext` or `IHttpContextAccessor.HttpContext` inside a background task or `Task.WhenAll` branch.",
+  "circuit_breaker": "If background or parallel code reads `HttpContext` directly, halt and extract immutable DTO values before leaving the request thread.",
+  "reflex": "Copy required claims, headers, and IDs into immutable DTOs during the request before queuing background work. Never share `HttpContext` across threads.",
+  "socratic_probe": "Does any background task or parallel branch read `HttpContext`? Did you copy needed fields into an immutable DTO first?",
+  "keywords": [
+    "aspnet core httpcontext",
+    "ihttpcontextaccessor dotnet",
+    "httpcontext background task",
+    "aspnet core request context",
+    "httpcontext thread safety"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Use HttpContext in ASP.NET Core (dotnet/AspNetCore.Docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/use-http-context",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

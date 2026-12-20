@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-DOTNET-ENV-0002",
+  "original_id": null,
+  "title": "Deferred Options Validation Surfacing Misconfiguration at Request Time Instead of `ValidateOnStart()`",
+  "category": "ENV",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "OptionsValidationException"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Registering typed configuration classes with `AddOptions<T>().BindConfiguration(...)` in .NET hosts",
+  "wound": "Without `ValidateOnStart()`, missing or invalid configuration keys pass host startup and throw `OptionsValidationException` only when a live request first reads `.Value`.",
+  "trap": "Developers attach `ValidateDataAnnotations()` or `Validate(...)` and assume the host validates options during startup automatically.",
+  "circuit_breaker": "If required options omit `.ValidateOnStart()`, stop and chain `.ValidateDataAnnotations().ValidateOnStart()` at registration.",
+  "reflex": "Register critical options with `AddOptions<T>().BindConfiguration(section).ValidateDataAnnotations().ValidateOnStart()` so invalid deployments stop immediately at startup.",
+  "socratic_probe": "Will missing configuration values stop host startup immediately? Did you chain `.ValidateDataAnnotations().ValidateOnStart()` on every required options class?",
+  "keywords": [
+    "dotnet validateonstart options",
+    "validatedataannotations dotnet",
+    "addoptions bindconfiguration dotnet",
+    "dotnet startup config validation",
+    "ivalidateoptions dotnet"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Options pattern in .NET - Options validation (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/options",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

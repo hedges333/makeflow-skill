@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-DOTNET-DB-0001",
+  "original_id": null,
+  "title": "Sharing One `DbContext` Across Concurrent Async Operations or Threads",
+  "category": "DB",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [
+    "ef-core"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running Entity Framework Core queries concurrently via `Task.WhenAll`, Blazor components, or background tasks",
+  "wound": "`DbContext` is not thread-safe, so running two async operations on one instance throws `InvalidOperationException` or corrupts the change tracker.",
+  "trap": "Developers pass one injected `DbContext` into parallel `Task.WhenAll` queries or long-lived Blazor components.",
+  "circuit_breaker": "If multiple concurrent tasks share one `DbContext` instance, halt and create one context per operation via `IDbContextFactory<TContext>`.",
+  "reflex": "Await each `DbContext` query sequentially within a request scope. Inject `IDbContextFactory<TContext>` (`AddDbContextFactory`) to allocate one isolated context per concurrent task.",
+  "socratic_probe": "Can two concurrent async operations touch the same `DbContext` instance? Did you isolate each concurrent unit with `IDbContextFactory<TContext>`?",
+  "keywords": [
+    "ef core dbcontext concurrency",
+    "idbcontextfactory dotnet",
+    "adddbcontextfactory ef core",
+    "dbcontext task whenall",
+    "ef core dbcontext lifetime"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: DbContext Lifetime, Configuration, and Initialization (dotnet/EntityFramework.Docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/ef/core/dbcontext-configuration/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

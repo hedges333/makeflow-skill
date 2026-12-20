@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-DOTNET-ASYNC-0004",
+  "original_id": null,
+  "title": "Omitting `HttpContext.RequestAborted` on Downstream EF Core and `HttpClient` Calls",
+  "category": "ASYNC",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [
+    "aspnet-core"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing ASP.NET Core controllers or Minimal API handlers executing EF Core queries or outbound `HttpClient` requests",
+  "wound": "Ignoring `HttpContext.RequestAborted` keeps EF Core queries and outbound HTTP calls running after clients disconnect, exhausting threads and database connections.",
+  "trap": "Developers omit `CancellationToken` parameters on ASP.NET Core actions assuming Kestrel aborts downstream async calls automatically.",
+  "circuit_breaker": "If an endpoint runs async database or HTTP work without forwarding `CancellationToken`, stop and bind `HttpContext.RequestAborted`.",
+  "reflex": "Accept `CancellationToken cancellationToken` on every controller and Minimal API handler. Forward it into every EF Core and `HttpClient` call.",
+  "socratic_probe": "Does this endpoint accept a `CancellationToken` bound to `RequestAborted`? Is it forwarded to every downstream database and HTTP call?",
+  "keywords": [
+    "aspnet core requestaborted",
+    "httpcontext requestaborted dotnet",
+    "cancellationtoken endpoint aspnet core",
+    "minimal api cancellationtoken",
+    "ef core requestaborted dotnet"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: ASP.NET Core Best Practices (dotnet/AspNetCore.Docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/best-practices",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

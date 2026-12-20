@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-DOTNET-DB-0005",
+  "original_id": null,
+  "title": "Unbounded `ToListAsync()` Queries and Unindexed Filter Columns Causing Full Table Scans",
+  "category": "DB",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [
+    "ef-core"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building list endpoints, search queries, and EF Core model configurations with `HasIndex`",
+  "wound": "Calling `ToListAsync()` without pagination or querying unindexed filter columns loads unbounded result sets into memory and triggers full table scans under growth.",
+  "trap": "Developers test list endpoints against ten seed rows and ship unbounded `ToListAsync()` calls without `Take()` or composite indexes.",
+  "circuit_breaker": "If a list query calls `ToListAsync()` without a page cap or filter index, stop and add pagination and `HasIndex`.",
+  "reflex": "Enforce bounded keyset or offset pagination with `OrderBy()` and `Take()`. Declare covering indexes in `OnModelCreating` via `HasIndex()`.",
+  "socratic_probe": "Is this `ToListAsync()` query bounded by `OrderBy()` and `Take()`? Do frequent `Where()` columns have explicit `HasIndex()` declarations?",
+  "keywords": [
+    "ef core pagination tolistasync",
+    "ef core hasindex",
+    "ef core keyset pagination",
+    "ef core query performance",
+    "ef core onmodelcreating index"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Efficient Querying and Pagination in EF Core (dotnet/EntityFramework.Docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/ef/core/querying/pagination",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

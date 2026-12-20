@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-DOTNET-STATE-0001",
+  "original_id": null,
+  "title": "Registering Externally Created `IDisposable` Instances That the DI Container Never Disposes",
+  "category": "STATE",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Registering pre-constructed objects with `services.AddSingleton(instance)` in `Microsoft.Extensions.DependencyInjection`",
+  "wound": "The .NET DI container disposes only instances it creates, so pre-constructed `IDisposable` objects passed to `AddSingleton(instance)` remain undisposed at shutdown.",
+  "trap": "Developers construct a client or connection manually during startup and pass the instance to `AddSingleton(instance)` expecting container teardown.",
+  "circuit_breaker": "If code passes a manually constructed `IDisposable` to `AddSingleton(instance)`, stop and use a factory registration instead.",
+  "reflex": "Register disposable services with factory delegates (`AddSingleton<T>(sp => new T(...))`) or type bindings (`AddSingleton<T>()`) so the container owns disposal.",
+  "socratic_probe": "Does `AddSingleton(instance)` register a manually constructed `IDisposable`? Did you switch to a factory delegate so the container disposes it?",
+  "keywords": [
+    "dotnet di disposal",
+    "addsingleton instance idisposable",
+    "serviceprovider dispose dotnet",
+    "dotnet container lifetime ownership",
+    "iasyncdisposable di dotnet"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Dependency injection guidelines - Disposal of services (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection-guidelines",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

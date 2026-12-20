@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-DOTNET-ASYNC-0002",
+  "original_id": null,
+  "title": "Blocking `BackgroundService.ExecuteAsync` Synchronously Before First `await` Stalling Host Startup",
+  "category": "ASYNC",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing `BackgroundService.ExecuteAsync` with synchronous initialization loops or blocking calls before awaiting",
+  "wound": "The Generic Host awaits `IHostedService.StartAsync` sequentially, so synchronous work before the first `await` in `ExecuteAsync` stalls Kestrel and all sibling hosted services.",
+  "trap": "Developers write a synchronous `while` loop or blocking queue read at the start of `ExecuteAsync` assuming `BackgroundService` launches on a background thread automatically.",
+  "circuit_breaker": "If `ExecuteAsync` performs blocking work before its first asynchronous `await`, stop and yield or use true async I/O.",
+  "reflex": "Start `ExecuteAsync` with genuine asynchronous awaits such as `PeriodicTimer.WaitForNextTickAsync` or `ChannelReader.ReadAllAsync`, or yield with `await Task.Yield()` before CPU-bound loops.",
+  "socratic_probe": "Does `ExecuteAsync` execute blocking work before its first `await`? Could that stall Kestrel and sibling hosted services during startup?",
+  "keywords": [
+    "dotnet backgroundservice startup",
+    "executeasync task yield dotnet",
+    "ihostedservice startasync dotnet",
+    "periodictimer backgroundservice dotnet",
+    "dotnet generic host startup"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Background tasks with hosted services in ASP.NET Core (dotnet/AspNetCore.Docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

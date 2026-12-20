@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-DOTNET-DB-0004",
+  "original_id": null,
+  "title": "Calling `AsNoTracking()` on Entities Intended for Subsequent `SaveChangesAsync()` Updates",
+  "category": "DB",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [
+    "ef-core"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Using `AsNoTracking()` or `QueryTrackingBehavior.NoTracking` on Entity Framework Core queries",
+  "wound": "Mutating properties on an `AsNoTracking()` entity and calling `SaveChangesAsync()` silently writes zero SQL updates unless the entity is explicitly attached or updated.",
+  "trap": "Developers set `NoTracking` globally or copy `AsNoTracking()` into a read-modify-write handler expecting `SaveChangesAsync()` to detect property changes.",
+  "circuit_breaker": "If a write handler queries with `AsNoTracking()` and expects `SaveChangesAsync()` to persist property edits, stop and use tracking or `ExecuteUpdateAsync`.",
+  "reflex": "Use `AsNoTracking()` strictly for read-only queries, use tracked queries for read-modify-write entities, or use `ExecuteUpdateAsync` for set-based updates.",
+  "socratic_probe": "Does this update handler query with `AsNoTracking()` before mutating properties? Should it use a tracked query or `ExecuteUpdateAsync` instead?",
+  "keywords": [
+    "ef core asnotracking",
+    "ef core change tracking",
+    "ef core savechangesasync",
+    "ef core executeupdateasync",
+    "querytrackingbehavior notracking"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Tracking vs. No-Tracking Queries in EF Core (dotnet/EntityFramework.Docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/ef/core/querying/tracking",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-DOTNET-WIRE-0002",
+  "original_id": null,
+  "title": "`System.Text.Json` Case-Sensitive Defaults and Unhandled Object Graph Cycles",
+  "category": "WIRE",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Deserializing camelCase JSON payloads or serializing bidirectional EF Core entity graphs with `System.Text.Json`",
+  "wound": "Default `JsonSerializerOptions` uses case-sensitive PascalCase matching that silently drops camelCase fields into defaults, while bidirectional navigation graphs throw `JsonException` on cycles.",
+  "trap": "Developers expect `JsonSerializer.Deserialize` to match camelCase JSON like ASP.NET Core MVC or serialize EF Core entities directly without DTO projection.",
+  "circuit_breaker": "If `System.Text.Json` parses web JSON with default options or serializes cyclic EF entities, stop and configure `JsonSerializerOptions.Web`.",
+  "reflex": "Use `JsonSerializerOptions.Web` (or explicit `PropertyNamingPolicy` and `PropertyNameCaseInsensitive`) for web payloads. Project EF Core entities into flat acyclic DTOs before serialization.",
+  "socratic_probe": "Does this `JsonSerializer` call rely on case-sensitive defaults for camelCase JSON? Are bidirectional EF entities projected into acyclic DTOs?",
+  "keywords": [
+    "system text json case insensitive",
+    "system text json referencehandler",
+    "jsonserializeroptions propertynamingpolicy",
+    "dotnet json camelcase",
+    "ef core json serialization dto"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: How to preserve references and handle circular references in System.Text.Json (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/preserve-references",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

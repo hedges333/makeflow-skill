@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-DOTNET-DB-0002",
+  "original_id": null,
+  "title": "N+1 Queries From Implicit Lazy Loading or Missing `Include` and Projections",
+  "category": "DB",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [
+    "ef-core"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Querying Entity Framework Core parent entities and iterating over navigation properties in loops or serializers",
+  "wound": "Accessing unloaded navigation properties with lazy loading enabled fires one extra SQL query per parent row, multiplying database latency under production row counts.",
+  "trap": "Developers enable `UseLazyLoadingProxies()` for convenience and miss hundreds of hidden round trips during JSON serialization.",
+  "circuit_breaker": "If a loop or DTO mapper triggers lazy-loaded navigation queries, stop and project required fields with `Select()` or `Include()`.",
+  "reflex": "Keep lazy loading disabled and project exact DTO fields using `Select()`. Use `Include()` with `AsSplitQuery()` for multiple collection navigations.",
+  "socratic_probe": "Does iterating or serializing these entities trigger lazy-loaded navigation queries? Can a single `Select()` projection or `Include()` replace per-row queries?",
+  "keywords": [
+    "ef core include projection",
+    "ef core lazy loading",
+    "ef core assplitquery",
+    "ef core navigation properties",
+    "ef core select dto"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Efficient Querying in EF Core (dotnet/EntityFramework.Docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/ef/core/performance/efficient-querying",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-DOTNET-ENV-0001",
+  "original_id": null,
+  "title": "Reading `IOptions<T>` Instead of `IOptionsSnapshot<T>` or `IOptionsMonitor<T>` for Live Config Reloads",
+  "category": "ENV",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Binding configuration sections with the .NET Options pattern when runtime config reloads are expected",
+  "wound": "`IOptions<T>` is a singleton that reads configuration once at startup, so live updates to `appsettings.json` or mounted config maps never take effect until restart.",
+  "trap": "Developers inject `IOptions<T>` everywhere and assume `reloadOnChange: true` refreshes `IOptions<T>.Value` automatically.",
+  "circuit_breaker": "If a service needs live configuration reloads but injects `IOptions<T>`, stop and switch to `IOptionsSnapshot<T>` or `IOptionsMonitor<T>`.",
+  "reflex": "Inject `IOptionsSnapshot<T>` for scoped per-request reloads and `IOptionsMonitor<T>` for singleton reloads. Reserve `IOptions<T>` for static startup settings.",
+  "socratic_probe": "Does this component expect live configuration reloads while injecting `IOptions<T>`? Should it inject `IOptionsSnapshot<T>` or `IOptionsMonitor<T>` instead?",
+  "keywords": [
+    "dotnet ioptions ioptionssnapshot",
+    "dotnet ioptionsmonitor",
+    "dotnet options pattern reload",
+    "appsettings reloadonchange dotnet",
+    "microsoft extensions options"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Options pattern in .NET (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/options",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

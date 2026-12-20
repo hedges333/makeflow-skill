@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-DOTNET-WEB-0003",
+  "original_id": null,
+  "title": "Synchronous Reads or Writes on `HttpRequest.Body` and `HttpResponse.Body` Starving Kestrel Threads",
+  "category": "WEB",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [
+    "aspnet-core"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading `HttpRequest.Body` or writing `HttpResponse.Body` in ASP.NET Core middleware or endpoints",
+  "wound": "Kestrel disables synchronous I/O by default (`AllowSynchronousIO = false`), and enabling it blocks thread-pool workers on slow clients until the server stops accepting requests.",
+  "trap": "Developers call `StreamReader.ReadToEnd()` or toggle `AllowSynchronousIO = true` to satisfy legacy synchronous serializers.",
+  "circuit_breaker": "If code sets `AllowSynchronousIO = true` or calls synchronous stream reads on `HttpRequest.Body`, stop and use async stream APIs.",
+  "reflex": "Read and write request and response bodies asynchronously with `ReadToEndAsync`, `CopyToAsync`, or `JsonSerializer.DeserializeAsync` and keep `AllowSynchronousIO` disabled.",
+  "socratic_probe": "Does this endpoint read or write HTTP body streams synchronously? Did you switch to async stream methods and keep `AllowSynchronousIO` disabled?",
+  "keywords": [
+    "aspnet core request body stream",
+    "kestrel allowsynchronousio",
+    "httpresponse body async",
+    "aspnet core streamreader",
+    "kestrel thread pool"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: ASP.NET Core Best Practices (dotnet/AspNetCore.Docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/best-practices",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-DOTNET-SEC-0003",
+  "original_id": null,
+  "title": "Over-Posting (Mass Assignment) Binding HTTP Requests Directly to EF Core Entities",
+  "category": "SEC",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [
+    "aspnet-core",
+    "ef-core"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Accepting `[FromBody]` JSON or form data in ASP.NET Core controllers or Minimal API endpoints backed by EF Core",
+  "wound": "Binding HTTP payloads directly into EF Core entity classes lets callers overwrite privileged columns such as `Role` or `TenantId`.",
+  "trap": "Developers accept entity models in controller or Minimal API parameters to save writing separate request DTO classes.",
+  "circuit_breaker": "If an endpoint binds `[FromBody]` or form input directly to an EF Core entity, halt and add a DTO.",
+  "reflex": "Bind HTTP requests strictly to dedicated input DTO records with allowed fields only. Map validated fields explicitly onto tracked entities.",
+  "socratic_probe": "Does any endpoint bind HTTP input directly to an EF Core entity? Did you create an explicit input DTO record?",
+  "keywords": [
+    "aspnet core model binding dto",
+    "ef core entity request dto",
+    "frombody dto aspnet core",
+    "aspnet core minimal api binding",
+    "dotnet input dto validation"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Prevent over-posting in ASP.NET Core web APIs (dotnet/AspNetCore.Docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/aspnet/core/tutorials/first-web-api",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

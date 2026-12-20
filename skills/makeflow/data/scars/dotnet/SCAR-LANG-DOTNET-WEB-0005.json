@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-DOTNET-WEB-0005",
+  "original_id": null,
+  "title": "Misordered ASP.NET Core Middleware Breaking Authentication, Authorization, or CORS Preflights",
+  "category": "WEB",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [
+    "aspnet-core"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring the HTTP request pipeline in `Program.cs` with `UseRouting`, `UseCors`, `UseAuthentication`, and `UseAuthorization`",
+  "wound": "Calling `UseAuthorization` before `UseAuthentication`, or placing `UseCors` outside `UseRouting` and endpoints, silently breaks auth and CORS preflights.",
+  "trap": "Developers register ASP.NET Core middleware in arbitrary order assuming the framework sorts pipeline stages automatically.",
+  "circuit_breaker": "If `UseAuthentication`, `UseAuthorization`, or `UseCors` sits out of order, stop and fix the middleware pipeline sequence.",
+  "reflex": "Order middleware strictly as `UseExceptionHandler`, `UseHsts`, `UseHttpsRedirection`, `UseRouting`, `UseCors`, `UseAuthentication`, `UseAuthorization`, then endpoint mappings.",
+  "socratic_probe": "Does `UseCors` sit between `UseRouting` and `UseAuthorization`? Does `UseAuthentication` run strictly before `UseAuthorization`?",
+  "keywords": [
+    "aspnet core middleware order",
+    "userouting usecors useauthentication",
+    "useauthorization middleware dotnet",
+    "aspnet core request pipeline",
+    "program cs middleware order"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: ASP.NET Core Middleware Order (dotnet/AspNetCore.Docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/middleware/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

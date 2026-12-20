@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-DOTNET-ARCH-0002",
+  "original_id": null,
+  "title": "Resolving Scoped Services Directly Inside `BackgroundService` Without `IServiceScopeFactory`",
+  "category": "ARCH",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing `BackgroundService` or `IHostedService` workers that consume `DbContext` or other scoped services",
+  "wound": "Hosted services run as singletons, so injecting scoped services directly into the constructor throws at startup or reuses one disposed scope across iterations.",
+  "trap": "Developers inject scoped repositories into `BackgroundService` constructors just like ASP.NET Core controllers.",
+  "circuit_breaker": "If a `BackgroundService` injects a scoped service in its constructor, stop and inject `IServiceScopeFactory`.",
+  "reflex": "Inject `IServiceScopeFactory` into `BackgroundService` and open `await using var scope = _scopeFactory.CreateAsyncScope()` inside each work iteration.",
+  "socratic_probe": "Does this `BackgroundService` inject a scoped service directly? Did you open `CreateAsyncScope()` per iteration via `IServiceScopeFactory`?",
+  "keywords": [
+    "dotnet backgroundservice scoped service",
+    "iservicescopefactory backgroundservice",
+    "createasyncscope dotnet",
+    "ihostedservice scoped dependency",
+    "dotnet worker service di"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Consume a scoped service in a background task (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/scoped-service",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

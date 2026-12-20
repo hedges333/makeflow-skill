@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-DOTNET-DB-0003",
+  "original_id": null,
+  "title": "Client-Side Evaluation After `AsEnumerable()` or Unmapped Method Calls Pulling Full Tables",
+  "category": "DB",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [
+    "ef-core"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Filtering or sorting Entity Framework Core `IQueryable<T>` queries with custom C# helpers or `AsEnumerable()`",
+  "wound": "Calling `AsEnumerable()` or `ToListAsync()` before `Where()`, `OrderBy()`, or `Take()` downloads the entire table into application memory before filtering.",
+  "trap": "Developers insert `AsEnumerable()` to work around an untranslatable C# helper method instead of rewriting the predicate for SQL translation.",
+  "circuit_breaker": "If `AsEnumerable()` or `ToListAsync()` appears before `Where()` or `Take()` on a `DbSet`, stop and push predicates into `IQueryable<T>`.",
+  "reflex": "Keep `Where()`, `OrderBy()`, `Skip()`, `Take()`, and `Select()` on `IQueryable<T>` before materializing. Rewrite custom helpers into translatable EF Core expressions or `EF.Functions`.",
+  "socratic_probe": "Does `AsEnumerable()` or `ToListAsync()` run before `Where()` or `Take()`? Can every filter translate into SQL on `IQueryable<T>`?",
+  "keywords": [
+    "ef core iqueryable asenumerable",
+    "ef core client evaluation",
+    "ef core sql translation",
+    "ef functions query dotnet",
+    "ef core where orderby"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Client vs. Server Evaluation in EF Core (dotnet/EntityFramework.Docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/ef/core/querying/client-eval",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

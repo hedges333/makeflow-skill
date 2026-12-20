@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-DOTNET-NET-0003",
+  "original_id": null,
+  "title": "Injecting Typed `HttpClient` Into Singleton Services Capturing Transient Handlers",
+  "category": "NET",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [
+    "aspnet-core"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Registering typed clients with `AddHttpClient<TClient>()` and injecting them into singleton services",
+  "wound": "Typed clients registered with `AddHttpClient<TClient>()` are transient, so injecting one into a singleton pins its `HttpMessageHandler` forever and bypasses handler rotation.",
+  "trap": "Developers inject a typed `HttpClient` wrapper into a singleton worker expecting `IHttpClientFactory` to rotate handlers automatically.",
+  "circuit_breaker": "If a singleton service injects a typed `HttpClient`, stop and switch to `IHttpClientFactory` or `SocketsHttpHandler.PooledConnectionLifetime`.",
+  "reflex": "Inject `IHttpClientFactory` into singletons and call `CreateClient()`. Or configure `SocketsHttpHandler.PooledConnectionLifetime` with `SetHandlerLifetime(Timeout.InfiniteTimeSpan)` for singleton clients.",
+  "socratic_probe": "Is this typed `HttpClient` injected into a singleton service? Did you stop to switch to `IHttpClientFactory` or `PooledConnectionLifetime`?",
+  "keywords": [
+    "dotnet typed httpclient singleton",
+    "addhttpclient singleton dotnet",
+    "ihttpclientfactory createclient dotnet",
+    "httpmessagehandler rotation dotnet",
+    "dotnet http client lifetime"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Use IHttpClientFactory to implement resilient HTTP requests (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/httpclient-factory",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-DOTNET-SEC-0004",
+  "original_id": null,
+  "title": "Reflecting Arbitrary CORS Origins With `SetIsOriginAllowed(_ => true)` and `AllowCredentials()`",
+  "category": "SEC",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [
+    "aspnet-core"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring ASP.NET Core CORS policies with `AddCors` for browser clients using cookies or authorization headers",
+  "wound": "Combining `SetIsOriginAllowed(_ => true)` with `AllowCredentials()` reflects every caller origin and lets malicious sites send authenticated cross-origin requests.",
+  "trap": "Developers hit the runtime `AllowAnyOrigin` plus `AllowCredentials` exception and work around it with `SetIsOriginAllowed(_ => true)`.",
+  "circuit_breaker": "If a CORS policy combines `AllowCredentials()` with `SetIsOriginAllowed(_ => true)`, halt and allowlist explicit trusted origins.",
+  "reflex": "Declare an explicit `WithOrigins(...)` allowlist from configuration whenever `AllowCredentials()` is enabled. Never reflect arbitrary request origins with credentials.",
+  "socratic_probe": "Does any CORS policy combine `AllowCredentials()` with a permissive origin predicate? Did you restrict `WithOrigins(...)` to trusted hosts?",
+  "keywords": [
+    "aspnet core cors policy",
+    "cors allowcredentials dotnet",
+    "setisoriginallowed aspnet core",
+    "withorigins cors aspnet core",
+    "addcors usecors dotnet"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Enable Cross-Origin Requests (CORS) in ASP.NET Core (dotnet/AspNetCore.Docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/aspnet/core/security/cors",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

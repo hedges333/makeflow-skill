@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-DOTNET-DB-0006",
+  "original_id": null,
+  "title": "Calling `Database.Migrate()` Inside Concurrent Multi-Replica App Startup",
+  "category": "DB",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [
+    "ef-core"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Applying Entity Framework Core schema migrations during web application or container deployments",
+  "wound": "Calling `Database.Migrate()` during `Program.cs` startup races across concurrent container replicas, causing lock timeouts, startup crashes, or partial schema updates.",
+  "trap": "Developers run `db.Database.Migrate()` at startup because it works smoothly on a single local machine.",
+  "circuit_breaker": "If a multi-instance service calls `Database.Migrate()` during web startup, stop and move migrations to a dedicated deployment step.",
+  "reflex": "Apply migrations using EF Core migration bundles or `dotnet ef migrations script --idempotent`. Run migrations in a dedicated pre-deploy job before starting replicas.",
+  "socratic_probe": "Does `Program.cs` call `Database.Migrate()` during web startup? Can a dedicated pre-deploy job or migration bundle run schema updates safely?",
+  "keywords": [
+    "ef core database migrate",
+    "ef core migration bundle",
+    "dotnet ef migrations script",
+    "ef core startup migration",
+    "ef core deployment migrations"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Applying Migrations in EF Core (dotnet/EntityFramework.Docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/applying",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
