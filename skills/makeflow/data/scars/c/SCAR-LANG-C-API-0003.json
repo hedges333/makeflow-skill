@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-C-API-0003",
+  "original_id": null,
+  "title": "Unchecked `atoi`/`sscanf` Parsing and Incomplete `strtol` Validation",
+  "category": "API",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ERANGE"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Parsing integer or floating-point values from CLI arguments, config files, or network strings in C",
+  "wound": "`atoi`, `atol`, and `sscanf` invoke undefined behavior on overflow and return `0` indistinguishably for malformed input. Calling `strtol` without resetting `errno = 0` or checking `endptr` accepts trailing garbage and stale `ERANGE`.",
+  "trap": "Developers use `atoi(argv[1])` for brevity or call `strtol(s, NULL, 10)` without checking `endptr`, `errno`, or target-type range.",
+  "circuit_breaker": "If code converts untrusted strings with `atoi`/`atol`/`sscanf` or omits `errno = 0` and `endptr` checks on `strtol`, halt immediately.",
+  "reflex": "Wrap `strtol`/`strtoll`/`strtoull` in a helper that sets `errno = 0`, rejects `endptr == s`, checks `*endptr == '\\0'`, rejects `errno == ERANGE`, and validates target bounds.",
+  "socratic_probe": "Does this string-to-number parser check `errno = 0`, `endptr`, trailing characters, and narrow target bounds? Did you halt to replace `atoi` with a validated `strtol` helper?",
+  "keywords": [
+    "c parse integer from string",
+    "strtol strtoll strtoull c",
+    "parse cli argument number c",
+    "atoi sscanf number parsing",
+    "config string to int c"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/ERR34-C.+Detect+errors+when+converting+a+string+to+a+number",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

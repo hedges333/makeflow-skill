@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-C-SEC-0005",
+  "original_id": null,
+  "title": "Use-After-Free and Double-Free Across Multi-Exit Cleanup Paths",
+  "category": "SEC",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Managing multiple heap allocations, file handles, or locks inside functions with multiple early return branches in C",
+  "wound": "Scattered early `return` cleanup blocks free the same pointer twice or dereference a freed alias when new branches are added later, corrupting the heap allocator.",
+  "trap": "Developers duplicate `free()` calls before each early return and leave freed struct or local pointers non-NULL.",
+  "circuit_breaker": "If a function owns multiple resources and frees them across scattered early returns, halt and refactor to single-exit `goto cleanup;`.",
+  "reflex": "Zero-initialize owned pointers at function entry and release them once under a `cleanup:` label. Set struct member pointers to `NULL` immediately after `free()`.",
+  "socratic_probe": "Could any early return path skip cleanup or free an already released pointer? Did you halt to centralize teardown under `goto cleanup;`?",
+  "keywords": [
+    "c goto cleanup pattern",
+    "c resource teardown pattern",
+    "free struct pointers c",
+    "multiple allocation cleanup c",
+    "c ownership lifecycle"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/MEM30-C.+Do+not+access+freed+memory",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

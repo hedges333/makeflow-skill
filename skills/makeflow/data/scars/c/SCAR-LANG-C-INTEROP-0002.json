@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-C-INTEROP-0002",
+  "original_id": null,
+  "title": "Flexible Array Member Allocation Padding Mismatch and Value-Copy Slicing",
+  "category": "INTEROP",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Allocating, copying, or passing structs that end with a C99 flexible array member (`T data[];`) in C",
+  "wound": "Copying a struct with a flexible array member by value (`*dst = *src` or pass-by-value) silently drops the entire trailing array. Computing size without checking `offsetof` versus `sizeof` and overflow under-allocates heap storage.",
+  "trap": "Developers assign structs containing flexible array members by value or forget trailing struct padding and multiplication overflow during allocation.",
+  "circuit_breaker": "If code copies a flexible-array struct by value or allocates it without overflow-checked `sizeof` / `offsetof` math, halt immediately.",
+  "reflex": "Always allocate flexible-array structs dynamically using overflow-checked `sizeof(struct s) + n * sizeof(elem)` (or `offsetof` rounded up to `alignof`). Pass by pointer and copy total byte size via `memcpy`.",
+  "socratic_probe": "Could struct assignment slice off a flexible array member or under-allocate trailing elements? Did you halt to allocate dynamically and copy by total byte size?",
+  "keywords": [
+    "c flexible array member",
+    "c99 struct trailing array",
+    "offsetof flexible array malloc",
+    "copy variable size struct c",
+    "dynamic header payload struct c"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/MEM33-C.+Allocate+and+copy+structures+containing+a+flexible+array+member+dynamically",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-C-SEC-0007",
+  "original_id": null,
+  "title": "Dead-Store Elimination Stripping `memset` Used to Scrub Secret Memory",
+  "category": "SEC",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Zeroing cryptographic keys, passwords, tokens, or authentication buffers before `free` or function return in C",
+  "wound": "Optimizing compilers see that code never reads a buffer after `memset(secret, 0, len)` before `free()` or return. They delete the wipe and leave plaintext secrets in RAM.",
+  "trap": "Developers call standard `memset(key, 0, sizeof(key))` before releasing secret buffers and assume the compiler preserves the write.",
+  "circuit_breaker": "If security code scrubs keys or passwords with plain `memset`, halt and switch to a non-elidable zeroing primitive.",
+  "reflex": "Scrub secret buffers with C23 `memset_explicit()`, platform `explicit_bzero()`, or a `volatile` pointer write loop that compilers cannot optimize away.",
+  "socratic_probe": "Will `-O2` dead-store elimination remove this `memset` on a secret buffer before return? Did you halt to use `memset_explicit` or `explicit_bzero`?",
+  "keywords": [
+    "c zero secret memory",
+    "clear password buffer c",
+    "memset cryptographic key",
+    "explicit_bzero memset_explicit",
+    "wipe sensitive buffer c"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/MSC06-C.+Beware+of+compiler+optimizations",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

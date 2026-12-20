@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-C-MATH-0004",
+  "original_id": null,
+  "title": "Signed `INT_MIN` Negation and `INT_MIN / -1` Division Traps",
+  "category": "MATH",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SIGFPE"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Negating signed integers, calling `abs`/`llabs`, or dividing signed integers with `/` or `%` in C",
+  "wound": "Evaluating `-INT_MIN`, `abs(INT_MIN)`, `INT_MIN / -1`, or `INT_MIN % -1` overflows two's-complement signed ranges and raises `SIGFPE` or triggers undefined behavior on x86 hardware.",
+  "trap": "Developers guard only against `divisor == 0` and assume negation or `abs()` always produces a representable positive value.",
+  "circuit_breaker": "If signed division, modulo, or negation operates on unvalidated external input, halt and guard `INT_MIN`.",
+  "reflex": "Reject `divisor == 0` and `(dividend == INT_MIN && divisor == -1)` before `/` or `%`. Widen or convert to unsigned before negating minimum values.",
+  "socratic_probe": "What happens if an input equals `INT_MIN` during negation, `abs`, or division by `-1`? Did you halt to guard `INT_MIN` explicitly?",
+  "keywords": [
+    "c signed integer division",
+    "abs llabs signed integer",
+    "c modulo remainder operation",
+    "two complement negation c",
+    "int_min range guard"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/INT32-C.+Ensure+that+operations+on+signed+integers+do+not+result+in+overflow",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

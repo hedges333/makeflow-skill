@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-C-SYNTAX-0001",
+  "original_id": null,
+  "title": "Function-Like Macro Double-Evaluation, Missing Parentheses, and Bare Multi-Statement Expansions",
+  "category": "SYNTAX",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining utility macros (`MIN`, `MAX`, `CLAMP`, logging helpers, or multi-statement macros) in C headers",
+  "wound": "Calling `#define MAX(a, b) ((a) > (b) ? (a) : (b))` with `MAX(i++, get_val())` evaluates arguments twice, corrupting counters and repeating I/O. Bare multi-statement macros break inside unbraced `if`/`else` branches.",
+  "trap": "Developers write function-like macros for small arithmetic or cleanup snippets instead of `static inline` functions, assuming callers pass pure expressions.",
+  "circuit_breaker": "If a macro evaluates any parameter more than once or expands to multiple bare statements, halt immediately.",
+  "reflex": "Prefer `static inline` functions over function-like macros. When a macro is strictly required, parenthesize every parameter and result, and wrap multi-statement bodies in `do { ... } while (0)`.",
+  "socratic_probe": "Could a caller pass an incrementing or function-call argument into this macro? Did you halt to replace it with `static inline` or `do { ... } while (0)`?",
+  "keywords": [
+    "c preprocessor macro min max",
+    "static inline vs macro c",
+    "multi statement macro do while",
+    "c header helper macro",
+    "clamp macro side effects c"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/PRE31-C.+Avoid+side+effects+in+arguments+to+unsafe+macros",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

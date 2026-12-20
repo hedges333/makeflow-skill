@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-C-INTEROP-0001",
+  "original_id": null,
+  "title": "Taking Addresses of Members Inside `__attribute__((packed))` Structs",
+  "category": "INTEROP",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SIGBUS"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Decoding binary wire headers, disk formats, or hardware registers using `__attribute__((packed))` or `#pragma pack` structs in C",
+  "wound": "Passing `&packed_hdr.field` to a helper taking `uint32_t *` produces a misaligned pointer that strips packed alignment metadata. Strict-alignment targets then hit `SIGBUS`, undefined behavior, or broken SIMD instructions.",
+  "trap": "Developers mark wire structs `packed` and pass addresses of their fields to normal functions expecting the compiler to keep emitting unaligned loads.",
+  "circuit_breaker": "If code takes the address of a member inside a `packed` struct, halt and copy the field by value first.",
+  "reflex": "Copy packed fields into aligned local variables by value or `memcpy` before taking addresses. Otherwise decode wire headers from `const uint8_t *` arrays.",
+  "socratic_probe": "Does passing `&packed_struct.field` hand a misaligned pointer to a function expecting natural alignment? Did you halt to copy the value into an aligned local first?",
+  "keywords": [
+    "c packed struct pointer",
+    "pragma pack wire header c",
+    "attribute packed member address",
+    "binary protocol struct alignment c",
+    "unaligned memory access c"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/EXP36-C.+Do+not+cast+pointers+into+more+strictly+aligned+pointer+types",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

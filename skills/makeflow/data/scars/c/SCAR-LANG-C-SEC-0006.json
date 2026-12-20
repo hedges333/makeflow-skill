@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-C-SEC-0006",
+  "original_id": null,
+  "title": "Returning or Persisting Pointers to Stack Locals and Block-Scoped Compound Literals",
+  "category": "SEC",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Returning pointers, populating out-parameters, or storing addresses of local variables or C99 compound literals in C",
+  "wound": "Storing the address of a stack local or compound literal `(struct cfg){...}` inside an outer pointer creates a dangling pointer on block exit.",
+  "trap": "Developers create compound literals inside an `if` branch or loop body and save their addresses into an outer pointer, assuming function-wide lifetime.",
+  "circuit_breaker": "If an outer pointer or out-parameter captures the address of a stack local or inner compound literal, halt immediately.",
+  "reflex": "Pass caller-owned output buffers `(dst, dst_len)`, allocate heap storage with documented ownership, or hoist compound literals into the enclosing lifetime scope.",
+  "socratic_probe": "Does any stored pointer outlive the block or stack frame of its target object? Did you halt to hoist scope or use caller-owned storage?",
+  "keywords": [
+    "c compound literal lifetime",
+    "c out parameter pointer",
+    "return struct buffer c",
+    "c storage duration scope",
+    "stack buffer caller owned"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/DCL30-C.+Declare+objects+with+appropriate+storage+durations",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

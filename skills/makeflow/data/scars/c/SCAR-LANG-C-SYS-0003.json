@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-C-SYS-0003",
+  "original_id": null,
+  "title": "Reading `errno` Without Verifying Return Value First or After Clobbering Calls",
+  "category": "SYS",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [
+    "posix"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Checking `errno` after POSIX syscalls or ISO C library functions in C",
+  "wound": "Successful library calls never reset `errno` to `0` and may even set `errno` internally. Calling `fprintf`, `close`, or `free` before reading `errno` overwrites the real failure code, masking the true cause.",
+  "trap": "Developers branch on `if (errno != 0)` without checking the function return value, or log and close descriptors before inspecting `errno`.",
+  "circuit_breaker": "If code checks `errno` without first confirming a failure return value or calls another function before saving `errno`, halt immediately.",
+  "reflex": "Check the function return value first. Immediately copy `int saved_errno = errno;` before any logging, cleanup, or `close()` call.",
+  "socratic_probe": "Does this code check the return value first and capture `saved_errno` before cleanup or logging? Did you halt to prevent stale or clobbered `errno`?",
+  "keywords": [
+    "c check errno after syscall",
+    "posix syscall return value c",
+    "save errno before close c",
+    "libc errno handling c",
+    "c file open status check"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/ERR30-C.+Take+care+when+reading+errno",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

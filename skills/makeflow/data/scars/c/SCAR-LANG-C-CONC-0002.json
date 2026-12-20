@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-C-CONC-0002",
+  "original_id": null,
+  "title": "Waiting on Condition Variables With `if` Instead of a `while` Predicate Loop",
+  "category": "CONC",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [
+    "posix"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Synchronizing producer-consumer queues or state waits using `pthread_cond_wait` or C11 `cnd_wait` in C",
+  "wound": "`pthread_cond_wait` and `cnd_wait` may wake spuriously or after a sibling consumer already drained the queue. Guarding the wait with `if (queue_empty)` proceeds on an empty queue and corrupts memory.",
+  "trap": "Developers assume a condition variable returns from wait strictly when the guarded predicate is guaranteed true.",
+  "circuit_breaker": "If `pthread_cond_wait`, `pthread_cond_timedwait`, or `cnd_wait` sits inside an `if` instead of a `while` loop, halt immediately.",
+  "reflex": "Always wrap condition-variable waits in `while (!predicate)` while holding the associated mutex, and re-verify the predicate after every wakeup.",
+  "socratic_probe": "What happens if `pthread_cond_wait` wakes spuriously or another thread consumes the item first? Did you halt to check the predicate in a `while` loop?",
+  "keywords": [
+    "pthread_cond_wait producer consumer",
+    "c11 cnd_wait mutex loop",
+    "c thread work queue wait",
+    "condition variable predicate c",
+    "pthread_cond_timedwait c"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/CON36-C.+Wrap+functions+that+can+spuriously+wake+up+in+a+loop",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

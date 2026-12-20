@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-C-MATH-0002",
+  "original_id": null,
+  "title": "Shift-Count Undefined Behavior and Signed Left-Shift Overflow",
+  "category": "MATH",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Shifting integers with `<<` or `>>` using runtime counts, bitmasks, or signed operands in C",
+  "wound": "Shifting by a negative count or by the promoted operand bit width triggers undefined behavior. Left-shifting a negative value or overflowing the sign bit corrupts bitmasks unpredictably across CPUs.",
+  "trap": "Developers write `1 << shift` with a signed `1` literal or assume shifting by 32 or 64 clears a register cleanly to zero.",
+  "circuit_breaker": "If a bit shift uses a signed left operand or an unchecked runtime shift count, halt and guard both.",
+  "reflex": "Cast left-shift operands to unsigned fixed-width types (`UINT64_C(1) << n`). Validate `shift < width` explicitly before shifting.",
+  "socratic_probe": "Can the shift count reach the promoted operand width or shift into a signed bit? Did you halt to use unsigned constants and guard the count?",
+  "keywords": [
+    "c bit shift mask",
+    "uint64_c bitmask shift",
+    "left shift right shift c",
+    "bitwise flag generation c",
+    "promoted width bit shift"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/INT34-C.+Do+not+shift+an+expression+by+a+negative+number+of+bits+or+by+greater+than+or+equal+to+the+number+of+bits+that+exist+in+the+operand",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

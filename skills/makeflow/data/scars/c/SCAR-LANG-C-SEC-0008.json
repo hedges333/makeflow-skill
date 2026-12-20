@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-C-SEC-0008",
+  "original_id": null,
+  "title": "Unbounded Variable-Length Arrays (`VLA`) and `alloca` Overflowing the Thread Stack",
+  "category": "SEC",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Sizing stack arrays dynamically from runtime lengths or calling `alloca()` in C",
+  "wound": "A variable-length array (`uint8_t buf[n]`) or `alloca(n)` with an unvalidated runtime size silently overflows the thread stack. It jumps guard pages with zero `NULL` error check.",
+  "trap": "Developers use stack VLAs or `alloca()` to avoid `malloc`/`free` overhead without enforcing a small compile-time cap.",
+  "circuit_breaker": "If a stack VLA or `alloca()` uses a runtime size, halt and switch to bounded stack or heap allocation.",
+  "reflex": "Use fixed-size stack buffers with a compile-time ceiling, and call checked `malloc` or `calloc` for larger sizes. Compile with `-Werror=vla`.",
+  "socratic_probe": "Can a runtime or external length cause a stack VLA or `alloca` to blow the stack? Did you halt to use bounded stack or heap memory?",
+  "keywords": [
+    "c variable length array",
+    "stack buffer dynamic size c",
+    "alloca stack allocation c",
+    "c temporary scratch buffer",
+    "bounded stack allocation c"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/ARR32-C.+Ensure+size+arguments+for+variable+length+arrays+are+in+a+valid+range",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

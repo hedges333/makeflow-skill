@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-C-API-0006",
+  "original_id": null,
+  "title": "Non-Reentrant Libc Functions (`strtok`, `localtime`, `gmtime`, `strerror`) Corrupting Concurrent or Nested Callers",
+  "category": "API",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Tokenizing strings, formatting timestamps, or converting `errno` codes in multithreaded C libraries or nested loops",
+  "wound": "Standard `strtok`, `localtime`, `gmtime`, `asctime`, and `strerror` store state in shared static buffers. Concurrent threads or nested helper loops overwrite each other's pointers and parse states silently.",
+  "trap": "Developers call classic single-threaded libc helpers inside reusable libraries assuming callers run sequentially without nested parsing.",
+  "circuit_breaker": "If library or threaded C code calls `strtok`, `localtime`, `gmtime`, or `strerror`, halt and switch to reentrant equivalents.",
+  "reflex": "Use `strtok_r` (or `strsep`/manual pointer scanning), `localtime_r`, `gmtime_r`, and `strerror_r` with caller-owned state buffers.",
+  "socratic_probe": "Could another thread or nested function overwrite shared static buffers inside `strtok` or `localtime`? Did you halt to switch to `_r` reentrant variants?",
+  "keywords": [
+    "c tokenize string strtok",
+    "format timestamp localtime gmtime",
+    "c library thread safety",
+    "nested string parsing c",
+    "reentrant libc functions c"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/CON33-C.+Avoid+race+conditions+when+using+library+functions",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

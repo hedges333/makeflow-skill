@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-C-SEC-0009",
+  "original_id": null,
+  "title": "Non-Constant Format Strings Passed to `printf`, `snprintf`, `syslog`, or Variadic Wrappers",
+  "category": "SEC",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Logging messages, printing strings, or writing custom variadic formatting wrappers in C",
+  "wound": "Passing a runtime string directly as the format argument (`printf(msg)`, `syslog(prio, msg)`) interprets `%x`, `%s`, and `%n` specifiers, leaking stack memory or enabling arbitrary writes.",
+  "trap": "Developers pass pre-formatted or user-derived strings directly into `printf`, `fprintf`, `syslog`, or custom `vsnprintf` wrappers without a literal format string or format attributes.",
+  "circuit_breaker": "If any formatting call receives a non-literal variable as its format parameter, halt and pass `\"%s\"` explicitly.",
+  "reflex": "Always supply a compile-time literal format string (`printf(\"%s\", msg)` or `fputs(msg, stdout)`). Annotate custom variadic wrappers with `__attribute__((format(printf, m, n)))`.",
+  "socratic_probe": "Could untrusted or percent-containing text enter a format string parameter directly? Did you halt to pass a literal `\"%s\"` format and annotate wrappers?",
+  "keywords": [
+    "c printf logging wrapper",
+    "syslog message formatting c",
+    "vsnprintf custom logger c",
+    "fprintf string output c",
+    "format attribute printf c"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/FIO30-C.+Exclude+user+input+from+format+strings",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

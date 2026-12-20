@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-C-SYNTAX-0004",
+  "original_id": null,
+  "title": "Modifying String Literals or Casting Away `const` on Originally `const` Objects",
+  "category": "SYNTAX",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SIGSEGV"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Assigning string literals to `char *`, calling `strtok` on literal defaults, or casting `const` pointers in C",
+  "wound": "In C, string literals have type `char[N]` rather than `const char[N]`, so `char *s = \"abc\";` compiles cleanly under `-Wall -Wextra` yet lives in read-only memory. Mutating `s[0]` or passing `s` to `strtok` triggers `SIGSEGV` or undefined behavior.",
+  "trap": "Developers bind string literals to mutable `char *` pointers or cast away `const` to satisfy legacy C APIs without copying into writable storage.",
+  "circuit_breaker": "If a string literal binds to a non-`const` `char *` or code writes through a cast-away `const` pointer, halt immediately.",
+  "reflex": "Bind string literals strictly to `const char *` and enable `-Wwrite-strings`. Copy literals into a writable `char buf[]` array before mutating in place.",
+  "socratic_probe": "Could this mutable `char *` pointer alias a read-only string literal or originally `const` object? Did you halt to type it `const char *` or copy into writable storage?",
+  "keywords": [
+    "c string literal char pointer",
+    "c const cast mutable string",
+    "strtok default string literal c",
+    "modify char array in place c",
+    "c write strings qualifier"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/STR30-C.+Do+not+attempt+to+modify+string+literals",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

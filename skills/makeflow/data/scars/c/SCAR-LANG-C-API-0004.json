@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-C-API-0004",
+  "original_id": null,
+  "title": "Calling `memcpy` on Overlapping Ranges or Passing `NULL` With Zero Length to String and Memory Functions",
+  "category": "API",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Copying slices, shifting elements inside a buffer, or handling empty buffers (`ptr == NULL, len == 0`) with `<string.h>` functions in C",
+  "wound": "Calling `memcpy` on overlapping buffers corrupts data silently. Passing `NULL` with `n == 0` to `memcpy`, `memmove`, `memset`, or `qsort` is undefined behavior under C99/C11/C17, letting compilers optimize away subsequent `if (ptr == NULL)` checks.",
+  "trap": "Developers assume `memcpy(dst, src, 0)` is a safe no-op when `dst` or `src` is `NULL`, or use `memcpy` when shifting slices within one array.",
+  "circuit_breaker": "If `memcpy`, `memmove`, `memset`, or `qsort` can receive a `NULL` pointer with zero length, or `memcpy` may overlap, halt immediately.",
+  "reflex": "Guard zero-length calls with `if (n > 0)` before invoking `memcpy`, `memmove`, `memset`, or `qsort`. Use `memmove` whenever source and destination ranges may overlap.",
+  "socratic_probe": "Could `ptr` be `NULL` when `len == 0` in `memcpy` or `memmove`, or could buffers overlap? Did you halt to guard `n > 0` and use `memmove`?",
+  "keywords": [
+    "c memcpy empty slice",
+    "memmove shift array elements",
+    "memset zero length buffer",
+    "c dynamic buffer copy",
+    "qsort empty array c"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/EXP34-C.+Do+not+dereference+null+pointers",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-C-CONC-0001",
+  "original_id": null,
+  "title": "Misusing `volatile` Instead of C11 `<stdatomic.h>` or Mutexes for Thread Synchronization",
+  "category": "CONC",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [
+    "posix"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Sharing flags, reference counts, or state across threads in multithreaded C programs",
+  "wound": "Declaring a shared variable `volatile int ready = 0;` provides zero atomicity and zero CPU memory ordering barriers. Data races remain undefined behavior and break visibly on weakly ordered ARM CPUs.",
+  "trap": "Developers mark cross-thread flags or counters `volatile` assuming it disables caching and synchronizes memory between cores.",
+  "circuit_breaker": "If multithreaded code uses `volatile` to synchronize shared state between threads, halt and replace it with `<stdatomic.h>` or a mutex.",
+  "reflex": "Reserve `volatile` strictly for hardware MMIO registers, `sig_atomic_t`, and `setjmp` locals. Synchronize threads using C11 `_Atomic` with acquire/release ordering or `pthread_mutex_t`.",
+  "socratic_probe": "Does this multithreaded flag or counter rely on `volatile` instead of atomic memory ordering? Did you halt to use C11 `<stdatomic.h>` or `pthread_mutex_t`?",
+  "keywords": [
+    "c volatile thread flag",
+    "c11 stdatomic memory order",
+    "shared stop flag pthread c",
+    "atomic reference count c",
+    "c thread synchronization flag"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/CON43-C.+Do+not+allow+data+races+in+multithreaded+code",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

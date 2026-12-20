@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-C-MATH-0006",
+  "original_id": null,
+  "title": "Narrow 32-Bit Multiplication Overflow Before Implicit Widening to `size_t` or `int64_t`",
+  "category": "MATH",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Assigning the product of two 32-bit `int` or `uint32_t` values into a wider 64-bit `size_t`, `off_t`, or `int64_t` variable in C",
+  "wound": "Multiplying two `int` or `uint32_t` operands computes a 32-bit product before widening to `size_t` or `int64_t`. Large image strides, file offsets, or timestamps then truncate silently.",
+  "trap": "Developers assign `size_t total = width * height;` assuming the destination type forces 64-bit multiplication automatically.",
+  "circuit_breaker": "If a 64-bit variable receives the product of narrower integer operands without an upfront cast, halt and widen first.",
+  "reflex": "Cast at least one operand to the wide type before multiplying (`(size_t)width * (size_t)height`). Verify upper bounds before allocating or seeking.",
+  "socratic_probe": "Does `width * height` compute in 32-bit width before widening into `size_t` or `int64_t`? Did you halt to cast operands first?",
+  "keywords": [
+    "size_t width height stride",
+    "file offset multiplication off_t",
+    "uint32_t to uint64_t product",
+    "64 bit integer calculation c",
+    "image buffer pitch calculation"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "LLVM / Clang-Tidy Documentation (llvm/llvm-project)",
+  "reference_url": "https://clang.llvm.org/extra/clang-tidy/checks/bugprone/implicit-widening-of-multiplication-result.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

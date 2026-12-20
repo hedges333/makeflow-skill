@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-C-SEC-0010",
+  "original_id": null,
+  "title": "Out-of-Bounds Pointer Arithmetic and Subtracting Pointers to Unrelated Objects",
+  "category": "SEC",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Performing pointer arithmetic, loop end checks (`p < end`), or pointer comparisons and subtraction in C",
+  "wound": "Forming a pointer past one-past-the-end (`base + len + k`) or before `base` is undefined behavior even without dereferencing. Compilers exploit this to eliminate `p + n < p` or `p < end` checks.",
+  "trap": "Developers check pointer bounds by computing `if (p + len > end)` instead of comparing remaining element counts `len <= (size_t)(end - p)`.",
+  "circuit_breaker": "If a bounds check adds an offset to a pointer before comparing against `end`, halt and compare remaining lengths.",
+  "reflex": "Validate `len <= (size_t)(end - p)` using integer lengths before advancing `p += len`. Subtract or order pointers strictly within the same array object.",
+  "socratic_probe": "Does this bounds check form an out-of-bounds pointer `p + len` before validating remaining space? Did you halt to compare `len <= (size_t)(end - p)`?",
+  "keywords": [
+    "c pointer arithmetic bounds",
+    "pointer end comparison c",
+    "buffer cursor advance c",
+    "slice pointer offset c",
+    "ptrdiff_t array span"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/ARR30-C.+Do+not+form+or+use+out-of-bounds+pointers+or+array+subscripts",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
