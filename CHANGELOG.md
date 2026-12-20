@@ -193,7 +193,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-505: Tighten the docker framework regex in lib/scars/metadata.py, clean stale upstream docker tags, and rebuild skills/makeflow/data/scars_registry.db.
 - GH-537: Expose polling timing metadata from workflow_poll_ci and bind Target 70 schedule timers to ci.pollIntervalSeconds.
 - GH-547: Move TICKET_JSON_FILENAME to leaf lib/active_state.py to break the cold-import cycle with lib/config and add cold-import regression tests.
-- GH-565: Restore Makeflow terminal title after ask_question via PostToolUse hook (lib/post_tool_use.py, scripts/post_tool_use.py, hooks.json).
+- GH-565: Restore active ticket terminal titles after ask_question via direct TTY probing, PreInvocation, PostToolUse, and SessionStart hooks.
 - GH-563: Fix PreToolUse adapter manifest root detection and remove 28-language from .claude-plugin and .codex-plugin manifests.
 
 ### Removed
