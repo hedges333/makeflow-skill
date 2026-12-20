@@ -361,7 +361,7 @@ def render_critic_review_markdown(payload: Mapping[str, Any]) -> str:
   if nbos:
     lines.extend([
         "",
-        "## Non-Blocking Observations (SCAR-PROC-108)",
+        "## Non-Blocking Observations (SCAR-PROC-0108)",
         "",
     ])
     for nbo in nbos:

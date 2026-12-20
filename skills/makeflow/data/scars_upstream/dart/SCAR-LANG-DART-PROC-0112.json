@@ -53,7 +53,7 @@
     "commit",
     "push",
     "HTTP",
-    "SCAR-CI-07",
+    "SCAR-CI-0007",
     "human-review-approval",
     "human-commit-approval",
     "human-push-approval",

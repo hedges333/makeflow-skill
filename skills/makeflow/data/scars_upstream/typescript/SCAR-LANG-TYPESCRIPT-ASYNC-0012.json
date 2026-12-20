@@ -33,7 +33,7 @@
   "wound": "An edge client creates a metadata sidecar (`X.json`), a display rendition (`X.png`), and a primary binary (`X.raw`). If the client uploads `X.raw` first to cloud object storage, the `onObjectFinalized` trigger runs immediately. Companion files have not arrived yet, so server conversion starts prematurely and races with the client. Relocation handlers can also move `X.raw` early and strand companion files in the intake bucket.",
   "trap": "Developers assume multi-file uploads to cloud object storage commit as an atomic batch. In serverless storage, each uploaded object fires an independent asynchronous event.",
   "circuit_breaker": null,
-  "reflex": "Upload companion files before the trigger-bearing primary binary and gate server conversion on both metadata and sidecars.\n\n$$\\operatorname{UploadOrder} = \\langle \\text{Sidecar.json} \\prec \\text{Rendition.png} \\prec \\text{Original.raw} \\rangle$$\n\n$$\\operatorname{SkipServerConversion}(P_{\\text{binary}}) \\iff \\operatorname{HasValidMarker}(P_{\\text{binary}}) \\;\\land\\; \\bigwedge_{s \\in \\text{Sidecars}} \\operatorname{Exists}(s)$$\n\n1. Upload every companion sidecar and rendition file before uploading the trigger-bearing primary binary.\n2. Attach `processedBy: 'device'` inside the primary binary upload `customMetadata` when the client performed on-device processing.\n3. In the `onObjectFinalized` handler, skip server conversion only when the client marker and all required sidecars exist (`SCAR-STORAGE-08`).\n4. Run full server-side conversion whenever the marker or any required sidecar is absent.",
+  "reflex": "Upload companion files before the trigger-bearing primary binary and gate server conversion on both metadata and sidecars.\n\n$$\\operatorname{UploadOrder} = \\langle \\text{Sidecar.json} \\prec \\text{Rendition.png} \\prec \\text{Original.raw} \\rangle$$\n\n$$\\operatorname{SkipServerConversion}(P_{\\text{binary}}) \\iff \\operatorname{HasValidMarker}(P_{\\text{binary}}) \\;\\land\\; \\bigwedge_{s \\in \\text{Sidecars}} \\operatorname{Exists}(s)$$\n\n1. Upload every companion sidecar and rendition file before uploading the trigger-bearing primary binary.\n2. Attach `processedBy: 'device'` inside the primary binary upload `customMetadata` when the client performed on-device processing.\n3. In the `onObjectFinalized` handler, skip server conversion only when the client marker and all required sidecars exist (`SCAR-LANG-TYPESCRIPT-STORAGE-0008`).\n4. Run full server-side conversion whenever the marker or any required sidecar is absent.",
   "socratic_probe": "In what order does the client upload sidecar files and the trigger-bearing binary to cloud object storage? Does the `onObjectFinalized` handler verify both `customMetadata` provenance and every required sidecar before skipping conversion?",
   "keywords": [
     "cloud storage multi-file upload order",
@@ -46,7 +46,7 @@
   "active": 1,
   "vetted": 1,
   "override": 1,
-  "override_notes": "Remove private repo citations and align conversion skip-guard with SCAR-STORAGE-08 while keeping companion-first upload ordering and provenance metadata.",
+  "override_notes": "Remove private repo citations and align conversion skip-guard with SCAR-LANG-TYPESCRIPT-STORAGE-0008 while keeping companion-first upload ordering and provenance metadata.",
   "lifecycle": "active",
   "enforced_by": null,
   "license": null,

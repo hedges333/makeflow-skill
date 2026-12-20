@@ -6,16 +6,16 @@ This reference manual documents operating system, filesystem, and runtime enviro
 
 | ID | Title | Scope |
 | :--- | :--- | :--- |
-| `SCAR-ENV-04` | Shared Workspace Umask Permissions | Multi-User Collaboration & File Modes |
-| `SCAR-SYS-05` | Cross-User File Promotion | Multi-User File System Operations |
-| `SCAR-SYS-06` | Native Runtime Environment Path Pre-Flight | Native Compiled Extensions & Temp Directories |
-| `SCAR-SYS-07` | POSIX Signal Trapping for Long-Running Workers | Signal Handling, Worker Cleanup & Lockfiles |
-| `SCAR-SYS-08` | Atomic Directory-Based Mutual Exclusion Locks | Inter-Process Concurrency & Mutual Exclusion |
-| `SCAR-SYS-09` | Parallel Subprocess SIGTERM Broadcast and Multithreaded Worker Shutdown | Multithreaded Python Subprocess Pools & Signal Shutdown |
+| `SCAR-ENV-0004` | Shared Workspace Umask Permissions | Multi-User Collaboration & File Modes |
+| `SCAR-SYS-0005` | Cross-User File Promotion | Multi-User File System Operations |
+| `SCAR-SYS-0006` | Native Runtime Environment Path Pre-Flight | Native Compiled Extensions & Temp Directories |
+| `SCAR-SYS-0007` | POSIX Signal Trapping for Long-Running Workers | Signal Handling, Worker Cleanup & Lockfiles |
+| `SCAR-SYS-0008` | Atomic Directory-Based Mutual Exclusion Locks | Inter-Process Concurrency & Mutual Exclusion |
+| `SCAR-SYS-0009` | Parallel Subprocess SIGTERM Broadcast and Multithreaded Worker Shutdown | Multithreaded Python Subprocess Pools & Signal Shutdown |
 
 ---
 
-### SCAR-ENV-04: Shared Workspace Umask Permissions
+### SCAR-ENV-0004: Shared Workspace Umask Permissions
 
 - **Wound**: Collaborator user accounts or paired agents fail to edit or overwrite newly created workspace files with `Permission denied (EACCES)`.
 - **Trap**: Creating files with default restrictive umask `0022` (read-only for group) in collaborative multi-user or service-account environments.
@@ -24,7 +24,7 @@ This reference manual documents operating system, filesystem, and runtime enviro
 
 ---
 
-### SCAR-SYS-05: Cross-User File Promotion (`shutil.copyfile` over `copy2` / `copystat`)
+### SCAR-SYS-0005: Cross-User File Promotion (`shutil.copyfile` over `copy2` / `copystat`)
 
 - **Wound**: Promoting or syncing files across service accounts or system users crashes with `PermissionError: [Errno 1] EPERM`.
 - **Trap**: Assuming standard library helpers like `shutil.copy2` or `shutil.copytree` work across user boundaries. These functions invoke `copystat` (`os.chmod` and `os.utime`). These system calls require ownership privileges on destination files.
@@ -33,7 +33,7 @@ This reference manual documents operating system, filesystem, and runtime enviro
 
 ---
 
-### SCAR-SYS-06: Native Runtime Environment Path Pre-Flight (`TMPDIR` / `validate_runtime_path`)
+### SCAR-SYS-0006: Native Runtime Environment Path Pre-Flight (`TMPDIR` / `validate_runtime_path`)
 
 - **Wound**: Compiled C and C++ libraries, GPU runtimes, or native database drivers crash with a silent segmentation fault during startup without a Python stack trace.
 - **Trap**: Developers assume native compiled extensions validate paths in environment variables like `TMPDIR` or `CACHE_DIR` and raise clean exceptions.
@@ -42,7 +42,7 @@ This reference manual documents operating system, filesystem, and runtime enviro
 
 ---
 
-### SCAR-SYS-07: POSIX Signal Trapping for Long-Running Workers (SIGTERM / SIGINT)
+### SCAR-SYS-0007: POSIX Signal Trapping for Long-Running Workers (SIGTERM / SIGINT)
 
 - **Wound**: Background worker processes, daemons, and test harnesses leave orphaned lockfiles, unclosed sockets, and zombie child processes when killed by SIGTERM or SIGINT. Workers deadlock during shutdown if cleanup hangs on child processes.
 - **Trap**: Assuming processes always terminate through normal language exit handlers (`atexit` or `finally` blocks). Signals bypass `finally` blocks unless intercepted. Cleanup handlers can also deadlock if child processes ignore termination or become zombies.
@@ -51,7 +51,7 @@ This reference manual documents operating system, filesystem, and runtime enviro
 
 ---
 
-### SCAR-SYS-08: Atomic Directory-Based Mutual Exclusion Locks (`mkdir` over lockfile)
+### SCAR-SYS-0008: Atomic Directory-Based Mutual Exclusion Locks (`mkdir` over lockfile)
 
 - **Wound**: Concurrent worker processes enter critical sections simultaneously or corrupt state because lockfile existence checks race with creation.
 - **Trap**: Using regular file checks like `os.path.exists` followed by `open(..., "w")`. Non-atomic lockfile creation allows race conditions across processes.
@@ -60,7 +60,7 @@ This reference manual documents operating system, filesystem, and runtime enviro
 
 ---
 
-### SCAR-SYS-09: Parallel Subprocess SIGTERM Broadcast and Multithreaded Worker Shutdown
+### SCAR-SYS-0009: Parallel Subprocess SIGTERM Broadcast and Multithreaded Worker Shutdown
 
 - **Wound**: Multithreaded Python pools managing child subprocesses deadlock when a main-thread POSIX signal handler re-enters a non-reentrant lock. Serial waits multiply shutdown latency while late-registering children survive as orphans. Calling `Popen(preexec_fn=...)` deadlocks post-fork and binds `PR_SET_PDEATHSIG` to the spawning worker thread instead of the parent process. Off-main-thread `SignalTrap.restore()` calls discard saved OS signal handlers before main-thread exit.
 - **Trap**: Developers guard shared subprocess tables with `threading.Lock`, terminate children sequentially inside the lock, and register `subprocess.Popen` handles without checking shutdown state. Others attach `Popen(preexec_fn=...)` with `PR_SET_PDEATHSIG` inside thread pools or call `SignalTrap.restore()` from worker threads.

@@ -70,7 +70,7 @@ def _isolated_env(home_dir, extra=None):
 
 
 class TestScarMinerLayerSeparation(unittest.TestCase):
-  """Tests SCAR-ARCH-05, SCAR-ARCH-08, and SCAR-ARCH-0002 invariants."""
+  """Tests SCAR-ARCH-0005, SCAR-ARCH-0008, and SCAR-ARCH-0002 invariants."""
 
   def test_lib_scar_miner_has_no_shebang_and_no_dead_passthrough_shim(self):
     """Verifies lib/scars/miner.py has no shebang and SqliteScarStore omits pass-through allocate_scar_id."""
@@ -151,7 +151,7 @@ class TestValidationAndScarIdRules(unittest.TestCase):
         validate_scar_id("SCAR-LANG-PYTHON-ARCH-0005"),
         "SCAR-LANG-PYTHON-ARCH-0005",
     )
-    self.assertEqual(validate_scar_id("SCAR-TEST-45"), "SCAR-TEST-45")
+    self.assertEqual(validate_scar_id("SCAR-TEST-0045"), "SCAR-TEST-0045")
 
     for bad_id in (
         "",
@@ -460,13 +460,13 @@ class TestUpstreamIssuePublisher(unittest.TestCase):
             wound=f"Failure recorded under {forbidden_id} in local registry.",
             trap=f"Overrides referencing {forbidden_id} leaked assigned integer IDs.",
             circuit_breaker=f"If {forbidden_id} appears in draft text, strip it first.",
-            reflex=f"Always strip {forbidden_id} while keeping SCAR-TEST-45 references.",
+            reflex=f"Always strip {forbidden_id} while keeping SCAR-TEST-0045 references.",
             socratic_probe=f"Did you strip {forbidden_id} before opening an upstream issue?",
         )
         payload = publisher.format_issue_payload(rec)
         self.assertNotIn(forbidden_id, payload["title"])
         self.assertNotIn(forbidden_id, payload["body"])
-        self.assertIn("SCAR-TEST-45", payload["body"])
+        self.assertIn("SCAR-TEST-0045", payload["body"])
 
     for id_only in ("SCAR-LOCAL-DB-0042", "SCAR-ARCH-0001:", "SCAR-LANG-PYTHON-ARCH-0001 - "):
       with self.subTest(id_only=id_only):
@@ -1123,7 +1123,7 @@ class TestRepositoryMigrationVerification(unittest.TestCase):
       self.assertEqual(len(audit_data["candidates"]), 1)
       self.assertIn("axis3b", audit_data["triAxisOptions"])
 
-      # 2. closeout --saved seals receipt cleanly (isolated --home preserves SCAR-TEST-08)
+      # 2. closeout --saved seals receipt cleanly (isolated --home preserves SCAR-TEST-0008)
       out2, err2 = io.StringIO(), io.StringIO()
       rc2 = ScarMinerScript().execute(
           args=[
@@ -1227,7 +1227,7 @@ class TestRepositoryMigrationVerification(unittest.TestCase):
       with open(
           os.path.join(state_dir, "20_plan.md"), "w", encoding="utf-8"
       ) as fh:
-        fh.write("# Plan\nUse `SCAR-WIRE-0001` and `SCAR-TEST-08`.\n")
+        fh.write("# Plan\nUse `SCAR-WIRE-0001` and `SCAR-TEST-0008`.\n")
 
       transcript_path = os.path.join(ws_dir, "session_transcript.jsonl")
       with open(transcript_path, "w", encoding="utf-8") as fh:
@@ -1285,7 +1285,7 @@ class TestRepositoryMigrationVerification(unittest.TestCase):
       )
       self.assertEqual(
           audit_payload["sessionAudit"]["citation_comparison"]["cited_not_returned"],
-          ["SCAR-TEST-08"],
+          ["SCAR-TEST-0008"],
       )
       self.assertEqual(
           audit_payload["sessionAudit"]["flight_recorder"]["pre_tool_denials"], 1
@@ -1471,7 +1471,7 @@ class TestScarMinerPerCandidateCloseoutCli(unittest.TestCase):
           stderr=err_s,
       )
       self.assertEqual(rc_s, 2)
-      self.assertIn("SCAR-ID: HCI-08", err_s.getvalue())
+      self.assertIn("SCAR-ID: HCI-0008", err_s.getvalue())
       self.assertIn("1 of 2", err_s.getvalue())
 
   def test_closeout_cli_candidate_flags_mixed_with_update_history_interop(self):
@@ -2251,7 +2251,7 @@ class TestTelemetryCitationsAndExposedSqliteScars(unittest.TestCase):
                 "round": 1,
                 "verdict": "APPROVED",
                 "pillars": {
-                    "intent": "Checked SCAR-API-06, SCAR-DIFF-05, SCAR-ERR-02, SCAR-ERR-03, SCAR-INV-03, SCAR-REVIEW-05, SCAR-REVIEW-12, SCAR-REVIEW-28, SCAR-PROC-102, and SCAR-API-0006."
+                    "intent": "Checked SCAR-API-06, SCAR-DIFF-05, SCAR-ERR-02, SCAR-ERR-03, SCAR-INV-03, SCAR-REVIEW-05, SCAR-REVIEW-12, SCAR-REVIEW-28, SCAR-PROC-0102, and SCAR-API-0006."
                 },
                 "blockers": [],
                 "non_blocking_observations": [],
@@ -2274,7 +2274,7 @@ class TestTelemetryCitationsAndExposedSqliteScars(unittest.TestCase):
           "SCAR-REVIEW-28",
       ):
         self.assertNotIn(stray_two_digit, exposed_by_id)
-      self.assertEqual(exposed_by_id["SCAR-PROC-102"].source_tier, "core-md")
+      self.assertEqual(exposed_by_id["SCAR-PROC-0102"].source_tier, "core-md")
       self.assertEqual(exposed_by_id["SCAR-API-0006"].source_tier, "bundled")
 
       # NBO-3: direct Python caller with config=None honors .workflow/config.json threshold=1
@@ -2900,7 +2900,7 @@ class TestInteractiveScarAutomationAuthoring(unittest.TestCase):
   def test_author_rule_fails_closed_without_writing_file_or_mutating_sqlite(
       self,
   ) -> None:
-    """Invalid YAML, non-MIT license, or failing semgrep compile leaves disk and SQLite untouched (SCAR-TEST-50)."""
+    """Invalid YAML, non-MIT license, or failing semgrep compile leaves disk and SQLite untouched (SCAR-TEST-0050)."""
     from lib.guards.semgrep_rules import detect_yaml_parser
 
     if detect_yaml_parser() is None:
@@ -3148,7 +3148,7 @@ class TestUpstreamMitSemgrepRuleContribution(unittest.TestCase):
       self.assertIn("json.loads(user_expr)", body)
       self.assertGreater(preview["redactionCount"], 0)
 
-      # 2. Without --approved and without --preview -> fails closed (SCAR-PROC-108).
+      # 2. Without --approved and without --preview -> fails closed (SCAR-PROC-0108).
       with mock.patch("subprocess.run") as mock_unapproved:
         out_no, err_no = io.StringIO(), io.StringIO()
         rc_no = ScarMinerScript().execute(

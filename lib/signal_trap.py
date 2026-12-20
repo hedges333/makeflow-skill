@@ -1,4 +1,4 @@
-"""POSIX Signal Trapping for Long-Running Workers (SCAR-SYS-07, SCAR-SYS-08).
+"""POSIX Signal Trapping for Long-Running Workers (SCAR-SYS-0007, SCAR-SYS-0008).
 
 Provides SignalTrap context manager and cleanup registry to intercept SIGTERM
 and SIGINT, execute cleanup callbacks in LIFO order, safely remove registered
@@ -457,7 +457,7 @@ class SignalTrap:
 
 
 class SignalTrapScript(BaseScript):
-  """CLI runner for POSIX Signal Trap Worker (SCAR-SYS-07, SCAR-SYS-08, SCAR-ARCH-05)."""
+  """CLI runner for POSIX Signal Trap Worker (SCAR-SYS-0007, SCAR-SYS-0008, SCAR-ARCH-0005)."""
 
   def __init__(self) -> None:
     """Initializes default lockfile, lock directory, and ready file options."""
@@ -475,7 +475,7 @@ class SignalTrapScript(BaseScript):
     super().parse_args(args)
     parser = SilentArgumentParser(
         prog="signal_trap.py",
-        description="POSIX Signal Trap Worker (SCAR-SYS-07, SCAR-SYS-08)",
+        description="POSIX Signal Trap Worker (SCAR-SYS-0007, SCAR-SYS-0008)",
         epilog=(
             "Examples:\n"
             "  python3 scripts/signal_trap.py --lock-dir /tmp/work.lock.d --ready-file /tmp/work.ready\n"

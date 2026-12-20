@@ -69,7 +69,7 @@ Claims a local ticket, optionally publishing a bare-repo remote claim ref.
 
 When ``tracker.enableRemoteClaims`` is False (default), performs zero
 remote Git mutations. When True, atomically pushes a non-force claim ref
-under ``refs/makeflow/claims/local-<N>`` to ``origin`` (SCAR-GIT-25).
+under ``refs/makeflow/claims/local-<N>`` to ``origin`` (SCAR-GIT-0025).
 
 Args:
   ticket_id: Local ticket identifier.

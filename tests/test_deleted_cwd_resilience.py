@@ -564,7 +564,7 @@ class TestHookHotPathDeletedCwdResilience(unittest.TestCase):
             )
         )
         self.assertFalse(lock_allowed)
-        self.assertIn("SCAR-PROC-124", lock_reason)
+        self.assertIn("SCAR-PROC-0124", lock_reason)
 
         benign_allowed, benign_reason = (
             harness_boundary_mod.evaluate_harness_read_boundary(

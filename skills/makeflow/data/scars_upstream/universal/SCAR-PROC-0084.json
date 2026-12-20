@@ -37,7 +37,7 @@
   "wound": "The agent merges multiple workflow targets into one turn using combined headers such as Target 45 and Target 50. It skips independent review or interprets review sign-off as commit authorization. Uninspected diffs and defects move toward git history without separate human approval.",
   "trap": "Completion momentum pushes models to treat sequential gates as sections inside a single reply. Combining review presentation with commit proposals hides missing human approval turns.",
   "circuit_breaker": null,
-  "reflex": "Execute one Makeflow target per turn and keep every pause gate in its own turn. Run Target 40 via `workers.adversarial-critic.mode` and persist `.workflow/state/40_critic_review.json` through `workflow_submit_report` per `SCAR-PROC-162`. Present Target 45 review findings in chat and stop tool calls without drafting a commit request. Wait for explicit Target 45 approval in a fresh operator turn before entering Target 50. Present the commit proposal at Target 50 and stop again for explicit commit sign-off.",
+  "reflex": "Execute one Makeflow target per turn and keep every pause gate in its own turn. Run Target 40 via `workers.adversarial-critic.mode` and persist `.workflow/state/40_critic_review.json` through `workflow_submit_report` per `SCAR-PROC-0162`. Present Target 45 review findings in chat and stop tool calls without drafting a commit request. Wait for explicit Target 45 approval in a fresh operator turn before entering Target 50. Present the commit proposal at Target 50 and stop again for explicit commit sign-off.",
   "socratic_probe": "Does each Makeflow target run in its own dedicated turn with a separate pause gate? Which prior operator approval turns confirm readiness before presenting the Target 50 commit proposal?",
   "keywords": [
     "target 40 critic workflow",
@@ -51,7 +51,7 @@
   "active": 1,
   "vetted": 1,
   "override": 1,
-  "override_notes": "Keep single-step turn discipline and separate pause gates. Align with Makeflow Targets 40, 45, and 50, workers.adversarial-critic.mode, and canonical workflow_submit_report artifacts per SCAR-PROC-162.",
+  "override_notes": "Keep single-step turn discipline and separate pause gates. Align with Makeflow Targets 40, 45, and 50, workers.adversarial-critic.mode, and canonical workflow_submit_report artifacts per SCAR-PROC-0162.",
   "lifecycle": "active",
   "enforced_by": null,
   "license": null,

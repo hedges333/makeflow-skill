@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Hermetic contract tests for SCAR-TEST-50 / SCAR-TEST-0050 vacuous negative tests (GH-432).
+"""Hermetic contract tests for SCAR-TEST-0050 / SCAR-TEST-0050 vacuous negative tests (GH-432).
 
 Verifies the per-scar JSON source under skills/makeflow/data/scars/universal/,
 compiled SQLite parity in skills/makeflow/data/scars_registry.db, FTS5 and MCP
 workflow_query_scars recall, and mocked upstream sync survival using read-only
-SQLite URIs and TemporaryDirectory copies (SCAR-TEST-08, SCAR-TEST-45,
-SCAR-TEST-47, SCAR-TEST-50, SCAR-SYS-05).
+SQLite URIs and TemporaryDirectory copies (SCAR-TEST-0008, SCAR-TEST-0045,
+SCAR-TEST-0047, SCAR-TEST-0050, SCAR-SYS-0005).
 """
 
 import json
@@ -76,7 +76,8 @@ ADVERSARIAL_CRITIC_PATH = os.path.join(
     _REPO_ROOT, "agents", "adversarial-critic.md"
 )
 CANONICAL_SCAR_ID = "SCAR-TEST-0050"
-SHORT_SCAR_ID = "SCAR-TEST-50"
+SHORT_SCAR_ID = "SCAR-TEST-0050"
+LEGACY_ORIGINAL_ID = "SCAR-TEST-50"
 EXPECTED_TITLE = (
     "Vacuous False-Green Negative Tests and Unspecific Denial Assertions"
 )
@@ -128,7 +129,7 @@ class TestVacuousNegativeTestScarRegistry(unittest.TestCase):
     record = json.loads(raw_text)
     self.assertEqual(tuple(record.keys()), CANONICAL_SCAR_JSON_FIELDS)
     self.assertEqual(record["id"], CANONICAL_SCAR_ID)
-    self.assertEqual(record["original_id"], SHORT_SCAR_ID)
+    self.assertEqual(record["original_id"], LEGACY_ORIGINAL_ID)
     self.assertEqual(record["title"], EXPECTED_TITLE)
     self.assertEqual(record["category"], "TEST")
     self.assertEqual(record["languages"], ["universal"])
@@ -150,13 +151,13 @@ class TestVacuousNegativeTestScarRegistry(unittest.TestCase):
   ) -> None:
     """SCAR-TEST-0050 compiled SQLite row passes all validators and rejects mutated variants specifically."""
     row = assert_scar_row_contract(self, BUNDLED_SCARS_DB, SCAR_TEST_0050_SPEC)
-    self.assertEqual(row["original_id"], SHORT_SCAR_ID)
+    self.assertEqual(row["original_id"], LEGACY_ORIGINAL_ID)
     self.assertEqual(row["graduation_status"], "graduated")
     self.assertEqual(json.loads(row["frameworks"]), [])
     self.assertEqual(json.loads(row["diagnostic_codes"]), [])
     self.assertTrue((row["applies_when"] or "").strip())
 
-    # Shared helper falsification plus exact diagnostic token assertions (SCAR-TEST-50).
+    # Shared helper falsification plus exact diagnostic token assertions (SCAR-TEST-0050).
     assert_scar_negative_falsification(self, BUNDLED_SCARS_DB, CANONICAL_SCAR_ID)
 
     validator = ScarCandidateValidator()
@@ -232,7 +233,7 @@ class TestVacuousNegativeTestScarRegistry(unittest.TestCase):
       with self.subTest(phase=phase_label, target=target_int):
         hits = query_scars(
             BUNDLED_SCARS_DB,
-            query=SHORT_SCAR_ID,
+            query=LEGACY_ORIGINAL_ID,
             workflow_phase=phase_label,
             mf_target=target_int,
             limit=5,
@@ -242,7 +243,7 @@ class TestVacuousNegativeTestScarRegistry(unittest.TestCase):
     for mcp_query in (
         "negative test security guard denial reason code",
         "write negative unit tests guard fixture",
-        SHORT_SCAR_ID,
+        LEGACY_ORIGINAL_ID,
     ):
       with self.subTest(mcp_query=mcp_query):
         mcp_resp = mcp_server.handle_tools_call(
@@ -290,7 +291,7 @@ class TestVacuousNegativeTestScarDocsAndRouting(unittest.TestCase):
   def test_scar_test_50_in_testing_spoke_matches_json_and_passes_validators(
       self,
   ) -> None:
-    """SCAR-TEST-50 exists in scars/testing.md with table row, valid anatomy, and JSON parity."""
+    """SCAR-TEST-0050 exists in scars/testing.md with table row, valid anatomy, and JSON parity."""
     testing_text = self._read_text(TESTING_SPOKE_PATH)
     self.assertRegex(
         testing_text,
@@ -342,7 +343,7 @@ class TestVacuousNegativeTestScarDocsAndRouting(unittest.TestCase):
   def test_scar_test_50_routed_in_master_catalog_with_negative_falsification(
       self,
   ) -> None:
-    """09_synthetic_scars_catalog.md routes SCAR-TEST-50 strictly to scars/testing.md."""
+    """09_synthetic_scars_catalog.md routes SCAR-TEST-0050 strictly to scars/testing.md."""
     catalog_text = self._read_text(SCARS_CATALOG_PATH)
     self.assertTrue(
         check_scar_catalog_routing(catalog_text, SHORT_SCAR_ID, "testing.md"),
@@ -364,7 +365,7 @@ class TestVacuousNegativeTestScarDocsAndRouting(unittest.TestCase):
   def test_tdd_and_six_pillars_manuals_cross_reference_scar_test_50_in_simple_english(
       self,
   ) -> None:
-    """TDD seams, Six Pillars Pillar 2, and adversarial-critic.md cite SCAR-TEST-50 in Simple English."""
+    """TDD seams, Six Pillars Pillar 2, and adversarial-critic.md cite SCAR-TEST-0050 in Simple English."""
     seams_text = self._read_text(TDD_SEAMS_MANUAL_PATH)
     self.assertIn(SHORT_SCAR_ID, seams_text)
     self.assertIn("vacuously", seams_text.lower())
@@ -383,7 +384,7 @@ class TestVacuousNegativeTestScarDocsAndRouting(unittest.TestCase):
         "\n### 3. Architecture\n", 1
     )[0]
     self.assertIn(SHORT_SCAR_ID, pillar2_manual)
-    self.assertIn("SCAR-TEST-47", pillar2_manual)
+    self.assertIn("SCAR-TEST-0047", pillar2_manual)
     self.assertIn("denial code", pillar2_manual.lower())
     for line in pillar2_manual.splitlines():
       if SHORT_SCAR_ID in line:
@@ -401,7 +402,7 @@ class TestVacuousNegativeTestScarDocsAndRouting(unittest.TestCase):
         "\n### 3. Architecture\n", 1
     )[0]
     self.assertIn(SHORT_SCAR_ID, pillar2_critic)
-    self.assertIn("SCAR-TEST-47", pillar2_critic)
+    self.assertIn("SCAR-TEST-0047", pillar2_critic)
     self.assertIn("vacuous", pillar2_critic.lower())
     for line in pillar2_critic.splitlines():
       if SHORT_SCAR_ID in line:

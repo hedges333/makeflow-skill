@@ -167,11 +167,14 @@ TARGET90_TRIAGE_GUIDANCE: Dict[str, Any] = {
 
 _ROUND_REVIEW_RE = re.compile(r"^40_critic_review_round([1-9][0-9]*)\.json$")
 _SQLITE_SCAR_ID_RE = re.compile(r"\bSCAR-(?:[A-Z0-9]+-)+\d{4,}\b")
-_CORE_PROCESS_SCAR_RE = re.compile(
+_LEGACY_CORE_PROCESS_SCAR_RE = re.compile(
     r"\bSCAR-(?:PROC|TEST|GIT|SH|SYS|ENV|DATA|DB|SEC|AUTH|TOOL|HCI|DOC|ARCH|AST)-\d{2,3}\b"
 )
+_CORE_PROCESS_SCAR_RE = re.compile(
+    r"\bSCAR-(?:PROC|TEST|GIT|SH|SYS|ENV|DATA|DB|SEC|AUTH|TOOL|HCI|DOC|ARCH|AST)-\d{2,4}\b"
+)
 _REFLEX_SHORT_SCAR_RE = re.compile(
-    r"\[SCAR-ID:\s*((?:PROC|TEST|GIT|SH|SYS|ENV|DATA|DB|SEC|AUTH|TOOL|HCI|DOC|ARCH|AST)-\d{2,3})\]",
+    r"\[SCAR-ID:\s*((?:PROC|TEST|GIT|SH|SYS|ENV|DATA|DB|SEC|AUTH|TOOL|HCI|DOC|ARCH|AST)-\d{2,4})\]",
     re.IGNORECASE,
 )
 _FAILING_CHECK_STATUSES = frozenset({
@@ -502,7 +505,7 @@ def build_target90_next_required_action(report: CloseoutAuditReport) -> str:
   Returns:
     Concise directive instructing the agent to translate retrospective items
     into Simple English, separate Actionable versus Already handled buckets,
-    and complete Target 90 triage and closeout in compliance with SCAR-HCI-08
+    and complete Target 90 triage and closeout in compliance with SCAR-HCI-0008
     (GH-414, GH-427).
   """
   auto_eval = report.automation_evaluation
@@ -979,6 +982,9 @@ def _extract_exposed_scars(
             exposure_kind="queried",
         )
 
+  from lib.scars.spoke_parity import load_core_md_scar_ids
+
+  core_md_ids = load_core_md_scar_ids()
   eff_cited = (
       tuple(cited_scar_ids)
       if cited_scar_ids is not None
@@ -987,7 +993,7 @@ def _extract_exposed_scars(
   for scar_id in eff_cited:
     if scar_id in by_id:
       continue
-    if _CORE_PROCESS_SCAR_RE.fullmatch(scar_id):
+    if scar_id in core_md_ids or _LEGACY_CORE_PROCESS_SCAR_RE.fullmatch(scar_id):
       by_id[scar_id] = ExposedScarEntry(
           scar_id=scar_id,
           source_tier="core-md",
@@ -1034,12 +1040,17 @@ def _extract_exposed_scars(
           f"SCAR-{m.upper()}" for m in _REFLEX_SHORT_SCAR_RE.findall(content)
       )
       for norm in triggered_ids:
-        if norm not in by_id:
-          by_id[norm] = ExposedScarEntry(
-              scar_id=norm,
-              source_tier="core-md",
-              exposure_kind="triggered",
-          )
+        if norm in by_id:
+          continue
+        if norm in core_md_ids or _LEGACY_CORE_PROCESS_SCAR_RE.fullmatch(norm):
+          source_tier = "core-md"
+        else:
+          source_tier = _classify_sql_scar_tier(norm)
+        by_id[norm] = ExposedScarEntry(
+            scar_id=norm,
+            source_tier=source_tier,
+            exposure_kind="triggered",
+        )
 
   return tuple(by_id[k] for k in sorted(by_id))
 
@@ -1448,11 +1459,11 @@ def audit_target90_state(
 def _format_t90_triage_reflex(
     violation_code: str, trigger: str, rejected: str, reflex: str
 ) -> str:
-  """Formats a SCAR-HCI-08 Vector 4 Reflex message for Target 90 triage failures."""
+  """Formats a SCAR-HCI-0008 Vector 4 Reflex message for Target 90 triage failures."""
   buf = io.StringIO()
   emit_reflex(
       stream=buf,
-      scar_id="SCAR-HCI-08",
+      scar_id="SCAR-HCI-0008",
       violation_code=violation_code,
       trigger=trigger,
       rejected=rejected,
@@ -1474,7 +1485,7 @@ def verify_human_dismissal_turn(
   non-triage pickers for storage-tier, config-scope, and upstream-sharing).
   When lesson-triage ``ask_question`` is used, rejects collapsed prompts
   answering fewer than ``expected_question_count`` items with a
-  ``SCAR-HCI-08`` Vector 4 Reflex. Preserves Class 1 plain-chat human replies
+  ``SCAR-HCI-0008`` Vector 4 Reflex. Preserves Class 1 plain-chat human replies
   when no lesson-triage ``ask_question`` completed (GH-414).
 
   Args:

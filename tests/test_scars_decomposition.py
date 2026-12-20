@@ -674,16 +674,16 @@ class TestScarsInjectableSeams(unittest.TestCase):
     ledger_a = ScarSessionLedger()
     ledger_b = ScarSessionLedger()
 
-    ledger_a.save(["SCAR-ARCH-05", "SCAR-TEST-12"], session_key="ws:alpha")
+    ledger_a.save(["SCAR-ARCH-0005", "SCAR-TEST-0012"], session_key="ws:alpha")
     self.assertEqual(
         ledger_a.load(session_key="ws:alpha"),
-        {"SCAR-ARCH-05", "SCAR-TEST-12"},
+        {"SCAR-ARCH-0005", "SCAR-TEST-0012"},
     )
     self.assertEqual(ledger_b.load(session_key="ws:alpha"), set())
 
     with tempfile.TemporaryDirectory() as tmpdir:
-      ledger_a.save(["SCAR-DOC-16"], state_dir=tmpdir)
-      self.assertEqual(ledger_b.load(state_dir=tmpdir), {"SCAR-DOC-16"})
+      ledger_a.save(["SCAR-DOC-0016"], state_dir=tmpdir)
+      self.assertEqual(ledger_b.load(state_dir=tmpdir), {"SCAR-DOC-0016"})
 
   def test_query_and_session_reminder_omit_ss_id_fields(self) -> None:
     """Runtime queries (FTS5 and LIKE fallback) and reminders omit ssId/ss_id (GH-418)."""
@@ -694,7 +694,7 @@ class TestScarsInjectableSeams(unittest.TestCase):
 
     reminder = format_loaded_scar_reminder({
         "id": "SCAR-ARCH-0005",
-        "ssId": "SCAR-ARCH-05",
+        "ssId": "SCAR-ARCH-0005",
         "ss_id": "SCAR-ARCH-05",
         "title": "BaseScript Template",
         "category": "ARCH",

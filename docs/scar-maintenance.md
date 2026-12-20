@@ -343,7 +343,7 @@ During Target 90 `audit` and `closeout`, Makeflow inspects every non-enforced SQ
 - `scar_miner.py closeout` records both `queried` and `cited` session exposures idempotently in `scar_telemetry.db` and reports the same cumulative metrics.
 - Configure the threshold with `scars.automationExposureThreshold` (default `3`), `MAKEFILE_WORKFLOW_SCARS_AUTOMATION_EXPOSURE_THRESHOLD`, or CLI `--threshold <N>`.
 - Already-enforced (`automated` or `hybrid`), inactive (`active = 0`), unresolved, and below-threshold scars are omitted with zero prompt noise.
-- Scars reaching the threshold appear under `automationCandidates` and `## Automation Candidates (D < N * C)` in `--format markdown`. Each entry includes `D < N * C` context, soak metrics, and candidate checks (`semgrep`, `ast_check`, `linter`, or `hook_script`). Local, user, and custom scars suggest `scar_miner.py automate-plan` / `author-rule` / `automate --tier ...`, while bundled scars suggest human-confirmed upstream proposals per `SCAR-PROC-108`.
+- Scars reaching the threshold appear under `automationCandidates` and `## Automation Candidates (D < N * C)` in `--format markdown`. Each entry includes `D < N * C` context, soak metrics, and candidate checks (`semgrep`, `ast_check`, `linter`, or `hook_script`). Local, user, and custom scars suggest `scar_miner.py automate-plan` / `author-rule` / `automate --tier ...`, while bundled scars suggest human-confirmed upstream proposals per `SCAR-PROC-0108`.
 
 ## Interactive Target 90 Semgrep Rule Authoring and Upstream Contributions
 
@@ -367,5 +367,5 @@ External user projects can author, validate, and optionally share Semgrep scar r
      --semgrep-rule .workflow/rules/python/SCAR-LOCAL-SEC-0001.yaml \
      --positive-example-file pos.py --negative-example-file neg.py ...
    ```
-   Makeflow verifies `metadata.license: MIT`, rewrites local scar IDs to `SCAR-TBD`, and strips local rule paths. It also scrubs workspace identifiers and secrets via `PrivacySanitizer`. Always inspect `--preview` and wait for explicit human confirmation before running with `--approved` (`SCAR-PROC-108`).
+   Makeflow verifies `metadata.license: MIT`, rewrites local scar IDs to `SCAR-TBD`, and strips local rule paths. It also scrubs workspace identifiers and secrets via `PrivacySanitizer`. Always inspect `--preview` and wait for explicit human confirmation before running with `--approved` (`SCAR-PROC-0108`).
 

@@ -56,7 +56,7 @@ def _valid_archaeology_payload(hosting_mode: str = "GITHUB") -> dict:
       ],
       "applicable_scars": [
           {
-              "id": "SCAR-ARCH-10",
+              "id": "SCAR-ARCH-0010",
               "probe": "Does any module scrape Markdown prose for structured JSON fields?",
           }
       ],
@@ -81,7 +81,7 @@ def _valid_tdd_report_payload() -> dict:
               "phase": "green",
           },
       ],
-      "applied_scars": ["SCAR-ARCH-10", "SCAR-TOOL-13"],
+      "applied_scars": ["SCAR-ARCH-0010", "SCAR-TOOL-0013"],
       "summary": "Implemented canonical JSON state stores and atomic report submission.",
   }
 
@@ -173,7 +173,7 @@ def _valid_bot_triage_payload(
 
 
 class TestNewModulesStructure(unittest.TestCase):
-  """Verifies SCAR-ARCH-05 zero-shebang and module structure invariants."""
+  """Verifies SCAR-ARCH-0005 zero-shebang and module structure invariants."""
 
   def test_new_lib_modules_exist_without_shebangs(self) -> None:
     """New library modules under lib/ must exist and omit #! shebang headers."""
@@ -575,7 +575,7 @@ class TestReportRenderersAndStateReports(unittest.TestCase):
     )
 
     rendered = render_critic_review_markdown(val_ok.normalized_payload)
-    self.assertIn("## Non-Blocking Observations (SCAR-PROC-108)", rendered)
+    self.assertIn("## Non-Blocking Observations (SCAR-PROC-0108)", rendered)
     self.assertIn("- **ID**: `NBO-1`", rendered)
     self.assertIn("  - **Pillar**: Blast Radius", rendered)
     self.assertIn("  - **Location**: `adapters/chatgpt/instructions.md:38`", rendered)
@@ -1218,7 +1218,7 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
           state_dir=state_dir,
       )
       self.assertFalse(ok_t45, msg_t45)
-      self.assertIn("SCAR-PROC-162", msg_t45)
+      self.assertIn("SCAR-PROC-0162", msg_t45)
 
     # Case B: JSON Round 1 APPROVED -> MD-only Round 2 REJECTED
     with tempfile.TemporaryDirectory() as ws:
@@ -1253,7 +1253,7 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
           state_dir=state_dir,
       )
       self.assertFalse(ok_t42, msg_t42)
-      self.assertIn("SCAR-PROC-162", msg_t42)
+      self.assertIn("SCAR-PROC-0162", msg_t42)
 
   def test_active_state_strict_booleans_and_atomic_cleanup_on_errors(
       self,
@@ -1474,7 +1474,7 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
   def test_detect_latest_target_ignores_completed_state_and_enforces_pause_gates(
       self,
   ) -> None:
-    """BLOCKER-2 (GH-281): Completed active_target.json never triggers T80/T90 SCAR-PROC-102 exemptions."""
+    """BLOCKER-2 (GH-281): Completed active_target.json never triggers T80/T90 SCAR-PROC-0102 exemptions."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
     from lib.gates.state_machine import advance_workflow_target
     from lib.guards.turn_boundary import (
@@ -1531,7 +1531,7 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
           ok_t50,
           "Same-turn T50 commit must be blocked after prior ticket finish.",
       )
-      self.assertIn("SCAR-PROC-102", reason_t50)
+      self.assertIn("SCAR-PROC-0102", reason_t50)
 
       # T60 push with no human approval turn must also remain blocked after finish
       t60_transcript = os.path.join(ws, "t60_no_user.jsonl")
@@ -1552,7 +1552,7 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
           ok_t60,
           "Unapproved T60 push must be blocked after prior ticket finish.",
       )
-      self.assertIn("SCAR-PROC-102", reason_t60)
+      self.assertIn("SCAR-PROC-0102", reason_t60)
 
       # Raw partial COMPLETE variants (status-only or complete-only) also return ""
       active_path = os.path.join(state_dir, "active_target.json")
@@ -1601,7 +1601,7 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
   def test_t50_to_t70_block_message_names_actual_github_mode_receipt_file(
       self,
   ) -> None:
-    """NBO-2: SCAR-GIT-30 T50 -> T70 block message cites the actual JSON or legacy .md receipt file."""
+    """NBO-2: SCAR-GIT-0030 T50 -> T70 block message cites the actual JSON or legacy .md receipt file."""
     from lib.gates.state_machine import advance_workflow_target
     from lib.state_reports import StateReportStore
 
@@ -1620,7 +1620,7 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
           state_dir=st_json,
       )
       self.assertFalse(ok_json)
-      self.assertIn("BLOCKED: [SCAR-GIT-30]", msg_json)
+      self.assertIn("BLOCKED: [SCAR-GIT-0030]", msg_json)
       self.assertIn("15_archaeology_receipt.json", msg_json)
       self.assertNotIn("15_archaeology_receipt.md", msg_json)
 
@@ -1642,7 +1642,7 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
           state_dir=st_md,
       )
       self.assertFalse(ok_md)
-      self.assertIn("BLOCKED: [SCAR-GIT-30]", msg_md)
+      self.assertIn("BLOCKED: [SCAR-GIT-0030]", msg_md)
       self.assertIn("15_archaeology_receipt.md", msg_md)
       self.assertNotIn("15_archaeology_receipt.json", msg_md)
 
@@ -1767,7 +1767,7 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
     precedents = [
         {
             "path": "lib/repo_tree.py",
-            "commits": ["abc1234 feat: add SCAR-TOOL-16 triage (#254)"],
+            "commits": ["abc1234 feat: add SCAR-TOOL-0016 triage (#254)"],
             "purpose_contract": "Enforce explicit denominator | no silent truncation",
             "disposition": "preserve",
         },

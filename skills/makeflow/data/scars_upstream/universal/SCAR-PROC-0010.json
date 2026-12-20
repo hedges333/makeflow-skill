@@ -34,7 +34,7 @@
   "wound": "An agent finishes a ticket and leaves the repository checked out on a feature branch. Untracked scratch scripts, temporary logs, unpruned merged branches, and dangling git worktrees clutter the workspace. When a developer or new agent starts the next ticket, leftover state causes branch confusion and merge friction.",
   "trap": "Agents mistake posting a final summary or observing a pull request merge for total workspace completion. Without an explicit Target 90 checklist, the agent skips resetting `main` and pruning branches. Vague phrases like clean up also fail to trigger concrete Git housekeeping commands.",
   "circuit_breaker": null,
-  "reflex": "Run the four-point clean workbench check before concluding Target 90.\nSwitch to `main` and pull latest changes with `git checkout main && git pull`.\nConfirm `git status --porcelain` is empty and remove untracked scratch scripts or temporary logs.\nDelete merged local branches with `git branch -d <branch>`.\nIf the pull request squash-merged, delete the local branch with `git branch -D <branch>` per `SCAR-PROC-50`.\nRemove dangling temporary worktrees with `git worktree prune`.\nWhen releases or deployments apply, prompt the human operator for confirmation instead of deploying autonomously.",
+  "reflex": "Run the four-point clean workbench check before concluding Target 90.\nSwitch to `main` and pull latest changes with `git checkout main && git pull`.\nConfirm `git status --porcelain` is empty and remove untracked scratch scripts or temporary logs.\nDelete merged local branches with `git branch -d <branch>`.\nIf the pull request squash-merged, delete the local branch with `git branch -D <branch>` per `SCAR-PROC-0050`.\nRemove dangling temporary worktrees with `git worktree prune`.\nWhen releases or deployments apply, prompt the human operator for confirmation instead of deploying autonomously.",
   "socratic_probe": "Before concluding Target 90, did `git checkout main && git pull` reset the workspace to `main`? Does `git status --porcelain` show an empty tree after pruning merged branches and running `git worktree prune`? When a release or deployment applies, did you prompt the human operator for confirmation?",
   "keywords": [
     "Target 90 cleanup",
@@ -49,7 +49,7 @@
   "active": 1,
   "vetted": 1,
   "override": 1,
-  "override_notes": "Keep the four-point clean workbench check for Target 90 (branch reset, clean working tree, merged branch pruning per SCAR-PROC-50, and git worktree prune). Replace mandatory live release deployment in step 5 with prompting the human operator for release or deployment confirmation when applicable.",
+  "override_notes": "Keep the four-point clean workbench check for Target 90 (branch reset, clean working tree, merged branch pruning per SCAR-PROC-0050, and git worktree prune). Replace mandatory live release deployment in step 5 with prompting the human operator for release or deployment confirmation when applicable.",
   "lifecycle": "active",
   "enforced_by": null,
   "license": null,

@@ -1,4 +1,4 @@
-"""SessionStart hook runner implementing BaseScript (SCAR-ARCH-05).
+"""SessionStart hook runner implementing BaseScript (SCAR-ARCH-0005).
 
 Reads Memento state cards and user configuration from the active workspace
 and emits a JSON system message payload for Antigravity SessionStart hooks.
@@ -75,7 +75,7 @@ def set_dynamic_terminal_title(repo_root: str) -> None:
 
 
 class SessionStartScript(BaseScript):
-  """CLI runner for the Makeflow SessionStart hook (SCAR-ARCH-05)."""
+  """CLI runner for the Makeflow SessionStart hook (SCAR-ARCH-0005)."""
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
     """Parses CLI flags without consuming stdin.

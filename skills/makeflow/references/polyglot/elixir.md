@@ -47,7 +47,7 @@ Follow three database isolation rules in Elixir tests:
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `mix.exs` for `:ex_doc` (`ex_doc`) dependencies and `@moduledoc` usage at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `mix.exs` for `:ex_doc` (`ex_doc`) dependencies and `@moduledoc` usage at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Write `@moduledoc`, `@doc`, and `@spec` attributes with `iex>` doctest examples on public functions.
 - **Documentation Tree Assembly Command**: Run `mix docs --warnings-as-errors` to compile the HTML documentation tree and reject broken cross-references.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag missing `@moduledoc` on public modules, out-of-date `@spec` types, or failing `iex>` doctests.

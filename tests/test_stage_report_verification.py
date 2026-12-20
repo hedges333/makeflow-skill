@@ -9,7 +9,7 @@ Covers:
    ``resume-parked`` JSON emission in ``lib/gates/parking_gates.py`` (Slice 2).
 3. ``check-report`` CLI, GNU Make recipe, ``REPORT_TYPE`` hydration, and MCP
    ``workflow_submit_report`` payload schema guidance (Slice 3).
-4. ``SCAR-PROC-162`` specifications and supervisor-mode parity contracts (Slice 4).
+4. ``SCAR-PROC-0162`` specifications and supervisor-mode parity contracts (Slice 4).
 """
 
 import io
@@ -63,7 +63,7 @@ Witness Red before minimal Green edits and post-green Refactor.
 | **Hermetic Isolation** | Do tests use temporary directories? | Yes, via `tempfile.TemporaryDirectory()`. |
 
 ## 8. Consulted Reference Manuals and Target 30 Scar Carry-Forward
-Consulted `02_archaeology_and_planning.md` and `SCAR-PROC-162`.
+Consulted `02_archaeology_and_planning.md` and `SCAR-PROC-0162`.
 """
 
 
@@ -92,7 +92,7 @@ def make_valid_archaeology_payload(hosting_mode: str = "GITHUB") -> dict:
       ],
       "applicable_scars": [
           {
-              "id": "SCAR-PROC-162",
+              "id": "SCAR-PROC-0162",
               "probe": "Did you submit a canonical JSON report for this stage?",
           }
       ],
@@ -117,7 +117,7 @@ def make_valid_tdd_report_payload() -> dict:
               "phase": "green",
           },
       ],
-      "applied_scars": ["SCAR-PROC-162"],
+      "applied_scars": ["SCAR-PROC-0162"],
       "summary": "Enforced strict canonical JSON stage report verification.",
   }
 
@@ -330,7 +330,7 @@ class TestStageReportAdequacyAndDiskValidation(unittest.TestCase):
     )
 
     failure = build_report_spec_failure("archaeology", "Missing 15_archaeology_receipt.json")
-    self.assertEqual(failure.scar_id, "PROC-162")
+    self.assertEqual(failure.scar_id, "PROC-0162")
     self.assertEqual(failure.code, "INVALID_STAGE_REPORT")
     self.assertIn("workflow_submit_report", failure.reflex)
     self.assertIn("check-report", failure.reflex)
@@ -488,7 +488,7 @@ class TestStrictCanonicalJsonTransitions(unittest.TestCase):
           state_dir=state_dir,
       )
       self.assertFalse(ok_md, f"Expected T15->T20 to reject MD-only receipt, got: {msg_md}")
-      self.assertIn("SCAR-PROC-162", msg_md)
+      self.assertIn("SCAR-PROC-0162", msg_md)
       self.assertIn("INVALID_STAGE_REPORT", msg_md)
 
       # Inadequate JSON (empty belnap_facts) also fails closed
@@ -504,7 +504,7 @@ class TestStrictCanonicalJsonTransitions(unittest.TestCase):
           state_dir=state_dir,
       )
       self.assertFalse(ok_bad, msg_bad)
-      self.assertIn("SCAR-PROC-162", msg_bad)
+      self.assertIn("SCAR-PROC-0162", msg_bad)
 
       # Valid canonical JSON succeeds
       sub = StateReportStore(state_dir).submit(
@@ -544,7 +544,7 @@ class TestStrictCanonicalJsonTransitions(unittest.TestCase):
           state_dir=state_dir,
       )
       self.assertFalse(ok_miss, f"Expected T30->T40 to require 30_tdd_report.json: {msg_miss}")
-      self.assertIn("SCAR-PROC-162", msg_miss)
+      self.assertIn("SCAR-PROC-0162", msg_miss)
       self.assertIn("30_tdd_report.json", msg_miss)
 
       sub = StateReportStore(state_dir).submit(
@@ -586,7 +586,7 @@ class TestStrictCanonicalJsonTransitions(unittest.TestCase):
           state_dir=state_dir,
       )
       self.assertFalse(ok_45, f"Expected T40->T45 to reject MD-only review: {msg_45}")
-      self.assertIn("SCAR-PROC-162", msg_45)
+      self.assertIn("SCAR-PROC-0162", msg_45)
 
       ok_42, msg_42 = advance_workflow_target(
           "T40",
@@ -596,7 +596,7 @@ class TestStrictCanonicalJsonTransitions(unittest.TestCase):
           state_dir=state_dir,
       )
       self.assertFalse(ok_42, f"Expected T40->T42 to reject MD-only review: {msg_42}")
-      self.assertIn("SCAR-PROC-162", msg_42)
+      self.assertIn("SCAR-PROC-0162", msg_42)
 
       # Valid promoted 40_critic_review.json succeeds
       with open(
@@ -615,7 +615,7 @@ class TestStrictCanonicalJsonTransitions(unittest.TestCase):
   def test_t40_malformed_or_schema_invalid_critic_json_emits_scar_proc_162(
       self,
   ) -> None:
-    """BLOCKER-1: Malformed or schema-invalid 40_critic_review.json on T40->T42/T45 emits PROC-162."""
+    """BLOCKER-1: Malformed or schema-invalid 40_critic_review.json on T40->T42/T45 emits PROC-0162."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
     from lib.gates.state_machine import advance_workflow_target
     from lib.gates.workflow_gates import WorkflowGatesScript
@@ -698,7 +698,7 @@ class TestStrictCanonicalJsonTransitions(unittest.TestCase):
                 state_dir=state_dir,
             )
             self.assertFalse(ok, f"Expected T40->{next_t} failure for {label}")
-            self.assertIn("SCAR-PROC-162", msg)
+            self.assertIn("SCAR-PROC-0162", msg)
             self.assertIn("INVALID_STAGE_REPORT", msg)
 
             err_buf = io.StringIO()
@@ -720,7 +720,7 @@ class TestStrictCanonicalJsonTransitions(unittest.TestCase):
             )
             self.assertEqual(rc, 2)
             stderr_text = err_buf.getvalue()
-            self.assertIn("PROC-162", stderr_text)
+            self.assertIn("PROC-0162", stderr_text)
             self.assertIn("INVALID_STAGE_REPORT", stderr_text)
             self.assertNotIn("INVALID_TARGET_TRANSITION", stderr_text)
 
@@ -750,7 +750,7 @@ class TestStrictCanonicalJsonTransitions(unittest.TestCase):
           state_dir=state_dir,
       )
       self.assertFalse(ok_md, f"Expected T70->T75 to reject MD-only triage: {msg_md}")
-      self.assertIn("SCAR-PROC-162", msg_md)
+      self.assertIn("SCAR-PROC-0162", msg_md)
 
       # Schema-valid but ready_to_land=False fails T70 -> T75
       sub_wait = StateReportStore(state_dir).submit(
@@ -988,7 +988,7 @@ class TestCheckReportCliMakeAndMcpSchema(unittest.TestCase):
   """Slice 3: check-report CLI, GNU Make recipe, env sanitization, and MCP schema."""
 
   def test_check_report_cli_and_makefile_validate_all_four_stage_reports(self) -> None:
-    """check-report CLI and Makefile target return 0 on valid JSON and 2 with PROC-162 on invalid/missing."""
+    """check-report CLI and Makefile target return 0 on valid JSON and 2 with PROC-0162 on invalid/missing."""
     from lib.config import MAKEFLOW_EXPORTED_ENV_VARS, sanitize_make_subprocess_env
     from lib.state_reports import StateReportStore
     from lib.gates.workflow_gates import WorkflowGatesScript
@@ -1009,7 +1009,7 @@ class TestCheckReportCliMakeAndMcpSchema(unittest.TestCase):
       state_dir = os.path.join(tmp, ".workflow", "state")
       mk_path = os.path.join(state_dir, "Makefile")
 
-      # Missing report fails with exit 2 and SCAR-PROC-162
+      # Missing report fails with exit 2 and SCAR-PROC-0162
       out_miss, err_miss = io.StringIO(), io.StringIO()
       rc_miss = WorkflowGatesScript().execute(
           args=["--repo-root", tmp, "check-report", "--type", "archaeology"],
@@ -1017,10 +1017,10 @@ class TestCheckReportCliMakeAndMcpSchema(unittest.TestCase):
           stderr=err_miss,
       )
       self.assertEqual(rc_miss, 2)
-      self.assertIn("PROC-162", err_miss.getvalue())
+      self.assertIn("PROC-0162", err_miss.getvalue())
       self.assertIn("INVALID_STAGE_REPORT", err_miss.getvalue())
 
-      # Missing archaeology during make approved-plan emits PROC-162 reflex (not generic ARCH-06)
+      # Missing archaeology during make approved-plan emits PROC-0162 reflex (not generic ARCH-0006)
       with open(os.path.join(state_dir, "20_plan.md"), "w", encoding="utf-8") as fh:
         fh.write(_VALID_CANONICAL_PLAN)
       proc_adv = subprocess.run(
@@ -1035,7 +1035,7 @@ class TestCheckReportCliMakeAndMcpSchema(unittest.TestCase):
           check=False,
       )
       self.assertEqual(proc_adv.returncode, 2)
-      self.assertIn("[SCAR-ID: PROC-162]", proc_adv.stderr)
+      self.assertIn("[SCAR-ID: PROC-0162]", proc_adv.stderr)
       self.assertIn("INVALID_STAGE_REPORT", proc_adv.stderr)
 
       # Submit all four canonical reports and verify CLI (--json) and GNU Make check-report
@@ -1105,61 +1105,61 @@ class TestCheckReportCliMakeAndMcpSchema(unittest.TestCase):
 
 _STAGE_SPEC_CONTRACT_REQUIREMENTS = {
     "skills/makeflow/references/scars/process.md": (
-        "SCAR-PROC-162",
-        "### SCAR-PROC-162:",
+        "SCAR-PROC-0162",
+        "### SCAR-PROC-0162:",
         "check-report",
         "workflow_submit_report",
     ),
     "skills/makeflow/references/09_synthetic_scars_catalog.md": (
-        "`SCAR-PROC-162`",
+        "`SCAR-PROC-0162`",
         "scars/process.md",
     ),
     "skills/makeflow/references/02_archaeology_and_planning.md": (
-        "SCAR-PROC-162",
+        "SCAR-PROC-0162",
         "15_archaeology_receipt.json",
         "belnap_facts",
         "consulted_references",
         "check-report",
     ),
     "skills/makeflow/references/03_tdd_and_code_quality.md": (
-        "SCAR-PROC-162",
+        "SCAR-PROC-0162",
         "30_tdd_report.json",
         "changed_files",
         "test_commands_run",
         "check-report",
     ),
     "skills/makeflow/references/04_six_pillars_adversarial_review.md": (
-        "SCAR-PROC-162",
+        "SCAR-PROC-0162",
         "40_critic_review.json",
         "non_blocking_observations",
         "check-report",
     ),
     "skills/makeflow/references/07_ci_and_bot_triage.md": (
-        "SCAR-PROC-162",
+        "SCAR-PROC-0162",
         "70_bot_triage.json",
         "quiescence_satisfied",
         "ready_to_land",
         "check-report",
     ),
     "skills/makeflow/references/08_subagent_orchestration.md": (
-        "SCAR-PROC-162",
+        "SCAR-PROC-0162",
         "Supervisor-Mode Parity",
         "check-report",
         "workflow_submit_report",
     ),
-    "agents/archaeology-worker.md": ("SCAR-PROC-162", "belnap_facts"),
-    "agents/tdd-worker.md": ("SCAR-PROC-162", "test_commands_run"),
-    "agents/adversarial-critic.md": ("SCAR-PROC-162", "non_blocking_observations"),
-    "agents/triage-worker.md": ("SCAR-PROC-162", "ready_to_land"),
-    "skills/makeflow/SKILL.md": ("SCAR-PROC-162", "check-report"),
-    "rules/AGENTS.md": ("SCAR-PROC-162", "check-report"),
-    "CLAUDE.md": ("SCAR-PROC-162", "check-report"),
-    ".cursorrules": ("SCAR-PROC-162", "check-report"),
-    ".cursor/rules/makeflow.mdc": ("SCAR-PROC-162", "check-report"),
-    ".github/copilot-instructions.md": ("SCAR-PROC-162", "check-report"),
-    "adapters/chatgpt/instructions.md": ("SCAR-PROC-162", "check-report"),
-    "docs/usage.md": ("SCAR-PROC-162", "check-report"),
-    "docs/architecture.md": ("SCAR-PROC-162", "check-report"),
+    "agents/archaeology-worker.md": ("SCAR-PROC-0162", "belnap_facts"),
+    "agents/tdd-worker.md": ("SCAR-PROC-0162", "test_commands_run"),
+    "agents/adversarial-critic.md": ("SCAR-PROC-0162", "non_blocking_observations"),
+    "agents/triage-worker.md": ("SCAR-PROC-0162", "ready_to_land"),
+    "skills/makeflow/SKILL.md": ("SCAR-PROC-0162", "check-report"),
+    "rules/AGENTS.md": ("SCAR-PROC-0162", "check-report"),
+    "CLAUDE.md": ("SCAR-PROC-0162", "check-report"),
+    ".cursorrules": ("SCAR-PROC-0162", "check-report"),
+    ".cursor/rules/makeflow.mdc": ("SCAR-PROC-0162", "check-report"),
+    ".github/copilot-instructions.md": ("SCAR-PROC-0162", "check-report"),
+    "adapters/chatgpt/instructions.md": ("SCAR-PROC-0162", "check-report"),
+    "docs/usage.md": ("SCAR-PROC-0162", "check-report"),
+    "docs/architecture.md": ("SCAR-PROC-0162", "check-report"),
 }
 
 
@@ -1179,7 +1179,7 @@ def check_stage_report_spec_contract(files_map: dict = None) -> list:
 
 
 class TestStageReportSpecAndSupervisorParityContract(unittest.TestCase):
-  """Slice 4: Documentation specs, SCAR-PROC-162, and adapter parity with falsification."""
+  """Slice 4: Documentation specs, SCAR-PROC-0162, and adapter parity with falsification."""
 
   def test_live_repo_stage_report_spec_and_parity_contract(self) -> None:
     """All manuals, scars, agents, SKILL.md, AGENTS.md, adapters, and docs satisfy GH-372."""
@@ -1222,7 +1222,7 @@ class TestStageReportSpecAndSupervisorParityContract(unittest.TestCase):
     self.assertNotIn("write 70_bot_triage.md", sm_src)
 
   def test_negative_falsification_detects_missing_scar_or_schema_tokens(self) -> None:
-    """In-memory mutations stripping SCAR-PROC-162 or schema tokens trigger contract failures."""
+    """In-memory mutations stripping SCAR-PROC-0162 or schema tokens trigger contract failures."""
     base = {}
     for rel in _STAGE_SPEC_CONTRACT_REQUIREMENTS:
       with open(os.path.join(REPO_ROOT, rel), "r", encoding="utf-8") as fh:
@@ -1230,13 +1230,13 @@ class TestStageReportSpecAndSupervisorParityContract(unittest.TestCase):
     self.assertEqual(check_stage_report_spec_contract(base), [])
 
     for rel, tok in (
-        ("skills/makeflow/references/scars/process.md", "SCAR-PROC-162"),
+        ("skills/makeflow/references/scars/process.md", "SCAR-PROC-0162"),
         ("skills/makeflow/references/02_archaeology_and_planning.md", "belnap_facts"),
         ("skills/makeflow/references/03_tdd_and_code_quality.md", "test_commands_run"),
         ("skills/makeflow/references/08_subagent_orchestration.md", "Supervisor-Mode Parity"),
         ("skills/makeflow/SKILL.md", "check-report"),
-        ("rules/AGENTS.md", "SCAR-PROC-162"),
-        ("CLAUDE.md", "SCAR-PROC-162"),
+        ("rules/AGENTS.md", "SCAR-PROC-0162"),
+        ("CLAUDE.md", "SCAR-PROC-0162"),
     ):
       with self.subTest(file=rel, mutated=tok):
         mut = dict(base)

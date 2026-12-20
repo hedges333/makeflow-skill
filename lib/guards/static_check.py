@@ -1,4 +1,4 @@
-"""Pre-flight structural static analysis runner (SCAR-TEST-10).
+"""Pre-flight structural static analysis runner (SCAR-TEST-0010).
 
 Discovers structural syntax errors and undefined symbols before test execution.
 Uses ruff or flake8 if available. Falls back to Python standard library AST.
@@ -249,7 +249,7 @@ def run_external_linter(
 
 
 class StaticCheckScript(BaseScript):
-  """CLI runner for pre-flight structural static analysis (SCAR-TEST-10, SCAR-ARCH-05)."""
+  """CLI runner for pre-flight structural static analysis (SCAR-TEST-0010, SCAR-ARCH-0005)."""
 
   def __init__(self) -> None:
     """Initializes script state with default repository root and target list."""
@@ -266,7 +266,7 @@ class StaticCheckScript(BaseScript):
     super().parse_args(args)
     parser = SilentArgumentParser(
         prog="static_check.py",
-        description="Pre-flight structural static analysis runner (SCAR-TEST-10).",
+        description="Pre-flight structural static analysis runner (SCAR-TEST-0010).",
         epilog=(
             "Examples:\n"
             "  python3 scripts/static_check.py\n"

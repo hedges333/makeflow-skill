@@ -361,7 +361,7 @@ class TestPollCiStatus(unittest.TestCase):
 
 
 class TestCiPollingReExportsAndArchitecture(unittest.TestCase):
-  """Verifies SCAR-GENUI-08 re-export identity and SCAR-ARCH-05 zero-shebang invariant (GH-213)."""
+  """Verifies SCAR-LANG-DART-GENUI-0008 re-export identity and SCAR-ARCH-0005 zero-shebang invariant (GH-213)."""
 
   def test_mcp_server_reexports_ci_polling_by_identity(self):
     """Verifies mcp.server re-exports detect_hosting_mode and poll_ci_status identically."""
@@ -371,7 +371,7 @@ class TestCiPollingReExportsAndArchitecture(unittest.TestCase):
     self.assertIs(mcp_server.poll_ci_status, ci_polling.poll_ci_status)
 
   def test_lib_ci_polling_has_no_shebang_header(self):
-    """Verifies lib/ci_polling.py complies with SCAR-ARCH-05 zero-shebang library rule."""
+    """Verifies lib/ci_polling.py complies with SCAR-ARCH-0005 zero-shebang library rule."""
     mod_path = os.path.join(REPO_ROOT, "lib", "ci_polling.py")
     with open(mod_path, "r", encoding="utf-8") as f:
       first_line = f.readline()
@@ -798,7 +798,7 @@ class TestMultiContributorPeerReviewsAndParking(unittest.TestCase):
   def test_non_admin_rest_branch_protection_fallback_and_403_404_degradation(
       self,
   ):
-    """Falls back to REST branch protection and degrades cleanly on HTTP 403/404 (SCAR-TEST-24)."""
+    """Falls back to REST branch protection and degrades cleanly on HTTP 403/404 (SCAR-TEST-0024)."""
     no_bp_payload = _make_graphql_pr_payload(
         branch_protection=None,
         review_decision="REVIEW_REQUIRED",

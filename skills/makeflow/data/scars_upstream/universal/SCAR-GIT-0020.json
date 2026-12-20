@@ -50,7 +50,7 @@
   "active": 1,
   "vetted": 1,
   "override": 1,
-  "override_notes": "Align SCAR-GIT-0020 with Makeflow Target 60 Pre-Push Merge Check (AGENTS.md 1.10, SCAR-GIT-23, SCAR-GIT-25, SCAR-GIT-0018). Require explicit operator approval before any rebase or merge. Halt without altering Git state on merge-tree conflicts. Require Merkle tree re-locking and fresh adversarial-critic re-audit (T60 to T40) after conflict resolution.",
+  "override_notes": "Align SCAR-GIT-0020 with Makeflow Target 60 Pre-Push Merge Check (AGENTS.md 1.10, SCAR-GIT-0023, SCAR-GIT-0025, SCAR-GIT-0018). Require explicit operator approval before any rebase or merge. Halt without altering Git state on merge-tree conflicts. Require Merkle tree re-locking and fresh adversarial-critic re-audit (T60 to T40) after conflict resolution.",
   "lifecycle": "active",
   "enforced_by": null,
   "license": null,

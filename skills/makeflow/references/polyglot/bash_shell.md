@@ -33,7 +33,7 @@ If no BATS suite exists, create `tests/smoke.bats`:
 
 Follow three isolation rules in Bash and POSIX Shell tests:
 
-1. Create ephemeral temporary directories with `mktemp -d` and remove them via `trap 'rm -rf "$tmp_dir"' EXIT` (`SCAR-TEST-45`).
+1. Create ephemeral temporary directories with `mktemp -d` and remove them via `trap 'rm -rf "$tmp_dir"' EXIT` (`SCAR-TEST-0045`).
 2. Stub external commands (`curl`, `git`, `psql`) by prepending a temporary mock `bin/` directory to `PATH` inside tests.
 3. Never connect shell tests to live databases or production paths. Pass isolated test paths through explicit environment variables or flags.
 
@@ -46,7 +46,7 @@ Follow three isolation rules in Bash and POSIX Shell tests:
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `.shellcheckrc`, `shdoc` comment headers, and `Makefile` doc targets at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `.shellcheckrc`, `shdoc` comment headers, and `Makefile` doc targets at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Write `shdoc` headers with `@description`, `@arg`, `@stdout`, and `@exitcode` tags above public functions.
 - **Documentation Tree Assembly Command**: Run `shdoc < lib/<module>.sh > docs/<module>.md` and verify scripts with `shellcheck`.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag stale `@arg` indices, missing `@exitcode` tags, or scripts failing `shellcheck` warnings.
@@ -59,7 +59,7 @@ Rely on `shellcheck -S warning` and `shfmt -d -i 2 -ci` for mechanical syntax an
 ### When to Use Shell and Interpreter Selection
 
 - Keep shell scripts focused on thin CLI orchestration and small utilities under roughly 100 lines.
-- Move complex quoting, nested JSON or YAML parsing, or stateful logic into a typed language (`SCAR-SH-01`).
+- Move complex quoting, nested JSON or YAML parsing, or stateful logic into a typed language (`SCAR-SH-0001`).
 - Start Bash executables with `#!/usr/bin/env bash` and POSIX scripts with `#!/bin/sh`.
 - Avoid placing `set` flags in the shebang line because `env` flag handling differs across operating systems.
 - Wrap executable script logic inside a `main()` function and invoke `main "$@"` only when executed directly.

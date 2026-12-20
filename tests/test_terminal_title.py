@@ -754,7 +754,7 @@ class TestDirectoryNameDetection(unittest.TestCase):
       )
 
   def test_detect_directory_name_gh224_sanitizes_control_characters(self):
-    """GH-224 / SCAR-SEC-01: control characters and escapes are stripped from dir name."""
+    """GH-224 / SCAR-SEC-0001: control characters and escapes are stripped from dir name."""
     self.assertEqual(
         terminal_title.detect_directory_name(
             repo_root="/tmp/work/evil\x07dir\x1b[31m"
@@ -925,7 +925,7 @@ class TestSetTerminalTitle(unittest.TestCase):
       )
 
   def test_set_terminal_title_gh224_preserves_issue_tag_guard(self):
-    """GH-224 / SCAR-TEST-24: preserves `if i_tag is None and ticket_id is None:` guard."""
+    """GH-224 / SCAR-TEST-0024: preserves `if i_tag is None and ticket_id is None:` guard."""
     stream = MockTtyStream()
     with patch(
         "lib.terminal_title.detect_issue_tag", return_value="auto tag"
@@ -1873,7 +1873,7 @@ class TestAncestorPtyResolutionAndDelivery(unittest.TestCase):
       )
 
   def test_ancestor_pty_failure_injection_and_exception_boundaries(self):
-    """GH-235 / SCAR-TEST-24 / SCAR-AST-01: OSError/PermissionError falls back; TypeError/RuntimeError propagates."""
+    """GH-235 / SCAR-TEST-0024 / SCAR-AST-0001: OSError/PermissionError falls back; TypeError/RuntimeError propagates."""
     _, _, slave_path = self._open_pty_pair()
     with patch("lib.terminal_title.find_ancestor_pty", return_value=slave_path):
       for exc in (
@@ -1919,7 +1919,7 @@ class TestAncestorPtyResolutionAndDelivery(unittest.TestCase):
         self.assertFalse(ok_tty)
         self.assertEqual(applied_tty, "")
 
-      # Unrelated programming bugs must propagate cleanly (SCAR-AST-01)
+      # Unrelated programming bugs must propagate cleanly (SCAR-AST-0001)
       for fatal_exc in (
           TypeError("Synthetic TypeError"),
           RuntimeError("Synthetic RuntimeError"),

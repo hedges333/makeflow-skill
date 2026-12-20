@@ -10,7 +10,7 @@ Defines ``TicketIdScheme``, ``TicketSummary``, ``TicketDetail``, and the
 abstract ``IssueTrackerProvider`` interface so Makeflow DAG gates program to
 one tracker contract instead of branching on platform-specific identifiers.
 All remote ticket text is normalized into frozen passive dataclasses
-(SCAR-SEC-01).
+(SCAR-SEC-0001).
 
 ## Classes
 
@@ -111,7 +111,7 @@ Returns:
 
 ### `class TicketSummary`
 
-Immutable passive summary for one backlog or search ticket (SCAR-SEC-01).
+Immutable passive summary for one backlog or search ticket (SCAR-SEC-0001).
 
 Attributes:
   ticket_id: Canonical ticket identifier (for example ``GH-314``).
@@ -125,7 +125,7 @@ Attributes:
 
 ### `class TicketDetail`
 
-Immutable passive detail record for an intake ticket (SCAR-SEC-01).
+Immutable passive detail record for an intake ticket (SCAR-SEC-0001).
 
 Attributes:
   ticket_id: Canonical ticket identifier.
@@ -163,7 +163,7 @@ Args:
 
 #### `IssueTrackerProvider.fetch_ticket(self, ticket_id: str) -> Optional[TicketDetail]`
 
-Fetches full ticket details including comment history (SCAR-PROC-107).
+Fetches full ticket details including comment history (SCAR-PROC-0107).
 
 Args:
   ticket_id: Raw or canonical ticket identifier.
@@ -214,7 +214,7 @@ Returns:
 
 #### `IssueTrackerProvider.search_open(self, query: str = '') -> List[TicketSummary]`
 
-Searches open tickets for Target 40/45 NBO deduplication (SCAR-PROC-108).
+Searches open tickets for Target 40/45 NBO deduplication (SCAR-PROC-0108).
 
 Args:
   query: Optional search query string.

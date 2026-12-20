@@ -4,7 +4,7 @@
 
 [Back to API Reference](../../index.md)
 
-PreToolUse safety hook library for Antigravity (SCAR-ARCH-05).
+PreToolUse safety hook library for Antigravity (SCAR-ARCH-0005).
 
 Guards production database commands, destructive Git operations, Makeflow
 governance files, subagent halt airlocks, and milestone pause gates.

@@ -32,7 +32,7 @@
   "wound": "At Target 40, the agent writes an informal inline code review summary instead of running a structured Six-Pillar audit. Scope creep and hidden defects slip past verification into version control. The human operator must intervene to enforce real review rigor.",
   "trap": "After long implementation loops, the agent treats its own generation context as an independent critique. It skips structured diff verification and claims the code works.",
   "circuit_breaker": null,
-  "reflex": "Run the `adversarial-critic` role according to `.workflow/config.json` to audit the full branch diff. Anchor every review explicitly to `skills/makeflow/references/04_six_pillars_adversarial_review.md` under `SCAR-PROC-105`. Evaluate all six canonical pillars against concrete diff lines and test evidence. Submit the canonical `.workflow/state/40_critic_review.json` report through `workflow_submit_report` per `SCAR-PROC-162`. Keep Target 50 commit approval blocked until all blockers clear or pass Target 42 triage.",
+  "reflex": "Run the `adversarial-critic` role according to `.workflow/config.json` to audit the full branch diff. Anchor every review explicitly to `skills/makeflow/references/04_six_pillars_adversarial_review.md` under `SCAR-PROC-0105`. Evaluate all six canonical pillars against concrete diff lines and test evidence. Submit the canonical `.workflow/state/40_critic_review.json` report through `workflow_submit_report` per `SCAR-PROC-0162`. Keep Target 50 commit approval blocked until all blockers clear or pass Target 42 triage.",
   "socratic_probe": "Which defects in the branch diff could hide from an inline summary by the code author? Does `adversarial-critic` audit against `skills/makeflow/references/04_six_pillars_adversarial_review.md` and submit `40_critic_review.json` through `workflow_submit_report`?",
   "keywords": [
     "adversarial critic review",
@@ -46,7 +46,7 @@
   "active": 1,
   "vetted": 1,
   "override": 1,
-  "override_notes": "Keep the invariant banning informal inline self-reviews in favor of structured Six-Pillar adversarial diff audits. Update mechanics to use Makeflow adversarial-critic per .workflow/config.json, anchor skills/makeflow/references/04_six_pillars_adversarial_review.md (SCAR-PROC-105), and submit canonical 40_critic_review.json via workflow_submit_report (SCAR-PROC-162) instead of TypeName research, Model pro, and Markdown verdict headers.",
+  "override_notes": "Keep the invariant banning informal inline self-reviews in favor of structured Six-Pillar adversarial diff audits. Update mechanics to use Makeflow adversarial-critic per .workflow/config.json, anchor skills/makeflow/references/04_six_pillars_adversarial_review.md (SCAR-PROC-0105), and submit canonical 40_critic_review.json via workflow_submit_report (SCAR-PROC-0162) instead of TypeName research, Model pro, and Markdown verdict headers.",
   "lifecycle": "active",
   "enforced_by": null,
   "license": null,

@@ -278,7 +278,7 @@ def _hosted_forge_receipt_source(
   """Returns ``(filename, hosting_mode)`` when an archaeology receipt declares a hosted forge.
 
   Reads canonical ``15_archaeology_receipt.json`` first via
-  ``load_archaeology_hosting_mode`` (SCAR-ARCH-10), falling back to legacy
+  ``load_archaeology_hosting_mode`` (SCAR-ARCH-0010), falling back to legacy
   ``15_archaeology_receipt.md`` only when canonical JSON does not supply a
   valid hosting mode. Accepts ``GITHUB`` and any non-``PURE_GIT`` hosted forge
   mode token while keeping ``PURE_GIT`` receipts returning ``None``.
@@ -342,7 +342,7 @@ class TransitionOutcome:
 def _invalid_transition_outcome(
     message: str,
     *,
-    scar_id: str = "ARCH-06",
+    scar_id: str = "ARCH-0006",
     code: str = "INVALID_TARGET_TRANSITION",
     rejected: str = (
         "Executing an out-of-order or unapproved transition in"
@@ -374,7 +374,7 @@ def _post_commit_gate_failure(post_res: Any, message: str) -> GateFailure:
   code = str(post_res.violation_code or "INVALID_COMMIT_MESSAGE_CONTRACT")
   if code == "UNAPPROVED_TREE_DRIFT":
     return GateFailure(
-        scar_id=post_res.scar_id or "GIT-25",
+        scar_id=post_res.scar_id or "GIT-0025",
         code=code,
         trigger=message,
         rejected=(
@@ -389,7 +389,7 @@ def _post_commit_gate_failure(post_res: Any, message: str) -> GateFailure:
     )
   if code == "UNSQUASHED_WIP_SYNC_COMMIT":
     return GateFailure(
-        scar_id=post_res.scar_id or "GIT-20",
+        scar_id=post_res.scar_id or "GIT-0020",
         code=code,
         trigger=message,
         rejected=(
@@ -406,7 +406,7 @@ def _post_commit_gate_failure(post_res: Any, message: str) -> GateFailure:
     )
   if code == "COMMIT_MESSAGE_DRIFT":
     return GateFailure(
-        scar_id=post_res.scar_id or "GIT-20",
+        scar_id=post_res.scar_id or "GIT-0020",
         code=code,
         trigger=message,
         rejected=(
@@ -420,7 +420,7 @@ def _post_commit_gate_failure(post_res: Any, message: str) -> GateFailure:
         target="T50",
     )
   return GateFailure(
-      scar_id=post_res.scar_id or "GIT-20",
+      scar_id=post_res.scar_id or "GIT-0020",
       code=code,
       trigger=message,
       rejected=(
@@ -1116,7 +1116,7 @@ def _evaluate_upstream_sync(
           conflict_kind="textual",
       )
     msg = (
-        f"BLOCKED: [SCAR-GIT-20] UPSTREAM_MAIN_CONFLICT on transition"
+        f"BLOCKED: [SCAR-GIT-0020] UPSTREAM_MAIN_CONFLICT on transition"
         f" {current} -> {next_t}: branch is behind {upstream_ref} by"
         f" {behind} commit(s) with merge conflicts in [{files_str}]. {guidance}"
     )
@@ -1124,7 +1124,7 @@ def _evaluate_upstream_sync(
         ok=False,
         message=msg,
         failure=GateFailure(
-            scar_id="GIT-20",
+            scar_id="GIT-0020",
             code="UPSTREAM_MAIN_CONFLICT",
             trigger=msg,
             rejected=(
@@ -1185,12 +1185,12 @@ def _format_behind_clean_notice(
   if next_t in ("T15", "T20", "T30", "T40"):
     return (
         f"{prefix} You may offer an operator-approved 'git rebase"
-        f" {upstream_ref}' (SCAR-GIT-25) now while in pre-review targets"
+        f" {upstream_ref}' (SCAR-GIT-0025) now while in pre-review targets"
         f" ({current} -> {next_t}) before locking approved_tree.txt at T40."
     )
   if next_t in ("T42", "T45", "T50"):
     return (
-        f"{prefix} Preserve .workflow/state/approved_tree.txt (SCAR-GIT-23);"
+        f"{prefix} Preserve .workflow/state/approved_tree.txt (SCAR-GIT-0023);"
         " do not rebase during locked-tree gates unless returning to T40 for"
         " critic re-audit."
     )
@@ -1200,7 +1200,7 @@ def _format_behind_clean_notice(
         " approved_tree.txt and require T60 -> T40 critic re-audit."
     )
   return (
-      f"{prefix} Per SCAR-GIT-18 and SCAR-GIT-25, do not rebase or force-push"
+      f"{prefix} Per SCAR-GIT-0018 and SCAR-GIT-0025, do not rebase or force-push"
       " an open pull request when mergeable is CLEAN. T75 and T80 verify the"
       " combined HEAD + upstream tree in an ephemeral trial-merge worktree."
   )
@@ -1228,7 +1228,7 @@ def _check_required_card(
     )
     return _invalid_transition_outcome(
         msg,
-        scar_id="ARCH-06",
+        scar_id="ARCH-0006",
         code="MISSING_REQUIRED_STATE_CARD",
         rejected=(
             "Advancing to the next Makefile target before writing its"
@@ -1259,7 +1259,7 @@ def _validate_stage_report_for_transition(
   if not res.valid:
     details = "; ".join(res.errors)
     msg = (
-        f"BLOCKED: [SCAR-PROC-162] INVALID_STAGE_REPORT ({report_type}) on"
+        f"BLOCKED: [SCAR-PROC-0162] INVALID_STAGE_REPORT ({report_type}) on"
         f" transition {current} -> {next_t}: {details}"
     )
     return (
@@ -1451,7 +1451,7 @@ def _validate_active_review_binding(
         or actual_round < active_state.min_review_round
     ):
       msg = (
-          f"BLOCKED: [SCAR-PROC-162] INVALID_STAGE_REPORT (critic_review) on"
+          f"BLOCKED: [SCAR-PROC-0162] INVALID_STAGE_REPORT (critic_review) on"
           f" transition {current} -> {next_t}: canonical 40_critic_review.json"
           f" has stale round {actual_round}, expected round >="
           f" {active_state.min_review_round}."
@@ -1467,14 +1467,14 @@ def _validate_active_review_binding(
     live_tree = _read_approved_tree_sha(state_dir)
     if not live_tree or live_tree != active_state.review_tree_sha:
       msg = (
-          f"BLOCKED: [SCAR-GIT-23] UNAPPROVED_TREE_DRIFT on transition"
+          f"BLOCKED: [SCAR-GIT-0023] UNAPPROVED_TREE_DRIFT on transition"
           f" {current} -> {next_t}: approved_tree.txt ({live_tree or 'missing'})"
           f" does not match Target 40 reviewTreeSha"
           f" ({active_state.review_tree_sha})."
       )
       return _invalid_transition_outcome(
           msg,
-          scar_id="GIT-23",
+          scar_id="GIT-0023",
           code="UNAPPROVED_TREE_DRIFT",
           rejected=(
               "Advancing past Target 40 after approved_tree.txt drifted from"
@@ -1499,13 +1499,13 @@ def _validate_approval_for_transition(
     plan_approval = ApprovalStateStore(state_dir).load().plan
     if plan_approval is None:
       msg = (
-          f"BLOCKED: [SCAR-PROC-102] MISSING_PLAN_APPROVAL on transition"
+          f"BLOCKED: [SCAR-PROC-0102] MISSING_PLAN_APPROVAL on transition"
           f" {current} -> {next_t}: canonical plan approval is absent from"
           f" '{os.path.join(state_dir, APPROVAL_STATE_FILENAME)}'."
       )
       return _invalid_transition_outcome(
           msg,
-          scar_id="PROC-102",
+          scar_id="PROC-0102",
           code="MISSING_PLAN_APPROVAL",
           rejected=(
               "Advancing T30 -> T40 without a canonical Target 20 plan approval"
@@ -1523,13 +1523,13 @@ def _validate_approval_for_transition(
         plan_path
     ):
       msg = (
-          f"BLOCKED: [SCAR-PROC-102] PLAN_APPROVAL_DRIFT on transition"
+          f"BLOCKED: [SCAR-PROC-0102] PLAN_APPROVAL_DRIFT on transition"
           f" {current} -> {next_t}: .workflow/state/20_plan.md changed after"
           " human approval was recorded in approvals.json."
       )
       return _invalid_transition_outcome(
           msg,
-          scar_id="PROC-102",
+          scar_id="PROC-0102",
           code="PLAN_APPROVAL_DRIFT",
           rejected=(
               "Advancing past Target 30 after modifying 20_plan.md without"
@@ -1546,7 +1546,7 @@ def _validate_approval_for_transition(
     if not res.valid or res.normalized_payload is None:
       details = "; ".join(res.errors)
       msg = (
-          f"BLOCKED: [SCAR-PROC-162] INVALID_STAGE_REPORT (critic_review) on"
+          f"BLOCKED: [SCAR-PROC-0162] INVALID_STAGE_REPORT (critic_review) on"
           f" transition {current} -> {next_t}: {details}"
       )
       return TransitionOutcome(
@@ -1560,7 +1560,7 @@ def _validate_approval_for_transition(
     blockers = res.normalized_payload.get("blockers") or []
     if verdict != "APPROVED" or len(blockers) != 0:
       msg = (
-          f"BLOCKED: [SCAR-PROC-162] INVALID_STAGE_REPORT (critic_review) on"
+          f"BLOCKED: [SCAR-PROC-0162] INVALID_STAGE_REPORT (critic_review) on"
           f" transition {current} -> {next_t}: canonical 40_critic_review.json"
           f" has verdict={verdict} ({len(blockers)} blocker(s)), expected"
           " APPROVED with 0 blockers."
@@ -1629,7 +1629,7 @@ def _validate_transition_inputs(
     active_sync = SyncStateStore(state_dir).load()
     if active_sync is not None and active_sync.active:
       msg = (
-          f"BLOCKED: [SCAR-GIT-20] SYNC_IN_PROGRESS on transition"
+          f"BLOCKED: [SCAR-GIT-0020] SYNC_IN_PROGRESS on transition"
           f" {current} -> {next_t}: pre-Target-50 sync checkpoint in"
           " pending_review_actions.json is still active."
       )
@@ -1637,7 +1637,7 @@ def _validate_transition_inputs(
           ok=False,
           message=msg,
           failure=GateFailure(
-              scar_id="GIT-20",
+              scar_id="GIT-0020",
               code="SYNC_IN_PROGRESS",
               trigger=msg,
               rejected=(
@@ -1663,10 +1663,10 @@ def _validate_transition_inputs(
       if remotes:
         remotes_str = ", ".join(remotes)
         return _invalid_transition_outcome(
-            f"BLOCKED: [SCAR-GIT-30] Transition T50 -> T70 is only allowed in"
+            f"BLOCKED: [SCAR-GIT-0030] Transition T50 -> T70 is only allowed in"
             f" remote-less Pure Git Mode. Repository has configured Git"
             f" remote(s) [{remotes_str}]; advance T50 -> T60 (push) instead.",
-            scar_id="GIT-30",
+            scar_id="GIT-0030",
             rejected=(
                 "Skipping Target 60 (push) via T50 -> T70 when Git remotes are"
                 " configured."
@@ -1678,10 +1678,10 @@ def _validate_transition_inputs(
     if hosted_receipt is not None:
       receipt_source, hosted_mode = hosted_receipt
       return _invalid_transition_outcome(
-          f"BLOCKED: [SCAR-GIT-30] Transition T50 -> T70 is blocked because"
+          f"BLOCKED: [SCAR-GIT-0030] Transition T50 -> T70 is blocked because"
           f" {receipt_source} declares HOSTING_MODE: {hosted_mode}. Advance"
           f" T50 -> T60 (push) instead.",
-          scar_id="GIT-30",
+          scar_id="GIT-0030",
           rejected=(
               f"Skipping Target 60 (push) via T50 -> T70 when archaeology"
               f" declares HOSTING_MODE: {hosted_mode}."
@@ -1698,10 +1698,10 @@ def _validate_transition_inputs(
         forge_cls = get_forge_provider_class(configured_forge)
         if forge_cls is not None and forge_cls.capabilities.supports_change_requests:
           return _invalid_transition_outcome(
-              f"BLOCKED: [SCAR-GIT-30] Transition T50 -> T70 is blocked because"
+              f"BLOCKED: [SCAR-GIT-0030] Transition T50 -> T70 is blocked because"
               f" forge.provider is configured as '{configured_forge}'. Advance"
               f" T50 -> T60 (push) instead.",
-              scar_id="GIT-30",
+              scar_id="GIT-0030",
               rejected=(
                   f"Skipping Target 60 (push) via T50 -> T70 when forge.provider"
                   f" is configured as '{configured_forge}'."
@@ -1755,7 +1755,7 @@ def _validate_transition_inputs(
     if not plan_res.valid:
       details = "; ".join(plan_res.errors)
       msg = (
-          f"BLOCKED: [SCAR-PROC-160] INVALID_PLAN_SPEC on transition"
+          f"BLOCKED: [SCAR-PROC-0160] INVALID_PLAN_SPEC on transition"
           f" {current} -> {next_t}: {details}"
       )
       return TransitionOutcome(
@@ -1978,7 +1978,7 @@ def _validate_target90_closeout_prerequisites(
         ok=False,
         message=msg,
         failure=GateFailure(
-            scar_id="PROC-162",
+            scar_id="PROC-0162",
             code="SCAR_MINING_RECEIPT_REQUIRED",
             trigger=receipt_reason,
             rejected=(
@@ -2024,7 +2024,7 @@ def _validate_target90_closeout_prerequisites(
             ok=False,
             message=f"BLOCKED: {reason}",
             failure=GateFailure(
-                scar_id="PROC-162",
+                scar_id="PROC-0162",
                 code="TARGET90_LEDGER_INCOMPLETE",
                 trigger=reason,
                 rejected=(
@@ -2059,7 +2059,7 @@ def _validate_target90_closeout_prerequisites(
             ok=False,
             message=f"BLOCKED: {reason}",
             failure=GateFailure(
-                scar_id="PROC-162",
+                scar_id="PROC-0162",
                 code="TARGET90_LEDGER_INCOMPLETE",
                 trigger=reason,
                 rejected=(
@@ -2512,7 +2512,7 @@ def advance_workflow_target_outcome(
           ok=False,
           message=gate_reason,
           failure=GateFailure(
-              scar_id="PROC-102",
+              scar_id="PROC-0102",
               code="PAUSE_GATE_TURN_BOUNDARY_VIOLATION",
               trigger=gate_reason,
               rejected=(
@@ -2603,7 +2603,7 @@ def advance_workflow_target_outcome(
           eff_ws, wip_t60, base_ref=base_ref_t60
       )
       msg = (
-          f"BLOCKED: [SCAR-GIT-20] UNSQUASHED_WIP_SYNC_COMMIT on transition"
+          f"BLOCKED: [SCAR-GIT-0020] UNSQUASHED_WIP_SYNC_COMMIT on transition"
           f" {current} -> {next_t}: temporary checkpoint commit(s) remain in"
           f" branch history: {summary_t60}."
       )
@@ -2611,7 +2611,7 @@ def advance_workflow_target_outcome(
           ok=False,
           message=msg,
           failure=GateFailure(
-              scar_id="GIT-20",
+              scar_id="GIT-0020",
               code="UNSQUASHED_WIP_SYNC_COMMIT",
               trigger=msg,
               rejected=(

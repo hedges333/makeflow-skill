@@ -50,7 +50,7 @@ Follow three rules in Haxe tests:
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `build.hxml` for `-xml` type flags and `dox` configurations at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `build.hxml` for `-xml` type flags and `dox` configurations at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Write Haxe `/** ... **/` doc comments above public types, fields, and methods in `src/`.
 - **Documentation Tree Assembly Command**: Run `haxe -xml docs.xml` and `haxelib run dox -i docs.xml` to build the API reference tree.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag `//` line comments used instead of `/** ... **/` on public APIs or failed `dox` XML builds.

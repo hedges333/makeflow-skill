@@ -7,7 +7,7 @@ host Git hooks via ``-c core.hooksPath=/dev/null`` and GPG commit signing via
 ``-c commit.gpgsign=false``, prunes stale worktree metadata before checkout,
 and supports opt-in ``testing.trialMergeSymlinkPaths`` and
 ``testing.trialMergeSetupCommand`` for gitignored consumer dependencies
-(SCAR-GIT-0018, SCAR-GIT-20, SCAR-GIT-23, SCAR-GIT-25, SCAR-SYS-07).
+(SCAR-GIT-0018, SCAR-GIT-0020, SCAR-GIT-0023, SCAR-GIT-0025, SCAR-SYS-0007).
 """
 
 from dataclasses import dataclass
@@ -485,7 +485,7 @@ def _build_conflict_decision(
       exit_code=1,
       upstream_delta=upstream_delta,
       failure=GateFailure(
-          scar_id="GIT-20",
+          scar_id="GIT-0020",
           code="UPSTREAM_MAIN_CONFLICT",
           trigger=(
               f"Branch has textual merge conflicts with {upstream_ref} "
@@ -611,7 +611,7 @@ def run_trial_merge_verification(
         upstream_delta=upstream_delta,
         exit_code=1,
         failure=GateFailure(
-            scar_id="TEST-12",
+            scar_id="TEST-0012",
             code="INVALID_SUBPROJECT",
             trigger=str(exc),
             rejected="Running trial-merge tests outside a valid subproject inside the repository.",
@@ -632,7 +632,7 @@ def run_trial_merge_verification(
         upstream_delta=upstream_delta,
         exit_code=1,
         failure=GateFailure(
-            scar_id="GIT-18",
+            scar_id="GIT-0018",
             code="MISSING_REGRESSION_COMMAND",
             trigger=(
                 f"Cannot verify BEHIND_CLEAN combined tree ({upstream_ref} "
@@ -667,7 +667,7 @@ def run_trial_merge_verification(
         upstream_delta=upstream_delta,
         exit_code=1,
         failure=GateFailure(
-            scar_id="GIT-18",
+            scar_id="GIT-0018",
             code="TRIAL_MERGE_WORKTREE_ERROR",
             trigger=detail,
             rejected="Proceeding with Target 75 landing without valid trial-merge inputs.",
@@ -732,7 +732,7 @@ def run_trial_merge_verification(
               upstream_delta=upstream_delta,
               exit_code=add_proc.returncode,
               failure=GateFailure(
-                  scar_id="GIT-18",
+                  scar_id="GIT-0018",
                   code="TRIAL_MERGE_WORKTREE_ERROR",
                   trigger=f"Failed to create ephemeral detached worktree: {err}",
                   rejected="Landing a BEHIND_CLEAN branch when trial-merge worktree setup failed.",
@@ -775,7 +775,7 @@ def run_trial_merge_verification(
               upstream_delta=upstream_delta,
               exit_code=merge_proc.returncode,
               failure=GateFailure(
-                  scar_id="GIT-18",
+                  scar_id="GIT-0018",
                   code="TRIAL_MERGE_WORKTREE_ERROR",
                   trigger=f"Ephemeral trial-merge with {upstream_ref} failed: {err}",
                   rejected="Landing a branch when the combined HEAD + origin/main merge failed.",
@@ -807,7 +807,7 @@ def run_trial_merge_verification(
               upstream_delta=upstream_delta,
               exit_code=1,
               failure=GateFailure(
-                  scar_id="GIT-18",
+                  scar_id="GIT-0018",
                   code="TRIAL_MERGE_WORKTREE_ERROR",
                   trigger=(
                       f"Subproject '{rel_sub}' does not exist in combined "
@@ -841,7 +841,7 @@ def run_trial_merge_verification(
                 upstream_delta=upstream_delta,
                 exit_code=1,
                 failure=GateFailure(
-                    scar_id="GIT-18",
+                    scar_id="GIT-0018",
                     code="TRIAL_MERGE_WORKTREE_ERROR",
                     trigger=_single_line(symlink_err),
                     rejected=(
@@ -886,7 +886,7 @@ def run_trial_merge_verification(
                 upstream_delta=upstream_delta,
                 exit_code=setup_exit,
                 failure=GateFailure(
-                    scar_id="GIT-18",
+                    scar_id="GIT-0018",
                     code="TRIAL_MERGE_WORKTREE_ERROR",
                     trigger=(
                         f"Ephemeral trial-merge setup command '{setup_cmd}' "
@@ -918,7 +918,7 @@ def run_trial_merge_verification(
                 upstream_delta=upstream_delta,
                 exit_code=124,
                 failure=GateFailure(
-                    scar_id="GIT-18",
+                    scar_id="GIT-0018",
                     code="TRIAL_MERGE_WORKTREE_ERROR",
                     trigger=(
                         f"Ephemeral trial-merge setup command '{setup_cmd}' "
@@ -965,7 +965,7 @@ def run_trial_merge_verification(
         upstream_delta=upstream_delta,
         exit_code=exit_code,
         failure=GateFailure(
-            scar_id="GIT-18",
+            scar_id="GIT-0018",
             code="TRIAL_MERGE_SEMANTIC_CONFLICT",
             trigger=(
                 f"Ephemeral trial-merge regression command '{resolved_cmd}' "
@@ -1013,7 +1013,7 @@ def run_trial_merge_verification(
         upstream_delta=upstream_delta,
         exit_code=1,
         failure=GateFailure(
-            scar_id="GIT-18",
+            scar_id="GIT-0018",
             code="TRIAL_MERGE_WORKTREE_ERROR",
             trigger=f"Could not write trial-merge receipt to {receipt_path}: {write_err}",
             rejected="Proceeding without a persisted trial-merge verification receipt.",

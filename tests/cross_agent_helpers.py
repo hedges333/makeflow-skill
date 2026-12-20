@@ -42,7 +42,7 @@ TARGET_90_SUMMARY_ADAPTER_FILES: tuple[str, ...] = (
 
 
 def check_scar_catalog_routing(catalog_text, scar_id, spoke_filename):
-  """Verifies strict table row routing for a synthetic scar entry (SCAR-TOOL-15)."""
+  """Verifies strict table row routing for a synthetic scar entry (SCAR-TOOL-0015)."""
   pattern = rf"(?m)^\|\s*`{re.escape(scar_id)}`\s*\|.*\|\s*\[`scars/{re.escape(spoke_filename)}`\]"
   return bool(re.search(pattern, catalog_text))
 
@@ -393,7 +393,7 @@ def _extract_scar_block(spoke_text: str, scar_id: str) -> str:
 
   Args:
     spoke_text: Full markdown text of a Tier 1 scar spoke file.
-    scar_id: Canonical scar identifier such as 'SCAR-PROC-89'.
+    scar_id: Canonical scar identifier such as 'SCAR-PROC-0089'.
 
   Returns:
     The extracted scar section text, or an empty string if missing.
@@ -509,7 +509,7 @@ POLYGLOT_SCRIPT_PATTERN_GUIDES = (
 
 
 def check_polyglot_python_basescript_ast_lint_note(py_guide_text: str) -> list[str]:
-  """Verifies polyglot/python.md documents ast-lint (SCAR-AST-01) compatibility in Simple English (GH-245, GH-447)."""
+  """Verifies polyglot/python.md documents ast-lint (SCAR-AST-0001) compatibility in Simple English (GH-245, GH-447)."""
   rel = "skills/makeflow/references/polyglot/python.md"
   errs: list[str] = []
   sec = _extract_markdown_h2_section(
@@ -521,7 +521,7 @@ def check_polyglot_python_basescript_ast_lint_note(py_guide_text: str) -> list[s
   for tok in (
       "self.stderr.write",
       "except Exception as exc:",
-      "SCAR-AST-01",
+      "SCAR-AST-0001",
       "make -f .workflow/state/Makefile ast-lint",
       "scripts/ast_scrub.py",
   ):

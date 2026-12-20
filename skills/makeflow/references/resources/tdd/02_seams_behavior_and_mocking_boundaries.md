@@ -19,7 +19,7 @@ Good seams include public functions, repository methods, HTTP handlers, CLI `Bas
 
 Ask one diagnostic question about every new test.
 If you rename private helpers or rewrite the internal algorithm while preserving behavior, does the test stay green?
-If a safe internal refactor breaks the test, the test is coupled to implementation details (`SCAR-TEST-47`).
+If a safe internal refactor breaks the test, the test is coupled to implementation details (`SCAR-TEST-0047`).
 
 ## 2. Specifications as permanent contracts
 
@@ -34,7 +34,7 @@ The behavioral test suite remains the durable proof that the system honors every
 
 ## 3. Independent expectations and anti-tautology
 
-A tautological test computes its expected value with the same formula or helper that production code uses (`SCAR-TEST-47`).
+A tautological test computes its expected value with the same formula or helper that production code uses (`SCAR-TEST-0047`).
 If the formula has a bug, both production code and test compute the same wrong answer and pass silently.
 
 ```python
@@ -54,17 +54,17 @@ Follow three rules to prevent tautological tests:
 
 ### Specific negative-test assertions and fixture preconditions
 
-A negative guard or validation test can pass vacuously when an unrelated precondition rejects the input first (`SCAR-TEST-50`).
+A negative guard or validation test can pass vacuously when an unrelated precondition rejects the input first (`SCAR-TEST-0050`).
 If the test checks only a broad status like `decision == "deny"` or `ok == False`, a broken guard stays hidden.
 
 Follow two rules for negative tests:
 
 1. Configure negative test fixtures so the same input passes when the guard under test is disabled.
-2. Assert both the rejection status and the exact denial code, error type, or reason token (`SCAR-TEST-50`).
+2. Assert both the rejection status and the exact denial code, error type, or reason token (`SCAR-TEST-0050`).
 
 ## 4. Boundary-only mocking
 
-Mock only at external system boundaries that are slow, non-deterministic, or out of process (`SCAR-TEST-47`).
+Mock only at external system boundaries that are slow, non-deterministic, or out of process (`SCAR-TEST-0047`).
 Valid mock boundaries include network APIs, payment gateways, email providers, system clocks, and process spawns.
 
 Never mock internal domain collaborators, value objects, parsers, or pure data transformations.
@@ -73,8 +73,8 @@ Mocking internal classes freezes the class graph, hides real integration bugs, a
 | Boundary type | Recommended test double strategy | Reason |
 | :--- | :--- | :--- |
 | Pure domain functions and helpers | Use real production objects | Zero latency and real integration proof |
-| Local filesystem and Git repos | Use `tempfile.TemporaryDirectory()` (`SCAR-TEST-45`) | Real OS semantics with automatic cleanup |
-| Relational databases | Use SQLite `:memory:` or isolated `*_test` DB | Exercises real SQL queries safely (`SCAR-TEST-08`) |
+| Local filesystem and Git repos | Use `tempfile.TemporaryDirectory()` (`SCAR-TEST-0045`) | Real OS semantics with automatic cleanup |
+| Relational databases | Use SQLite `:memory:` or isolated `*_test` DB | Exercises real SQL queries safely (`SCAR-TEST-0008`) |
 | Network APIs and clocks | Inject interface fake or boundary mock | Deterministic, fast, and zero live traffic |
 | Subprocess or daemon protocols | Use loopback `127.0.0.1:0` or controlled fake | Hermetic lifecycle with zero external services |
 

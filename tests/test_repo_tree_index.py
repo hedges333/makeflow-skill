@@ -490,7 +490,7 @@ class TestWorkflowGatesRepoTreeCliAndMakefile(unittest.TestCase):
       with open(os.path.join(git_dir, "main.py"), "w", encoding="utf-8") as f:
         f.write("print('ok')\n")
 
-      # Baseline proof (SCAR-TEST-50): bare repo-tree succeeds on this fixture.
+      # Baseline proof (SCAR-TEST-0050): bare repo-tree succeeds on this fixture.
       base_out = io.StringIO()
       base_err = io.StringIO()
       base_rc = WorkflowGatesScript().execute(

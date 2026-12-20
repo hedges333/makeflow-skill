@@ -36,7 +36,7 @@
   "wound": "An agent drafts public documentation, a technical article, or a social post for an unreleased feature. The agent immediately copies the text to the system clipboard or runs publishing commands. External users then try phantom APIs that do not exist in released packages. Documentation churn also grows when the final implementation changes.",
   "trap": "Producing polished prose feels like finishing the feature. The agent greedily triggers clipboard tools or publication workflows without verifying whether the underlying code merged and shipped.",
   "circuit_breaker": null,
-  "reflex": "Gate public announcements on verified merged implementations.\n\n1. Inspect repository branches and release tags before preparing external copy or invoking clipboard and publishing tools.\n2. Label prose for unmerged or unimplemented APIs as an internal design draft or specification artifact.\n3. Store unreleased drafts in version control under a draft path such as `doc/articles/drafts/`.\n4. Propose a linked publication tracking issue. Wait for explicit human confirmation under `SCAR-PROC-108` before opening any issue.\n5. Copy or publish external announcements only after the prerequisite implementation passes CI and merges into the release branch.",
+  "reflex": "Gate public announcements on verified merged implementations.\n\n1. Inspect repository branches and release tags before preparing external copy or invoking clipboard and publishing tools.\n2. Label prose for unmerged or unimplemented APIs as an internal design draft or specification artifact.\n3. Store unreleased drafts in version control under a draft path such as `doc/articles/drafts/`.\n4. Propose a linked publication tracking issue. Wait for explicit human confirmation under `SCAR-PROC-0108` before opening any issue.\n5. Copy or publish external announcements only after the prerequisite implementation passes CI and merges into the release branch.",
   "socratic_probe": "Which APIs in the publication draft exist in a merged release branch? What happens to external users when clipboard or publishing tools release an unmerged API draft?",
   "keywords": [
     "publish technical article draft",
@@ -50,7 +50,7 @@
   "active": 1,
   "vetted": 1,
   "override": 1,
-  "override_notes": "Keep the release-gated publication rule for unreleased APIs. Require explicit human confirmation before creating any tracking issue per SCAR-PROC-108 and generalize beyond macOS pbcopy.",
+  "override_notes": "Keep the release-gated publication rule for unreleased APIs. Require explicit human confirmation before creating any tracking issue per SCAR-PROC-0108 and generalize beyond macOS pbcopy.",
   "lifecycle": "active",
   "enforced_by": null,
   "license": null,

@@ -27,21 +27,21 @@ from tests.cross_agent_helpers import (  # noqa: E402
 
 
 def validate_adversarial_critic_manual_reference():
-  """Validates explicit Six Pillars review manual path in critic dispatch (GH-23, SCAR-PROC-105).
+  """Validates explicit Six Pillars review manual path in critic dispatch (GH-23, SCAR-PROC-0105).
 
   Verifies:
-  1. rules/AGENTS.md mandates SCAR-PROC-105 and passing the explicit workspace path
+  1. rules/AGENTS.md mandates SCAR-PROC-0105 and passing the explicit workspace path
      skills/makeflow/references/04_six_pillars_adversarial_review.md.
   2. skills/makeflow/SKILL.md Target 40 specifies passing
      skills/makeflow/references/04_six_pillars_adversarial_review.md
-     and cites SCAR-PROC-105.
+     and cites SCAR-PROC-0105.
   3. skills/makeflow/references/08_subagent_orchestration.md specifies
      skills/makeflow/references/04_six_pillars_adversarial_review.md in the critic prompt pattern
-     and cites SCAR-PROC-105.
-  4. skills/makeflow/references/04_six_pillars_adversarial_review.md documents SCAR-PROC-105.
-  5. skills/makeflow/references/scars/process.md documents SCAR-PROC-105 with
+     and cites SCAR-PROC-0105.
+  4. skills/makeflow/references/04_six_pillars_adversarial_review.md documents SCAR-PROC-0105.
+  5. skills/makeflow/references/scars/process.md documents SCAR-PROC-0105 with
      all Four-Part Anatomy sections non-empty.
-  6. skills/makeflow/references/09_synthetic_scars_catalog.md routes SCAR-PROC-105 to scars/process.md.
+  6. skills/makeflow/references/09_synthetic_scars_catalog.md routes SCAR-PROC-0105 to scars/process.md.
   7. Negative falsification:
      - Prompts omitting the explicit manual path trigger validation errors.
      - Corrupted scar entries missing Four-Part Anatomy trigger validation errors.
@@ -57,8 +57,8 @@ def validate_adversarial_critic_manual_reference():
   else:
     with open(agents_path, "r", encoding="utf-8") as f:
       agents_text = f.read()
-    if "SCAR-PROC-105" not in agents_text:
-      errors.append(f"{agents_rel} must document SCAR-PROC-105")
+    if "SCAR-PROC-0105" not in agents_text:
+      errors.append(f"{agents_rel} must document SCAR-PROC-0105")
     if manual_path not in agents_text:
       errors.append(f"{agents_rel} must mandate explicit manual path '{manual_path}' for critic dispatch")
 
@@ -70,8 +70,8 @@ def validate_adversarial_critic_manual_reference():
   else:
     with open(skill_path, "r", encoding="utf-8") as f:
       skill_text = f.read()
-    if "SCAR-PROC-105" not in skill_text:
-      errors.append(f"{skill_rel} must cite SCAR-PROC-105")
+    if "SCAR-PROC-0105" not in skill_text:
+      errors.append(f"{skill_rel} must cite SCAR-PROC-0105")
     if manual_path not in skill_text:
       errors.append(f"{skill_rel} Target 40 must specify explicit manual path '{manual_path}'")
 
@@ -83,8 +83,8 @@ def validate_adversarial_critic_manual_reference():
   else:
     with open(ref_08_path, "r", encoding="utf-8") as f:
       r08_text = f.read()
-    if "SCAR-PROC-105" not in r08_text:
-      errors.append(f"{ref_08_rel} must cite SCAR-PROC-105")
+    if "SCAR-PROC-0105" not in r08_text:
+      errors.append(f"{ref_08_rel} must cite SCAR-PROC-0105")
     if manual_path not in r08_text:
       errors.append(f"{ref_08_rel} critic prompt pattern must include explicit manual path '{manual_path}'")
 
@@ -96,8 +96,8 @@ def validate_adversarial_critic_manual_reference():
   else:
     with open(ref_04_path, "r", encoding="utf-8") as f:
       r04_text = f.read()
-    if "SCAR-PROC-105" not in r04_text:
-      errors.append(f"{ref_04_rel} must document SCAR-PROC-105")
+    if "SCAR-PROC-0105" not in r04_text:
+      errors.append(f"{ref_04_rel} must document SCAR-PROC-0105")
 
   # 5. skills/makeflow/references/scars/process.md
   proc_rel = "skills/makeflow/references/scars/process.md"
@@ -107,16 +107,16 @@ def validate_adversarial_critic_manual_reference():
   else:
     with open(proc_path, "r", encoding="utf-8") as f:
       proc_text = f.read()
-    if "### SCAR-PROC-105" not in proc_text:
-      errors.append(f"{proc_rel} must document SCAR-PROC-105")
+    if "### SCAR-PROC-0105" not in proc_text:
+      errors.append(f"{proc_rel} must document SCAR-PROC-0105")
     else:
-      scar_section = proc_text.split("### SCAR-PROC-105")[1].split("### SCAR-")[0]
+      scar_section = proc_text.split("### SCAR-PROC-0105")[1].split("### SCAR-")[0]
       for field in ("Wound", "Trap", "Permanent Reflex", "Socratic Probe"):
         field_match = re.search(rf"\*\*{re.escape(field)}\*\*:\s*([^\n]+)", scar_section)
         if not field_match or not field_match.group(1).strip():
-          errors.append(f"{proc_rel} SCAR-PROC-105 missing non-empty '**{field}**:'")
+          errors.append(f"{proc_rel} SCAR-PROC-0105 missing non-empty '**{field}**:'")
       if manual_path not in scar_section:
-        errors.append(f"{proc_rel} SCAR-PROC-105 must cite '{manual_path}' in Permanent Reflex")
+        errors.append(f"{proc_rel} SCAR-PROC-0105 must cite '{manual_path}' in Permanent Reflex")
 
   # 6. skills/makeflow/references/09_synthetic_scars_catalog.md
   catalog_rel = "skills/makeflow/references/09_synthetic_scars_catalog.md"
@@ -126,12 +126,12 @@ def validate_adversarial_critic_manual_reference():
   else:
     with open(catalog_path, "r", encoding="utf-8") as f:
       catalog_text = f.read()
-    if not check_scar_catalog_routing(catalog_text, "SCAR-PROC-105", "process.md"):
-      errors.append(f"{catalog_rel} must route SCAR-PROC-105 to scars/process.md")
+    if not check_scar_catalog_routing(catalog_text, "SCAR-PROC-0105", "process.md"):
+      errors.append(f"{catalog_rel} must route SCAR-PROC-0105 to scars/process.md")
 
   # 7. Negative Falsification Checks
   mock_shallow_prompt = "Review this Merkle tree diff against the Six Pillars."
-  mock_corrupted_scar = "### SCAR-PROC-105: Title\n**Wound**: Broken\n**Trap**: Fall"
+  mock_corrupted_scar = "### SCAR-PROC-0105: Title\n**Wound**: Broken\n**Trap**: Fall"
 
   return errors
 
@@ -310,7 +310,7 @@ def _check_critic_observation_triage_protocol(text: str, source_rel: str) -> lis
 
 
 def validate_critic_observation_triage_invariants():
-  """Validates Critic Observation Triage Protocol and SCAR-PROC-108 (GH-66)."""
+  """Validates Critic Observation Triage Protocol and SCAR-PROC-0108 (GH-66)."""
   errors = []
 
   # a) skills/makeflow/references/04_six_pillars_adversarial_review.md
@@ -323,7 +323,7 @@ def validate_critic_observation_triage_invariants():
       r04_text = f.read()
     errors.extend(_check_critic_observation_triage_protocol(r04_text, ref_04_rel))
 
-  # b) skills/makeflow/references/scars/process.md codifies SCAR-PROC-108
+  # b) skills/makeflow/references/scars/process.md codifies SCAR-PROC-0108
   proc_rel = "skills/makeflow/references/scars/process.md"
   proc_path = repo_path(proc_rel)
   if not os.path.exists(proc_path):
@@ -331,12 +331,12 @@ def validate_critic_observation_triage_invariants():
   else:
     with open(proc_path, "r", encoding="utf-8") as f:
       proc_text = f.read()
-    if "### SCAR-PROC-108" not in proc_text:
-      errors.append(f"{proc_rel} must document SCAR-PROC-108")
+    if "### SCAR-PROC-0108" not in proc_text:
+      errors.append(f"{proc_rel} must document SCAR-PROC-0108")
     else:
       scar_section = (
-          proc_text.split("### SCAR-PROC-108")[1].split("### SCAR-")[0]
-          if "### SCAR-PROC-108" in proc_text
+          proc_text.split("### SCAR-PROC-0108")[1].split("### SCAR-")[0]
+          if "### SCAR-PROC-0108" in proc_text
           else ""
       )
       for field in ("Wound", "Trap", "Permanent Reflex", "Socratic Probe"):
@@ -344,11 +344,11 @@ def validate_critic_observation_triage_invariants():
             rf"\*\*{re.escape(field)}\*\*:\s*([^\n]+)", scar_section
         )
         if not field_match or not field_match.group(1).strip():
-          errors.append(f"{proc_rel} SCAR-PROC-108 missing non-empty '**{field}**:'")
+          errors.append(f"{proc_rel} SCAR-PROC-0108 missing non-empty '**{field}**:'")
       if "critic observation triage" not in scar_section.lower() and "anti-proliferation" not in scar_section.lower():
-        errors.append(f"{proc_rel} SCAR-PROC-108 must title Critic Observation Triage and Anti-Proliferation Protocol")
+        errors.append(f"{proc_rel} SCAR-PROC-0108 must title Critic Observation Triage and Anti-Proliferation Protocol")
 
-  # c) skills/makeflow/references/09_synthetic_scars_catalog.md lists SCAR-PROC-108
+  # c) skills/makeflow/references/09_synthetic_scars_catalog.md lists SCAR-PROC-0108
   cat_rel = "skills/makeflow/references/09_synthetic_scars_catalog.md"
   cat_path = repo_path(cat_rel)
   if not os.path.exists(cat_path):
@@ -356,10 +356,10 @@ def validate_critic_observation_triage_invariants():
   else:
     with open(cat_path, "r", encoding="utf-8") as f:
       cat_text = f.read()
-    if "SCAR-PROC-108" not in cat_text:
-      errors.append(f"{cat_rel} must index SCAR-PROC-108")
-    if not check_scar_catalog_routing(cat_text, "SCAR-PROC-108", "process.md"):
-      errors.append(f"{cat_rel} must route SCAR-PROC-108 to scars/process.md")
+    if "SCAR-PROC-0108" not in cat_text:
+      errors.append(f"{cat_rel} must index SCAR-PROC-0108")
+    if not check_scar_catalog_routing(cat_text, "SCAR-PROC-0108", "process.md"):
+      errors.append(f"{cat_rel} must route SCAR-PROC-0108 to scars/process.md")
 
   # d) skills/makeflow/references/08_subagent_orchestration.md Section 5.3
   ref_08_rel = "skills/makeflow/references/08_subagent_orchestration.md"
@@ -378,8 +378,8 @@ def validate_critic_observation_triage_invariants():
         errors.append(f"{ref_08_rel} Section 5.3 must document observation triage")
       if "roll up" not in sec_5_3_lower and "rollup" not in sec_5_3_lower:
         errors.append(f"{ref_08_rel} Section 5.3 must document relationship-based rollup")
-      if "scar-proc-108" not in sec_5_3_lower:
-        errors.append(f"{ref_08_rel} Section 5.3 must reference SCAR-PROC-108")
+      if "scar-proc-0108" not in sec_5_3_lower:
+        errors.append(f"{ref_08_rel} Section 5.3 must reference SCAR-PROC-0108")
 
   # e) rules/AGENTS.md codifies in Section 1.8
   agents_rel = "rules/AGENTS.md"
@@ -394,8 +394,8 @@ def validate_critic_observation_triage_invariants():
     else:
       sec_1_8 = agents_text.split("1.8")[1].split("## 2")[0] if "## 2" in agents_text else agents_text.split("1.8")[1]
       sec_1_8_lower = sec_1_8.lower()
-      if "scar-proc-108" not in sec_1_8_lower:
-        errors.append(f"{agents_rel} Section 1.8 must reference SCAR-PROC-108")
+      if "scar-proc-0108" not in sec_1_8_lower:
+        errors.append(f"{agents_rel} Section 1.8 must reference SCAR-PROC-0108")
       if "gh issue list" not in sec_1_8:
         errors.append(f"{agents_rel} Section 1.8 must mention 'gh issue list'")
       if "roll up" not in sec_1_8_lower and "rollup" not in sec_1_8_lower:
@@ -416,8 +416,8 @@ def validate_critic_observation_triage_invariants():
     critic_lower = critic_text.lower()
     if "scope relationship" not in critic_lower:
       errors.append(f"{critic_rel} must instruct critic on scope relationship evaluation")
-    if "scar-proc-108" not in critic_lower:
-      errors.append(f"{critic_rel} must reference SCAR-PROC-108")
+    if "scar-proc-0108" not in critic_lower:
+      errors.append(f"{critic_rel} must reference SCAR-PROC-0108")
 
   # g) Negative falsification harness
   valid_sample = (
@@ -714,8 +714,8 @@ def _check_target_42_review_manual(review_rel: str, review_text: str) -> list[st
     )
 
   required_tokens = (
-      "SCAR-PROC-89",
-      "SCAR-PROC-102",
+      "SCAR-PROC-0089",
+      "SCAR-PROC-0102",
       ".workflow/state/40_critic_review_round<N>.md",
       ".workflow/state/40_critic_review.md",
       "make -f .workflow/state/Makefile triaged-blockers BLOCKERS=<N>",
@@ -757,18 +757,18 @@ def _check_target_42_review_manual(review_rel: str, review_text: str) -> list[st
   sec35 = _extract_markdown_h3_section(review_text, "### 3.5 ")
   if "Immediate Supervisory Halt" not in sec35 or "tool_calls: []" not in sec35:
     errs.append(
-        f"{review_rel} Section 3.5 must preserve SCAR-PROC-95 Immediate Supervisory Halt"
+        f"{review_rel} Section 3.5 must preserve SCAR-PROC-0095 Immediate Supervisory Halt"
     )
   sec52 = _extract_markdown_h3_section(review_text, "### 5.2 ")
-  if "SCAR-ARCH-09" not in sec52 or "Non-Blocking Observations" not in sec52:
+  if "SCAR-ARCH-0009" not in sec52 or "Non-Blocking Observations" not in sec52:
     errs.append(
-        f"{review_rel} Section 5.2 must preserve SCAR-ARCH-09 and NBO Summary"
+        f"{review_rel} Section 5.2 must preserve SCAR-ARCH-0009 and NBO Summary"
     )
   return errs
 
 
 def _check_scar_proc_89_alignment(process_rel: str, process_text: str) -> list[str]:
-  """Validates SCAR-PROC-89 alignment with bounded Target 42 wakeup entry.
+  """Validates SCAR-PROC-0089 alignment with bounded Target 42 wakeup entry.
 
   Args:
     process_rel: Repository-relative path to process.md.
@@ -778,13 +778,13 @@ def _check_scar_proc_89_alignment(process_rel: str, process_text: str) -> list[s
     List of diagnostic error strings (empty when valid).
   """
   errs: list[str] = []
-  block = _extract_scar_block(process_text, "SCAR-PROC-89")
+  block = _extract_scar_block(process_text, "SCAR-PROC-0089")
   if not block:
-    return [f"{process_rel} missing '### SCAR-PROC-89:' section"]
+    return [f"{process_rel} missing '### SCAR-PROC-0089:' section"]
 
   if "stop tool calls immediately" in block.lower():
     errs.append(
-        f"{process_rel} SCAR-PROC-89 must not retain contradictory 'stop tool calls immediately' trigger"
+        f"{process_rel} SCAR-PROC-0089 must not retain contradictory 'stop tool calls immediately' trigger"
     )
 
   required_tokens = (
@@ -796,7 +796,7 @@ def _check_scar_proc_89_alignment(process_rel: str, process_text: str) -> list[s
   )
   for tok in required_tokens:
     if tok not in block:
-      errs.append(f"{process_rel} SCAR-PROC-89 must document '{tok}'")
+      errs.append(f"{process_rel} SCAR-PROC-0089 must document '{tok}'")
 
   block_lower = block.lower()
   for label, pat in (
@@ -806,11 +806,11 @@ def _check_scar_proc_89_alignment(process_rel: str, process_text: str) -> list[s
       ("advancing past Target 42", r"advance past target 42"),
   ):
     if not re.search(pat, block_lower):
-      errs.append(f"{process_rel} SCAR-PROC-89 must prohibit {label}")
+      errs.append(f"{process_rel} SCAR-PROC-0089 must prohibit {label}")
 
-  candidate = _parse_scar_markdown_fields(block, "SCAR-PROC-89")
+  candidate = _parse_scar_markdown_fields(block, "SCAR-PROC-0089")
   errs.extend(ScarCandidateValidator().validate(candidate))
-  errs.extend(_check_section_simple_english(f"{process_rel} [SCAR-PROC-89]", block))
+  errs.extend(_check_section_simple_english(f"{process_rel} [SCAR-PROC-0089]", block))
   return errs
 
 
@@ -894,7 +894,7 @@ class TestTarget42BoundedBlockerAirlockContract(unittest.TestCase):
     return loaded
 
   def test_live_repo_target_42_bounded_blocker_airlock_contract(self) -> None:
-    """Verifies live manuals, SCAR-PROC-89, and adapters satisfy GH-247 airlock rules."""
+    """Verifies live manuals, SCAR-PROC-0089, and adapters satisfy GH-247 airlock rules."""
     self.assertEqual(check_target_42_bounded_blocker_airlock(), [])
 
   def test_negative_falsification_rejects_zero_tool_contradiction_and_dropped_guards(
@@ -977,7 +977,7 @@ class TestTarget42BoundedBlockerAirlockContract(unittest.TestCase):
         mut[process_rel] = mut[process_rel].replace(target_tok, replacement)
         errs = check_target_42_bounded_blocker_airlock(mut)
         self.assertTrue(
-            any(process_rel in e or "SCAR-PROC-89" in e for e in errs),
+            any(process_rel in e or "SCAR-PROC-0089" in e for e in errs),
             f"Expected rejection when '{target_tok}' mutated in {process_rel}, got: {errs}",
         )
 
@@ -1089,12 +1089,12 @@ def check_review_promotion_and_nbo_gate_contract(
       )
     errs.extend(_check_section_simple_english(f"{r04_rel} [Section 6.3]", sec63))
 
-  # 2. skills/makeflow/references/scars/process.md (SCAR-PROC-89)
+  # 2. skills/makeflow/references/scars/process.md (SCAR-PROC-0089)
   proc_rel = "skills/makeflow/references/scars/process.md"
-  scar89 = _extract_scar_block(files_map[proc_rel], "SCAR-PROC-89")
+  scar89 = _extract_scar_block(files_map[proc_rel], "SCAR-PROC-0089")
   if "make -f .workflow/state/Makefile promote-review ROUND=<N>" not in scar89:
     errs.append(
-        f"{proc_rel} SCAR-PROC-89 must specify 'make -f .workflow/state/Makefile promote-review ROUND=<N>'"
+        f"{proc_rel} SCAR-PROC-0089 must specify 'make -f .workflow/state/Makefile promote-review ROUND=<N>'"
     )
 
   # 3. rules/AGENTS.md (Section 1.2 and Section 1.8)
@@ -1647,11 +1647,11 @@ def check_critic_review_display_and_artifact_contract(
     if tok not in r13_text:
       errs.append(f"{r13_rel} missing config documentation token '{tok}'")
 
-  # 4. skills/makeflow/references/scars/process.md (SCAR-PROC-103)
+  # 4. skills/makeflow/references/scars/process.md (SCAR-PROC-0103)
   proc_rel = "skills/makeflow/references/scars/process.md"
-  scar103 = _extract_scar_block(files_map[proc_rel], "SCAR-PROC-103")
+  scar103 = _extract_scar_block(files_map[proc_rel], "SCAR-PROC-0103")
   if "<brain>/critic_review.md" not in scar103:
-    errs.append(f"{proc_rel} SCAR-PROC-103 must cover '<brain>/critic_review.md'")
+    errs.append(f"{proc_rel} SCAR-PROC-0103 must cover '<brain>/critic_review.md'")
 
   # 5. agents/adversarial-critic.md
   critic_rel = "agents/adversarial-critic.md"
@@ -1824,8 +1824,8 @@ class TestCriticReviewDisplayAndArtifactContract(unittest.TestCase):
     # Contraction, >20-word procedural sentence (manual + SKILL.md), and <brain> in SKILL.md fail
     mut_contraction = dict(base)
     mut_contraction["rules/AGENTS.md"] = mut_contraction["rules/AGENTS.md"].replace(
-        "### 1.2 Pause Gates, Question Prompts, and Declaration Authority (SCAR-PROC-102)\n",
-        "### 1.2 Pause Gates, Question Prompts, and Declaration Authority (SCAR-PROC-102)\n"
+        "### 1.2 Pause Gates, Question Prompts, and Declaration Authority (SCAR-PROC-0102)\n",
+        "### 1.2 Pause Gates, Question Prompts, and Declaration Authority (SCAR-PROC-0102)\n"
         "Don't skip review.nboDisplayFormat.\n",
         1,
     )
@@ -1838,8 +1838,8 @@ class TestCriticReviewDisplayAndArtifactContract(unittest.TestCase):
 
     mut_long = dict(base)
     mut_long[r04_rel] = mut_long[r04_rel].replace(
-        "### 6.3 Non-Blocking Observations (NBO) Matrix and 4-Step Triage Protocol (`SCAR-REVIEW-0012`, `SCAR-REVIEW-0028`, `SCAR-PROC-108`)\n",
-        "### 6.3 Non-Blocking Observations (NBO) Matrix and 4-Step Triage Protocol (`SCAR-REVIEW-0012`, `SCAR-REVIEW-0028`, `SCAR-PROC-108`)\n"
+        "### 6.3 Non-Blocking Observations (NBO) Matrix and 4-Step Triage Protocol (`SCAR-REVIEW-0012`, `SCAR-REVIEW-0028`, `SCAR-PROC-0108`)\n",
+        "### 6.3 Non-Blocking Observations (NBO) Matrix and 4-Step Triage Protocol (`SCAR-REVIEW-0012`, `SCAR-REVIEW-0028`, `SCAR-PROC-0108`)\n"
         "Always present every single numbered observation and recommended action with complete detail across every single review round so operators never have to open external files.\n",
         1,
     )
@@ -1880,7 +1880,7 @@ class TestReviewAndCriticContracts(unittest.TestCase):
   """Unittest wrappers for adversarial critic manual anchoring, model picker, NBO summary, and triage protocols."""
 
   def test_adversarial_critic_manual_reference(self) -> None:
-    """Verifies explicit Six Pillars manual path anchoring in critic dispatch (SCAR-PROC-105)."""
+    """Verifies explicit Six Pillars manual path anchoring in critic dispatch (SCAR-PROC-0105)."""
     errors = validate_adversarial_critic_manual_reference()
     self.assertEqual(errors, [], "\n".join(errors))
 
@@ -1890,7 +1890,7 @@ class TestReviewAndCriticContracts(unittest.TestCase):
     self.assertEqual(errors, [], "\n".join(errors))
 
   def test_critic_observation_triage_invariants(self) -> None:
-    """Verifies critic observation triage and anti-proliferation invariants (SCAR-PROC-108)."""
+    """Verifies critic observation triage and anti-proliferation invariants (SCAR-PROC-0108)."""
     errors = validate_critic_observation_triage_invariants()
     self.assertEqual(errors, [], "\n".join(errors))
 

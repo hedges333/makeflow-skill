@@ -24,14 +24,14 @@ from tests.cross_agent_helpers import (  # noqa: E402
 
 
 def validate_hosting_mode_and_pure_git_invariants():
-  """Validates repository-scoped hosting discovery and Pure Git mode invariants (GH-76, SCAR-GIT-30).
+  """Validates repository-scoped hosting discovery and Pure Git mode invariants (GH-76, SCAR-GIT-0030).
 
   Verifies:
-  1. skills/makeflow/references/scars/git_and_shell.md documents SCAR-GIT-30 with
+  1. skills/makeflow/references/scars/git_and_shell.md documents SCAR-GIT-0030 with
      complete Four-Part Anatomy (**Wound**:, **Trap**:, **Permanent Reflex**:, **Socratic Probe**:),
      referencing repository-scoped hosting discovery (remote URL, gh binary, gh auth status, gh repo view).
   2. skills/makeflow/references/02_archaeology_and_planning.md references Target 15 hosting discovery
-     under SCAR-GIT-30.
+     under SCAR-GIT-0030.
   3. skills/makeflow/references/06_clean_commit_and_pr.md specifies Pure Git Mode bypass of gh pr create.
   4. skills/makeflow/references/07_ci_and_bot_triage.md specifies Target 75 local readiness and
      Target 80 local squash-merge for Pure Git Mode.
@@ -48,17 +48,17 @@ def validate_hosting_mode_and_pure_git_invariants():
   else:
     with open(spoke_path, "r", encoding="utf-8") as f:
       spoke_text = f.read()
-    if "SCAR-GIT-30" not in spoke_text:
-      errors.append(f"{spoke_rel} must document SCAR-GIT-30")
+    if "SCAR-GIT-0030" not in spoke_text:
+      errors.append(f"{spoke_rel} must document SCAR-GIT-0030")
     else:
       scar_section = (
-          spoke_text.split("### SCAR-GIT-30")[1].split("### SCAR-")[0]
-          if "### SCAR-GIT-30" in spoke_text
+          spoke_text.split("### SCAR-GIT-0030")[1].split("### SCAR-")[0]
+          if "### SCAR-GIT-0030" in spoke_text
           else ""
       )
       for field in ("Wound", "Trap", "Permanent Reflex", "Socratic Probe"):
         if f"**{field}**:" not in scar_section:
-          errors.append(f"{spoke_rel} SCAR-GIT-30 missing '**{field}**:'")
+          errors.append(f"{spoke_rel} SCAR-GIT-0030 missing '**{field}**:'")
       for required_phrase in (
           "git remote get-url origin",
           "gh auth status",
@@ -67,7 +67,7 @@ def validate_hosting_mode_and_pure_git_invariants():
       ):
         if required_phrase not in scar_section:
           errors.append(
-              f"{spoke_rel} SCAR-GIT-30 missing required phrase '{required_phrase}'"
+              f"{spoke_rel} SCAR-GIT-0030 missing required phrase '{required_phrase}'"
           )
 
   # 2. Target 15 discovery: references/02_archaeology_and_planning.md
@@ -78,8 +78,8 @@ def validate_hosting_mode_and_pure_git_invariants():
   else:
     with open(arch_path, "r", encoding="utf-8") as f:
       arch_text = f.read()
-    if "SCAR-GIT-30" not in arch_text:
-      errors.append(f"{arch_rel} must reference SCAR-GIT-30 for hosting discovery")
+    if "SCAR-GIT-0030" not in arch_text:
+      errors.append(f"{arch_rel} must reference SCAR-GIT-0030 for hosting discovery")
     if "git remote get-url origin" not in arch_text:
       errors.append(
           f"{arch_rel} must reference 'git remote get-url origin' for hosting discovery"
@@ -93,8 +93,8 @@ def validate_hosting_mode_and_pure_git_invariants():
   else:
     with open(commit_path, "r", encoding="utf-8") as f:
       commit_text = f.read()
-    if "SCAR-GIT-30" not in commit_text:
-      errors.append(f"{commit_rel} must reference SCAR-GIT-30")
+    if "SCAR-GIT-0030" not in commit_text:
+      errors.append(f"{commit_rel} must reference SCAR-GIT-0030")
     if "HOSTING_MODE: PURE_GIT" not in commit_text:
       errors.append(f"{commit_rel} must reference 'HOSTING_MODE: PURE_GIT'")
 
@@ -106,8 +106,8 @@ def validate_hosting_mode_and_pure_git_invariants():
   else:
     with open(ci_path, "r", encoding="utf-8") as f:
       ci_text = f.read()
-    if "SCAR-GIT-30" not in ci_text:
-      errors.append(f"{ci_rel} must reference SCAR-GIT-30")
+    if "SCAR-GIT-0030" not in ci_text:
+      errors.append(f"{ci_rel} must reference SCAR-GIT-0030")
     if "git merge --squash" not in ci_text:
       errors.append(
           f"{ci_rel} must reference 'git merge --squash' for Pure Git Mode landing"
@@ -125,8 +125,8 @@ def validate_hosting_mode_and_pure_git_invariants():
   else:
     with open(skill_path, "r", encoding="utf-8") as f:
       skill_text = f.read()
-    if "SCAR-GIT-30" not in skill_text:
-      errors.append(f"{skill_rel} must reference SCAR-GIT-30")
+    if "SCAR-GIT-0030" not in skill_text:
+      errors.append(f"{skill_rel} must reference SCAR-GIT-0030")
     if "HOSTING_MODE: PURE_GIT" not in skill_text:
       errors.append(f"{skill_rel} must reference 'HOSTING_MODE: PURE_GIT'")
     if "T50 -> T70" not in skill_text:
@@ -166,7 +166,7 @@ def check_pre_push_conflict_text(commit_text):
   # Mandatory instructions on conflict
   required_phrases = [
       ("stop tool calls immediately without altering git state", "command stopping tool calls immediately without altering Git state"),
-      ("scar-git-25", "cite SCAR-GIT-25 on conflict detection"),
+      ("scar-git-0025", "cite SCAR-GIT-0025 on conflict detection"),
       ("conflicting files", "command reporting conflicting files in chat"),
       ("operator direction", "require explicit operator direction before rebase or merge"),
   ]
@@ -179,17 +179,17 @@ def check_pre_push_conflict_text(commit_text):
 
 
 def check_scar_git_20_text(spoke_text):
-  """Checks SCAR-GIT-20 text for detection-only scope, autonomous rebase prohibition, and SCAR-GIT-25 governance."""
+  """Checks SCAR-GIT-0020 text for detection-only scope, autonomous rebase prohibition, and SCAR-GIT-0025 governance."""
   errors = []
-  if "### SCAR-GIT-20" not in spoke_text:
-    errors.append("missing SCAR-GIT-20")
+  if "### SCAR-GIT-0020" not in spoke_text:
+    errors.append("missing SCAR-GIT-0020")
     return errors
 
-  section = spoke_text.split("### SCAR-GIT-20")[1].split("### SCAR-")[0]
+  section = spoke_text.split("### SCAR-GIT-0020")[1].split("### SCAR-")[0]
   sec_lower = section.lower()
 
   if "in-memory" not in sec_lower or "conflict detection" not in sec_lower:
-    errors.append("SCAR-GIT-20 must define pre-push check as an in-memory conflict detection check")
+    errors.append("SCAR-GIT-0020 must define pre-push check as an in-memory conflict detection check")
 
   if not any(phrase in sec_lower for phrase in [
       "never rebase autonomously",
@@ -197,29 +197,29 @@ def check_scar_git_20_text(spoke_text):
       "prohibit autonomous rebase",
       "without human approval",
   ]):
-    errors.append("SCAR-GIT-20 must forbid autonomous rebase")
+    errors.append("SCAR-GIT-0020 must forbid autonomous rebase")
 
-  if "scar-git-25" not in sec_lower:
-    errors.append("SCAR-GIT-20 must reference SCAR-GIT-25")
+  if "scar-git-0025" not in sec_lower:
+    errors.append("SCAR-GIT-0020 must reference SCAR-GIT-0025")
   if not any(phrase in sec_lower for phrase in ["operator approval", "human approval"]):
-    errors.append("SCAR-GIT-20 must mandate operator approval before rebase or merge")
+    errors.append("SCAR-GIT-0020 must mandate operator approval before rebase or merge")
   if "altering git state" not in sec_lower and "alter git state" not in sec_lower:
-    errors.append("SCAR-GIT-20 must mention altering Git state")
+    errors.append("SCAR-GIT-0020 must mention altering Git state")
 
   return errors
 
 
 def validate_pre_push_conflict_and_rebase_invariants():
-  """Validates pre-push conflict handling and autonomous rebase prohibition invariants (GH-95, SCAR-GIT-20, SCAR-GIT-25).
+  """Validates pre-push conflict handling and autonomous rebase prohibition invariants (GH-95, SCAR-GIT-0020, SCAR-GIT-0025).
 
   Verifies:
   1. skills/makeflow/references/06_clean_commit_and_pr.md does not command
      autonomous git rebase, commands stopping tool calls immediately without
      altering Git state, reporting conflicting files in chat, and pausing for
-     explicit operator direction under SCAR-GIT-25.
-  2. skills/makeflow/references/scars/git_and_shell.md defines SCAR-GIT-20 as
+     explicit operator direction under SCAR-GIT-0025.
+  2. skills/makeflow/references/scars/git_and_shell.md defines SCAR-GIT-0020 as
      an in-memory conflict detection check, forbids autonomous rebase, and
-     mandates explicit human operator approval under SCAR-GIT-25 before altering
+     mandates explicit human operator approval under SCAR-GIT-0025 before altering
      Git state.
   3. Negative falsification tests ensure corrupted instructions are caught.
   """
@@ -251,7 +251,7 @@ def validate_pre_push_conflict_and_rebase_invariants():
 
   # 3. Negative Falsification
   bad_pr_text = (
-      "## 1. Pre-Push Merge Check (`SCAR-GIT-20`)\n"
+      "## 1. Pre-Push Merge Check (`SCAR-GIT-0020`)\n"
       "3. If `git merge-tree` reports conflict markers, stop at once. Rebase onto `origin/main`.\n"
       "## 2. Human Push Approval Gate\n"
   )
@@ -263,15 +263,15 @@ def validate_pre_push_conflict_and_rebase_invariants():
     )
 
   incomplete_pr_text = (
-      "## 1. Pre-Push Merge Check (`SCAR-GIT-20`)\n"
+      "## 1. Pre-Push Merge Check (`SCAR-GIT-0020`)\n"
       "3. If `git merge-tree` reports conflict markers, stop tool calls"
       " immediately without altering Git state. Print conflicting files.\n"
       "## 2. Human Push Approval Gate\n"
   )
   inc_pr_errors = check_pre_push_conflict_text(incomplete_pr_text)
-  if not any("scar-git-25" in e.lower() for e in inc_pr_errors):
+  if not any("scar-git-0025" in e.lower() for e in inc_pr_errors):
     errors.append(
-        "Negative falsification failed: missing SCAR-GIT-25 in clean commit"
+        "Negative falsification failed: missing SCAR-GIT-0025 in clean commit"
         " doc was not rejected"
     )
   if not any("operator direction" in e.lower() for e in inc_pr_errors):
@@ -281,20 +281,20 @@ def validate_pre_push_conflict_and_rebase_invariants():
     )
 
   bad_scar_text = (
-      "### SCAR-GIT-20: Pre-Push Merge Check\n"
+      "### SCAR-GIT-0020: Pre-Push Merge Check\n"
       "- **Permanent Reflex**: Run `git merge-tree` and rebase onto main.\n"
-      "### SCAR-GIT-25\n"
+      "### SCAR-GIT-0025\n"
   )
   bad_scar_errors = check_scar_git_20_text(bad_scar_text)
   if not bad_scar_errors or not any("in-memory" in e for e in bad_scar_errors):
     errors.append(
         "Negative falsification failed: missing in-memory detection in"
-        " SCAR-GIT-20 was not rejected"
+        " SCAR-GIT-0020 was not rejected"
     )
-  if not any("scar-git-25" in e.lower() for e in bad_scar_errors):
+  if not any("scar-git-0025" in e.lower() for e in bad_scar_errors):
     errors.append(
-        "Negative falsification failed: missing SCAR-GIT-25 reference in"
-        " SCAR-GIT-20 was not rejected"
+        "Negative falsification failed: missing SCAR-GIT-0025 reference in"
+        " SCAR-GIT-0020 was not rejected"
     )
 
   return errors
@@ -347,7 +347,7 @@ def check_mcp_t60_transitions(server_text, state_machine_text=None):
 
 
 def check_clean_commit_rebase_reaudit(commit_text):
-  """Checks that 06_clean_commit_and_pr.md Section 1 mandates post-rebase approved_tree.txt locking, static checks, and critic re-dispatch under SCAR-PROC-105."""
+  """Checks that 06_clean_commit_and_pr.md Section 1 mandates post-rebase approved_tree.txt locking, static checks, and critic re-dispatch under SCAR-PROC-0105."""
   errors = []
   sec1_match = re.search(
       r"(?m)^##\s+1\.\s+Pre-Push Merge Check\b.*?(?=^##\s+2\b|\Z)",
@@ -373,35 +373,35 @@ def check_clean_commit_rebase_reaudit(commit_text):
     errors.append(
         "06_clean_commit_and_pr.md Section 1 must include explicit manual path skills/makeflow/references/04_six_pillars_adversarial_review.md"
     )
-  if "scar-proc-105" not in sec1_lower:
+  if "scar-proc-0105" not in sec1_lower:
     errors.append(
-        "06_clean_commit_and_pr.md Section 1 must cite SCAR-PROC-105"
+        "06_clean_commit_and_pr.md Section 1 must cite SCAR-PROC-0105"
     )
   return errors
 
 
 def check_scars_rebase_reaudit(spoke_text):
-  """Checks that scars/git_and_shell.md SCAR-GIT-20 and SCAR-GIT-23 document Merkle tree invalidation and critic re-audit upon rebase."""
+  """Checks that scars/git_and_shell.md SCAR-GIT-0020 and SCAR-GIT-0023 document Merkle tree invalidation and critic re-audit upon rebase."""
   errors = []
-  if "### SCAR-GIT-20" not in spoke_text:
-    errors.append("missing SCAR-GIT-20 in scars/git_and_shell.md")
+  if "### SCAR-GIT-0020" not in spoke_text:
+    errors.append("missing SCAR-GIT-0020 in scars/git_and_shell.md")
     return errors
-  if "### SCAR-GIT-23" not in spoke_text:
-    errors.append("missing SCAR-GIT-23 in scars/git_and_shell.md")
+  if "### SCAR-GIT-0023" not in spoke_text:
+    errors.append("missing SCAR-GIT-0023 in scars/git_and_shell.md")
     return errors
 
-  sec20 = spoke_text.split("### SCAR-GIT-20")[1].split("### SCAR-")[0].lower()
-  sec23 = spoke_text.split("### SCAR-GIT-23")[1].split("### SCAR-")[0].lower()
+  sec20 = spoke_text.split("### SCAR-GIT-0020")[1].split("### SCAR-")[0].lower()
+  sec23 = spoke_text.split("### SCAR-GIT-0023")[1].split("### SCAR-")[0].lower()
 
   if not ("invalidate" in sec20 and ("merkle tree" in sec20 or "tree lock" in sec20)):
-    errors.append("SCAR-GIT-20 must document that human-approved rebase invalidates the staged Merkle tree")
+    errors.append("SCAR-GIT-0020 must document that human-approved rebase invalidates the staged Merkle tree")
   if not ("critic" in sec20 and ("re-audit" in sec20 or "re-dispatch" in sec20 or "review" in sec20)):
-    errors.append("SCAR-GIT-20 must document that human-approved rebase requires fresh critic re-audit")
+    errors.append("SCAR-GIT-0020 must document that human-approved rebase requires fresh critic re-audit")
 
   if not ("rebase" in sec23 and "invalidate" in sec23):
-    errors.append("SCAR-GIT-23 must document that human-approved rebase invalidates the Merkle tree")
+    errors.append("SCAR-GIT-0023 must document that human-approved rebase invalidates the Merkle tree")
   if not ("critic" in sec23 and ("re-audit" in sec23 or "re-dispatch" in sec23 or "review" in sec23)):
-    errors.append("SCAR-GIT-23 must document that human-approved rebase requires fresh critic re-audit")
+    errors.append("SCAR-GIT-0023 must document that human-approved rebase requires fresh critic re-audit")
 
   return errors
 
@@ -430,8 +430,8 @@ def check_agents_rule_1_10_rebase_reaudit(agents_text):
     errors.append("rules/AGENTS.md Section 1.10 must mandate re-dispatching adversarial-critic")
   if "skills/makeflow/references/04_six_pillars_adversarial_review.md" not in sec1_10:
     errors.append("rules/AGENTS.md Section 1.10 must include explicit manual path skills/makeflow/references/04_six_pillars_adversarial_review.md")
-  if "scar-proc-105" not in sec1_10_lower:
-    errors.append("rules/AGENTS.md Section 1.10 must reference SCAR-PROC-105")
+  if "scar-proc-0105" not in sec1_10_lower:
+    errors.append("rules/AGENTS.md Section 1.10 must reference SCAR-PROC-0105")
   return errors
 
 
@@ -453,8 +453,8 @@ def validate_target_60_rebase_critic_reaudit_invariants():
   2. skills/makeflow/references/06_clean_commit_and_pr.md Section 1 mandates
      re-locking approved_tree.txt, running make test-static, and re-dispatching
      adversarial-critic with explicit manual path references/04_six_pillars_adversarial_review.md
-     under SCAR-PROC-105 upon rebase.
-  3. skills/makeflow/references/scars/git_and_shell.md SCAR-GIT-20 and SCAR-GIT-23
+     under SCAR-PROC-0105 upon rebase.
+  3. skills/makeflow/references/scars/git_and_shell.md SCAR-GIT-0020 and SCAR-GIT-0023
      document Merkle tree invalidation and fresh critic re-audit upon rebase.
   4. rules/AGENTS.md defines Rule 1.10 for the Target 60 pre-push rebase critic re-audit invariant.
   5. skills/makeflow/references/00_quickstart_and_mental_model.md Mermaid chart
@@ -526,16 +526,16 @@ def validate_target_60_rebase_critic_reaudit_invariants():
     errors.append("Negative falsification failed: mcp/server.py missing T40 was not rejected")
 
   bad_commit_no_tree = (
-      "## 1. Pre-Push Merge Check (`SCAR-GIT-20`)\n"
+      "## 1. Pre-Push Merge Check (`SCAR-GIT-0020`)\n"
       "make test-static\n"
-      "adversarial-critic skills/makeflow/references/04_six_pillars_adversarial_review.md SCAR-PROC-105\n"
+      "adversarial-critic skills/makeflow/references/04_six_pillars_adversarial_review.md SCAR-PROC-0105\n"
       "## 2. Push Gate\n"
   )
   if not check_clean_commit_rebase_reaudit(bad_commit_no_tree):
     errors.append("Negative falsification failed: clean commit missing approved_tree.txt was not rejected")
 
   bad_commit_no_critic = (
-      "## 1. Pre-Push Merge Check (`SCAR-GIT-20`)\n"
+      "## 1. Pre-Push Merge Check (`SCAR-GIT-0020`)\n"
       "git add -A && git write-tree > .workflow/state/approved_tree.txt\n"
       "make test-static\n"
       "## 2. Push Gate\n"
@@ -544,27 +544,27 @@ def validate_target_60_rebase_critic_reaudit_invariants():
     errors.append("Negative falsification failed: clean commit missing critic re-audit was not rejected")
 
   bad_commit_no_path = (
-      "## 1. Pre-Push Merge Check (`SCAR-GIT-20`)\n"
+      "## 1. Pre-Push Merge Check (`SCAR-GIT-0020`)\n"
       "git add -A && git write-tree > .workflow/state/approved_tree.txt\n"
       "make test-static\n"
-      "adversarial-critic SCAR-PROC-105\n"
+      "adversarial-critic SCAR-PROC-0105\n"
       "## 2. Push Gate\n"
   )
   if not check_clean_commit_rebase_reaudit(bad_commit_no_path):
     errors.append("Negative falsification failed: clean commit missing 04 manual path was not rejected")
 
   bad_scars_no_inv = (
-      "### SCAR-GIT-20\nrebase critic re-audit\n"
-      "### SCAR-GIT-23\nrebase critic re-audit\n"
-      "### SCAR-GIT-24\n"
+      "### SCAR-GIT-0020\nrebase critic re-audit\n"
+      "### SCAR-GIT-0023\nrebase critic re-audit\n"
+      "### SCAR-GIT-0024\n"
   )
   if not check_scars_rebase_reaudit(bad_scars_no_inv):
     errors.append("Negative falsification failed: scars missing Merkle tree invalidation was not rejected")
 
   bad_scars_no_critic = (
-      "### SCAR-GIT-20\nrebase invalidates Merkle tree lock\n"
-      "### SCAR-GIT-23\nrebase invalidates Merkle tree\n"
-      "### SCAR-GIT-24\n"
+      "### SCAR-GIT-0020\nrebase invalidates Merkle tree lock\n"
+      "### SCAR-GIT-0023\nrebase invalidates Merkle tree\n"
+      "### SCAR-GIT-0024\n"
   )
   if not check_scars_rebase_reaudit(bad_scars_no_critic):
     errors.append("Negative falsification failed: scars missing critic re-audit was not rejected")
@@ -1135,7 +1135,7 @@ def check_target_90_changelog_and_release_invariants(
       or "SCAR-DOC-18" in r03_text
   ):
     errs.append(
-        f"{r03_rel} must document CHANGELOG.md and ## [Unreleased] with condition-first syntax and valid SCAR-DOC-16 citation"
+        f"{r03_rel} must document CHANGELOG.md and ## [Unreleased] with condition-first syntax and valid SCAR-DOC-0016 citation"
     )
 
   r04_rel = "skills/makeflow/references/04_six_pillars_adversarial_review.md"
@@ -1546,12 +1546,12 @@ class TestGitAndReleaseContracts(unittest.TestCase):
   """Unittest wrappers for hosting discovery, pre-push conflicts, and Target 60 rebase critic re-audit invariants."""
 
   def test_hosting_mode_and_pure_git_invariants(self) -> None:
-    """Verifies repository-scoped hosting discovery and Pure Git invariants (SCAR-GIT-30)."""
+    """Verifies repository-scoped hosting discovery and Pure Git invariants (SCAR-GIT-0030)."""
     errors = validate_hosting_mode_and_pure_git_invariants()
     self.assertEqual(errors, [], "\n".join(errors))
 
   def test_pre_push_conflict_and_rebase_invariants(self) -> None:
-    """Verifies pre-push conflict and rebase invariants (SCAR-GIT-20, SCAR-GIT-25)."""
+    """Verifies pre-push conflict and rebase invariants (SCAR-GIT-0020, SCAR-GIT-0025)."""
     errors = validate_pre_push_conflict_and_rebase_invariants()
     self.assertEqual(errors, [], "\n".join(errors))
 

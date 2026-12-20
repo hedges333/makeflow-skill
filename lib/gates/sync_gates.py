@@ -293,7 +293,7 @@ def run_prepare_sync_gate(
     return SyncGateOutcome(
         ok=False,
         failure=GateFailure(
-            scar_id="GIT-20",
+            scar_id="GIT-0020",
             code="SYNC_PREPARE_INVALID_TARGET",
             trigger=(
                 f"Cannot prepare pre-Target-50 sync checkpoint from active"
@@ -316,7 +316,7 @@ def run_prepare_sync_gate(
     return SyncGateOutcome(
         ok=False,
         failure=GateFailure(
-            scar_id="GIT-20",
+            scar_id="GIT-0020",
             code="INVALID_SYNC_RETURN_TARGET",
             trigger=f"Unsupported sync return target '{req.return_target}'.",
             rejected=(
@@ -335,7 +335,7 @@ def run_prepare_sync_gate(
     return SyncGateOutcome(
         ok=False,
         failure=GateFailure(
-            scar_id="ARCH-10",
+            scar_id="ARCH-0010",
             code="INVALID_PENDING_REVIEW_ACTIONS",
             trigger=action_err,
             rejected="Persisting malformed pending review actions JSON.",
@@ -439,7 +439,7 @@ def run_complete_sync_gate(
     return SyncGateOutcome(
         ok=False,
         failure=GateFailure(
-            scar_id="GIT-20",
+            scar_id="GIT-0020",
             code="SYNC_NOT_ACTIVE",
             trigger="No active pre-Target-50 sync checkpoint exists in pending_review_actions.json.",
             rejected="Completing a pre-Target-50 sync without first running prepare-sync.",
@@ -455,7 +455,7 @@ def run_complete_sync_gate(
     return SyncGateOutcome(
         ok=False,
         failure=GateFailure(
-            scar_id="GIT-20",
+            scar_id="GIT-0020",
             code="INVALID_SYNC_RETURN_TARGET",
             trigger=f"Unsupported sync return target '{req.return_target}'.",
             rejected="Routing completed sync to a target other than T20 or T30.",
@@ -475,7 +475,7 @@ def run_complete_sync_gate(
     return SyncGateOutcome(
         ok=False,
         failure=GateFailure(
-            scar_id="GIT-20",
+            scar_id="GIT-0020",
             code="REBASE_IN_PROGRESS",
             trigger=f"An unfinished {in_progress} operation is still active in {req.repo_root}.",
             rejected="Completing pre-Target-50 sync before native Git rebase finishes.",
@@ -493,7 +493,7 @@ def run_complete_sync_gate(
     return SyncGateOutcome(
         ok=False,
         failure=GateFailure(
-            scar_id="GIT-20",
+            scar_id="GIT-0020",
             code="GIT_STATUS_CHECK_FAILED",
             trigger=status_err,
             rejected="Completing pre-Target-50 sync when Git working-tree status cannot be inspected.",
@@ -508,7 +508,7 @@ def run_complete_sync_gate(
     return SyncGateOutcome(
         ok=False,
         failure=GateFailure(
-            scar_id="GIT-20",
+            scar_id="GIT-0020",
             code="UNRESOLVED_MERGE_CONFLICTS",
             trigger=f"Unmerged conflict paths remain: {', '.join(unmerged)}.",
             rejected="Completing pre-Target-50 sync while unmerged Git conflict entries exist.",
@@ -577,7 +577,7 @@ def run_complete_sync_gate(
           ok=False,
           failure=outcome.failure
           or GateFailure(
-              scar_id="ARCH-06",
+              scar_id="ARCH-0006",
               code="SYNC_ROUTE_TRANSITION_FAILED",
               trigger=outcome.message,
               rejected=f"Routing completed sync from {current} to {dest_target}.",
@@ -646,7 +646,7 @@ def emit_sync_gate_outcome(
     if outcome.failure is not None:
       return script._fail_from(outcome.failure, default_target=default_target)
     return script._fail(
-        "GIT-20",
+        "GIT-0020",
         "SYNC_GATE_FAILED",
         f"Sync gate '{gate_name}' failed without a structured GateFailure.",
         f"Returning exit 0 when sync gate '{gate_name}' reported ok=False.",

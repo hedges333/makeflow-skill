@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Hermetic unit tests for explicit runtime interpreter invocation (GH-72, SCAR-SH-01).
+"""Hermetic unit tests for explicit runtime interpreter invocation (GH-72, SCAR-SH-0001).
 
-Verifies that SCAR-SH-01 and related operational rules across all adapters
+Verifies that SCAR-SH-0001 and related operational rules across all adapters
 and reference manuals require explicit runtime interpreter invocation (preferring
 Dart over Python), bypass filesystem noexec restrictions, eliminate reliance
 on chmod +x execution bits, and prohibit direct file execution syntax.
@@ -25,40 +25,40 @@ class TestInterpreterInvocation(unittest.TestCase):
   """Validates explicit runtime interpreter invocation invariants across files."""
 
   def test_git_and_shell_scar_sh_01(self):
-    """SCAR-SH-01 in git_and_shell.md must specify interpreter invocation and noexec."""
+    """SCAR-SH-0001 in git_and_shell.md must specify interpreter invocation and noexec."""
     path = repo_path("skills/makeflow/references/scars/git_and_shell.md")
     self.assertTrue(os.path.exists(path), f"Missing {path}")
     with open(path, "r", encoding="utf-8") as f:
       content = f.read()
 
-    self.assertIn("### SCAR-SH-01", content)
-    section = content.split("### SCAR-SH-01")[1].split("### SCAR-")[0]
+    self.assertIn("### SCAR-SH-0001", content)
+    section = content.split("### SCAR-SH-0001")[1].split("### SCAR-")[0]
 
     # Invariants for interpreter invocation and security bypass
-    self.assertIn("noexec", section.lower(), "SCAR-SH-01 must document noexec bypass")
+    self.assertIn("noexec", section.lower(), "SCAR-SH-0001 must document noexec bypass")
     self.assertTrue(
         "chmod +x" in section.lower() or "executable permission" in section.lower() or "executable bit" in section.lower(),
-        "SCAR-SH-01 must document eliminating reliance on chmod +x / executable permissions",
+        "SCAR-SH-0001 must document eliminating reliance on chmod +x / executable permissions",
     )
-    self.assertIn("dart", section.lower(), "SCAR-SH-01 must specify Dart")
-    self.assertIn("python3", section.lower(), "SCAR-SH-01 must specify python3")
+    self.assertIn("dart", section.lower(), "SCAR-SH-0001 must specify Dart")
+    self.assertIn("python3", section.lower(), "SCAR-SH-0001 must specify python3")
 
     # Explicit interpreter command pattern or description
     self.assertTrue(
         "interpreter" in section.lower() or "runtime interpreter" in section.lower(),
-        "SCAR-SH-01 must explicitly mention interpreter invocation",
+        "SCAR-SH-0001 must explicitly mention interpreter invocation",
     )
 
     # Prohibition of direct execution
     self.assertNotIn(
         "execute that file directly",
         section.lower(),
-        "SCAR-SH-01 must prohibit 'execute that file directly'",
+        "SCAR-SH-0001 must prohibit 'execute that file directly'",
     )
     self.assertNotIn(
         "./script",
         section,
-        "SCAR-SH-01 must not instruct direct execution syntax (./script)",
+        "SCAR-SH-0001 must not instruct direct execution syntax (./script)",
     )
 
   def test_security_and_data_isolation(self):
@@ -74,7 +74,7 @@ class TestInterpreterInvocation(unittest.TestCase):
     self.assertIn("noexec", section.lower(), "Section 2 must document noexec protection")
     self.assertIn("interpreter", section.lower(), "Section 2 must mandate interpreter invocation")
     self.assertNotIn(
-        "execute it (scar-sh-01",
+        "execute it (scar-sh-0001",
         section.lower(),
         "Section 2 must not specify vague direct execution 'execute it'",
     )
@@ -101,7 +101,7 @@ class TestInterpreterInvocation(unittest.TestCase):
     )
 
   def test_adapter_instructions(self):
-    """Adapters must specify interpreter invocation under SCAR-SH-01 and avoid direct execution."""
+    """Adapters must specify interpreter invocation under SCAR-SH-0001 and avoid direct execution."""
     adapters = [
         "CLAUDE.md",
         ".cursorrules",
@@ -116,9 +116,9 @@ class TestInterpreterInvocation(unittest.TestCase):
       with open(path, "r", encoding="utf-8") as f:
         content = f.read()
 
-      # Locate SCAR-SH-01 line/item
-      lines = [line for line in content.splitlines() if "SCAR-SH-01" in line]
-      self.assertTrue(lines, f"{adapter_rel} must reference SCAR-SH-01")
+      # Locate SCAR-SH-0001 line/item
+      lines = [line for line in content.splitlines() if "SCAR-SH-0001" in line]
+      self.assertTrue(lines, f"{adapter_rel} must reference SCAR-SH-0001")
       for line in lines:
         self.assertNotIn(
             "execute that file directly",
@@ -127,7 +127,7 @@ class TestInterpreterInvocation(unittest.TestCase):
         )
         self.assertTrue(
             "interpreter" in line.lower() or "runtime" in line.lower(),
-            f"{adapter_rel} SCAR-SH-01 line must specify runtime interpreter invocation: '{line}'",
+            f"{adapter_rel} SCAR-SH-0001 line must specify runtime interpreter invocation: '{line}'",
         )
 
   def test_falsification_checks(self):
@@ -146,7 +146,7 @@ class TestInterpreterInvocation(unittest.TestCase):
     self.assertNotIn("interpreter", flawed_text_missing_interpreter.lower())
 
   def test_scar_arch_05_documents_three_layer_separation(self):
-    """SCAR-ARCH-05 across manuals, rules, tdd-worker, and adapters must specify lib/, scripts/, and tests/."""
+    """SCAR-ARCH-0005 across manuals, rules, tdd-worker, and adapters must specify lib/, scripts/, and tests/."""
     targets = [
         "skills/makeflow/references/scars/architecture.md",
         "skills/makeflow/references/14_design_patterns_and_architecture.md",
@@ -163,7 +163,7 @@ class TestInterpreterInvocation(unittest.TestCase):
       self.assertTrue(os.path.exists(path), f"Missing {rel}")
       with open(path, "r", encoding="utf-8") as f:
         text = f.read()
-      self.assertIn("SCAR-ARCH-05", text, f"{rel} must reference SCAR-ARCH-05")
+      self.assertIn("SCAR-ARCH-0005", text, f"{rel} must reference SCAR-ARCH-0005")
       for layer in ("lib/", "scripts/", "tests/"):
         self.assertIn(layer, text, f"{rel} must document '{layer}' layer separation")
 

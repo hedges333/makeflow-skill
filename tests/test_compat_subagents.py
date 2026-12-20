@@ -294,7 +294,7 @@ SCAR_PROC_95_AIRLOCK_FILES = (
 def check_scar_proc_95_subagent_halt_airlock(
     files_map: dict[str, str] | None = None,
 ) -> list[str]:
-  """Validates GH-220 SCAR-PROC-95 PreToolUse matcher and Immediate Supervisory Halt docs."""
+  """Validates GH-220 SCAR-PROC-0095 PreToolUse matcher and Immediate Supervisory Halt docs."""
   if files_map is None:
     files_map = {}
     for rel in SCAR_PROC_95_AIRLOCK_FILES:
@@ -336,7 +336,7 @@ def check_scar_proc_95_subagent_halt_airlock(
       errs.append(f"{skill_rel} missing section '{hdr}'")
       continue
     sec = re.split(r"\n###\s+|\n---\n", skill_text.split(hdr, 1)[1], maxsplit=1)[0]
-    for tok in ("Immediate Supervisory Halt", "tool_calls: []", "SCAR-PROC-95"):
+    for tok in ("Immediate Supervisory Halt", "tool_calls: []", "SCAR-PROC-0095"):
       if tok not in sec:
         errs.append(f"{skill_rel} section '{hdr}' must document '{tok}'")
   t15_sec = (
@@ -363,7 +363,7 @@ def check_scar_proc_95_subagent_halt_airlock(
   for tok in (
       "Immediate Supervisory Halt",
       "tool_calls: []",
-      "SCAR-PROC-95",
+      "SCAR-PROC-0095",
       "tdd-worker",
       "Target 30",
       "15_archaeology_receipt.md",
@@ -380,7 +380,7 @@ def check_scar_proc_95_subagent_halt_airlock(
       "skills/makeflow/references/04_six_pillars_adversarial_review.md",
   ):
     ref_text = files_map[ref_rel]
-    for tok in ("Immediate Supervisory Halt", "tool_calls: []", "SCAR-PROC-95"):
+    for tok in ("Immediate Supervisory Halt", "tool_calls: []", "SCAR-PROC-0095"):
       if tok not in ref_text:
         errs.append(f"{ref_rel} must document '{tok}'")
 
@@ -389,7 +389,7 @@ def check_scar_proc_95_subagent_halt_airlock(
   for tok in (
       "Immediate Supervisory Halt",
       "tool_calls: []",
-      "SCAR-PROC-95",
+      "SCAR-PROC-0095",
       "./hooks.json",
       "scripts/pre_tool_guard.py",
       ".workflow/state/active_subagent.json",
@@ -403,13 +403,13 @@ def check_scar_proc_95_subagent_halt_airlock(
     if tok not in r08_text:
       errs.append(f"{r08_rel} must document '{tok}'")
 
-  # 4. Tier 1 scar spoke process.md (in-place SCAR-PROC-95 update)
+  # 4. Tier 1 scar spoke process.md (in-place SCAR-PROC-0095 update)
   proc_rel = "skills/makeflow/references/scars/process.md"
   proc_text = files_map[proc_rel]
-  if "### SCAR-PROC-95" not in proc_text:
-    errs.append(f"{proc_rel} missing '### SCAR-PROC-95'")
+  if "### SCAR-PROC-0095" not in proc_text:
+    errs.append(f"{proc_rel} missing '### SCAR-PROC-0095'")
   else:
-    sec_95 = proc_text.split("### SCAR-PROC-95", 1)[1].split("### SCAR-", 1)[0]
+    sec_95 = proc_text.split("### SCAR-PROC-0095", 1)[1].split("### SCAR-", 1)[0]
     for tok in (
         "Immediate Supervisory Halt",
         "tool_calls: []",
@@ -417,19 +417,19 @@ def check_scar_proc_95_subagent_halt_airlock(
         ".workflow/state/active_subagent.json",
     ):
       if tok not in sec_95:
-        errs.append(f"{proc_rel} SCAR-PROC-95 must document '{tok}'")
+        errs.append(f"{proc_rel} SCAR-PROC-0095 must document '{tok}'")
     m_probe = re.search(r"(?m)^-\s+\*\*Socratic Probe\*\*:\s*(.+)$", sec_95)
     if not m_probe:
-      errs.append(f"{proc_rel} SCAR-PROC-95 missing Socratic Probe")
+      errs.append(f"{proc_rel} SCAR-PROC-0095 missing Socratic Probe")
     else:
       errs.extend(
-          validate_socratic_probe(m_probe.group(1).strip(), scar_id="SCAR-PROC-95")
+          validate_socratic_probe(m_probe.group(1).strip(), scar_id="SCAR-PROC-0095")
       )
 
   # 5. rules/AGENTS.md Section 1.13 (lean orientation pointer; hook mechanics graduated under GH-397)
   agents_rel = "rules/AGENTS.md"
   agents_text = files_map[agents_rel]
-  sec_hdr = "### 1.13 Immediate Supervisory Halt During Subagent Execution (SCAR-PROC-95)"
+  sec_hdr = "### 1.13 Immediate Supervisory Halt During Subagent Execution (SCAR-PROC-0095)"
   if sec_hdr not in agents_text:
     errs.append(f"{agents_rel} missing '{sec_hdr}'")
   else:
@@ -453,7 +453,7 @@ def check_scar_proc_95_subagent_halt_airlock(
     for tok in (
         "Immediate Supervisory Halt",
         "tool_calls: []",
-        "SCAR-PROC-95",
+        "SCAR-PROC-0095",
         "Target 15",
         "Target 30",
     ):
@@ -464,7 +464,7 @@ def check_scar_proc_95_subagent_halt_airlock(
 
 
 class TestScarProc95SubagentHaltAirlock(unittest.TestCase):
-  """Regression and negative falsification tests for GH-220 SCAR-PROC-95 airlock docs."""
+  """Regression and negative falsification tests for GH-220 SCAR-PROC-0095 airlock docs."""
 
   def _load_base_files(self) -> dict[str, str]:
     loaded: dict[str, str] = {}
@@ -606,7 +606,7 @@ def check_archaeology_file_tree_dispatch_contract(
     ):
       if tok not in t15_sec:
         errs.append(f"{skill_rel} Target 15 must document '{tok}'")
-    for forbidden in ("On exit `2` (`SCAR-TOOL-16`)", "REPO_TREE_VOLUME_TRIAGE_REQUIRED"):
+    for forbidden in ("On exit `2` (`SCAR-TOOL-0016`)", "REPO_TREE_VOLUME_TRIAGE_REQUIRED"):
       if forbidden in t15_sec:
         errs.append(f"{skill_rel} Target 15 must not require '{forbidden}'")
 
@@ -644,12 +644,12 @@ def check_archaeology_file_tree_dispatch_contract(
   ):
     if tok not in r08_sec5:
       errs.append(f"{r08_rel} Section 5 must document '{tok}'")
-  if "exits `2` (`SCAR-TOOL-16`)" in r08_sec5:
+  if "exits `2` (`SCAR-TOOL-0016`)" in r08_sec5:
     errs.append(f"{r08_rel} Section 5 must not require upfront repo-tree exit-2 triage")
 
   # 5. rules/AGENTS.md Section 1.13
   agents_rel = "rules/AGENTS.md"
-  sec_hdr = "### 1.13 Immediate Supervisory Halt During Subagent Execution (SCAR-PROC-95)"
+  sec_hdr = "### 1.13 Immediate Supervisory Halt During Subagent Execution (SCAR-PROC-0095)"
   agents_text = files_map[agents_rel]
   if sec_hdr not in agents_text:
     errs.append(f"{agents_rel} missing '{sec_hdr}'")
@@ -669,8 +669,8 @@ def check_archaeology_file_tree_dispatch_contract(
     ):
       if tok not in sec_1_13:
         errs.append(f"{agents_rel} Section 1.13 must document '{tok}'")
-    if "SCAR-TOOL-16" in sec_1_13:
-      errs.append(f"{agents_rel} Section 1.13 must not tie repo-tree to SCAR-TOOL-16 exit-2 triage")
+    if "SCAR-TOOL-0016" in sec_1_13:
+      errs.append(f"{agents_rel} Section 1.13 must not tie repo-tree to SCAR-TOOL-0016 exit-2 triage")
 
   # 6. Cross-agent adapters
   for adapter_rel in CROSS_AGENT_ADAPTER_FILES:
@@ -679,7 +679,7 @@ def check_archaeology_file_tree_dispatch_contract(
       errs.append(
           f"{adapter_rel} must reference 'git ls-files --cached --others --exclude-standard'"
       )
-    for tok in ("workflow_repo_tree", "countOnly", "pathPrefix", "SCAR-TOOL-16"):
+    for tok in ("workflow_repo_tree", "countOnly", "pathPrefix", "SCAR-TOOL-0016"):
       if tok not in ad_text:
         errs.append(f"{adapter_rel} must reference '{tok}'")
 
@@ -758,12 +758,12 @@ class TestArchaeologyFileTreeDispatch(unittest.TestCase):
         (
             "skills/makeflow/references/08_subagent_orchestration.md",
             "## 5. Socratic Subagent Delegation Protocol",
-            "## 5. Socratic Subagent Delegation Protocol\nexits `2` (`SCAR-TOOL-16`)",
+            "## 5. Socratic Subagent Delegation Protocol\nexits `2` (`SCAR-TOOL-0016`)",
         ),
         (
             "rules/AGENTS.md",
-            "### 1.13 Immediate Supervisory Halt During Subagent Execution (SCAR-PROC-95)",
-            "### 1.13 Immediate Supervisory Halt During Subagent Execution (SCAR-PROC-95)\nSCAR-TOOL-16",
+            "### 1.13 Immediate Supervisory Halt During Subagent Execution (SCAR-PROC-0095)",
+            "### 1.13 Immediate Supervisory Halt During Subagent Execution (SCAR-PROC-0095)\nSCAR-TOOL-0016",
         ),
         (
             "docs/usage.md",

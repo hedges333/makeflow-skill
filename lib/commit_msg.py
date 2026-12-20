@@ -1,4 +1,4 @@
-"""Conventional Commits formatter, parser, and validator (GH-112, SCAR-ARCH-05).
+"""Conventional Commits formatter, parser, and validator (GH-112, SCAR-ARCH-0005).
 
 Enforces Conventional Commits 1.0.0 specification, standardized remote issue
 trailers (Issue: #<N>, closes #<N>), local session trailers (Ticket: LOCAL-<N>),
@@ -160,7 +160,7 @@ class HeadCommitCheckResult:
 
   Attributes:
     ok: True when HEAD message and tree pass all post-commit invariants.
-    scar_id: Canonical scar identifier (``"GIT-20"`` or ``"GIT-25"``) on failure.
+    scar_id: Canonical scar identifier (``"GIT-0020"`` or ``"GIT-0025"``) on failure.
     violation_code: Machine-readable violation code on failure.
     reason: Human-readable explanation of the failure.
     head_message: Raw ``git log -1 --pretty=%B HEAD`` message when readable.
@@ -618,7 +618,7 @@ def detect_commit_context(
 ) -> Tuple[bool, Optional[str]]:
   """Resolves commit validation mode and ticket identifier from workspace state.
 
-  Reads structured ``10_ticket.json`` via ``TicketStateStore`` (SCAR-ARCH-10),
+  Reads structured ``10_ticket.json`` via ``TicketStateStore`` (SCAR-ARCH-0010),
   active Git branch, configured ``forge`` / ``tracker`` providers, Git
   ``origin`` remote, and canonical ``15_archaeology_receipt.json`` hosting
   mode (falling back to legacy ``15_archaeology_receipt.md`` only when JSON is
@@ -651,11 +651,11 @@ def validate_head_commit(
 
   Checks four post-commit invariants required when exiting Target 50:
   1. Zero temporary ``wip(sync):`` checkpoint commits remain in
-     ``merge-base..HEAD`` or recorded checkpoint SHAs (``SCAR-GIT-20``).
+     ``merge-base..HEAD`` or recorded checkpoint SHAs (``SCAR-GIT-0020``).
   2. ``git log -1 --pretty=%B HEAD`` satisfies Conventional Commits 1.0.0 and
-     remote/local trailer rules (SCAR-GIT-20 / SCAR-GIT-24).
+     remote/local trailer rules (SCAR-GIT-0020 / SCAR-GIT-0024).
   3. Normalized ``HEAD`` message equals normalized ``50_commit_msg.txt``.
-  4. ``git rev-parse HEAD^{tree}`` equals ``approved_tree.txt`` (SCAR-GIT-23).
+  4. ``git rev-parse HEAD^{tree}`` equals ``approved_tree.txt`` (SCAR-GIT-0023).
 
   Args:
     repo_root: Git repository root directory.
@@ -680,7 +680,7 @@ def validate_head_commit(
   if log_proc is None or log_proc.returncode != 0:
     return HeadCommitCheckResult(
         ok=False,
-        scar_id="GIT-20",
+        scar_id="GIT-0020",
         violation_code="INVALID_COMMIT_MESSAGE_CONTRACT",
         reason=(
             f"Failed to read HEAD commit message in {repo_root}: "
@@ -703,7 +703,7 @@ def validate_head_commit(
     summary = ", ".join(f"{sha[:7]} ({subj})" for sha, subj in wip_commits)
     return HeadCommitCheckResult(
         ok=False,
-        scar_id="GIT-20",
+        scar_id="GIT-0020",
         violation_code="UNSQUASHED_WIP_SYNC_COMMIT",
         reason=(
             "Branch history still contains unamended temporary wip(sync):"
@@ -726,7 +726,7 @@ def validate_head_commit(
     mode_name = "Local session" if ctx.is_local else "Remote issue"
     return HeadCommitCheckResult(
         ok=False,
-        scar_id="GIT-20",
+        scar_id="GIT-0020",
         violation_code="INVALID_COMMIT_MESSAGE_CONTRACT",
         reason=(
             f"{mode_name} HEAD commit message failed validation: "
@@ -738,7 +738,7 @@ def validate_head_commit(
   if not os.path.isfile(msg_path):
     return HeadCommitCheckResult(
         ok=False,
-        scar_id="GIT-20",
+        scar_id="GIT-0020",
         violation_code="COMMIT_MESSAGE_DRIFT",
         reason=f"Approved commit message file not found: {msg_path}",
         head_message=head_msg,
@@ -749,7 +749,7 @@ def validate_head_commit(
   except OSError as exc:
     return HeadCommitCheckResult(
         ok=False,
-        scar_id="GIT-20",
+        scar_id="GIT-0020",
         violation_code="COMMIT_MESSAGE_DRIFT",
         reason=f"Failed to read approved commit message file {msg_path}: {exc}",
         head_message=head_msg,
@@ -760,7 +760,7 @@ def validate_head_commit(
   ):
     return HeadCommitCheckResult(
         ok=False,
-        scar_id="GIT-20",
+        scar_id="GIT-0020",
         violation_code="COMMIT_MESSAGE_DRIFT",
         reason=(
             "HEAD commit message does not match approved "
@@ -772,7 +772,7 @@ def validate_head_commit(
   if not os.path.isfile(tree_path):
     return HeadCommitCheckResult(
         ok=False,
-        scar_id="GIT-25",
+        scar_id="GIT-0025",
         violation_code="UNAPPROVED_TREE_DRIFT",
         reason=f"Approved tree lock file not found: {tree_path}",
         head_message=head_msg,
@@ -783,7 +783,7 @@ def validate_head_commit(
   except OSError as exc:
     return HeadCommitCheckResult(
         ok=False,
-        scar_id="GIT-25",
+        scar_id="GIT-0025",
         violation_code="UNAPPROVED_TREE_DRIFT",
         reason=f"Failed to read approved tree lock file {tree_path}: {exc}",
         head_message=head_msg,
@@ -791,7 +791,7 @@ def validate_head_commit(
   if not expected_tree:
     return HeadCommitCheckResult(
         ok=False,
-        scar_id="GIT-25",
+        scar_id="GIT-0025",
         violation_code="UNAPPROVED_TREE_DRIFT",
         reason=f"Approved tree lock file is empty: {tree_path}",
         head_message=head_msg,
@@ -802,7 +802,7 @@ def validate_head_commit(
   if tree_proc is None or tree_proc.returncode != 0 or actual_tree != expected_tree:
     return HeadCommitCheckResult(
         ok=False,
-        scar_id="GIT-25",
+        scar_id="GIT-0025",
         violation_code="UNAPPROVED_TREE_DRIFT",
         reason=(
             f"HEAD^{{tree}} ({actual_tree or 'error'}) does not match "
@@ -1511,7 +1511,7 @@ class CommitMsgScript(BaseScript):
       if not os.path.isfile(target_path):
         return emit_reflex(
             stderr=self.stderr,
-            scar_id="GIT-20",
+            scar_id="GIT-0020",
             violation_code="INVALID_COMMIT_MESSAGE_CONTRACT",
             trigger=f"Commit message file not found: {target_path}",
             rejected="Running commit validation without a readable commit message file.",
@@ -1524,7 +1524,7 @@ class CommitMsgScript(BaseScript):
       except OSError as exc:
         return emit_reflex(
             stderr=self.stderr,
-            scar_id="GIT-20",
+            scar_id="GIT-0020",
             violation_code="INVALID_COMMIT_MESSAGE_CONTRACT",
             trigger=f"Failed to read {target_path}: {exc}",
             rejected="Validating an unreadable commit message file.",
@@ -1556,7 +1556,7 @@ class CommitMsgScript(BaseScript):
       mode_name = "Local session" if ctx.is_local else "Remote issue"
       return emit_reflex(
           stderr=self.stderr,
-          scar_id="GIT-20",
+          scar_id="GIT-0020",
           violation_code="INVALID_COMMIT_MESSAGE_CONTRACT",
           trigger=f"{mode_name} commit message validation failed: {error_summary}",
           rejected="Committing message that violates Conventional Commits 1.0.0 or trailer invariants.",

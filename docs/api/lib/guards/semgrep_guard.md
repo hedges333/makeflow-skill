@@ -4,7 +4,7 @@
 
 [Back to API Reference](../../index.md)
 
-Offline Semgrep automated-scar static check runner (GH-525, SCAR-ARCH-05).
+Offline Semgrep automated-scar static check runner (GH-525, SCAR-ARCH-0005).
 
 Detects subproject languages, selects matching Makeflow MIT Semgrep rule packs
 under ``skills/makeflow/data/rules/<lang>/``, executes ``semgrep`` strictly

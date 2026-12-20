@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AST-Based Exception-Handling Anti-Pattern Scrubber CLI entrypoint (SCAR-ERR-05)."""
+"""AST-Based Exception-Handling Anti-Pattern Scrubber CLI entrypoint (SCAR-ERR-0005)."""
 
 import os
 import sys

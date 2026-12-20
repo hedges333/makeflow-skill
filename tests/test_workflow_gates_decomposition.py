@@ -2,9 +2,9 @@
 
 Covers direct domain behavior of all seven extracted modules under ``lib/``,
 canonical backward-compatible re-export bijection and object identity parity
-(SCAR-API-02, SCAR-GENUI-0008), acyclic layer separation (SCAR-ARCH-05,
-SCAR-ARCH-08), Google-style PEP 257 docstrings (SCAR-PROC-159), and governance
-registry membership (SCAR-TEST-12, SCAR-PROC-124).
+(SCAR-API-0002, SCAR-GENUI-0008), acyclic layer separation (SCAR-ARCH-0005,
+SCAR-ARCH-0008), Google-style PEP 257 docstrings (SCAR-PROC-0159), and governance
+registry membership (SCAR-TEST-0012, SCAR-PROC-0124).
 """
 
 import ast
@@ -173,7 +173,7 @@ class TestMainSyncModule(unittest.TestCase):
     res_behind_fail = evaluate_main_sync_gate(behind, fail_on_behind=True)
     self.assertFalse(res_behind_fail.ok)
     self.assertIsInstance(res_behind_fail.failure, GateFailure)
-    self.assertEqual(res_behind_fail.failure.scar_id, "GIT-20")
+    self.assertEqual(res_behind_fail.failure.scar_id, "GIT-0020")
     self.assertEqual(res_behind_fail.failure.code, "UPSTREAM_MAIN_BEHIND")
 
     conflict = {
@@ -185,7 +185,7 @@ class TestMainSyncModule(unittest.TestCase):
     res_conflict_fail = evaluate_main_sync_gate(conflict, allow_conflict=False)
     self.assertFalse(res_conflict_fail.ok)
     self.assertIsInstance(res_conflict_fail.failure, GateFailure)
-    self.assertEqual(res_conflict_fail.failure.scar_id, "GIT-20")
+    self.assertEqual(res_conflict_fail.failure.scar_id, "GIT-0020")
     self.assertEqual(res_conflict_fail.failure.code, "UPSTREAM_MAIN_CONFLICT")
     self.assertIn("lib/a.py", res_conflict_fail.failure.trigger)
 
@@ -295,7 +295,7 @@ class TestPluginGatesModule(unittest.TestCase):
     with tempfile.TemporaryDirectory() as tmpdir:
       missing_fail = check_plugin_files(tmpdir)
       self.assertIsNotNone(missing_fail)
-      self.assertEqual(missing_fail.scar_id, "DOC-16")
+      self.assertEqual(missing_fail.scar_id, "DOC-0016")
       self.assertEqual(missing_fail.code, "MISSING_REQUIRED_PLUGIN_FILE")
 
       budget_missing = check_skill_budget(tmpdir)
@@ -320,14 +320,14 @@ class TestPluginGatesModule(unittest.TestCase):
         f.write(b"x" * 101)
       off_by_one_fail = check_skill_budget(tmpdir, max_bytes=100)
       self.assertIsNotNone(off_by_one_fail)
-      self.assertEqual(off_by_one_fail.scar_id, "PROC-99")
+      self.assertEqual(off_by_one_fail.scar_id, "PROC-0099")
       self.assertEqual(off_by_one_fail.code, "SKILL_CONTEXT_CEILING_EXCEEDED")
 
       with open(skill_path, "w", encoding="utf-8") as f:
         f.write("x" * 200)
       budget_fail = check_skill_budget(tmpdir, max_bytes=100)
       self.assertIsNotNone(budget_fail)
-      self.assertEqual(budget_fail.scar_id, "PROC-99")
+      self.assertEqual(budget_fail.scar_id, "PROC-0099")
       self.assertEqual(budget_fail.code, "SKILL_CONTEXT_CEILING_EXCEEDED")
 
   def test_agents_budget_check(self):
@@ -342,7 +342,7 @@ class TestPluginGatesModule(unittest.TestCase):
     with tempfile.TemporaryDirectory() as tmpdir:
       missing = check_agents_budget(tmpdir)
       self.assertIsNotNone(missing)
-      self.assertEqual(missing.scar_id, "DOC-16")
+      self.assertEqual(missing.scar_id, "DOC-0016")
       self.assertEqual(missing.code, "MISSING_REQUIRED_PLUGIN_FILE")
 
       agents_path = os.path.join(tmpdir, "rules", "AGENTS.md")
@@ -355,7 +355,7 @@ class TestPluginGatesModule(unittest.TestCase):
         f.write(b"a" * 101)
       over = check_agents_budget(tmpdir, max_bytes=100)
       self.assertIsNotNone(over)
-      self.assertEqual(over.scar_id, "DOC-16")
+      self.assertEqual(over.scar_id, "DOC-0016")
       self.assertEqual(over.code, "AGENTS_CONTEXT_CEILING_EXCEEDED")
 
 
@@ -672,7 +672,7 @@ class TestParkingGatesModule(unittest.TestCase):
       mock_poll.assert_called_once()
       self.assertFalse(outcome.ok)
       self.assertIsInstance(outcome.failure, GateFailure)
-      self.assertEqual(outcome.failure.scar_id, "TEST-24")
+      self.assertEqual(outcome.failure.scar_id, "TEST-0024")
       self.assertEqual(outcome.failure.code, "PARK_POLL_ERROR")
       self.assertIn("network timeout", outcome.failure.trigger)
       self.assertFalse(
@@ -707,7 +707,7 @@ class TestParkingGatesModule(unittest.TestCase):
     spy_advance_reflex.assert_called_once_with(advance_msg)
     self.assertEqual(out.getvalue(), "")
     err_text = err.getvalue()
-    self.assertIn("[SCAR-ID: ARCH-06]", err_text)
+    self.assertIn("[SCAR-ID: ARCH-0006]", err_text)
     self.assertIn("INVALID_TARGET_TRANSITION", err_text)
     self.assertIn(advance_msg, err_text)
     self.assertIn("REFLEX (ACTION):", err_text)
@@ -728,7 +728,7 @@ class TestParkingGatesModule(unittest.TestCase):
     script.stderr = err
 
     expected_failure = GateFailure(
-        scar_id="GIT-18",
+        scar_id="GIT-0018",
         code="MISSING_REGRESSION_COMMAND",
         trigger="No regression command configured.",
         rejected="Landing without combined-tree verification.",
@@ -737,7 +737,7 @@ class TestParkingGatesModule(unittest.TestCase):
     outcome = ParkingGateOutcome(
         ok=False,
         failure=expected_failure,
-        advance_error="BLOCKED: [SCAR-GIT-18] MISSING_REGRESSION_COMMAND on transition T70 -> T75.",
+        advance_error="BLOCKED: [SCAR-GIT-0018] MISSING_REGRESSION_COMMAND on transition T70 -> T75.",
     )
 
     rc = script._emit_parking_outcome(outcome)
@@ -745,7 +745,7 @@ class TestParkingGatesModule(unittest.TestCase):
     self.assertEqual(rc, 2)
     self.assertEqual(out.getvalue(), "")
     payload = json.loads(err.getvalue())
-    self.assertEqual(payload["scar_id"], "SCAR-GIT-18")
+    self.assertEqual(payload["scar_id"], "SCAR-GIT-0018")
     self.assertEqual(payload["violation_code"], "MISSING_REGRESSION_COMMAND")
     self.assertEqual(
         payload["reflex"],
@@ -762,7 +762,7 @@ class TestParkingGatesModule(unittest.TestCase):
     import lib.gates.workflow_gates as wg
 
     upstream_failure = GateFailure(
-        scar_id="GIT-18",
+        scar_id="GIT-0018",
         code="MISSING_REGRESSION_COMMAND",
         trigger="No regression command configured for subproject '.'.",
         rejected="Landing without combined-tree verification.",
@@ -771,7 +771,7 @@ class TestParkingGatesModule(unittest.TestCase):
     blocked_outcome = TransitionOutcome(
         ok=False,
         message=(
-            "BLOCKED: [SCAR-GIT-18] MISSING_REGRESSION_COMMAND on transition"
+            "BLOCKED: [SCAR-GIT-0018] MISSING_REGRESSION_COMMAND on transition"
             " T70 -> T75: No regression command configured."
         ),
         failure=upstream_failure,
@@ -943,7 +943,7 @@ class TestWorkflowGatesCompatibilityAndArchitecture(unittest.TestCase):
   """Verifies re-export bijection, identity, acyclic imports, docstrings, and registries."""
 
   def test_reexport_bijection_and_object_identity_parity(self):
-    """SCAR-API-02 / SCAR-GENUI-0008: asserts 1-to-1 re-exports and identity."""
+    """SCAR-API-0002 / SCAR-GENUI-0008: asserts 1-to-1 re-exports and identity."""
     import lib.gates.commit_gates as commit_gates
     import lib.gates.intake_gates as intake_gates
     import lib.gates.main_sync as main_sync
@@ -996,7 +996,7 @@ class TestWorkflowGatesCompatibilityAndArchitecture(unittest.TestCase):
     self.assertIn("GateFailure", wg.__all__)
 
     sample = reflex.GateFailure(
-        scar_id="ARCH-06",
+        scar_id="ARCH-0006",
         code="DEMO_CODE",
         trigger="demo trigger",
         rejected="demo rejected",
@@ -1075,7 +1075,7 @@ class TestWorkflowGatesCompatibilityAndArchitecture(unittest.TestCase):
       self.assertIn("REFLEX (ACTION):", err_pk.getvalue())
 
   def test_monkeypatch_compatibility_on_workflow_gates(self):
-    """SCAR-API-02: mock.patch on lib.gates.workflow_gates.subprocess.run and ephemeral_git_index still works."""
+    """SCAR-API-0002: mock.patch on lib.gates.workflow_gates.subprocess.run and ephemeral_git_index still works."""
     import lib.gates.workflow_gates as wg
 
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -1090,7 +1090,7 @@ class TestWorkflowGatesCompatibilityAndArchitecture(unittest.TestCase):
             stderr=err,
         )
         self.assertEqual(code, 2)
-        self.assertIn("[SCAR-ID: GIT-25]", err.getvalue())
+        self.assertIn("[SCAR-ID: GIT-0025]", err.getvalue())
 
     sentinel = object()
     captured = {}
@@ -1109,7 +1109,7 @@ class TestWorkflowGatesCompatibilityAndArchitecture(unittest.TestCase):
     self.assertIs(captured.get("ephemeral_index_fn"), sentinel)
 
   def test_zero_shebangs_and_google_docstrings(self):
-    """SCAR-ARCH-05 / SCAR-PROC-159: zero shebangs and PEP 257 docstrings on new modules."""
+    """SCAR-ARCH-0005 / SCAR-PROC-0159: zero shebangs and PEP 257 docstrings on new modules."""
     for rel_path in NEW_EXTRACTED_MODULES:
       abs_path = os.path.join(_REPO_ROOT, rel_path)
       self.assertTrue(os.path.isfile(abs_path), f"Missing module: {rel_path}")
@@ -1176,7 +1176,7 @@ class TestWorkflowGatesCompatibilityAndArchitecture(unittest.TestCase):
           )
 
   def test_acyclic_imports_and_state_machine_decoupled(self):
-    """SCAR-ARCH-08: state_machine and extracted modules never import workflow_gates."""
+    """SCAR-ARCH-0008: state_machine and extracted modules never import workflow_gates."""
     def _imported_modules(rel_path):
       abs_path = os.path.join(_REPO_ROOT, rel_path)
       with open(abs_path, "r", encoding="utf-8") as f:
@@ -1199,7 +1199,7 @@ class TestWorkflowGatesCompatibilityAndArchitecture(unittest.TestCase):
       self.assertNotIn(
           "lib.gates.workflow_gates",
           imports,
-          f"{rel_path} must not import lib.gates.workflow_gates (SCAR-ARCH-08)",
+          f"{rel_path} must not import lib.gates.workflow_gates (SCAR-ARCH-0008)",
       )
       for mod in imports:
         self.assertFalse(
@@ -1208,7 +1208,7 @@ class TestWorkflowGatesCompatibilityAndArchitecture(unittest.TestCase):
         )
 
   def test_governance_registries_include_all_extracted_modules(self):
-    """SCAR-TEST-12 / SCAR-PROC-124: all seven extracted modules are governance-protected."""
+    """SCAR-TEST-0012 / SCAR-PROC-0124: all seven extracted modules are governance-protected."""
     from lib.guards.harness_boundary import HARNESS_INTERNAL_RELPATHS
     from lib.guards.pre_tool_guard import GOVERNANCE_FILE_RELPATHS
     from lib.guards.tdd_guard import CORE_GOVERNANCE_FILES

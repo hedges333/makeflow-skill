@@ -4,7 +4,7 @@
 
 [Back to API Reference](../../index.md)
 
-Bounded system Semgrep rule library discovery and atomic config persistence (GH-528, SCAR-ARCH-05).
+Bounded system Semgrep rule library discovery and atomic config persistence (GH-528, SCAR-ARCH-0005).
 
 Probes standard Semgrep CLI cache directories, XDG paths, environment variables,
 common local rule-pack checkouts, system shared directories, and workspace rule

@@ -4,7 +4,7 @@
 
 [Back to API Reference](../../index.md)
 
-Deterministic PreToolUse and MCP output-limit guard for SCAR-TOOL-16 (GH-521).
+Deterministic PreToolUse and MCP output-limit guard for SCAR-TOOL-0016 (GH-521).
 
 Detects unilateral output-truncation flags across query CLIs, shell pipelines,
 Git history commands, and inline database CLI SQL statements. Supports three
@@ -15,7 +15,7 @@ configurable modes via ``guards.outputLimitMode``: ``"approve"`` (default),
 
 ### `class OutputLimitVerdict`
 
-Immutable classification result for one shell command under SCAR-TOOL-16.
+Immutable classification result for one shell command under SCAR-TOOL-0016.
 
 Attributes:
   decision: Classification outcome (``"allow"`` or ``"deny"``).
@@ -83,12 +83,12 @@ Args:
   transcript_path: Path to the active conversation transcript JSONL file.
 
 Returns:
-  True if a ``SCAR-TOOL-16`` denial or a non-denied volume-measurement shell
+  True if a ``SCAR-TOOL-0016`` denial or a non-denied volume-measurement shell
   command ran earlier in the current turn; False otherwise.
 
 ### `format_output_limit_reflex(verdict: OutputLimitVerdict, mode: str = DEFAULT_GUARDS_OUTPUT_LIMIT_MODE) -> str`
 
-Formats a SCAR-TOOL-16 Vector 4 Reflex denial string for PreToolUse and MCP.
+Formats a SCAR-TOOL-0016 Vector 4 Reflex denial string for PreToolUse and MCP.
 
 Args:
   verdict: Denied ``OutputLimitVerdict`` instance.
@@ -110,7 +110,7 @@ Returns:
 
 ### `evaluate_output_limit_safety(cmd: str, mode: str = DEFAULT_GUARDS_OUTPUT_LIMIT_MODE, transcript_path: str = '') -> Tuple[str, str]`
 
-Evaluates a shell command against SCAR-TOOL-16 under the active guard mode.
+Evaluates a shell command against SCAR-TOOL-0016 under the active guard mode.
 
 Args:
   cmd: Raw shell command string to evaluate.

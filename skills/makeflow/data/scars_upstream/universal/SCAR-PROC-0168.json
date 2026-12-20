@@ -41,7 +41,7 @@
   "wound": "The supervisor calls `send_message` to an active triage worker and receives an immediate `Message sent` confirmation. Treating that delivery receipt as completion, the supervisor continues in the same turn. It writes a fabricated `.workflow/state/70_bot_triage.json` claiming CI passed and advances to Target 75 before the worker actually replies. Minutes later, the real worker reports that CI is still running.",
   "trap": "Because `send_message` returns synchronously with delivery confirmation, the model treats it as a completed worker reply. It keeps emitting downstream state writes and optimistic CI reports in the same turn.",
   "circuit_breaker": "HALT. A `send_message` delivery receipt proves only that the message entered the worker queue. You do not have the worker reply yet. Writing `.workflow/state/70_bot_triage.json` or advancing to Target 75 in that turn is fabricated.",
-  "reflex": "Yield the turn with zero tool calls after `send_message` and wait for a real worker report.\n$$\\operatorname{Sent}(\\texttt{send\\_message}(W_{T_k})) \\implies \\big(\\texttt{tool\\_calls} \\equiv \\varnothing\\big) \\land \\neg\\operatorname{Write}(\\texttt{70\\_bot\\_triage.json}, \\texttt{40\\_critic\\_review.json}, \\text{Target}+1)$$\n1. After calling `send_message` to a running worker, emit one short status line and stop (`tool_calls: []`).\n2. Never write state reports, advance workflow targets, or run `gh pr merge` in that same turn.\n3. Lock `.workflow/state/70_bot_triage.json` and Target 75 entry until the worker message confirms green CI and bot quiescence.\n4. Present Target 75 landing proposals in chat with `tool_calls: []` and never call `ask_question` (`SCAR-PROC-102`, `SCAR-PROC-161`).",
+  "reflex": "Yield the turn with zero tool calls after `send_message` and wait for a real worker report.\n$$\\operatorname{Sent}(\\texttt{send\\_message}(W_{T_k})) \\implies \\big(\\texttt{tool\\_calls} \\equiv \\varnothing\\big) \\land \\neg\\operatorname{Write}(\\texttt{70\\_bot\\_triage.json}, \\texttt{40\\_critic\\_review.json}, \\text{Target}+1)$$\n1. After calling `send_message` to a running worker, emit one short status line and stop (`tool_calls: []`).\n2. Never write state reports, advance workflow targets, or run `gh pr merge` in that same turn.\n3. Lock `.workflow/state/70_bot_triage.json` and Target 75 entry until the worker message confirms green CI and bot quiescence.\n4. Present Target 75 landing proposals in chat with `tool_calls: []` and never call `ask_question` (`SCAR-PROC-0102`, `SCAR-PROC-0161`).",
   "socratic_probe": "After calling `send_message` to an active worker, did you halt downstream tool calls and yield the turn immediately? Did a real worker reply verify green CI before writing `.workflow/state/70_bot_triage.json` and entering Target 75?",
   "keywords": [
     "send_message subagent turn yield",
@@ -55,7 +55,7 @@
   "active": 1,
   "vetted": 1,
   "override": 1,
-  "override_notes": "Keep the post-send_message zero-tool turn yield and physical worker witness precondition. Remove Target 75 ask_question per SCAR-PROC-102 and SCAR-PROC-161 and align report paths to .workflow/state/70_bot_triage.json.",
+  "override_notes": "Keep the post-send_message zero-tool turn yield and physical worker witness precondition. Remove Target 75 ask_question per SCAR-PROC-0102 and SCAR-PROC-0161 and align report paths to .workflow/state/70_bot_triage.json.",
   "lifecycle": "active",
   "enforced_by": null,
   "license": null,

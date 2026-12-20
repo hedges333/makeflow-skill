@@ -8,7 +8,7 @@ Target 70 session parking and resume gate helpers (GH-47, GH-274).
 
 Executes deterministic ``park-session`` and ``resume-parked`` gates using frozen
 parameter dataclasses (SCAR-ARCH-0014) and canonical ``GateFailure`` payloads
-from ``lib.reflex`` without importing ``lib.gates.workflow_gates`` (SCAR-ARCH-08).
+from ``lib.reflex`` without importing ``lib.gates.workflow_gates`` (SCAR-ARCH-0008).
 
 ## Classes
 

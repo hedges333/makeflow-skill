@@ -151,7 +151,7 @@ def validate_polyglot_directory_and_module_structure() -> list[str]:
 
   errors.extend(_check_polyglot_directory_structure_guides(guide_files))
 
-  # In-memory negative falsification checks (SCAR-TEST-11)
+  # In-memory negative falsification checks (SCAR-TEST-0011)
   sample_guides = {}
   for fname, req_tokens in POLYGLOT_DIRECTORY_STRUCTURE_REQUIREMENTS.items():
     tok_spans = " ".join(f"`{t}`" for t in req_tokens)
@@ -421,7 +421,7 @@ def validate_canonical_repo_paths_and_qualified_refs() -> list[str]:
 
   errors.extend(check_canonical_repo_paths_and_qualified_refs(repo_files))
 
-  # Hermetic in-memory negative falsification checks (SCAR-TEST-11)
+  # Hermetic in-memory negative falsification checks (SCAR-TEST-0011)
   sample_files = {
       "rules/AGENTS.md": (
           "### 1.12 Canonical Plugin and Repository Path Map\n\n"
@@ -720,7 +720,7 @@ def validate_polyglot_documentation_standards() -> list[str]:
 
   errors.extend(_check_polyglot_documentation_standards_guides(guide_files))
 
-  # In-memory negative falsification checks (SCAR-TEST-11)
+  # In-memory negative falsification checks (SCAR-TEST-0011)
   sample_guides: dict[str, str] = {}
   for fname, req_tokens in POLYGLOT_DOCUMENTATION_STANDARDS_REQUIREMENTS.items():
     tok_spans = " ".join(f"`{t}`" for t in req_tokens)
@@ -794,7 +794,7 @@ SCAR_PROC_159_TARGET_FILES = (
 def check_scar_proc_159_documentation_standards(
     files_map: dict[str, str] | None = None,
 ) -> list[str]:
-  """Validates SCAR-PROC-159, SCAR-DOC-16 progressive disclosure tree, and Six Pillars doc rules (GH-44)."""
+  """Validates SCAR-PROC-0159, SCAR-DOC-0016 progressive disclosure tree, and Six Pillars doc rules (GH-44)."""
   if files_map is None:
     files_map = {}
     for rel in SCAR_PROC_159_TARGET_FILES:
@@ -810,36 +810,36 @@ def check_scar_proc_159_documentation_standards(
   if errs:
     return errs
 
-  # 1. skills/makeflow/references/scars/process.md (SCAR-PROC-159)
+  # 1. skills/makeflow/references/scars/process.md (SCAR-PROC-0159)
   proc_rel = "skills/makeflow/references/scars/process.md"
   proc_text = files_map[proc_rel]
   table_match = re.search(
       r"## Scars in this Category.*?(?=\n###|\Z)", proc_text, re.DOTALL
   )
   table_sec = table_match.group(0) if table_match else ""
-  t158 = re.search(r"(?m)^\|\s*`SCAR-PROC-158`\s*\|", table_sec)
-  t159 = re.search(r"(?m)^\|\s*`SCAR-PROC-159`\s*\|", table_sec)
+  t158 = re.search(r"(?m)^\|\s*`SCAR-PROC-0158`\s*\|", table_sec)
+  t159 = re.search(r"(?m)^\|\s*`SCAR-PROC-0159`\s*\|", table_sec)
   if (
       not t159
       or "Project-Adaptive Code Documentation Standards and Tree Verification"
       not in table_sec
   ):
     errs.append(
-        f"{proc_rel} category table must list SCAR-PROC-159 (Project-Adaptive Code Documentation Standards and Tree Verification)"
+        f"{proc_rel} category table must list SCAR-PROC-0159 (Project-Adaptive Code Documentation Standards and Tree Verification)"
     )
   elif not (t158 and t158.start() < t159.start()):
     errs.append(
-        f"{proc_rel} category table must place SCAR-PROC-159 monotonically after SCAR-PROC-158"
+        f"{proc_rel} category table must place SCAR-PROC-0159 monotonically after SCAR-PROC-0158"
     )
 
-  m158 = re.search(r"(?m)^###\s+SCAR-PROC-158\b", proc_text)
+  m158 = re.search(r"(?m)^###\s+SCAR-PROC-0158\b", proc_text)
   m159 = re.search(
-      r"(?m)^###\s+SCAR-PROC-159:\s+Project-Adaptive Code Documentation Standards and Tree Verification\b",
+      r"(?m)^###\s+SCAR-PROC-0159:\s+Project-Adaptive Code Documentation Standards and Tree Verification\b",
       proc_text,
   )
   if not (m158 and m159 and m158.start() < m159.start()):
     errs.append(
-        f"{proc_rel} must define '### SCAR-PROC-159: Project-Adaptive Code Documentation Standards and Tree Verification' monotonically after SCAR-PROC-158"
+        f"{proc_rel} must define '### SCAR-PROC-0159: Project-Adaptive Code Documentation Standards and Tree Verification' monotonically after SCAR-PROC-0158"
     )
   else:
     sec159 = proc_text[m159.start() :].split("\n### SCAR-")[0]
@@ -850,7 +850,7 @@ def check_scar_proc_159_documentation_standards(
       val = fm.group(1).strip() if fm else ""
       extracted[field] = val
       if not val:
-        errs.append(f"{proc_rel} SCAR-PROC-159 missing non-empty '**{field}**:'")
+        errs.append(f"{proc_rel} SCAR-PROC-0159 missing non-empty '**{field}**:'")
 
     cb_match = re.search(r"\*\*Circuit Breaker\*\*:[ \t]*([^\n\r]+)", sec159)
     cb_val = cb_match.group(1).strip() if cb_match else ""
@@ -863,11 +863,11 @@ def check_scar_proc_159_documentation_standards(
         "Target 40",
     ):
       if tok not in sec159:
-        errs.append(f"{proc_rel} SCAR-PROC-159 missing required token '{tok}'")
+        errs.append(f"{proc_rel} SCAR-PROC-0159 missing required token '{tok}'")
 
     if all(extracted[f] for f in req_fields):
       candidate = {
-          "id": "SCAR-PROC-159",
+          "id": "SCAR-PROC-0159",
           "raw_wound": extracted["Wound"],
           "wound": extracted["Wound"],
           "raw_trap": extracted["Trap"],
@@ -882,11 +882,11 @@ def check_scar_proc_159_documentation_standards(
       probe_sents = split_into_sentences(extracted["Socratic Probe"])
       if not (1 <= len(probe_sents) <= 3):
         errs.append(
-            f"{proc_rel} SCAR-PROC-159 Socratic Probe must contain 1-3 '?' sentences, found {len(probe_sents)}"
+            f"{proc_rel} SCAR-PROC-0159 Socratic Probe must contain 1-3 '?' sentences, found {len(probe_sents)}"
         )
-    errs.extend(_check_prose_punctuation(f"{proc_rel}#SCAR-PROC-159", sec159))
+    errs.extend(_check_prose_punctuation(f"{proc_rel}#SCAR-PROC-0159", sec159))
 
-  # 2. skills/makeflow/references/scars/tooling_and_hci.md (SCAR-DOC-16)
+  # 2. skills/makeflow/references/scars/tooling_and_hci.md (SCAR-DOC-0016)
   hci_rel = "skills/makeflow/references/scars/tooling_and_hci.md"
   hci_text = files_map[hci_rel]
   if "concentric documentation rings" in hci_text.lower() or "concentric rings" in hci_text.lower():
@@ -898,19 +898,19 @@ def check_scar_proc_159_documentation_standards(
   )
   hci_table = hci_table_match.group(0) if hci_table_match else ""
   if (
-      "SCAR-DOC-16" not in hci_table
+      "SCAR-DOC-0016" not in hci_table
       or "Documentation Tree (Progressive Disclosure)" not in hci_table
   ):
     errs.append(
-        f"{hci_rel} category table must list SCAR-DOC-16 titled 'Documentation Tree (Progressive Disclosure)'"
+        f"{hci_rel} category table must list SCAR-DOC-0016 titled 'Documentation Tree (Progressive Disclosure)'"
     )
   mdoc16 = re.search(
-      r"(?m)^###\s+SCAR-DOC-16:\s+Documentation Tree \(Progressive Disclosure\)\s*$",
+      r"(?m)^###\s+SCAR-DOC-0016:\s+Documentation Tree \(Progressive Disclosure\)\s*$",
       hci_text,
   )
   if not mdoc16:
     errs.append(
-        f"{hci_rel} must define '### SCAR-DOC-16: Documentation Tree (Progressive Disclosure)'"
+        f"{hci_rel} must define '### SCAR-DOC-0016: Documentation Tree (Progressive Disclosure)'"
     )
   else:
     sec_doc16 = hci_text[mdoc16.start() :].split("\n### SCAR-")[0]
@@ -920,10 +920,10 @@ def check_scar_proc_159_documentation_standards(
       val = fm.group(1).strip() if fm else ""
       doc16_fields[field] = val
       if not val:
-        errs.append(f"{hci_rel} SCAR-DOC-16 missing non-empty '**{field}**:'")
+        errs.append(f"{hci_rel} SCAR-DOC-0016 missing non-empty '**{field}**:'")
     if all(doc16_fields[f] for f in ("Wound", "Trap", "Permanent Reflex", "Socratic Probe")):
       doc16_candidate = {
-          "id": "SCAR-DOC-16",
+          "id": "SCAR-DOC-0016",
           "raw_wound": doc16_fields["Wound"],
           "wound": doc16_fields["Wound"],
           "raw_trap": doc16_fields["Trap"],
@@ -935,7 +935,7 @@ def check_scar_proc_159_documentation_standards(
           "socratic_probe": doc16_fields["Socratic Probe"],
       }
       errs.extend(ScarCandidateValidator().validate(doc16_candidate))
-    errs.extend(_check_prose_punctuation(f"{hci_rel}#SCAR-DOC-16", sec_doc16))
+    errs.extend(_check_prose_punctuation(f"{hci_rel}#SCAR-DOC-0016", sec_doc16))
 
   # 3. skills/makeflow/references/09_synthetic_scars_catalog.md
   cat_rel = "skills/makeflow/references/09_synthetic_scars_catalog.md"
@@ -944,22 +944,22 @@ def check_scar_proc_159_documentation_standards(
     errs.append(
         f"{cat_rel} must not contain legacy 'Concentric Documentation Rings'"
     )
-  if not check_scar_catalog_routing(cat_text, "SCAR-PROC-159", "process.md"):
+  if not check_scar_catalog_routing(cat_text, "SCAR-PROC-0159", "process.md"):
     errs.append(
-        f"{cat_rel} Master Routing Table must strictly route SCAR-PROC-159 to scars/process.md"
+        f"{cat_rel} Master Routing Table must strictly route SCAR-PROC-0159 to scars/process.md"
     )
-  c158 = re.search(r"(?m)^\|\s*`SCAR-PROC-158`\s*\|", cat_text)
-  c159 = re.search(r"(?m)^\|\s*`SCAR-PROC-159`\s*\|", cat_text)
+  c158 = re.search(r"(?m)^\|\s*`SCAR-PROC-0158`\s*\|", cat_text)
+  c159 = re.search(r"(?m)^\|\s*`SCAR-PROC-0159`\s*\|", cat_text)
   if not (c158 and c159 and c158.start() < c159.start()):
     errs.append(
-        f"{cat_rel} must place SCAR-PROC-159 monotonically after SCAR-PROC-158"
+        f"{cat_rel} must place SCAR-PROC-0159 monotonically after SCAR-PROC-0158"
     )
   if (
-      not check_scar_catalog_routing(cat_text, "SCAR-DOC-16", "tooling_and_hci.md")
+      not check_scar_catalog_routing(cat_text, "SCAR-DOC-0016", "tooling_and_hci.md")
       or "Documentation Tree (Progressive Disclosure)" not in cat_text
   ):
     errs.append(
-        f"{cat_rel} must route SCAR-DOC-16 titled 'Documentation Tree (Progressive Disclosure)' to scars/tooling_and_hci.md"
+        f"{cat_rel} must route SCAR-DOC-0016 titled 'Documentation Tree (Progressive Disclosure)' to scars/tooling_and_hci.md"
     )
 
   # 4. skills/makeflow/references/03_tdd_and_code_quality.md
@@ -969,9 +969,9 @@ def check_scar_proc_159_documentation_standards(
     errs.append(
         f"{r03_rel} must not contain legacy 'Concentric Documentation Rings'"
     )
-  if "## 4. Documentation Tree (Progressive Disclosure) (`SCAR-DOC-16`)" not in r03_text:
+  if "## 4. Documentation Tree (Progressive Disclosure) (`SCAR-DOC-0016`)" not in r03_text:
     errs.append(
-        f"{r03_rel} must contain '## 4. Documentation Tree (Progressive Disclosure) (`SCAR-DOC-16`)'"
+        f"{r03_rel} must contain '## 4. Documentation Tree (Progressive Disclosure) (`SCAR-DOC-0016`)'"
     )
 
   # 5. Six Pillars Manual & Critic Agent (Pillars 1, 5, 6)
@@ -992,8 +992,8 @@ def check_scar_proc_159_documentation_standards(
     )
     p1_sec = p1_match.group(0) if p1_match else ""
     for req_p1 in (
-        "SCAR-PROC-159",
-        "SCAR-DOC-16",
+        "SCAR-PROC-0159",
+        "SCAR-DOC-0016",
         "Documentation Tree (Progressive Disclosure)",
     ):
       if req_p1 not in p1_sec:
@@ -1019,8 +1019,8 @@ def check_scar_proc_159_documentation_standards(
     )
     p6_sec = p6_match.group(0) if p6_match else ""
     p6_lower = p6_sec.lower()
-    if "SCAR-PROC-159" not in p6_sec:
-      errs.append(f"{t40_rel} Pillar 6 must reference 'SCAR-PROC-159'")
+    if "SCAR-PROC-0159" not in p6_sec:
+      errs.append(f"{t40_rel} Pillar 6 must reference 'SCAR-PROC-0159'")
     if "documentation tree" not in p6_lower or "doc comment" not in p6_lower:
       errs.append(
           f"{t40_rel} Pillar 6 must check doc comment formatting and documentation tree buildability"
@@ -1070,8 +1070,8 @@ def check_scar_proc_159_documentation_standards(
       "agents/archaeology-worker.md",
   ):
     arch_text = files_map[arch_rel]
-    if "SCAR-PROC-159" not in arch_text:
-      errs.append(f"{arch_rel} must reference 'SCAR-PROC-159'")
+    if "SCAR-PROC-0159" not in arch_text:
+      errs.append(f"{arch_rel} must reference 'SCAR-PROC-0159'")
     if "skills/makeflow/references/polyglot/<lang>.md" not in arch_text:
       errs.append(
           f"{arch_rel} must reference 'skills/makeflow/references/polyglot/<lang>.md'"
@@ -1081,7 +1081,7 @@ def check_scar_proc_159_documentation_standards(
           f"{arch_rel} must mandate discovering project documentation standards"
       )
     for idx, raw_line in enumerate(arch_text.splitlines(), start=1):
-      if "SCAR-PROC-159" not in raw_line:
+      if "SCAR-PROC-0159" not in raw_line:
         continue
       stripped = raw_line.strip()
       errs.extend(_check_prose_punctuation(f"{arch_rel}:{idx}", stripped))
@@ -1102,23 +1102,23 @@ def check_scar_proc_159_documentation_standards(
   r02_text = files_map[r02_rel]
   r02_sec1 = _extract_markdown_h2_section(r02_text, "## 1. Target 15")
   r02_sec2 = _extract_markdown_h2_section(r02_text, "## 2. Target 20")
-  if "SCAR-PROC-159" not in r02_sec1:
-    errs.append(f"{r02_rel} Section 1 (Target 15) must reference SCAR-PROC-159")
-  if "SCAR-PROC-159" not in r02_sec2:
-    errs.append(f"{r02_rel} Section 2 (Target 20) must reference SCAR-PROC-159")
+  if "SCAR-PROC-0159" not in r02_sec1:
+    errs.append(f"{r02_rel} Section 1 (Target 15) must reference SCAR-PROC-0159")
+  if "SCAR-PROC-0159" not in r02_sec2:
+    errs.append(f"{r02_rel} Section 2 (Target 20) must reference SCAR-PROC-0159")
 
   return errs
 
 
 class TestScarProc159DocumentationStandards(unittest.TestCase):
-  """Hermetic unit and negative mutation falsification tests for GH-44 (SCAR-PROC-159, SCAR-DOC-16)."""
+  """Hermetic unit and negative mutation falsification tests for GH-44 (SCAR-PROC-0159, SCAR-DOC-0016)."""
 
   def test_live_repository_polyglot_documentation_standards(self):
     """Verifies all polyglot guides satisfy Code Documentation Standards and Tree Assembly rules."""
     self.assertEqual(validate_polyglot_documentation_standards(), [])
 
   def test_live_repository_scar_proc_159_and_doc_16(self):
-    """Verifies SCAR-PROC-159, SCAR-DOC-16, Six Pillars 1/5/6, and Target 15/20 documentation rules."""
+    """Verifies SCAR-PROC-0159, SCAR-DOC-0016, Six Pillars 1/5/6, and Target 15/20 documentation rules."""
     self.assertEqual(check_scar_proc_159_documentation_standards(), [])
 
   def test_negative_falsification_polyglot_guides_in_tempdir(self):
@@ -1227,7 +1227,7 @@ class TestScarProc159DocumentationStandards(unittest.TestCase):
       )
 
   def test_negative_falsification_scar_proc_159_and_doc_16_in_tempdir(self):
-    """Verifies mutations to SCAR-PROC-159, SCAR-DOC-16, and Six Pillars files fail validation."""
+    """Verifies mutations to SCAR-PROC-0159, SCAR-DOC-0016, and Six Pillars files fail validation."""
     with tempfile.TemporaryDirectory() as tmpdir:
       base_files: dict[str, str] = {}
       for rel in SCAR_PROC_159_TARGET_FILES:
@@ -1270,7 +1270,7 @@ class TestScarProc159DocumentationStandards(unittest.TestCase):
             f"Expected missing Documentation Tree rejection in {rel_doc16}, got: {errs_tree}",
         )
 
-      # 5. Removing SCAR-PROC-159 from process.md, 09_synthetic_scars_catalog.md, 04_six_pillars, or 02_archaeology
+      # 5. Removing SCAR-PROC-0159 from process.md, 09_synthetic_scars_catalog.md, 04_six_pillars, or 02_archaeology
       for rel_159 in (
           "skills/makeflow/references/scars/process.md",
           "skills/makeflow/references/09_synthetic_scars_catalog.md",
@@ -1279,12 +1279,12 @@ class TestScarProc159DocumentationStandards(unittest.TestCase):
       ):
         mut_no_159 = dict(base_files)
         mut_no_159[rel_159] = mut_no_159[rel_159].replace(
-            "SCAR-PROC-159", "SCAR-PROC-000"
+            "SCAR-PROC-0159", "SCAR-PROC-000"
         )
         errs_159 = check_scar_proc_159_documentation_standards(mut_no_159)
         self.assertTrue(
-            any(rel_159 in e and "SCAR-PROC-159" in e for e in errs_159),
-            f"Expected missing SCAR-PROC-159 error for {rel_159}, got: {errs_159}",
+            any(rel_159 in e and "SCAR-PROC-0159" in e for e in errs_159),
+            f"Expected missing SCAR-PROC-0159 error for {rel_159}, got: {errs_159}",
         )
 
       # 6. Removing ONLY "documentation tree" (keeping "doc comment") or ONLY "broken link" (keeping "warning") in Pillar 6
@@ -1368,7 +1368,7 @@ class TestPolyglotAndDocsContracts(unittest.TestCase):
     self.assertEqual(check_polyglot_python_basescript_ast_lint_note(py_guide_text), [])
 
     for missing_tok in (
-        "SCAR-AST-01",
+        "SCAR-AST-0001",
         "make -f .workflow/state/Makefile ast-lint",
         "scripts/ast_scrub.py",
     ):
@@ -1381,13 +1381,13 @@ class TestPolyglotAndDocsContracts(unittest.TestCase):
     # Contraction, semicolon, em-dash, and >25 word sentence in python.md must fail
     anchor = "## Testable Script Pattern (BaseScript)\n"
     for bad_note in (
-        "Don't inspect `ast_scrub.py` when running `make -f .workflow/state/Makefile ast-lint` for `SCAR-AST-01`.\n",
-        "Check `SCAR-AST-01`; run `make -f .workflow/state/Makefile ast-lint` without reading `ast_scrub.py`.\n",
-        "Check `SCAR-AST-01` \u2014 run `make -f .workflow/state/Makefile ast-lint` without reading `ast_scrub.py`.\n",
+        "Don't inspect `ast_scrub.py` when running `make -f .workflow/state/Makefile ast-lint` for `SCAR-AST-0001`.\n",
+        "Check `SCAR-AST-0001`; run `make -f .workflow/state/Makefile ast-lint` without reading `ast_scrub.py`.\n",
+        "Check `SCAR-AST-0001` \u2014 run `make -f .workflow/state/Makefile ast-lint` without reading `ast_scrub.py`.\n",
         (
             "This intentionally verbose sentence uses way too many words when explaining how "
             "workers should execute the ast-lint target directly without inspecting ast_scrub.py "
-            "or violating Simple English word ceilings for SCAR-AST-01 compliance today.\n"
+            "or violating Simple English word ceilings for SCAR-AST-0001 compliance today.\n"
         ),
     ):
       mut_bad = py_guide_text.replace(anchor, anchor + bad_note, 1)

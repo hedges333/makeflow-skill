@@ -104,7 +104,7 @@ class TestPostToolUseTitleRestore(unittest.TestCase):
     return code, out_stream.getvalue(), err_stream.getvalue()
 
   def test_subclasses_base_script_and_has_no_shebang(self):
-    """PostToolUseScript subclasses BaseScript and lib module has no shebang (SCAR-ARCH-05)."""
+    """PostToolUseScript subclasses BaseScript and lib module has no shebang (SCAR-ARCH-0005)."""
     self.assertTrue(issubclass(PostToolUseScript, BaseScript))
     lib_path = os.path.join(_REPO_ROOT, "lib", "post_tool_use.py")
     with open(lib_path, "r", encoding="utf-8") as fh:
@@ -279,7 +279,7 @@ class TestPostToolUseRegistration(unittest.TestCase):
     )
 
   def test_scripts_wrapper_is_thin_and_delegates_to_base_script(self):
-    """scripts/post_tool_use.py is a thin wrapper exporting PostToolUseScript and main (SCAR-ARCH-05)."""
+    """scripts/post_tool_use.py is a thin wrapper exporting PostToolUseScript and main (SCAR-ARCH-0005)."""
     wrapper_path = os.path.join(_REPO_ROOT, "scripts", "post_tool_use.py")
     self.assertTrue(os.path.isfile(wrapper_path))
     with open(wrapper_path, "r", encoding="utf-8") as fh:

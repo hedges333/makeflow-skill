@@ -4,7 +4,7 @@
 
 [Back to API Reference](../../index.md)
 
-Canonical Target 20 implementation plan validator (GH-270, SCAR-PROC-160).
+Canonical Target 20 implementation plan validator (GH-270, SCAR-PROC-0160).
 
 Parses and validates ``.workflow/state/20_plan.md`` against the canonical
 eight-section schema while tracking CommonMark fenced code blocks
@@ -60,13 +60,13 @@ Returns:
 
 ### `build_plan_spec_failure(trigger: str) -> GateFailure`
 
-Constructs the canonical SCAR-PROC-160 GateFailure for invalid plan files.
+Constructs the canonical SCAR-PROC-0160 GateFailure for invalid plan files.
 
 Args:
   trigger: Concise validation failure message describing plan defects.
 
 Returns:
-  Immutable ``GateFailure`` carrying ``PROC-160`` and ``INVALID_PLAN_SPEC``.
+  Immutable ``GateFailure`` carrying ``PROC-0160`` and ``INVALID_PLAN_SPEC``.
 
 ### `plan_mentions_relpath(plan_text: str, rel_path: str, plugin_root: Optional[str] = None) -> bool`
 

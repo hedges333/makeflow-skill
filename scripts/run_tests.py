@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zero-dependency stdlib parallel unittest runner CLI entrypoint (GH-548, SCAR-ARCH-05)."""
+"""Zero-dependency stdlib parallel unittest runner CLI entrypoint (GH-548, SCAR-ARCH-0005)."""
 
 import os
 import sys

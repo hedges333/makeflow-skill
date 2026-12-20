@@ -42,7 +42,7 @@ PRAGMA foreign_key_check;
 
 Follow seven mandatory isolation and durability rules for SQLite:
 
-1. Use `:memory:` connections or files inside `tempfile.TemporaryDirectory()` for every unit test (`SCAR-TEST-08`, `SCAR-TEST-45`).
+1. Use `:memory:` connections or files inside `tempfile.TemporaryDirectory()` for every unit test (`SCAR-TEST-0008`, `SCAR-TEST-0045`).
 2. Never run schema migrations, `VACUUM`, or write tests against live production `.sqlite` or `.db` files.
 3. Open read-only inspection connections with URI mode (`file:<encoded_path>?mode=ro`) instead of default read-write opens.
 4. Reserve `immutable=1` strictly for sealed read-only media with zero concurrent writers.
@@ -120,7 +120,7 @@ Query `workflow_query_scars` with `language: "sqlite"` to retrieve both SQLite a
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `.sqlfluff`, `schema/`, and `migrations/` SQL comment headers for schema documentation conventions at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `.sqlfluff`, `schema/`, and `migrations/` SQL comment headers for schema documentation conventions at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Document every SQLite table, trigger, FTS5 virtual table, and migration file with clear leading `--` SQL comments.
 - **Documentation Tree Assembly Command**: Run `sqlite3 :memory: < schema/schema.sql` with `SELECT sql FROM sqlite_schema` and `sqlfluff lint --dialect sqlite` to verify DDL docs.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag undocumented `STRICT` table constraints, FTS5 sync triggers, or `PRAGMA user_version` migrations.

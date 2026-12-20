@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Hermetic contract tests for SCAR-SYS-09 / SCAR-LANG-PYTHON-SYS-0006 (GH-327).
+"""Hermetic contract tests for SCAR-SYS-0009 / SCAR-LANG-PYTHON-SYS-0006 (GH-327).
 
 Verifies the per-scar JSON source under skills/makeflow/data/scars/python/,
 compiled SQLite parity in skills/makeflow/data/scars_registry.db, FTS5 and MCP
 workflow_query_scars recall, and mocked upstream sync survival using read-only
-SQLite URIs and TemporaryDirectory copies (SCAR-TEST-08, SCAR-TEST-45,
-SCAR-TEST-47, SCAR-TEST-50, SCAR-LANG-PYTHON-SYS-0005).
+SQLite URIs and TemporaryDirectory copies (SCAR-TEST-0008, SCAR-TEST-0045,
+SCAR-TEST-0047, SCAR-TEST-0050, SCAR-LANG-PYTHON-SYS-0005).
 """
 
 import json
@@ -68,7 +68,8 @@ PYTHON_POLYGLOT_PATH = os.path.join(
     _REPO_ROOT, "skills", "makeflow", "references", "polyglot", "python.md"
 )
 CANONICAL_SCAR_ID = "SCAR-LANG-PYTHON-SYS-0006"
-SHORT_SCAR_ID = "SCAR-SYS-09"
+SHORT_SCAR_ID = "SCAR-SYS-0009"
+LEGACY_ORIGINAL_ID = "SCAR-SYS-09"
 EXPECTED_TITLE = (
     "Parallel Subprocess SIGTERM Broadcast and Multithreaded Worker Shutdown"
 )
@@ -123,7 +124,7 @@ class TestParallelSubprocessShutdownScarRegistry(unittest.TestCase):
     record = json.loads(raw_text)
     self.assertEqual(tuple(record.keys()), CANONICAL_SCAR_JSON_FIELDS)
     self.assertEqual(record["id"], CANONICAL_SCAR_ID)
-    self.assertEqual(record["original_id"], SHORT_SCAR_ID)
+    self.assertEqual(record["original_id"], LEGACY_ORIGINAL_ID)
     self.assertEqual(record["title"], EXPECTED_TITLE)
     self.assertEqual(record["category"], "SYS")
     self.assertEqual(record["languages"], ["python"])
@@ -145,7 +146,7 @@ class TestParallelSubprocessShutdownScarRegistry(unittest.TestCase):
   ) -> None:
     """Compiled SQLite row encodes all five GH-327 lessons and rejects invalid mutations specifically."""
     row = assert_scar_row_contract(self, BUNDLED_SCARS_DB, SCAR_SYS_09_SPEC)
-    self.assertEqual(row["original_id"], SHORT_SCAR_ID)
+    self.assertEqual(row["original_id"], LEGACY_ORIGINAL_ID)
     self.assertEqual(row["graduation_status"], "graduated")
     self.assertEqual(json.loads(row["frameworks"]), [])
     diag_codes = json.loads(row["diagnostic_codes"])
@@ -179,7 +180,7 @@ class TestParallelSubprocessShutdownScarRegistry(unittest.TestCase):
       with self.subTest(lesson_token=token):
         self.assertIn(token, combined_prose)
 
-    # Shared helper falsification plus exact diagnostic token assertions (SCAR-TEST-50).
+    # Shared helper falsification plus exact diagnostic token assertions (SCAR-TEST-0050).
     assert_scar_negative_falsification(self, BUNDLED_SCARS_DB, CANONICAL_SCAR_ID)
 
     validator = ScarCandidateValidator()
@@ -257,7 +258,7 @@ class TestParallelSubprocessShutdownScarRegistry(unittest.TestCase):
       with self.subTest(phase=phase_label, target=target_int):
         hits = query_scars(
             BUNDLED_SCARS_DB,
-            query=SHORT_SCAR_ID,
+            query=LEGACY_ORIGINAL_ID,
             language="python",
             workflow_phase=phase_label,
             mf_target=target_int,
@@ -268,7 +269,7 @@ class TestParallelSubprocessShutdownScarRegistry(unittest.TestCase):
     for mcp_query in (
         "python ThreadPoolExecutor subprocess Popen",
         "subprocess Popen preexec_fn PR_SET_PDEATHSIG",
-        SHORT_SCAR_ID,
+        LEGACY_ORIGINAL_ID,
     ):
       with self.subTest(mcp_query=mcp_query):
         mcp_resp = mcp_server.handle_tools_call(
@@ -317,7 +318,7 @@ class TestParallelSubprocessShutdownScarDocsAndRouting(unittest.TestCase):
   def test_scar_sys_09_in_system_and_os_spoke_matches_json_verbatim(
       self,
   ) -> None:
-    """SCAR-SYS-09 exists in scars/system_and_os.md with table row, anatomy, and JSON parity."""
+    """SCAR-SYS-0009 exists in scars/system_and_os.md with table row, anatomy, and JSON parity."""
     spoke_text = self._read_text(SYSTEM_AND_OS_SPOKE_PATH)
     self.assertRegex(
         spoke_text,
@@ -377,7 +378,7 @@ class TestParallelSubprocessShutdownScarDocsAndRouting(unittest.TestCase):
   def test_scar_sys_09_routed_in_master_catalog_with_bidirectional_parity(
       self,
   ) -> None:
-    """09_synthetic_scars_catalog.md routes SCAR-SYS-09 to scars/system_and_os.md in 1-to-1 parity."""
+    """09_synthetic_scars_catalog.md routes SCAR-SYS-0009 to scars/system_and_os.md in 1-to-1 parity."""
     catalog_text = self._read_text(SCARS_CATALOG_PATH)
     self.assertTrue(
         check_scar_catalog_routing(
@@ -410,11 +411,11 @@ class TestParallelSubprocessShutdownScarDocsAndRouting(unittest.TestCase):
   def test_security_manual_and_python_polyglot_guide_cross_reference_scar_sys_09(
       self,
   ) -> None:
-    """10_security_and_data_isolation.md Section 7 and polyglot/python.md reference SCAR-SYS-09."""
+    """10_security_and_data_isolation.md Section 7 and polyglot/python.md reference SCAR-SYS-0009."""
     sec_text = self._read_text(SECURITY_MANUAL_PATH)
-    self.assertIn("## 7. POSIX Signal Trapping for Long-Running Workers (`SCAR-SYS-07`)", sec_text)
+    self.assertIn("## 7. POSIX Signal Trapping for Long-Running Workers (`SCAR-SYS-0007`)", sec_text)
     section_7 = sec_text.split(
-        "## 7. POSIX Signal Trapping for Long-Running Workers (`SCAR-SYS-07`)", 1
+        "## 7. POSIX Signal Trapping for Long-Running Workers (`SCAR-SYS-0007`)", 1
     )[1].split("## 8.", 1)[0]
     self.assertIn(SHORT_SCAR_ID, section_7)
     self.assertIn("threading.RLock", section_7)

@@ -11,7 +11,7 @@ Synthetic Scars operate across four discovery tiers anchored by the Two-Tier cor
 3. **User-Wide Agent Scars**: Cross-project personal scars live in `<agent_plugin_data>/scars_registry.db` (for example `~/.gemini/antigravity-cli/plugin_data/makeflow/scars_registry.db` or `~/.claude/plugin_data/makeflow/scars_registry.db`).
 4. **Custom Configured Databases**: Shared team SQLite scar databases live in the ordered `scars.databases` list. Higher-precedence databases override lower-precedence rows with the same scar ID.
 
-To scale the synthetic scar catalog to hundreds of community contributions without hitting context limits (`SCAR-PROC-99`) or causing Git merge conflicts, scars are organized into a **Hub-and-Spoke** architecture:
+To scale the synthetic scar catalog to hundreds of community contributions without hitting context limits (`SCAR-PROC-0099`) or causing Git merge conflicts, scars are organized into a **Hub-and-Spoke** architecture:
 
 ```
 references/
@@ -66,80 +66,80 @@ Agents must use Socratic Probes during:
 
 | Scar ID | Title | Category | Spoke File |
 | :--- | :--- | :--- | :--- |
-| `SCAR-PROC-45` | Subagent System Prompt Paraphrasing and Rubric Mutagenesis | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-PROC-53` | Prohibit Shell Sleep Polling | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-PROC-89` | Subagent IPC Back-Channel Conflation and Reactive Wakeup Airlock | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-PROC-95` | Depth-0 Supervisor and Subagent Isolation | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-PROC-99` | Single-Page SKILL.md Size Ceiling | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-PROC-102` | Human Declaration Authority | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-PROC-103` | Single Plan Artifact Lifecycle and Demotion | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-PROC-104` | Review Before Edit and Targeted Loops | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-PROC-105` | Explicit Critic Six Pillars Manual Path | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-PROC-106` | Predetermined Subagent Tool Mounting via tools Lists | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-PROC-107` | Full Discussion and Comment Thread Ingestion at Intake | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-PROC-108` | Critic Observation Triage and Anti-Proliferation Protocol | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-PROC-110` | Premature Subagent Termination and Speculative Verdict Hallucination | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-PROC-120` | Belnap Four-Valued Epistemic State Ledger and Fact Retraction | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-PROC-122` | Upfront Human-Review Policy Evaluation Matrix | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-PROC-124` | Review Process or Halt on Guard Denial | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-PROC-138` | Yield on Repeated Timer Conflicts | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-PROC-150` | Target Transition Header Dead-Air Cliff | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-PROC-152` | Graphviz Attributed Graph IR for Mealy Automaton Completeness | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-PROC-158` | Persistent Memento Readerboard Truncation Trap | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-PROC-159` | Project-Adaptive Code Documentation Standards and Tree Verification | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-PROC-160` | Canonical Eight-Section Plan Contract and Full Worker Ingestion | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-PROC-161` | Pause-Gate `ask_question` Focus Capture and Plan Approval Separation | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-PROC-162` | Supervisor-Mode Parity and Canonical Stage Report Verification | Process | [`scars/process.md`](./scars/process.md) |
-| `SCAR-TEST-05` | Isolated Test Environments | Testing | [`scars/testing.md`](./scars/testing.md) |
-| `SCAR-TEST-08` | Two-Tier Test Isolation | Testing | [`scars/testing.md`](./scars/testing.md) |
-| `SCAR-TEST-09` | Fail-Fast Targeted TDD Loop | Testing | [`scars/testing.md`](./scars/testing.md) |
-| `SCAR-TEST-10` | Pre-Flight Structural Static Analysis Gate | Testing | [`scars/testing.md`](./scars/testing.md) |
-| `SCAR-TEST-11` | Shift-Left Testing Burden Balance | Testing | [`scars/testing.md`](./scars/testing.md) |
-| `SCAR-TEST-12` | Cryptographically Anchored TDD Receipts | Testing | [`scars/testing.md`](./scars/testing.md) |
-| `SCAR-TEST-22` | Traceable Test Naming and Artifact Longevity | Testing | [`scars/testing.md`](./scars/testing.md) |
-| `SCAR-TEST-24` | Coverage-Driven Fallback Branch Deletion Trap | Testing | [`scars/testing.md`](./scars/testing.md) |
-| `SCAR-TEST-29` | Red-Green Marginal-Line Test Law | Testing | [`scars/testing.md`](./scars/testing.md) |
-| `SCAR-TEST-44` | Phase-Separated Flakiness Discrimination | Testing | [`scars/testing.md`](./scars/testing.md) |
-| `SCAR-TEST-45` | Ephemeral Temporary Directory Isolation | Testing | [`scars/testing.md`](./scars/testing.md) |
-| `SCAR-TEST-46` | Horizontal Test-First Dumping and Uncalibrated Slice Granularity | Testing | [`scars/testing.md`](./scars/testing.md) |
-| `SCAR-TEST-47` | Tautological Assertions and Implementation-Coupled Mocks | Testing | [`scars/testing.md`](./scars/testing.md) |
-| `SCAR-TEST-48` | False Red Witnesses and Unverified Test-After Rationalization | Testing | [`scars/testing.md`](./scars/testing.md) |
-| `SCAR-TEST-49` | Premature Test Refactoring and Skipped Post-Green Cleanup | Testing | [`scars/testing.md`](./scars/testing.md) |
-| `SCAR-TEST-50` | Vacuous False-Green Negative Tests and Unspecific Denial Assertions | Testing | [`scars/testing.md`](./scars/testing.md) |
-| `SCAR-AST-01` | Structural AST Anti-Shortcut Scrubbing Gate | Testing | [`scars/testing.md`](./scars/testing.md) |
-| `SCAR-SH-01` | Prefer Temporary Script Files Over Complex Shell Quoting | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
-| `SCAR-SH-03` | Shell Redirection and Comment Stripping | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
-| `SCAR-SH-04` | Makefile Double-Dollar Escaping Leaked Into Plain Shell and CI Commands | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
-| `SCAR-GIT-17` | Unchecked Direct Push CI Bypass Trap | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
-| `SCAR-GIT-20` | Pre-Push Merge Check | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
-| `SCAR-GIT-22` | Pre-Commit Working Tree Cleanliness Deadlock | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
-| `SCAR-GIT-23` | Native Merkle Tree Lock and TOCTOU Drift Attribution | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
-| `SCAR-GIT-24` | Conventional Commits Type-Scope Decoupling | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
-| `SCAR-GIT-25` | Destructive Working-Tree and History Guards | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
-| `SCAR-GIT-30` | Pure Git Mode and Repository-Scoped Hosting Discovery | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
-| `SCAR-GIT-31` | One-Way Git Stash Valve and Orphaned Stash Cruft | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
-| `SCAR-ENV-04` | Shared Workspace Umask Permissions | System & OS | [`scars/system_and_os.md`](./scars/system_and_os.md) |
-| `SCAR-SYS-05` | Cross-User File Promotion | System & OS | [`scars/system_and_os.md`](./scars/system_and_os.md) |
-| `SCAR-SYS-06` | Native Runtime Environment Path Pre-Flight | System & OS | [`scars/system_and_os.md`](./scars/system_and_os.md) |
-| `SCAR-SYS-07` | POSIX Signal Trapping for Long-Running Workers | System & OS | [`scars/system_and_os.md`](./scars/system_and_os.md) |
-| `SCAR-SYS-08` | Atomic Directory-Based Mutual Exclusion Locks | System & OS | [`scars/system_and_os.md`](./scars/system_and_os.md) |
-| `SCAR-SYS-09` | Parallel Subprocess SIGTERM Broadcast and Multithreaded Worker Shutdown | System & OS | [`scars/system_and_os.md`](./scars/system_and_os.md) |
-| `SCAR-DB-09` | Pipeline Splitting and URI Userinfo Stripping | Data & Database | [`scars/data_and_database.md`](./scars/data_and_database.md) |
-| `SCAR-SEC-01` | Untrusted External Text Airlock | Security & Auth | [`scars/security_and_auth.md`](./scars/security_and_auth.md) |
-| `SCAR-AUTH-02` | Preserve Authorization on Same-Origin Redirects | Security & Auth | [`scars/security_and_auth.md`](./scars/security_and_auth.md) |
-| `SCAR-TOOL-07` | Prefer Dart Over Python for Scratch Scripts | Tooling & HCI | [`scars/tooling_and_hci.md`](./scars/tooling_and_hci.md) |
-| `SCAR-TOOL-13` | Single State Writer Isolation | Tooling & HCI | [`scars/tooling_and_hci.md`](./scars/tooling_and_hci.md) |
-| `SCAR-TOOL-14` | Programmatic Tool Polling vs Subagent Scrape Loops | Tooling & HCI | [`scars/tooling_and_hci.md`](./scars/tooling_and_hci.md) |
-| `SCAR-TOOL-15` | Anchored State Marker Detection vs Substring Matching | Tooling & HCI | [`scars/tooling_and_hci.md`](./scars/tooling_and_hci.md) |
-| `SCAR-TOOL-16` | Prohibit Arbitrary Output Limits and Require Volume Triage Interview | Tooling & HCI | [`scars/tooling_and_hci.md`](./scars/tooling_and_hci.md) |
-| `SCAR-HCI-08` | Multi-Choice Prompt Rule | Tooling & HCI | [`scars/tooling_and_hci.md`](./scars/tooling_and_hci.md) |
-| `SCAR-DOC-16` | Documentation Tree (Progressive Disclosure) | Tooling & HCI | [`scars/tooling_and_hci.md`](./scars/tooling_and_hci.md) |
-| `SCAR-ARCH-05` | Testable Object-Oriented Script Template (BaseScript Pattern) | Architecture | [`scars/architecture.md`](./scars/architecture.md) |
-| `SCAR-ARCH-06` | Just-in-Time Vector 4 Reflex Gates | Architecture | [`scars/architecture.md`](./scars/architecture.md) |
-| `SCAR-ARCH-07` | Anti-Speculative Defenses and Caller Grounding | Architecture | [`scars/architecture.md`](./scars/architecture.md) |
-| `SCAR-ARCH-08` | Polyglot Layer Separation and Structural Debt Triage | Architecture | [`scars/architecture.md`](./scars/architecture.md) |
-| `SCAR-ARCH-09` | Upstream Root-Cause Remediation Over Downstream Workarounds | Architecture | [`scars/architecture.md`](./scars/architecture.md) |
-| `SCAR-ARCH-10` | Preserve Structured Data Over Lossy Prose Round-Trips | Architecture | [`scars/architecture.md`](./scars/architecture.md) |
+| `SCAR-PROC-0045` | Subagent System Prompt Paraphrasing and Rubric Mutagenesis | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-0053` | Prohibit Shell Sleep Polling | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-0089` | Subagent IPC Back-Channel Conflation and Reactive Wakeup Airlock | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-0095` | Depth-0 Supervisor and Subagent Isolation | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-0099` | Single-Page SKILL.md Size Ceiling | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-0102` | Human Declaration Authority | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-0103` | Single Plan Artifact Lifecycle and Demotion | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-0104` | Review Before Edit and Targeted Loops | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-0105` | Explicit Critic Six Pillars Manual Path | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-0106` | Predetermined Subagent Tool Mounting via tools Lists | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-0107` | Full Discussion and Comment Thread Ingestion at Intake | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-0108` | Critic Observation Triage and Anti-Proliferation Protocol | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-0110` | Premature Subagent Termination and Speculative Verdict Hallucination | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-0120` | Belnap Four-Valued Epistemic State Ledger and Fact Retraction | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-0122` | Upfront Human-Review Policy Evaluation Matrix | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-0124` | Review Process or Halt on Guard Denial | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-0138` | Yield on Repeated Timer Conflicts | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-0150` | Target Transition Header Dead-Air Cliff | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-0152` | Graphviz Attributed Graph IR for Mealy Automaton Completeness | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-0158` | Persistent Memento Readerboard Truncation Trap | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-0159` | Project-Adaptive Code Documentation Standards and Tree Verification | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-0160` | Canonical Eight-Section Plan Contract and Full Worker Ingestion | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-0161` | Pause-Gate `ask_question` Focus Capture and Plan Approval Separation | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-0162` | Supervisor-Mode Parity and Canonical Stage Report Verification | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-TEST-0005` | Isolated Test Environments | Testing | [`scars/testing.md`](./scars/testing.md) |
+| `SCAR-TEST-0008` | Two-Tier Test Isolation | Testing | [`scars/testing.md`](./scars/testing.md) |
+| `SCAR-TEST-0009` | Fail-Fast Targeted TDD Loop | Testing | [`scars/testing.md`](./scars/testing.md) |
+| `SCAR-TEST-0010` | Pre-Flight Structural Static Analysis Gate | Testing | [`scars/testing.md`](./scars/testing.md) |
+| `SCAR-TEST-0011` | Shift-Left Testing Burden Balance | Testing | [`scars/testing.md`](./scars/testing.md) |
+| `SCAR-TEST-0012` | Cryptographically Anchored TDD Receipts | Testing | [`scars/testing.md`](./scars/testing.md) |
+| `SCAR-TEST-0022` | Traceable Test Naming and Artifact Longevity | Testing | [`scars/testing.md`](./scars/testing.md) |
+| `SCAR-TEST-0024` | Coverage-Driven Fallback Branch Deletion Trap | Testing | [`scars/testing.md`](./scars/testing.md) |
+| `SCAR-TEST-0029` | Red-Green Marginal-Line Test Law | Testing | [`scars/testing.md`](./scars/testing.md) |
+| `SCAR-TEST-0044` | Phase-Separated Flakiness Discrimination | Testing | [`scars/testing.md`](./scars/testing.md) |
+| `SCAR-TEST-0045` | Ephemeral Temporary Directory Isolation | Testing | [`scars/testing.md`](./scars/testing.md) |
+| `SCAR-TEST-0046` | Horizontal Test-First Dumping and Uncalibrated Slice Granularity | Testing | [`scars/testing.md`](./scars/testing.md) |
+| `SCAR-TEST-0047` | Tautological Assertions and Implementation-Coupled Mocks | Testing | [`scars/testing.md`](./scars/testing.md) |
+| `SCAR-TEST-0048` | False Red Witnesses and Unverified Test-After Rationalization | Testing | [`scars/testing.md`](./scars/testing.md) |
+| `SCAR-TEST-0049` | Premature Test Refactoring and Skipped Post-Green Cleanup | Testing | [`scars/testing.md`](./scars/testing.md) |
+| `SCAR-TEST-0050` | Vacuous False-Green Negative Tests and Unspecific Denial Assertions | Testing | [`scars/testing.md`](./scars/testing.md) |
+| `SCAR-AST-0001` | Structural AST Anti-Shortcut Scrubbing Gate | Testing | [`scars/testing.md`](./scars/testing.md) |
+| `SCAR-SH-0001` | Prefer Temporary Script Files Over Complex Shell Quoting | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
+| `SCAR-SH-0003` | Shell Redirection and Comment Stripping | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
+| `SCAR-SH-0004` | Makefile Double-Dollar Escaping Leaked Into Plain Shell and CI Commands | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
+| `SCAR-GIT-0017` | Unchecked Direct Push CI Bypass Trap | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
+| `SCAR-GIT-0020` | Pre-Push Merge Check | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
+| `SCAR-GIT-0022` | Pre-Commit Working Tree Cleanliness Deadlock | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
+| `SCAR-GIT-0023` | Native Merkle Tree Lock and TOCTOU Drift Attribution | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
+| `SCAR-GIT-0024` | Conventional Commits Type-Scope Decoupling | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
+| `SCAR-GIT-0025` | Destructive Working-Tree and History Guards | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
+| `SCAR-GIT-0030` | Pure Git Mode and Repository-Scoped Hosting Discovery | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
+| `SCAR-GIT-0031` | One-Way Git Stash Valve and Orphaned Stash Cruft | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
+| `SCAR-ENV-0004` | Shared Workspace Umask Permissions | System & OS | [`scars/system_and_os.md`](./scars/system_and_os.md) |
+| `SCAR-SYS-0005` | Cross-User File Promotion | System & OS | [`scars/system_and_os.md`](./scars/system_and_os.md) |
+| `SCAR-SYS-0006` | Native Runtime Environment Path Pre-Flight | System & OS | [`scars/system_and_os.md`](./scars/system_and_os.md) |
+| `SCAR-SYS-0007` | POSIX Signal Trapping for Long-Running Workers | System & OS | [`scars/system_and_os.md`](./scars/system_and_os.md) |
+| `SCAR-SYS-0008` | Atomic Directory-Based Mutual Exclusion Locks | System & OS | [`scars/system_and_os.md`](./scars/system_and_os.md) |
+| `SCAR-SYS-0009` | Parallel Subprocess SIGTERM Broadcast and Multithreaded Worker Shutdown | System & OS | [`scars/system_and_os.md`](./scars/system_and_os.md) |
+| `SCAR-DB-0009` | Pipeline Splitting and URI Userinfo Stripping | Data & Database | [`scars/data_and_database.md`](./scars/data_and_database.md) |
+| `SCAR-SEC-0001` | Untrusted External Text Airlock | Security & Auth | [`scars/security_and_auth.md`](./scars/security_and_auth.md) |
+| `SCAR-AUTH-0002` | Preserve Authorization on Same-Origin Redirects | Security & Auth | [`scars/security_and_auth.md`](./scars/security_and_auth.md) |
+| `SCAR-TOOL-0007` | Prefer Dart Over Python for Scratch Scripts | Tooling & HCI | [`scars/tooling_and_hci.md`](./scars/tooling_and_hci.md) |
+| `SCAR-TOOL-0013` | Single State Writer Isolation | Tooling & HCI | [`scars/tooling_and_hci.md`](./scars/tooling_and_hci.md) |
+| `SCAR-TOOL-0014` | Programmatic Tool Polling vs Subagent Scrape Loops | Tooling & HCI | [`scars/tooling_and_hci.md`](./scars/tooling_and_hci.md) |
+| `SCAR-TOOL-0015` | Anchored State Marker Detection vs Substring Matching | Tooling & HCI | [`scars/tooling_and_hci.md`](./scars/tooling_and_hci.md) |
+| `SCAR-TOOL-0016` | Prohibit Arbitrary Output Limits and Require Volume Triage Interview | Tooling & HCI | [`scars/tooling_and_hci.md`](./scars/tooling_and_hci.md) |
+| `SCAR-HCI-0008` | Multi-Choice Prompt Rule | Tooling & HCI | [`scars/tooling_and_hci.md`](./scars/tooling_and_hci.md) |
+| `SCAR-DOC-0016` | Documentation Tree (Progressive Disclosure) | Tooling & HCI | [`scars/tooling_and_hci.md`](./scars/tooling_and_hci.md) |
+| `SCAR-ARCH-0005` | Testable Object-Oriented Script Template (BaseScript Pattern) | Architecture | [`scars/architecture.md`](./scars/architecture.md) |
+| `SCAR-ARCH-0006` | Just-in-Time Vector 4 Reflex Gates | Architecture | [`scars/architecture.md`](./scars/architecture.md) |
+| `SCAR-ARCH-0007` | Anti-Speculative Defenses and Caller Grounding | Architecture | [`scars/architecture.md`](./scars/architecture.md) |
+| `SCAR-ARCH-0008` | Polyglot Layer Separation and Structural Debt Triage | Architecture | [`scars/architecture.md`](./scars/architecture.md) |
+| `SCAR-ARCH-0009` | Upstream Root-Cause Remediation Over Downstream Workarounds | Architecture | [`scars/architecture.md`](./scars/architecture.md) |
+| `SCAR-ARCH-0010` | Preserve Structured Data Over Lossy Prose Round-Trips | Architecture | [`scars/architecture.md`](./scars/architecture.md) |
 
 ### Language-Specific Failure Vaccines
 
@@ -167,7 +167,7 @@ Query them on demand with `workflow_query_scars` using `language` and `framework
 4. If the user chooses a custom SQLite database, offer to save it into `scars.databases`. Run `python3 scripts/scar_miner.py save-config --db <path>` for `user-global`, `project-local`, or `both` configs.
 5. Save or override the scar in SQLite using `python3 scripts/scar_miner.py save`. Auto-allocated tier-scoped IDs (`SCAR-LOCAL-<CAT>-<NNNN>`, `SCAR-USER-<CAT>-<NNNN>`, `SCAR-CUSTOM-<CAT>-<NNNN>`) prevent collisions. Pass `--id <SCAR-ID>` (for example `--id SCAR-ARCH-0001`) to override a lower-precedence scar in place and refresh `scars_fts`. Evaluate the `D < N * C` automation prompt returned in the receipt. To automate a scar interactively, run `python3 scripts/scar_miner.py automate-plan --tier <tier> --id <SCAR-ID>`. Prompt for the enforcement format (`Semgrep YAML rule`, `Native language linter rule`, `Project test or guard script`, or `Keep as prose`). For Semgrep rules, prompt for the rule storage tier (`.workflow/rules/`, `<agent_plugin_data>/rules/`, or custom `semgrep.extraRuleDirs`). Run `python3 scripts/scar_miner.py author-rule` with `--rule-tier <project|user|custom>`, `--language <lang>`, and `--pattern <expr>` (or `--rule-yaml <path>`). It validates YAML syntax, MIT licensing, and offline `semgrep scan` before writing the file and setting `enforced_by: "semgrep:<path>"`. Pass `--register-config-scope` for custom directories and `--lifecycle hybrid` when prose must remain visible. For non-Semgrep checks, run `python3 scripts/scar_miner.py automate --tier project --id <SCAR-ID> --enforced-by <ref>` (or `--tier user` / `--tier custom --custom-db <path>`).
 6. Inside `makeflow-skill`, record incidental session lessons in ticket notes for a future feature ticket. Never commit a project-local database in `makeflow-skill`. External user projects record project-local scars in `.workflow/scars/scars_registry.db`.
-7. After saving locally, offer to open an enhancement issue on `hedges333/makeflow-skill`. Verify `gh` CLI access via `python3 scripts/scar_miner.py upstream-check`. For MIT Semgrep rules, pass `--semgrep-rule <path>` plus optional `--positive-example-file` and `--negative-example-file` to `upstream-submit --preview --workspace .`. Makeflow verifies `metadata.license: MIT`, rewrites local IDs to `SCAR-TBD`, and scrubs workspace paths and secrets. Wait for explicit human approval (`SCAR-PROC-108`), then run `python3 scripts/scar_miner.py upstream-submit --approved` without integer scar IDs.
+7. After saving locally, offer to open an enhancement issue on `hedges333/makeflow-skill`. Verify `gh` CLI access via `python3 scripts/scar_miner.py upstream-check`. For MIT Semgrep rules, pass `--semgrep-rule <path>` plus optional `--positive-example-file` and `--negative-example-file` to `upstream-submit --preview --workspace .`. Makeflow verifies `metadata.license: MIT`, rewrites local IDs to `SCAR-TBD`, and scrubs workspace paths and secrets. Wait for explicit human approval (`SCAR-PROC-0108`), then run `python3 scripts/scar_miner.py upstream-submit --approved` without integer scar IDs.
 8. Record earned scar IDs in `.workflow/history.json` and `.workflow/history.md`.
 
 ---

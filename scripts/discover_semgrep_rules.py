@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""System Semgrep rule library discovery and config updater CLI wrapper (GH-528, SCAR-ARCH-05)."""
+"""System Semgrep rule library discovery and config updater CLI wrapper (GH-528, SCAR-ARCH-0005)."""
 
 import os
 import sys

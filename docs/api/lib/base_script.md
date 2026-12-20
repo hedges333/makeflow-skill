@@ -4,7 +4,7 @@
 
 [Back to API Reference](../index.md)
 
-Reusable BaseScript template implementing the Template Method pattern (SCAR-ARCH-05).
+Reusable BaseScript template implementing the Template Method pattern (SCAR-ARCH-0005).
 
 Provides a testable object-oriented execution lifecycle for CLI scripts and tools,
 along with non-exiting argument parser classes (SilentArgumentParser,

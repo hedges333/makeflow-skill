@@ -325,7 +325,7 @@ class TestMakeTestDiscovery(unittest.TestCase):
       )
 
   def test_makefile_fails_with_scar_test_09_on_unregistered_failing_test(self):
-    """Hermetic make test TESTS_DIR=<tmp> fails with Vector 4 Reflex exit 2 ([SCAR-ID: TEST-09]) on an unregistered failing suite."""
+    """Hermetic make test TESTS_DIR=<tmp> fails with Vector 4 Reflex exit 2 ([SCAR-ID: TEST-0009]) on an unregistered failing suite."""
     makefile_path = os.path.join(REPO_ROOT, "Makefile")
     with tempfile.TemporaryDirectory() as tmp_tests:
       marker_path = os.path.join(tmp_tests, "fail_marker.txt")
@@ -366,7 +366,7 @@ class TestMakeTestDiscovery(unittest.TestCase):
           os.path.isfile(marker_path),
           "Unregistered test_unregistered_fail.py was not executed by make test",
       )
-      self.assertIn("[SCAR-ID: TEST-09]", proc.stderr)
+      self.assertIn("[SCAR-ID: TEST-0009]", proc.stderr)
       self.assertIn("TEST_DISCOVERY_SUITE_FAILED", proc.stderr)
       self.assertNotIn("Testing file structure and skill context budget...", proc.stdout)
 
@@ -416,7 +416,7 @@ class TestMakeTestDiscovery(unittest.TestCase):
       self.assertIn("Ran 2 tests", combined)
 
   def test_makefile_test_mcp_fails_fast_with_scar_git_25_reflex(self):
-    """Hermetic make test-mcp stops on first failure (-f) and emits SCAR-GIT-25 exit 2 (GH-216)."""
+    """Hermetic make test-mcp stops on first failure (-f) and emits SCAR-GIT-0025 exit 2 (GH-216)."""
     makefile_path = os.path.join(REPO_ROOT, "Makefile")
     with tempfile.TemporaryDirectory() as tmp_tests:
       first_marker = os.path.join(tmp_tests, "first_ran.txt")
@@ -469,7 +469,7 @@ class TestMakeTestDiscovery(unittest.TestCase):
       )
       self.assertIn("FAIL: test_01_fail", proc.stderr)
       self.assertIn("Ran 1 test", proc.stderr)
-      self.assertIn("[SCAR-ID: GIT-25]", proc.stderr)
+      self.assertIn("[SCAR-ID: GIT-0025]", proc.stderr)
       self.assertIn("MCP_SERVER_SUITE_FAILED", proc.stderr)
       self.assertIn("-m unittest -v -f", proc.stderr)
 

@@ -6,7 +6,7 @@ permissive reference links, cross-links, dialect-mechanics quarantine,
 lib/reference_manuals.py migration manifest routing, and all 16 bundled
 universal migration scars (SCAR-SCHEMA-0001..0010, SCAR-DB-0001..0006) in
 skills/makeflow/data/scars_registry.db using read-only SQLite URI opens and
-isolated TemporaryDirectory copies (SCAR-TEST-08, SCAR-TEST-45).
+isolated TemporaryDirectory copies (SCAR-TEST-0008, SCAR-TEST-0045).
 """
 
 import json

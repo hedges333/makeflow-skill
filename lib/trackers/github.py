@@ -80,7 +80,7 @@ def _extract_assignee_logins(raw_assignees: Any) -> Tuple[str, ...]:
 
 
 def _normalize_comments(raw_comments: Any) -> Tuple[Dict[str, Any], ...]:
-  """Normalizes GitHub issue comment nodes into passive dicts (SCAR-SEC-01)."""
+  """Normalizes GitHub issue comment nodes into passive dicts (SCAR-SEC-0001)."""
   if not isinstance(raw_comments, list):
     return ()
   normalized: List[Dict[str, Any]] = []

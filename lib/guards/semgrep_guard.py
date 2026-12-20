@@ -1,4 +1,4 @@
-"""Offline Semgrep automated-scar static check runner (GH-525, SCAR-ARCH-05).
+"""Offline Semgrep automated-scar static check runner (GH-525, SCAR-ARCH-0005).
 
 Detects subproject languages, selects matching Makeflow MIT Semgrep rule packs
 under ``skills/makeflow/data/rules/<lang>/``, executes ``semgrep`` strictly
@@ -1236,7 +1236,7 @@ class SemgrepCheckScript(BaseScript):
       if self.require_semgrep:
         if self.strict and not self.as_json:
           emit_reflex(
-              scar_id="SCAR-TEST-10",
+              scar_id="SCAR-TEST-0010",
               code="SEMGREP_YAML_PARSER_MISSING",
               trigger=validation.skipped_reason,
               rejected="Running --validate-rules --require-semgrep without ruamel.yaml or PyYAML installed.",
@@ -1291,7 +1291,7 @@ class SemgrepCheckScript(BaseScript):
       self.stderr.write(f"  - {err}\n")
     if self.strict:
       emit_reflex(
-          scar_id="SCAR-TEST-10",
+          scar_id="SCAR-TEST-0010",
           code="SEMGREP_RULE_VALIDATION_FAILED",
           trigger=f"Semgrep rule validation reported {len(all_errors)} error(s).",
           rejected="Shipping malformed, non-MIT, or unmapped Makeflow Semgrep rules.",
@@ -1389,7 +1389,7 @@ class SemgrepCheckScript(BaseScript):
       if self.require_semgrep:
         if self.strict:
           emit_reflex(
-              scar_id="SCAR-TEST-10",
+              scar_id="SCAR-TEST-0010",
               code="SEMGREP_REQUIRED_TOOL_MISSING",
               trigger="semgrep executable not found on PATH or in .venv/bin/semgrep while --require-semgrep is set.",
               rejected="Bypassing required deterministic Semgrep automated-scar checks.",
@@ -1406,7 +1406,7 @@ class SemgrepCheckScript(BaseScript):
         )
       if self.strict:
         emit_reflex(
-            scar_id="SCAR-TEST-10",
+            scar_id="SCAR-TEST-0010",
             code="SEMGREP_SCAR_VIOLATION",
             trigger=f"Semgrep detected {len(result.findings)} automated-scar violation(s).",
             rejected="Advancing code that violates deterministic Makeflow Semgrep scar rules.",

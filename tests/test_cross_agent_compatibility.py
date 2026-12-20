@@ -545,32 +545,32 @@ def _collect_compatibility_errors():
   else:
     with open(ref_09) as f:
       r09_text = f.read()
-    if "SCAR-GIT-25" not in r09_text:
-      errors.append(f"{ref_09_rel} must document SCAR-GIT-25")
-    if "SCAR-PROC-103" not in r09_text:
-      errors.append(f"{ref_09_rel} must document SCAR-PROC-103")
-    if "SCAR-PROC-104" not in r09_text:
-      errors.append(f"{ref_09_rel} must document SCAR-PROC-104")
-    if "SCAR-GIT-30" not in r09_text:
-      errors.append(f"{ref_09_rel} must document SCAR-GIT-30")
-    if "SCAR-TEST-08" not in r09_text:
-      errors.append(f"{ref_09_rel} must document SCAR-TEST-08")
-    if "SCAR-TEST-09" not in r09_text:
-      errors.append(f"{ref_09_rel} must document SCAR-TEST-09")
-    if "SCAR-TOOL-07" not in r09_text:
-      errors.append(f"{ref_09_rel} must document SCAR-TOOL-07")
-    if "SCAR-TEST-10" not in r09_text:
-      errors.append(f"{ref_09_rel} must document SCAR-TEST-10")
-    if "SCAR-SYS-05" not in r09_text:
-      errors.append(f"{ref_09_rel} must document SCAR-SYS-05")
-    if "SCAR-SYS-06" not in r09_text:
-      errors.append(f"{ref_09_rel} must document SCAR-SYS-06")
-    if "SCAR-SYS-07" not in r09_text:
-      errors.append(f"{ref_09_rel} must document SCAR-SYS-07")
-    if "SCAR-SYS-08" not in r09_text:
-      errors.append(f"{ref_09_rel} must document SCAR-SYS-08")
-    if "SCAR-TEST-11" not in r09_text:
-      errors.append(f"{ref_09_rel} must document SCAR-TEST-11")
+    if "SCAR-GIT-0025" not in r09_text:
+      errors.append(f"{ref_09_rel} must document SCAR-GIT-0025")
+    if "SCAR-PROC-0103" not in r09_text:
+      errors.append(f"{ref_09_rel} must document SCAR-PROC-0103")
+    if "SCAR-PROC-0104" not in r09_text:
+      errors.append(f"{ref_09_rel} must document SCAR-PROC-0104")
+    if "SCAR-GIT-0030" not in r09_text:
+      errors.append(f"{ref_09_rel} must document SCAR-GIT-0030")
+    if "SCAR-TEST-0008" not in r09_text:
+      errors.append(f"{ref_09_rel} must document SCAR-TEST-0008")
+    if "SCAR-TEST-0009" not in r09_text:
+      errors.append(f"{ref_09_rel} must document SCAR-TEST-0009")
+    if "SCAR-TOOL-0007" not in r09_text:
+      errors.append(f"{ref_09_rel} must document SCAR-TOOL-0007")
+    if "SCAR-TEST-0010" not in r09_text:
+      errors.append(f"{ref_09_rel} must document SCAR-TEST-0010")
+    if "SCAR-SYS-0005" not in r09_text:
+      errors.append(f"{ref_09_rel} must document SCAR-SYS-0005")
+    if "SCAR-SYS-0006" not in r09_text:
+      errors.append(f"{ref_09_rel} must document SCAR-SYS-0006")
+    if "SCAR-SYS-0007" not in r09_text:
+      errors.append(f"{ref_09_rel} must document SCAR-SYS-0007")
+    if "SCAR-SYS-0008" not in r09_text:
+      errors.append(f"{ref_09_rel} must document SCAR-SYS-0008")
+    if "SCAR-TEST-0011" not in r09_text:
+      errors.append(f"{ref_09_rel} must document SCAR-TEST-0011")
     if "Hub-and-Spoke" not in r09_text and "Master Routing" not in r09_text and "Master Index" not in r09_text:
       errors.append(f"{ref_09_rel} must document Hub-and-Spoke architecture and Master Index")
     if "scars/process.md" not in r09_text or "scars/testing.md" not in r09_text:
@@ -629,34 +629,34 @@ def _collect_compatibility_errors():
   if os.path.exists(testing_spoke):
     with open(testing_spoke) as f:
       t_text = f.read()
-    if "SCAR-TEST-10" not in t_text:
-      errors.append(f"{testing_spoke_rel} must document SCAR-TEST-10")
-    if "SCAR-TEST-11" not in t_text:
-      errors.append(f"{testing_spoke_rel} must document SCAR-TEST-11")
+    if "SCAR-TEST-0010" not in t_text:
+      errors.append(f"{testing_spoke_rel} must document SCAR-TEST-0010")
+    if "SCAR-TEST-0011" not in t_text:
+      errors.append(f"{testing_spoke_rel} must document SCAR-TEST-0011")
     if "burden" not in t_text.lower() or "shift-left" not in t_text.lower():
-      errors.append(f"{testing_spoke_rel} must document shift-left testing burden balance for SCAR-TEST-11")
+      errors.append(f"{testing_spoke_rel} must document shift-left testing burden balance for SCAR-TEST-0011")
 
   system_spoke_rel = os.path.join(scars_dir_rel, "system_and_os.md")
   system_spoke = repo_path(system_spoke_rel)
   if os.path.exists(system_spoke):
     with open(system_spoke) as f:
       sys_text = f.read()
-    if "SCAR-SYS-05" not in sys_text:
-      errors.append(f"{system_spoke_rel} must document SCAR-SYS-05")
+    if "SCAR-SYS-0005" not in sys_text:
+      errors.append(f"{system_spoke_rel} must document SCAR-SYS-0005")
     if "shutil.copyfile" not in sys_text or "copystat" not in sys_text:
-      errors.append(f"{system_spoke_rel} must document shutil.copyfile and copystat for SCAR-SYS-05")
-    if "SCAR-SYS-06" not in sys_text:
-      errors.append(f"{system_spoke_rel} must document SCAR-SYS-06")
+      errors.append(f"{system_spoke_rel} must document shutil.copyfile and copystat for SCAR-SYS-0005")
+    if "SCAR-SYS-0006" not in sys_text:
+      errors.append(f"{system_spoke_rel} must document SCAR-SYS-0006")
     if "TMPDIR" not in sys_text or "validate_runtime_path" not in sys_text:
-      errors.append(f"{system_spoke_rel} must document TMPDIR and validate_runtime_path for SCAR-SYS-06")
-    if "SCAR-SYS-07" not in sys_text:
-      errors.append(f"{system_spoke_rel} must document SCAR-SYS-07")
+      errors.append(f"{system_spoke_rel} must document TMPDIR and validate_runtime_path for SCAR-SYS-0006")
+    if "SCAR-SYS-0007" not in sys_text:
+      errors.append(f"{system_spoke_rel} must document SCAR-SYS-0007")
     if "SIGTERM" not in sys_text or "SignalTrap" not in sys_text:
-      errors.append(f"{system_spoke_rel} must document SIGTERM and SignalTrap for SCAR-SYS-07")
-    if "SCAR-SYS-08" not in sys_text:
-      errors.append(f"{system_spoke_rel} must document SCAR-SYS-08")
+      errors.append(f"{system_spoke_rel} must document SIGTERM and SignalTrap for SCAR-SYS-0007")
+    if "SCAR-SYS-0008" not in sys_text:
+      errors.append(f"{system_spoke_rel} must document SCAR-SYS-0008")
     if "mkdir" not in sys_text or "FileExistsError" not in sys_text:
-      errors.append(f"{system_spoke_rel} must document mkdir and FileExistsError for SCAR-SYS-08")
+      errors.append(f"{system_spoke_rel} must document mkdir and FileExistsError for SCAR-SYS-0008")
 
   # 11c. Dart & Flutter Scars Migrated to SQLite Registry & 5-Stage workflow_query_scars Wiring (GH-192)
   dart_guide_rel = "skills/makeflow/references/polyglot/dart_flutter.md"
@@ -720,12 +720,12 @@ def _collect_compatibility_errors():
   else:
     with open(ref_03) as f:
       r03_text = f.read()
-    if "SCAR-PROC-104" not in r03_text:
-      errors.append(f"{ref_03_rel} must document SCAR-PROC-104")
-    if "SCAR-TEST-09" not in r03_text:
-      errors.append(f"{ref_03_rel} must document SCAR-TEST-09")
-    if "SCAR-TEST-10" not in r03_text:
-      errors.append(f"{ref_03_rel} must document SCAR-TEST-10")
+    if "SCAR-PROC-0104" not in r03_text:
+      errors.append(f"{ref_03_rel} must document SCAR-PROC-0104")
+    if "SCAR-TEST-0009" not in r03_text:
+      errors.append(f"{ref_03_rel} must document SCAR-TEST-0009")
+    if "SCAR-TEST-0010" not in r03_text:
+      errors.append(f"{ref_03_rel} must document SCAR-TEST-0010")
 
   ref_04_rel = "skills/makeflow/references/04_testing_isolation.md"
   ref_04 = repo_path(ref_04_rel)
@@ -734,12 +734,12 @@ def _collect_compatibility_errors():
   else:
     with open(ref_04) as f:
       r04_text = f.read()
-    if "SCAR-TEST-08" not in r04_text or "two-tier" not in r04_text.lower():
-      errors.append(f"{ref_04_rel} must document SCAR-TEST-08 and two-tier test isolation")
+    if "SCAR-TEST-0008" not in r04_text or "two-tier" not in r04_text.lower():
+      errors.append(f"{ref_04_rel} must document SCAR-TEST-0008 and two-tier test isolation")
     if "ephemeral loopback socket" not in r04_text.lower() and "127.0.0.1:0" not in r04_text:
       errors.append(f"{ref_04_rel} must document self-contained ephemeral loopback sockets (127.0.0.1:0)")
 
-  # Archaeology worker and planning manual shift-left checks (SCAR-TEST-11)
+  # Archaeology worker and planning manual shift-left checks (SCAR-TEST-0011)
   arch_worker_rel = "agents/archaeology-worker.md"
   arch_worker = repo_path(arch_worker_rel)
   if not os.path.exists(arch_worker):
@@ -865,14 +865,14 @@ def _collect_compatibility_errors():
       errors.append(f"{ref_04_review_rel} must document the Progressive Three-Tier Critic Hierarchy")
     if "tier 3" not in r04_rev_text.lower() or "tier 2" not in r04_rev_text.lower() or "tier 1" not in r04_rev_text.lower():
       errors.append(f"{ref_04_review_rel} must document Tier 1, Tier 2, and Tier 3 execution mechanisms")
-    if "scar-proc-51" not in r04_rev_text.lower() and "degradation" not in r04_rev_text.lower():
-      errors.append(f"{ref_04_review_rel} must document Dynamic Degradation Fallback (SCAR-PROC-51)")
-    if "scar-proc-114" not in r04_rev_text.lower() and "read-before-define" not in r04_rev_text.lower():
-      errors.append(f"{ref_04_review_rel} must document Sequential Read-Before-Define Barrier (SCAR-PROC-114)")
-    if "scar-proc-115" not in r04_rev_text.lower() and "anti-single-blocker" not in r04_rev_text.lower():
-      errors.append(f"{ref_04_review_rel} must document Anti-Single-Blocker Satisficing (SCAR-PROC-115)")
-    if "scar-proc-121" not in r04_rev_text.lower() and "rubric anchoring" not in r04_rev_text.lower():
-      errors.append(f"{ref_04_review_rel} must document Post-Compaction Rubric Anchoring (SCAR-PROC-121)")
+    if "scar-proc-0051" not in r04_rev_text.lower() and "degradation" not in r04_rev_text.lower():
+      errors.append(f"{ref_04_review_rel} must document Dynamic Degradation Fallback (SCAR-PROC-0051)")
+    if "scar-proc-0114" not in r04_rev_text.lower() and "read-before-define" not in r04_rev_text.lower():
+      errors.append(f"{ref_04_review_rel} must document Sequential Read-Before-Define Barrier (SCAR-PROC-0114)")
+    if "scar-proc-0115" not in r04_rev_text.lower() and "anti-single-blocker" not in r04_rev_text.lower():
+      errors.append(f"{ref_04_review_rel} must document Anti-Single-Blocker Satisficing (SCAR-PROC-0115)")
+    if "scar-proc-0121" not in r04_rev_text.lower() and "rubric anchoring" not in r04_rev_text.lower():
+      errors.append(f"{ref_04_review_rel} must document Post-Compaction Rubric Anchoring (SCAR-PROC-0121)")
     if "comprehensiveness" not in r04_rev_text.lower() and "comprehensive" not in r04_rev_text.lower():
       errors.append(f"{ref_04_review_rel} Pillar 2 must evaluate test comprehensiveness")
     if "tdd" not in r04_rev_text.lower() and "test-driven" not in r04_rev_text.lower():
@@ -901,18 +901,18 @@ def _collect_compatibility_errors():
       r10_text = f.read()
     if "git reset --hard" not in r10_text or "git rebase" not in r10_text:
       errors.append(f"{ref_10_rel} must document destructive Git command protections")
-    if "SCAR-TOOL-07" not in r10_text or "prefer dart" not in r10_text.lower():
+    if "SCAR-TOOL-0007" not in r10_text or "prefer dart" not in r10_text.lower():
       errors.append(f"{ref_10_rel} must document Dart scratch script and temporary directory rules")
-    if "SCAR-SYS-05" not in r10_text or "copyfile" not in r10_text.lower():
-      errors.append(f"{ref_10_rel} Section 5 must document SCAR-SYS-05 and cross-user file promotion")
-    if "SCAR-SYS-06" not in r10_text or "TMPDIR" not in r10_text:
-      errors.append(f"{ref_10_rel} Section 6 must document SCAR-SYS-06 and native runtime environment path pre-flight")
-    if "SCAR-SYS-07" not in r10_text or "SignalTrap" not in r10_text:
-      errors.append(f"{ref_10_rel} Section 7 must document SCAR-SYS-07 and POSIX signal trapping")
-    if "SCAR-SYS-08" not in r10_text or "mkdir" not in r10_text:
-      errors.append(f"{ref_10_rel} Section 8 must document SCAR-SYS-08 and atomic directory-based locks")
+    if "SCAR-SYS-0005" not in r10_text or "copyfile" not in r10_text.lower():
+      errors.append(f"{ref_10_rel} Section 5 must document SCAR-SYS-0005 and cross-user file promotion")
+    if "SCAR-SYS-0006" not in r10_text or "TMPDIR" not in r10_text:
+      errors.append(f"{ref_10_rel} Section 6 must document SCAR-SYS-0006 and native runtime environment path pre-flight")
+    if "SCAR-SYS-0007" not in r10_text or "SignalTrap" not in r10_text:
+      errors.append(f"{ref_10_rel} Section 7 must document SCAR-SYS-0007 and POSIX signal trapping")
+    if "SCAR-SYS-0008" not in r10_text or "mkdir" not in r10_text:
+      errors.append(f"{ref_10_rel} Section 8 must document SCAR-SYS-0008 and atomic directory-based locks")
 
-  # 12. SKILL.md and rules/AGENTS.md Size Ceilings (SCAR-PROC-99, SCAR-DOC-16, GH-330)
+  # 12. SKILL.md and rules/AGENTS.md Size Ceilings (SCAR-PROC-0099, SCAR-DOC-0016, GH-330)
   agents_budget_rel = "rules/AGENTS.md"
   agents_budget_md = repo_path(agents_budget_rel)
   if not os.path.exists(agents_budget_md):
@@ -921,7 +921,7 @@ def _collect_compatibility_errors():
     agents_bytes = os.path.getsize(agents_budget_md)
     if agents_bytes > 24000:
       errors.append(
-          f"{agents_budget_rel} is {agents_bytes} bytes, exceeding SCAR-DOC-16 24000-byte limit"
+          f"{agents_budget_rel} is {agents_bytes} bytes, exceeding SCAR-DOC-0016 24000-byte limit"
       )
     else:
       print(f"✔ {agents_budget_rel} size ({agents_bytes} bytes) is within 24000-byte limit.")
@@ -934,7 +934,7 @@ def _collect_compatibility_errors():
     skill_bytes = os.path.getsize(skill_md)
     if skill_bytes > 24576:
       errors.append(
-          f"{skill_rel} is {skill_bytes} bytes, exceeding SCAR-PROC-99 24576-byte limit"
+          f"{skill_rel} is {skill_bytes} bytes, exceeding SCAR-PROC-0099 24576-byte limit"
       )
     else:
       print(f"✔ {skill_rel} size ({skill_bytes} bytes) is within 24 KB limit.")
@@ -977,26 +977,26 @@ def _collect_compatibility_errors():
       errors.append(f"{agents_rel} must forbid attempting to install Dart")
     if "temporary directory" not in a_text:
       errors.append(f"{agents_rel} must specify writing temporary scripts to temporary directories")
-    if "SCAR-PROC-104" not in a_text or "targeted test loops" not in a_text.lower():
-      errors.append(f"{agents_rel} Section 3 must document SCAR-PROC-104 and targeted test loops")
-    if "SCAR-TEST-09" not in a_text or "fail-fast" not in a_text.lower():
-      errors.append(f"{agents_rel} Section 3 must document SCAR-TEST-09 and fail-fast targeted test loops")
-    if "SCAR-TEST-10" not in a_text or "static analysis" not in a_text.lower():
-      errors.append(f"{agents_rel} Section 3 must document SCAR-TEST-10 and pre-flight structural static analysis")
-    if "SCAR-TEST-08" not in a_text or "two tiers" not in a_text.lower():
-      errors.append(f"{agents_rel} Section 2 must document SCAR-TEST-08 and two-tier test isolation")
+    if "SCAR-PROC-0104" not in a_text or "targeted test loops" not in a_text.lower():
+      errors.append(f"{agents_rel} Section 3 must document SCAR-PROC-0104 and targeted test loops")
+    if "SCAR-TEST-0009" not in a_text or "fail-fast" not in a_text.lower():
+      errors.append(f"{agents_rel} Section 3 must document SCAR-TEST-0009 and fail-fast targeted test loops")
+    if "SCAR-TEST-0010" not in a_text or "static analysis" not in a_text.lower():
+      errors.append(f"{agents_rel} Section 3 must document SCAR-TEST-0010 and pre-flight structural static analysis")
+    if "SCAR-TEST-0008" not in a_text or "two tiers" not in a_text.lower():
+      errors.append(f"{agents_rel} Section 2 must document SCAR-TEST-0008 and two-tier test isolation")
     if "ephemeral loopback socket" not in a_text.lower() and "127.0.0.1:0" not in a_text:
       errors.append(f"{agents_rel} Section 2 must clarify ephemeral loopback socket permissions")
-    if "SCAR-SYS-05" not in a_text or "shutil.copyfile" not in a_text:
-      errors.append(f"{agents_rel} Section 2 must document SCAR-SYS-05 cross-user file promotion")
-    if "SCAR-SYS-06" not in a_text or "validate_runtime_path" not in a_text and "TMPDIR" not in a_text:
-      errors.append(f"{agents_rel} Section 2 must document SCAR-SYS-06 native runtime environment path pre-flight")
-    if "SCAR-SYS-07" not in a_text or "SignalTrap" not in a_text:
-      errors.append(f"{agents_rel} Section 2 must document SCAR-SYS-07 POSIX signal trapping")
-    if "SCAR-SYS-08" not in a_text or "mkdir" not in a_text:
-      errors.append(f"{agents_rel} Section 2 must document SCAR-SYS-08 atomic directory locks")
-    if "SCAR-TEST-11" not in a_text or "burden-balance" not in a_text.lower() and "burden balance" not in a_text.lower():
-      errors.append(f"{agents_rel} Section 1.1 must document SCAR-TEST-11 testing strategy and burden-balance analysis")
+    if "SCAR-SYS-0005" not in a_text or "shutil.copyfile" not in a_text:
+      errors.append(f"{agents_rel} Section 2 must document SCAR-SYS-0005 cross-user file promotion")
+    if "SCAR-SYS-0006" not in a_text or "validate_runtime_path" not in a_text and "TMPDIR" not in a_text:
+      errors.append(f"{agents_rel} Section 2 must document SCAR-SYS-0006 native runtime environment path pre-flight")
+    if "SCAR-SYS-0007" not in a_text or "SignalTrap" not in a_text:
+      errors.append(f"{agents_rel} Section 2 must document SCAR-SYS-0007 POSIX signal trapping")
+    if "SCAR-SYS-0008" not in a_text or "mkdir" not in a_text:
+      errors.append(f"{agents_rel} Section 2 must document SCAR-SYS-0008 atomic directory locks")
+    if "SCAR-TEST-0011" not in a_text or "burden-balance" not in a_text.lower() and "burden balance" not in a_text.lower():
+      errors.append(f"{agents_rel} Section 1.1 must document SCAR-TEST-0011 testing strategy and burden-balance analysis")
     if "socratic" not in a_text.lower() or "invariant audit" not in a_text.lower():
       errors.append(f"{agents_rel} Section 1.1 must document Socratic pre-planning inquiry and invariant audit table")
     if not any("rules/AGENTS.md" in e for e in errors):
@@ -1064,7 +1064,7 @@ def _collect_compatibility_errors():
     if "flash_lite" not in cfg_text or "flash" not in cfg_text or "pro" not in cfg_text:
       errors.append(f"{cfg_doc_rel} must document Antigravity valid enum tiers (inherit, flash_lite, flash, pro)")
 
-  # 15. Pre-flight Static Check Integration in Makefile and scripts (SCAR-TEST-10)
+  # 15. Pre-flight Static Check Integration in Makefile and scripts (SCAR-TEST-0010)
   makefile_rel = "Makefile"
   makefile_path = repo_path(makefile_rel)
   if not os.path.exists(makefile_path):
@@ -1316,18 +1316,18 @@ class TestOpenCodeCrossAgentParity(unittest.TestCase):
     with open(repo_path("adapters/opencode/AGENTS.md"), "r", encoding="utf-8") as fh:
       oc_agents = fh.read()
     for required_token in (
-        "SCAR-PROC-102",
-        "SCAR-SH-01",
-        "SCAR-ARCH-05",
-        "SCAR-ARCH-08",
-        "SCAR-TOOL-07",
-        "SCAR-TOOL-16",
-        "SCAR-PROC-95",
-        "SCAR-PROC-124",
-        "SCAR-PROC-160",
-        "SCAR-PROC-161",
-        "SCAR-PROC-162",
-        "SCAR-GIT-20",
+        "SCAR-PROC-0102",
+        "SCAR-SH-0001",
+        "SCAR-ARCH-0005",
+        "SCAR-ARCH-0008",
+        "SCAR-TOOL-0007",
+        "SCAR-TOOL-0016",
+        "SCAR-PROC-0095",
+        "SCAR-PROC-0124",
+        "SCAR-PROC-0160",
+        "SCAR-PROC-0161",
+        "SCAR-PROC-0162",
+        "SCAR-GIT-0020",
         "Target 20",
         "Target 42",
         "Target 45",
@@ -1476,7 +1476,7 @@ class TestOpenCodeCrossAgentParity(unittest.TestCase):
             f"Found legacy five-adapter literal sequences omitting adapters/opencode/AGENTS.md in {rel_path}",
         )
 
-    # Negative falsification (SCAR-TEST-50): prove synthetic legacy list and tuple-table are detected
+    # Negative falsification (SCAR-TEST-0050): prove synthetic legacy list and tuple-table are detected
     sample_legacy_list = (
         'ADAPTERS = ("CLAUDE.md", ".cursorrules", ".cursor/rules/makeflow.mdc",'
         ' ".github/copilot-instructions.md", "adapters/chatgpt/instructions.md")\n'

@@ -616,7 +616,7 @@ class TestCorePromptDocLifecycleHardening(unittest.TestCase):
     aw = self._read("agents/archaeology-worker.md")
     self.assertIn("README.md", aw)
     self.assertIn("docs/", aw)
-    self.assertIn("SCAR-DOC-16", aw)
+    self.assertIn("SCAR-DOC-0016", aw)
 
     r02 = self._read("skills/makeflow/references/02_archaeology_and_planning.md")
     self.assertIn("**Documentation Impact and Tree Synchronization**", r02)
@@ -626,32 +626,32 @@ class TestCorePromptDocLifecycleHardening(unittest.TestCase):
   def test_target30_target50_and_scar_proc_159_enforce_doc_updates_and_tree_checks(
       self,
   ) -> None:
-    """Target 30, Target 50, SKILL.md, AGENTS.md, and SCAR-PROC-159 enforce automatic doc sync."""
+    """Target 30, Target 50, SKILL.md, AGENTS.md, and SCAR-PROC-0159 enforce automatic doc sync."""
     tdd = self._read("agents/tdd-worker.md")
-    self.assertIn("SCAR-PROC-159", tdd)
+    self.assertIn("SCAR-PROC-0159", tdd)
     self.assertIn("documentation tree", tdd.lower())
 
     r03 = self._read("skills/makeflow/references/03_tdd_and_code_quality.md")
     refactor_sec = r03.split("### Phase 3: Refactor", 1)[1].split("## 3.", 1)[0]
-    self.assertIn("SCAR-PROC-159", refactor_sec)
+    self.assertIn("SCAR-PROC-0159", refactor_sec)
     self.assertIn("documentation tree", refactor_sec.lower())
 
     r05 = self._read("skills/makeflow/references/05_pre_commit_hygiene.md")
-    self.assertIn("SCAR-PROC-159", r05)
+    self.assertIn("SCAR-PROC-0159", r05)
     self.assertIn("documentation tree", r05.lower())
 
     proc_scar = self._read("skills/makeflow/references/scars/process.md")
-    scar_159 = proc_scar.split("### SCAR-PROC-159", 1)[1].split("### SCAR-", 1)[0]
+    scar_159 = proc_scar.split("### SCAR-PROC-0159", 1)[1].split("### SCAR-", 1)[0]
     self.assertIn("README.md", scar_159)
     self.assertIn("Target 30", scar_159)
     self.assertIn("Target 50", scar_159)
 
     skill_md = self._read("skills/makeflow/SKILL.md")
-    self.assertIn("SCAR-PROC-159", skill_md)
+    self.assertIn("SCAR-PROC-0159", skill_md)
     self.assertLessEqual(len(skill_md.encode("utf-8")), 24576)
 
     agents_md = self._read("rules/AGENTS.md")
-    self.assertIn("SCAR-PROC-159", agents_md)
+    self.assertIn("SCAR-PROC-0159", agents_md)
     self.assertLessEqual(len(agents_md.encode("utf-8")), 24000)
 
 

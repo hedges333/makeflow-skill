@@ -152,7 +152,7 @@ Returns:
 Infers ``(integration_mode, source_target)`` from ``active_target.json``.
 
 Returns ``("merge", target)`` for open-PR targets (``T70``, ``T75``,
-``T80``) per ``SCAR-GIT-18``, and ``("rebase", target)`` for pre-PR targets
+``T80``) per ``SCAR-GIT-0018``, and ``("rebase", target)`` for pre-PR targets
 or when ``active_target.json`` is absent (defaulting ``source_target`` to
 ``"T60"``).
 

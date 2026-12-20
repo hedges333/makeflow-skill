@@ -10,7 +10,7 @@ Provides validated scar modeling, collision-free tier-scoped SQLite persistence
 and explicit ``--id`` overrides composing directly with ``lib/scars/db.py``,
 scoped JSON configuration updates (``scars.databases``), human-gated GitHub
 issue upstreaming, and a BaseScript CLI controller with explicit subcommands
-(SCAR-API-0001, SCAR-ARCH-05).
+(SCAR-API-0001, SCAR-ARCH-0005).
 
 ## Classes
 
@@ -200,7 +200,7 @@ Submit a privacy-scrubbed, human-approved synthetic scar proposal via ``gh issue
 
 Args:
   record: Validated ``MinedScarRecord`` instance.
-  approved: Explicit human approval flag (required by SCAR-PROC-108).
+  approved: Explicit human approval flag (required by SCAR-PROC-0108).
   workspace_dir: Optional repository root for dynamic workspace redaction.
   env: Optional environment mapping override for ``$USER`` redaction.
   rule_contribution: Optional ``SemgrepRuleContribution`` attaching an
@@ -321,7 +321,7 @@ Returns:
 Validate and normalize an explicit scar identifier for override/upsert.
 
 Accepts canonical patterns such as ``SCAR-ARCH-0001``,
-``SCAR-LOCAL-DATA-0001``, ``SCAR-LANG-PYTHON-ARCH-0005``, and ``SCAR-TEST-45``.
+``SCAR-LOCAL-DATA-0001``, ``SCAR-LANG-PYTHON-ARCH-0005``, and ``SCAR-TEST-0045``.
 
 Args:
   scar_id: Candidate scar identifier string.

@@ -4,7 +4,7 @@
 
 [Back to API Reference](../../index.md)
 
-Shared shell command tokenization, database isolation, and Git flag parsing helpers (GH-169, SCAR-ARCH-05).
+Shared shell command tokenization, database isolation, and Git flag parsing helpers (GH-169, SCAR-ARCH-0005).
 
 Provides hermetic shell subcommand expansion, redirection stripping, production
 database detection, and Git command flag parsing for PreToolUse hooks and MCP

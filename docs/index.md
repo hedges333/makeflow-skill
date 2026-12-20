@@ -1,6 +1,6 @@
 # Makeflow Documentation
 
-This directory organizes Makeflow documentation as a progressive disclosure tree (`SCAR-DOC-16`). Start with the user guides below, then inspect maintainer runbooks or auto-generated API docs as needed.
+This directory organizes Makeflow documentation as a progressive disclosure tree (`SCAR-DOC-0016`). Start with the user guides below, then inspect maintainer runbooks or auto-generated API docs as needed.
 
 ## User Guides
 

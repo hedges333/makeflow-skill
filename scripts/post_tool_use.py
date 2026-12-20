@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PostToolUse hook CLI entrypoint for Antigravity (GH-565, SCAR-ARCH-05)."""
+"""PostToolUse hook CLI entrypoint for Antigravity (GH-565, SCAR-ARCH-0005)."""
 
 import os
 import sys

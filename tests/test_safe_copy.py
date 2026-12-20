@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for safe_copy.py (SCAR-SYS-05)."""
+"""Unit tests for safe_copy.py (SCAR-SYS-0005)."""
 
 import errno
 import os
@@ -32,7 +32,7 @@ class TestSafeCopy(unittest.TestCase):
     """Verify safe_copy_file accurately copies file content."""
     src_file = os.path.join(self.src_dir, "test.txt")
     dst_file = os.path.join(self.dst_dir, "test.txt")
-    content = "Hello, SCAR-SYS-05!\n"
+    content = "Hello, SCAR-SYS-0005!\n"
 
     with open(src_file, "w") as f:
       f.write(content)

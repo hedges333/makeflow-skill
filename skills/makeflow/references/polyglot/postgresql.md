@@ -124,7 +124,7 @@ Query `workflow_query_scars` with `language: "postgresql"` to retrieve both Post
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `.sqlfluff`, `.squawk.toml`, `schema/`, and `migrations/` comment headers for schema documentation conventions at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `.sqlfluff`, `.squawk.toml`, `schema/`, and `migrations/` comment headers for schema documentation conventions at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Write `COMMENT ON TABLE`, `COMMENT ON COLUMN`, and `COMMENT ON FUNCTION` statements alongside leading `--` migration headers.
 - **Documentation Tree Assembly Command**: Run `sqlfluff lint --dialect postgres` and `squawk` alongside `psql -d <app>_test -c "\d+"` to verify schema comments.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag new tables, `SECURITY DEFINER` functions, or RLS policies lacking `COMMENT ON` metadata.

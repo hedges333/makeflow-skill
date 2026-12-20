@@ -1,7 +1,7 @@
 """Interactive Target 90 scar automation authoring, storage tiers, and Semgrep rule scaffolding (GH-534).
 
 Provides immutable value objects, structured ``ask_question`` prompt builders
-(``SCAR-HCI-08``), containment-checked Semgrep rule path resolution across
+(``SCAR-HCI-0008``), containment-checked Semgrep rule path resolution across
 project-local (``.workflow/rules/``), user-global (``<agent_plugin_data>/rules/``),
 and custom (``semgrep.extraRuleDirs``) tiers, offline rule validation, and
 atomic SQLite ``automated`` / ``hybrid`` lifecycle updates.
@@ -271,7 +271,7 @@ def build_automation_format_prompt(
   """Builds an ``ask_question`` specification for Target 90 enforcement format selection.
 
   Pairs concise option labels with plain-English ``optionDetails`` so agents
-  print full context in chat content alongside ``ask_question`` (``SCAR-HCI-08``).
+  print full context in chat content alongside ``ask_question`` (``SCAR-HCI-0008``).
 
   Args:
     scar_id: Candidate scar identifier being evaluated for automation.
@@ -355,7 +355,7 @@ def build_semgrep_storage_scope_prompt(
 
   Resolves exact project-local and user-global target paths alongside any
   configured ``semgrep.extraRuleDirs`` entries so agents disclose concrete
-  destinations before writing rule files (``SCAR-HCI-08``).
+  destinations before writing rule files (``SCAR-HCI-0008``).
 
   Args:
     scar_id: Candidate scar identifier.

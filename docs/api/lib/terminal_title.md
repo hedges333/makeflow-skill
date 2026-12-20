@@ -57,7 +57,7 @@ Returns:
 
 ### `class TerminalTitleScript(BaseScript)`
 
-CLI runner for terminal title detection, inspection, and update (SCAR-ARCH-05).
+CLI runner for terminal title detection, inspection, and update (SCAR-ARCH-0005).
 
 #### `TerminalTitleScript.__init__(self) -> None`
 

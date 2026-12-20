@@ -49,7 +49,7 @@ Follow three rules in Odin tests:
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `ols.json` and package directory comments for documentation conventions at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `ols.json` and package directory comments for documentation conventions at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Write `//` doc comments directly above exported procedures, structs, and package declarations without blank lines.
 - **Documentation Tree Assembly Command**: Run `odin doc .` to extract and validate the package documentation tree cleanly.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag blank lines separating `//` doc comments from procedure signatures or undocumented public procedures.

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Hermetic unit and negative-falsification tests for Tier 1 spoke/catalog parity (GH-492).
+"""Hermetic unit and negative-falsification tests for Tier 1 spoke/catalog parity (GH-492, GH-540).
 
 Verifies dynamic 1-to-1 bidirectional parity between all eight Tier 1 Markdown
 scar category spokes (``skills/makeflow/references/scars/*.md``) and the Master
 Routing Table in ``skills/makeflow/references/09_synthetic_scars_catalog.md``,
-including dynamic scar additions without hardcoded count bumps and single-fault
-``SCAR-TEST-50`` negative falsification checks.
+strict 4-digit padded Tier 1a ID format, dynamic scar additions without
+hardcoded count bumps, and single-fault ``SCAR-TEST-0050`` negative
+falsification checks.
 """
 
 import contextlib
@@ -125,13 +126,13 @@ class TestTier1SpokeCatalogParity(unittest.TestCase):
         validate_tier1_spoke_catalog_parity(catalog_text, spoke_texts), []
     )
 
-    new_id = "SCAR-TEST-999"
+    new_id = "SCAR-TEST-0999"
     mut_spokes = dict(spoke_texts)
     mut_spokes["testing.md"] = (
         mut_spokes["testing.md"] + _sample_scar_block(new_id)
     )
     anchor_row = (
-        "| `SCAR-TEST-50` | Vacuous False-Green Negative Tests and Unspecific"
+        "| `SCAR-TEST-0050` | Vacuous False-Green Negative Tests and Unspecific"
         " Denial Assertions | Testing | [`scars/testing.md`](./scars/testing.md) |"
     )
     self.assertIn(anchor_row, catalog_text)
@@ -153,11 +154,11 @@ class TestTier1SpokeCatalogParity(unittest.TestCase):
         validate_tier1_spoke_catalog_parity(catalog_text, spoke_texts), []
     )
 
-    mut_catalog = _remove_catalog_row(catalog_text, "SCAR-TEST-50")
+    mut_catalog = _remove_catalog_row(catalog_text, "SCAR-TEST-0050")
     errs = validate_tier1_spoke_catalog_parity(mut_catalog, spoke_texts)
 
     self.assertEqual(len(errs), 1, f"Expected single error, got: {errs}")
-    self.assertIn("SCAR-TEST-50", errs[0])
+    self.assertIn("SCAR-TEST-0050", errs[0])
     self.assertIn("scars/testing.md", errs[0])
     self.assertIn("missing from", errs[0])
     self.assertIn("Master Routing Table", errs[0])
@@ -170,9 +171,9 @@ class TestTier1SpokeCatalogParity(unittest.TestCase):
     )
 
     with self.subTest(case="extra_new_catalog_row"):
-      extra_id = "SCAR-TEST-999"
+      extra_id = "SCAR-TEST-0999"
       anchor_row = (
-          "| `SCAR-TEST-50` | Vacuous False-Green Negative Tests and Unspecific"
+          "| `SCAR-TEST-0050` | Vacuous False-Green Negative Tests and Unspecific"
           " Denial Assertions | Testing | [`scars/testing.md`](./scars/testing.md) |"
       )
       extra_row = (
@@ -191,13 +192,13 @@ class TestTier1SpokeCatalogParity(unittest.TestCase):
     with self.subTest(case="orphaned_existing_row_with_adjusted_floor"):
       mut_spokes = dict(spoke_texts)
       mut_spokes["testing.md"] = _remove_spoke_block(
-          mut_spokes["testing.md"], "SCAR-TEST-50"
+          mut_spokes["testing.md"], "SCAR-TEST-0050"
       )
       errs = validate_tier1_spoke_catalog_parity(
           catalog_text, mut_spokes, min_floor=TIER1_SPOKE_SCAR_MIN_FLOOR - 1
       )
       self.assertEqual(len(errs), 1, f"Expected single error, got: {errs}")
-      self.assertIn("SCAR-TEST-50", errs[0])
+      self.assertIn("SCAR-TEST-0050", errs[0])
       self.assertIn("no matching ### heading", errs[0])
 
   def test_negative_falsification_misrouted_and_malformed_catalog_links(
@@ -210,7 +211,7 @@ class TestTier1SpokeCatalogParity(unittest.TestCase):
     )
 
     valid_row = (
-        "| `SCAR-TEST-50` | Vacuous False-Green Negative Tests and Unspecific"
+        "| `SCAR-TEST-0050` | Vacuous False-Green Negative Tests and Unspecific"
         " Denial Assertions | Testing | [`scars/testing.md`](./scars/testing.md) |"
     )
     self.assertIn(valid_row, catalog_text)
@@ -223,7 +224,7 @@ class TestTier1SpokeCatalogParity(unittest.TestCase):
       mut_catalog = catalog_text.replace(valid_row, bad_row, 1)
       errs = validate_tier1_spoke_catalog_parity(mut_catalog, spoke_texts)
       self.assertEqual(len(errs), 1, f"Expected single error, got: {errs}")
-      self.assertIn("SCAR-TEST-50", errs[0])
+      self.assertIn("SCAR-TEST-0050", errs[0])
       self.assertIn("misroutes", errs[0])
       self.assertIn("scars/process.md", errs[0])
       self.assertIn("scars/testing.md", errs[0])
@@ -235,7 +236,7 @@ class TestTier1SpokeCatalogParity(unittest.TestCase):
       mut_catalog = catalog_text.replace(valid_row, bad_row, 1)
       errs = validate_tier1_spoke_catalog_parity(mut_catalog, spoke_texts)
       self.assertEqual(len(errs), 1, f"Expected single error, got: {errs}")
-      self.assertIn("SCAR-TEST-50", errs[0])
+      self.assertIn("SCAR-TEST-0050", errs[0])
       self.assertIn("invalid spoke link", errs[0])
 
     with self.subTest(case="mismatched_label_and_href"):
@@ -246,7 +247,7 @@ class TestTier1SpokeCatalogParity(unittest.TestCase):
       mut_catalog = catalog_text.replace(valid_row, bad_row, 1)
       errs = validate_tier1_spoke_catalog_parity(mut_catalog, spoke_texts)
       self.assertEqual(len(errs), 1, f"Expected single error, got: {errs}")
-      self.assertIn("SCAR-TEST-50", errs[0])
+      self.assertIn("SCAR-TEST-0050", errs[0])
       self.assertIn("mismatched", errs[0])
       self.assertIn("scars/testing.md", errs[0])
       self.assertIn("./scars/process.md", errs[0])
@@ -261,29 +262,29 @@ class TestTier1SpokeCatalogParity(unittest.TestCase):
     with self.subTest(case="duplicate_within_same_spoke"):
       mut_spokes = dict(spoke_texts)
       mut_spokes["testing.md"] = (
-          mut_spokes["testing.md"] + _sample_scar_block("SCAR-TEST-50")
+          mut_spokes["testing.md"] + _sample_scar_block("SCAR-TEST-0050")
       )
       errs = validate_tier1_spoke_catalog_parity(catalog_text, mut_spokes)
       self.assertEqual(len(errs), 1, f"Expected single error, got: {errs}")
       self.assertIn("Duplicate", errs[0])
-      self.assertIn("SCAR-TEST-50", errs[0])
+      self.assertIn("SCAR-TEST-0050", errs[0])
       self.assertIn("testing.md", errs[0])
 
     with self.subTest(case="duplicate_across_spokes"):
       mut_spokes = dict(spoke_texts)
       mut_spokes["process.md"] = (
-          mut_spokes["process.md"] + _sample_scar_block("SCAR-TEST-50")
+          mut_spokes["process.md"] + _sample_scar_block("SCAR-TEST-0050")
       )
       errs = validate_tier1_spoke_catalog_parity(catalog_text, mut_spokes)
       self.assertEqual(len(errs), 1, f"Expected single error, got: {errs}")
       self.assertIn("Duplicate", errs[0])
-      self.assertIn("SCAR-TEST-50", errs[0])
+      self.assertIn("SCAR-TEST-0050", errs[0])
       self.assertIn("process.md", errs[0])
       self.assertIn("testing.md", errs[0])
 
     with self.subTest(case="duplicate_catalog_row"):
       valid_row = (
-          "| `SCAR-TEST-50` | Vacuous False-Green Negative Tests and Unspecific"
+          "| `SCAR-TEST-0050` | Vacuous False-Green Negative Tests and Unspecific"
           " Denial Assertions | Testing | [`scars/testing.md`](./scars/testing.md) |"
       )
       mut_catalog = catalog_text.replace(
@@ -292,7 +293,7 @@ class TestTier1SpokeCatalogParity(unittest.TestCase):
       errs = validate_tier1_spoke_catalog_parity(mut_catalog, spoke_texts)
       self.assertEqual(len(errs), 1, f"Expected single error, got: {errs}")
       self.assertIn("Duplicate", errs[0])
-      self.assertIn("SCAR-TEST-50", errs[0])
+      self.assertIn("SCAR-TEST-0050", errs[0])
 
   def test_negative_falsification_below_minimum_floor_with_intact_parity(
       self,
@@ -310,10 +311,10 @@ class TestTier1SpokeCatalogParity(unittest.TestCase):
         [],
     )
 
-    mut_catalog = _remove_catalog_row(catalog_text, "SCAR-TEST-50")
+    mut_catalog = _remove_catalog_row(catalog_text, "SCAR-TEST-0050")
     mut_spokes = dict(spoke_texts)
     mut_spokes["testing.md"] = _remove_spoke_block(
-        mut_spokes["testing.md"], "SCAR-TEST-50"
+        mut_spokes["testing.md"], "SCAR-TEST-0050"
     )
 
     errs = validate_tier1_spoke_catalog_parity(
@@ -326,14 +327,14 @@ class TestTier1SpokeCatalogParity(unittest.TestCase):
     with self.subTest(case="default_min_floor_on_one_scar_fixture"):
       small_spokes = {spoke: "# Empty Spoke\n" for spoke in TIER1_SCAR_SPOKE_FILES}
       small_spokes["testing.md"] = "# Testing Scars\n" + _sample_scar_block(
-          "SCAR-TEST-999"
+          "SCAR-TEST-0999"
       )
       small_catalog = (
           "# Synthetic Scars Catalog\n\n"
           "## 2. Master Routing Table\n\n"
           "| Scar ID | Title | Category | Spoke File |\n"
           "| :--- | :--- | :--- | :--- |\n"
-          "| `SCAR-TEST-999` | Synthetic Parity Fixture | Testing |"
+          "| `SCAR-TEST-0999` | Synthetic Parity Fixture | Testing |"
           " [`scars/testing.md`](./scars/testing.md) |\n"
       )
       self.assertEqual(
@@ -368,8 +369,8 @@ class TestTier1SpokeCatalogParity(unittest.TestCase):
     with self.subTest(case="missing_anatomy_field"):
       mut_spokes = dict(spoke_texts)
       testing_text = mut_spokes["testing.md"]
-      scar_50_start = testing_text.index("### SCAR-TEST-50")
-      scar_50_end = testing_text.index("### SCAR-AST-01", scar_50_start)
+      scar_50_start = testing_text.index("### SCAR-TEST-0050")
+      scar_50_end = testing_text.index("### SCAR-AST-0001", scar_50_start)
       scar_50_block = testing_text[scar_50_start:scar_50_end]
       stripped_block, count = re.subn(
           r"(?m)^-\s+\*\*Socratic Probe\*\*:[^\n]*\n?", "", scar_50_block
@@ -382,7 +383,7 @@ class TestTier1SpokeCatalogParity(unittest.TestCase):
       )
       errs = validate_tier1_spoke_catalog_parity(catalog_text, mut_spokes)
       self.assertEqual(len(errs), 1, f"Expected single error, got: {errs}")
-      self.assertIn("SCAR-TEST-50", errs[0])
+      self.assertIn("SCAR-TEST-0050", errs[0])
       self.assertIn("**Socratic Probe**:", errs[0])
 
     with self.subTest(case="empty_catalog_text"):
@@ -393,7 +394,7 @@ class TestTier1SpokeCatalogParity(unittest.TestCase):
     with self.subTest(case="missing_required_spoke_file"):
       mut_spokes = dict(spoke_texts)
       del mut_spokes["data_and_database.md"]
-      mut_catalog = _remove_catalog_row(catalog_text, "SCAR-DB-09")
+      mut_catalog = _remove_catalog_row(catalog_text, "SCAR-DB-0009")
       errs = validate_tier1_spoke_catalog_parity(
           mut_catalog,
           mut_spokes,
@@ -411,8 +412,8 @@ class TestTier1SpokeCatalogParity(unittest.TestCase):
     )
 
     testing_text = spoke_texts["testing.md"]
-    scar_50_start = testing_text.index("### SCAR-TEST-50")
-    scar_50_end = testing_text.index("### SCAR-AST-01", scar_50_start)
+    scar_50_start = testing_text.index("### SCAR-TEST-0050")
+    scar_50_end = testing_text.index("### SCAR-AST-0001", scar_50_start)
     scar_50_block = testing_text[scar_50_start:scar_50_end]
 
     blank_cases = (
@@ -436,7 +437,7 @@ class TestTier1SpokeCatalogParity(unittest.TestCase):
         )
         errs = validate_tier1_spoke_catalog_parity(catalog_text, mut_spokes)
         self.assertEqual(len(errs), 1, f"Expected single error, got: {errs}")
-        self.assertIn("SCAR-TEST-50", errs[0])
+        self.assertIn("SCAR-TEST-0050", errs[0])
         self.assertIn(f"missing non-empty '**{field}**:'", errs[0])
 
   def test_catalog_extraction_scopes_to_master_routing_table_section(
@@ -453,7 +454,7 @@ class TestTier1SpokeCatalogParity(unittest.TestCase):
           "\n\n### Example Unrelated Reference Table\n\n"
           "| Example ID | Notes | Category | Link |\n"
           "| :--- | :--- | :--- | :--- |\n"
-          "| `SCAR-DOC-999` | Illustrative row outside Section 2 | Docs |"
+          "| `SCAR-DOC-0999` | Illustrative row outside Section 2 | Docs |"
           " [`scars/tooling_and_hci.md`](./scars/tooling_and_hci.md) |\n"
       )
       mut_catalog = catalog_text + unrelated_table
@@ -493,6 +494,96 @@ class TestTier1SpokeCatalogParity(unittest.TestCase):
     call_args = spy.call_args
     passed_spokes = call_args.args[1]
     self.assertEqual(set(passed_spokes.keys()), set(TIER1_SCAR_SPOKE_FILES))
+
+
+class TestTier1FourDigitContract(unittest.TestCase):
+  """Verifies strict 4-digit Tier 1a Markdown scar IDs and core-md loader (GH-540)."""
+
+  def test_live_tier1_spokes_and_catalog_use_four_digit_ids(self) -> None:
+    """All live Tier 1a spoke headings and routing rows strictly match ^SCAR-[A-Z0-9]+-\\d{4}$."""
+    catalog_text, spoke_texts = _load_live_catalog_and_spokes()
+    spoke_map, spoke_errs = extract_spoke_scars(spoke_texts)
+    catalog_map, catalog_errs = extract_master_routing_table_scars(catalog_text)
+
+    self.assertEqual(spoke_errs, [])
+    self.assertEqual(catalog_errs, [])
+    self.assertEqual(spoke_map, catalog_map)
+    self.assertGreaterEqual(len(spoke_map), TIER1_SPOKE_SCAR_MIN_FLOOR)
+
+    four_digit_re = re.compile(r"^SCAR-[A-Z0-9]+-\d{4}$")
+    for scar_id in spoke_map:
+      self.assertRegex(scar_id, four_digit_re)
+    self.assertIn("SCAR-PROC-0102", spoke_map)
+    self.assertIn("SCAR-TEST-0008", spoke_map)
+    self.assertIn("SCAR-GIT-0025", spoke_map)
+    self.assertNotIn("SCAR-PROC-102", spoke_map)
+    self.assertNotIn("SCAR-TEST-08", spoke_map)
+    self.assertNotIn("SCAR-GIT-25", spoke_map)
+
+  def test_negative_falsification_rejects_sub_four_digit_spoke_and_catalog_ids(
+      self,
+  ) -> None:
+    """2-digit and 3-digit Tier 1a IDs fail with exact 4-digit format diagnostics."""
+    catalog_text, spoke_texts = _load_live_catalog_and_spokes()
+    self.assertEqual(
+        validate_tier1_spoke_catalog_parity(catalog_text, spoke_texts), []
+    )
+
+    anchor_row = (
+        "| `SCAR-TEST-0050` | Vacuous False-Green Negative Tests and Unspecific"
+        " Denial Assertions | Testing | [`scars/testing.md`](./scars/testing.md) |"
+    )
+    for bad_id in (
+        "SCAR-TEST-99",
+        "SCAR-PROC-102",
+        "SCAR-TEST-00050",
+        "SCAR-LANG-PYTHON-TEST-0001",
+    ):
+      with self.subTest(bad_id=bad_id):
+        mut_spokes = dict(spoke_texts)
+        mut_spokes["testing.md"] = (
+            mut_spokes["testing.md"] + _sample_scar_block(bad_id)
+        )
+        new_row = (
+            f"| `{bad_id}` | Legacy Short ID | Testing |"
+            " [`scars/testing.md`](./scars/testing.md) |"
+        )
+        mut_catalog = catalog_text.replace(
+            anchor_row, f"{anchor_row}\n{new_row}", 1
+        )
+        errs = validate_tier1_spoke_catalog_parity(mut_catalog, mut_spokes)
+        self.assertEqual(
+            len(errs),
+            2,
+            f"Expected 2 format errors (spoke + catalog) for {bad_id}, got: {errs}",
+        )
+        self.assertTrue(
+            any(bad_id in e and "4-digit" in e and "scars/testing.md" in e for e in errs),
+            f"Missing spoke 4-digit format error for {bad_id}: {errs}",
+        )
+        self.assertTrue(
+            any(bad_id in e and "4-digit" in e and "Master Routing Table" in e for e in errs),
+            f"Missing catalog 4-digit format error for {bad_id}: {errs}",
+        )
+
+  def test_canonical_tier1_regex_rejects_trailing_newline(self) -> None:
+    """_CANONICAL_TIER1_SCAR_ID_RE uses \\A...\\Z so trailing newlines never match (SCAR-LANG-PYTHON-REGEX-0001)."""
+    from lib.scars.spoke_parity import _CANONICAL_TIER1_SCAR_ID_RE
+
+    self.assertIsNotNone(_CANONICAL_TIER1_SCAR_ID_RE.match("SCAR-PROC-0102"))
+    self.assertIsNone(_CANONICAL_TIER1_SCAR_ID_RE.match("SCAR-PROC-0102\n"))
+
+  def test_load_core_md_scar_ids_returns_canonical_four_digit_set(self) -> None:
+    """load_core_md_scar_ids returns a cached frozenset of canonical 4-digit Tier 1a IDs."""
+    from lib.scars.spoke_parity import load_core_md_scar_ids
+
+    core_ids = load_core_md_scar_ids(plugin_root=REPO_ROOT)
+    self.assertIsInstance(core_ids, frozenset)
+    self.assertGreaterEqual(len(core_ids), TIER1_SPOKE_SCAR_MIN_FLOOR)
+    self.assertIn("SCAR-PROC-0102", core_ids)
+    self.assertIn("SCAR-TEST-0050", core_ids)
+    self.assertIn("SCAR-GIT-0025", core_ids)
+    self.assertNotIn("SCAR-PROC-102", core_ids)
 
 
 if __name__ == "__main__":

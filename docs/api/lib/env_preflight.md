@@ -4,7 +4,7 @@
 
 [Back to API Reference](../index.md)
 
-Native Runtime Environment Path Pre-Flight Utility (SCAR-SYS-06).
+Native Runtime Environment Path Pre-Flight Utility (SCAR-SYS-0006).
 
 Validates that directory paths in environment variables (such as TMPDIR,
 TEMP, TMP, CACHE_DIR, XDG_CACHE_HOME) exist and are writable before launching
@@ -14,7 +14,7 @@ native compiled runtimes, preventing silent segmentation faults (SIGSEGV).
 
 ### `class EnvPreflightScript(BaseScript)`
 
-CLI runner for native runtime environment path pre-flight validation (SCAR-SYS-06, SCAR-ARCH-05).
+CLI runner for native runtime environment path pre-flight validation (SCAR-SYS-0006, SCAR-ARCH-0005).
 
 #### `EnvPreflightScript.__init__(self) -> None`
 

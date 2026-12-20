@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stop hook CLI entrypoint for Antigravity (GH-479, SCAR-ARCH-05)."""
+"""Stop hook CLI entrypoint for Antigravity (GH-479, SCAR-ARCH-0005)."""
 
 import os
 import sys

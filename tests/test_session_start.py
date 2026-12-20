@@ -97,7 +97,7 @@ class TestSessionStartScript(unittest.TestCase):
     return code, out_stream.getvalue(), err_stream.getvalue()
 
   def test_subclasses_base_script(self):
-    """Verifies SessionStartScript inherits from BaseScript (GH-203, SCAR-ARCH-05)."""
+    """Verifies SessionStartScript inherits from BaseScript (GH-203, SCAR-ARCH-0005)."""
     self.assertTrue(issubclass(SessionStartScript, BaseScript))
 
   def test_active_ticket_and_config_restoration(self):
@@ -268,14 +268,14 @@ class TestSessionStartScript(unittest.TestCase):
           self.assertIn("Workspace is clean and ready for Target 10 intake.", msg)
 
   def test_fail_open_on_invalid_json_stdin(self):
-    """Verifies malformed JSON stdin fails open with {} on stdout and exit 0 (GH-203, SCAR-TEST-24)."""
+    """Verifies malformed JSON stdin fails open with {} on stdout and exit 0 (GH-203, SCAR-TEST-0024)."""
     code, out_text, err_text = self._execute_isolated("{not valid json")
     self.assertEqual(code, 0)
     self.assertEqual(err_text, "")
     self.assertEqual(json.loads(out_text), {})
 
   def test_fail_open_on_unexpected_runtime_exception(self):
-    """Verifies unexpected runtime failures fail open with {} on stdout and exit 0 (GH-203, SCAR-TEST-24)."""
+    """Verifies unexpected runtime failures fail open with {} on stdout and exit 0 (GH-203, SCAR-TEST-0024)."""
     with mock.patch(
         "lib.session_start.find_state_dir",
         side_effect=RuntimeError("Simulated failure"),
@@ -512,16 +512,16 @@ class TestSessionStartHelpersAndMain(unittest.TestCase):
 
 
 class TestSessionStartWrapperInvariants(unittest.TestCase):
-  """Verifies SCAR-ARCH-05 layer separation and SCAR-GENUI-0008 re-export parity (GH-203)."""
+  """Verifies SCAR-ARCH-0005 layer separation and SCAR-GENUI-0008 re-export parity (GH-203)."""
 
   def test_lib_module_has_no_shebang(self):
-    """Verifies lib/session_start.py contains no executable shebang header (GH-203, SCAR-ARCH-05)."""
+    """Verifies lib/session_start.py contains no executable shebang header (GH-203, SCAR-ARCH-0005)."""
     with open(_LIB_SESSION_START_PATH, "r", encoding="utf-8") as fh:
       first_line = fh.readline()
     self.assertFalse(first_line.startswith("#!"))
 
   def test_scripts_wrapper_is_thin_and_delegates_to_base_script(self):
-    """Verifies scripts/session_start.py is a thin CLI wrapper without local business logic (GH-203, SCAR-ARCH-05)."""
+    """Verifies scripts/session_start.py is a thin CLI wrapper without local business logic (GH-203, SCAR-ARCH-0005)."""
     with open(_SCRIPT_SESSION_START_PATH, "r", encoding="utf-8") as fh:
       source = fh.read()
 

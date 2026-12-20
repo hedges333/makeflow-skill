@@ -37,7 +37,7 @@
   "wound": "While working on an open ticket, an agent or developer discovers an adjacent architectural requirement and folds it into the active ticket. Combining two independent capabilities into one pull request touches multiple auxiliary packages across a monorepo. This entanglement bloats Semantic Versioning (SemVer) release boundaries, expands test matrices, slows code review, and delays dependent documentation releases.",
   "trap": "Bundling newly discovered requirements into the nearest active ticket to avoid scoping separate issue boundaries, producing oversized multi-package pull requests.",
   "circuit_breaker": null,
-  "reflex": "Keep orthogonal capabilities in separate tickets and decoupled monorepo diffs.\n1. Run an orthogonality check: test whether Capability A and Capability B can each deploy and run without the other.\n2. When both capabilities run independently, keep the active ticket scoped to one capability.\n3. Search open issues for duplicates, then propose a separate tracking ticket and wait for explicit human confirmation per `SCAR-PROC-108`.\n4. Map each ticket only to the companion monorepo packages (core, tests, telemetry, or tooling) required by one capability.\n5. Decouple code releases from multi-feature documentation publications so each code ticket reviews and merges in isolation.",
+  "reflex": "Keep orthogonal capabilities in separate tickets and decoupled monorepo diffs.\n1. Run an orthogonality check: test whether Capability A and Capability B can each deploy and run without the other.\n2. When both capabilities run independently, keep the active ticket scoped to one capability.\n3. Search open issues for duplicates, then propose a separate tracking ticket and wait for explicit human confirmation per `SCAR-PROC-0108`.\n4. Map each ticket only to the companion monorepo packages (core, tests, telemetry, or tooling) required by one capability.\n5. Decouple code releases from multi-feature documentation publications so each code ticket reviews and merges in isolation.",
   "socratic_probe": "Can each discovered capability deploy and function independently without the other? Before creating an orthogonal follow-up ticket, did you check open issues for duplicates and await human confirmation?",
   "keywords": [
     "scope new requirement active ticket",
@@ -50,7 +50,7 @@
   "active": 1,
   "vetted": 1,
   "override": 1,
-  "override_notes": "Keep the orthogonality test and monorepo decoupling guidance. Replace immediate issue creation with proposing a separate ticket after deduplication and waiting for human confirmation per SCAR-PROC-108. Generalize the private bloc_signals package steps into a monorepo mapping principle.",
+  "override_notes": "Keep the orthogonality test and monorepo decoupling guidance. Replace immediate issue creation with proposing a separate ticket after deduplication and waiting for human confirmation per SCAR-PROC-0108. Generalize the private bloc_signals package steps into a monorepo mapping principle.",
   "lifecycle": "active",
   "enforced_by": null,
   "license": null,

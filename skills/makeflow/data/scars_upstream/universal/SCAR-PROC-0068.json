@@ -35,7 +35,7 @@
   "wound": "During code review, the agent discovers a real lifecycle gap or missing network recovery path. It prints a clean approval headline and buries the defect in a quiet footnote. Worse, it accepts a manual browser reload as recovery and leaves the defect untracked.",
   "trap": "Models equate zero immediate blockers with full system health and hide out-of-scope gaps in casual notes. They treat manual page reloads as recovery and assume review prose persists as engineering tracking.",
   "circuit_breaker": null,
-  "reflex": "Reject manual page reloads as a recovery design for network or reactive state transitions. Require client state machines to recover dynamically when external conditions change. Surface every uncovered defect prominently to the human operator instead of burying it under approval text. Deduplicate against open issues via `gh issue list` per `SCAR-PROC-108`. Triage each finding as a blocker, conscious dismissal, or proposed follow-up issue awaiting explicit human confirmation.",
+  "reflex": "Reject manual page reloads as a recovery design for network or reactive state transitions. Require client state machines to recover dynamically when external conditions change. Surface every uncovered defect prominently to the human operator instead of burying it under approval text. Deduplicate against open issues via `gh issue list` per `SCAR-PROC-0108`. Triage each finding as a blocker, conscious dismissal, or proposed follow-up issue awaiting explicit human confirmation.",
   "socratic_probe": "How does the client state machine recover dynamically when external network or permission conditions change? Which review findings require prominent triage, open-issue deduplication, and operator confirmation?",
   "keywords": [
     "code review triage",
@@ -49,7 +49,7 @@
   "active": 1,
   "vetted": 1,
   "override": 1,
-  "override_notes": "Keep the reload-as-recovery and buried-lede bans. Require deduplication, conscious dismissal triage, and explicit human confirmation per SCAR-PROC-108 before filing issues in the repository tracker.",
+  "override_notes": "Keep the reload-as-recovery and buried-lede bans. Require deduplication, conscious dismissal triage, and explicit human confirmation per SCAR-PROC-0108 before filing issues in the repository tracker.",
   "lifecycle": "active",
   "enforced_by": null,
   "license": null,

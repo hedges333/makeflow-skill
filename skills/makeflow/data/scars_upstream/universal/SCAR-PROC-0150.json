@@ -31,7 +31,7 @@
   "wound": "An orchestrator announces an automated target transition in chat, such as entering Target 40 for `adversarial-critic`, and emits zero tool calls (`tool_calls: []`). The runtime treats the turn as finished and stops executing. The session sits idle indefinitely until the human operator notices the pause and nudges the agent to continue.",
   "trap": "Agents treat a transition header as a conversational milestone and end the turn before invoking the tool. They also confuse automated workflow targets with human pause gates and wait when no human approval is required.",
   "circuit_breaker": "Halt before ending a turn on an automated target transition header.\nAutomated transitions require a physical tool call in the same turn.\nOnly pause gates and active background tasks permit empty `tool_calls`.",
-  "reflex": "Bundle the first physical tool call in the same turn as every automated transition header.\nDispatch `invoke_subagent`, `run_command`, or `schedule` immediately when entering automated archaeology, TDD, `adversarial-critic`, or CI polling.\nEmit empty `tool_calls: []` only under three conditions.\nFirst, a human pause gate presents a chat proposal and awaits user approval (`SCAR-PROC-102`, `SCAR-PROC-161`).\nSecond, an active subagent or background timer is running and will trigger reactive wakeup.\nThird, the user explicitly requested a session pause.\nIf a user asks whether execution stopped, dispatch the missing tool call immediately.",
+  "reflex": "Bundle the first physical tool call in the same turn as every automated transition header.\nDispatch `invoke_subagent`, `run_command`, or `schedule` immediately when entering automated archaeology, TDD, `adversarial-critic`, or CI polling.\nEmit empty `tool_calls: []` only under three conditions.\nFirst, a human pause gate presents a chat proposal and awaits user approval (`SCAR-PROC-0102`, `SCAR-PROC-0161`).\nSecond, an active subagent or background timer is running and will trigger reactive wakeup.\nThird, the user explicitly requested a session pause.\nIf a user asks whether execution stopped, dispatch the missing tool call immediately.",
   "socratic_probe": "Before ending a turn after an automated transition header, which missing action must halt the response? Which physical tool call starts the automated target recipe in the current turn? Under which workflow gates is yielding with empty `tool_calls` valid?",
   "keywords": [
     "announce workflow target transition",
@@ -44,7 +44,7 @@
   "active": 1,
   "vetted": 1,
   "override": 1,
-  "override_notes": "Keep bundling the first physical tool call with automated target transition headers. Replace ask_question pause-gate wording with chat proposals plus tool_calls: [] per SCAR-PROC-102 and SCAR-PROC-161, and align to adversarial-critic.",
+  "override_notes": "Keep bundling the first physical tool call with automated target transition headers. Replace ask_question pause-gate wording with chat proposals plus tool_calls: [] per SCAR-PROC-0102 and SCAR-PROC-0161, and align to adversarial-critic.",
   "lifecycle": "active",
   "enforced_by": null,
   "license": null,

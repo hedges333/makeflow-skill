@@ -433,7 +433,7 @@ class TestMcpServer(unittest.TestCase):
     self.assertEqual(cfg_data["state"]["completedCardAction"], "unlink")
 
   def test_custom_database_config_and_git_safety_checks(self):
-    """Checks custom database config filtering and SCAR-GIT-25 git command safety checks."""
+    """Checks custom database config filtering and SCAR-GIT-0025 git command safety checks."""
     non_git_cwd = _make_temp_dir(self)
     p = _start_mcp_server(self, non_git_cwd)
 
@@ -553,7 +553,7 @@ class TestMcpServer(unittest.TestCase):
             f"Expected safe={expected_safe} for '{cmd_str}', got {sc_data}",
         )
 
-    # 8b. Destructive Git safety checks via workflow_safety_check (SCAR-GIT-25)
+    # 8b. Destructive Git safety checks via workflow_safety_check (SCAR-GIT-0025)
     for git_idx, (git_cmd_str, expected_git_safe) in enumerate(
         (
             ("git reset --hard", False),
@@ -750,7 +750,7 @@ class TestMcpServer(unittest.TestCase):
       """)
       test_scars = [
           (
-              "SCAR-ARCH-05",
+              "SCAR-ARCH-0005",
               "BaseScript Lifecycle Template Method Pattern",
               "Architecture",
               "architecture",
@@ -768,7 +768,7 @@ class TestMcpServer(unittest.TestCase):
               "hash-arch-05",
           ),
           (
-              "SCAR-TEST-08",
+              "SCAR-TEST-0008",
               "Hermetic In-Memory Test Isolation",
               "Testing",
               "testing",
@@ -847,7 +847,7 @@ class TestMcpServer(unittest.TestCase):
     query_data = json.loads(query_resp["result"]["content"][0]["text"])
     self.assertEqual(query_data["status"], "OK")
     self.assertEqual(query_data["totalResults"], 1)
-    self.assertEqual(query_data["scars"][0]["id"], "SCAR-ARCH-05")
+    self.assertEqual(query_data["scars"][0]["id"], "SCAR-ARCH-0005")
     self.assertIn("wound", query_data["scars"][0])
     self.assertNotIn("source", query_data["scars"][0])
     self.assertEqual(query_data.get("alreadyLoaded"), [])
@@ -902,7 +902,7 @@ class TestMcpServer(unittest.TestCase):
     cat_data = json.loads(cat_resp["result"]["content"][0]["text"])
     self.assertEqual(cat_data["status"], "OK")
     self.assertEqual(cat_data["totalResults"], 1)
-    self.assertEqual(cat_data["scars"][0]["id"], "SCAR-TEST-08")
+    self.assertEqual(cat_data["scars"][0]["id"], "SCAR-TEST-0008")
 
     # Query with limit filter
     lim_resp = send_rpc(
@@ -967,7 +967,7 @@ class TestMcpServer(unittest.TestCase):
         os.path.isfile(os.path.join(ws_state_dir, "loaded_scars.json"))
     )
 
-    # Second query in same workspace session returns compact reminder for already-loaded SCAR-ARCH-05
+    # Second query in same workspace session returns compact reminder for already-loaded SCAR-ARCH-0005
     second_resp = send_rpc(
         p,
         {
@@ -977,7 +977,7 @@ class TestMcpServer(unittest.TestCase):
             "params": {
                 "name": "workflow_query_scars",
                 "arguments": {
-                    "query": "SCAR-ARCH-05",
+                    "query": "SCAR-ARCH-0005",
                     "workspaceDir": non_git_cwd,
                     "limit": 1,
                 },
@@ -987,7 +987,7 @@ class TestMcpServer(unittest.TestCase):
     second_data = json.loads(second_resp["result"]["content"][0]["text"])
     self.assertEqual(second_data["status"], "OK")
     self.assertGreaterEqual(len(second_data["alreadyLoaded"]), 1)
-    self.assertEqual(second_data["alreadyLoaded"][0]["id"], "SCAR-ARCH-05")
+    self.assertEqual(second_data["alreadyLoaded"][0]["id"], "SCAR-ARCH-0005")
     self.assertIs(second_data["alreadyLoaded"][0]["alreadyLoaded"], True)
     self.assertNotIn("wound", second_data["alreadyLoaded"][0])
 
@@ -2062,7 +2062,7 @@ class TestMcpServerOntologyAndMfTarget(unittest.TestCase):
               socratic_probe, source, original_id
           ) VALUES (
               'SCAR-LANG-DART-ARCH-0005',
-              'SCAR-ARCH-05',
+              'SCAR-ARCH-0005',
               'Layer Boundary Guard',
               'ARCH',
               'arch',
@@ -2192,7 +2192,7 @@ class TestMcpServerOntologyAndMfTarget(unittest.TestCase):
       resp_ssid = handle_tools_call(
           303,
           "workflow_query_scars",
-          {"query": "SCAR-ARCH-05", "refreshLoaded": True, "dbPath": db_path},
+          {"query": "SCAR-ARCH-0005", "refreshLoaded": True, "dbPath": db_path},
       )
       data_ssid = json.loads(resp_ssid["result"]["content"][0]["text"])
       self.assertEqual(data_ssid["totalResults"], 0)
@@ -2339,7 +2339,7 @@ class TestMcpPauseGateTurnBoundary(unittest.TestCase):
       self.assertEqual(entry_data["gate"], "T75")
       self.assertFalse(entry_data["humanTurnVerified"])
 
-      # 2. Immediately chain T75 -> T80 in the same turn -> BLOCKED (SCAR-PROC-102)
+      # 2. Immediately chain T75 -> T80 in the same turn -> BLOCKED (SCAR-PROC-0102)
       chain_t80 = handle_tools_call(
           302,
           "workflow_advance_target",
@@ -2352,7 +2352,7 @@ class TestMcpPauseGateTurnBoundary(unittest.TestCase):
       )
       self.assertTrue(chain_t80["result"].get("isError"))
       self.assertIn(
-          "SCAR-PROC-102", chain_t80["result"]["content"][0]["text"]
+          "SCAR-PROC-0102", chain_t80["result"]["content"][0]["text"]
       )
 
       # 3. Provide transcript with an intervening USER_INPUT step -> ALLOWED & clears gate_entry.json
@@ -2423,7 +2423,7 @@ class TestMcpPauseGateTurnBoundary(unittest.TestCase):
       )
       self.assertTrue(chain_t50["result"].get("isError"))
       self.assertIn(
-          "SCAR-PROC-102", chain_t50["result"]["content"][0]["text"]
+          "SCAR-PROC-0102", chain_t50["result"]["content"][0]["text"]
       )
 
       # 5. Also verify T15 -> T20 followed immediately by T20 -> T30 is blocked
@@ -2450,7 +2450,7 @@ class TestMcpPauseGateTurnBoundary(unittest.TestCase):
       )
       self.assertTrue(chain_t30["result"].get("isError"))
       self.assertIn(
-          "SCAR-PROC-102", chain_t30["result"]["content"][0]["text"]
+          "SCAR-PROC-0102", chain_t30["result"]["content"][0]["text"]
       )
 
   def test_mcp_declarative_recovery_transitions_and_gate_entry_cleanup(self):
@@ -2841,7 +2841,7 @@ class TestMcpMainSyncTransitions(unittest.TestCase):
       self.assertIn("MAIN_SYNC_NOTICE", text_t40_t45)
       self.assertIn("approved_tree.txt", text_t40_t45)
 
-      # Open PR transition T70 -> T75 succeeds and cites SCAR-GIT-18 against rebasing open PRs
+      # Open PR transition T70 -> T75 succeeds and cites SCAR-GIT-0018 against rebasing open PRs
       resp_t70_t75 = handle_tools_call(
           503,
           "workflow_advance_target",
@@ -2858,7 +2858,7 @@ class TestMcpMainSyncTransitions(unittest.TestCase):
       self.assertFalse(resp_t70_t75["result"].get("isError"))
       text_t70_t75 = resp_t70_t75["result"]["content"][0]["text"]
       self.assertIn("MAIN_SYNC_NOTICE", text_t70_t75)
-      self.assertIn("SCAR-GIT-18", text_t70_t75)
+      self.assertIn("SCAR-GIT-0018", text_t70_t75)
 
       # workflow_get_state reports mainSync status BEHIND_CLEAN in compact JSON
       state_behind = handle_tools_call(
@@ -2913,8 +2913,8 @@ class TestMcpMainSyncTransitions(unittest.TestCase):
       err_t30_t40 = resp_t30_t40_blocked["result"]["content"][0]["text"]
       self.assertIn("UPSTREAM_MAIN_CONFLICT", err_t30_t40)
       self.assertIn("shared.txt", err_t30_t40)
-      self.assertIn("SCAR-GIT-20", err_t30_t40)
-      self.assertIn("SCAR-GIT-25", err_t30_t40)
+      self.assertIn("SCAR-GIT-0020", err_t30_t40)
+      self.assertIn("SCAR-GIT-0025", err_t30_t40)
 
       # workflow_get_state reports mainSync CONFLICT and shared.txt in compact JSON
       state_conflict = handle_tools_call(
@@ -4497,7 +4497,7 @@ class TestMcpRepoTreeTool(unittest.TestCase):
     self.assertEqual(limit_payload["files"], [".gitignore", "lib/mod_000.py"])
     self.assertEqual(limit_payload["denominator"], "2 of 511 files")
 
-    # 4. Invalid or removed argument types return isError=True with exact denial reasons (SCAR-TEST-50)
+    # 4. Invalid or removed argument types return isError=True with exact denial reasons (SCAR-TEST-0050)
     for idx, (bad_args, expected_tokens) in enumerate(
         (
             (
@@ -4690,7 +4690,7 @@ class TestMcpPureGitTransitions(unittest.TestCase):
       )
       self.assertTrue(blocked_remote["result"].get("isError"))
       err_txt = blocked_remote["result"]["content"][0]["text"]
-      self.assertIn("SCAR-GIT-30", err_txt)
+      self.assertIn("SCAR-GIT-0030", err_txt)
       self.assertIn("T60", err_txt)
 
   def test_mcp_tools_list_documents_t50_to_t70_pure_git_mode(self):
@@ -5243,7 +5243,7 @@ class TestMcpServerMultiContributorParking(unittest.TestCase):
                       "exit_code": 0,
                       "phase": "green",
                   }],
-                  "applied_scars": ["SCAR-ARCH-10"],
+                  "applied_scars": ["SCAR-ARCH-0010"],
                   "summary": "Implemented canonical JSON state.",
               },
           ).ok
@@ -6347,7 +6347,7 @@ class TestMcpWorkflowQueryScarsSlimPayload(unittest.TestCase):
       self.assertNotIn("socraticProbe", rem)
       self.assertNotIn("mfTargets", rem)
 
-      # Non-boolean includeMetadata values must be rejected explicitly (SCAR-LANG-PYTHON-DATA-0005, SCAR-TEST-50)
+      # Non-boolean includeMetadata values must be rejected explicitly (SCAR-LANG-PYTHON-DATA-0005, SCAR-TEST-0050)
       for bad_val in ("yes", 1, 0, []):
         with self.subTest(bad_val=bad_val):
           err_resp = mcp_server.handle_tools_call(

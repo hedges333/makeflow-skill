@@ -51,7 +51,7 @@ Follow three database isolation rules in Java tests:
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `pom.xml` or `build.gradle` for `Javadoc` plugins at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `pom.xml` or `build.gradle` for `Javadoc` plugins at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Write `Javadoc` (`/** @param @return @throws */`) comments on public classes and methods.
 - **Documentation Tree Assembly Command**: Run `mvn javadoc:javadoc` or `./gradlew javadoc` to build and verify the documentation tree.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag `@param` or `@throws` tags that mismatch method signatures or broken `@link` references.

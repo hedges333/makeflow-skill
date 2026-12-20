@@ -5,7 +5,7 @@ Covers lib/scars/schema.py lifecycle helpers, schema migration, active-only defa
 opt-in dormant/automated filters, MCP workflow_query_scars, upstream sync
 lifecycle classification, scar_miner and maintain_scars D < N * C automation,
 and --scars=dormant CLI regression queries using in-memory and TemporaryDirectory
-SQLite databases (SCAR-TEST-08, SCAR-TEST-45).
+SQLite databases (SCAR-TEST-0008, SCAR-TEST-0045).
 """
 
 from dataclasses import FrozenInstanceError
@@ -1478,7 +1478,7 @@ class TestMinerAndMaintenanceAutomationAndCli(unittest.TestCase):
       self.assertEqual(auto_receipt["automationPrompt"]["formula"], "D < N * C")
       self.assertNotIn("graduationPrompt", auto_receipt)
 
-      # Legacy graduate subcommand is rejected explicitly (SCAR-TEST-50)
+      # Legacy graduate subcommand is rejected explicitly (SCAR-TEST-0050)
       legacy_err = io.StringIO()
       legacy_rc = ScarMinerScript().execute(
           args=[
@@ -1705,7 +1705,7 @@ class TestMinerAndMaintenanceAutomationAndCli(unittest.TestCase):
       self.assertEqual(g_data["automation_prompt"]["formula"], "D < N * C")
       self.assertNotIn("graduation_prompt", g_data)
 
-      # Legacy graduate subcommand is rejected explicitly (SCAR-TEST-50)
+      # Legacy graduate subcommand is rejected explicitly (SCAR-TEST-0050)
       legacy_m_err = io.StringIO()
       legacy_m_rc = MaintainScarsScript().execute(
           args=[
@@ -2997,7 +2997,7 @@ class TestSessionAutomationEvaluatorAndClassifier(unittest.TestCase):
   """Tests lib/scars/automation.py threshold filtering, fail-closed lookup, lifecycle exclusion, and classification."""
 
   def test_lib_automation_module_has_no_shebang_and_resolves_threshold(self) -> None:
-    """lib/scars/automation.py obeys SCAR-ARCH-05 and validates threshold overrides strictly."""
+    """lib/scars/automation.py obeys SCAR-ARCH-0005 and validates threshold overrides strictly."""
     from lib.scars.automation import resolve_automation_exposure_threshold
 
     mod_path = os.path.join(_REPO_ROOT, "lib", "scars", "automation.py")
@@ -3275,7 +3275,7 @@ class TestSessionAutomationEvaluatorAndClassifier(unittest.TestCase):
           ExposedScarEntry("SCAR-ENFORCED-0001", "bundled", "queried"),
           ExposedScarEntry("SCAR-PHANTOM-9999", "bundled", "queried"),
           ExposedScarEntry("SCAR-LOCAL-API-0002", "project", "queried"),
-          ExposedScarEntry("SCAR-PROC-102", "core-md", "cited"),
+          ExposedScarEntry("SCAR-PROC-0102", "core-md", "cited"),
       )
 
       evaluator = SessionAutomationEvaluator(
@@ -3318,7 +3318,7 @@ class TestSessionAutomationEvaluatorAndClassifier(unittest.TestCase):
           by_id["SCAR-LANG-PYTHON-DB-0001"].recommended_action_kind,
           "upstream_automation_proposal",
       )
-      self.assertIn("SCAR-PROC-108", by_id["SCAR-LANG-PYTHON-DB-0001"].recommended_action)
+      self.assertIn("SCAR-PROC-0108", by_id["SCAR-LANG-PYTHON-DB-0001"].recommended_action)
       self.assertEqual(by_id["SCAR-DORMANT-0001"].lifecycle, "dormant")
 
       self.assertEqual(by_id["SCAR-LOCAL-DB-0001"].recommended_action_kind, "local_automate")

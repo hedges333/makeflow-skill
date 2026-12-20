@@ -90,7 +90,7 @@ class TestGitAncestryUnit(unittest.TestCase):
   """Pure in-memory unit tests for GitAncestryCollector and value objects (GH-393)."""
 
   def test_constants_and_module_has_no_shebang(self) -> None:
-    """Verifies bounded default constants and zero-shebang SCAR-ARCH-05 rule."""
+    """Verifies bounded default constants and zero-shebang SCAR-ARCH-0005 rule."""
     self.assertEqual(DEFAULT_ONELINE_LIMIT, 10)
     self.assertEqual(MAX_ONELINE_LIMIT, 50)
     self.assertEqual(DEFAULT_PATCH_LIMIT, 3)
@@ -107,7 +107,7 @@ class TestGitAncestryUnit(unittest.TestCase):
       first_line = handle.readline()
     self.assertFalse(
         first_line.startswith("#!"),
-        "lib/git_ancestry.py must omit executable shebang headers (SCAR-ARCH-05).",
+        "lib/git_ancestry.py must omit executable shebang headers (SCAR-ARCH-0005).",
     )
 
   def test_collect_oneline_parses_structured_records_and_pr_numbers(self) -> None:

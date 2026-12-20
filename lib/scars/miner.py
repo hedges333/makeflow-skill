@@ -4,7 +4,7 @@ Provides validated scar modeling, collision-free tier-scoped SQLite persistence
 and explicit ``--id`` overrides composing directly with ``lib/scars/db.py``,
 scoped JSON configuration updates (``scars.databases``), human-gated GitHub
 issue upstreaming, and a BaseScript CLI controller with explicit subcommands
-(SCAR-API-0001, SCAR-ARCH-05).
+(SCAR-API-0001, SCAR-ARCH-0005).
 """
 
 import argparse
@@ -145,7 +145,7 @@ def validate_scar_id(scar_id: Any) -> str:
   """Validate and normalize an explicit scar identifier for override/upsert.
 
   Accepts canonical patterns such as ``SCAR-ARCH-0001``,
-  ``SCAR-LOCAL-DATA-0001``, ``SCAR-LANG-PYTHON-ARCH-0005``, and ``SCAR-TEST-45``.
+  ``SCAR-LOCAL-DATA-0001``, ``SCAR-LANG-PYTHON-ARCH-0005``, and ``SCAR-TEST-0045``.
 
   Args:
     scar_id: Candidate scar identifier string.
@@ -575,9 +575,19 @@ class UpstreamIssuePublisher:
     return cleaned
 
   def _strip_assigned_ids(self, text: str) -> str:
-    """Strip tier-scoped and 4-digit canonical SQLite scar IDs while keeping short Tier 1 refs."""
+    """Strip tier-scoped and non-Tier-1a 4-digit SQLite scar IDs while keeping Tier 1a refs."""
+    from lib.scars.spoke_parity import load_core_md_scar_ids
+
+    core_md_ids = load_core_md_scar_ids()
     cleaned = _TIER_SCOPED_SCAR_ID_RE.sub("", text or "")
-    cleaned = _SQLITE_CANONICAL_SCAR_ID_RE.sub("", cleaned)
+
+    def _keep_tier1a_or_strip(match: re.Match[str]) -> str:
+      token = match.group(0).rstrip(": \t\r\n").upper()
+      if token in core_md_ids:
+        return match.group(0)
+      return ""
+
+    cleaned = _SQLITE_CANONICAL_SCAR_ID_RE.sub(_keep_tier1a_or_strip, cleaned)
     return cleaned.strip()
 
   def _format_code_fence(self, code: str, lang: str) -> List[str]:
@@ -988,7 +998,7 @@ class UpstreamIssuePublisher:
 
     Args:
       record: Validated ``MinedScarRecord`` instance.
-      approved: Explicit human approval flag (required by SCAR-PROC-108).
+      approved: Explicit human approval flag (required by SCAR-PROC-0108).
       workspace_dir: Optional repository root for dynamic workspace redaction.
       env: Optional environment mapping override for ``$USER`` redaction.
       rule_contribution: Optional ``SemgrepRuleContribution`` attaching an
@@ -1008,7 +1018,7 @@ class UpstreamIssuePublisher:
     if not approved:
       raise PermissionError(
           "Explicit human approval (--approved) is required before submitting "
-          "an upstream GitHub issue (SCAR-PROC-108). Run with --preview first."
+          "an upstream GitHub issue (SCAR-PROC-0108). Run with --preview first."
       )
 
     preview = self.preview_issue(
@@ -1830,7 +1840,7 @@ class ScarMinerScript(BaseScript):
         "--approved",
         action="store_true",
         default=False,
-        help="Explicit human approval confirmation required by SCAR-PROC-108.",
+        help="Explicit human approval confirmation required by SCAR-PROC-0108.",
     )
     submit_p.add_argument(
         "--semgrep-rule",

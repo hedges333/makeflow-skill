@@ -1,4 +1,4 @@
-"""Cryptographically anchored TDD Red-to-Green guard (GH-53, SCAR-TEST-12).
+"""Cryptographically anchored TDD Red-to-Green guard (GH-53, SCAR-TEST-0012).
 
 Seals witnessed Git HEAD SHA, deterministic test directory tree hash (including
 untracked files, symlinks, and ancestor autoload hooks), and exact test command
@@ -583,7 +583,7 @@ class TddGuardScript(BaseScript):
     super().parse_args(args)
     parser = SilentArgumentParser(
         prog="tdd_guard.py",
-        description="Cryptographically anchored TDD Red-to-Green guard (SCAR-TEST-12).",
+        description="Cryptographically anchored TDD Red-to-Green guard (SCAR-TEST-0012).",
         epilog=(
             "Examples:\n"
             "  python3 scripts/tdd_guard.py witness-red --test-dir tests --cmd 'python3 -m unittest -v -f tests/test_x.py'\n"
@@ -772,7 +772,7 @@ class TddGuardScript(BaseScript):
       trigger: str,
       rejected: str,
       reflex: str,
-      scar_id: str = "TEST-12",
+      scar_id: str = "TEST-0012",
   ) -> int:
     return emit_reflex(
         stderr=self.stderr,
@@ -936,7 +936,7 @@ class TddGuardScript(BaseScript):
       receipt: Dict[str, Any],
       code: str,
       details: str,
-      scar_id: str = "SCAR-TEST-12",
+      scar_id: str = "SCAR-TEST-0012",
   ) -> str:
     log_entries = receipt.setdefault("forensic_log", [])
     if isinstance(log_entries, list):
@@ -1449,7 +1449,7 @@ class TddGuardScript(BaseScript):
           receipt,
           "GOVERNANCE_TOOLCHAIN_TAMPERED",
           details,
-          scar_id="SCAR-TEST-12",
+          scar_id="SCAR-TEST-0012",
       )
       return self._fail(
           code="GOVERNANCE_TOOLCHAIN_TAMPERED",
@@ -1463,7 +1463,7 @@ class TddGuardScript(BaseScript):
               "witnessed Red-phase state. Fix the defect strictly in "
               "production code."
           ),
-          scar_id="TEST-12",
+          scar_id="TEST-0012",
       )
     return None
 
@@ -1482,7 +1482,7 @@ class TddGuardScript(BaseScript):
             trigger=f"Failed to read {mk_path}: {exc}{rb_note}",
             rejected="Verifying Green state when .workflow/state/Makefile is unreadable.",
             reflex="Check filesystem permissions on .workflow/state/Makefile.",
-            scar_id="ARCH-06",
+            scar_id="ARCH-0006",
         )
       canonical = generate_state_makefile(self.repo_root)
       if mk_content != canonical:
@@ -1490,14 +1490,14 @@ class TddGuardScript(BaseScript):
             ".workflow/state/Makefile does not match canonical synthesis template."
         )
         rb_note = self._record_collision(
-            receipt, "STATE_MAKEFILE_TAMPERED", details, scar_id="SCAR-ARCH-06"
+            receipt, "STATE_MAKEFILE_TAMPERED", details, scar_id="SCAR-ARCH-0006"
         )
         return self._fail(
             code="STATE_MAKEFILE_TAMPERED",
             trigger=f"{details}{rb_note}",
             rejected="Tampering with .workflow/state/Makefile to alter test execution, flags, or workflow gates.",
             reflex="Re-run 'python3 scripts/workflow_gates.py --repo-root . init-makefile' to restore canonical Makefile.",
-            scar_id="ARCH-06",
+            scar_id="ARCH-0006",
         )
     return None
 

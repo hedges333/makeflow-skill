@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atomic Directory-Based Mutual Exclusion Lock CLI entrypoint (SCAR-SYS-08)."""
+"""Atomic Directory-Based Mutual Exclusion Lock CLI entrypoint (SCAR-SYS-0008)."""
 
 import os
 import sys

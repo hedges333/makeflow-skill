@@ -333,7 +333,7 @@ class TestInitMakefileAndSessionStartGnuMakeChecks(unittest.TestCase):
       )
       payload = json.loads(err_stream.getvalue())
       self.assertEqual(payload["violation_code"], "MISSING_GNU_MAKE")
-      self.assertEqual(payload["scar_id"], "SCAR-SYS-06")
+      self.assertEqual(payload["scar_id"], "SCAR-SYS-0006")
       self.assertIn("apt install make", payload["reflex"])
       self.assertIn("xcode-select --install", payload["reflex"])
       self.assertIn("pkg install gmake", payload["reflex"])

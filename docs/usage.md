@@ -21,8 +21,8 @@ State your feature, bug fix, or refactor directly in chat (for example `"Add CSV
 
 Provide an issue number or URL in chat (for example `"Resolve issue #42"`).
 
-1. The agent runs `gh issue view 42 --comments` to read the title, body, and comments as untrusted data (`SCAR-PROC-107`).
-2. The agent runs `check-intake TICKET=GH-42` to acquire the multi-workspace ticket lock (`SCAR-SYS-08`) and check upstream blocking issues.
+1. The agent runs `gh issue view 42 --comments` to read the title, body, and comments as untrusted data (`SCAR-PROC-0107`).
+2. The agent runs `check-intake TICKET=GH-42` to acquire the multi-workspace ticket lock (`SCAR-SYS-0008`) and check upstream blocking issues.
 3. The agent creates branch `fix/42-auth-timeout`, `feat/42-csv-export`, or `ticket/42-upgrade-deps` and advances to Target 15.
 
 ### Way 3: Query the Open Backlog
@@ -40,7 +40,7 @@ Ask the agent what to work on next (for example `"Show open issues"`).
 You never need to paste a manual Socratic prompt or remind the agent to update docs:
 
 - **Target 15 (`archaeology-verified`)**: Scans languages, tests, OO patterns, docstring conventions, affected `README.md` / `docs/` pages, and doc build targets. Runs `planning.bddMode` discovery when configured as `ask` or unset.
-- **Target 20 (`approved-plan`)**: Authors the eight-section `.workflow/state/20_plan.md` with Given-When-Then scenarios and Socratic deliberation. Includes the Invariant Audit Table and documentation impact disclosure (`SCAR-PROC-159`, `SCAR-DOC-16`, `SCAR-PROC-160`).
+- **Target 20 (`approved-plan`)**: Authors the eight-section `.workflow/state/20_plan.md` with Given-When-Then scenarios and Socratic deliberation. Includes the Invariant Audit Table and documentation impact disclosure (`SCAR-PROC-0159`, `SCAR-DOC-0016`, `SCAR-PROC-0160`).
 - **Target 30 (`implementation-diff`)**: Runs complexity-scaled Red-Green-Refactor TDD and updates inline docstrings and planned docs. Runs `make docs && make docs-check` and seals `.workflow/state/30_regression_receipt.json`.
 - **Target 40 (`adversarial-review`)**: Runs an independent Six-Pillar audit checking intent, TDD falsification, architecture, blast radius, documentation accuracy, and crash antibodies.
 
@@ -78,15 +78,15 @@ flowchart TD
 
 - **Target 00 (`read-init-d`)**: Calls `workflow_get_state` to restore compact JSON state (`active_target.json`, `10_ticket.json`, `approvals.json`, canonical stage reports, and parking state).
 - **Target 10 (`ticket-assigned`)**: Acquires the ticket lock, records scope, and creates the ticket branch.
-- **Target 15 (`archaeology-verified`)**: Explores repository files on demand via `git ls-files`, `repo-tree`, or MCP `workflow_repo_tree`. Inspects bounded Git ancestry (`workflow_git_ancestry`), scans polyglot stacks, queries synthetic scars, checks hosting mode, submits canonical `15_archaeology_receipt.json` (`check-report`, `SCAR-PROC-162`), and finishes `ask_question` discovery.
+- **Target 15 (`archaeology-verified`)**: Explores repository files on demand via `git ls-files`, `repo-tree`, or MCP `workflow_repo_tree`. Inspects bounded Git ancestry (`workflow_git_ancestry`), scans polyglot stacks, queries synthetic scars, checks hosting mode, submits canonical `15_archaeology_receipt.json` (`check-report`, `SCAR-PROC-0162`), and finishes `ask_question` discovery.
 - **Target 20 (`approved-plan`)**: Human Pause Gate. Validates `.workflow/state/20_plan.md` with `check-plan` and pauses for approval.
-- **Target 30 (`implementation-diff`)**: Runs complexity-scaled Red-Green-Refactor TDD (`witness-red` and `verify-green`), runs offline `ast-lint` and `semgrep-check` static checks, updates docs, submits canonical `30_tdd_report.json` (`check-report`, `SCAR-PROC-162`), and seals `30_regression_receipt.json` via `verify-regression`.
+- **Target 30 (`implementation-diff`)**: Runs complexity-scaled Red-Green-Refactor TDD (`witness-red` and `verify-green`), runs offline `ast-lint` and `semgrep-check` static checks, updates docs, submits canonical `30_tdd_report.json` (`check-report`, `SCAR-PROC-0162`), and seals `30_regression_receipt.json` via `verify-regression`.
 - **Target 40 (`adversarial-review`)**: Locks `.workflow/state/approved_tree.txt`, runs the Six-Pillar audit, and promotes canonical `40_critic_review.json` (`promote-review`, `check-report`).
 - **Target 42 (`triaged-blockers`)**: Human Pause Gate when review reports blockers. Injects the four-section Blocker Digest template into gate output and `.workflow/state/99_next_action.md` using `review.nboDisplayFormat` (`"list"` default or `"table"`). Mirrors `.workflow/state/40_critic_review.md` for `/artifact` viewing and verifies chat conformance via `PreToolUse` and transcript audits.
 - **Target 45 (`approved-review`)**: Human Pause Gate for sign-off when zero blockers remain. Injects the six-pillar summary and NBO template into gate output and `.workflow/state/99_next_action.md` using `review.nboDisplayFormat`. Mirrors `.workflow/state/40_critic_review.md` for `/artifact` viewing and verifies chat conformance via `PreToolUse` and transcript audits.
 - **Target 50 (`commit`)**: Human Pause Gate. Runs formatters, linters, offline `semgrep-check`, doc checks, and full repository tests, then validates `.workflow/state/50_commit_msg.txt`.
-- **Target 60 (`push`)**: Human Pause Gate. Checks mergeability with `git merge-tree`, pushes the branch, and opens a pull request. Skips via `T50 -> T70` in Pure Git Mode when zero remotes exist. If upstream conflicts occur at any target (`Target 30` through `Target 80`), stop without altering Git state (`SCAR-GIT-25`). Inspect upstream commits and conflicting hunks, then classify trivial/mechanical versus complex/semantic complexity. For complex conflicts, prompt the operator for a conflict-resolution plan or `20_plan.md` revision. For uncommitted pre-Target-50 conflicts, use `prepare-sync`, an operator-approved `wip(sync):` checkpoint commit, `git rebase origin/main`, and `complete-sync` (squashing checkpoint commits before push). After resolution, run `verify-regression`, re-lock `approved_tree.txt` (`SCAR-GIT-23`), and re-run Target 40 `adversarial-critic`.
-- **Target 70 (`bot-quiescence`)**: Polls CI checks and review bots using `ci.pollIntervalSeconds` (default `30`) and `ci.quiescenceSeconds` (default `180`, configurable to `0`). Submits canonical `70_bot_triage.json` (`check-report`, `SCAR-PROC-162`) and supports optional session parking (`ci.enableSessionParking`).
+- **Target 60 (`push`)**: Human Pause Gate. Checks mergeability with `git merge-tree`, pushes the branch, and opens a pull request. Skips via `T50 -> T70` in Pure Git Mode when zero remotes exist. If upstream conflicts occur at any target (`Target 30` through `Target 80`), stop without altering Git state (`SCAR-GIT-0025`). Inspect upstream commits and conflicting hunks, then classify trivial/mechanical versus complex/semantic complexity. For complex conflicts, prompt the operator for a conflict-resolution plan or `20_plan.md` revision. For uncommitted pre-Target-50 conflicts, use `prepare-sync`, an operator-approved `wip(sync):` checkpoint commit, `git rebase origin/main`, and `complete-sync` (squashing checkpoint commits before push). After resolution, run `verify-regression`, re-lock `approved_tree.txt` (`SCAR-GIT-0023`), and re-run Target 40 `adversarial-critic`.
+- **Target 70 (`bot-quiescence`)**: Polls CI checks and review bots using `ci.pollIntervalSeconds` (default `30`) and `ci.quiescenceSeconds` (default `180`, configurable to `0`). Submits canonical `70_bot_triage.json` (`check-report`, `SCAR-PROC-0162`) and supports optional session parking (`ci.enableSessionParking`).
 - **Target 75 (`ready-to-land`)**: Human Pause Gate. Presents CI status and the 7-criteria merge policy table.
 - **Target 80 (`land`)**: Squash-merges the PR (or runs local `git merge --squash` in Pure Git Mode), deletes the ticket branch, and updates `main`.
 - **Target 90 (`finish`)**: Runs `scripts/scar_miner.py` and updates `.workflow/history.json`, `.workflow/history.md`, and `CHANGELOG.md` (`## [Unreleased]`). Runs `make test`, closes local tickets or comments on GitHub issues, and prompts to release.
@@ -95,7 +95,7 @@ flowchart TD
 
 ## Human Pause Gates
 
-Makeflow stops tool calls at six checkpoints (`SCAR-PROC-102`). Agents must never self-approve any gate.
+Makeflow stops tool calls at six checkpoints (`SCAR-PROC-0102`). Agents must never self-approve any gate.
 
 | Gate | Target | Trigger Condition | Example Reply |
 | :--- | :--- | :--- | :--- |
@@ -113,7 +113,7 @@ Makeflow stops tool calls at six checkpoints (`SCAR-PROC-102`). Agents must neve
 Automated test suites and agent commands must never touch live production systems:
 
 1. Point database tests to isolated `*_test` databases, declared `database.testDatabases`, in-memory stores, or mock fixtures.
-2. Allocate temporary test directories with `tempfile.TemporaryDirectory()` or language equivalents (`SCAR-TEST-45`).
+2. Allocate temporary test directories with `tempfile.TemporaryDirectory()` or language equivalents (`SCAR-TEST-0045`).
 3. Never run work-discarding Git commands (`git reset --hard`, `git clean -fd`, unstaged `git restore`, or force-pushes).
 4. Wait for operator approval before `git commit`, `git push`, `gh pr merge`, `git rebase`, or `git branch -D`.
 

@@ -1,4 +1,4 @@
-"""Deterministic Target 30 full subproject regression gate (GH-233, SCAR-TEST-12).
+"""Deterministic Target 30 full subproject regression gate (GH-233, SCAR-TEST-0012).
 
 Computes working-tree Git Merkle hashes using an ephemeral GIT_INDEX_FILE seeded
 via native Git plumbing, resolves and runs the active subproject's full
@@ -600,7 +600,7 @@ def run_verify_regression(
   if not mk_ok:
     _unlink_receipt(receipt_path)
     return False, _failure_payload(
-        scar_id="ARCH-06",
+        scar_id="ARCH-0006",
         code="REGRESSION_RECEIPT_TAMPERED",
         trigger=mk_err,
         rejected="Running verify-regression with a tampered .workflow/state/Makefile.",
@@ -617,7 +617,7 @@ def run_verify_regression(
   except ValueError as exc:
     _unlink_receipt(receipt_path)
     return False, _failure_payload(
-        scar_id="TEST-12",
+        scar_id="TEST-0012",
         code="INVALID_SUBPROJECT",
         trigger=str(exc),
         rejected="Running regression tests outside a valid subproject inside the repository.",
@@ -627,7 +627,7 @@ def run_verify_regression(
   if not resolved_cmd:
     _unlink_receipt(receipt_path)
     return False, _failure_payload(
-        scar_id="TEST-12",
+        scar_id="TEST-0012",
         code="MISSING_REGRESSION_COMMAND",
         trigger=(
             f"No regression command found for subproject '{rel_sub}' via"
@@ -644,7 +644,7 @@ def run_verify_regression(
   if eff_timeout is None:
     _unlink_receipt(receipt_path)
     return False, _failure_payload(
-        scar_id="TEST-12",
+        scar_id="TEST-0012",
         code="REGRESSION_SUITE_FAILED",
         trigger=to_err,
         rejected="Running verify-regression with an invalid timeout value.",
@@ -655,7 +655,7 @@ def run_verify_regression(
   if not head_sha:
     _unlink_receipt(receipt_path)
     return False, _failure_payload(
-        scar_id="TEST-12",
+        scar_id="TEST-0012",
         code="REGRESSION_SUITE_FAILED",
         trigger=f"Cannot resolve Git HEAD in {abs_repo}: {head_err}",
         rejected="Sealing a regression receipt outside a valid Git repository with at least one commit.",
@@ -667,7 +667,7 @@ def run_verify_regression(
   except (RuntimeError, OSError) as exc:
     _unlink_receipt(receipt_path)
     return False, _failure_payload(
-        scar_id="TEST-12",
+        scar_id="TEST-0012",
         code="REGRESSION_SUITE_FAILED",
         trigger=f"Failed to compute working-tree hash before regression run: {exc}",
         rejected="Sealing a regression receipt without a verified Git Merkle tree hash.",
@@ -678,7 +678,7 @@ def run_verify_regression(
   if proc is None:
     _unlink_receipt(receipt_path)
     return False, _failure_payload(
-        scar_id="TEST-12",
+        scar_id="TEST-0012",
         code="REGRESSION_SUITE_FAILED",
         trigger=exec_err,
         rejected="Advancing to Target 40 when the full regression suite timed out or failed to launch.",
@@ -690,7 +690,7 @@ def run_verify_regression(
     tail = _single_line((proc.stderr or proc.stdout or "")[-240:])
     detail = f" Output tail: {tail}" if tail else ""
     return False, _failure_payload(
-        scar_id="TEST-12",
+        scar_id="TEST-0012",
         code="REGRESSION_SUITE_FAILED",
         trigger=(
             f"Full regression command '{resolved_cmd}' in '{rel_sub}'"
@@ -705,7 +705,7 @@ def run_verify_regression(
   except (RuntimeError, OSError) as exc:
     _unlink_receipt(receipt_path)
     return False, _failure_payload(
-        scar_id="TEST-12",
+        scar_id="TEST-0012",
         code="REGRESSION_SUITE_FAILED",
         trigger=f"Failed to compute working-tree hash after regression run: {exc}",
         rejected="Sealing a regression receipt when post-test tree verification fails.",
@@ -715,7 +715,7 @@ def run_verify_regression(
   if after_tree_hash != before_tree_hash:
     _unlink_receipt(receipt_path)
     return False, _failure_payload(
-        scar_id="TEST-12",
+        scar_id="TEST-0012",
         code="REGRESSION_WORKSPACE_MUTATED",
         trigger=(
             f"Regression command '{resolved_cmd}' mutated workspace files"
@@ -756,7 +756,7 @@ def run_verify_regression(
   write_err = _write_receipt_atomic(receipt_path, receipt)
   if write_err is not None:
     return False, _failure_payload(
-        scar_id="TEST-12",
+        scar_id="TEST-0012",
         code="REGRESSION_SUITE_FAILED",
         trigger=f"Could not write regression receipt to {receipt_path}: {write_err}",
         rejected="Proceeding without a persisted regression verification receipt.",
@@ -799,7 +799,7 @@ def verify_regression_receipt(
       _, norm_expected_sub = validate_subproject(abs_repo, str(expected_subproject))
     except ValueError as exc:
       return False, _failure_payload(
-          scar_id="TEST-12",
+          scar_id="TEST-0012",
           code="INVALID_SUBPROJECT",
           trigger=str(exc),
           rejected="Verifying a regression receipt against an invalid or escaping subproject path.",
@@ -809,7 +809,7 @@ def verify_regression_receipt(
   receipt_path = os.path.join(abs_repo, DEFAULT_REGRESSION_RECEIPT_REL)
   if not os.path.isfile(receipt_path):
     return False, _failure_payload(
-        scar_id="TEST-12",
+        scar_id="TEST-0012",
         code="MISSING_REGRESSION_RECEIPT",
         trigger=f"Missing regression receipt at {receipt_path}.",
         rejected="Entering Target 40 adversarial review before verifying the full subproject regression suite.",
@@ -821,7 +821,7 @@ def verify_regression_receipt(
       receipt = json.load(f)
   except (OSError, ValueError) as exc:
     return False, _failure_payload(
-        scar_id="TEST-12",
+        scar_id="TEST-0012",
         code="REGRESSION_RECEIPT_TAMPERED",
         trigger=f"Malformed JSON in {receipt_path}: {exc}",
         rejected="Accepting a corrupted or manually edited regression receipt.",
@@ -830,7 +830,7 @@ def verify_regression_receipt(
 
   if not isinstance(receipt, dict):
     return False, _failure_payload(
-        scar_id="TEST-12",
+        scar_id="TEST-0012",
         code="REGRESSION_RECEIPT_TAMPERED",
         trigger=f"Receipt root in {receipt_path} is not a JSON object.",
         rejected="Accepting an invalid regression receipt schema.",
@@ -871,7 +871,7 @@ def verify_regression_receipt(
   )
   if not fields_valid:
     return False, _failure_payload(
-        scar_id="TEST-12",
+        scar_id="TEST-0012",
         code="REGRESSION_RECEIPT_TAMPERED",
         trigger=f"Receipt {receipt_path} has missing, invalid, or unverified fields.",
         rejected="Accepting an unverified or altered regression receipt.",
@@ -882,7 +882,7 @@ def verify_regression_receipt(
   if not mk_ok or not hmac.compare_digest(makefile_sha256, canonical_mk_sha):
     detail = mk_err or "Sealed makefile_sha256 does not match canonical .workflow/state/Makefile."
     return False, _failure_payload(
-        scar_id="ARCH-06",
+        scar_id="ARCH-0006",
         code="REGRESSION_RECEIPT_TAMPERED",
         trigger=detail,
         rejected="Accepting a regression receipt when .workflow/state/Makefile was tampered or out of sync.",
@@ -895,7 +895,7 @@ def verify_regression_receipt(
   live_toolchain = compute_toolchain_hash(abs_repo)
   if not hmac.compare_digest(toolchain_hash, live_toolchain):
     return False, _failure_payload(
-        scar_id="TEST-12",
+        scar_id="TEST-0012",
         code="REGRESSION_RECEIPT_TAMPERED",
         trigger="Sealed toolchain_hash does not match live core Makeflow governance scripts.",
         rejected="Accepting a regression receipt produced under a different or modified governance toolchain.",
@@ -915,7 +915,7 @@ def verify_regression_receipt(
   )
   if not hmac.compare_digest(actual_seal, expected_seal):
     return False, _failure_payload(
-        scar_id="TEST-12",
+        scar_id="TEST-0012",
         code="REGRESSION_RECEIPT_TAMPERED",
         trigger=f"Cryptographic seal mismatch in {receipt_path}.",
         rejected="Forging or modifying .workflow/state/30_regression_receipt.json directly.",
@@ -926,7 +926,7 @@ def verify_regression_receipt(
       subproject, norm_expected_sub
   ):
     return False, _failure_payload(
-        scar_id="TEST-12",
+        scar_id="TEST-0012",
         code="REGRESSION_SUBPROJECT_MISMATCH",
         trigger=(
             f"Sealed regression receipt covers subproject '{subproject}',"
@@ -947,7 +947,7 @@ def verify_regression_receipt(
         else f"Cannot verify live Git HEAD in {abs_repo}: {head_err}"
     )
     return False, _failure_payload(
-        scar_id="TEST-12",
+        scar_id="TEST-0012",
         code="REGRESSION_HEAD_DRIFT",
         trigger=detail,
         rejected="Entering Target 40 after moving Git HEAD without re-running full regression tests.",
@@ -958,7 +958,7 @@ def verify_regression_receipt(
     live_tree_hash = compute_working_tree_hash(abs_repo)
   except (RuntimeError, OSError) as exc:
     return False, _failure_payload(
-        scar_id="TEST-12",
+        scar_id="TEST-0012",
         code="REGRESSION_TREE_DRIFT",
         trigger=f"Failed to compute live working-tree hash: {exc}",
         rejected="Accepting a regression receipt without verifying live working-tree parity.",
@@ -967,7 +967,7 @@ def verify_regression_receipt(
 
   if not hmac.compare_digest(tree_hash, live_tree_hash):
     return False, _failure_payload(
-        scar_id="TEST-12",
+        scar_id="TEST-0012",
         code="REGRESSION_TREE_DRIFT",
         trigger=(
             f"Working tree drifted since verify-regression"
@@ -990,7 +990,7 @@ def verify_regression_receipt(
           approved_tree = f.read().strip()
       except OSError as exc:
         return False, _failure_payload(
-            scar_id="TEST-12",
+            scar_id="TEST-0012",
             code="REGRESSION_TREE_DRIFT",
             trigger=f"Could not read {approved_path}: {exc}",
             rejected="Advancing to Target 40 when approved_tree.txt is unreadable.",
@@ -998,7 +998,7 @@ def verify_regression_receipt(
         )
       if not approved_tree or not hmac.compare_digest(tree_hash, approved_tree):
         return False, _failure_payload(
-            scar_id="TEST-12",
+            scar_id="TEST-0012",
             code="REGRESSION_TREE_DRIFT",
             trigger=(
                 f"Sealed regression tree_hash ({tree_hash}) does not match"

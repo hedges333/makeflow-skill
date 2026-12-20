@@ -31,7 +31,7 @@
   "wound": "An agent drafts a commit message and claims the header fits under the 72-character limit by mental counting. Git commit hooks then reject the commit because the actual header length is 74 characters.",
   "trap": "Language models estimate text length in tokens rather than exact characters. Hand-counting commit headers reliably miscalculates string lengths near the 72-character threshold.",
   "circuit_breaker": null,
-  "reflex": "Measure every commit header length mechanically with a shell command before presenting the commit message at Target 50.\n$$\\operatorname{ValidateHeaderLength}(H) \\implies \\operatorname{Exec}(\\texttt{head -1 msg.txt | awk '\\{print length\\}'}) \\le 72$$\n1. Write the candidate commit message to `.workflow/state/50_commit_msg.txt`.\n2. Measure the first line with `head -1 .workflow/state/50_commit_msg.txt | awk '{print length}'` before Target 50 approval.\n3. Shorten the header until the command outputs 72 or fewer characters.\n4. Stage files only at sanctioned workflow boundaries such as Target 40 Merkle tree locking (`SCAR-GIT-23`) and Target 50 commit execution.",
+  "reflex": "Measure every commit header length mechanically with a shell command before presenting the commit message at Target 50.\n$$\\operatorname{ValidateHeaderLength}(H) \\implies \\operatorname{Exec}(\\texttt{head -1 msg.txt | awk '\\{print length\\}'}) \\le 72$$\n1. Write the candidate commit message to `.workflow/state/50_commit_msg.txt`.\n2. Measure the first line with `head -1 .workflow/state/50_commit_msg.txt | awk '{print length}'` before Target 50 approval.\n3. Shorten the header until the command outputs 72 or fewer characters.\n4. Stage files only at sanctioned workflow boundaries such as Target 40 Merkle tree locking (`SCAR-GIT-0023`) and Target 50 commit execution.",
   "socratic_probe": "How did you verify the exact character count of the commit message header line? Does your staging sequence follow Target 40 tree locking and Target 50 commit rules?",
   "keywords": [
     "git commit message",
@@ -44,7 +44,7 @@
   "active": 1,
   "vetted": 1,
   "override": 1,
-  "override_notes": "Keep mechanical commit header length measurement via shell command. Remove the blanket pre-review git add prohibition that conflicts with Makeflow Target 40 Merkle tree locking (SCAR-GIT-23).",
+  "override_notes": "Keep mechanical commit header length measurement via shell command. Remove the blanket pre-review git add prohibition that conflicts with Makeflow Target 40 Merkle tree locking (SCAR-GIT-0023).",
   "lifecycle": "active",
   "enforced_by": null,
   "license": null,

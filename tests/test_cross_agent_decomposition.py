@@ -242,7 +242,7 @@ class TestCrossAgentDecomposition(unittest.TestCase):
             f"Expected > 0 discovered tests in tests/{mod_name}.py",
         )
 
-    # Negative falsification (SCAR-TEST-50): prove cross-test imports are rejected.
+    # Negative falsification (SCAR-TEST-0050): prove cross-test imports are rejected.
     bad_peer = "from tests.test_compat_workflow_gates import check_scar_proc_124_spoke\n"
     self.assertEqual(
         _find_forbidden_cross_test_imports(bad_peer, forbidden_targets),
@@ -261,7 +261,7 @@ class TestCrossAgentDecomposition(unittest.TestCase):
       mk_text = fh.read()
     self.assertEqual(check_makefile_test_compat_recipe(mk_text), [])
 
-    # Negative falsification (SCAR-TEST-50): legacy single-file recipe must fail explicitly.
+    # Negative falsification (SCAR-TEST-0050): legacy single-file recipe must fail explicitly.
     legacy_mk = (
         "test-compat:\n"
         '\t@$(TEST_ENV) $(PYTHON) "$(TESTS_DIR)/test_cross_agent_compatibility.py"\n'
@@ -270,7 +270,7 @@ class TestCrossAgentDecomposition(unittest.TestCase):
     self.assertEqual(len(legacy_errs), 1)
     self.assertIn("test_compat_*.py", legacy_errs[0])
 
-    # Negative falsification (SCAR-TEST-50): discovery-only recipe omitting core file must fail explicitly.
+    # Negative falsification (SCAR-TEST-0050): discovery-only recipe omitting core file must fail explicitly.
     no_core_mk = (
         "test-compat:\n"
         '\t@$(TEST_ENV) $(PYTHON) -m unittest discover -s "$(TESTS_DIR)" -p "test_compat_*.py" -v -f\n'

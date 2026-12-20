@@ -6,31 +6,31 @@ This reference manual documents developer tooling, interaction patterns, prompt 
 
 | ID | Title | Scope |
 | :--- | :--- | :--- |
-| `SCAR-TOOL-07` | Prefer Dart Over Python for Scratch Scripts | Temporary Scripts & Escaping |
-| `SCAR-TOOL-13` | Single State Writer Isolation | Subagent State File Concurrency |
-| `SCAR-TOOL-14` | Programmatic Tool Polling vs Subagent Scrape Loops | Remote Polling & Subagent Latency |
-| `SCAR-TOOL-15` | Anchored State Marker Detection vs Substring Matching | Workflow State Parsing |
-| `SCAR-TOOL-16` | Prohibit Arbitrary Output Limits and Require Volume Triage Interview | Information Triage & Output Limits |
-| `SCAR-HCI-08` | Multi-Choice Prompt Rule | User Interaction & Choice Gates |
-| `SCAR-DOC-16` | Documentation Tree (Progressive Disclosure) | Layered Architecture & Readability |
+| `SCAR-TOOL-0007` | Prefer Dart Over Python for Scratch Scripts | Temporary Scripts & Escaping |
+| `SCAR-TOOL-0013` | Single State Writer Isolation | Subagent State File Concurrency |
+| `SCAR-TOOL-0014` | Programmatic Tool Polling vs Subagent Scrape Loops | Remote Polling & Subagent Latency |
+| `SCAR-TOOL-0015` | Anchored State Marker Detection vs Substring Matching | Workflow State Parsing |
+| `SCAR-TOOL-0016` | Prohibit Arbitrary Output Limits and Require Volume Triage Interview | Information Triage & Output Limits |
+| `SCAR-HCI-0008` | Multi-Choice Prompt Rule | User Interaction & Choice Gates |
+| `SCAR-DOC-0016` | Documentation Tree (Progressive Disclosure) | Layered Architecture & Readability |
 
 ---
 
-### SCAR-TOOL-07: Prefer Installed Dart and Temporary Files for Scratch Scripts
+### SCAR-TOOL-0007: Prefer Installed Dart and Temporary Files for Scratch Scripts
 
 - **Wound**: Inline shell scripts with nested quoting fail or corrupt strings, and Python scratch scripts fail on missing packages or virtual environment restrictions.
 - **Trap**: Defaulting blindly to inline multiline Python commands with complex shell escapes instead of checking for installed Dart or using script files.
 - **Permanent Reflex**: If Dart is installed and the language is not specified, prefer Dart over Python for scratch scripts. If Dart is not installed, use Python without attempting to install Dart. If shell commands require complex string escaping, write the script to a file in a temporary directory. Before writing the temporary script, call `workflow_query_scars` for the selected language (`dart` or `python`).
 - **Socratic Probe**: Will long inline scripts run directly in a shell risk string escape defects or environment conflicts? Did you call `workflow_query_scars` for the selected temporary script language (`dart` or `python`) before writing the script?
 
-### SCAR-TOOL-13: Single State Writer Isolation
+### SCAR-TOOL-0013: Single State Writer Isolation
 
 - **Wound**: Child subagents modify `.workflow/state/*.md` files concurrently with the orchestrator, corrupting state and causing race conditions.
 - **Trap**: Allowing child subagents direct filesystem writes to workflow state cards instead of one atomic boundary.
-- **Permanent Reflex**: Only the Depth-0 supervisor writes `.workflow/state/` files directly. Child subagents submit validated JSON reports via MCP `workflow_submit_report`. The server writes canonical `.json` and rendered `.md` files atomically while the supervisor halts (`SCAR-PROC-95`).
+- **Permanent Reflex**: Only the Depth-0 supervisor writes `.workflow/state/` files directly. Child subagents submit validated JSON reports via MCP `workflow_submit_report`. The server writes canonical `.json` and rendered `.md` files atomically while the supervisor halts (`SCAR-PROC-0095`).
 - **Socratic Probe**: If child subagents edit state files directly, will concurrent writes corrupt workflow state? Do subagents submit reports through atomic MCP `workflow_submit_report` calls while the supervisor halts?
 
-### SCAR-HCI-08: Multi-Choice Prompt Rule
+### SCAR-HCI-0008: Multi-Choice Prompt Rule
 
 - **Wound**: Calling `ask_question` with empty `content` or at pause gates leaves users with terse choices and delayed summaries.
 - **Trap**: Relying on stale pre-tool narration, `GENERIC` tool outputs, or post-answer summaries instead of describing options before the prompt.
@@ -38,28 +38,28 @@ This reference manual documents developer tooling, interaction patterns, prompt 
 - **Permanent Reflex**: Reserve `ask_question` for structured multi-choice pickers ($N \ge 2$) outside pause gates. Print option explanations and `file://` links in `content` on the `PLANNER_RESPONSE` step calling `ask_question`. An uninterrupted prior finalized chat turn also satisfies context. Present complex trade-offs and long drafts in plain chat with `tool_calls: []`. Never defer explanations until after `ask_question` returns.
 - **Socratic Probe**: Does this decision belong in plain chat (`tool_calls: []`) or a structured multi-choice picker? If calling `ask_question`, did you print option descriptions and `file://` links in `content` on that `PLANNER_RESPONSE` step?
 
-### SCAR-DOC-16: Documentation Tree (Progressive Disclosure)
+### SCAR-DOC-0016: Documentation Tree (Progressive Disclosure)
 
 - **Wound**: Deep implementation mechanics mixed into top-level user guides overwhelm readers and cause prompt token exhaustion.
 - **Trap**: Treating all documentation as a single flat manual without progressive disclosure.
 - **Permanent Reflex**: Organize documentation as a progressive disclosure tree: Root Overview and Index, Branch Workflow Guides, and Leaf API Reference Manuals.
 - **Socratic Probe**: If you put deep internals into root guides, will readers suffer context overload? Can you use a progressive disclosure tree?
 
-### SCAR-TOOL-14: Programmatic Tool Polling vs Subagent Scrape Loops
+### SCAR-TOOL-0014: Programmatic Tool Polling vs Subagent Scrape Loops
 
 - **Wound**: Polling pull request status checks and review bot comments by delegating to a read-only subagent triggered 29 sequential HTTP API round-trips via `read_url_content` and 89 seconds of model inference latency.
 - **Trap**: Assuming subagents can poll remote endpoints efficiently without recognizing that read-only subagents lack shell tools and must scrape REST APIs across dozens of sequential model turns.
 - **Permanent Reflex**: Keep mechanical polling loops inside programmatic native tools or scripts (`workflow_poll_ci`). Invoke subagents only for single-turn cognitive evaluation after pre-fetching data.
 - **Socratic Probe**: If a read-only subagent polls an API across dozens of turns, will it waste context and add severe latency? Can you use native programmatic tools to poll status quickly, invoking subagents only for single-turn analysis?
 
-### SCAR-TOOL-15: Anchored State Marker Detection vs Substring Matching
+### SCAR-TOOL-0015: Anchored State Marker Detection vs Substring Matching
 
 - **Wound**: Coarse substring checks on workflow state files (`"Target 90" in txt` or `"finish" in txt.lower()`) falsely matched static milestone checklists in state card templates, suppressing review checks on feature branches.
 - **Trap**: Assuming substring matching is sufficient to identify active workflow targets without recognizing that milestone templates contain all target names.
 - **Permanent Reflex**: When parsing workflow state files, never use unanchored substring matching. Always use anchored regular expressions that match the active target line or active milestone marker (such as `re.search(r"(?im)^-\s*Active Target:\s*...", txt)`).
 - **Socratic Probe**: If you test for target names with loose substring matching, will milestone checklists trigger false positive transitions? Are you using anchored regular expressions to match only the active target header?
 
-### SCAR-TOOL-16: Prohibit Arbitrary Output Limits and Require Volume Triage Interview
+### SCAR-TOOL-0016: Prohibit Arbitrary Output Limits and Require Volume Triage Interview
 
 - **Wound**: An agent investigates or triages an information source and unilaterally restricts output with an arbitrary limit argument. The capped output omits vital records, leading to an incomplete assessment and flawed conclusions.
 - **Trap**: The agent assumes high output volume will exhaust context. It adds arbitrary limits instead of inspecting total volume or consulting the user.

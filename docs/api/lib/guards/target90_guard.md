@@ -23,7 +23,7 @@ Returns:
 Return True if state_dir indicates an active Target 90 workflow state.
 
 Reads canonical ``active_target.json`` via ``ActiveStateStore`` first
-(SCAR-ARCH-10). Explicit ``ACTIVE``/``PARKED``/``COMPLETE`` lifecycle states
+(SCAR-ARCH-0010). Explicit ``ACTIVE``/``PARKED``/``COMPLETE`` lifecycle states
 are authoritative over ``99_next_action.md``. Falls back to legacy Markdown
 inspection only when ``active_target.json`` is absent or lacks explicit
 status fields.

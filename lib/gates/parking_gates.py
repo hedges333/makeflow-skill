@@ -2,7 +2,7 @@
 
 Executes deterministic ``park-session`` and ``resume-parked`` gates using frozen
 parameter dataclasses (SCAR-ARCH-0014) and canonical ``GateFailure`` payloads
-from ``lib.reflex`` without importing ``lib.gates.workflow_gates`` (SCAR-ARCH-08).
+from ``lib.reflex`` without importing ``lib.gates.workflow_gates`` (SCAR-ARCH-0008).
 """
 
 from dataclasses import dataclass, replace as dataclass_replace
@@ -134,7 +134,7 @@ def run_park_session_gate(request: ParkSessionRequest) -> ParkingGateOutcome:
     return ParkingGateOutcome(
         ok=False,
         failure=GateFailure(
-            scar_id="PROC-102",
+            scar_id="PROC-0102",
             code="PARK_REQUIRES_T70",
             trigger=f"Cannot park session from active target {current}.",
             rejected="Entering PARKED sub-state outside Target 70 (bot-quiescence).",
@@ -168,7 +168,7 @@ def run_park_session_gate(request: ParkSessionRequest) -> ParkingGateOutcome:
       return ParkingGateOutcome(
           ok=False,
           failure=GateFailure(
-              scar_id="TEST-24",
+              scar_id="TEST-0024",
               code="PARK_POLL_ERROR",
               trigger=str(
                   poll_res.get("message")
@@ -272,7 +272,7 @@ def run_resume_parked_gate(request: ResumeParkedRequest) -> ParkingGateOutcome:
     return ParkingGateOutcome(
         ok=False,
         failure=GateFailure(
-            scar_id="PROC-102",
+            scar_id="PROC-0102",
             code="RESUME_REQUIRES_T70",
             trigger=f"Cannot resume parked session from active target {current}.",
             rejected="Running resume-parked outside Target 70 (bot-quiescence).",
@@ -289,7 +289,7 @@ def run_resume_parked_gate(request: ResumeParkedRequest) -> ParkingGateOutcome:
     return ParkingGateOutcome(
         ok=False,
         failure=GateFailure(
-            scar_id="PROC-102",
+            scar_id="PROC-0102",
             code="NOT_PARKED",
             trigger="No active PARKED state found in .workflow/state/70_parking_state.json.",
             rejected="Running resume-parked when the workflow session is not parked.",
@@ -313,7 +313,7 @@ def run_resume_parked_gate(request: ResumeParkedRequest) -> ParkingGateOutcome:
     return ParkingGateOutcome(
         ok=False,
         failure=GateFailure(
-            scar_id="TEST-24",
+            scar_id="TEST-0024",
             code="PARKED_POLL_ERROR",
             trigger=str(
                 poll_res.get("message")

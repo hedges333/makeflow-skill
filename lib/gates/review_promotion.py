@@ -9,7 +9,7 @@ headings, non-empty pillar prose allowing nested level 4-6 subheadings, and
 binary verdict headers unfenced or inside trailing verdict-only code fences
 after Pillar 6), promoting ``40_critic_review_round<N>.md`` to
 ``.workflow/state/40_critic_review.md`` via ``safe_copy_file`` and clearing
-any stale canonical JSON (SCAR-SYS-05, SCAR-ARCH-05, SCAR-ARCH-07).
+any stale canonical JSON (SCAR-SYS-0005, SCAR-ARCH-0005, SCAR-ARCH-0007).
 """
 
 from dataclasses import dataclass
@@ -502,8 +502,8 @@ def promote_review_round(
 
   Prefers canonical ``40_critic_review_round<N>.json`` when present: validates
   the JSON schema via ``lib.state_reports``, promotes ``.json`` to
-  ``40_critic_review.json`` via ``safe_copy_file`` (SCAR-SYS-05), and
-  atomically renders ``40_critic_review.md`` (SCAR-TOOL-13). Falls back to
+  ``40_critic_review.json`` via ``safe_copy_file`` (SCAR-SYS-0005), and
+  atomically renders ``40_critic_review.md`` (SCAR-TOOL-0013). Falls back to
   legacy ``40_critic_review_round<N>.md`` promotion when ``.json`` is absent.
   If validation fails, any existing canonical review files stay untouched.
 

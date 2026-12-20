@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""POSIX Signal Trapping & Graceful Teardown CLI entrypoint (SCAR-SYS-07)."""
+"""POSIX Signal Trapping & Graceful Teardown CLI entrypoint (SCAR-SYS-0007)."""
 
 import os
 import sys

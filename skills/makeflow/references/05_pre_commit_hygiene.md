@@ -8,7 +8,7 @@ Run these five checks under `set -euo pipefail` before you propose a commit:
 
 1. Format check: Run the project formatter in check mode, for example `prettier --check .`, `ruff format --check .`, `cargo fmt -- --check`, or `gofmt -l .`.
 2. Static analysis: Run the project linter with warnings treated as errors, for example `eslint .`, `ruff check .`, `cargo clippy -- -D warnings`, or `golangci-lint run`. Also run `make -f .workflow/state/Makefile test-static` (`ast-lint` and offline `semgrep-check`).
-3. Documentation tree check (`SCAR-PROC-159`): Run the project documentation tree build or check command when configured. Examples include `make docs-check`, `sphinx-build -W`, or `mkdocs build --strict`.
+3. Documentation tree check (`SCAR-PROC-0159`): Run the project documentation tree build or check command when configured. Examples include `make docs-check`, `sphinx-build -W`, or `mkdocs build --strict`.
 4. Full repository test sweep: Confirm `.workflow/state/30_regression_receipt.json` passed in Target 30. Run the full test suite across every subproject before commit.
 5. Two-layer tree drift check: Make sure that no unreviewed edits entered the workspace after Target 40:
    ```bash
@@ -16,7 +16,7 @@ Run these five checks under `set -euo pipefail` before you propose a commit:
    test -z "$(git ls-files --others --exclude-standard)"
    test "$(git write-tree)" = "$(cat .workflow/state/approved_tree.txt)"
    ```
-6. Working-tree stash hygiene (`SCAR-GIT-31`): Never run `git stash`, `git stash push`, `git stash save`, or `--autostash` to clear dirty state. Keep edits on the active feature branch, use an ephemeral `git worktree` for isolated checks, or ask the operator. Read-only `git stash list` and `git stash show` remain allowed.
+6. Working-tree stash hygiene (`SCAR-GIT-0031`): Never run `git stash`, `git stash push`, `git stash save`, or `--autostash` to clear dirty state. Keep edits on the active feature branch, use an ephemeral `git worktree` for isolated checks, or ask the operator. Read-only `git stash list` and `git stash show` remain allowed.
 
 ## 2. Commit Message Format
 
@@ -119,19 +119,19 @@ Target 50 is a mandatory human pause gate.
    ```
 5. The `PreToolUse` hook validates every active Target 50 `git commit` command before execution.
    - Inline `-m` / `--message` values (joined with blank lines) and `-F <file>` / `--file=<file>` contents must pass Conventional Commits 1.0.0 and trailer rules.
-   - The hook denies stdin commits (`-F -`, `--file=-`), missing files, mixed `-m` and `-F` flags, and bare commits with `SCAR-GIT-20`.
+   - The hook denies stdin commits (`-F -`, `--file=-`), missing files, mixed `-m` and `-F` flags, and bare commits with `SCAR-GIT-0020`.
    - The hook denies alternate message flags (`-C`, `-c`, `--reuse-message`, `--reedit-message`, `--fixup`, `--squash`, `-t`, `--template`) and `--edit` / `-e` overrides.
    - `git commit --amend --no-edit` validates the current `HEAD` message fail-closed in the target repository directory.
    - Target 90 history commits, Target 80 landing commits, and inactive non-Makeflow workspaces stay unaffected.
-   - `SCAR-PROC-102` pause-gate bundling and same-turn checks always run before commit message validation.
+   - `SCAR-PROC-0102` pause-gate bundling and same-turn checks always run before commit message validation.
 6. Run the standalone post-commit gate to verify the committed `HEAD` message and tree lock:
    ```bash
    make -f .workflow/state/Makefile check-post-commit
    ```
    This gate checks three invariants:
-   - `git log -1 --pretty=%B HEAD` passes Conventional Commits 1.0.0 and trailer validation (`SCAR-GIT-20`).
-   - The normalized `HEAD` message matches normalized `.workflow/state/50_commit_msg.txt` (`SCAR-GIT-20`).
-   - `git rev-parse HEAD^{tree}` equals `.workflow/state/approved_tree.txt` (`SCAR-GIT-23`, `SCAR-GIT-25`).
+   - `git log -1 --pretty=%B HEAD` passes Conventional Commits 1.0.0 and trailer validation (`SCAR-GIT-0020`).
+   - The normalized `HEAD` message matches normalized `.workflow/state/50_commit_msg.txt` (`SCAR-GIT-0020`).
+   - `git rev-parse HEAD^{tree}` equals `.workflow/state/approved_tree.txt` (`SCAR-GIT-0023`, `SCAR-GIT-0025`).
    - Zero temporary `wip(sync):` checkpoint commits remain in `merge-base..HEAD` (`UNSQUASHED_WIP_SYNC_COMMIT`). If `prepare-sync` and `complete-sync` created one checkpoint commit, amend it with `git commit --amend -F .workflow/state/50_commit_msg.txt`. If multiple commits exist, run `git reset --soft $(git merge-base HEAD origin/main) && git commit -F .workflow/state/50_commit_msg.txt` after operator approval.
-7. If a Git remote exists, run `make -f .workflow/state/Makefile push APPROVED=1` (or set `humanCommitApproved: true`). If zero remotes exist in Pure Git Mode (`SCAR-GIT-30`), run `make -f .workflow/state/Makefile bot-quiescence APPROVED=1`. Both Target 50 exit transitions (`T50 -> T60` and `T50 -> T70`) run post-commit `HEAD` revalidation automatically before advancing. Run `git commit` and `make -f .workflow/state/Makefile push APPROVED=1` in separate shell calls without `&&`.
-8. If upstream `origin/main` introduces merge conflicts at Target 50 (`SCAR-GIT-20`), stop without altering Git state (`SCAR-GIT-25`) and follow `06_clean_commit_and_pr.md` Section 1. Inspect the upstream commit summary and conflicting hunks, then classify trivial/mechanical versus complex/semantic complexity. For complex conflicts, prompt the operator for a conflict-resolution plan or `20_plan.md` revision before dispatching `tdd-worker`. After operator-approved resolution, run `verify-regression`, re-lock `.workflow/state/approved_tree.txt` (`SCAR-GIT-23`), run `make test-static`, and run Target 40 `adversarial-critic` (`SCAR-PROC-105`).
+7. If a Git remote exists, run `make -f .workflow/state/Makefile push APPROVED=1` (or set `humanCommitApproved: true`). If zero remotes exist in Pure Git Mode (`SCAR-GIT-0030`), run `make -f .workflow/state/Makefile bot-quiescence APPROVED=1`. Both Target 50 exit transitions (`T50 -> T60` and `T50 -> T70`) run post-commit `HEAD` revalidation automatically before advancing. Run `git commit` and `make -f .workflow/state/Makefile push APPROVED=1` in separate shell calls without `&&`.
+8. If upstream `origin/main` introduces merge conflicts at Target 50 (`SCAR-GIT-0020`), stop without altering Git state (`SCAR-GIT-0025`) and follow `06_clean_commit_and_pr.md` Section 1. Inspect the upstream commit summary and conflicting hunks, then classify trivial/mechanical versus complex/semantic complexity. For complex conflicts, prompt the operator for a conflict-resolution plan or `20_plan.md` revision before dispatching `tdd-worker`. After operator-approved resolution, run `verify-regression`, re-lock `.workflow/state/approved_tree.txt` (`SCAR-GIT-0023`), run `make test-static`, and run Target 40 `adversarial-critic` (`SCAR-PROC-0105`).

@@ -286,7 +286,7 @@ class TestRegressionGateCoreAndMake(unittest.TestCase):
       res_fail = _run_make(repo, "verify-regression")
       self.assertEqual(res_fail.returncode, 2)
       self.assertIn("REGRESSION_SUITE_FAILED", res_fail.stderr)
-      self.assertIn("SCAR-ID: TEST-12", res_fail.stderr)
+      self.assertIn("SCAR-ID: TEST-0012", res_fail.stderr)
       self.assertFalse(os.path.isfile(receipt_path))
 
       _lock_approved_tree(repo)
@@ -1254,7 +1254,7 @@ class TestMakeSubprocessEnvSanitization(unittest.TestCase):
 
 
 class TestNativeGitIndexPlumbing(unittest.TestCase):
-  """Hermetic boundary tests for native Git index plumbing (GH-249, SCAR-GIT-23)."""
+  """Hermetic boundary tests for native Git index plumbing (GH-249, SCAR-GIT-0023)."""
 
   def _file_sha256(self, path: str) -> str:
     """Returns the SHA-256 hex digest of a file's raw bytes."""
@@ -1501,7 +1501,7 @@ class TestNativeGitIndexPlumbing(unittest.TestCase):
         compute_working_tree_hash(plain_dir)
 
   def test_git_index_governance_registration_and_module_hygiene(self) -> None:
-    """GH-249 / SCAR-TEST-12 / SCAR-ARCH-08: lib/git_index.py has no shebang and is registered in governance guards."""
+    """GH-249 / SCAR-TEST-0012 / SCAR-ARCH-0008: lib/git_index.py has no shebang and is registered in governance guards."""
     from lib.guards.tdd_guard import CORE_GOVERNANCE_FILES
 
     guard = _load_pre_tool_guard()

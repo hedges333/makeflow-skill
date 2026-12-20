@@ -506,7 +506,7 @@ def infer_sync_integration_mode(
   """Infers ``(integration_mode, source_target)`` from ``active_target.json``.
 
   Returns ``("merge", target)`` for open-PR targets (``T70``, ``T75``,
-  ``T80``) per ``SCAR-GIT-18``, and ``("rebase", target)`` for pre-PR targets
+  ``T80``) per ``SCAR-GIT-0018``, and ``("rebase", target)`` for pre-PR targets
   or when ``active_target.json`` is absent (defaulting ``source_target`` to
   ``"T60"``).
 
@@ -653,12 +653,12 @@ def run_rebuild_artifacts_gate(
 
   if not _is_git_integration_in_progress(req.repo_root, run_git):
     return _fail_outcome(
-        "GIT-25",
+        "GIT-0025",
         "ARTIFACT_REBUILD_NO_ACTIVE_CONFLICT",
         "No active Git rebase or merge operation was detected.",
         "Running rebuild-artifacts outside an operator-approved rebase or merge conflict.",
         (
-            "Obtain explicit operator approval (SCAR-GIT-25), start "
+            "Obtain explicit operator approval (SCAR-GIT-0025), start "
             "`git rebase origin/main` or `git merge origin/main`, and run "
             "`make -f .workflow/state/Makefile rebuild-artifacts` only "
             "when Git stops on a declared deterministic artifact conflict."
@@ -669,7 +669,7 @@ def run_rebuild_artifacts_gate(
   unmerged = _list_unmerged_paths(req.repo_root, run_git)
   if not unmerged:
     return _fail_outcome(
-        "GIT-25",
+        "GIT-0025",
         "ARTIFACT_REBUILD_NO_ACTIVE_CONFLICT",
         "Git rebase or merge is active, but zero unmerged conflict paths remain.",
         "Executing configured rebuildCmd with no unmerged artifact conflicts.",
@@ -685,12 +685,12 @@ def run_rebuild_artifacts_gate(
   if not classification.artifact_only:
     non_art = ", ".join(classification.non_artifact_conflicts) or ", ".join(unmerged)
     return _fail_outcome(
-        "GIT-20",
+        "GIT-0020",
         "ARTIFACT_REBUILD_MIXED_CONFLICT",
         f"Unmerged non-artifact conflict(s) detected: {non_art}",
         "Running deterministic artifact fast-path rebuild when non-artifact files are conflicted.",
         (
-            "Mixed conflicts require full SCAR-GIT-20 and SCAR-GIT-23 "
+            "Mixed conflicts require full SCAR-GIT-0020 and SCAR-GIT-0023 "
             "remediation: inspect conflicting hunks, resolve manually with "
             "operator direction, run `verify-regression`, re-lock "
             "`approved_tree.txt`, run `make test-static`, and run a fresh "
@@ -702,7 +702,7 @@ def run_rebuild_artifacts_gate(
   missing_cmd = [s.path for s in classification.matched_artifacts if not s.rebuild_cmd]
   if missing_cmd:
     return _fail_outcome(
-        "GIT-20",
+        "GIT-0020",
         "ARTIFACT_REBUILD_CMD_MISSING",
         f"Declared deterministic artifact(s) lack rebuildCmd: {', '.join(missing_cmd)}",
         "Running rebuild-artifacts without a configured rebuildCmd.",
@@ -723,7 +723,7 @@ def run_rebuild_artifacts_gate(
       detail = (proc.stderr or proc.stdout or "").strip()
       suffix = f": {detail[:300]}" if detail else ""
       return _fail_outcome(
-          "GIT-20",
+          "GIT-0020",
           "ARTIFACT_REBUILD_FAILED",
           (
               f"rebuildCmd failed for {spec.path} "
@@ -732,7 +732,7 @@ def run_rebuild_artifacts_gate(
           "Continuing deterministic artifact fast path after a failed rebuildCmd.",
           (
               "Inspect the rebuild failure, abort or resolve the rebase or "
-              "merge manually, and follow full SCAR-GIT-20 and SCAR-GIT-23 "
+              "merge manually, and follow full SCAR-GIT-0020 and SCAR-GIT-0023 "
               "Target 40 `adversarial-critic` remediation if any source "
               "file must change."
           ),
@@ -768,7 +768,7 @@ def _check_relock_preconditions(
   ):
     return (
         _fail_outcome(
-            "GIT-23",
+            "GIT-0023",
             "ARTIFACT_RELOCK_INTEGRATION_IN_PROGRESS",
             "A Git rebase or merge is still in progress or unmerged conflicts remain.",
             "Re-locking approved_tree.txt before completing rebase or merge.",
@@ -786,13 +786,13 @@ def _check_relock_preconditions(
   if status_proc.returncode != 0 or (status_proc.stdout or "").strip():
     return (
         _fail_outcome(
-            "GIT-23",
+            "GIT-0023",
             "ARTIFACT_RELOCK_DIRTY_TREE",
             "Working tree or index contains uncommitted changes.",
             "Re-locking approved_tree.txt against a dirty working tree.",
             (
                 "Commit or revert uncommitted changes cleanly. If any non-artifact "
-                "file changed, run full SCAR-GIT-20 and SCAR-GIT-23 Target 40 "
+                "file changed, run full SCAR-GIT-0020 and SCAR-GIT-0023 Target 40 "
                 "`adversarial-critic` re-audit."
             ),
             target="T40",
@@ -805,13 +805,13 @@ def _check_relock_preconditions(
   if snapshot is None:
     return (
         _fail_outcome(
-            "GIT-23",
+            "GIT-0023",
             "ARTIFACT_RELOCK_MISSING_SNAPSHOT",
             "Missing or invalid .workflow/state/artifact_sync_state.json snapshot.",
             "Re-locking approved_tree.txt without a verified pre-sync artifact-only conflict snapshot.",
             (
                 "No valid pre-sync artifact-only snapshot exists. Follow full "
-                "SCAR-GIT-20 and SCAR-GIT-23 remediation: run `verify-regression`, "
+                "SCAR-GIT-0020 and SCAR-GIT-0023 remediation: run `verify-regression`, "
                 "re-lock `approved_tree.txt`, run `make test-static`, and run "
                 "a fresh Target 40 `adversarial-critic` re-audit."
             ),
@@ -825,7 +825,7 @@ def _check_relock_preconditions(
   if not current_locked or current_locked != snapshot.approved_tree_sha:
     return (
         _fail_outcome(
-            "GIT-23",
+            "GIT-0023",
             "ARTIFACT_RELOCK_TREE_MISMATCH",
             (
                 f"approved_tree.txt ({current_locked or 'missing'}) does not match "
@@ -833,7 +833,7 @@ def _check_relock_preconditions(
             ),
             "Re-locking approved_tree.txt after approved tree state diverged from pre-sync snapshot.",
             (
-                "Follow full SCAR-GIT-20 and SCAR-GIT-23 remediation: run "
+                "Follow full SCAR-GIT-0020 and SCAR-GIT-0023 remediation: run "
                 "`verify-regression`, re-lock `approved_tree.txt`, run "
                 "`make test-static`, and run a fresh Target 40 `adversarial-critic` re-audit."
             ),
@@ -847,7 +847,7 @@ def _check_relock_preconditions(
   if not specs:
     return (
         _fail_outcome(
-            "GIT-23",
+            "GIT-0023",
             "ARTIFACT_RELOCK_NO_ARTIFACTS_CONFIGURED",
             "sync.deterministicArtifacts is empty in workspace configuration.",
             "Re-locking approved_tree.txt with zero configured deterministic artifacts.",
@@ -897,7 +897,7 @@ def _check_upstream_advancement(
   ):
     return (
         _fail_outcome(
-            "GIT-20",
+            "GIT-0020",
             "ARTIFACT_RELOCK_NO_UPSTREAM_INTEGRATION",
             (
                 f"HEAD has not integrated upstream commits beyond pre-sync base "
@@ -906,7 +906,7 @@ def _check_upstream_advancement(
             "Re-locking approved_tree.txt before an operator-approved rebase or merge advanced the merge-base.",
             (
                 "Complete operator-approved `git rebase origin/main` (or "
-                "`git merge origin/main` on open PRs per SCAR-GIT-18), rebuild "
+                "`git merge origin/main` on open PRs per SCAR-GIT-0018), rebuild "
                 "affected artifacts, finish the rebase or merge, then re-run "
                 "`make -f .workflow/state/Makefile relock-artifacts`."
             ),
@@ -936,12 +936,12 @@ def _verify_live_artifact_only_conflict(
   if mt_proc.returncode != 0:
     return (
         _fail_outcome(
-            "GIT-20",
+            "GIT-0020",
             "ARTIFACT_RELOCK_MERGE_TREE_FAILED",
             f"git merge-tree failed (exit {mt_proc.returncode}): {(mt_proc.stderr or '').strip()}",
             "Re-locking approved_tree.txt when live conflict proof failed.",
             (
-                "Follow full SCAR-GIT-20 and SCAR-GIT-23 remediation and run "
+                "Follow full SCAR-GIT-0020 and SCAR-GIT-0023 remediation and run "
                 "a fresh Target 40 `adversarial-critic` re-audit."
             ),
             target="T40",
@@ -956,7 +956,7 @@ def _verify_live_artifact_only_conflict(
     non_art = ", ".join(classification.non_artifact_conflicts) or "none"
     return (
         _fail_outcome(
-            "GIT-20",
+            "GIT-0020",
             "ARTIFACT_RELOCK_NON_ARTIFACT_CONFLICT",
             (
                 f"Live merge-tree between {snapshot.base_sha[:12]} and "
@@ -965,7 +965,7 @@ def _verify_live_artifact_only_conflict(
             ),
             "Re-locking approved_tree.txt when non-artifact conflicts exist or no artifact conflict occurred.",
             (
-                "Follow full SCAR-GIT-20 and SCAR-GIT-23 remediation: run "
+                "Follow full SCAR-GIT-0020 and SCAR-GIT-0023 remediation: run "
                 "`verify-regression`, re-lock `approved_tree.txt`, run "
                 "`make test-static`, and run a fresh Target 40 `adversarial-critic` re-audit."
             ),
@@ -1010,12 +1010,12 @@ def _verify_zero_non_artifact_drift(
   if old_diff_proc.returncode != 0 or new_diff_proc.returncode != 0:
     return (
         _fail_outcome(
-            "GIT-23",
+            "GIT-0023",
             "ARTIFACT_RELOCK_DIFF_TREE_FAILED",
             "git diff-tree comparison against approved tree failed.",
             "Re-locking approved_tree.txt without cryptographic non-artifact diff proof.",
             (
-                "Follow full SCAR-GIT-20 and SCAR-GIT-23 remediation and run "
+                "Follow full SCAR-GIT-0020 and SCAR-GIT-0023 remediation and run "
                 "a fresh Target 40 `adversarial-critic` re-audit."
             ),
             target="T40",
@@ -1039,7 +1039,7 @@ def _verify_zero_non_artifact_drift(
   if drifted_paths:
     return (
         _fail_outcome(
-            "GIT-23",
+            "GIT-0023",
             "ARTIFACT_RELOCK_NON_ARTIFACT_DRIFT",
             (
                 "Non-artifact file blob(s) drifted relative to the approved "
@@ -1048,7 +1048,7 @@ def _verify_zero_non_artifact_drift(
             "Re-locking approved_tree.txt in place when non-artifact files changed or auto-merged.",
             (
                 "Non-artifact files changed during rebase or merge. Follow full "
-                "SCAR-GIT-20 and SCAR-GIT-23 remediation: run `verify-regression`, "
+                "SCAR-GIT-0020 and SCAR-GIT-0023 remediation: run `verify-regression`, "
                 "re-lock `approved_tree.txt` with `git write-tree`, run "
                 "`make test-static`, and run a fresh Target 40 `adversarial-critic` re-audit."
             ),
@@ -1070,12 +1070,12 @@ def _verify_affected_artifacts(
   pre_verify_tree = _compute_working_tree_sha(req.repo_root, run_git)
   if not pre_verify_tree:
     return _fail_outcome(
-        "GIT-23",
+        "GIT-0023",
         "ARTIFACT_VERIFIER_TREE_HASH_FAILED",
         "Could not hash working tree before running artifact verifiers.",
         "Re-locking approved_tree.txt without verifier mutation protection.",
         (
-            "Follow full SCAR-GIT-20 and SCAR-GIT-23 Target 40 "
+            "Follow full SCAR-GIT-0020 and SCAR-GIT-0023 Target 40 "
             "`adversarial-critic` remediation."
         ),
         target="T40",
@@ -1086,7 +1086,7 @@ def _verify_affected_artifacts(
     spec = spec_by_path.get(path)
     if spec is None or not spec.verify_cmd:
       return _fail_outcome(
-          "GIT-23",
+          "GIT-0023",
           "ARTIFACT_VERIFIER_FAILED",
           f"Missing verifyCmd for affected deterministic artifact: {path}",
           "Re-locking approved_tree.txt without a configured verifier.",
@@ -1101,7 +1101,7 @@ def _verify_affected_artifacts(
       detail = (v_proc.stderr or v_proc.stdout or "").strip()
       suffix = f": {detail[:300]}" if detail else ""
       return _fail_outcome(
-          "GIT-23",
+          "GIT-0023",
           "ARTIFACT_VERIFIER_FAILED",
           (
               f"Artifact verifyCmd failed for {spec.path} "
@@ -1110,14 +1110,14 @@ def _verify_affected_artifacts(
           "Re-locking approved_tree.txt when an affected deterministic artifact failed verification.",
           (
               "Rebuild the artifact deterministically or fall back to full "
-              "SCAR-GIT-20 and SCAR-GIT-23 Target 40 `adversarial-critic` re-audit."
+              "SCAR-GIT-0020 and SCAR-GIT-0023 Target 40 `adversarial-critic` re-audit."
           ),
           target="T40",
       )
     post_verify_tree = _compute_working_tree_sha(req.repo_root, run_git)
     if post_verify_tree != pre_verify_tree:
       return _fail_outcome(
-          "GIT-23",
+          "GIT-0023",
           "ARTIFACT_VERIFIER_MUTATED_TREE",
           (
               f"Artifact verifyCmd mutated workspace files for {spec.path}: "
@@ -1155,7 +1155,7 @@ def _verify_relock_regression(
     return None
   payload = reg_payload if isinstance(reg_payload, dict) else {}
   return _fail_outcome(
-      str(payload.get("scar_id") or "TEST-12"),
+      str(payload.get("scar_id") or "TEST-0012"),
       str(payload.get("code") or "ARTIFACT_RELOCK_REGRESSION_FAILED"),
       str(
           payload.get("trigger")
@@ -1250,11 +1250,11 @@ def run_relock_artifacts_gate(
   )
   if pre_err is not None or snapshot is None:
     return pre_err or _fail_outcome(
-        "GIT-23",
+        "GIT-0023",
         "ARTIFACT_RELOCK_MISSING_SNAPSHOT",
         "Precondition check failed without a snapshot.",
         "Re-locking approved_tree.txt without validated preconditions.",
-        "Follow full SCAR-GIT-20 and SCAR-GIT-23 Target 40 `adversarial-critic` remediation.",
+        "Follow full SCAR-GIT-0020 and SCAR-GIT-0023 Target 40 `adversarial-critic` remediation.",
     )
 
   adv_err, new_tree_sha, current_merge_base = _check_upstream_advancement(
@@ -1343,11 +1343,11 @@ def emit_artifact_gate_outcome(
     if outcome.failure is not None:
       return script._fail_from(outcome.failure, default_target=default_target)
     return script._fail(
-        "GIT-23",
+        "GIT-0023",
         "ARTIFACT_GATE_FAILED",
         f"Artifact gate {gate_name} failed without a structured GateFailure.",
         "Returning exit 0 when an artifact gate reported ok=False.",
-        "Follow full SCAR-GIT-20 and SCAR-GIT-23 Target 40 `adversarial-critic` remediation.",
+        "Follow full SCAR-GIT-0020 and SCAR-GIT-0023 Target 40 `adversarial-critic` remediation.",
         target="T40",
     )
   if script.as_json:

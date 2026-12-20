@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pre-flight structural static analysis runner CLI entrypoint (SCAR-TEST-10)."""
+"""Pre-flight structural static analysis runner CLI entrypoint (SCAR-TEST-0010)."""
 
 import os
 import sys

@@ -725,7 +725,7 @@ class TestParallelRunnerCancellationAndSignals(unittest.TestCase):
 
 
 class TestMakefileParallelWiring(unittest.TestCase):
-  """Tests live Makefile test: parallel runner wiring, JOBS=1, exclusion, and SCAR-TEST-09 (GH-548)."""
+  """Tests live Makefile test: parallel runner wiring, JOBS=1, exclusion, and SCAR-TEST-0009 (GH-548)."""
 
   def test_makefile_test_runs_parallel_runner_with_jobs_and_excludes_static_analysis(
       self,
@@ -778,7 +778,7 @@ class TestMakefileParallelWiring(unittest.TestCase):
   def test_makefile_test_emits_scar_test_09_exit_2_on_parallel_failure(
       self,
   ) -> None:
-    """make test emits [SCAR-ID: TEST-09] and exits 2 when a discovered suite fails under run_tests.py."""
+    """make test emits [SCAR-ID: TEST-0009] and exits 2 when a discovered suite fails under run_tests.py."""
     makefile_path = Path(_REPO_ROOT) / "Makefile"
     with tempfile.TemporaryDirectory() as tmp_dir:
       tests_dir = Path(tmp_dir)
@@ -809,7 +809,7 @@ class TestMakefileParallelWiring(unittest.TestCase):
           f"Expected exit 2, got {proc.returncode}\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
       )
       self.assertIn("MAKE_PARALLEL_FAIL_MARKER", proc.stdout)
-      self.assertIn("[SCAR-ID: TEST-09]", proc.stderr)
+      self.assertIn("[SCAR-ID: TEST-0009]", proc.stderr)
       self.assertIn("TEST_DISCOVERY_SUITE_FAILED", proc.stderr)
 
 

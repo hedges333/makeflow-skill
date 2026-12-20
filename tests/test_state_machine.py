@@ -57,7 +57,7 @@ Write failing Red tests first, implement minimal Green production code, and refa
 | **Hermetic Isolation** | Do tests run inside temporary directories? | Yes, via `tempfile.TemporaryDirectory()`. |
 
 ## 8. Consulted Reference Manuals and Target 30 Scar Carry-Forward
-Consulted `02_archaeology_and_planning.md`, `03_tdd_and_code_quality.md`, and `SCAR-PROC-160`.
+Consulted `02_archaeology_and_planning.md`, `03_tdd_and_code_quality.md`, and `SCAR-PROC-0160`.
 """
 
 
@@ -808,7 +808,7 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
       mock_set.assert_not_called()
 
   def test_finalize_completed_ticket_gh235_error_boundaries(self) -> None:
-    """GH-235 / SCAR-TEST-24 / SCAR-AST-01: tolerates ImportError/OSError; propagates fatal bugs."""
+    """GH-235 / SCAR-TEST-0024 / SCAR-AST-0001: tolerates ImportError/OSError; propagates fatal bugs."""
     from lib.gates.state_machine import _finalize_completed_ticket
 
     with tempfile.TemporaryDirectory(prefix="makeflow_sm_err_") as parent:
@@ -1847,7 +1847,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
           _run_make(tmp, "implementation-diff", "FROM=T20", "APPROVED=1"),
           2,
       )
-      self.assertIn("SCAR-PROC-102", same_turn.stderr)
+      self.assertIn("SCAR-PROC-0102", same_turn.stderr)
 
   def test_push_upstream_conflict_and_allow_main_conflict_override(
       self,
@@ -2072,7 +2072,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
           },
       })
       self.assertEqual(bundled["decision"], "deny")
-      self.assertIn("SCAR-PROC-102", bundled["reason"])
+      self.assertIn("SCAR-PROC-0102", bundled["reason"])
 
       bundled_git = guard.evaluate_tool_call({
           "transcriptPath": transcript,
@@ -2088,7 +2088,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
           },
       })
       self.assertEqual(bundled_git["decision"], "deny")
-      self.assertIn("SCAR-PROC-102", bundled_git["reason"])
+      self.assertIn("SCAR-PROC-0102", bundled_git["reason"])
 
       enter_res = guard.evaluate_tool_call({
           "transcriptPath": transcript,
@@ -2128,7 +2128,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
           },
       })
       self.assertEqual(same_turn_exit["decision"], "deny")
-      self.assertIn("SCAR-PROC-102", same_turn_exit["reason"])
+      self.assertIn("SCAR-PROC-0102", same_turn_exit["reason"])
 
       _append_transcript_step(
           transcript,
@@ -2431,7 +2431,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
             },
         })
         self.assertEqual(res["decision"], "deny", bundled_cmd)
-        self.assertIn("SCAR-PROC-102", res["reason"])
+        self.assertIn("SCAR-PROC-0102", res["reason"])
 
       # Trailing Make argument overrides prefix env variable
       enter_cmd = "TO=T15 FROM=T15 make -f .workflow/state/Makefile advance TO=T20"
@@ -3502,7 +3502,7 @@ class TestPureGitModeStateMachineAndCleanup(unittest.TestCase):
       )
       self.assertEqual(_git(repo, "remote").stdout.strip(), "")
 
-      # Same-turn T50 -> T70 without USER_INPUT after T50 entry is blocked (SCAR-PROC-102)
+      # Same-turn T50 -> T70 without USER_INPUT after T50 entry is blocked (SCAR-PROC-0102)
       same_turn_t70 = _assert_make_rc(
           self,
           _run_make(
@@ -3513,7 +3513,7 @@ class TestPureGitModeStateMachineAndCleanup(unittest.TestCase):
           ),
           2,
       )
-      self.assertIn("SCAR-PROC-102", same_turn_t70.stderr)
+      self.assertIn("SCAR-PROC-0102", same_turn_t70.stderr)
 
       human_turn("Commit approved")
       _git(
@@ -3722,7 +3722,7 @@ class TestPureGitModeStateMachineAndCleanup(unittest.TestCase):
           ),
           2,
       )
-      self.assertIn("SCAR-GIT-30", blk_origin.stderr)
+      self.assertIn("SCAR-GIT-0030", blk_origin.stderr)
       self.assertIn("T60", blk_origin.stderr)
       _assert_make_rc(
           self,
@@ -3764,7 +3764,7 @@ class TestPureGitModeStateMachineAndCleanup(unittest.TestCase):
           ),
           2,
       )
-      self.assertIn("SCAR-GIT-30", blk_up.stderr)
+      self.assertIn("SCAR-GIT-0030", blk_up.stderr)
       self.assertIn("T60", blk_up.stderr)
       _assert_make_rc(
           self,
@@ -3800,7 +3800,7 @@ class TestPureGitModeStateMachineAndCleanup(unittest.TestCase):
           state_dir=st_gh_rec,
       )
       self.assertFalse(ok_rec)
-      self.assertIn("BLOCKED: [SCAR-GIT-30]", msg_rec)
+      self.assertIn("BLOCKED: [SCAR-GIT-0030]", msg_rec)
       self.assertIn("T60", msg_rec)
 
 
@@ -4112,7 +4112,7 @@ class TestPostCommitTarget50ExitGate(unittest.TestCase):
           repo, branch="feat/292-t50-t60", with_github_origin=True
       )
 
-      # 1. Invalid HEAD commit message blocks T50 -> T60 (SCAR-GIT-20)
+      # 1. Invalid HEAD commit message blocks T50 -> T60 (SCAR-GIT-0020)
       _git(repo, "commit", "-q", "-m", "bad commit without cc prefix")
       ok_bad, msg_bad = advance_workflow_target(
           "T50",
@@ -4122,7 +4122,7 @@ class TestPostCommitTarget50ExitGate(unittest.TestCase):
           state_dir=state_dir,
       )
       self.assertFalse(ok_bad, msg_bad)
-      self.assertIn("SCAR-GIT-20", msg_bad)
+      self.assertIn("SCAR-GIT-0020", msg_bad)
       self.assertIn("INVALID_COMMIT_MESSAGE_CONTRACT", msg_bad)
       self.assertEqual(read_active_target(state_dir)["target"], "T50")
 
@@ -4143,10 +4143,10 @@ class TestPostCommitTarget50ExitGate(unittest.TestCase):
           state_dir=state_dir,
       )
       self.assertFalse(ok_drift, msg_drift)
-      self.assertIn("SCAR-GIT-20", msg_drift)
+      self.assertIn("SCAR-GIT-0020", msg_drift)
       self.assertIn("COMMIT_MESSAGE_DRIFT", msg_drift)
 
-      # 3. Matching message (with CRLF in 50_commit_msg.txt) but drifted HEAD^{tree} blocks (SCAR-GIT-25)
+      # 3. Matching message (with CRLF in 50_commit_msg.txt) but drifted HEAD^{tree} blocks (SCAR-GIT-0025)
       with open(msg_file, "wb") as f:
         f.write(approved_msg.replace("\n", "\r\n").encode("utf-8"))
       _write_file(os.path.join(repo, "extra_unapproved.py"), "SNEAK = 1\n")
@@ -4160,7 +4160,7 @@ class TestPostCommitTarget50ExitGate(unittest.TestCase):
           state_dir=state_dir,
       )
       self.assertFalse(ok_tree, msg_tree)
-      self.assertIn("SCAR-GIT-25", msg_tree)
+      self.assertIn("SCAR-GIT-0025", msg_tree)
       self.assertIn("UNAPPROVED_TREE_DRIFT", msg_tree)
 
       # 4. Restore approved tree and matching commit -> make push succeeds and advances to T60
@@ -4176,11 +4176,11 @@ class TestPostCommitTarget50ExitGate(unittest.TestCase):
   def test_t50_to_t70_pure_git_post_commit_validation_and_scar_git_30_precedence(
       self,
   ):
-    """Preserves SCAR-GIT-30 precedence on T50 -> T70 and enforces post-commit HEAD checks."""
+    """Preserves SCAR-GIT-0030 precedence on T50 -> T70 and enforces post-commit HEAD checks."""
     from lib.gates.state_machine import advance_workflow_target, read_active_target
 
     with tempfile.TemporaryDirectory() as tmp:
-      # 1. Repo with remote AND invalid HEAD -> SCAR-GIT-30 fires FIRST
+      # 1. Repo with remote AND invalid HEAD -> SCAR-GIT-0030 fires FIRST
       repo_rem = os.path.join(tmp, "with_remote")
       os.makedirs(repo_rem)
       st_rem, _, _, _ = self._setup_t50_repo(
@@ -4195,7 +4195,7 @@ class TestPostCommitTarget50ExitGate(unittest.TestCase):
           state_dir=st_rem,
       )
       self.assertFalse(ok_rem)
-      self.assertIn("SCAR-GIT-30", msg_rem)
+      self.assertIn("SCAR-GIT-0030", msg_rem)
 
       # 2. Remote-less Pure Git repo enforces post-commit HEAD check on T50 -> T70
       repo_local = os.path.join(tmp, "no_remote")
@@ -4330,7 +4330,7 @@ class TestParkedSessionStateMachine(unittest.TestCase):
       )
       self.assertIn("- [>] T70: bot-quiescence", na_text)
       self.assertNotIn("COMPLETE", na_text)
-      # NBO-8: Verify every canonical milestone checklist line remains rendered while parked (SCAR-PROC-158)
+      # NBO-8: Verify every canonical milestone checklist line remains rendered while parked (SCAR-PROC-0158)
       expected_milestones = (
           "- [x] T00: read-init-d",
           "- [x] T10: ticket-assigned",
@@ -4367,7 +4367,7 @@ class TestParkedSessionStateMachine(unittest.TestCase):
   def test_approved_plan_and_t20_transition_reject_stub_or_invalid_plan(
       self,
   ) -> None:
-    """GH-270 / SCAR-PROC-160: stub or non-canonical plans fail closed on T15->T20."""
+    """GH-270 / SCAR-PROC-0160: stub or non-canonical plans fail closed on T15->T20."""
     from lib.gates.state_machine import advance_workflow_target
     from lib.gates.workflow_gates import WorkflowGatesScript
 
@@ -4392,13 +4392,13 @@ class TestParkedSessionStateMachine(unittest.TestCase):
             workspace_dir=tmp,
         )
         self.assertFalse(ok)
-        self.assertIn("SCAR-PROC-160", err)
+        self.assertIn("SCAR-PROC-0160", err)
         self.assertIn("INVALID_PLAN_SPEC", err)
 
         proc = _assert_make_rc(
             self, _run_make(tmp, "approved-plan", "FROM=T15", "NO_FETCH=1"), 2
         )
-        self.assertIn("[SCAR-ID: PROC-160]", proc.stderr)
+        self.assertIn("[SCAR-ID: PROC-0160]", proc.stderr)
         self.assertIn("INVALID_PLAN_SPEC", proc.stderr)
 
       _write_file(os.path.join(state_dir, "20_plan.md"), _VALID_CANONICAL_PLAN)
@@ -4523,7 +4523,7 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
     self.assertIsInstance(outcome, TransitionOutcome)
     self.assertFalse(outcome.ok)
     self.assertIsInstance(outcome.failure, GateFailure)
-    self.assertEqual(outcome.failure.scar_id, "ARCH-06")
+    self.assertEqual(outcome.failure.scar_id, "ARCH-0006")
     self.assertEqual(outcome.failure.code, "INVALID_TARGET_TRANSITION")
     self.assertIn("T10 -> T40", outcome.message)
     self.assertEqual(advance_workflow_target("T10", "T40"), (False, outcome.message))
@@ -4545,12 +4545,12 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
 
       self.assertFalse(outcome.ok)
       self.assertIsNotNone(outcome.failure)
-      self.assertEqual(outcome.failure.scar_id, "ARCH-06")
+      self.assertEqual(outcome.failure.scar_id, "ARCH-0006")
       self.assertEqual(outcome.failure.code, "MISSING_REQUIRED_STATE_CARD")
       self.assertIn("20_plan.md", outcome.failure.trigger)
 
   def test_invalid_stage_report_returns_structured_gate_failure(self) -> None:
-    """Missing canonical JSON report on T15->T20 emits SCAR-PROC-162 GateFailure."""
+    """Missing canonical JSON report on T15->T20 emits SCAR-PROC-0162 GateFailure."""
     from lib.gates.state_machine import advance_workflow_target_outcome
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -4563,12 +4563,12 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
 
       self.assertFalse(outcome.ok)
       self.assertIsNotNone(outcome.failure)
-      self.assertEqual(outcome.failure.scar_id, "PROC-162")
+      self.assertEqual(outcome.failure.scar_id, "PROC-0162")
       self.assertEqual(outcome.failure.code, "INVALID_STAGE_REPORT")
       self.assertIn("archaeology", outcome.failure.reflex)
 
   def test_invalid_plan_spec_returns_structured_gate_failure(self) -> None:
-    """Malformed 20_plan.md on T15->T20 emits SCAR-PROC-160 INVALID_PLAN_SPEC."""
+    """Malformed 20_plan.md on T15->T20 emits SCAR-PROC-0160 INVALID_PLAN_SPEC."""
     from lib.gates.state_machine import advance_workflow_target_outcome
     from lib.state_reports import StateReportStore
 
@@ -4608,13 +4608,13 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
 
       self.assertFalse(outcome.ok)
       self.assertIsNotNone(outcome.failure)
-      self.assertEqual(outcome.failure.scar_id, "PROC-160")
+      self.assertEqual(outcome.failure.scar_id, "PROC-0160")
       self.assertEqual(outcome.failure.code, "INVALID_PLAN_SPEC")
 
   def test_pause_gate_turn_boundary_violation_returns_structured_gate_failure(
       self,
   ) -> None:
-    """Same-turn pause-gate exit populates SCAR-PROC-102 structured GateFailure."""
+    """Same-turn pause-gate exit populates SCAR-PROC-0102 structured GateFailure."""
     from lib.gates.state_machine import advance_workflow_target_outcome
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -4629,7 +4629,7 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
           "lib.gates.state_machine.verify_mcp_gate_exit",
           return_value=(
               False,
-              "BLOCKED: [SCAR-PROC-102] Same-turn pause gate exit denied.",
+              "BLOCKED: [SCAR-PROC-0102] Same-turn pause gate exit denied.",
           ),
       ):
         outcome = advance_workflow_target_outcome(
@@ -4641,7 +4641,7 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
 
       self.assertFalse(outcome.ok)
       self.assertIsNotNone(outcome.failure)
-      self.assertEqual(outcome.failure.scar_id, "PROC-102")
+      self.assertEqual(outcome.failure.scar_id, "PROC-0102")
       self.assertEqual(outcome.failure.code, "PAUSE_GATE_TURN_BOUNDARY_VIOLATION")
       self.assertIn("Same-turn pause gate exit denied", outcome.failure.trigger)
 
@@ -4651,9 +4651,9 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
     from lib.gates.state_machine import advance_workflow_target_outcome
 
     cases = [
-        ("GIT-25", "UNAPPROVED_TREE_DRIFT", "approved_tree.txt"),
-        ("GIT-20", "COMMIT_MESSAGE_DRIFT", "git commit --amend -F"),
-        ("GIT-20", "INVALID_COMMIT_MESSAGE_CONTRACT", "05_pre_commit_hygiene.md"),
+        ("GIT-0025", "UNAPPROVED_TREE_DRIFT", "approved_tree.txt"),
+        ("GIT-0020", "COMMIT_MESSAGE_DRIFT", "git commit --amend -F"),
+        ("GIT-0020", "INVALID_COMMIT_MESSAGE_CONTRACT", "05_pre_commit_hygiene.md"),
     ]
     for expected_scar, expected_code, expected_reflex_substr in cases:
       with self.subTest(code=expected_code):
@@ -4717,7 +4717,7 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
 
       self.assertFalse(outcome.ok)
       self.assertIsNotNone(outcome.failure)
-      self.assertEqual(outcome.failure.scar_id, "GIT-20")
+      self.assertEqual(outcome.failure.scar_id, "GIT-0020")
       self.assertEqual(outcome.failure.code, "UPSTREAM_MAIN_CONFLICT")
       self.assertIn("lib/a.py", outcome.failure.trigger)
       self.assertIn("git merge origin/main", outcome.failure.reflex)
@@ -4729,7 +4729,7 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
     from lib.gates.trial_merge import TrialMergeDecision
 
     upstream_failure = GateFailure(
-        scar_id="GIT-18",
+        scar_id="GIT-0018",
         code="MISSING_REGRESSION_COMMAND",
         trigger="No regression command configured.",
         rejected="Landing without combined-tree regression tests.",
@@ -4877,7 +4877,7 @@ class TestCanonicalJsonApprovalLifecycle(unittest.TestCase):
       )
       self.assertFalse(out_no_rev.ok)
       self.assertIsNotNone(out_no_rev.failure)
-      self.assertEqual(out_no_rev.failure.scar_id, "PROC-162")
+      self.assertEqual(out_no_rev.failure.scar_id, "PROC-0162")
 
       _write_critic_review_json(state_dir, verdict="APPROVED", blocker_count=0, round_num=3)
       out_t50 = advance_workflow_target_outcome(
@@ -5292,7 +5292,7 @@ class TestCanonicalJsonApprovalLifecycle(unittest.TestCase):
       )
       _write_file(
           os.path.join(state_dir, "20_plan.md"),
-          "# Plan\nEnforce `SCAR-WIRE-0001` and `SCAR-ARCH-08`.\n",
+          "# Plan\nEnforce `SCAR-WIRE-0001` and `SCAR-ARCH-0008`.\n",
       )
       _write_file(
           os.path.join(state_dir, "40_critic_review.md"),
@@ -5419,7 +5419,7 @@ class TestCanonicalJsonApprovalLifecycle(unittest.TestCase):
                   "citation_comparison": {
                       "returned_and_cited": ["SCAR-WIRE-0001"],
                       "returned_not_cited": [],
-                      "cited_not_returned": ["SCAR-ARCH-08"],
+                      "cited_not_returned": ["SCAR-ARCH-0008"],
                   },
                   "flight_recorder": {
                       "pre_tool_denials": 1,

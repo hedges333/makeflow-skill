@@ -249,7 +249,7 @@ def build_compaction_reload_message(
       f"Treat this turn as Turn 1. "
       f"Call workflow_get_state before any other tool call. "
       f"Reload {phase_manual} fresh from disk. "
-      f"Obey SCAR-PROC-102 and SCAR-PROC-161. "
+      f"Obey SCAR-PROC-0102 and SCAR-PROC-0161. "
       f"Never self-approve or bypass pause gates "
       f"(T20, T42, T45, T50, T60, T75). "
       f"Never call ask_question at a pause gate. "

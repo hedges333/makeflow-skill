@@ -131,7 +131,7 @@ Applies the same supervisor conflict-inspection, complexity-gating,
 operator planning-prompt, regression verification, Merkle tree re-lock, and
 Target 40 critic re-audit sequence across all workflow targets while
 preserving target-appropriate Git integration commands (rebase before PR,
-forward merge on open PR per SCAR-GIT-18).
+forward merge on open PR per SCAR-GIT-0018).
 
 Args:
   upstream_ref: Upstream tracking branch reference (for example
@@ -153,7 +153,7 @@ Raises:
 
 Formats the deterministic generated-artifact conflict fast-path reflex (GH-506).
 
-Preserves ``SCAR-GIT-25`` non-destructive halt and ``SCAR-GIT-18`` open-PR
+Preserves ``SCAR-GIT-0025`` non-destructive halt and ``SCAR-GIT-0018`` open-PR
 forward merge rules while guiding operators through rebuilding declared
 deterministic artifacts and running ``relock-artifacts`` for verified in-place
 ``approved_tree.txt`` re-lock without Target 40 critic re-audit.
@@ -186,7 +186,7 @@ Args:
   deterministic_artifacts: Optional sequence of declared deterministic
     artifact specs used to classify artifact-only conflicts.
   integration_mode: Target Git integration mode, either ``"rebase"`` (pre-PR
-    targets) or ``"merge"`` (open-PR targets T70, T75, T80 per SCAR-GIT-18).
+    targets) or ``"merge"`` (open-PR targets T70, T75, T80 per SCAR-GIT-0018).
 
 Returns:
   A ``MainSyncDecision`` capturing pass/fail state, optional stdout notice,

@@ -29,11 +29,11 @@ from tests.cross_agent_helpers import (  # noqa: E402
 
 
 def validate_synthetic_scar_catalog_routing():
-  """Validates strict table row regex matching for scar catalog routing (GH-59, SCAR-TOOL-15).
+  """Validates strict table row regex matching for scar catalog routing (GH-59, SCAR-TOOL-0015).
 
   Verifies:
   1. Negative falsification: check_scar_catalog_routing correctly rejects:
-     - Misrouted spoke destination (e.g., SCAR-PROC-103 pointing to scars/testing.md)
+     - Misrouted spoke destination (e.g., SCAR-PROC-0103 pointing to scars/testing.md)
      - Loose unanchored prose citations (not in a Markdown table row)
      - Multi-line separated citations
   2. Positive validation: check_scar_catalog_routing confirms valid table row formatting.
@@ -41,28 +41,28 @@ def validate_synthetic_scar_catalog_routing():
   errors = []
 
   # 1. Negative Falsification Checks
-  mock_misrouted = "| `SCAR-PROC-103` | Lifecycle | Process | [`scars/testing.md`](./scars/testing.md) |"
-  if check_scar_catalog_routing(mock_misrouted, "SCAR-PROC-103", "process.md"):
+  mock_misrouted = "| `SCAR-PROC-0103` | Lifecycle | Process | [`scars/testing.md`](./scars/testing.md) |"
+  if check_scar_catalog_routing(mock_misrouted, "SCAR-PROC-0103", "process.md"):
     errors.append("check_scar_catalog_routing failed to reject misrouted spoke filename")
 
-  mock_unanchored_prose = "See SCAR-PROC-103 in scars/process.md for details."
-  if check_scar_catalog_routing(mock_unanchored_prose, "SCAR-PROC-103", "process.md"):
+  mock_unanchored_prose = "See SCAR-PROC-0103 in scars/process.md for details."
+  if check_scar_catalog_routing(mock_unanchored_prose, "SCAR-PROC-0103", "process.md"):
     errors.append("check_scar_catalog_routing failed to reject unanchored prose citation")
 
-  mock_multiline = "| `SCAR-PROC-103` |\n| scars/process.md |"
-  if check_scar_catalog_routing(mock_multiline, "SCAR-PROC-103", "process.md"):
+  mock_multiline = "| `SCAR-PROC-0103` |\n| scars/process.md |"
+  if check_scar_catalog_routing(mock_multiline, "SCAR-PROC-0103", "process.md"):
     errors.append("check_scar_catalog_routing failed to reject multiline separated citation")
 
   # 2. Positive Verification
-  mock_valid = "| `SCAR-PROC-103` | Lifecycle | Process | [`scars/process.md`](./scars/process.md) |"
-  if not check_scar_catalog_routing(mock_valid, "SCAR-PROC-103", "process.md"):
+  mock_valid = "| `SCAR-PROC-0103` | Lifecycle | Process | [`scars/process.md`](./scars/process.md) |"
+  if not check_scar_catalog_routing(mock_valid, "SCAR-PROC-0103", "process.md"):
     errors.append("check_scar_catalog_routing failed to match valid table row")
 
   return errors
 
 
 def _check_scar_test_12_section(scar_section, source_rel):
-  """Validates SCAR-TEST-12 Four-Part Anatomy fields and core invariants."""
+  """Validates SCAR-TEST-0012 Four-Part Anatomy fields and core invariants."""
   sec_errors = []
   for field in ("Wound", "Trap", "Permanent Reflex", "Socratic Probe"):
     field_match = re.search(
@@ -70,7 +70,7 @@ def _check_scar_test_12_section(scar_section, source_rel):
     )
     if not field_match or not field_match.group(1).strip():
       sec_errors.append(
-          f"{source_rel} SCAR-TEST-12 missing non-empty '**{field}**:'"
+          f"{source_rel} SCAR-TEST-0012 missing non-empty '**{field}**:'"
       )
   for invariant in (
       "witness-red",
@@ -83,7 +83,7 @@ def _check_scar_test_12_section(scar_section, source_rel):
   ):
     if invariant not in scar_section:
       sec_errors.append(
-          f"{source_rel} SCAR-TEST-12 missing invariant '{invariant}'"
+          f"{source_rel} SCAR-TEST-0012 missing invariant '{invariant}'"
       )
   return sec_errors
 
@@ -300,7 +300,7 @@ def validate_two_tier_scar_lifecycle_and_discovery() -> list[str]:
 
 
 def validate_tdd_guard_scar():
-  """Validates cryptographically anchored TDD receipts and SCAR-TEST-12 (GH-53)."""
+  """Validates cryptographically anchored TDD receipts and SCAR-TEST-0012 (GH-53)."""
   errors = []
 
   testing_spoke_rel = "skills/makeflow/references/scars/testing.md"
@@ -310,11 +310,11 @@ def validate_tdd_guard_scar():
   else:
     with open(testing_spoke, "r", encoding="utf-8") as f:
       test_text = f.read()
-    if "### SCAR-TEST-12" not in test_text:
-      errors.append(f"{testing_spoke_rel} must document SCAR-TEST-12")
+    if "### SCAR-TEST-0012" not in test_text:
+      errors.append(f"{testing_spoke_rel} must document SCAR-TEST-0012")
     else:
       scar_section = (
-          test_text.split("### SCAR-TEST-12")[1].split("### SCAR-")[0]
+          test_text.split("### SCAR-TEST-0012")[1].split("### SCAR-")[0]
       )
       errors.extend(_check_scar_test_12_section(scar_section, testing_spoke_rel))
 
@@ -325,10 +325,10 @@ def validate_tdd_guard_scar():
   else:
     with open(cat_path, "r", encoding="utf-8") as f:
       cat_text = f.read()
-    if "SCAR-TEST-12" not in cat_text:
-      errors.append(f"{cat_rel} must index SCAR-TEST-12")
-    if not check_scar_catalog_routing(cat_text, "SCAR-TEST-12", "testing.md"):
-      errors.append(f"{cat_rel} must route SCAR-TEST-12 to scars/testing.md")
+    if "SCAR-TEST-0012" not in cat_text:
+      errors.append(f"{cat_rel} must index SCAR-TEST-0012")
+    if not check_scar_catalog_routing(cat_text, "SCAR-TEST-0012", "testing.md"):
+      errors.append(f"{cat_rel} must route SCAR-TEST-0012 to scars/testing.md")
 
   for doc_rel in (
       "skills/makeflow/references/03_tdd_and_code_quality.md",
@@ -341,7 +341,7 @@ def validate_tdd_guard_scar():
     else:
       with open(doc_path, "r", encoding="utf-8") as f:
         doc_text = f.read()
-      for req_token in ("SCAR-TEST-12", "witness-red", "verify-green"):
+      for req_token in ("SCAR-TEST-0012", "witness-red", "verify-green"):
         if req_token not in doc_text:
           errors.append(f"{doc_rel} must document '{req_token}'")
 
@@ -391,14 +391,14 @@ def validate_tdd_guard_scar():
         errors.append(f"lib/guards/tdd_guard.py must implement '{req_token}'")
 
   # Negative Falsification Checks
-  mock_corrupted = "### SCAR-TEST-12: Receipts\n- **Wound**: Tampered\n"
+  mock_corrupted = "### SCAR-TEST-0012: Receipts\n- **Wound**: Tampered\n"
   corrupted_errs = _check_scar_test_12_section(mock_corrupted, testing_spoke_rel)
   if not any("Permanent Reflex" in e for e in corrupted_errs):
     errors.append(
-        "Falsification failed: corrupted SCAR-TEST-12 should lack Permanent Reflex"
+        "Falsification failed: corrupted SCAR-TEST-0012 should lack Permanent Reflex"
     )
   mock_missing_citation = (
-      "### SCAR-TEST-12: Receipts\n"
+      "### SCAR-TEST-0012: Receipts\n"
       "- **Wound**: Tampered\n"
       "- **Trap**: Trap\n"
       "- **Permanent Reflex**: witness-red verify-green 30_tdd_receipt.json forensic_log\n"
@@ -420,19 +420,19 @@ def validate_tdd_guard_scar():
         "Falsification failed: missing TRIVIAL_WITNESS_LINE should be detected"
     )
   mock_misrouted = (
-      "| `SCAR-TEST-12` | Cryptographically Anchored TDD Receipts | Testing |"
+      "| `SCAR-TEST-0012` | Cryptographically Anchored TDD Receipts | Testing |"
       " [`scars/process.md`](./scars/process.md) |"
   )
-  if check_scar_catalog_routing(mock_misrouted, "SCAR-TEST-12", "testing.md"):
+  if check_scar_catalog_routing(mock_misrouted, "SCAR-TEST-0012", "testing.md"):
     errors.append(
-        "Falsification failed: misrouted SCAR-TEST-12 catalog row was accepted"
+        "Falsification failed: misrouted SCAR-TEST-0012 catalog row was accepted"
     )
 
   return errors
 
 
 def validate_ast_scrubber_scar_ast_01():
-  """Validates structural AST scrubber gate and SCAR-AST-01 (GH-56)."""
+  """Validates structural AST scrubber gate and SCAR-AST-0001 (GH-56)."""
   errors = []
 
   testing_spoke_rel = "skills/makeflow/references/scars/testing.md"
@@ -442,21 +442,21 @@ def validate_ast_scrubber_scar_ast_01():
   else:
     with open(testing_spoke, "r", encoding="utf-8") as f:
       test_text = f.read()
-    if "### SCAR-AST-01" not in test_text:
-      errors.append(f"{testing_spoke_rel} must document SCAR-AST-01")
+    if "### SCAR-AST-0001" not in test_text:
+      errors.append(f"{testing_spoke_rel} must document SCAR-AST-0001")
     else:
       scar_section = (
-          test_text.split("### SCAR-AST-01")[1].split("### SCAR-")[0]
+          test_text.split("### SCAR-AST-0001")[1].split("### SCAR-")[0]
       )
       for field in ("Wound", "Trap", "Permanent Reflex", "Socratic Probe"):
         if f"**{field}**:" not in scar_section:
-          errors.append(f"{testing_spoke_rel} SCAR-AST-01 missing '**{field}**:'")
+          errors.append(f"{testing_spoke_rel} SCAR-AST-0001 missing '**{field}**:'")
     table_match = re.search(
         r"## Scars in this Category.*?(?=\n###|\Z)", test_text, re.DOTALL
     )
     table_section = table_match.group(0) if table_match else ""
-    if "SCAR-AST-01" not in table_section:
-      errors.append(f"{testing_spoke_rel} category table must list SCAR-AST-01")
+    if "SCAR-AST-0001" not in table_section:
+      errors.append(f"{testing_spoke_rel} category table must list SCAR-AST-0001")
 
   cat_rel = "skills/makeflow/references/09_synthetic_scars_catalog.md"
   cat_path = repo_path(cat_rel)
@@ -465,10 +465,10 @@ def validate_ast_scrubber_scar_ast_01():
   else:
     with open(cat_path, "r", encoding="utf-8") as f:
       cat_text = f.read()
-    if "SCAR-AST-01" not in cat_text:
-      errors.append(f"{cat_rel} must index SCAR-AST-01")
-    if not check_scar_catalog_routing(cat_text, "SCAR-AST-01", "testing.md"):
-      errors.append(f"{cat_rel} must route SCAR-AST-01 to scars/testing.md")
+    if "SCAR-AST-0001" not in cat_text:
+      errors.append(f"{cat_rel} must index SCAR-AST-0001")
+    if not check_scar_catalog_routing(cat_text, "SCAR-AST-0001", "testing.md"):
+      errors.append(f"{cat_rel} must route SCAR-AST-0001 to scars/testing.md")
 
   mk_rel = "Makefile"
   mk_path = repo_path(mk_rel)
@@ -549,12 +549,12 @@ def validate_ast_scrubber_scar_ast_01():
 
   # Negative Falsification
   mock_misrouted = (
-      "| `SCAR-AST-01` | Structural AST Anti-Shortcut Scrubbing Gate | Testing |"
+      "| `SCAR-AST-0001` | Structural AST Anti-Shortcut Scrubbing Gate | Testing |"
       " [`scars/process.md`](./scars/process.md) |"
   )
-  if check_scar_catalog_routing(mock_misrouted, "SCAR-AST-01", "testing.md"):
+  if check_scar_catalog_routing(mock_misrouted, "SCAR-AST-0001", "testing.md"):
     errors.append(
-        "Falsification failed: misrouted SCAR-AST-01 catalog row was accepted"
+        "Falsification failed: misrouted SCAR-AST-0001 catalog row was accepted"
     )
 
   return errors
@@ -610,7 +610,7 @@ def validate_optional_circuit_breaker_invariants():
   else:
     with open(proc_path, "r", encoding="utf-8") as f:
       proc_text = f.read()
-    errors.extend(check_scar_has_circuit_breaker(proc_text, "SCAR-PROC-108"))
+    errors.extend(check_scar_has_circuit_breaker(proc_text, "SCAR-PROC-0108"))
 
   hci_rel = "skills/makeflow/references/scars/tooling_and_hci.md"
   hci_path = repo_path(hci_rel)
@@ -619,7 +619,7 @@ def validate_optional_circuit_breaker_invariants():
   else:
     with open(hci_path, "r", encoding="utf-8") as f:
       hci_text = f.read()
-    errors.extend(check_scar_has_circuit_breaker(hci_text, "SCAR-HCI-08"))
+    errors.extend(check_scar_has_circuit_breaker(hci_text, "SCAR-HCI-0008"))
 
   # General schema invariant: across ALL spoke files, whenever Circuit Breaker is present,
   # it must be non-empty and well-formed.
@@ -644,8 +644,8 @@ def validate_optional_circuit_breaker_invariants():
   if not check_optional_circuit_breaker_catalog(bad_catalog):
     errors.append("Negative falsification failed: catalog missing Circuit Breaker was not rejected")
 
-  bad_spoke = "### SCAR-PROC-108: Test\n- **Wound**: W\n- **Trap**: T\n- **Permanent Reflex**: R\n- **Socratic Probe**: P\n"
-  if not check_scar_has_circuit_breaker(bad_spoke, "SCAR-PROC-108"):
+  bad_spoke = "### SCAR-PROC-0108: Test\n- **Wound**: W\n- **Trap**: T\n- **Permanent Reflex**: R\n- **Socratic Probe**: P\n"
+  if not check_scar_has_circuit_breaker(bad_spoke, "SCAR-PROC-0108"):
     errors.append("Negative falsification failed: scar missing Circuit Breaker was not rejected")
 
   bad_empty_cb = "### SCAR-TEST-99: Test\n- **Circuit Breaker**:\n- **Wound**: W\n"
@@ -862,7 +862,7 @@ TEMPDIR_TEST_ISOLATION_FILES = (
 def check_tempdir_test_isolation_invariants(
     files_map: dict[str, str] | None = None,
 ) -> list[str]:
-  """Verifies GH-215 SCAR-TEST-45 and SCAR-TEST-22 invariants across docs and agents."""
+  """Verifies GH-215 SCAR-TEST-0045 and SCAR-TEST-0022 invariants across docs and agents."""
   if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
   from lib.scars.candidate import (
@@ -935,61 +935,61 @@ def check_tempdir_test_isolation_invariants(
   # 1. skills/makeflow/references/scars/testing.md
   test_rel = "skills/makeflow/references/scars/testing.md"
   t_text = files_map[test_rel]
-  r44 = re.search(r"(?m)^\|\s*`SCAR-TEST-44`\s*\|", t_text)
-  r45 = re.search(r"(?m)^\|\s*`SCAR-TEST-45`\s*\|", t_text)
+  r44 = re.search(r"(?m)^\|\s*`SCAR-TEST-0044`\s*\|", t_text)
+  r45 = re.search(r"(?m)^\|\s*`SCAR-TEST-0045`\s*\|", t_text)
   if not (r44 and r45 and r44.start() < r45.start()):
-    errs.append(f"{test_rel} summary table must list SCAR-TEST-45 after SCAR-TEST-44")
+    errs.append(f"{test_rel} summary table must list SCAR-TEST-0045 after SCAR-TEST-0044")
 
-  m44 = re.search(r"(?m)^###\s+SCAR-TEST-44:", t_text)
-  m45 = re.search(r"(?m)^###\s+SCAR-TEST-45:", t_text)
+  m44 = re.search(r"(?m)^###\s+SCAR-TEST-0044:", t_text)
+  m45 = re.search(r"(?m)^###\s+SCAR-TEST-0045:", t_text)
   if not (m44 and m45 and m44.start() < m45.start()):
-    errs.append(f"{test_rel} must place '### SCAR-TEST-45:' after '### SCAR-TEST-44:'")
+    errs.append(f"{test_rel} must place '### SCAR-TEST-0045:' after '### SCAR-TEST-0044:'")
   else:
     sec45 = t_text[m45.start() :].split("\n### SCAR-")[0]
     for tok in ("tempfile.TemporaryDirectory()", "t.TempDir()", "TempDir", "mktemp -d", "trap"):
       if tok not in sec45:
-        errs.append(f"{test_rel} SCAR-TEST-45 missing multi-language helper token '{tok}'")
-    _validate_scar_section(test_rel, "SCAR-TEST-45", sec45)
+        errs.append(f"{test_rel} SCAR-TEST-0045 missing multi-language helper token '{tok}'")
+    _validate_scar_section(test_rel, "SCAR-TEST-0045", sec45)
 
-  m22 = re.search(r"(?m)^###\s+SCAR-TEST-22:", t_text)
+  m22 = re.search(r"(?m)^###\s+SCAR-TEST-0022:", t_text)
   if not m22:
-    errs.append(f"{test_rel} missing '### SCAR-TEST-22:'")
+    errs.append(f"{test_rel} missing '### SCAR-TEST-0022:'")
   else:
     sec22 = t_text[m22.start() :].split("\n### SCAR-")[0]
     if "./tests/" not in sec22:
-      errs.append(f"{test_rel} SCAR-TEST-22 must direct placing tests under './tests/'")
+      errs.append(f"{test_rel} SCAR-TEST-0022 must direct placing tests under './tests/'")
     if "behavioral" not in sec22.lower():
-      errs.append(f"{test_rel} SCAR-TEST-22 must mandate behavioral domain naming")
-    _validate_scar_section(test_rel, "SCAR-TEST-22", sec22)
+      errs.append(f"{test_rel} SCAR-TEST-0022 must mandate behavioral domain naming")
+    _validate_scar_section(test_rel, "SCAR-TEST-0022", sec22)
 
   # 2. skills/makeflow/references/09_synthetic_scars_catalog.md
   cat_rel = "skills/makeflow/references/09_synthetic_scars_catalog.md"
   cat_text = files_map[cat_rel]
-  if not check_scar_catalog_routing(cat_text, "SCAR-TEST-45", "testing.md"):
+  if not check_scar_catalog_routing(cat_text, "SCAR-TEST-0045", "testing.md"):
     errs.append(
-        f"{cat_rel} Master Routing Table must strictly route SCAR-TEST-45 to scars/testing.md"
+        f"{cat_rel} Master Routing Table must strictly route SCAR-TEST-0045 to scars/testing.md"
     )
-  c44 = re.search(r"(?m)^\|\s*`SCAR-TEST-44`\s*\|", cat_text)
-  c45 = re.search(r"(?m)^\|\s*`SCAR-TEST-45`\s*\|", cat_text)
+  c44 = re.search(r"(?m)^\|\s*`SCAR-TEST-0044`\s*\|", cat_text)
+  c45 = re.search(r"(?m)^\|\s*`SCAR-TEST-0045`\s*\|", cat_text)
   if not (c44 and c45 and c44.start() < c45.start()):
-    errs.append(f"{cat_rel} must place SCAR-TEST-45 monotonically after SCAR-TEST-44")
+    errs.append(f"{cat_rel} must place SCAR-TEST-0045 monotonically after SCAR-TEST-0044")
 
   # 3. skills/makeflow/references/04_testing_isolation.md
   iso_rel = "skills/makeflow/references/04_testing_isolation.md"
   iso_text = files_map[iso_rel]
-  for tok in ("SCAR-TEST-45", "SCAR-TEST-22", "tempfile.TemporaryDirectory()", "mkdtemp", "NamedTemporaryFile", "./tests/"):
+  for tok in ("SCAR-TEST-0045", "SCAR-TEST-0022", "tempfile.TemporaryDirectory()", "mkdtemp", "NamedTemporaryFile", "./tests/"):
     if tok not in iso_text:
       errs.append(f"{iso_rel} missing required GH-215 token '{tok}'")
   errs.extend(_check_prose_punctuation(iso_rel, iso_text))
   for raw_line in iso_text.splitlines():
-    if "SCAR-TEST-45" in raw_line or "SCAR-TEST-22" in raw_line:
+    if "SCAR-TEST-0045" in raw_line or "SCAR-TEST-0022" in raw_line:
       if re.match(r"^\s*\d+\.\s+", raw_line):
         _check_procedural_line_word_limit(iso_rel, raw_line, "GH-215 list item")
 
   # 4. skills/makeflow/references/polyglot/python.md
   py_rel = "skills/makeflow/references/polyglot/python.md"
   py_text = files_map[py_rel]
-  for tok in ("SCAR-TEST-45", "SCAR-TEST-22", "tempfile.TemporaryDirectory()"):
+  for tok in ("SCAR-TEST-0045", "SCAR-TEST-0022", "tempfile.TemporaryDirectory()"):
     if tok not in py_text:
       errs.append(f"{py_rel} missing required GH-215 token '{tok}'")
   errs.extend(_check_prose_punctuation(py_rel, py_text))
@@ -997,19 +997,19 @@ def check_tempdir_test_isolation_invariants(
   # 5. agents/tdd-worker.md
   tdd_rel = "agents/tdd-worker.md"
   tdd_text = files_map[tdd_rel]
-  for tok in ("SCAR-TEST-45", "SCAR-TEST-22"):
+  for tok in ("SCAR-TEST-0045", "SCAR-TEST-0022"):
     if tok not in tdd_text:
       errs.append(f"{tdd_rel} missing required GH-215 token '{tok}'")
   errs.extend(_check_prose_punctuation(tdd_rel, tdd_text))
   for raw_line in tdd_text.splitlines():
-    if "SCAR-TEST-45" in raw_line:
+    if "SCAR-TEST-0045" in raw_line:
       _check_procedural_line_word_limit(tdd_rel, raw_line, "Rule 15")
 
   return errs
 
 
 class TestTempDirTestIsolationInvariants(unittest.TestCase):
-  """Contract tests for GH-215 SCAR-TEST-45 and SCAR-TEST-22 docs and agents."""
+  """Contract tests for GH-215 SCAR-TEST-0045 and SCAR-TEST-0022 docs and agents."""
 
   def _load_base_files(self) -> dict[str, str]:
     loaded: dict[str, str] = {}
@@ -1024,7 +1024,7 @@ class TestTempDirTestIsolationInvariants(unittest.TestCase):
   def test_negative_falsifications_caught(self) -> None:
     base = self._load_base_files()
 
-    # 1. testing.md: drop SCAR-TEST-45 helper token, break SCAR-TEST-22 ./tests/, invalid Socratic Probe
+    # 1. testing.md: drop SCAR-TEST-0045 helper token, break SCAR-TEST-0022 ./tests/, invalid Socratic Probe
     test_rel = "skills/makeflow/references/scars/testing.md"
     mut_45 = dict(base)
     mut_45[test_rel] = mut_45[test_rel].replace("t.TempDir()", "REMOVED")
@@ -1037,7 +1037,7 @@ class TestTempDirTestIsolationInvariants(unittest.TestCase):
     mut_22[test_rel] = mut_22[test_rel].replace("./tests/", "REMOVED")
     self.assertTrue(
         any("./tests/" in e for e in check_tempdir_test_isolation_invariants(mut_22)),
-        "Expected missing ./tests/ rejection in SCAR-TEST-22",
+        "Expected missing ./tests/ rejection in SCAR-TEST-0022",
     )
 
     mut_22_probe = dict(base)
@@ -1046,17 +1046,17 @@ class TestTempDirTestIsolationInvariants(unittest.TestCase):
         "This probe has no question mark.",
     )
     self.assertTrue(
-        any("SCAR-TEST-22" in e and "?" in e for e in check_tempdir_test_isolation_invariants(mut_22_probe)),
-        "Expected invalid SCAR-TEST-22 Socratic Probe rejection",
+        any("SCAR-TEST-0022" in e and "?" in e for e in check_tempdir_test_isolation_invariants(mut_22_probe)),
+        "Expected invalid SCAR-TEST-0022 Socratic Probe rejection",
     )
 
     # 2. 09_synthetic_scars_catalog.md: break routing / monotonicity
     cat_rel = "skills/makeflow/references/09_synthetic_scars_catalog.md"
     mut_cat = dict(base)
-    mut_cat[cat_rel] = mut_cat[cat_rel].replace("SCAR-TEST-45", "SCAR-TEST-99")
+    mut_cat[cat_rel] = mut_cat[cat_rel].replace("SCAR-TEST-0045", "SCAR-TEST-99")
     self.assertTrue(
         any(cat_rel in e for e in check_tempdir_test_isolation_invariants(mut_cat)),
-        "Expected catalog routing rejection for SCAR-TEST-45",
+        "Expected catalog routing rejection for SCAR-TEST-0045",
     )
 
     # 3. 04_testing_isolation.md: missing token and >20-word procedural line
@@ -1069,7 +1069,7 @@ class TestTempDirTestIsolationInvariants(unittest.TestCase):
     )
     mut_iso_long = dict(base)
     mut_iso_long[iso_rel] = mut_iso_long[iso_rel] + (
-        "\n4. Extra rule (`SCAR-TEST-45`): Write one single extremely verbose procedural"
+        "\n4. Extra rule (`SCAR-TEST-0045`): Write one single extremely verbose procedural"
         " instruction sentence that deliberately exceeds the twenty word technical"
         " English limit right now.\n"
     )
@@ -1078,19 +1078,19 @@ class TestTempDirTestIsolationInvariants(unittest.TestCase):
         "Expected 04_testing_isolation.md 20-word procedural rejection",
     )
 
-    # 4. polyglot/python.md: missing SCAR-TEST-22 token
+    # 4. polyglot/python.md: missing SCAR-TEST-0022 token
     py_rel = "skills/makeflow/references/polyglot/python.md"
     mut_py = dict(base)
-    mut_py[py_rel] = mut_py[py_rel].replace("SCAR-TEST-22", "REMOVED")
+    mut_py[py_rel] = mut_py[py_rel].replace("SCAR-TEST-0022", "REMOVED")
     self.assertTrue(
         any(py_rel in e for e in check_tempdir_test_isolation_invariants(mut_py)),
         "Expected polyglot/python.md token rejection",
     )
 
-    # 5. agents/tdd-worker.md: missing SCAR-TEST-45 token
+    # 5. agents/tdd-worker.md: missing SCAR-TEST-0045 token
     tdd_rel = "agents/tdd-worker.md"
     mut_tdd = dict(base)
-    mut_tdd[tdd_rel] = mut_tdd[tdd_rel].replace("SCAR-TEST-45", "REMOVED")
+    mut_tdd[tdd_rel] = mut_tdd[tdd_rel].replace("SCAR-TEST-0045", "REMOVED")
     self.assertTrue(
         any(tdd_rel in e for e in check_tempdir_test_isolation_invariants(mut_tdd)),
         "Expected agents/tdd-worker.md token rejection",
@@ -1314,7 +1314,7 @@ def check_early_design_and_scar_contract(
         f"{r14_rel} missing '## ... Module Size and Cohesion Boundaries' section"
     )
   else:
-    for tok in ("cohesion", "SCAR-ARCH-08", "decomposition"):
+    for tok in ("cohesion", "SCAR-ARCH-0008", "decomposition"):
       if tok.lower() not in r14_cohesion.lower():
         errs.append(f"{r14_rel} Module Size and Cohesion section must document '{tok}'")
     errs.extend(
@@ -1362,7 +1362,7 @@ def check_early_design_and_scar_contract(
     else:
       aw_dispatch = m_aw.group(0)
       for tok in (
-          "SCAR-PROC-105",
+          "SCAR-PROC-0105",
           "skills/makeflow/references/02_archaeology_and_planning.md",
           "skills/makeflow/references/14_design_patterns_and_architecture.md",
           "skills/makeflow/references/09_synthetic_scars_catalog.md",
@@ -1383,7 +1383,7 @@ def check_early_design_and_scar_contract(
     else:
       tdd_dispatch = m_tdd.group(0)
       for tok in (
-          "SCAR-PROC-105",
+          "SCAR-PROC-0105",
           "20_plan.md",
           "skills/makeflow/references/03_tdd_and_code_quality.md",
           "skills/makeflow/references/04_testing_isolation.md",
@@ -1447,7 +1447,7 @@ def check_early_design_and_scar_contract(
   ):
     if forbidden_tool in aw_fm:
       errs.append(
-          f"{aw_rel} frontmatter tools must not list '{forbidden_tool}' (SCAR-PROC-106)"
+          f"{aw_rel} frontmatter tools must not list '{forbidden_tool}' (SCAR-PROC-0106)"
       )
   if "six facts" in aw_body.lower():
     errs.append(f"{aw_rel} must fix stale 'six facts' count")
@@ -1477,7 +1477,7 @@ def check_early_design_and_scar_contract(
   for forbidden_tool in ("call_mcp_tool", "list_resources", "read_resource"):
     if forbidden_tool in tdd_fm:
       errs.append(
-          f"{tdd_rel} frontmatter tools must not list '{forbidden_tool}' (SCAR-PROC-106)"
+          f"{tdd_rel} frontmatter tools must not list '{forbidden_tool}' (SCAR-PROC-0106)"
       )
   for tok in (
       "20_plan.md",
@@ -1641,7 +1641,7 @@ class TestEarlyDesignPatternsAndScarsContract(unittest.TestCase):
         f"Expected SKILL.md budget error, got: {budget_errs}",
     )
 
-    # Read-only frontmatter / SCAR-PROC-106 falsification on archaeology-worker.md
+    # Read-only frontmatter / SCAR-PROC-0106 falsification on archaeology-worker.md
     mut_aw_tool = dict(base)
     mut_aw_tool["agents/archaeology-worker.md"] = mut_aw_tool[
         "agents/archaeology-worker.md"
@@ -1908,7 +1908,7 @@ class TestScarsAndTddContracts(unittest.TestCase):
   """Unittest wrappers for scar routing, two-tier lifecycle, optional circuit breaker, TDD guard, and AST scrubber contracts."""
 
   def test_synthetic_scar_catalog_routing(self) -> None:
-    """Verifies strict synthetic scar catalog routing invariants (SCAR-TOOL-15)."""
+    """Verifies strict synthetic scar catalog routing invariants (SCAR-TOOL-0015)."""
     errors = validate_synthetic_scar_catalog_routing()
     self.assertEqual(errors, [], "\n".join(errors))
 
@@ -1918,12 +1918,12 @@ class TestScarsAndTddContracts(unittest.TestCase):
     self.assertEqual(errors, [], "\n".join(errors))
 
   def test_tdd_guard_scar(self) -> None:
-    """Verifies cryptographically anchored TDD receipt invariants (SCAR-TEST-12)."""
+    """Verifies cryptographically anchored TDD receipt invariants (SCAR-TEST-0012)."""
     errors = validate_tdd_guard_scar()
     self.assertEqual(errors, [], "\n".join(errors))
 
   def test_ast_scrubber_scar_ast_01(self) -> None:
-    """Verifies structural AST anti-shortcut scrubbing gate invariants (SCAR-AST-01)."""
+    """Verifies structural AST anti-shortcut scrubbing gate invariants (SCAR-AST-0001)."""
     errors = validate_ast_scrubber_scar_ast_01()
     self.assertEqual(errors, [], "\n".join(errors))
 

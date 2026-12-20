@@ -1,4 +1,4 @@
-"""Structural AST scrubber gate (SCAR-AST-01, SCAR-TEST-45, GH-56, GH-215).
+"""Structural AST scrubber gate (SCAR-AST-0001, SCAR-TEST-0045, GH-56, GH-215).
 
 Prevents autonomous coding agents from bypassing failing tests by silencing errors
 in production code or creating unsafe temporary fixtures in tests. Enforces
@@ -7,7 +7,7 @@ deterministic AST checks that reject:
 2. Trivial fallback returns in broad handlers (return None, {}, [], "", 0, False without logging/re-raising).
 3. Production mock leakage (importing unittest.mock, MagicMock, mock, pytest in non-test code).
 4. Unsafe temporary test fixtures (mkdtemp, mkstemp, mktemp, NamedTemporaryFile(delete=False),
-   and fixed /tmp/ or /var/tmp/ filesystem writes in test files under SCAR-TEST-45).
+   and fixed /tmp/ or /var/tmp/ filesystem writes in test files under SCAR-TEST-0045).
 
 Emits Vector 4 Reflex recovery directives on stderr with exit code 2.
 """
@@ -29,8 +29,8 @@ from lib.python_files import (
 )
 from lib.reflex import REFLEX_EXIT_CODE, emit_reflex
 
-SCAR_ID = "SCAR-AST-01"
-TEMP_FIXTURE_SCAR_ID = "SCAR-TEST-45"
+SCAR_ID = "SCAR-AST-0001"
+TEMP_FIXTURE_SCAR_ID = "SCAR-TEST-0045"
 DEFAULT_SCAN_DIRS = ("lib", "scripts", "mcp", "tests")
 
 _FIXED_TMP_PREFIXES = ("/tmp", "/var/tmp")
@@ -501,7 +501,7 @@ class AstScrubberVisitor(ast.NodeVisitor):
     return False
 
   def _record_unsafe_temp_fixture(self, lineno: int, detail: str) -> None:
-    """Records an UNSAFE_TEMP_FIXTURE violation tagged with SCAR-TEST-45.
+    """Records an UNSAFE_TEMP_FIXTURE violation tagged with SCAR-TEST-0045.
 
     Args:
       lineno: Source line number of the violating call expression.
@@ -526,7 +526,7 @@ class AstScrubberVisitor(ast.NodeVisitor):
     )
 
   def visit_Call(self, node: ast.Call) -> None:
-    """Rejects unsafe temporary fixture patterns inside test files (SCAR-TEST-45).
+    """Rejects unsafe temporary fixture patterns inside test files (SCAR-TEST-0045).
 
     Args:
       node: AST Call node visited during traversal.
@@ -623,7 +623,7 @@ def scrub_source(
   try:
     tree = ast.parse(source_code, filename=filename)
   except SyntaxError:
-    # Syntax errors are handled by static_check.py (SCAR-TEST-10)
+    # Syntax errors are handled by static_check.py (SCAR-TEST-0010)
     return []
 
   lines = source_code.splitlines()
@@ -771,7 +771,7 @@ class AstScrubScript(BaseScript):
     super().parse_args(args)
     parser = SilentArgumentParser(
         prog="ast_scrub.py",
-        description="Structural AST scrubber gate (SCAR-AST-01, SCAR-TEST-45, GH-56, GH-215).",
+        description="Structural AST scrubber gate (SCAR-AST-0001, SCAR-TEST-0045, GH-56, GH-215).",
         epilog=(
             "Examples:\n"
             "  python3 scripts/ast_scrub.py --src-dir lib --strict\n"

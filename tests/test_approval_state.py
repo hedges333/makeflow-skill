@@ -33,7 +33,7 @@ class TestApprovalStateAndStore(unittest.TestCase):
   def test_lib_approval_state_has_no_shebang_and_is_internal_state_json(
       self,
   ) -> None:
-    """Verifies zero-shebang compliance (SCAR-ARCH-05) and INTERNAL_STATE_JSON_FILES registration."""
+    """Verifies zero-shebang compliance (SCAR-ARCH-0005) and INTERNAL_STATE_JSON_FILES registration."""
     mod_path = os.path.join(REPO_ROOT, "lib", "approval_state.py")
     with open(mod_path, "r", encoding="utf-8") as fh:
       first_line = fh.readline()

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Hermetic positive and negative unit tests for SCAR-TOOL-16 output-limit guard (GH-521).
+"""Hermetic positive and negative unit tests for SCAR-TOOL-0016 output-limit guard (GH-521).
 
 Verifies deterministic classification of arbitrary output-limit flags across
 query CLIs, shell pipelines (including wrapped subshells and brace groups),
 Git history commands, and inline DB CLI SQL LIMIT clauses, alongside the
 three-mode guard policy ('approve', 'reason', 'strict'), MAKEFLOW_LIMIT_REASON
 validation, turn-local speed bumps, and standalone file-read allowances
-(SCAR-TEST-08, SCAR-TEST-50).
+(SCAR-TEST-0008, SCAR-TEST-0050).
 """
 
 import dataclasses
@@ -33,10 +33,10 @@ from lib.guards.output_limit_guard import (  # noqa: E402
 
 
 class TestOutputLimitClassifier(unittest.TestCase):
-  """Tests pure command classification and bypass resistance for SCAR-TOOL-16 (GH-521)."""
+  """Tests pure command classification and bypass resistance for SCAR-TOOL-0016 (GH-521)."""
 
   def _assert_denied(self, cmd, expected_rule, mode="approve"):
-    """Asserts classifier denial and exact SCAR-TOOL-16 reflex payload."""
+    """Asserts classifier denial and exact SCAR-TOOL-0016 reflex payload."""
     verdict = classify_output_limit_command(cmd)
     self.assertIsInstance(verdict, OutputLimitVerdict)
     self.assertEqual(verdict.decision, "deny", f"Expected deny for: {cmd}")
@@ -47,7 +47,7 @@ class TestOutputLimitClassifier(unittest.TestCase):
     self.assertEqual(
         decision, "deny", f"Expected deny decision for {cmd!r}, got {decision}"
     )
-    self.assertIn("[SCAR-ID: TOOL-16]", reason)
+    self.assertIn("[SCAR-ID: TOOL-0016]", reason)
     self.assertIn("ARBITRARY_OUTPUT_LIMIT_BLOCKED", reason)
     self.assertIn("TRIGGER (THIS):", reason)
     self.assertIn("REJECTED (TRAP):", reason)
@@ -112,7 +112,7 @@ class TestOutputLimitClassifier(unittest.TestCase):
     """Allows targeted filters, gh value args containing --limit, and real Makeflow scripts (BLOCKER-4)."""
     allowed_cases = [
         "gh issue list --state open",
-        'gh issue list --search "SCAR-TOOL-16"',
+        'gh issue list --search "SCAR-TOOL-0016"',
         "gh issue list -l enhancement --json number,title",
         'gh issue list --search "--limit 50"',
         'gh issue list -A "--limit"',
@@ -185,7 +185,7 @@ class TestOutputLimitClassifier(unittest.TestCase):
         "cat data.csv | tail +2",
         "git status || echo ok",
         "gh issue list --json number | wc -l",
-        "git grep -n SCAR-TOOL-16 lib/ | sort",
+        "git grep -n SCAR-TOOL-0016 lib/ | sort",
         "cat file.txt >| out.txt",
     ]
     for cmd in allowed_cases:
@@ -358,7 +358,7 @@ class TestThreeModeOutputLimitPolicy(unittest.TestCase):
     cmd_no_reason = "gh issue list --limit 20"
     dec1, reason1 = evaluate_output_limit_safety(cmd_no_reason, mode="approve")
     self.assertEqual(dec1, "deny")
-    self.assertIn("[SCAR-ID: TOOL-16]", reason1)
+    self.assertIn("[SCAR-ID: TOOL-0016]", reason1)
     self.assertIn("ARBITRARY_OUTPUT_LIMIT_BLOCKED", reason1)
     self.assertIn("MAKEFLOW_LIMIT_REASON", reason1)
     self.assertIn("M of N", reason1)
@@ -368,7 +368,7 @@ class TestThreeModeOutputLimitPolicy(unittest.TestCase):
         cmd_trivial, mode="approve"
     )
     self.assertEqual(dec_triv, "deny")
-    self.assertIn("[SCAR-ID: TOOL-16]", reason_triv)
+    self.assertIn("[SCAR-ID: TOOL-0016]", reason_triv)
 
     cmd_valid = (
         'MAKEFLOW_LIMIT_REASON="5000 open issues measured, sampling newest 20"'
@@ -376,7 +376,7 @@ class TestThreeModeOutputLimitPolicy(unittest.TestCase):
     )
     dec2, reason2 = evaluate_output_limit_safety(cmd_valid, mode="approve")
     self.assertEqual(dec2, "force_ask")
-    self.assertIn("SCAR-TOOL-16", reason2)
+    self.assertIn("SCAR-TOOL-0016", reason2)
     self.assertIn("5000 open issues measured, sampling newest 20", reason2)
     self.assertIn("M of N", reason2)
 
@@ -405,7 +405,7 @@ class TestThreeModeOutputLimitPolicy(unittest.TestCase):
             cmd_piggyback, mode="approve"
         )
         self.assertEqual(dec_pb, "deny")
-        self.assertIn("[SCAR-ID: TOOL-16]", reason_pb)
+        self.assertIn("[SCAR-ID: TOOL-0016]", reason_pb)
 
     # Legitimate single reasoned command inside a subshell or brace group still escalates
     for cmd_grouped_valid in (
@@ -422,7 +422,7 @@ class TestThreeModeOutputLimitPolicy(unittest.TestCase):
         self.assertIn("4.2GB log file checked, reading last 50 errors", reason_gv)
 
   def test_reason_mode_enforces_turn_local_speed_bump_or_volume_check(self):
-    """Unattended reason mode requires turn-local SCAR-TOOL-16 bump or volume check plus valid reason."""
+    """Unattended reason mode requires turn-local SCAR-TOOL-0016 bump or volume check plus valid reason."""
     cmd_valid = (
         'MAKEFLOW_LIMIT_REASON="4.2GB log file checked, reading last 50 errors"'
         " grep ERROR app.log | tail -n 50"
@@ -444,7 +444,7 @@ class TestThreeModeOutputLimitPolicy(unittest.TestCase):
           cmd_valid, mode="reason", transcript_path=fresh_tr
       )
       self.assertEqual(dec_fresh, "deny")
-      self.assertIn("[SCAR-ID: TOOL-16]", reason_fresh)
+      self.assertIn("[SCAR-ID: TOOL-0016]", reason_fresh)
 
       # 2. Stale bump in an earlier turn superseded by new USER_INPUT -> DENY
       stale_tr = self._write_steps(
@@ -454,14 +454,14 @@ class TestThreeModeOutputLimitPolicy(unittest.TestCase):
               {
                   "step_index": 2,
                   "type": "GENERIC",
-                  "content": "[SCAR-ID: TOOL-16] ARBITRARY_OUTPUT_LIMIT_BLOCKED",
+                  "content": "[SCAR-ID: TOOL-0016] ARBITRARY_OUTPUT_LIMIT_BLOCKED",
               },
               {"step_index": 3, "type": "USER_INPUT", "content": "Turn 2"},
           ],
       )
       self.assertFalse(has_turn_local_speed_bump_or_volume_check(stale_tr))
 
-      # 3. Prior SCAR-TOOL-16 bump in current turn -> ALLOW with valid reason
+      # 3. Prior SCAR-TOOL-0016 bump in current turn -> ALLOW with valid reason
       bumped_tr = self._write_steps(
           tmpdir,
           [
@@ -469,7 +469,7 @@ class TestThreeModeOutputLimitPolicy(unittest.TestCase):
               {
                   "step_index": 2,
                   "type": "GENERIC",
-                  "content": "[SCAR-ID: TOOL-16] ARBITRARY_OUTPUT_LIMIT_BLOCKED",
+                  "content": "[SCAR-ID: TOOL-0016] ARBITRARY_OUTPUT_LIMIT_BLOCKED",
               },
           ],
       )
@@ -566,7 +566,7 @@ class TestThreeModeOutputLimitPolicy(unittest.TestCase):
               {
                   "step_index": 2,
                   "type": "GENERIC",
-                  "content": "[SCAR-ID: TOOL-16] ARBITRARY_OUTPUT_LIMIT_BLOCKED",
+                  "content": "[SCAR-ID: TOOL-0016] ARBITRARY_OUTPUT_LIMIT_BLOCKED",
               },
               {
                   "step_index": 3,
@@ -585,7 +585,7 @@ class TestThreeModeOutputLimitPolicy(unittest.TestCase):
               {
                   "step_index": 2,
                   "type": "GENERIC",
-                  "content": "[SCAR-ID: TOOL-16] ARBITRARY_OUTPUT_LIMIT_BLOCKED",
+                  "content": "[SCAR-ID: TOOL-0016] ARBITRARY_OUTPUT_LIMIT_BLOCKED",
               },
               {"step_index": 3, "type": "USER_INPUT", "content": "Turn 2"},
               {
@@ -640,7 +640,7 @@ class TestThreeModeOutputLimitPolicy(unittest.TestCase):
               {
                   "step_index": 2,
                   "type": "GENERIC",
-                  "content": "[SCAR-ID: TOOL-16] ARBITRARY_OUTPUT_LIMIT_BLOCKED",
+                  "content": "[SCAR-ID: TOOL-0016] ARBITRARY_OUTPUT_LIMIT_BLOCKED",
               },
           ],
       )
@@ -648,7 +648,7 @@ class TestThreeModeOutputLimitPolicy(unittest.TestCase):
           cmd_valid, mode="strict", transcript_path=bumped_tr
       )
       self.assertEqual(dec, "deny")
-      self.assertIn("[SCAR-ID: TOOL-16]", reason)
+      self.assertIn("[SCAR-ID: TOOL-0016]", reason)
       self.assertIn("ARBITRARY_OUTPUT_LIMIT_BLOCKED", reason)
       self.assertNotIn("MAKEFLOW_LIMIT_REASON", reason)
 
@@ -732,7 +732,7 @@ class TestBundledScarAndDocsSync(unittest.TestCase):
     with open(spoke_path, "r", encoding="utf-8") as fh:
       spoke_text = fh.read()
     sec_match = re.search(
-        r"(?ms)^###\s+SCAR-TOOL-16\b.*?(?=^###\s+SCAR-|\Z)", spoke_text
+        r"(?ms)^###\s+SCAR-TOOL-0016\b.*?(?=^###\s+SCAR-|\Z)", spoke_text
     )
     self.assertIsNotNone(sec_match)
     sec = sec_match.group(0)

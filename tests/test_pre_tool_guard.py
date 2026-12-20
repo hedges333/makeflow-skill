@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for PreToolUse transcript turn-boundary guard (GH-186, SCAR-PROC-102)."""
+"""Unit tests for PreToolUse transcript turn-boundary guard (GH-186, SCAR-PROC-0102)."""
 
 import contextlib
 import io
@@ -49,10 +49,10 @@ def _sample_review_gate_chat(gate_id):
         "   - **Trap**: Skipped edge case.\n"
         "   - **Diagnostic Invariant**: Reject malformed input.\n\n"
         "### 2. Proposed Remediation Strategy\n\n"
-        "- **`BLOCKER-1` fix (`SCAR-ARCH-09`)**: Add failing Red test and guard.\n\n"
+        "- **`BLOCKER-1` fix (`SCAR-ARCH-0009`)**: Add failing Red test and guard.\n\n"
         "### 3. Documentation Impact\n\n"
         "- None.\n\n"
-        "### 4. Non-Blocking Observations (NBO) Summary (`SCAR-PROC-108`)\n\n"
+        "### 4. Non-Blocking Observations (NBO) Summary (`SCAR-PROC-0108`)\n\n"
         "- None.\n"
     )
   if gate_id == "T45":
@@ -226,7 +226,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
           },
       })
       self.assertEqual(mcp_res["decision"], "deny")
-      self.assertIn("SCAR-PROC-102", mcp_res["reason"])
+      self.assertIn("SCAR-PROC-0102", mcp_res["reason"])
 
       merge_res = evaluate_tool_call({
           "transcriptPath": transcript_path,
@@ -239,7 +239,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
           },
       })
       self.assertEqual(merge_res["decision"], "deny")
-      self.assertIn("SCAR-PROC-102", merge_res["reason"])
+      self.assertIn("SCAR-PROC-0102", merge_res["reason"])
 
   def test_all_six_pause_gate_exits_blocked_without_intervening_user_input(self):
     """Verifies all six pause-gate exits block without intervening USER_INPUT in isolation (GH-269)."""
@@ -300,7 +300,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
               },
           })
           self.assertEqual(deny_res["decision"], "deny")
-          self.assertIn("SCAR-PROC-102", deny_res["reason"])
+          self.assertIn("SCAR-PROC-0102", deny_res["reason"])
 
           # Now append an intervening USER_INPUT step and retry
           _write_transcript(
@@ -494,7 +494,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
               },
           })
           self.assertEqual(deny_res["decision"], "deny")
-          self.assertIn("SCAR-PROC-102", deny_res["reason"])
+          self.assertIn("SCAR-PROC-0102", deny_res["reason"])
 
           # After intervening USER_INPUT -> force_ask
           _write_transcript(
@@ -879,7 +879,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
             },
         })
         self.assertEqual(cmd_res["decision"], "deny")
-        self.assertIn("SCAR-PROC-102", cmd_res["reason"])
+        self.assertIn("SCAR-PROC-0102", cmd_res["reason"])
 
   def test_end_to_end_post_target_75_t80_t90_autonomous_completion(self):
     """Verifies T75 -> T80 -> T90 autonomous completion in isolated env (GH-269)."""
@@ -1002,7 +1002,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
   def test_ask_question_denied_when_no_assistant_content_since_latest_user_input(
       self,
   ):
-    """Denies ask_question with SCAR-HCI-08 Vector 4 Reflex in isolated env (GH-269)."""
+    """Denies ask_question with SCAR-HCI-0008 Vector 4 Reflex in isolated env (GH-269)."""
     with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
       transcript_path = os.path.join(ws_dir, "transcript.jsonl")
       for empty_val in ("", None, "   \n\t  ", json.dumps(""), json.dumps("  ")):
@@ -1050,7 +1050,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
           })
           self.assertEqual(res["decision"], "deny")
           reason = res.get("reason", "")
-          self.assertIn("[SCAR-ID: HCI-08]", reason)
+          self.assertIn("[SCAR-ID: HCI-0008]", reason)
           self.assertIn("TRIGGER (THIS):", reason)
           self.assertIn("REJECTED (TRAP):", reason)
           self.assertIn("REFLEX (ACTION):", reason)
@@ -1105,7 +1105,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
           },
       })
       self.assertEqual(res["decision"], "deny")
-      self.assertIn("[SCAR-ID: HCI-08]", res.get("reason", ""))
+      self.assertIn("[SCAR-ID: HCI-0008]", res.get("reason", ""))
 
   def test_ask_question_allowed_when_same_planner_response_step_has_content(
       self,
@@ -1190,14 +1190,14 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
           })
           self.assertEqual(res["decision"], "deny", res)
           reason = res.get("reason", "")
-          self.assertIn("[SCAR-ID: HCI-08]", reason)
+          self.assertIn("[SCAR-ID: HCI-0008]", reason)
           self.assertIn("ASK_QUESTION_WITHOUT_CHAT_CONTEXT", reason)
           self.assertIn("tool_calls: []", reason)
 
   def test_ask_question_denied_when_only_generic_tool_output_with_model_source(
       self,
   ):
-    """GH-322: GENERIC and TOOL_RESULT steps with source=MODEL never satisfy SCAR-HCI-08."""
+    """GH-322: GENERIC and TOOL_RESULT steps with source=MODEL never satisfy SCAR-HCI-0008."""
     with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
       transcript_path = os.path.join(ws_dir, "transcript.jsonl")
       for result_type in ("GENERIC", "TOOL_RESULT"):
@@ -1244,7 +1244,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
               "toolCall": {"name": "ask_question", "args": {}},
           })
           self.assertEqual(res["decision"], "deny", res)
-          self.assertIn("[SCAR-ID: HCI-08]", res.get("reason", ""))
+          self.assertIn("[SCAR-ID: HCI-0008]", res.get("reason", ""))
           self.assertIn("ASK_QUESTION_WITHOUT_CHAT_CONTEXT", res.get("reason", ""))
 
   def test_ask_question_allowed_for_chained_followup_and_two_turn_finalized_chat(
@@ -1345,7 +1345,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
           "toolCall": {"name": "ask_question", "args": {}},
       })
       self.assertEqual(res_unfinalized["decision"], "deny", res_unfinalized)
-      self.assertIn("[SCAR-ID: HCI-08]", res_unfinalized.get("reason", ""))
+      self.assertIn("[SCAR-ID: HCI-0008]", res_unfinalized.get("reason", ""))
 
       # 4. Bundling non-ask_question tool with empty-content ask_question in Turn-2 -> DENY
       _write_transcript(
@@ -1378,7 +1378,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
           "toolCall": {"name": "ask_question", "args": {}},
       })
       self.assertEqual(res_bundled_empty["decision"], "deny", res_bundled_empty)
-      self.assertIn("[SCAR-ID: HCI-08]", res_bundled_empty.get("reason", ""))
+      self.assertIn("[SCAR-ID: HCI-0008]", res_bundled_empty.get("reason", ""))
 
   def test_ask_question_boundary_ignores_system_user_input_and_halts_at_subagent_wakeup(
       self,
@@ -1424,7 +1424,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
       })
       self.assertEqual(res_sys_reminder["decision"], "allow", res_sys_reminder)
 
-      # 2. BLOCKER-1: Same-turn SYSTEM USER_INPUT after writing 20_plan.md still triggers SCAR-PROC-161 -> DENY
+      # 2. BLOCKER-1: Same-turn SYSTEM USER_INPUT after writing 20_plan.md still triggers SCAR-PROC-0161 -> DENY
       _write_transcript(
           transcript_path,
           [
@@ -1462,7 +1462,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
           "toolCall": {"name": "ask_question", "args": {}},
       })
       self.assertEqual(res_sys_pause["decision"], "deny", res_sys_pause)
-      self.assertIn("[SCAR-ID: PROC-161]", res_sys_pause.get("reason", ""))
+      self.assertIn("[SCAR-ID: PROC-0161]", res_sys_pause.get("reason", ""))
       self.assertIn("ASK_QUESTION_BUNDLED_WITH_PAUSE_GATE", res_sys_pause.get("reason", ""))
 
       # 3. BLOCKER-2: Post-wakeup empty ask_question cannot inherit pre-wakeup halt prose -> DENY
@@ -1508,7 +1508,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
               "toolCall": {"name": "ask_question", "args": {}},
           })
           self.assertEqual(res_wakeup_empty["decision"], "deny", res_wakeup_empty)
-          self.assertIn("[SCAR-ID: HCI-08]", res_wakeup_empty.get("reason", ""))
+          self.assertIn("[SCAR-ID: HCI-0008]", res_wakeup_empty.get("reason", ""))
           self.assertIn("ASK_QUESTION_WITHOUT_CHAT_CONTEXT", res_wakeup_empty.get("reason", ""))
 
           # Fresh descriptive prose on the post-wakeup ask_question step -> ALLOW
@@ -1540,7 +1540,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
           })
           self.assertEqual(res_wakeup_fresh["decision"], "allow", res_wakeup_fresh)
 
-      # 4. NBO-2: Typeless source=MODEL step without type=PLANNER_RESPONSE does not satisfy SCAR-HCI-08 -> DENY
+      # 4. NBO-2: Typeless source=MODEL step without type=PLANNER_RESPONSE does not satisfy SCAR-HCI-0008 -> DENY
       _write_transcript(
           transcript_path,
           [
@@ -1566,7 +1566,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
           "toolCall": {"name": "ask_question", "args": {}},
       })
       self.assertEqual(res_typeless["decision"], "deny", res_typeless)
-      self.assertIn("[SCAR-ID: HCI-08]", res_typeless.get("reason", ""))
+      self.assertIn("[SCAR-ID: HCI-0008]", res_typeless.get("reason", ""))
 
   def test_rules_agents_md_rule_1_2_documents_ask_question_content_requirement(
       self,
@@ -1582,7 +1582,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
     self.assertIn("`file://`", sec_1_2)
     self.assertIn("`tool_calls: []`", sec_1_2)
     self.assertIn("PreToolUse", sec_1_2)
-    self.assertIn("SCAR-HCI-08", sec_1_2)
+    self.assertIn("SCAR-HCI-0008", sec_1_2)
     self.assertIn("in chat", sec_1_2.lower())
 
   def test_pure_git_t50_to_t70_turn_boundary_and_t80_squash_cleanup(self):
@@ -1644,7 +1644,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
       })
       self.assertEqual(enter_t50["decision"], "allow", enter_t50)
 
-      # Same-turn T50 -> T70 without intervening USER_INPUT -> denied (SCAR-PROC-102)
+      # Same-turn T50 -> T70 without intervening USER_INPUT -> denied (SCAR-PROC-0102)
       same_turn_t70 = evaluate_tool_call({
           "transcriptPath": transcript_path,
           "workspacePaths": [ws_dir],
@@ -1658,7 +1658,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
           },
       })
       self.assertEqual(same_turn_t70["decision"], "deny", same_turn_t70)
-      self.assertIn("SCAR-PROC-102", same_turn_t70["reason"])
+      self.assertIn("SCAR-PROC-0102", same_turn_t70["reason"])
 
       # Intervening human USER_INPUT -> T50 -> T70 allowed
       steps.append({
@@ -1923,7 +1923,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
       })
       _write_transcript(transcript_path, steps)
 
-      # 3. Same wakeup turn attempting T42 -> T30 before human reply -> DENIED (SCAR-PROC-102)
+      # 3. Same wakeup turn attempting T42 -> T30 before human reply -> DENIED (SCAR-PROC-0102)
       exit_t42_cmd = (
           "make -f .workflow/state/Makefile implementation-diff APPROVED=1"
       )
@@ -1937,7 +1937,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
           },
       })
       self.assertEqual(same_turn_exit["decision"], "deny", same_turn_exit)
-      self.assertIn("SCAR-PROC-102", same_turn_exit["reason"])
+      self.assertIn("SCAR-PROC-0102", same_turn_exit["reason"])
       self.assertIn("same autonomous turn", same_turn_exit["reason"])
       self.assertNotIn(
           "no human USER_INPUT turn exists", same_turn_exit["reason"]
@@ -2084,7 +2084,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
 
 
 class TestSubagentHaltAirlock(unittest.TestCase):
-  """Hermetic unit and boundary tests for SCAR-PROC-95 subagent halt airlock (GH-220)."""
+  """Hermetic unit and boundary tests for SCAR-PROC-0095 subagent halt airlock (GH-220)."""
 
   def _guarded_supervisor_calls(self, ws_dir):
     return [
@@ -2253,8 +2253,8 @@ class TestSubagentHaltAirlock(unittest.TestCase):
             })
             self.assertEqual(res["decision"], "deny")
             reason = res.get("reason", "")
-            self.assertIn("SCAR-PROC-95", reason)
-            self.assertIn("[SCAR-ID: PROC-95]", reason)
+            self.assertIn("SCAR-PROC-0095", reason)
+            self.assertIn("[SCAR-ID: PROC-0095]", reason)
             self.assertIn("CONCURRENT_SUPERVISOR_TOOL_CALL", reason)
             self.assertIn("SOCRATIC PROBE:", reason)
 
@@ -2306,7 +2306,7 @@ class TestSubagentHaltAirlock(unittest.TestCase):
               "toolCall": {"name": tool_name, "args": tool_args},
           })
           self.assertEqual(res["decision"], "deny")
-          self.assertIn("SCAR-PROC-95", res.get("reason", ""))
+          self.assertIn("SCAR-PROC-0095", res.get("reason", ""))
           self.assertIn(
               "CONCURRENT_SUPERVISOR_TOOL_CALL", res.get("reason", "")
           )
@@ -2367,7 +2367,7 @@ class TestSubagentHaltAirlock(unittest.TestCase):
               "toolCall": {"name": bad_name, "args": bad_args},
           })
           self.assertEqual(deny_res["decision"], "deny")
-          self.assertNotIn("SCAR-PROC-95", deny_res.get("reason", ""))
+          self.assertNotIn("SCAR-PROC-0095", deny_res.get("reason", ""))
 
   def test_human_user_input_override_allows_inspection_blocks_mutations_and_clears_on_kill(
       self,
@@ -2475,7 +2475,7 @@ class TestSubagentHaltAirlock(unittest.TestCase):
                 "toolCall": {"name": mut_name, "args": mut_args},
             })
             self.assertEqual(res_mut["decision"], "deny")
-            self.assertIn("SCAR-PROC-95", res_mut.get("reason", ""))
+            self.assertIn("SCAR-PROC-0095", res_mut.get("reason", ""))
             self.assertIsNotNone(read_active_subagent(state_dir))
 
           for kill_action in ("kill", "kill_all"):
@@ -2642,7 +2642,7 @@ class TestSubagentHaltAirlock(unittest.TestCase):
           },
       })
       self.assertEqual(mid_res["decision"], "deny")
-      self.assertIn("SCAR-PROC-95", mid_res.get("reason", ""))
+      self.assertIn("SCAR-PROC-0095", mid_res.get("reason", ""))
       self.assertIsNotNone(read_active_subagent(state_dir))
     self.assertTrue(
         is_subagent_wakeup_step({
@@ -2690,7 +2690,7 @@ class TestSubagentHaltAirlock(unittest.TestCase):
           "toolCall": {"name": "read_file", "args": {"Path": "README.md"}},
       })
       self.assertEqual(bool_res["decision"], "deny")
-      self.assertIn("SCAR-PROC-95", bool_res.get("reason", ""))
+      self.assertIn("SCAR-PROC-0095", bool_res.get("reason", ""))
 
     wakeup_steps = [
         {
@@ -2909,7 +2909,7 @@ class TestSubagentHaltAirlock(unittest.TestCase):
       self.assertEqual(proc.returncode, 0, proc.stderr)
       out = json.loads(proc.stdout)
       self.assertEqual(out["decision"], "deny")
-      self.assertIn("SCAR-PROC-95", out["reason"])
+      self.assertIn("SCAR-PROC-0095", out["reason"])
       self.assertIn("CONCURRENT_SUPERVISOR_TOOL_CALL", out["reason"])
 
 
@@ -2952,7 +2952,7 @@ class TestPosixLineContinuationGuards(unittest.TestCase):
   def test_multiline_chained_target50_entry_records_gate_and_enforces_turn_boundary(
       self,
   ):
-    """Records Target 50 gate_entry.json on chained multiline make commit and unblocks post-approval (GH-279, SCAR-PROC-102)."""
+    """Records Target 50 gate_entry.json on chained multiline make commit and unblocks post-approval (GH-279, SCAR-PROC-0102)."""
     with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
       state_dir = os.path.join(ws_dir, ".workflow", "state")
       os.makedirs(state_dir)
@@ -3026,7 +3026,7 @@ class TestPosixLineContinuationGuards(unittest.TestCase):
           },
       })
       self.assertEqual(same_turn_commit["decision"], "deny", same_turn_commit)
-      self.assertIn("SCAR-PROC-102", same_turn_commit["reason"])
+      self.assertIn("SCAR-PROC-0102", same_turn_commit["reason"])
 
       # After explicit human approval, git commit -F prompts and make push APPROVED=1 succeeds.
       steps.append({
@@ -3075,7 +3075,7 @@ class TestPosixLineContinuationGuards(unittest.TestCase):
       self.assertEqual(push_advance["decision"], "allow", push_advance)
 
   def test_step_enters_gate_cli_helper_fallback_and_readonly_negatives(self):
-    """Detects CLI helpers writing entryCards while ignoring read-only commands (GH-279, SCAR-ARCH-07)."""
+    """Detects CLI helpers writing entryCards while ignoring read-only commands (GH-279, SCAR-ARCH-0007)."""
     def _shell_step(cmd, tool_name="run_command"):
       return {
           "type": "PLANNER_RESPONSE",
@@ -4403,7 +4403,7 @@ class TestPreToolGuardScriptExecution(unittest.TestCase):
       self.assertEqual(stderr_text, "")
       parsed = json.loads(stdout_text)
       self.assertEqual(parsed["decision"], "deny")
-      self.assertIn("[SCAR-ID: PROC-124]", parsed["reason"])
+      self.assertIn("[SCAR-ID: PROC-0124]", parsed["reason"])
       self.assertIn("OUT_OF_SCOPE_HARNESS_INSPECTION", parsed["reason"])
       self.assertIn("make -f .workflow/state/Makefile", parsed["reason"])
 
@@ -4523,7 +4523,7 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
             },
         })
         self.assertEqual(res["decision"], "deny", (invalid_cmd, res))
-        self.assertIn("SCAR-GIT-20", res["reason"])
+        self.assertIn("SCAR-GIT-0020", res["reason"])
         self.assertIn("INVALID_COMMIT_MESSAGE_CONTRACT", res["reason"])
 
   def test_active_local_ticket_enforces_local_trailer_and_blocks_closes_issue(self):
@@ -4734,7 +4734,7 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
   def test_scar_proc_102_bundling_and_same_turn_precedence_over_invalid_commit_msg(
       self,
   ):
-    """SCAR-PROC-102 pause-gate bundling and same-turn denials fire before commit validation."""
+    """SCAR-PROC-0102 pause-gate bundling and same-turn denials fire before commit validation."""
     with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
       self._init_repo(
           ws_dir, branch="feat/292-precedence", github_remote=True
@@ -4752,7 +4752,7 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
           ],
       )
 
-      # 1. Bundled make commit && git commit -m "bad" -> SCAR-PROC-102 wins
+      # 1. Bundled make commit && git commit -m "bad" -> SCAR-PROC-0102 wins
       bundled = evaluate_tool_call({
           "transcriptPath": transcript_path,
           "workspacePaths": [ws_dir],
@@ -4767,9 +4767,9 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
           },
       })
       self.assertEqual(bundled["decision"], "deny", bundled)
-      self.assertIn("SCAR-PROC-102", bundled["reason"])
+      self.assertIn("SCAR-PROC-0102", bundled["reason"])
 
-      # 2. Enter T50 cleanly, then same-turn git commit -m "bad" -> SCAR-PROC-102 wins
+      # 2. Enter T50 cleanly, then same-turn git commit -m "bad" -> SCAR-PROC-0102 wins
       enter_t50 = evaluate_tool_call({
           "transcriptPath": transcript_path,
           "workspacePaths": [ws_dir],
@@ -4794,9 +4794,9 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
           },
       })
       self.assertEqual(same_turn["decision"], "deny", same_turn)
-      self.assertIn("SCAR-PROC-102", same_turn["reason"])
+      self.assertIn("SCAR-PROC-0102", same_turn["reason"])
 
-      # 3. After human approval turn, invalid message is denied by SCAR-GIT-20
+      # 3. After human approval turn, invalid message is denied by SCAR-GIT-0020
       _write_transcript(
           transcript_path,
           [
@@ -4822,7 +4822,7 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
           },
       })
       self.assertEqual(after_human["decision"], "deny", after_human)
-      self.assertIn("SCAR-GIT-20", after_human["reason"])
+      self.assertIn("SCAR-GIT-0020", after_human["reason"])
       self.assertIn("INVALID_COMMIT_MESSAGE_CONTRACT", after_human["reason"])
 
   def test_amend_no_edit_rejects_alternate_message_sources_and_interactive_edit(
@@ -4879,7 +4879,7 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
             },
         })
         self.assertEqual(res["decision"], "deny", (bad_cmd, res))
-        self.assertIn("SCAR-GIT-20", res["reason"], (bad_cmd, res))
+        self.assertIn("SCAR-GIT-0020", res["reason"], (bad_cmd, res))
         self.assertIn(
             "INVALID_COMMIT_MESSAGE_CONTRACT", res["reason"], (bad_cmd, res)
         )
@@ -4944,7 +4944,7 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
         os.chdir(real_cwd)
 
       self.assertEqual(res["decision"], "deny", res)
-      self.assertIn("SCAR-GIT-20", res["reason"])
+      self.assertIn("SCAR-GIT-0020", res["reason"])
       self.assertIn("INVALID_COMMIT_MESSAGE_CONTRACT", res["reason"])
 
   def test_active_target_json_is_authoritative_over_stale_next_action_and_fallbacks(
@@ -5063,7 +5063,7 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
       self.assertEqual(res["decision"], "deny", res)
 
   def test_ask_question_denied_at_all_six_pause_gates_scar_proc_161(self):
-    """GH-270: Denies ask_question with SCAR-PROC-161 at T20, T42, T45, T50, T60, and T75."""
+    """GH-270: Denies ask_question with SCAR-PROC-0161 at T20, T42, T45, T50, T60, and T75."""
     with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
       state_dir = os.path.join(ws_dir, ".workflow", "state")
       os.makedirs(state_dir)
@@ -5093,7 +5093,7 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
           })
           self.assertEqual(res["decision"], "deny", res)
           reason = res.get("reason", "")
-          self.assertIn("[SCAR-ID: PROC-161]", reason)
+          self.assertIn("[SCAR-ID: PROC-0161]", reason)
           self.assertIn("ASK_QUESTION_AT_PAUSE_GATE", reason)
           os.unlink(active_path)
 
@@ -5108,7 +5108,7 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
           })
           self.assertEqual(res["decision"], "deny", res)
           reason = res.get("reason", "")
-          self.assertIn("[SCAR-ID: PROC-161]", reason)
+          self.assertIn("[SCAR-ID: PROC-0161]", reason)
           self.assertIn("ASK_QUESTION_AT_PAUSE_GATE", reason)
           os.unlink(gate_path)
 
@@ -5149,7 +5149,7 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
           "toolCall": {"name": "ask_question", "args": {}},
       })
       self.assertEqual(res_write["decision"], "deny", res_write)
-      self.assertIn("[SCAR-ID: PROC-161]", res_write.get("reason", ""))
+      self.assertIn("[SCAR-ID: PROC-0161]", res_write.get("reason", ""))
       self.assertIn("ASK_QUESTION_BUNDLED_WITH_PAUSE_GATE", res_write.get("reason", ""))
 
       # Case 2: Advancing to T20 in the same turn then calling ask_question
@@ -5176,7 +5176,7 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
           "toolCall": {"name": "ask_question", "args": {}},
       })
       self.assertEqual(res_adv["decision"], "deny", res_adv)
-      self.assertIn("[SCAR-ID: PROC-161]", res_adv.get("reason", ""))
+      self.assertIn("[SCAR-ID: PROC-0161]", res_adv.get("reason", ""))
       self.assertIn("ASK_QUESTION_BUNDLED_WITH_PAUSE_GATE", res_adv.get("reason", ""))
 
   def test_ask_question_allowed_in_t15_t90_and_after_t20_to_t15_recovery(self):
@@ -5274,7 +5274,7 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
               "toolCall": {"name": "ask_question", "args": {}},
           })
           self.assertEqual(res["decision"], "deny", res)
-          self.assertIn("[SCAR-ID: PROC-161]", res.get("reason", ""))
+          self.assertIn("[SCAR-ID: PROC-0161]", res.get("reason", ""))
           self.assertIn("ASK_QUESTION_AT_PAUSE_GATE", res.get("reason", ""))
 
   def test_ask_question_same_turn_t20_to_t15_recovery_clears_pause_gate_block(
@@ -5404,7 +5404,7 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
           "toolCall": {"name": "ask_question", "args": {}},
       })
       self.assertEqual(res_late_write["decision"], "deny", res_late_write)
-      self.assertIn("[SCAR-ID: PROC-161]", res_late_write.get("reason", ""))
+      self.assertIn("[SCAR-ID: PROC-0161]", res_late_write.get("reason", ""))
       self.assertIn(
           "ASK_QUESTION_BUNDLED_WITH_PAUSE_GATE",
           res_late_write.get("reason", ""),
@@ -5735,7 +5735,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           },
       })
       self.assertEqual(denied["decision"], "deny", denied)
-      self.assertIn("SCAR-PROC-102", denied["reason"])
+      self.assertIn("SCAR-PROC-0102", denied["reason"])
       self.assertIn("separate shell calls", denied["reason"].lower())
       self.assertNotIn("pause-gate entry and exit", denied["reason"].lower())
       with open(gate_file, "rb") as f:
@@ -5814,7 +5814,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           "T50", "T60", transcript_path, state_dir=state_dir
       )
       self.assertFalse(ok)
-      self.assertIn("SCAR-PROC-102", reason)
+      self.assertIn("SCAR-PROC-0102", reason)
 
       chained = evaluate_tool_call({
           "transcriptPath": transcript_path,
@@ -5830,7 +5830,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           },
       })
       self.assertEqual(chained["decision"], "deny", chained)
-      self.assertIn("SCAR-PROC-102", chained["reason"])
+      self.assertIn("SCAR-PROC-0102", chained["reason"])
 
   def test_bundled_pause_gate_entry_and_downstream_denied_with_entry_guidance(
       self,
@@ -5868,7 +5868,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
               },
           })
           self.assertEqual(res["decision"], "deny", res)
-          self.assertIn("SCAR-PROC-102", res["reason"])
+          self.assertIn("SCAR-PROC-0102", res["reason"])
           self.assertIn("entry", res["reason"].lower())
           self.assertIn("downstream", res["reason"].lower())
           self.assertIn("human approval", res["reason"].lower())
@@ -5957,7 +5957,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           "T50", transcript_path, state_dir=state_dir
       )
       self.assertFalse(ok_t50, "Denied bundled T90 must not unlock T50")
-      self.assertIn("SCAR-PROC-102", reason_t50)
+      self.assertIn("SCAR-PROC-0102", reason_t50)
 
       # Realistic T60 state: same-turn T60 entry + canonical FROM-omitted denied T90 bundle must fail closed
       ActiveStateStore(state_dir).save(
@@ -6000,7 +6000,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           "T60", transcript_path, state_dir=state_dir
       )
       self.assertFalse(ok_t60, "Denied bundled T90 must not unlock T60")
-      self.assertIn("SCAR-PROC-102", reason_t60)
+      self.assertIn("SCAR-PROC-0102", reason_t60)
 
       # Realistic T70 and T30 states must not spoof T90 on canonical FROM-omitted bundle
       for active_tid in ("T70", "T30"):
@@ -6044,7 +6044,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           ok_t50_complete,
           "COMPLETE active_target.json with denied T90 bundle must fail closed for T50",
       )
-      self.assertIn("SCAR-PROC-102", reason_t50_complete)
+      self.assertIn("SCAR-PROC-0102", reason_t50_complete)
 
       _write_transcript(transcript_path, steps_t60)
       ok_t60_complete, reason_t60_complete = evaluate_command_turn_boundary(
@@ -6054,7 +6054,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           ok_t60_complete,
           "COMPLETE active_target.json with denied T90 bundle must fail closed for T60",
       )
-      self.assertIn("SCAR-PROC-102", reason_t60_complete)
+      self.assertIn("SCAR-PROC-0102", reason_t60_complete)
 
   def test_from_omitted_pause_gate_exit_bundles_classified_deterministically_across_states(
       self,
@@ -6300,7 +6300,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           ok_clear,
           "Denied bundled command must not clear same-turn T75 entry",
       )
-      self.assertIn("SCAR-PROC-161", reason_clear)
+      self.assertIn("SCAR-PROC-0161", reason_clear)
       self.assertIn("ASK_QUESTION_BUNDLED_WITH_PAUSE_GATE", reason_clear)
 
       # Case B: Denied bundled command ending on a pause gate must NOT spoof entry in T15
@@ -6419,8 +6419,8 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           ok, reason = evaluate_advance_target_turn_boundary(
               "T75", "T80", transcript_path, state_dir=state_dir
           )
-          self.assertFalse(ok, f"Expected SCAR-PROC-102 deny for {label}")
-          self.assertIn("SCAR-PROC-102", reason)
+          self.assertFalse(ok, f"Expected SCAR-PROC-0102 deny for {label}")
+          self.assertIn("SCAR-PROC-0102", reason)
 
       # Parallel [write_file 20_plan.md, denied FROM-omitted exit bundle] blocks T20 -> T30
       ActiveStateStore(state_dir).save(
@@ -6457,7 +6457,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           "T20", "T30", transcript_path, state_dir=state_dir
       )
       self.assertFalse(ok_t20)
-      self.assertIn("SCAR-PROC-102", reason_t20)
+      self.assertIn("SCAR-PROC-0102", reason_t20)
 
       # 2. Split-brain check: default_state_dir resolves disk-inferred T60 -> T70 bundle without APPROVED=1
       ActiveStateStore(state_dir).save(
@@ -6668,7 +6668,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           },
       })
       self.assertEqual(denied["decision"], "deny", denied)
-      self.assertIn("SCAR-PROC-102", denied["reason"])
+      self.assertIn("SCAR-PROC-0102", denied["reason"])
       with open(gate_file, "rb") as f:
         self.assertEqual(f.read(), before_bytes)
 
@@ -6999,7 +6999,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           },
       })
       self.assertEqual(denied["decision"], "deny", denied)
-      self.assertIn("SCAR-PROC-102", denied["reason"])
+      self.assertIn("SCAR-PROC-0102", denied["reason"])
       self.assertIn("separate shell calls", denied["reason"].lower())
       self.assertNotIn(
           "wait for explicit human approval", denied["reason"].lower()
@@ -7282,7 +7282,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
                 "toolCall": tc,
             })
             self.assertEqual(res["decision"], "deny", res)
-            self.assertIn("SCAR-PROC-102", res["reason"])
+            self.assertIn("SCAR-PROC-0102", res["reason"])
 
         for label, cmd in explicit_from_chains:
           with self.subTest(disk_state=mode, explicit_chain=label):
@@ -7448,13 +7448,13 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
               "T50", "T60", transcript_path, state_dir=eff_state_dir
           )
           self.assertFalse(ok_adv)
-          self.assertIn("SCAR-PROC-102", reason_adv)
+          self.assertIn("SCAR-PROC-0102", reason_adv)
 
           ok_cmd, reason_cmd = evaluate_command_turn_boundary(
               "T50", transcript_path, state_dir=eff_state_dir
           )
           self.assertFalse(ok_cmd)
-          self.assertIn("SCAR-PROC-102", reason_cmd)
+          self.assertIn("SCAR-PROC-0102", reason_cmd)
 
           # Empty-transcript replay on COMPLETE disk state must never leak T90 into detect_latest_target
           if mode == "completed":
@@ -7662,7 +7662,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
   def test_pre_tool_guard_blocks_git_stash_mutations_and_autostash_with_scar_git_31(
       self,
   ):
-    """Verifies PreToolUse blocks git stash mutations and --autostash with SCAR-GIT-31 while allowing list/show (GH-379)."""
+    """Verifies PreToolUse blocks git stash mutations and --autostash with SCAR-GIT-0031 while allowing list/show (GH-379)."""
     with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
       for blocked_cmd in (
           "git stash",
@@ -7686,7 +7686,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
               },
           })
           self.assertEqual(res["decision"], "deny", res)
-          self.assertIn("SCAR-GIT-31", res.get("reason", ""))
+          self.assertIn("SCAR-GIT-0031", res.get("reason", ""))
           self.assertIn("worktree", res.get("reason", "").lower())
 
       for allowed_cmd in (
@@ -7852,7 +7852,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
               },
           })
           self.assertEqual(res_block["decision"], "deny", res_block)
-          self.assertIn("SCAR-HCI-08", res_block.get("reason", ""))
+          self.assertIn("SCAR-HCI-0008", res_block.get("reason", ""))
           self.assertIn(
               "TARGET90_RELEASE_PROMPT_REQUIRED", res_block.get("reason", "")
           )
@@ -8063,7 +8063,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
               {
                   "step_index": 7,
                   "type": "GENERIC",
-                  "content": "[SCAR-ID: HCI-08] ASK_QUESTION_WITHOUT_CHAT_CONTEXT\nTRIGGER (THIS): Denied.",
+                  "content": "[SCAR-ID: HCI-0008] ASK_QUESTION_WITHOUT_CHAT_CONTEXT\nTRIGGER (THIS): Denied.",
               },
               {
                   "step_index": 8,
@@ -8096,13 +8096,13 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
   def test_output_limit_guard_enforces_three_modes_sql_limit_and_precedence_scar_tool_16(
       self,
   ):
-    """GH-521: PreToolUse enforces approve/reason/strict SCAR-TOOL-16 modes and deny > force_ask precedence."""
+    """GH-521: PreToolUse enforces approve/reason/strict SCAR-TOOL-0016 modes and deny > force_ask precedence."""
     with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
       transcript_path = os.path.join(ws_dir, "transcript.jsonl")
       cfg_path = os.path.join(ws_dir, ".workflow", "config.json")
       os.makedirs(os.path.dirname(cfg_path), exist_ok=True)
 
-      # 1. Default approve mode: unapproved limits denied with exact SCAR-TOOL-16 reflex
+      # 1. Default approve mode: unapproved limits denied with exact SCAR-TOOL-0016 reflex
       _write_transcript(
           transcript_path,
           [
@@ -8130,14 +8130,14 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
               },
           })
           self.assertEqual(res["decision"], "deny", res)
-          self.assertIn("[SCAR-ID: TOOL-16]", res.get("reason", ""))
+          self.assertIn("[SCAR-ID: TOOL-0016]", res.get("reason", ""))
           self.assertIn(
               "ARBITRARY_OUTPUT_LIMIT_BLOCKED", res.get("reason", "")
           )
 
       # 2. Targeted filters, standalone file reads, counts, and real Makeflow scripts allowed
       for safe_cmd in (
-          'gh issue list --search "SCAR-TOOL-16"',
+          'gh issue list --search "SCAR-TOOL-0016"',
           "git log --oneline HEAD..origin/main",
           "tail -n 50 multi_gigabyte_logfile.log",
           "cat data.csv | tail -n +2",
@@ -8155,7 +8155,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           })
           self.assertEqual(res["decision"], "allow", res)
 
-      # 3. Precedence: DB deny > Git deny > SCAR-TOOL-16 deny > force_ask
+      # 3. Precedence: DB deny > Git deny > SCAR-TOOL-0016 deny > force_ask
       res_db_deny = evaluate_tool_call({
           "transcriptPath": transcript_path,
           "workspacePaths": [ws_dir],
@@ -8188,7 +8188,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           },
       })
       self.assertEqual(res_push_pipe["decision"], "deny", res_push_pipe)
-      self.assertIn("[SCAR-ID: TOOL-16]", res_push_pipe.get("reason", ""))
+      self.assertIn("[SCAR-ID: TOOL-0016]", res_push_pipe.get("reason", ""))
       self.assertIn(
           "ARBITRARY_OUTPUT_LIMIT_BLOCKED", res_push_pipe.get("reason", "")
       )
@@ -8207,7 +8207,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           },
       })
       self.assertEqual(res_ask["decision"], "force_ask", res_ask)
-      self.assertIn("SCAR-TOOL-16", res_ask.get("reason", ""))
+      self.assertIn("SCAR-TOOL-0016", res_ask.get("reason", ""))
       self.assertIn(
           "4.2GB log file measured, reading last 50 errors",
           res_ask.get("reason", ""),
@@ -8225,7 +8225,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           },
       })
       self.assertEqual(res_trivial["decision"], "deny", res_trivial)
-      self.assertIn("[SCAR-ID: TOOL-16]", res_trivial.get("reason", ""))
+      self.assertIn("[SCAR-ID: TOOL-0016]", res_trivial.get("reason", ""))
 
       # 5. Unattended reason mode: requires turn-local bump or volume check before allowing
       with open(cfg_path, "w", encoding="utf-8") as fh:
@@ -8240,7 +8240,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           },
       })
       self.assertEqual(res_preattach["decision"], "deny", res_preattach)
-      self.assertIn("[SCAR-ID: TOOL-16]", res_preattach.get("reason", ""))
+      self.assertIn("[SCAR-ID: TOOL-0016]", res_preattach.get("reason", ""))
 
       _write_transcript(
           transcript_path,
@@ -8249,7 +8249,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
               {
                   "step_index": 2,
                   "type": "GENERIC",
-                  "content": "[SCAR-ID: TOOL-16] ARBITRARY_OUTPUT_LIMIT_BLOCKED",
+                  "content": "[SCAR-ID: TOOL-0016] ARBITRARY_OUTPUT_LIMIT_BLOCKED",
               },
           ],
       )
@@ -8276,12 +8276,12 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           },
       })
       self.assertEqual(res_strict["decision"], "deny", res_strict)
-      self.assertIn("[SCAR-ID: TOOL-16]", res_strict.get("reason", ""))
+      self.assertIn("[SCAR-ID: TOOL-0016]", res_strict.get("reason", ""))
       self.assertIn(
           "ARBITRARY_OUTPUT_LIMIT_BLOCKED", res_strict.get("reason", "")
       )
 
-      # 7. NBO-2: Bundling a pause-gate advance call with a SCAR-TOOL-16 force_ask
+      # 7. NBO-2: Bundling a pause-gate advance call with a SCAR-TOOL-0016 force_ask
       # override is denied and never mutates gate_entry.json before approval.
       with open(cfg_path, "w", encoding="utf-8") as fh:
         json.dump({"guards": {"outputLimitMode": "approve"}}, fh)
@@ -8303,10 +8303,10 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           },
       })
       self.assertEqual(res_bundle_gate["decision"], "deny", res_bundle_gate)
-      self.assertIn("[SCAR-PROC-102]", res_bundle_gate.get("reason", ""))
+      self.assertIn("[SCAR-PROC-0102]", res_bundle_gate.get("reason", ""))
       self.assertFalse(os.path.exists(gate_entry_path))
 
-      # Non-pause-gate advance call + SCAR-TOOL-16 force_ask must not mutate gate_entry.json
+      # Non-pause-gate advance call + SCAR-TOOL-0016 force_ask must not mutate gate_entry.json
       cmd_bundle_non_gate = (
           "make -f .workflow/state/Makefile adversarial-review && "
           'MAKEFLOW_LIMIT_REASON="4.2GB log file measured, reading last 50 errors"'

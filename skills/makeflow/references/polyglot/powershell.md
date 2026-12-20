@@ -44,7 +44,7 @@ Follow three isolation rules in PowerShell tests:
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `*.psd1` manifests and `platyPS` markdown folders for help conventions at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `*.psd1` manifests and `platyPS` markdown folders for help conventions at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Write PowerShell Comment-Based Help blocks (`<# .SYNOPSIS .DESCRIPTION .PARAMETER .EXAMPLE #>`) inside exported cmdlets.
 - **Documentation Tree Assembly Command**: Run `Get-Help <Cmdlet> -Full` and `platyPS` (`New-MarkdownHelp`) to assemble and verify the module documentation tree.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag `.PARAMETER` tags that do not match `param()` blocks or exported cmdlets missing `.SYNOPSIS` and `.EXAMPLE`.

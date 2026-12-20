@@ -43,7 +43,7 @@ Follow three isolation rules in R tests:
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `DESCRIPTION` (`roxygen2`) and `_pkgdown.yml` (`pkgdown`) at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `DESCRIPTION` (`roxygen2`) and `_pkgdown.yml` (`pkgdown`) at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Write `roxygen2` comments (`#' @param @return @export`) above exported R functions.
 - **Documentation Tree Assembly Command**: Run `devtools::document()` and `pkgdown::build_site()` to generate `man/` pages and verify the documentation tree.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag manual `man/*.Rd` edits, stale `@param` names, or exported functions missing `roxygen2` blocks.

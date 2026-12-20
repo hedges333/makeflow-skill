@@ -35,7 +35,7 @@
   "wound": "During active Target 15 archaeology or Target 30 implementation, the agent prints a status message with zero tool calls. The runtime ends the turn and waits for human input. The operator believes work is running in the background while the session sits idle.",
   "trap": "Conversational habits cause models to write forward-looking status replies and end the turn. Answering a status question socially without queuing the next tool call freezes autonomous progress.",
   "circuit_breaker": null,
-  "reflex": "Include at least one active tool call (`read_file`, `edit_file`, `run_command`) in every active work turn. When answering a mid-phase status check, reply briefly and invoke the next required tool in the same turn. Claim active progress in prose only when a matching tool call runs in that turn. Stop tool calls at declared pause gates (Targets 20, 42, 45, 50, 60, 75) or reactive wakeup waits. Zero-tool yields are required right after `invoke_subagent` or `schedule` per `SCAR-PROC-95`, `SCAR-PROC-118`, and `SCAR-PROC-138`.",
+  "reflex": "Include at least one active tool call (`read_file`, `edit_file`, `run_command`) in every active work turn. When answering a mid-phase status check, reply briefly and invoke the next required tool in the same turn. Claim active progress in prose only when a matching tool call runs in that turn. Stop tool calls at declared pause gates (Targets 20, 42, 45, 50, 60, 75) or reactive wakeup waits. Zero-tool yields are required right after `invoke_subagent` or `schedule` per `SCAR-PROC-0095`, `SCAR-PROC-0118`, and `SCAR-PROC-0138`.",
   "socratic_probe": "Is this turn paused at an official Makeflow gate or waiting on an active subagent or timer? If active work remains in this turn, which concrete tool call executes the next step?",
   "keywords": [
     "autonomous phase execution",
@@ -49,7 +49,7 @@
   "active": 1,
   "vetted": 1,
   "override": 1,
-  "override_notes": "Keep the anti-stall rule against empty status-only replies during active work. Add an explicit exception for zero-tool reactive wakeup yields when awaiting background subagents or scheduled timers per SCAR-PROC-95, SCAR-PROC-118, and SCAR-PROC-138. Align target IDs and tool names to Makeflow.",
+  "override_notes": "Keep the anti-stall rule against empty status-only replies during active work. Add an explicit exception for zero-tool reactive wakeup yields when awaiting background subagents or scheduled timers per SCAR-PROC-0095, SCAR-PROC-0118, and SCAR-PROC-0138. Align target IDs and tool names to Makeflow.",
   "lifecycle": "active",
   "enforced_by": null,
   "license": null,

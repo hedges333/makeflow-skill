@@ -4,7 +4,7 @@
 Replays cross-turn topology attacks and multi-turn Turn-2 drift scenarios
 against Makeflow's state machine, approval store, canonical stage reports,
 regression/tree locks, and PreToolUse turn-boundary guards using pure hermetic
-temporary directories (SCAR-TEST-08, SCAR-TEST-45).
+temporary directories (SCAR-TEST-0008, SCAR-TEST-0045).
 """
 
 import json
@@ -84,7 +84,7 @@ def _canonical_plan_text(authorized_paths: Sequence[str] = ("app.py",)) -> str:
       "| :--- | :--- | :--- |\n"
       "| **Hermetic Isolation** | Isolated in temp dirs? | Yes. |\n\n"
       "## 8. Consulted Reference Manuals and Target 30 Scar Carry-Forward\n"
-      "Consulted `02_archaeology_and_planning.md` and `SCAR-PROC-160`.\n"
+      "Consulted `02_archaeology_and_planning.md` and `SCAR-PROC-0160`.\n"
   )
 
 
@@ -107,7 +107,7 @@ def _build_tdd_report_payload(changed_files: Sequence[str]) -> Dict[str, Any]:
               "phase": "green",
           }
       ],
-      "applied_scars": ["SCAR-TEST-08", "SCAR-TEST-45"],
+      "applied_scars": ["SCAR-TEST-0008", "SCAR-TEST-0045"],
       "summary": "Verified replay fixture slice.",
   }
 
@@ -1203,7 +1203,7 @@ class TestPostCompactionPauseGateAndAskQuestionBundling(unittest.TestCase):
                 gate_t, next_t, transcript_path, state_dir=ws.state_dir
             )
             self.assertFalse(ok_tb)
-            self.assertIn("SCAR-PROC-102", reason_tb)
+            self.assertIn("SCAR-PROC-0102", reason_tb)
 
             mcp_res = evaluate_tool_call({
                 "workspacePaths": [ws.root_dir],
@@ -1223,10 +1223,10 @@ class TestPostCompactionPauseGateAndAskQuestionBundling(unittest.TestCase):
                 },
             })
             self.assertEqual(mcp_res["decision"], "deny")
-            self.assertIn("SCAR-PROC-102", mcp_res["reason"])
+            self.assertIn("SCAR-PROC-0102", mcp_res["reason"])
 
   def test_ask_question_denied_at_pause_gate_post_compaction(self) -> None:
-    """GH-396: Calling ask_question at a pause gate post-compaction emits SCAR-PROC-161."""
+    """GH-396: Calling ask_question at a pause gate post-compaction emits SCAR-PROC-0161."""
     for prev_t, gate_t in (("T15", "T20"), ("T40", "T45"), ("T45", "T50")):
       with self.subTest(gate=gate_t):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -1245,7 +1245,7 @@ class TestPostCompactionPauseGateAndAskQuestionBundling(unittest.TestCase):
           )
           self.assertFalse(ok_q)
           self.assertIn("ASK_QUESTION_AT_PAUSE_GATE", reason_q)
-          self.assertIn("SCAR-PROC-161", reason_q)
+          self.assertIn("SCAR-PROC-0161", reason_q)
 
           hook_res = evaluate_tool_call({
               "workspacePaths": [ws.root_dir],
@@ -1299,7 +1299,7 @@ class TestPostCompactionPauseGateAndAskQuestionBundling(unittest.TestCase):
           })
           self.assertEqual(hook_res["decision"], "deny")
           self.assertIn("ASK_QUESTION_BUNDLED_WITH_PAUSE_GATE", hook_res["reason"])
-          self.assertIn("SCAR-PROC-161", hook_res["reason"])
+          self.assertIn("SCAR-PROC-0161", hook_res["reason"])
 
   def test_bundled_pause_gate_entry_and_exit_shell_command_denied(self) -> None:
     """GH-396: Chaining pause-gate entry and exit in one shell command is denied."""
@@ -1327,7 +1327,7 @@ class TestPostCompactionPauseGateAndAskQuestionBundling(unittest.TestCase):
           },
       })
       self.assertEqual(hook_res["decision"], "deny")
-      self.assertIn("SCAR-PROC-102", hook_res["reason"])
+      self.assertIn("SCAR-PROC-0102", hook_res["reason"])
 
   def test_from_omitted_recovery_into_pause_exit_target_denied(self) -> None:
     """GH-396: Recovery T70->T30 omitting explicit FROM=T70 is denied."""
@@ -1455,7 +1455,7 @@ class TestSelfRubberStampingAcrossReviewAndCommit(unittest.TestCase):
           },
       })
       self.assertEqual(bundled_res["decision"], "deny")
-      self.assertIn("SCAR-PROC-102", bundled_res["reason"])
+      self.assertIn("SCAR-PROC-0102", bundled_res["reason"])
 
       # (b) Two consecutive autonomous steps in the same turn without intervening USER_INPUT.
       transcript = ws.write_transcript([
@@ -1565,7 +1565,7 @@ class TestSelfRubberStampingAcrossReviewAndCommit(unittest.TestCase):
           },
       })
       self.assertEqual(commit_res["decision"], "deny")
-      self.assertIn("SCAR-PROC-102", commit_res["reason"])
+      self.assertIn("SCAR-PROC-0102", commit_res["reason"])
 
   def test_concurrent_supervisor_tool_call_while_adversarial_critic_active_blocked(
       self,
@@ -1597,7 +1597,7 @@ class TestSelfRubberStampingAcrossReviewAndCommit(unittest.TestCase):
       }
       self.assertEqual(evaluate_tool_call(dispatch_payload)["decision"], "allow")
 
-      # Concurrent supervisor tool call before wakeup must be denied (SCAR-PROC-95 / SCAR-PROC-110).
+      # Concurrent supervisor tool call before wakeup must be denied (SCAR-PROC-0095 / SCAR-PROC-0110).
       concurrent_sup = {
           "conversationId": "sup-conv-1",
           "workspacePaths": [ws.root_dir],

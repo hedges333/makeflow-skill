@@ -394,7 +394,7 @@ class TestPreInvocationScript(unittest.TestCase):
     return state_dir
 
   def test_subclasses_base_script_and_has_no_shebang(self):
-    """Verifies BaseScript inheritance and zero shebang in lib/pre_invocation.py (SCAR-ARCH-05)."""
+    """Verifies BaseScript inheritance and zero shebang in lib/pre_invocation.py (SCAR-ARCH-0005)."""
     self.assertTrue(issubclass(PreInvocationScript, BaseScript))
     lib_path = os.path.join(_REPO_ROOT, "lib", "pre_invocation.py")
     with open(lib_path, "r", encoding="utf-8") as fh:
@@ -487,8 +487,8 @@ class TestPreInvocationScript(unittest.TestCase):
           "feat/392-preinvocation-compaction-hook",
           "plan=approved",
           "review=pending",
-          "SCAR-PROC-102",
-          "SCAR-PROC-161",
+          "SCAR-PROC-0102",
+          "SCAR-PROC-0161",
           "skills/makeflow/references/04_six_pillars_adversarial_review.md",
           "workflow_get_state",
       ):
@@ -713,8 +713,8 @@ class TestPreInvocationScript(unittest.TestCase):
     )
     self.assertIn("target=UNKNOWN", msg)
     self.assertIn("skills/makeflow/SKILL.md", msg)
-    self.assertIn("SCAR-PROC-102", msg)
-    self.assertIn("SCAR-PROC-161", msg)
+    self.assertIn("SCAR-PROC-0102", msg)
+    self.assertIn("SCAR-PROC-0161", msg)
     self.assertIn("workflow_get_state", msg)
 
   def test_main_defaults_args_ignoring_sys_argv(self):
@@ -735,7 +735,7 @@ class TestPreInvocationWrapperHooksAndCleanup(unittest.TestCase):
   """Tests thin CLI wrapper, hooks.json wiring, and lifecycle cursor cleanup (GH-392)."""
 
   def test_scripts_wrapper_is_thin_and_delegates_to_base_script(self):
-    """Verifies scripts/pre_invocation.py is a thin BaseScript wrapper (SCAR-ARCH-05)."""
+    """Verifies scripts/pre_invocation.py is a thin BaseScript wrapper (SCAR-ARCH-0005)."""
     wrapper_path = os.path.join(_REPO_ROOT, "scripts", "pre_invocation.py")
     self.assertTrue(os.path.isfile(wrapper_path))
     with open(wrapper_path, "r", encoding="utf-8") as fh:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SessionStart hook CLI entrypoint for Antigravity (SCAR-ARCH-05)."""
+"""SessionStart hook CLI entrypoint for Antigravity (SCAR-ARCH-0005)."""
 
 import json
 import os

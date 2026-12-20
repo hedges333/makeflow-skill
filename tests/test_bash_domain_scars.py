@@ -7,7 +7,7 @@ JSON files under skills/makeflow/data/scars/bash/, compiled rows in
 skills/makeflow/data/scars_registry.db using read-only SQLite URI opens,
 ScarCandidateValidator/probe/keyword/SPDX provenance contracts, happy-path FTS5
 and MCP retrieval, negative falsification, and isolated sync-scars survival
-(SCAR-TEST-08, SCAR-TEST-45, SCAR-TEST-50, SCAR-SYS-05).
+(SCAR-TEST-0008, SCAR-TEST-0045, SCAR-TEST-0050, SCAR-SYS-0005).
 """
 
 import json
@@ -572,7 +572,7 @@ class TestBashPolyglotGuideDefaults(unittest.TestCase):
         "trap",
         "mktemp",
         ":?",
-        "SCAR-SH-01",
+        "SCAR-SH-0001",
         "printf",
         "find",
     ):
@@ -608,8 +608,8 @@ class TestBashPolyglotGuideDefaults(unittest.TestCase):
         self.assertIn(expected_url, resources)
 
     spoke = self._read(GIT_AND_SHELL_SPOKE_PATH)
-    self.assertIn("SCAR-SH-01", spoke)
-    self.assertIn("SCAR-SH-03", spoke)
+    self.assertIn("SCAR-SH-0001", spoke)
+    self.assertIn("SCAR-SH-0003", spoke)
     self.assertNotIn("SCAR-LANG-BASH-", spoke)
 
 
@@ -650,7 +650,7 @@ class TestBashDomainScarsSchemaAndValidators(unittest.TestCase):
   def test_validators_reject_malformed_bash_scar_mutations_with_specific_diagnostics(
       self,
   ) -> None:
-    """Negative falsification rejects bad prose, probes, and copyleft licenses (SCAR-TEST-50)."""
+    """Negative falsification rejects bad prose, probes, and copyleft licenses (SCAR-TEST-0050)."""
     validator = ScarCandidateValidator()
     for spec in (
         BASH_SCAR_SPECS[0],

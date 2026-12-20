@@ -4,7 +4,7 @@
 
 [Back to API Reference](../index.md)
 
-POSIX Signal Trapping for Long-Running Workers (SCAR-SYS-07, SCAR-SYS-08).
+POSIX Signal Trapping for Long-Running Workers (SCAR-SYS-0007, SCAR-SYS-0008).
 
 Provides SignalTrap context manager and cleanup registry to intercept SIGTERM
 and SIGINT, execute cleanup callbacks in LIFO order, safely remove registered
@@ -160,7 +160,7 @@ Args:
 
 ### `class SignalTrapScript(BaseScript)`
 
-CLI runner for POSIX Signal Trap Worker (SCAR-SYS-07, SCAR-SYS-08, SCAR-ARCH-05).
+CLI runner for POSIX Signal Trap Worker (SCAR-SYS-0007, SCAR-SYS-0008, SCAR-ARCH-0005).
 
 #### `SignalTrapScript.__init__(self) -> None`
 

@@ -9,11 +9,11 @@ Do not plan code edits from guesswork. Inspect the repository first to gather fa
 1. Check `workers["archaeology-worker"].mode` (default `"supervisor"`). Do not run a mandatory upfront full-tree capture.
 2. In `"supervisor"` mode, run archaeology directly without calling `invoke_subagent`. Explore repository paths on demand with `git ls-files --cached --others --exclude-standard` (with path prefixes) or `make -f .workflow/state/Makefile repo-tree` (`COUNT_ONLY=1`, `PATH_PREFIX=<dir>`). That excludes `.git`, `.venv`, and `.gitignore` paths.
 3. In `"subagent"` mode, keep `archaeology-worker` read-only without shell access and fork it via `invoke_subagent`. Direct it to explore on demand via MCP `workflow_repo_tree` using `countOnly` and `pathPrefix` (backed by `git ls-files --cached --others --exclude-standard`). Empty greenfield repositories report `0 files` without blind probing.
-4. In `"subagent"` mode, enforce Immediate Supervisory Halt (`tool_calls: []`) right after `invoke_subagent` (`SCAR-PROC-95`). Do not run concurrent supervisor file reads or shell commands while the worker runs.
+4. In `"subagent"` mode, enforce Immediate Supervisory Halt (`tool_calls: []`) right after `invoke_subagent` (`SCAR-PROC-0095`). Do not run concurrent supervisor file reads or shell commands while the worker runs.
 5. Never run live CLI or shell bug-reproduction experiments in the Depth-0 supervisor during Target 15. Direct live bug reproduction to `tdd-worker` at Target 30.
 6. Scan the repository across all supported polyglot languages and dialects to find every subproject root, manifest, runtime, and test runner.
 7. Apply anti-anchoring before reading speculative patches pasted in an issue. Inspect the problem contract, source files, and diagnostics first. Diagnose structural causes instead of locally polishing a speculative snippet.
-8. Read sibling modules so that new code matches existing names, OO design patterns, error handling, and return types. Audit module size and cohesion boundaries against `skills/makeflow/references/14_design_patterns_and_architecture.md`. Record **Module Layout and Layer Separation** against `skills/makeflow/references/polyglot/<lang>.md` (`SCAR-ARCH-08`), and flag structural anti-patterns with Belnap `ESTABLISHED` file evidence.
+8. Read sibling modules so that new code matches existing names, OO design patterns, error handling, and return types. Audit module size and cohesion boundaries against `skills/makeflow/references/14_design_patterns_and_architecture.md`. Record **Module Layout and Layer Separation** against `skills/makeflow/references/polyglot/<lang>.md` (`SCAR-ARCH-0008`), and flag structural anti-patterns with Belnap `ESTABLISHED` file evidence.
 9. Run bounded temporal archaeology on candidate modified files using MCP `workflow_git_ancestry` (or optional `make -f .workflow/state/Makefile git-ancestry ANCESTRY_PATHS="<paths>"`). Start with `mode: "oneline"` (`limit: 10`), then inspect key guards with `mode: "patch"` (`limit: 3`). Recover historical intent (Chesterton's Fence) and note each existing Purpose Contract that the ticket will `preserve` or `renegotiate` inside `historical_precedents`.
 10. Inspect `.workflow/config.json`, environment variables, and database manifests to identify live and test database names.
 11. Tag each technical claim with one Belnap truth state (a four-state fact label):
@@ -22,14 +22,14 @@ Do not plan code edits from guesswork. Inspect the repository first to gather fa
     - `UNKNOWN`: Not yet checked against source files.
     - `RETRACTED`: Accepted earlier, then disproved by new facts.
 12. If a project uses databases and live versus test database names remain `UNKNOWN`, ask the user and offer to save them in `.workflow/config.json`.
-13. Apply complexity-scaled BDD discovery (`skills/makeflow/references/resources/bdd/00_bdd_discovery_and_scenarios.md`). Read `planning.bddMode` from `workflow_get_config` (`""`, `adaptive`, `full_gherkin`, `planning_only`, `ask`). If `planning.bddMode` is a concrete mode (`adaptive`, `full_gherkin`, or `planning_only`), run it directly without calling `ask_question`. If `planning.bddMode` is unset (`""`) or `ask` (`should_prompt_planning_bdd_mode`), call `ask_question` in Target 15 with two questions. Print concise BDD mode descriptions in chat `content` on that `PLANNER_RESPONSE` step (`SCAR-HCI-08`). In Question 1, ask which concrete mode (`adaptive`, `full_gherkin`, or `planning_only`) to run in this turn. In Question 2, ask whether to save this choice, save `ask`, or do not save any choice. If saving this choice or `ask`, ask for storage scope (`project-local`, `user-global`, or `both`). Save the selected value with `save_planning_bdd_mode` in `lib/config/planning.py`. If the user selects do not save any choice, skip storage scope and leave all config files unchanged. Convert requirements into Given-When-Then scenarios that become unit tests in Target 30.
-14. Complete all planning-stage `ask_question` discovery during Target 15 before writing `.workflow/state/20_plan.md` (`SCAR-PROC-161`). Present complex architectural trade-offs in plain chat and stop (`tool_calls: []`) so the operator can read and reply in text. Never invoke `ask_question` at Target 20 or in the same turn after writing `20_plan.md`. If further clarification is needed after entering Target 20, recover `T20 -> T15` first.
+13. Apply complexity-scaled BDD discovery (`skills/makeflow/references/resources/bdd/00_bdd_discovery_and_scenarios.md`). Read `planning.bddMode` from `workflow_get_config` (`""`, `adaptive`, `full_gherkin`, `planning_only`, `ask`). If `planning.bddMode` is a concrete mode (`adaptive`, `full_gherkin`, or `planning_only`), run it directly without calling `ask_question`. If `planning.bddMode` is unset (`""`) or `ask` (`should_prompt_planning_bdd_mode`), call `ask_question` in Target 15 with two questions. Print concise BDD mode descriptions in chat `content` on that `PLANNER_RESPONSE` step (`SCAR-HCI-0008`). In Question 1, ask which concrete mode (`adaptive`, `full_gherkin`, or `planning_only`) to run in this turn. In Question 2, ask whether to save this choice, save `ask`, or do not save any choice. If saving this choice or `ask`, ask for storage scope (`project-local`, `user-global`, or `both`). Save the selected value with `save_planning_bdd_mode` in `lib/config/planning.py`. If the user selects do not save any choice, skip storage scope and leave all config files unchanged. Convert requirements into Given-When-Then scenarios that become unit tests in Target 30.
+14. Complete all planning-stage `ask_question` discovery during Target 15 before writing `.workflow/state/20_plan.md` (`SCAR-PROC-0161`). Present complex architectural trade-offs in plain chat and stop (`tool_calls: []`) so the operator can read and reply in text. Never invoke `ask_question` at Target 20 or in the same turn after writing `20_plan.md`. If further clarification is needed after entering Target 20, recover `T20 -> T15` first.
 15. If the target subproject has no test runner or test directory, prepare a smoke test template.
-16. Classify the underlying failure mechanism and evaluate testing feasibility and execution burden balance (< 100 ms execution budget, hermetic fixtures) (`SCAR-TEST-11`).
-17. Discover repository-scoped hosting mode (`SCAR-GIT-30`). Check `git remote get-url origin`, `gh` binary, `gh auth status`, and `gh repo view`. If origin does not point to GitHub or CLI checks fail, record `HOSTING_MODE: PURE_GIT`.
+16. Classify the underlying failure mechanism and evaluate testing feasibility and execution burden balance (< 100 ms execution budget, hermetic fixtures) (`SCAR-TEST-0011`).
+17. Discover repository-scoped hosting mode (`SCAR-GIT-0030`). Check `git remote get-url origin`, `gh` binary, `gh auth status`, and `gh repo view`. If origin does not point to GitHub or CLI checks fail, record `HOSTING_MODE: PURE_GIT`.
 18. Inventory applicable manuals in `skills/makeflow/references/` (`04_testing_isolation.md`, `09_synthetic_scars_catalog.md`, `10_security_and_data_isolation.md`, `11_polyglot_monorepos.md`, `14_design_patterns_and_architecture.md`, and `resources/bdd/00_bdd_discovery_and_scenarios.md`). Discover applicable Tier 1 core scars in `skills/makeflow/references/scars/`. Run two focused `workflow_query_scars` calls (`workflowPhase: "Target 15: archaeology"`, task-specific `query` keywords) across `.workflow/scars/scars_registry.db` and configured `scars.databases` tiers. Query detected languages and frameworks first. Then query `language: "universal"` with `excludeCategories: ["WORKFLOW"]`.
-19. Inspect the subproject for doc comment styles and generator configs (`docs/conf.py`, `mkdocs.yml`, `typedoc.json`, `Doxyfile`, `Cargo.toml`, `Makefile`) (`SCAR-PROC-159`). Also inventory affected `README.md`, `docs/`, and subproject README pages (`SCAR-DOC-16`). Adapt to existing conventions, or fall back to `skills/makeflow/references/polyglot/<lang>.md` defaults.
-20. Submit structured JSON via MCP `workflow_submit_report` (`reportType: "archaeology"`) in both supervisor mode and subagent mode (`SCAR-PROC-162`). The server writes `.workflow/state/15_archaeology_receipt.json` and renders `.workflow/state/15_archaeology_receipt.md` atomically without re-reading scanned files. Verify the artifact with `make -f .workflow/state/Makefile check-report REPORT_TYPE=archaeology` before advancing to Target 20. If a concrete contradiction appears, re-read only that source file before drafting `.workflow/state/20_plan.md`.
+19. Inspect the subproject for doc comment styles and generator configs (`docs/conf.py`, `mkdocs.yml`, `typedoc.json`, `Doxyfile`, `Cargo.toml`, `Makefile`) (`SCAR-PROC-0159`). Also inventory affected `README.md`, `docs/`, and subproject README pages (`SCAR-DOC-0016`). Adapt to existing conventions, or fall back to `skills/makeflow/references/polyglot/<lang>.md` defaults.
+20. Submit structured JSON via MCP `workflow_submit_report` (`reportType: "archaeology"`) in both supervisor mode and subagent mode (`SCAR-PROC-0162`). The server writes `.workflow/state/15_archaeology_receipt.json` and renders `.workflow/state/15_archaeology_receipt.md` atomically without re-reading scanned files. Verify the artifact with `make -f .workflow/state/Makefile check-report REPORT_TYPE=archaeology` before advancing to Target 20. If a concrete contradiction appears, re-read only that source file before drafting `.workflow/state/20_plan.md`.
 
 ### 1.1 Post-Archaeology Dependency Coupling Evaluation
 
@@ -41,7 +41,7 @@ Determine whether active code paths intersect the upstream blocker:
 2. If archaeology proves the code paths are decoupled, document the proof in `15_archaeology_receipt.json` via `workflow_submit_report`.
 3. Proceed to Target 20 planning only if the implementation can complete safely without the upstream fix.
 
-### 1.2 Canonical Target 15 Archaeology Report Schema (`15_archaeology_receipt.json`, `SCAR-PROC-162`)
+### 1.2 Canonical Target 15 Archaeology Report Schema (`15_archaeology_receipt.json`, `SCAR-PROC-0162`)
 
 Transition `T15 -> T20` (`approved-plan`) strictly requires a valid `.workflow/state/15_archaeology_receipt.json` with zero Markdown-only fallback.
 Submit the required fields (plus optional `historical_precedents` and `notes`) via `workflow_submit_report(reportType="archaeology", payload=...)`:
@@ -49,10 +49,10 @@ Submit the required fields (plus optional `historical_precedents` and `notes`) v
 | Field | Type and Adequacy Rule | Purpose |
 | :--- | :--- | :--- |
 | `ticket_id` | Non-empty string | Canonical ticket identifier (for example `GH-372` or `LOCAL-1`). |
-| `hosting_mode` | `"GITHUB"` or `"PURE_GIT"` | Repository hosting mode discovered under `SCAR-GIT-30`. |
+| `hosting_mode` | `"GITHUB"` or `"PURE_GIT"` | Repository hosting mode discovered under `SCAR-GIT-0030`. |
 | `subprojects` | List of non-empty strings (may be `[]` for empty greenfield repos) | Detected subproject roots, runtimes, and layouts. |
 | `belnap_facts` | Non-empty list (`>= 1`) of `{claim, truth_state, evidence}` | Verified facts tagged `ESTABLISHED`, `CONTRADICTED`, `UNKNOWN`, or `RETRACTED`. |
-| `testing_strategy` | Object `{failure_mechanism, burden_balance, scenarios}` with `>= 1` scenario | Root failure mechanism, burden-balance analysis (`SCAR-TEST-11`), and acceptance scenarios. |
+| `testing_strategy` | Object `{failure_mechanism, burden_balance, scenarios}` with `>= 1` scenario | Root failure mechanism, burden-balance analysis (`SCAR-TEST-0011`), and acceptance scenarios. |
 | `consulted_references` | Non-empty list (`>= 1`) of reference paths | Manuals inspected during Target 15 archaeology. |
 | `applicable_scars` | List of `{id, probe}` objects | Tier 1 and SQLite scars plus Socratic probes carried into planning. |
 | `historical_precedents` | Optional list of `{path, commits, purpose_contract, disposition}` (`disposition` is `"preserve"` or `"renegotiate"`) | Bounded Git ancestry findings and Chesterton's Fence Purpose Contracts from `workflow_git_ancestry`. |
@@ -62,10 +62,10 @@ Run `make -f .workflow/state/Makefile check-report REPORT_TYPE=archaeology` to c
 
 ## 2. Target 20: Plan File Creation (`20_plan.md`)
 
-Write the implementation plan to `.workflow/state/20_plan.md` using the canonical eight-section schema (`SCAR-PROC-160`).
+Write the implementation plan to `.workflow/state/20_plan.md` using the canonical eight-section schema (`SCAR-PROC-0160`).
 Run `make -f .workflow/state/Makefile check-plan` (automatically enforced by `approved-plan`) to verify every required heading, subsection, Given-When-Then block, and audit table before pausing for approval.
 
-### 2.0 Canonical Eight-Section `20_plan.md` Schema (`SCAR-PROC-160`)
+### 2.0 Canonical Eight-Section `20_plan.md` Schema (`SCAR-PROC-0160`)
 
 Every `.workflow/state/20_plan.md` file must include these eight top-level `## ` headings in exact order, with non-empty body prose under each heading:
 
@@ -73,13 +73,13 @@ Every `.workflow/state/20_plan.md` file must include these eight top-level `## `
 # Target 20 Implementation Plan: <TICKET-ID>
 
 ## 1. Problem Statement and Root Cause Summary
-- State verified defects and the upstream root cause fix (`SCAR-ARCH-09`) so `tdd-worker` understands why each change exists.
+- State verified defects and the upstream root cause fix (`SCAR-ARCH-0009`) so `tdd-worker` understands why each change exists.
 
 ## 2. BDD Discovery and Acceptance Criteria
 - Record active `planning.bddMode` and unfenced Given-When-Then scenarios (`skills/makeflow/references/resources/bdd/00_bdd_discovery_and_scenarios.md`).
 
 ## 3. Target Subprojects, Planned File Edits, and Layer Posture
-- State target subprojects, languages, and three-tier layer posture (`SCAR-ARCH-08`).
+- State target subprojects, languages, and three-tier layer posture (`SCAR-ARCH-0008`).
 
 ### Specific Edits to Existing Files
 - List exact file paths, layer roles, symbols, and concrete edits.
@@ -91,10 +91,10 @@ Every `.workflow/state/20_plan.md` file must include these eight top-level `## `
 - List untouched files and quarantined unrelated defects.
 
 ## 4. OO Design Patterns, Module Cohesion, and Documentation Standard
-- State planned OO patterns (`14_design_patterns_and_architecture.md`), module cohesion choices, doc comment standard, and doc tree command (`SCAR-PROC-159`). List affected docstrings, API docs, `docs/` pages, and `README.md` sections, or state `None` (`SCAR-DOC-16`).
+- State planned OO patterns (`14_design_patterns_and_architecture.md`), module cohesion choices, doc comment standard, and doc tree command (`SCAR-PROC-0159`). List affected docstrings, API docs, `docs/` pages, and `README.md` sections, or state `None` (`SCAR-DOC-0016`).
 
 ## 5. Testing Strategy, Commands, and Burden-Balance Analysis
-- State targeted fail-fast commands, full regression commands, smoke tests, existing test changes, DB/temp isolation, and burden-balance analysis (`SCAR-TEST-11`).
+- State targeted fail-fast commands, full regression commands, smoke tests, existing test changes, DB/temp isolation, and burden-balance analysis (`SCAR-TEST-0011`).
 
 ## 6. Red-Green-Refactor TDD Plan
 - Sequence failing Red tests, minimal Green code edits, and Refactor verification (`03_tdd_and_code_quality.md`, `04_testing_isolation.md`).
@@ -113,19 +113,19 @@ The `check-plan` gate emits a non-blocking warning when Section 3 edits a scar s
 
 Do not draft implementation plans from passive checklists. Before writing `.workflow/state/20_plan.md`, interrogate your proposed solution with these fifteen Socratic questions:
 
-1. **Targeted Test Loops (`SCAR-PROC-104`, `SCAR-TEST-09`)**: Will running targeted test loops with fail-fast flags (`-v -x`) isolate failures before running full test suites?
-2. **Hermetic Test Isolation (`SCAR-TEST-08`)**: Can tests run in memory, in temporary directories, or against mock fixtures without touching live databases or systems?
+1. **Targeted Test Loops (`SCAR-PROC-0104`, `SCAR-TEST-0009`)**: Will running targeted test loops with fail-fast flags (`-v -x`) isolate failures before running full test suites?
+2. **Hermetic Test Isolation (`SCAR-TEST-0008`)**: Can tests run in memory, in temporary directories, or against mock fixtures without touching live databases or systems?
 3. **Existing Test Modifications**: If an existing test must change, does the change reflect a true contract update rather than masking a bug?
 4. **Comprehensive Coverage**: Do new tests reproduce the conditions and desired behavior addressed by the change request ticket?
-5. **Minimal Scoped Edits (`SCAR-PROC-104`)**: If you keep changes narrow and leave unrelated defects for future tickets, will regressions be less likely?
+5. **Minimal Scoped Edits (`SCAR-PROC-0104`)**: If you keep changes narrow and leave unrelated defects for future tickets, will regressions be less likely?
 6. **Two-Tier Scar Discovery**: Did you check Tier 1 scars (`skills/makeflow/references/scars/`)? Did you run both focused `workflow_query_scars` calls (`workflowPhase: "Target 20: plan"`, task-specific `query` keywords) across `.workflow/scars/scars_registry.db` and configured `scars.databases` tiers? Did you include `language: "universal"` with `excludeCategories: ["WORKFLOW"]`?
-7. **Code Structure and Layer Separation (`SCAR-ARCH-08`)**: Does this change place reusable logic, thin entrypoints, and tests in idiomatic language layers without cross-entrypoint imports or unapproved reorganization?
-8. **Upstream Root-Cause Remediation (`SCAR-ARCH-09`)**: Would fixing the root cause upstream keep code simplest without harming other subsystems? Can you remove downstream workarounds instead of patching symptoms further down the control flow?
-9. **Preserve Structured Data (`SCAR-ARCH-10`)**: Does this module scrape prose with regexes for data that already exists as structured JSON upstream? Can consumers read one shared structured store instead?
+7. **Code Structure and Layer Separation (`SCAR-ARCH-0008`)**: Does this change place reusable logic, thin entrypoints, and tests in idiomatic language layers without cross-entrypoint imports or unapproved reorganization?
+8. **Upstream Root-Cause Remediation (`SCAR-ARCH-0009`)**: Would fixing the root cause upstream keep code simplest without harming other subsystems? Can you remove downstream workarounds instead of patching symptoms further down the control flow?
+9. **Preserve Structured Data (`SCAR-ARCH-0010`)**: Does this module scrape prose with regexes for data that already exists as structured JSON upstream? Can consumers read one shared structured store instead?
 10. **Red-Green-Refactor TDD Methodology**: Does the plan sequence Red, Green, and post-green Refactor using `03_tdd_and_code_quality.md`, `04_testing_isolation.md`, and `skills/makeflow/references/resources/tdd/00_index_and_tdd_synthesis.md`? Does it scale slice count to complexity (`1` for trivial fixes, or vertical slices) and declare public seams?
 11. **OO Design Patterns and Module Cohesion**: Does the plan follow `14_design_patterns_and_architecture.md` and favor object composition over inheritance? Does it define clear module cohesion and decomposition boundaries?
 12. **Available Reference Manuals and Scar Carry-Forward**: Did you inspect applicable manuals in `skills/makeflow/references/`? Did you record their paths, scar IDs, and Socratic probes in `20_plan.md` for `tdd-worker`?
-13. **Documentation Impact and Tree Synchronization (`SCAR-DOC-16`, `SCAR-PROC-159`)**: Does `20_plan.md` list every affected docstring, `docs/` page, and `README.md` section? Does it specify the doc build and check command?
+13. **Documentation Impact and Tree Synchronization (`SCAR-DOC-0016`, `SCAR-PROC-0159`)**: Does `20_plan.md` list every affected docstring, `docs/` page, and `README.md` section? Does it specify the doc build and check command?
 14. **Anti-Anchoring Discipline**: Did you inspect the problem contract and diagnostics before evaluating any speculative snippet pasted in the issue? Does your plan solve the structural root cause instead of locally polishing an incumbent patch?
 15. **Full Proposed Scar Disclosure**: If the ticket creates or updates a synthetic scar, does `.workflow/state/20_plan.md` show the full proposed scar prose and metadata fields instead of a summary? Can the reviewer verify every scar field before implementation begins?
 
@@ -142,8 +142,8 @@ Include this audit table in every `.workflow/state/20_plan.md`:
 | **Comprehensive Coverage** | Do new tests model the desired behavior of the new feature or bug fix? | State the ways that new tests will comprehensively cover the requested change. |
 | **Minimal Scoped Edits** | What files will remain untouched, and how are unrelated defects quarantined? | List untouched modules and verify ticket scope boundaries. |
 | **OO Design Patterns and Module Cohesion** | Does each module apply object composition and clean cohesion boundaries without premature abstractions (`14_design_patterns_and_architecture.md`)? | Name planned OO patterns, module boundaries, and decomposition choices. |
-| **Code Structure and Layer Separation** | Does this change place reusable logic, thin entrypoints, and tests in idiomatic language layers without cross-entrypoint imports or unapproved reorganization? | State the layer role of each file and the structural posture (`SCAR-ARCH-08`). |
-| **Documentation Impact and Tree Synchronization** | Are affected docstrings, API docs, `docs/` pages, and `README.md` updates planned with doc-tree build checks (`SCAR-DOC-16`, `SCAR-PROC-159`)? | List affected doc files and doc build/check commands, or state `None` with rationale. |
+| **Code Structure and Layer Separation** | Does this change place reusable logic, thin entrypoints, and tests in idiomatic language layers without cross-entrypoint imports or unapproved reorganization? | State the layer role of each file and the structural posture (`SCAR-ARCH-0008`). |
+| **Documentation Impact and Tree Synchronization** | Are affected docstrings, API docs, `docs/` pages, and `README.md` updates planned with doc-tree build checks (`SCAR-DOC-0016`, `SCAR-PROC-0159`)? | List affected doc files and doc build/check commands, or state `None` with rationale. |
 | **Available Reference Manuals and Scar Carry-Forward** | Were `skills/makeflow/references/` manuals and two-query MCP scars checked and carried forward to Target 30? | List consulted manual paths, scar IDs, and Socratic probes in `20_plan.md`. |
 
 ### 2.3 Required Plan Disclosures
@@ -151,7 +151,7 @@ Include this audit table in every `.workflow/state/20_plan.md`:
 Include these twelve items in every plan:
 
 1. Target subprojects and programming languages involved in the task.
-2. Exact file paths to create or edit, the layer role of each planned file (library module, thin entrypoint, or test), and the three-tier structural posture (`SCAR-ARCH-08`):
+2. Exact file paths to create or edit, the layer role of each planned file (library module, thin entrypoint, or test), and the three-tier structural posture (`SCAR-ARCH-0008`):
    - **Adapt to clean existing layout**: Place files in the subproject's established layers.
    - **Enforce canonical layout for new subprojects or subsystems**: Follow `skills/makeflow/references/polyglot/<lang>.md` and `entrypoints -> library` one-way dependencies.
    - **Flag messy existing layout at Target 15 and Target 20**: Offer a user choice at Target 20. Either keep in-ticket edits minimal with a follow-up reorganization ticket, or include scoped reorganization with explicit human approval.
@@ -159,8 +159,8 @@ Include these twelve items in every plan:
 4. Smoke test files and directories to create if the subproject lacks tests.
 5. Any existing tests that must change, paired with the technical reason for each change.
 6. Database and file isolation rules proving that tests use `*_test` databases, in-memory stores, or mocks, never production data.
-7. Testing Strategy and Burden-Balance Analysis (`SCAR-TEST-11`): Disclose testing depth against speed and dependency constraints. Prohibit surface-only testing when hermetic boundary testing is feasible.
-8. Active Project Documentation Standard and Tree Assembly Command (`SCAR-PROC-159`): Disclose the doc comment standard and tree command in `20_plan.md`. Use project conventions or `skills/makeflow/references/polyglot/<lang>.md`. List affected inline docstrings, API docs, `docs/` pages, and `README.md` sections, or state `None` (`SCAR-DOC-16`).
+7. Testing Strategy and Burden-Balance Analysis (`SCAR-TEST-0011`): Disclose testing depth against speed and dependency constraints. Prohibit surface-only testing when hermetic boundary testing is feasible.
+8. Active Project Documentation Standard and Tree Assembly Command (`SCAR-PROC-0159`): Disclose the doc comment standard and tree command in `20_plan.md`. Use project conventions or `skills/makeflow/references/polyglot/<lang>.md`. List affected inline docstrings, API docs, `docs/` pages, and `README.md` sections, or state `None` (`SCAR-DOC-0016`).
 9. OO Design Patterns and Module Cohesion: Disclose object composition, module cohesion, size, and decomposition choices from `14_design_patterns_and_architecture.md`.
 10. Red-Green-Refactor TDD Plan: Consult `skills/makeflow/references/resources/tdd/00_index_and_tdd_synthesis.md`. Declare task complexity (`Trivial`, `Moderate`, or `Complex`), worker round estimate, and pre-agreed public seams. Plan `1` slice with zero padding for trivial fixes, or `2..N` ordered vertical slices for multi-behavior tasks. Disclose failing Red tests, minimal Green steps, and post-green Refactor checks citing `03_tdd_and_code_quality.md` and `04_testing_isolation.md`.
 11. Consulted Reference Manuals and Target 30 Scar Carry-Forward: List inspected paths in `skills/makeflow/references/`. Record applicable scar IDs and Socratic probes in `20_plan.md` for `tdd-worker`.
@@ -168,11 +168,11 @@ Include these twelve items in every plan:
 
 ## 3. Human Plan Approval Gate
 
-Target 20 is a mandatory human pause gate (`SCAR-PROC-102`, `SCAR-PROC-161`).
+Target 20 is a mandatory human pause gate (`SCAR-PROC-0102`, `SCAR-PROC-0161`).
 
-1. Run `make -f .workflow/state/Makefile approved-plan` to execute `check-plan` (`SCAR-PROC-160`), record Target 20, and render `AWAITING_DECLARATION` in `.workflow/state/99_next_action.md`.
+1. Run `make -f .workflow/state/Makefile approved-plan` to execute `check-plan` (`SCAR-PROC-0160`), record Target 20, and render `AWAITING_DECLARATION` in `.workflow/state/99_next_action.md`.
 2. Print the plan summary in plain chat with a `file://` link to `.workflow/state/20_plan.md`.
-3. Never call `ask_question` at Target 20 or in the same turn after writing `20_plan.md` (`SCAR-PROC-161`).
+3. Never call `ask_question` at Target 20 or in the same turn after writing `20_plan.md` (`SCAR-PROC-0161`).
 4. Stop execution with empty tool calls (`tool_calls: []`).
 5. Never interpret an `ask_question` reply as plan approval or demote the plan artifact before explicit human approval.
 6. Wait for explicit human approval in chat or via `/artifact` before editing any source files.

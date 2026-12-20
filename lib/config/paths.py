@@ -318,10 +318,10 @@ def is_ticket_active(state_dir):
   """Checks whether an active in-progress ticket exists in state_dir.
 
   Reads canonical ``active_target.json`` via ``ActiveStateStore`` first
-  (SCAR-ARCH-10). Explicit ``ACTIVE``/``PARKED``/``COMPLETE`` lifecycle states
+  (SCAR-ARCH-0010). Explicit ``ACTIVE``/``PARKED``/``COMPLETE`` lifecycle states
   are authoritative over ``99_next_action.md``. Falls back to minimal legacy
   Markdown checks only when ``active_target.json`` is absent or lacks explicit
-  status fields (SCAR-ARCH-07).
+  status fields (SCAR-ARCH-0007).
 
   Args:
     state_dir: Path to the ``.workflow/state`` directory.

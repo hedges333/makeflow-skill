@@ -5,7 +5,7 @@ Verifies:
 1. Strict positive ASCII integer round parsing.
 2. Canonical Six-Pillar heading order, uniqueness, and non-empty prose body checks.
 3. Machine-readable binary verdict grammar and soft-token rejection outside fences.
-4. Byte-for-byte promotion via safe_copy_file with SCAR-SYS-05 EPERM resilience.
+4. Byte-for-byte promotion via safe_copy_file with SCAR-SYS-0005 EPERM resilience.
 5. WorkflowGatesScript promote-review CLI text, JSON, and Vector 4 Reflex exit code 2.
 6. Real GNU make promote-review boundary execution in tempfile.TemporaryDirectory().
 """
@@ -253,7 +253,7 @@ class TestCriticReviewValidation(unittest.TestCase):
                 "```text\n"
                 "VERDICT: APPROVED (0 BLOCKERS)\n"
                 "```\n\n"
-                "### Non-Blocking Observations (SCAR-PROC-108)\n\n"
+                "### Non-Blocking Observations (SCAR-PROC-0108)\n\n"
                 "| # | Observation | Location | Scope Relationship | Recommendation |\n"
                 "| :--- | :--- | :--- | :--- | :--- |\n"
                 "| 1 | Sample note | `lib/a.py:1` | `Somewhat related` | `Skip` |\n"
@@ -470,7 +470,7 @@ class TestCriticReviewValidation(unittest.TestCase):
 
 
 class TestPromoteReviewRound(unittest.TestCase):
-  """Hermetic filesystem tests for promote_review_round and SCAR-SYS-05 resilience."""
+  """Hermetic filesystem tests for promote_review_round and SCAR-SYS-0005 resilience."""
 
   def test_promotes_valid_round_byte_for_byte_with_eperm_resilience(self) -> None:
     """Promotion copies exact bytes via safe_copy_file even if chmod/utime raise EPERM."""
@@ -656,12 +656,12 @@ class TestWorkflowGatesPromoteReviewCli(unittest.TestCase):
             self.assertEqual(
                 err_obj["violation_code"], "REVIEW_PROMOTION_IO_ERROR"
             )
-            self.assertEqual(err_obj["scar_id"], "SCAR-SYS-05")
+            self.assertEqual(err_obj["scar_id"], "SCAR-SYS-0005")
             self.assertEqual(err_obj["exit_code"], 2)
             self.assertTrue(err_obj["socratic_probe"])
           else:
             self.assertIn("REVIEW_PROMOTION_IO_ERROR", err.getvalue())
-            self.assertIn("[SCAR-ID: SYS-05]", err.getvalue())
+            self.assertIn("[SCAR-ID: SYS-0005]", err.getvalue())
             self.assertIn("SOCRATIC PROBE:", err.getvalue())
 
 

@@ -34,7 +34,7 @@
   "wound": "The agent paraphrases the Six Pillars rubric during Target 40 review setup. Defensive pillars such as Blast Radius, Reviewer Defense, and Immune Defenses disappear. The critic produces a rubber-stamp summary that misses architectural risks and negative-path gaps.",
   "trap": "Language models compress specialized review instructions from memory instead of reading the authoritative manual. Summarization smooths away strict defensive criteria and turns falsification into superficial approval.",
   "circuit_breaker": null,
-  "reflex": "Use `agents/adversarial-critic.md` and anchor every Target 40 review directly to `skills/makeflow/references/04_six_pillars_adversarial_review.md` per `SCAR-PROC-105`. Preserve all six canonical pillar headings verbatim without paraphrasing or dropping criteria. Cite concrete diff lines, test assertions, and negative-path checks under each pillar. Submit structured findings to `.workflow/state/40_critic_review.json` through `workflow_submit_report` per `SCAR-PROC-162`.",
+  "reflex": "Use `agents/adversarial-critic.md` and anchor every Target 40 review directly to `skills/makeflow/references/04_six_pillars_adversarial_review.md` per `SCAR-PROC-0105`. Preserve all six canonical pillar headings verbatim without paraphrasing or dropping criteria. Cite concrete diff lines, test assertions, and negative-path checks under each pillar. Submit structured findings to `.workflow/state/40_critic_review.json` through `workflow_submit_report` per `SCAR-PROC-0162`.",
   "socratic_probe": "Which defensive Six Pillars criteria could vanish if the critic prompt paraphrases the review rubric? Does `agents/adversarial-critic.md` read `skills/makeflow/references/04_six_pillars_adversarial_review.md` and record concrete evidence in `40_critic_review.json`?",
   "keywords": [
     "six pillars rubric",
@@ -48,7 +48,7 @@
   "active": 1,
   "vetted": 1,
   "override": 1,
-  "override_notes": "Keep the invariant prohibiting paraphrasing or dropping Six Pillars criteria and superficial rubber-stamp critiques. Remove obsolete define_subagent literal system_prompt rules, multi-paragraph prose mandates, and verbatim self_critical_review.md PR body concatenation. Anchor agents/adversarial-critic.md to skills/makeflow/references/04_six_pillars_adversarial_review.md (SCAR-PROC-105) and canonical 40_critic_review.json (SCAR-PROC-162).",
+  "override_notes": "Keep the invariant prohibiting paraphrasing or dropping Six Pillars criteria and superficial rubber-stamp critiques. Remove obsolete define_subagent literal system_prompt rules, multi-paragraph prose mandates, and verbatim self_critical_review.md PR body concatenation. Anchor agents/adversarial-critic.md to skills/makeflow/references/04_six_pillars_adversarial_review.md (SCAR-PROC-0105) and canonical 40_critic_review.json (SCAR-PROC-0162).",
   "lifecycle": "active",
   "enforced_by": null,
   "license": null,

@@ -808,7 +808,7 @@ def resolve_scar_spoke_path(
 ) -> Optional[str]:
   """Resolves the matching ``skills/makeflow/references/scars/<spoke>.md`` path.
 
-  Supports short IDs (``GIT-25``), full IDs (``SCAR-PROC-160``), tier-scoped
+  Supports short IDs (``GIT-0025``), full IDs (``SCAR-PROC-0160``), tier-scoped
   IDs (``SCAR-LOCAL-DATA-0001``), and language-scoped IDs
   (``SCAR-LANG-PYTHON-SYS-0005``).
 

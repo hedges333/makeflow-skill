@@ -3,7 +3,7 @@
 
 Verifies SCAR-DATA-0010 in skills/makeflow/data/scars_registry.db using
 read-only SQLite URI opens and isolated TemporaryDirectory copies
-(SCAR-TEST-08, SCAR-TEST-45, SCAR-LANG-PYTHON-SYS-0005), plus MCP
+(SCAR-TEST-0008, SCAR-TEST-0045, SCAR-LANG-PYTHON-SYS-0005), plus MCP
 workflow_query_scars recall and reference manual cross-references.
 """
 

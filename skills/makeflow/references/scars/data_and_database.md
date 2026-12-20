@@ -6,11 +6,11 @@ This reference manual documents database safety, data isolation, and query scars
 
 | ID | Title | Scope |
 | :--- | :--- | :--- |
-| `SCAR-DB-09` | Pipeline Splitting and URI Userinfo Stripping | Database Tool Guard Parsing |
+| `SCAR-DB-0009` | Pipeline Splitting and URI Userinfo Stripping | Database Tool Guard Parsing |
 
 ---
 
-### SCAR-DB-09: Pipeline Splitting and URI Userinfo Stripping
+### SCAR-DB-0009: Pipeline Splitting and URI Userinfo Stripping
 
 - **Wound**: Production database guard hooks fail to block dangerous commands in piped shell commands (such as `echo "sql" | psql production_db`) or trigger false alarms on database passwords embedded in connection URIs.
 - **Trap**: Checking only the primary command name and failing to tokenize pipeline stages or parse connection string URIs.

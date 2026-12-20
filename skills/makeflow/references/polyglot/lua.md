@@ -45,7 +45,7 @@ Follow three isolation rules in Lua tests:
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `config.ld` (`LDoc`) or `.luarc.json` (`LuaLS`) annotations at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `config.ld` (`LDoc`) or `.luarc.json` (`LuaLS`) annotations at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Write `LDoc` comment blocks (`--- @param @treturn`) on exported module functions and tables.
 - **Documentation Tree Assembly Command**: Run `ldoc .` to build the HTML documentation tree and verify module references.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag untyped `LDoc` parameters, stale `@param` names, or exported module functions without doc comments.

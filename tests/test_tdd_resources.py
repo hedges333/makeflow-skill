@@ -35,10 +35,10 @@ SCARS_DB_PATH = os.path.join(
 )
 
 EXPECTED_TDD_SCARS = (
-    ("SCAR-TEST-46", "SCAR-TEST-0046"),
-    ("SCAR-TEST-47", "SCAR-TEST-0047"),
-    ("SCAR-TEST-48", "SCAR-TEST-0048"),
-    ("SCAR-TEST-49", "SCAR-TEST-0049"),
+    ("SCAR-TEST-0046", "SCAR-TEST-0046"),
+    ("SCAR-TEST-0047", "SCAR-TEST-0047"),
+    ("SCAR-TEST-0048", "SCAR-TEST-0048"),
+    ("SCAR-TEST-0049", "SCAR-TEST-0049"),
 )
 
 EXPECTED_RESOURCE_FILES = (
@@ -408,7 +408,7 @@ def parse_spoke_scar_sections(markdown_text: str) -> Dict[str, Dict[str, str]]:
     markdown_text: Raw spoke file Markdown text.
 
   Returns:
-    Mapping from scar ID (for example ``SCAR-TEST-46``) to parsed anatomy fields.
+    Mapping from scar ID (for example ``SCAR-TEST-0046``) to parsed anatomy fields.
   """
   scars: Dict[str, Dict[str, str]] = {}
   current_id = ""
@@ -467,7 +467,7 @@ def parse_spoke_scar_sections(markdown_text: str) -> Dict[str, Dict[str, str]]:
 
 
 class TestTddTierOneScars(unittest.TestCase):
-  """Contract tests for Tier 1 TDD scars SCAR-TEST-46 through SCAR-TEST-49 (GH-273)."""
+  """Contract tests for Tier 1 TDD scars SCAR-TEST-0046 through SCAR-TEST-0049 (GH-273)."""
 
   def test_scars_present_in_testing_spoke_and_pass_anatomy_validators(self):
     with open(TESTING_SCARS_PATH, "r", encoding="utf-8") as f:
@@ -516,8 +516,8 @@ class TestTddTierOneScars(unittest.TestCase):
           f"{short_id} failed validate_socratic_probe",
       )
 
-    # SCAR-TEST-46 must guard against both horizontal dumping and trivial padding
-    scar_46_combined = " ".join(parsed["SCAR-TEST-46"].values()).lower()
+    # SCAR-TEST-0046 must guard against both horizontal dumping and trivial padding
+    scar_46_combined = " ".join(parsed["SCAR-TEST-0046"].values()).lower()
     self.assertIn("horizontal", scar_46_combined)
     self.assertIn("trivial", scar_46_combined)
     self.assertIn("padding", scar_46_combined)
@@ -534,7 +534,7 @@ class TestTddTierOneScars(unittest.TestCase):
 
     # Negative falsification: wrong spoke must fail routing check
     self.assertFalse(
-        check_scar_catalog_routing(catalog_text, "SCAR-TEST-46", "process.md")
+        check_scar_catalog_routing(catalog_text, "SCAR-TEST-0046", "process.md")
     )
 
   def test_scars_mirrored_and_queryable_in_bundled_sqlite_db(self):
@@ -550,7 +550,10 @@ class TestTddTierOneScars(unittest.TestCase):
         )
         self.assertEqual(row["source"], "makeflow")
         self.assertIsNone(row["ss_id"])
-        self.assertEqual(row["original_id"], short_id)
+        expected_legacy_orig = re.sub(
+            r"-0+(\d{2})$", r"-\1", canonical_id
+        )
+        self.assertEqual(row["original_id"], expected_legacy_orig)
         expected_hash = compute_raw_fields_hash(
             row["raw_wound"],
             row["raw_trap"],
@@ -644,9 +647,9 @@ class TestTddWorkflowWiring(unittest.TestCase):
         "completed_cycles",
         "vertical",
         "verify-green",
-        "SCAR-TEST-46",
-        "SCAR-TEST-49",
-        "### Anchored TDD Receipts (`SCAR-TEST-12`)",
+        "SCAR-TEST-0046",
+        "SCAR-TEST-0049",
+        "### Anchored TDD Receipts (`SCAR-TEST-0012`)",
         "Protected targets include",
     ):
       self.assertIn(
@@ -667,7 +670,7 @@ class TestTddWorkflowWiring(unittest.TestCase):
       self.assertIn(
           self.TDD_INDEX_ANCHOR,
           text,
-          f"{'/'.join(parts)} missing explicit anchor '{self.TDD_INDEX_ANCHOR}' (SCAR-PROC-105)",
+          f"{'/'.join(parts)} missing explicit anchor '{self.TDD_INDEX_ANCHOR}' (SCAR-PROC-0105)",
       )
 
     worker_text = self._read_repo_file("agents", "tdd-worker.md")
@@ -872,7 +875,7 @@ class TestTddWorkflowWiring(unittest.TestCase):
         # skills/makeflow/references/08_subagent_orchestration.md
         (
             ("skills", "makeflow", "references", "08_subagent_orchestration.md"),
-            "Anchor explicit paths (`SCAR-PROC-105`): `.workflow/state/20_plan.md`",
+            "Anchor explicit paths (`SCAR-PROC-0105`): `.workflow/state/20_plan.md`",
             True,
         ),
         (

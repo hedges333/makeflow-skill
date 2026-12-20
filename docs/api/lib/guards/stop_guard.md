@@ -6,7 +6,7 @@
 
 Antigravity Stop hook guard for Target 90 SemVer release prompts (GH-479).
 
-Enforces ``ask_question`` (SCAR-HCI-08) before an agent yields a plain-text
+Enforces ``ask_question`` (SCAR-HCI-0008) before an agent yields a plain-text
 Target 90 SemVer release prompt turn to the operator while keeping legitimate
 pauses, errors, cancellations, background tasks, and continuation loops safe.
 
@@ -14,7 +14,7 @@ pauses, errors, cancellations, background tasks, and continuation loops safe.
 
 ### `class StopGuardScript(BaseScript)`
 
-CLI runner for the Antigravity Stop hook guard (GH-479, SCAR-ARCH-05).
+CLI runner for the Antigravity Stop hook guard (GH-479, SCAR-ARCH-0005).
 
 #### `StopGuardScript.parse_args(self, args: Optional[List[str]] = None) -> None`
 

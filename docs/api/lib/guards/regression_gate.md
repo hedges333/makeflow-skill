@@ -4,7 +4,7 @@
 
 [Back to API Reference](../../index.md)
 
-Deterministic Target 30 full subproject regression gate (GH-233, SCAR-TEST-12).
+Deterministic Target 30 full subproject regression gate (GH-233, SCAR-TEST-0012).
 
 Computes working-tree Git Merkle hashes using an ephemeral GIT_INDEX_FILE seeded
 via native Git plumbing, resolves and runs the active subproject's full

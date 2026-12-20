@@ -17,7 +17,7 @@ class TestReferenceManualRegistry(unittest.TestCase):
   """Tests canonical routing tables, disk existence, polyglot guides, and scar spokes (GH-416)."""
 
   def test_module_has_no_shebang_and_only_leaf_imports(self):
-    """Verifies lib/reference_manuals.py obeys SCAR-ARCH-05 and acyclic layer boundaries."""
+    """Verifies lib/reference_manuals.py obeys SCAR-ARCH-0005 and acyclic layer boundaries."""
     mod_path = os.path.join(_REPO_ROOT, "lib", "reference_manuals.py")
     self.assertTrue(os.path.isfile(mod_path))
     with open(mod_path, "r", encoding="utf-8") as fh:
@@ -462,22 +462,22 @@ class TestReferenceManualRegistry(unittest.TestCase):
 
     with tempfile.TemporaryDirectory() as fake_root:
       cases = {
-          "PROC-102": "process.md",
-          "SCAR-PROC-160": "process.md",
-          "TEST-12": "testing.md",
-          "SCAR-AST-01": "testing.md",
-          "GIT-25": "git_and_shell.md",
-          "SCAR-SH-01": "git_and_shell.md",
-          "SYS-08": "system_and_os.md",
-          "SCAR-ENV-04": "system_and_os.md",
+          "PROC-0102": "process.md",
+          "SCAR-PROC-0160": "process.md",
+          "TEST-0012": "testing.md",
+          "SCAR-AST-0001": "testing.md",
+          "GIT-0025": "git_and_shell.md",
+          "SCAR-SH-0001": "git_and_shell.md",
+          "SYS-0008": "system_and_os.md",
+          "SCAR-ENV-0004": "system_and_os.md",
           "SCAR-LOCAL-DATA-0001": "data_and_database.md",
-          "DB-09": "data_and_database.md",
-          "SEC-01": "security_and_auth.md",
-          "AUTH-02": "security_and_auth.md",
-          "TOOL-16": "tooling_and_hci.md",
-          "HCI-08": "tooling_and_hci.md",
-          "DOC-16": "tooling_and_hci.md",
-          "ARCH-06": "architecture.md",
+          "DB-0009": "data_and_database.md",
+          "SEC-0001": "security_and_auth.md",
+          "AUTH-0002": "security_and_auth.md",
+          "TOOL-0016": "tooling_and_hci.md",
+          "HCI-0008": "tooling_and_hci.md",
+          "DOC-0016": "tooling_and_hci.md",
+          "ARCH-0006": "architecture.md",
           "SCAR-LANG-PYTHON-SYS-0005": "system_and_os.md",
       }
       for scar_id, filename in cases.items():
@@ -903,19 +903,19 @@ class TestReflexAndSessionStartBreadcrumbs(unittest.TestCase):
 
     with tempfile.TemporaryDirectory() as fake_root:
       # GateFailure preserves backward-compatible 5-arg construction and optional target/phase_manual
-      gf_legacy = GateFailure("GIT-25", "CODE", "trig", "rej", "ref")
+      gf_legacy = GateFailure("GIT-0025", "CODE", "trig", "rej", "ref")
       self.assertEqual(gf_legacy.target, "")
       self.assertEqual(gf_legacy.phase_manual, "")
 
       gf_targeted = GateFailure(
-          "PROC-160", "INVALID_PLAN", "trig", "rej", "ref", target="T20"
+          "PROC-0160", "INVALID_PLAN", "trig", "rej", "ref", target="T20"
       )
       self.assertEqual(gf_targeted.target, "T20")
 
       # Text format includes SCAR SPOKE and PHASE MANUAL under fake_root
       err_txt = io.StringIO()
       rc_txt = emit_reflex(
-          scar_id="GIT-25",
+          scar_id="GIT-0025",
           code="DIRTY_TREE",
           trigger="Dirty working tree.",
           rejected="Advancing with dirty tree.",
@@ -940,7 +940,7 @@ class TestReflexAndSessionStartBreadcrumbs(unittest.TestCase):
       # JSON format includes additive scar_spoke and phase_manual without dropping existing keys
       err_json = io.StringIO()
       rc_json = emit_reflex(
-          scar_id="PROC-160",
+          scar_id="PROC-0160",
           code="INVALID_PLAN_SPEC",
           trigger="Missing section.",
           rejected="Advancing invalid plan.",
@@ -952,7 +952,7 @@ class TestReflexAndSessionStartBreadcrumbs(unittest.TestCase):
       )
       self.assertEqual(rc_json, 2)
       payload = json.loads(err_json.getvalue())
-      self.assertEqual(payload["scar_id"], "SCAR-PROC-160")
+      self.assertEqual(payload["scar_id"], "SCAR-PROC-0160")
       self.assertEqual(
           payload["scar_spoke"],
           os.path.join(
@@ -989,7 +989,7 @@ class TestReflexAndSessionStartBreadcrumbs(unittest.TestCase):
       cli_rc = EmitReflexScript().execute(
           args=[
               "--scar-id",
-              "TEST-12",
+              "TEST-0012",
               "--code",
               "TDD_FAIL",
               "--trigger",
@@ -1637,7 +1637,7 @@ class TestRound1RemediationBoundaries(unittest.TestCase):
       # NBO-3: emit_reflex explicit phase_manual overrides target
       err_ovr = io.StringIO()
       rc_ovr = emit_reflex(
-          scar_id="PROC-102",
+          scar_id="PROC-0102",
           code="EXPLICIT_OVERRIDE",
           trigger="Trigger.",
           rejected="Trap.",

@@ -22,18 +22,18 @@ from tests.cross_agent_helpers import (  # noqa: E402
 
 
 def validate_temporary_script_quoting_scar():
-  """Validates temporary script quoting scar invariants (GH-25, SCAR-SH-01).
+  """Validates temporary script quoting scar invariants (GH-25, SCAR-SH-0001).
 
   Verifies:
   1. skills/makeflow/references/scars/git_and_shell.md documents
-     SCAR-SH-01 with complete Four-Part Anatomy and invariants (temporary directory,
+     SCAR-SH-0001 with complete Four-Part Anatomy and invariants (temporary directory,
      complex string escaping, quotes/quoting, Dart, Python).
   2. skills/makeflow/references/09_synthetic_scars_catalog.md routes
-     SCAR-SH-01 strictly to scars/git_and_shell.md.
+     SCAR-SH-0001 strictly to scars/git_and_shell.md.
   3. skills/makeflow/references/10_security_and_data_isolation.md
-     Section 2 documents SCAR-SH-01.
-  4. rules/AGENTS.md Section 3.1 documents SCAR-SH-01.
-  5. All cross-agent adapters (CROSS_AGENT_ADAPTER_FILES) document SCAR-SH-01.
+     Section 2 documents SCAR-SH-0001.
+  4. rules/AGENTS.md Section 3.1 documents SCAR-SH-0001.
+  5. All cross-agent adapters (CROSS_AGENT_ADAPTER_FILES) document SCAR-SH-0001.
   6. Negative falsification:
      - Missing Four-Part Anatomy fields or corrupted text triggers errors.
      - Misrouted catalog table rows trigger errors.
@@ -47,17 +47,17 @@ def validate_temporary_script_quoting_scar():
   else:
     with open(sh_spoke, "r", encoding="utf-8") as f:
       sh_text = f.read()
-    if "SCAR-SH-01" not in sh_text:
-      errors.append(f"{sh_spoke_rel} must document SCAR-SH-01")
+    if "SCAR-SH-0001" not in sh_text:
+      errors.append(f"{sh_spoke_rel} must document SCAR-SH-0001")
     else:
       scar_section = (
-          sh_text.split("### SCAR-SH-01")[1].split("### SCAR-")[0]
-          if "### SCAR-SH-01" in sh_text
+          sh_text.split("### SCAR-SH-0001")[1].split("### SCAR-")[0]
+          if "### SCAR-SH-0001" in sh_text
           else ""
       )
       for field in ("Wound", "Trap", "Permanent Reflex", "Socratic Probe"):
         if f"**{field}**:" not in scar_section:
-          errors.append(f"{sh_spoke_rel} SCAR-SH-01 missing '**{field}**:'")
+          errors.append(f"{sh_spoke_rel} SCAR-SH-0001 missing '**{field}**:'")
       for invariant in (
           "temporary directory",
           "complex string escaping",
@@ -70,11 +70,11 @@ def validate_temporary_script_quoting_scar():
       ):
         if invariant.lower() not in scar_section.lower():
           errors.append(
-              f"{sh_spoke_rel} SCAR-SH-01 missing invariant '{invariant}'"
+              f"{sh_spoke_rel} SCAR-SH-0001 missing invariant '{invariant}'"
           )
       if "execute that file directly" in scar_section.lower():
         errors.append(
-            f"{sh_spoke_rel} SCAR-SH-01 must not specify 'execute that file directly'"
+            f"{sh_spoke_rel} SCAR-SH-0001 must not specify 'execute that file directly'"
         )
 
   cat_rel = "skills/makeflow/references/09_synthetic_scars_catalog.md"
@@ -84,11 +84,11 @@ def validate_temporary_script_quoting_scar():
   else:
     with open(cat_path, "r", encoding="utf-8") as f:
       cat_text = f.read()
-    if "SCAR-SH-01" not in cat_text:
-      errors.append(f"{cat_rel} must index SCAR-SH-01")
-    if not check_scar_catalog_routing(cat_text, "SCAR-SH-01", "git_and_shell.md"):
+    if "SCAR-SH-0001" not in cat_text:
+      errors.append(f"{cat_rel} must index SCAR-SH-0001")
+    if not check_scar_catalog_routing(cat_text, "SCAR-SH-0001", "git_and_shell.md"):
       errors.append(
-          f"{cat_rel} must route SCAR-SH-01 to scars/git_and_shell.md"
+          f"{cat_rel} must route SCAR-SH-0001 to scars/git_and_shell.md"
       )
 
   sec_rel = (
@@ -100,8 +100,8 @@ def validate_temporary_script_quoting_scar():
   else:
     with open(sec_path, "r", encoding="utf-8") as f:
       sec_text = f.read()
-    if "SCAR-SH-01" not in sec_text:
-      errors.append(f"{sec_rel} must document SCAR-SH-01")
+    if "SCAR-SH-0001" not in sec_text:
+      errors.append(f"{sec_rel} must document SCAR-SH-0001")
     if "noexec" not in sec_text.lower():
       errors.append(f"{sec_rel} must document noexec protection")
     if "interpreter" not in sec_text.lower():
@@ -114,8 +114,8 @@ def validate_temporary_script_quoting_scar():
   else:
     with open(agents_path, "r", encoding="utf-8") as f:
       agents_text = f.read()
-    if "SCAR-SH-01" not in agents_text:
-      errors.append(f"{agents_rel} Section 3.1 must reference SCAR-SH-01")
+    if "SCAR-SH-0001" not in agents_text:
+      errors.append(f"{agents_rel} Section 3.1 must reference SCAR-SH-0001")
     if "execute that file directly" in agents_text.lower():
       errors.append(f"{agents_rel} must not instruct executing the file directly")
     agents_sec31 = (
@@ -133,26 +133,26 @@ def validate_temporary_script_quoting_scar():
     else:
       with open(adapter_path, "r", encoding="utf-8") as f:
         adapter_text = f.read()
-      if "SCAR-SH-01" not in adapter_text:
-        errors.append(f"{adapter_rel} must document SCAR-SH-01")
-      lines = [line for line in adapter_text.splitlines() if "SCAR-SH-01" in line]
+      if "SCAR-SH-0001" not in adapter_text:
+        errors.append(f"{adapter_rel} must document SCAR-SH-0001")
+      lines = [line for line in adapter_text.splitlines() if "SCAR-SH-0001" in line]
       for line in lines:
         if "execute that file directly" in line.lower():
           errors.append(f"{adapter_rel} must not specify 'execute that file directly'")
         if "interpreter" not in line.lower() and "runtime" not in line.lower():
           errors.append(
-              f"{adapter_rel} SCAR-SH-01 line must specify runtime interpreter invocation"
+              f"{adapter_rel} SCAR-SH-0001 line must specify runtime interpreter invocation"
           )
 
   # Negative Falsification Checks
-  mock_corrupted_spoke = "### SCAR-SH-01: Broken\n**Wound**: Foo"
+  mock_corrupted_spoke = "### SCAR-SH-0001: Broken\n**Wound**: Foo"
   if "**Trap**:" in mock_corrupted_spoke:
     errors.append("Falsification failed: corrupted spoke should not have Trap")
   mock_misrouted = (
-      "| `SCAR-SH-01` | Shell | Git & Shell |"
+      "| `SCAR-SH-0001` | Shell | Git & Shell |"
       " [`scars/process.md`](./scars/process.md) |"
   )
-  if check_scar_catalog_routing(mock_misrouted, "SCAR-SH-01", "git_and_shell.md"):
+  if check_scar_catalog_routing(mock_misrouted, "SCAR-SH-0001", "git_and_shell.md"):
     errors.append("Falsification failed: misrouted catalog line was accepted")
   mock_direct_exec = "Write script to temporary directory and execute that file directly."
   if "execute that file directly" not in mock_direct_exec:
@@ -162,18 +162,18 @@ def validate_temporary_script_quoting_scar():
 
 
 def validate_posix_signal_trapping():
-  """Validates POSIX signal trapping invariants (GH-24, SCAR-SYS-07).
+  """Validates POSIX signal trapping invariants (GH-24, SCAR-SYS-0007).
 
   Verifies:
   1. skills/makeflow/references/scars/system_and_os.md documents
-     SCAR-SYS-07 with complete Four-Part Anatomy and invariants (SIGTERM, SIGINT,
+     SCAR-SYS-0007 with complete Four-Part Anatomy and invariants (SIGTERM, SIGINT,
      SignalTrap, LIFO, lockfile).
   2. skills/makeflow/references/09_synthetic_scars_catalog.md routes
-     SCAR-SYS-07 strictly to scars/system_and_os.md.
+     SCAR-SYS-0007 strictly to scars/system_and_os.md.
   3. skills/makeflow/references/10_security_and_data_isolation.md
-     Section 7 documents SCAR-SYS-07 and POSIX signal trapping.
-  4. rules/AGENTS.md Section 2 documents SCAR-SYS-07 and SignalTrap.
-  5. All cross-agent adapters (CROSS_AGENT_ADAPTER_FILES) document SCAR-SYS-07.
+     Section 7 documents SCAR-SYS-0007 and POSIX signal trapping.
+  4. rules/AGENTS.md Section 2 documents SCAR-SYS-0007 and SignalTrap.
+  5. All cross-agent adapters (CROSS_AGENT_ADAPTER_FILES) document SCAR-SYS-0007.
   6. Makefile defines test-signal-trap target and discovers tests via unittest discover.
   7. scripts/signal_trap.py and scripts/test_signal_trap.py exist.
   8. Negative falsification:
@@ -189,21 +189,21 @@ def validate_posix_signal_trapping():
   else:
     with open(sys_spoke, "r", encoding="utf-8") as f:
       sys_text = f.read()
-    if "SCAR-SYS-07" not in sys_text:
-      errors.append(f"{sys_spoke_rel} must document SCAR-SYS-07")
+    if "SCAR-SYS-0007" not in sys_text:
+      errors.append(f"{sys_spoke_rel} must document SCAR-SYS-0007")
     else:
       scar_section = (
-          sys_text.split("### SCAR-SYS-07")[1].split("### SCAR-")[0]
-          if "### SCAR-SYS-07" in sys_text
+          sys_text.split("### SCAR-SYS-0007")[1].split("### SCAR-")[0]
+          if "### SCAR-SYS-0007" in sys_text
           else ""
       )
       for field in ("Wound", "Trap", "Permanent Reflex", "Socratic Probe"):
         if f"**{field}**:" not in scar_section:
-          errors.append(f"{sys_spoke_rel} SCAR-SYS-07 missing '**{field}**:'")
+          errors.append(f"{sys_spoke_rel} SCAR-SYS-0007 missing '**{field}**:'")
       for invariant in ("SIGTERM", "SIGINT", "SignalTrap", "LIFO", "lockfile"):
         if invariant.lower() not in scar_section.lower():
           errors.append(
-              f"{sys_spoke_rel} SCAR-SYS-07 missing invariant '{invariant}'"
+              f"{sys_spoke_rel} SCAR-SYS-0007 missing invariant '{invariant}'"
           )
 
   cat_rel = "skills/makeflow/references/09_synthetic_scars_catalog.md"
@@ -213,11 +213,11 @@ def validate_posix_signal_trapping():
   else:
     with open(cat_path, "r", encoding="utf-8") as f:
       cat_text = f.read()
-    if "SCAR-SYS-07" not in cat_text:
-      errors.append(f"{cat_rel} must index SCAR-SYS-07")
-    if not check_scar_catalog_routing(cat_text, "SCAR-SYS-07", "system_and_os.md"):
+    if "SCAR-SYS-0007" not in cat_text:
+      errors.append(f"{cat_rel} must index SCAR-SYS-0007")
+    if not check_scar_catalog_routing(cat_text, "SCAR-SYS-0007", "system_and_os.md"):
       errors.append(
-          f"{cat_rel} must route SCAR-SYS-07 to scars/system_and_os.md"
+          f"{cat_rel} must route SCAR-SYS-0007 to scars/system_and_os.md"
       )
 
   sec_rel = (
@@ -229,8 +229,8 @@ def validate_posix_signal_trapping():
   else:
     with open(sec_path, "r", encoding="utf-8") as f:
       sec_text = f.read()
-    if "SCAR-SYS-07" not in sec_text:
-      errors.append(f"{sec_rel} must document SCAR-SYS-07")
+    if "SCAR-SYS-0007" not in sec_text:
+      errors.append(f"{sec_rel} must document SCAR-SYS-0007")
     if "POSIX Signal Trapping" not in sec_text:
       errors.append(f"{sec_rel} must include section on POSIX Signal Trapping")
 
@@ -241,10 +241,10 @@ def validate_posix_signal_trapping():
   else:
     with open(agents_path, "r", encoding="utf-8") as f:
       agents_text = f.read()
-    if "SCAR-SYS-07" not in agents_text:
-      errors.append(f"{agents_rel} must reference SCAR-SYS-07")
+    if "SCAR-SYS-0007" not in agents_text:
+      errors.append(f"{agents_rel} must reference SCAR-SYS-0007")
     if "SignalTrap" not in agents_text:
-      errors.append(f"{agents_rel} must mention SignalTrap under SCAR-SYS-07")
+      errors.append(f"{agents_rel} must mention SignalTrap under SCAR-SYS-0007")
 
   for adapter_rel in CROSS_AGENT_ADAPTER_FILES:
     adapter_path = repo_path(adapter_rel)
@@ -253,10 +253,10 @@ def validate_posix_signal_trapping():
     else:
       with open(adapter_path, "r", encoding="utf-8") as f:
         adapter_text = f.read()
-      if "SCAR-SYS-07" not in adapter_text:
-        errors.append(f"{adapter_rel} must document SCAR-SYS-07")
-      if "SCAR-SYS-08" not in adapter_text:
-        errors.append(f"{adapter_rel} must document SCAR-SYS-08")
+      if "SCAR-SYS-0007" not in adapter_text:
+        errors.append(f"{adapter_rel} must document SCAR-SYS-0007")
+      if "SCAR-SYS-0008" not in adapter_text:
+        errors.append(f"{adapter_rel} must document SCAR-SYS-0008")
 
   mk_rel = "Makefile"
   mk_path = repo_path(mk_rel)
@@ -273,14 +273,14 @@ def validate_posix_signal_trapping():
       errors.append(f"Missing {script_rel}")
 
   # 8. Negative Falsification Checks
-  mock_corrupted_spoke = "### SCAR-SYS-07: Broken\n**Wound**: Foo"
+  mock_corrupted_spoke = "### SCAR-SYS-0007: Broken\n**Wound**: Foo"
   if "**Trap**:" in mock_corrupted_spoke:
     errors.append("Falsification failed: corrupted spoke should not have Trap")
   mock_misrouted = (
-      "| `SCAR-SYS-07` | Signal | System & OS |"
+      "| `SCAR-SYS-0007` | Signal | System & OS |"
       " [`scars/process.md`](./scars/process.md) |"
   )
-  if check_scar_catalog_routing(mock_misrouted, "SCAR-SYS-07", "system_and_os.md"):
+  if check_scar_catalog_routing(mock_misrouted, "SCAR-SYS-0007", "system_and_os.md"):
     errors.append("Falsification failed: misrouted catalog line was accepted")
 
   return errors
@@ -302,31 +302,31 @@ DART_SCRATCH_SCRIPT_RULE_FILES = (
 def check_dart_scratch_script_priority_contract(
     files_map: dict[str, str],
 ) -> list[str]:
-  """Validates GH-40 SCAR-TOOL-07 Dart scratch script priority rules across rules, manuals, and adapters."""
+  """Validates GH-40 SCAR-TOOL-0007 Dart scratch script priority rules across rules, manuals, and adapters."""
   errs: list[str] = []
 
   # 1. skills/makeflow/references/09_synthetic_scars_catalog.md routing
   cat_rel = "skills/makeflow/references/09_synthetic_scars_catalog.md"
   cat_text = files_map.get(cat_rel, "")
-  if not check_scar_catalog_routing(cat_text, "SCAR-TOOL-07", "tooling_and_hci.md"):
+  if not check_scar_catalog_routing(cat_text, "SCAR-TOOL-0007", "tooling_and_hci.md"):
     errs.append(
-        f"{cat_rel} must route SCAR-TOOL-07 to scars/tooling_and_hci.md"
+        f"{cat_rel} must route SCAR-TOOL-0007 to scars/tooling_and_hci.md"
     )
 
-  # 2. skills/makeflow/references/scars/tooling_and_hci.md SCAR-TOOL-07 anatomy
+  # 2. skills/makeflow/references/scars/tooling_and_hci.md SCAR-TOOL-0007 anatomy
   hci_rel = "skills/makeflow/references/scars/tooling_and_hci.md"
   hci_text = files_map.get(hci_rel, "")
-  if "### SCAR-TOOL-07" not in hci_text:
-    errs.append(f"{hci_rel} missing SCAR-TOOL-07 section")
+  if "### SCAR-TOOL-0007" not in hci_text:
+    errs.append(f"{hci_rel} missing SCAR-TOOL-0007 section")
   else:
-    scar_sec = hci_text.split("### SCAR-TOOL-07")[1].split("### SCAR-")[0]
+    scar_sec = hci_text.split("### SCAR-TOOL-0007")[1].split("### SCAR-")[0]
     extracted: dict[str, str] = {}
     for field in ("Wound", "Trap", "Permanent Reflex", "Socratic Probe"):
       match = re.search(rf"\*\*{re.escape(field)}\*\*:[ \t]*([^\n\r]+)", scar_sec)
       val = match.group(1).strip() if match else ""
       extracted[field] = val
       if not val:
-        errs.append(f"{hci_rel} SCAR-TOOL-07 missing non-empty '**{field}**:'")
+        errs.append(f"{hci_rel} SCAR-TOOL-0007 missing non-empty '**{field}**:'")
     scar_lower = scar_sec.lower()
     for invariant in (
         "prefer dart over python",
@@ -335,19 +335,19 @@ def check_dart_scratch_script_priority_contract(
     ):
       if invariant not in scar_lower:
         errs.append(
-            f"{hci_rel} SCAR-TOOL-07 missing required invariant '{invariant}'"
+            f"{hci_rel} SCAR-TOOL-0007 missing required invariant '{invariant}'"
         )
     if "workflow_query_scars" not in extracted.get("Permanent Reflex", ""):
       errs.append(
-          f"{hci_rel} SCAR-TOOL-07 Permanent Reflex missing required invariant 'workflow_query_scars'"
+          f"{hci_rel} SCAR-TOOL-0007 Permanent Reflex missing required invariant 'workflow_query_scars'"
       )
     if extracted.get("Socratic Probe"):
       errs.extend(
           validate_socratic_probe(
-              extracted["Socratic Probe"], scar_id="SCAR-TOOL-07"
+              extracted["Socratic Probe"], scar_id="SCAR-TOOL-0007"
           )
       )
-    errs.extend(_check_section_simple_english(f"{hci_rel}#SCAR-TOOL-07", scar_sec))
+    errs.extend(_check_section_simple_english(f"{hci_rel}#SCAR-TOOL-0007", scar_sec))
 
   # 3. rules/AGENTS.md Section 3.1
   agents_rel = "rules/AGENTS.md"
@@ -364,8 +364,8 @@ def check_dart_scratch_script_priority_contract(
     errs.append(f"{agents_rel} missing Section 3.1")
   else:
     sec31_lower = sec31.lower()
-    if "SCAR-TOOL-07" not in sec31:
-      errs.append(f"{agents_rel} Section 3.1 must reference SCAR-TOOL-07")
+    if "SCAR-TOOL-0007" not in sec31:
+      errs.append(f"{agents_rel} Section 3.1 must reference SCAR-TOOL-0007")
     if "prefer dart over python" not in sec31_lower:
       errs.append(
           f"{agents_rel} Section 3.1 must mandate preferring Dart over Python"
@@ -404,8 +404,8 @@ def check_dart_scratch_script_priority_contract(
     errs.append(f"{sec10_rel} missing Section 2 Safe Shell Execution")
   else:
     sec2_lower = sec2.lower()
-    if "SCAR-TOOL-07" not in sec2:
-      errs.append(f"{sec10_rel} Section 2 must reference SCAR-TOOL-07")
+    if "SCAR-TOOL-0007" not in sec2:
+      errs.append(f"{sec10_rel} Section 2 must reference SCAR-TOOL-0007")
     if "prefer dart over python" not in sec2_lower:
       errs.append(
           f"{sec10_rel} Section 2 must mandate preferring Dart over Python"
@@ -438,8 +438,8 @@ def check_dart_scratch_script_priority_contract(
     errs.append(f"{dart_rel} missing Section 5 One-Off Scratch Scripts")
   else:
     sec5_lower = sec5.lower()
-    if "SCAR-TOOL-07" not in sec5:
-      errs.append(f"{dart_rel} Section 5 must reference SCAR-TOOL-07")
+    if "SCAR-TOOL-0007" not in sec5:
+      errs.append(f"{dart_rel} Section 5 must reference SCAR-TOOL-0007")
     if "prefer dart over python" not in sec5_lower:
       errs.append(
           f"{dart_rel} Section 5 must mandate preferring Dart over Python"
@@ -463,11 +463,11 @@ def check_dart_scratch_script_priority_contract(
     if not adapter_text:
       errs.append(f"Missing {adapter_rel}")
       continue
-    if "SCAR-TOOL-07" not in adapter_text:
-      errs.append(f"{adapter_rel} must reference SCAR-TOOL-07")
+    if "SCAR-TOOL-0007" not in adapter_text:
+      errs.append(f"{adapter_rel} must reference SCAR-TOOL-0007")
       continue
     lines = [
-        line for line in adapter_text.splitlines() if "SCAR-TOOL-07" in line
+        line for line in adapter_text.splitlines() if "SCAR-TOOL-0007" in line
     ]
     joined = " ".join(lines).lower()
     if not re.search(
@@ -475,32 +475,32 @@ def check_dart_scratch_script_priority_contract(
         joined,
     ):
       errs.append(
-          f"{adapter_rel} SCAR-TOOL-07 rule must mandate preferring installed Dart over Python"
+          f"{adapter_rel} SCAR-TOOL-0007 rule must mandate preferring installed Dart over Python"
       )
     if "never install dart" not in joined and "never attempt to install dart" not in joined:
       errs.append(
-          f"{adapter_rel} SCAR-TOOL-07 rule must forbid installing Dart"
+          f"{adapter_rel} SCAR-TOOL-0007 rule must forbid installing Dart"
       )
     if "temporary" not in joined:
       errs.append(
-          f"{adapter_rel} SCAR-TOOL-07 rule must mandate temporary files for complex scripts"
+          f"{adapter_rel} SCAR-TOOL-0007 rule must mandate temporary files for complex scripts"
       )
     if "interpreter" not in joined and "runtime" not in joined:
       errs.append(
-          f"{adapter_rel} SCAR-TOOL-07 rule must specify runtime interpreter invocation"
+          f"{adapter_rel} SCAR-TOOL-0007 rule must specify runtime interpreter invocation"
       )
     if "execute that file directly" in joined:
       errs.append(
-          f"{adapter_rel} SCAR-TOOL-07 rule must prohibit direct file execution"
+          f"{adapter_rel} SCAR-TOOL-0007 rule must prohibit direct file execution"
       )
     errs.extend(
         _check_section_simple_english(
-            f"{adapter_rel}#SCAR-TOOL-07", "\n".join(lines)
+            f"{adapter_rel}#SCAR-TOOL-0007", "\n".join(lines)
         )
     )
     errs.extend(
         _check_lines_procedural_word_limit(
-            f"{adapter_rel}#SCAR-TOOL-07", lines, max_words=20
+            f"{adapter_rel}#SCAR-TOOL-0007", lines, max_words=20
         )
     )
 
@@ -508,7 +508,7 @@ def check_dart_scratch_script_priority_contract(
 
 
 class TestDartScratchScriptPriorityContract(unittest.TestCase):
-  """GH-40: Verifies SCAR-TOOL-07 Dart scratch script priority rules across rules, manuals, and adapters."""
+  """GH-40: Verifies SCAR-TOOL-0007 Dart scratch script priority rules across rules, manuals, and adapters."""
 
   def _load_files(self) -> dict[str, str]:
     loaded: dict[str, str] = {}
@@ -520,9 +520,9 @@ class TestDartScratchScriptPriorityContract(unittest.TestCase):
   def test_live_repo_satisfies_dart_scratch_script_priority_contract(
       self,
   ) -> None:
-    """Live repo rules, manuals, and adapters satisfy SCAR-TOOL-07 contract."""
+    """Live repo rules, manuals, and adapters satisfy SCAR-TOOL-0007 contract."""
     errs = check_dart_scratch_script_priority_contract(self._load_files())
-    self.assertEqual(errs, [], f"GH-40 SCAR-TOOL-07 violations: {errs}")
+    self.assertEqual(errs, [], f"GH-40 SCAR-TOOL-0007 violations: {errs}")
 
   def test_negative_falsification_catches_missing_dart_priority_and_rule_drift(
       self,
@@ -549,7 +549,7 @@ class TestDartScratchScriptPriorityContract(unittest.TestCase):
     for field in ("Wound", "Trap", "Permanent Reflex", "Socratic Probe"):
       with self.subTest(missing_scar_field=field):
         mut_field = dict(base)
-        scar_sec = mut_field[hci_rel].split("### SCAR-TOOL-07")[1].split("### SCAR-")[0]
+        scar_sec = mut_field[hci_rel].split("### SCAR-TOOL-0007")[1].split("### SCAR-")[0]
         replaced = re.sub(
             rf"(?m)^-\s+\*\*{re.escape(field)}\*\*:.*$",
             "",
@@ -561,13 +561,13 @@ class TestDartScratchScriptPriorityContract(unittest.TestCase):
         errs_field = check_dart_scratch_script_priority_contract(mut_field)
         self.assertTrue(
             any(f"**{field}**:" in e for e in errs_field),
-            f"Expected rejection when SCAR-TOOL-07 '{field}' removed, got: {errs_field}",
+            f"Expected rejection when SCAR-TOOL-0007 '{field}' removed, got: {errs_field}",
         )
 
     # 2b. Invalid non-empty Socratic Probe exercises validate_socratic_probe
     with self.subTest(invalid_socratic_probe=True):
       mut_probe = dict(base)
-      scar_sec = mut_probe[hci_rel].split("### SCAR-TOOL-07")[1].split("### SCAR-")[0]
+      scar_sec = mut_probe[hci_rel].split("### SCAR-TOOL-0007")[1].split("### SCAR-")[0]
       bad_probe_sec = re.sub(
           r"(?m)^(-\s+\*\*Socratic Probe\*\*:[ \t]*).*$",
           r"\1Always use temporary files for scratch scripts.",
@@ -578,7 +578,7 @@ class TestDartScratchScriptPriorityContract(unittest.TestCase):
       mut_probe[hci_rel] = mut_probe[hci_rel].replace(scar_sec, bad_probe_sec, 1)
       errs_probe = check_dart_scratch_script_priority_contract(mut_probe)
       self.assertTrue(
-          any("SCAR-TOOL-07" in e for e in errs_probe),
+          any("SCAR-TOOL-0007" in e for e in errs_probe),
           f"Expected validate_socratic_probe rejection for non-question directive, got: {errs_probe}",
       )
 
@@ -588,20 +588,20 @@ class TestDartScratchScriptPriorityContract(unittest.TestCase):
         (hci_rel, "without attempting to install Dart", "by installing Dart"),
         (hci_rel, "temporary directory", "working tree"),
         (hci_rel, "workflow_query_scars", "REMOVED_QUERY"),
-        ("rules/AGENTS.md", "SCAR-TOOL-07", "REMOVED-SCAR"),
+        ("rules/AGENTS.md", "SCAR-TOOL-0007", "REMOVED-SCAR"),
         ("rules/AGENTS.md", "prefer Dart over Python", "prefer Bash"),
         ("rules/AGENTS.md", "If Dart is not installed, use Python.", "Fallback omitted."),
         ("rules/AGENTS.md", "Never attempt to install Dart.", "Install if missing."),
         ("rules/AGENTS.md", "temporary directory", "working tree"),
         ("rules/AGENTS.md", "`dart`", "`sh`"),
-        ("skills/makeflow/references/10_security_and_data_isolation.md", "SCAR-TOOL-07", "REMOVED-SCAR"),
+        ("skills/makeflow/references/10_security_and_data_isolation.md", "SCAR-TOOL-0007", "REMOVED-SCAR"),
         ("skills/makeflow/references/10_security_and_data_isolation.md", "Prefer Dart over Python", "Use shell"),
         ("skills/makeflow/references/10_security_and_data_isolation.md", "without attempting to install Dart", "and install Dart"),
         ("skills/makeflow/references/10_security_and_data_isolation.md", "temporary directory", "working tree"),
         ("skills/makeflow/references/10_security_and_data_isolation.md", "`dart`", "`sh`"),
         ("skills/makeflow/references/10_security_and_data_isolation.md", "`python3`", "`sh`"),
         ("skills/makeflow/references/10_security_and_data_isolation.md", "workflow_query_scars", "REMOVED_QUERY"),
-        ("skills/makeflow/references/polyglot/dart_flutter.md", "SCAR-TOOL-07", "REMOVED-SCAR"),
+        ("skills/makeflow/references/polyglot/dart_flutter.md", "SCAR-TOOL-0007", "REMOVED-SCAR"),
         ("skills/makeflow/references/polyglot/dart_flutter.md", "prefer Dart over Python", "prefer Bash"),
         ("skills/makeflow/references/polyglot/dart_flutter.md", "If Dart is not installed, use Python.", "Fallback omitted."),
         ("skills/makeflow/references/polyglot/dart_flutter.md", "Never attempt to install Dart.", "Install Dart."),
@@ -620,7 +620,7 @@ class TestDartScratchScriptPriorityContract(unittest.TestCase):
 
     # 4. Adapter mutations across all cross-agent adapters
     adapter_mutations = (
-        ("SCAR-TOOL-07", "REMOVED-SCAR"),
+        ("SCAR-TOOL-0007", "REMOVED-SCAR"),
         ("prefer installed Dart over Python", "prefer installed Python over Dart"),
         ("prefer installed Dart over Python", "prefer Dart over Python"),
         ("prefer installed Dart over Python", "use shell scripts"),
@@ -667,8 +667,8 @@ class TestDartScratchScriptPriorityContract(unittest.TestCase):
       with self.subTest(adapter=adapter_rel, mutated="long_sentence"):
         mut_long = dict(base)
         mut_long[adapter_rel] = mut_long[adapter_rel].replace(
-            "For scratch scripts, prefer installed Dart over Python and never install Dart (`SCAR-TOOL-07`).",
-            "For all unspecified scratch scripts and automation tasks across every local environment, always prefer installed Dart over Python and never install Dart (`SCAR-TOOL-07`).",
+            "For scratch scripts, prefer installed Dart over Python and never install Dart (`SCAR-TOOL-0007`).",
+            "For all unspecified scratch scripts and automation tasks across every local environment, always prefer installed Dart over Python and never install Dart (`SCAR-TOOL-0007`).",
             1,
         )
         errs_long = check_dart_scratch_script_priority_contract(mut_long)
@@ -682,12 +682,12 @@ class TestShellAndSystemContracts(unittest.TestCase):
   """Unittest wrappers for temporary script quoting and POSIX signal trapping invariants."""
 
   def test_temporary_script_quoting_scar(self) -> None:
-    """Verifies temporary script quoting and interpreter invocation invariants (SCAR-SH-01)."""
+    """Verifies temporary script quoting and interpreter invocation invariants (SCAR-SH-0001)."""
     errors = validate_temporary_script_quoting_scar()
     self.assertEqual(errors, [], "\n".join(errors))
 
   def test_posix_signal_trapping(self) -> None:
-    """Verifies POSIX signal trapping and SignalTrap invariants (SCAR-SYS-07)."""
+    """Verifies POSIX signal trapping and SignalTrap invariants (SCAR-SYS-0007)."""
     errors = validate_posix_signal_trapping()
     self.assertEqual(errors, [], "\n".join(errors))
 

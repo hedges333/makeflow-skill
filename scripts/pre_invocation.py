@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PreInvocation hook CLI entrypoint for Antigravity (GH-392, SCAR-ARCH-05)."""
+"""PreInvocation hook CLI entrypoint for Antigravity (GH-392, SCAR-ARCH-0005)."""
 
 import os
 import sys

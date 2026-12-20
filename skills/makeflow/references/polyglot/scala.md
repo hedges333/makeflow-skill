@@ -49,7 +49,7 @@ Follow three database isolation rules in Scala tests:
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `build.sbt` for `Scaladoc` compiler options and doc settings at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `build.sbt` for `Scaladoc` compiler options and doc settings at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Write `Scaladoc` (`/** @param @return @throws */`) comments on public traits, classes, and methods.
 - **Documentation Tree Assembly Command**: Run `sbt doc` to build and verify the Scala documentation tree.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag `@param` tags that mismatch method signatures, broken `[[Symbol]]` links, or undocumented public traits.

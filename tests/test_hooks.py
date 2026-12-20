@@ -591,7 +591,7 @@ class TestHooksLifecycleAndParity(unittest.TestCase):
             f"Expected allow for '{allowed_cmd}', got {res_allowed}"
         )
 
-      # 10. Destructive Git command guards (SCAR-GIT-25): deny work-discarding & force-push, force_ask rebase & branch -D, allow normal workflow Git commands
+      # 10. Destructive Git command guards (SCAR-GIT-0025): deny work-discarding & force-push, force_ask rebase & branch -D, allow normal workflow Git commands
       for denied_git_cmd in (
           "git reset --hard",
           "git reset --hard HEAD~1",
@@ -2523,8 +2523,8 @@ class TestPreInvocationHookCli(unittest.TestCase):
       self.assertIn("injectSteps", reload_out)
       msg = reload_out["injectSteps"][0]["systemMessage"]["systemMessage"]
       self.assertIn("T30", msg)
-      self.assertIn("SCAR-PROC-102", msg)
-      self.assertIn("SCAR-PROC-161", msg)
+      self.assertIn("SCAR-PROC-0102", msg)
+      self.assertIn("SCAR-PROC-0161", msg)
       self.assertIn("skills/makeflow/references/03_tdd_and_code_quality.md", msg)
       self.assertIn("workflow_get_state", msg)
 
@@ -2543,12 +2543,12 @@ class TestPreInvocationHookCli(unittest.TestCase):
       self.assertEqual(json.loads(bad_proc.stdout), {})
 
   def test_pre_tool_guard_and_mcp_enforce_scar_tool_16_output_limits(self):
-    """GH-521: Subprocess PreToolUse hook and MCP workflow_safety_check enforce 3-mode SCAR-TOOL-16."""
+    """GH-521: Subprocess PreToolUse hook and MCP workflow_safety_check enforce 3-mode SCAR-TOOL-0016."""
     import mcp.server as mcp_server
 
     tools = mcp_server.handle_tools_list(1)["result"]["tools"]
     safety_tool = next(t for t in tools if t["name"] == "workflow_safety_check")
-    self.assertIn("SCAR-TOOL-16", safety_tool["description"])
+    self.assertIn("SCAR-TOOL-0016", safety_tool["description"])
 
     with _isolated_hook_dirs() as (ws_dir, hook_cwd, _fake_home, env):
       def _run_case(cmd, transcript_path="", extra_env=None):
@@ -2575,7 +2575,7 @@ class TestPreInvocationHookCli(unittest.TestCase):
         with self.subTest(blocked_cmd=blocked_cmd):
           out = _run_case(blocked_cmd)
           self.assertEqual(out["decision"], "deny", out)
-          self.assertIn("[SCAR-ID: TOOL-16]", out.get("reason", ""))
+          self.assertIn("[SCAR-ID: TOOL-0016]", out.get("reason", ""))
           self.assertIn(
               "ARBITRARY_OUTPUT_LIMIT_BLOCKED", out.get("reason", "")
           )
@@ -2587,11 +2587,11 @@ class TestPreInvocationHookCli(unittest.TestCase):
           )
           mcp_data = json.loads(mcp_resp["result"]["content"][0]["text"])
           self.assertFalse(mcp_data["safe"], mcp_data)
-          self.assertIn("[SCAR-ID: TOOL-16]", mcp_data["reason"])
+          self.assertIn("[SCAR-ID: TOOL-0016]", mcp_data["reason"])
           self.assertIn("ARBITRARY_OUTPUT_LIMIT_BLOCKED", mcp_data["reason"])
 
       for allowed_cmd in (
-          'gh issue list --search "SCAR-TOOL-16"',
+          'gh issue list --search "SCAR-TOOL-0016"',
           "git log --oneline HEAD..origin/main",
           "tail -n 50 multi_gigabyte_logfile.log",
           "python3 scripts/workflow_gates.py --repo-root . git-ancestry",
@@ -2617,7 +2617,7 @@ class TestPreInvocationHookCli(unittest.TestCase):
       # Default approve mode -> force_ask in hook and approval-required in MCP
       ask_out = _run_case(cmd_justified)
       self.assertEqual(ask_out["decision"], "force_ask", ask_out)
-      self.assertIn("SCAR-TOOL-16", ask_out.get("reason", ""))
+      self.assertIn("SCAR-TOOL-0016", ask_out.get("reason", ""))
       self.assertIn(
           "5000 open issues counted, inspecting newest 15",
           ask_out.get("reason", ""),
@@ -2630,7 +2630,7 @@ class TestPreInvocationHookCli(unittest.TestCase):
       )
       mcp_ask = json.loads(mcp_ask_resp["result"]["content"][0]["text"])
       self.assertTrue(mcp_ask["safe"], mcp_ask)
-      self.assertIn("SCAR-TOOL-16", mcp_ask["reason"])
+      self.assertIn("SCAR-TOOL-0016", mcp_ask["reason"])
 
       # Unattended reason mode via env override with turn-local bump -> allow
       transcript_path = os.path.join(ws_dir, "transcript.jsonl")
@@ -2643,7 +2643,7 @@ class TestPreInvocationHookCli(unittest.TestCase):
             json.dumps({
                 "step_index": 2,
                 "type": "GENERIC",
-                "content": "[SCAR-ID: TOOL-16] ARBITRARY_OUTPUT_LIMIT_BLOCKED",
+                "content": "[SCAR-ID: TOOL-0016] ARBITRARY_OUTPUT_LIMIT_BLOCKED",
             })
             + "\n"
         )
@@ -2661,7 +2661,7 @@ class TestPreInvocationHookCli(unittest.TestCase):
           extra_env={"MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE": "strict"},
       )
       self.assertEqual(strict_out["decision"], "deny", strict_out)
-      self.assertIn("[SCAR-ID: TOOL-16]", strict_out.get("reason", ""))
+      self.assertIn("[SCAR-ID: TOOL-0016]", strict_out.get("reason", ""))
       self.assertIn(
           "ARBITRARY_OUTPUT_LIMIT_BLOCKED", strict_out.get("reason", "")
       )

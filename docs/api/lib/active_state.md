@@ -198,7 +198,7 @@ Raises:
 Atomically writes UTF-8 text via temporary file, fsync, and os.replace.
 
 Guarantees readers never observe partial or truncated files and cleans up
-temporary files on any exception (SCAR-TOOL-13).
+temporary files on any exception (SCAR-TOOL-0013).
 
 Args:
   target_path: Destination file path to create or replace.

@@ -4,7 +4,7 @@
 
 [Back to API Reference](../index.md)
 
-Multi-Workspace Ticket Mutual Exclusion and Collision Detection (GH-100, SCAR-SYS-08).
+Multi-Workspace Ticket Mutual Exclusion and Collision Detection (GH-100, SCAR-SYS-0008).
 
 Provides atomic directory locking across multiple checkouts of the same repository,
 local session registry tracking, stale process ID recovery, and remote branch/issue

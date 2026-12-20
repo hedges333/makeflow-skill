@@ -569,19 +569,19 @@ class TestMetricsAggregationAndCitations(unittest.TestCase):
   def test_nbo2_citation_comparison_matches_padded_and_short_ids_without_namespace_collision(
       self,
   ) -> None:
-    """Matches SCAR-ARCH-0010 with SCAR-ARCH-10 while keeping LOCAL and public namespaces separate."""
+    """Matches SCAR-ARCH-0010 with SCAR-ARCH-0010 while keeping LOCAL and public namespaces separate."""
     with tempfile.TemporaryDirectory() as tmpdir:
       plan_path = os.path.join(tmpdir, "20_plan.md")
       _write_text(
           plan_path,
-          "Enforce `SCAR-ARCH-10` and `SCAR-DATA-0001`.\n",
+          "Enforce `SCAR-ARCH-0010` and `SCAR-DATA-0001`.\n",
       )
 
       comp = compare_scar_citations(
           ("SCAR-ARCH-0010", "SCAR-LOCAL-DATA-0001"),
           (plan_path,),
       )
-      self.assertEqual(comp.cited_scar_ids, ("SCAR-ARCH-10", "SCAR-DATA-0001"))
+      self.assertEqual(comp.cited_scar_ids, ("SCAR-ARCH-0010", "SCAR-DATA-0001"))
       self.assertEqual(comp.returned_and_cited, ("SCAR-ARCH-0010",))
       self.assertEqual(comp.returned_not_cited, ("SCAR-LOCAL-DATA-0001",))
       self.assertEqual(comp.cited_not_returned, ("SCAR-DATA-0001",))
@@ -759,7 +759,7 @@ class TestFormattingAndCli(unittest.TestCase):
                   "step_index": 2,
                   "type": "GENERIC",
                   "content": (
-                      "BLOCKED: [SCAR-ID: PROC-102] Pause-gated command at T60 denied."
+                      "BLOCKED: [SCAR-ID: PROC-0102] Pause-gated command at T60 denied."
                   ),
               },
               {
@@ -856,7 +856,7 @@ class TestFormattingAndCli(unittest.TestCase):
               {
                   "step_index": 0,
                   "type": "GENERIC",
-                  "content": "Showing lines 1-5: [SCAR-ID: ARCH-06] docs text",
+                  "content": "Showing lines 1-5: [SCAR-ID: ARCH-0006] docs text",
               },
               {
                   "step_index": 0,
@@ -868,7 +868,7 @@ class TestFormattingAndCli(unittest.TestCase):
               {
                   "step_index": 0,
                   "type": "GENERIC",
-                  "content": "BLOCKED: [SCAR-ID: PROC-102] denied at T60",
+                  "content": "BLOCKED: [SCAR-ID: PROC-0102] denied at T60",
               },
           ],
       )
@@ -905,7 +905,7 @@ class TestFormattingAndCli(unittest.TestCase):
                       "Command exited with code 2.\n\n"
                       "Command output:\n"
                       "================================================================================\n"
-                      "[SCAR-ID: PROC-160] INVALID_PLAN_SPEC\n"
+                      "[SCAR-ID: PROC-0160] INVALID_PLAN_SPEC\n"
                       "--------------------------------------------------------------------------------\n"
                       "TRIGGER (THIS):  Missing required heading.\n"
                   ),
@@ -924,7 +924,7 @@ class TestFormattingAndCli(unittest.TestCase):
                   "content": (
                       "Command exited with code 0.\n\n"
                       "Command output:\n"
-                      "tool call denied by pre-tool hook: BLOCKED: [SCAR-ID: PROC-102]\n"
+                      "tool call denied by pre-tool hook: BLOCKED: [SCAR-ID: PROC-0102]\n"
                       '{"decision": "deny", "reason": "test output"}\n'
                   ),
               },
@@ -941,7 +941,7 @@ class TestFormattingAndCli(unittest.TestCase):
                   "type": "GENERIC",
                   "content": (
                       "================================================================================\n"
-                      "[SCAR-ID: ARCH-06] TEST_REFLEX\n"
+                      "[SCAR-ID: ARCH-0006] TEST_REFLEX\n"
                       "TRIGGER (THIS):  Emitted from executed command.\n"
                   ),
               },
@@ -956,7 +956,7 @@ class TestFormattingAndCli(unittest.TestCase):
               {
                   "step_index": 8,
                   "type": "GENERIC",
-                  "content": "BLOCKED: example doc text mentioning [SCAR-ID: PROC-102]",
+                  "content": "BLOCKED: example doc text mentioning [SCAR-ID: PROC-0102]",
               },
               # 5. Real PreToolUse hook denial wrapped by Antigravity runtime with timestamp headers (IS a denial)
               {
@@ -972,10 +972,10 @@ class TestFormattingAndCli(unittest.TestCase):
                   "content": (
                       "Created At: 2026-12-08T10:01:00-08:00\n"
                       "Completed At: 2026-12-08T10:01:00-08:00\n"
-                      "tool call denied by pre-tool hook: BLOCKED: [SCAR-ID: PROC-102] Pause gate T60.\n"
+                      "tool call denied by pre-tool hook: BLOCKED: [SCAR-ID: PROC-0102] Pause gate T60.\n"
                   ),
               },
-              # 6. Real PreToolUse hook denial on read_file (SCAR-PROC-124 harness boundary) (IS a denial)
+              # 6. Real PreToolUse hook denial on read_file (SCAR-PROC-0124 harness boundary) (IS a denial)
               {
                   "step_index": 11,
                   "type": "PLANNER_RESPONSE",
@@ -988,7 +988,7 @@ class TestFormattingAndCli(unittest.TestCase):
                   "type": "GENERIC",
                   "content": (
                       "Error: tool call denied by pre-tool hook: "
-                      "[SCAR-ID: PROC-124] Harness internals are off-limits."
+                      "[SCAR-ID: PROC-0124] Harness internals are off-limits."
                   ),
               },
               # 7. Real PreToolUse JSON deny with timestamp headers (IS a denial)
@@ -1213,7 +1213,7 @@ class TestActiveSessionResolutionAndScopedAudit(unittest.TestCase):
       )
       _write_text(
           os.path.join(state_dir, "20_plan.md"),
-          "# Plan\nCarry forward `SCAR-WIRE-0001` and `SCAR-ARCH-08`.\n",
+          "# Plan\nCarry forward `SCAR-WIRE-0001` and `SCAR-ARCH-0008`.\n",
       )
       _write_text(
           os.path.join(state_dir, "40_critic_review.md"),
@@ -1234,7 +1234,7 @@ class TestActiveSessionResolutionAndScopedAudit(unittest.TestCase):
           report.citation_comparison.returned_not_cited, ("SCAR-LOCAL-DATA-0001",)
       )
       self.assertEqual(
-          report.citation_comparison.cited_not_returned, ("SCAR-ARCH-08",)
+          report.citation_comparison.cited_not_returned, ("SCAR-ARCH-0008",)
       )
       self.assertIsNotNone(report.flight_recorder)
       assert report.flight_recorder is not None

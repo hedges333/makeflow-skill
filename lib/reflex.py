@@ -1,4 +1,4 @@
-"""Vector 4 Reflex emitter library module (SCAR-ARCH-05, SCAR-ARCH-06).
+"""Vector 4 Reflex emitter library module (SCAR-ARCH-0005, SCAR-ARCH-0006).
 
 Emits actionable runtime recovery directives on stderr (text or JSON) and returns
 exit code 2 so deterministic Make and Python gates guide agent self-correction
@@ -33,7 +33,7 @@ class GateFailure:
   """Canonical Vector 4 Reflex failure payload returned by deterministic gates.
 
   Attributes:
-    scar_id: Synthetic scar identifier (for example ``GIT-25`` or ``PROC-99``).
+    scar_id: Synthetic scar identifier (for example ``GIT-0025`` or ``PROC-0099``).
     code: Machine-readable violation code.
     trigger: Concrete condition that triggered the gate failure.
     rejected: Action or trap rejected by the gate.
@@ -54,7 +54,7 @@ class GateFailure:
 
 
 def normalize_scar_id(raw_scar_id: str) -> Tuple[str, str]:
-  """Normalizes ``SCAR-PROC-99`` or ``PROC-99`` to ``('SCAR-PROC-99', 'PROC-99')``.
+  """Normalizes ``SCAR-PROC-0099`` or ``PROC-0099`` to ``('SCAR-PROC-0099', 'PROC-0099')``.
 
   Args:
     raw_scar_id: Raw scar identifier string with or without ``SCAR-`` prefix.
@@ -250,19 +250,19 @@ class EmitReflexScript(BaseScript):
     super().parse_args(args)
     parser = SilentArgumentParser(
         prog="emit_reflex.py",
-        description="Emit a structured Vector 4 Reflex recovery directive on stderr and exit 2 (SCAR-ARCH-06).",
+        description="Emit a structured Vector 4 Reflex recovery directive on stderr and exit 2 (SCAR-ARCH-0006).",
         epilog=(
             "Examples:\n"
-            "  python3 scripts/emit_reflex.py --scar-id GIT-25 --code UNCLEAN_STATE \\\n"
+            "  python3 scripts/emit_reflex.py --scar-id GIT-0025 --code UNCLEAN_STATE \\\n"
             "    --trigger 'Dirty tree.' --rejected 'Committing dirty tree.' --reflex 'Clean tree.'\n"
-            "  python3 scripts/emit_reflex.py GIT-25 UNCLEAN_STATE 'Dirty tree.' 'Committing dirty tree.' 'Clean tree.'"
+            "  python3 scripts/emit_reflex.py GIT-0025 UNCLEAN_STATE 'Dirty tree.' 'Committing dirty tree.' 'Clean tree.'"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
         "--scar-id",
         dest="opt_scar_id",
-        help="Synthetic scar identifier (for example SCAR-GIT-25 or GIT-25).",
+        help="Synthetic scar identifier (for example SCAR-GIT-0025 or GIT-0025).",
     )
     parser.add_argument(
         "--code",

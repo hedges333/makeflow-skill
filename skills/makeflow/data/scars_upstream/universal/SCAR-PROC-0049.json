@@ -37,7 +37,7 @@
   "wound": "The agent splits a multi-concern ticket into smaller tasks and starts coding the first slice immediately. Remaining child tasks stay only in conversation memory. When context compacts or the session ends, the deferred scope disappears permanently.",
   "trap": "The agent assumes mentioning follow-up tasks in chat preserves them across sessions. Ephemeral conversation state ends at session boundaries and loses untracked work.",
   "circuit_breaker": null,
-  "reflex": "Record every decomposed follow-up task in `.workflow/state/20_plan.md` or another durable local artifact before coding. List clear scope boundaries, owners, and acceptance criteria for each deferred slice. Search open issues first to avoid duplicate tracker tickets per `SCAR-PROC-108`. Propose external tracker issue creation to the human operator and wait for explicit confirmation.",
+  "reflex": "Record every decomposed follow-up task in `.workflow/state/20_plan.md` or another durable local artifact before coding. List clear scope boundaries, owners, and acceptance criteria for each deferred slice. Search open issues first to avoid duplicate tracker tickets per `SCAR-PROC-0108`. Propose external tracker issue creation to the human operator and wait for explicit confirmation.",
   "socratic_probe": "Where do decomposed child tasks persist if the current session stops or compacts? Did `20_plan.md` record deferred scope on disk before proposing tracker issues for operator approval?",
   "keywords": [
     "decompose multi-concern ticket",
@@ -51,7 +51,7 @@
   "active": 1,
   "vetted": 1,
   "override": 1,
-  "override_notes": "Keep the invariant that decomposed follow-up child tasks must not remain only in ephemeral session memory. Align persistence with SCAR-PROC-108 by recording decomposed child scope in durable local artifacts or plans first, and creating external tracker issues only after explicit human confirmation.",
+  "override_notes": "Keep the invariant that decomposed follow-up child tasks must not remain only in ephemeral session memory. Align persistence with SCAR-PROC-0108 by recording decomposed child scope in durable local artifacts or plans first, and creating external tracker issues only after explicit human confirmation.",
   "lifecycle": "active",
   "enforced_by": null,
   "license": null,

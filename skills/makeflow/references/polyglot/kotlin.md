@@ -51,7 +51,7 @@ Follow three database isolation rules in Kotlin tests:
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `build.gradle.kts` or `pom.xml` for `KDoc` and Dokka plugins at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `build.gradle.kts` or `pom.xml` for `KDoc` and Dokka plugins at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Write `KDoc` (`/** @param @return @throws */`) comments on public classes, properties, and functions.
 - **Documentation Tree Assembly Command**: Run `./gradlew dokkaHtml` to build and verify the Kotlin documentation tree.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag `@param` or `@throws` tags that mismatch function signatures or broken `[Symbol]` links.

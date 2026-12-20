@@ -49,7 +49,7 @@
   "active": 1,
   "vetted": 1,
   "override": 1,
-  "override_notes": "Adapt SCAR-GIT-0021 to Makeflow Target 40 Merkle tree locking (SCAR-GIT-23, SCAR-GIT-0012). Replace git add -N . and serialized branch.diff SHA-256 locks with root-scoped git add -A and git write-tree into .workflow/state/approved_tree.txt while ensuring zero untracked source or test files remain omitted.",
+  "override_notes": "Adapt SCAR-GIT-0021 to Makeflow Target 40 Merkle tree locking (SCAR-GIT-0023, SCAR-GIT-0012). Replace git add -N . and serialized branch.diff SHA-256 locks with root-scoped git add -A and git write-tree into .workflow/state/approved_tree.txt while ensuring zero untracked source or test files remain omitted.",
   "lifecycle": "active",
   "enforced_by": null,
   "license": null,
