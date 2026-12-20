@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-JAVA-API-0001",
+  "original_id": null,
+  "title": "Single-Use Java Stream Reuse and One-Shot stream::iterator Adaptation",
+  "category": "API",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "IllegalStateException"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing or iterating java.util.stream.Stream instances across helper methods or Iterable boundaries in Java",
+  "wound": "Reusing a consumed `Stream` or exposing `stream::iterator` as an `Iterable` throws `IllegalStateException` on the second traversal.",
+  "trap": "Developers store a `Stream` field or pass `stream::iterator` to an `Iterable` API expecting multi-pass iteration.",
+  "circuit_breaker": "If code stores a `Stream` or adapts `stream::iterator` into an `Iterable`, stop and materialize a collection.",
+  "reflex": "Consume each `Stream` once with a terminal operation or collect results into an unmodifiable `List` before sharing.",
+  "socratic_probe": "Could a downstream caller traverse the `Stream` or `stream::iterator` adapter twice? Did you stop to materialize an unmodifiable `List`?",
+  "keywords": [
+    "java stream iterator adapter",
+    "pass java stream between methods",
+    "convert stream to iterable",
+    "collect stream to list java",
+    "java stream terminal operation"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Google Error Prone Bug Patterns (StreamToIterable)",
+  "reference_url": "https://errorprone.info/bugpattern/StreamToIterable",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

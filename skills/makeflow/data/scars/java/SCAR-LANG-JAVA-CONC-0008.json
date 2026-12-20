@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-JAVA-CONC-0008",
+  "original_id": null,
+  "title": "Non-Atomic Compound Operations on volatile Fields and Unsynchronized Shared Flags",
+  "category": "CONC",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Sharing counters, flags, or state transitions across Java threads",
+  "wound": "Executing `count++` on a `volatile` field drops concurrent updates across read-modify-write steps, while plain shared flags allow infinite loops from CPU register caching.",
+  "trap": "Developers assume `volatile` makes `++` and `+=` atomic, or read a plain `boolean running` flag across threads without `volatile`.",
+  "circuit_breaker": "If multiple threads perform compound updates on a `volatile` field or read an unsynchronized shared flag, stop and replace it.",
+  "reflex": "Use `AtomicInteger`, `AtomicLong`, or `LongAdder` for concurrent counters, and `volatile` or `AtomicBoolean` strictly for single-write visibility flags.",
+  "socratic_probe": "Does a `volatile` field perform non-atomic read-modify-write updates, or does a shared stop flag omit `volatile`? Did you stop to switch to `AtomicLong` or `AtomicBoolean`?",
+  "keywords": [
+    "java volatile counter increment",
+    "atomicinteger vs volatile java",
+    "shared boolean stop flag java",
+    "longadder concurrent counter java",
+    "java thread visibility flag"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (VNA00-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/VNA00-J.+Ensure+visibility+when+accessing+shared+primitive+variables",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

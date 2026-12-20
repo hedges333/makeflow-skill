@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-JAVA-ERR-0001",
+  "original_id": null,
+  "title": "Swallowing InterruptedException Without Restoring the Thread Interrupt Flag",
+  "category": "ERR",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "InterruptedException"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Catching InterruptedException around Thread.sleep(), BlockingQueue.take(), Future.get(), or CountDownLatch.await() in Java",
+  "wound": "Catching `InterruptedException` clears the JVM interrupt flag automatically. Ignoring it or calling `Thread.interrupted()` prevents thread pools and callers from stopping on shutdown.",
+  "trap": "Developers wrap `InterruptedException` in a `RuntimeException` or log it without calling `Thread.currentThread().interrupt()`.",
+  "circuit_breaker": "If a `catch (InterruptedException e)` block neither rethrows `InterruptedException` nor calls `Thread.currentThread().interrupt()`, stop and restore it.",
+  "reflex": "Propagate `InterruptedException` to callers, or call `Thread.currentThread().interrupt()` inside the catch block before returning or throwing.",
+  "socratic_probe": "Does catching `InterruptedException` clear the cancellation signal for outer callers and pools? Did you stop to call `Thread.currentThread().interrupt()`?",
+  "keywords": [
+    "java catch interruptedexception",
+    "thread currentthread interrupt java",
+    "handle thread interruption java",
+    "executor shutdown interrupt java",
+    "blockingqueue take interruption java"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Google Error Prone Bug Patterns (InterruptedInCatchBlock)",
+  "reference_url": "https://errorprone.info/bugpattern/InterruptedInCatchBlock",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

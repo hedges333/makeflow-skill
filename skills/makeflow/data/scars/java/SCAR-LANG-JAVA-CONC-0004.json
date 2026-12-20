@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-JAVA-CONC-0004",
+  "original_id": null,
+  "title": "Synchronizing on Boxed Primitives, Interned Strings, or High-Level Lock Objects",
+  "category": "CONC",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Choosing a monitor object for synchronized (...) blocks in Java",
+  "wound": "Locking on cached `Integer`, `Boolean`, string literals, or `ReentrantLock` monitors shares locks with unrelated JVM code or bypasses explicit lock coordination.",
+  "trap": "Developers synchronize directly on business keys (`String`, `Integer`), `this`, or a `ReentrantLock` instance instead of a dedicated private monitor.",
+  "circuit_breaker": "If `synchronized (...)` targets a boxed primitive, `String`, non-final field, or `Lock` instance, stop and replace the lock object.",
+  "reflex": "Synchronize exclusively on a dedicated `private final Object lock = new Object()`. Acquire `ReentrantLock` only via `.lock()` and `.unlock()`.",
+  "socratic_probe": "Does `synchronized (...)` lock on a shared `String`, boxed primitive, or `ReentrantLock` monitor? Did you stop to use a private `final Object` lock?",
+  "keywords": [
+    "java synchronized lock object",
+    "private final object monitor java",
+    "synchronize on string key java",
+    "lock on boxed integer java",
+    "reentrantlock lock vs synchronized"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (LCK01-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/LCK01-J.+Do+not+synchronize+on+objects+that+may+be+reused",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

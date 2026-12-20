@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-JAVA-ERR-0003",
+  "original_id": null,
+  "title": "Swallowing Exceptions in Empty Catch Blocks or Broad NullPointerException Handlers",
+  "category": "ERR",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "NullPointerException"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing try/catch error handling in Java services, parsers, and background tasks",
+  "wound": "Empty catch blocks and broad `catch (Exception)` or `catch (NullPointerException)` handlers mask real programming defects and leave domain state half-updated.",
+  "trap": "Developers silence checked exceptions with empty catch blocks or catch `NullPointerException` instead of checking inputs explicitly.",
+  "circuit_breaker": "If a `catch` block is empty, prints only `e.printStackTrace()`, or catches `NullPointerException`, stop and handle explicitly.",
+  "reflex": "Catch narrow domain exceptions, wrap with original cause (`new DomainException(msg, e)`), or document explicit benign ignores clearly.",
+  "socratic_probe": "Does any empty or broad `catch` block hide programming faults or discard root stack traces? Did you stop to narrow and wrap with cause?",
+  "keywords": [
+    "java exception handling best practices",
+    "wrap checked exception cause java",
+    "java catch block logging",
+    "null check vs catch nullpointerexception",
+    "custom domain exception java"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google Java Style Guide (Section 6.2 Caught Exceptions)",
+  "reference_url": "https://google.github.io/styleguide/javaguide.html#s6.2-caught-exceptions",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

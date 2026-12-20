@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-JAVA-DATA-0003",
+  "original_id": null,
+  "title": "Returning Direct References to Private Mutable Arrays, Dates, or Collections",
+  "category": "DATA",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Exposing internal arrays, java.util.Date fields, ByteBuffer views, or mutable collections from Java getters",
+  "wound": "Returning direct references to private arrays, mutable lists, or `Date` instances lets external callers bypass validation and corrupt internal object invariants.",
+  "trap": "Developers return `this.items`, `this.bytes`, or `public static final` arrays assuming callers treat returned values as read-only.",
+  "circuit_breaker": "If a getter or constant exposes a mutable array, `Date`, or internal list, stop and return a copy.",
+  "reflex": "Return `List.copyOf()`, `Arrays.copyOf()`, or `Instant` values from getters. Replace `public static final` arrays with `List.of()`.",
+  "socratic_probe": "Could a caller mutate internal state by modifying a returned array, `Date`, or `List`? Did you stop to return `List.copyOf()` or `Arrays.copyOf()`?",
+  "keywords": [
+    "java getter defensive copy",
+    "return unmodifiable list copyOf java",
+    "public static final array java",
+    "java encapsulate mutable date",
+    "java record array component copy"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (OBJ05-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/OBJ05-J.+Do+not+return+references+to+private+mutable+class+members",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-JAVA-API-0002",
+  "original_id": null,
+  "title": "Optional Misuse as Fields or Parameters and Eager orElse() Evaluation",
+  "category": "API",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "NotSerializableException",
+    "NullPointerException"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Modeling nullable fields, method parameters, or fallback computations with java.util.Optional in Java",
+  "wound": "Using `Optional` for fields or parameters breaks serialization and invites `null` wrappers. Calling `orElse(compute())` runs expensive fallback side effects even when a value is present.",
+  "trap": "Developers pass `Optional` arguments instead of overloaded methods and pass method calls directly to `Optional.orElse()`.",
+  "circuit_breaker": "If `Optional` appears on a field, parameter, or `orElse()` call with a method argument, stop and refactor.",
+  "reflex": "Reserve `Optional` strictly for method return types. Use `orElseGet(() -> compute())` for computed or side-effecting fallbacks.",
+  "socratic_probe": "Does `Optional` appear on a field or parameter, or invoke eager code inside `orElse()`? Did you stop to switch to `orElseGet()`?",
+  "keywords": [
+    "java optional field parameter",
+    "optional orElse vs orElseGet",
+    "java optional return type",
+    "optional fallback supplier java",
+    "nullable parameter overload java"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Google Error Prone Bug Patterns (NullOptional)",
+  "reference_url": "https://errorprone.info/bugpattern/NullOptional",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

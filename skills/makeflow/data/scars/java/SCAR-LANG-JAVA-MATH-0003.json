@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-JAVA-MATH-0003",
+  "original_id": null,
+  "title": "Silent Two's-Complement Integer Overflow and Negative Math.abs(MIN_VALUE)",
+  "category": "MATH",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ArithmeticException"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Computing buffer sizes, offsets, pagination bounds, hash buckets, or financial integer totals in Java",
+  "wound": "Java `int` and `long` arithmetic wraps silently on overflow, and `Math.abs(Integer.MIN_VALUE)` returns `Integer.MIN_VALUE`, yielding negative array indexes or bypassed bounds checks.",
+  "trap": "Developers validate `offset + length <= capacity` with unchecked `+` or compute bucket indexes with `Math.abs(hash) % buckets`.",
+  "circuit_breaker": "If bounds, sizing, or financial integer math uses unchecked `+`, `*`, or `Math.abs(hash)`, stop and use exact or unsigned ops.",
+  "reflex": "Use `Math.addExact()`, `Math.multiplyExact()`, `Math.toIntExact()`, and `Integer.remainderUnsigned()` (or `Math.floorMod()`) for non-negative bucket indexing.",
+  "socratic_probe": "Could `int` overflow or `Math.abs(Integer.MIN_VALUE)` produce a negative bound or array index? Did you stop to use `Math.addExact()` or `floorMod()`?",
+  "keywords": [
+    "java math addexact multiplyexact",
+    "java integer bounds check arithmetic",
+    "hash bucket positive index java",
+    "math floormod vs math abs java",
+    "java long to int exact conversion"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (NUM00-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/NUM00-J.+Detect+or+prevent+integer+overflow",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

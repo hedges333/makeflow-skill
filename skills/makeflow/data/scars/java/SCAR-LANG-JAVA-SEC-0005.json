@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-JAVA-SEC-0005",
+  "original_id": null,
+  "title": "Weak Ciphers, Default AES-ECB Mode, and Legacy Hashes in javax.crypto",
+  "category": "SEC",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Encrypting payloads, hashing passwords, or signing digests with javax.crypto.Cipher and MessageDigest in Java",
+  "wound": "Calling `Cipher.getInstance(\"AES\")` defaults silently to insecure ECB mode without authentication, and `MD5`, `SHA-1`, or `DES` permit plaintext recovery and collision forgery.",
+  "trap": "Developers pass bare algorithm names like `\"AES\"` to `Cipher.getInstance()` or reuse a fixed IV across encryptions.",
+  "circuit_breaker": "If `Cipher.getInstance()` uses bare `\"AES\"`, ECB mode, `DES`, or static IVs, halt and switch to AEAD.",
+  "reflex": "Encrypt with `AES/GCM/NoPadding` and a fresh 12-byte `SecureRandom` IV. Use `SHA-256` and `MessageDigest.isEqual()` only for integrity digests. Hash passwords with Argon2id, bcrypt, scrypt, or `PBKDF2WithHmacSHA256`.",
+  "socratic_probe": "Does `Cipher.getInstance()` use `AES/GCM/NoPadding` with a fresh IV, and do passwords use a slow KDF? Did you halt on bare `\"AES\"`, ECB, or `SHA-1`?",
+  "keywords": [
+    "java cipher getinstance aes",
+    "aes gcm nopadding java",
+    "java messagedigest isequal signature",
+    "encrypt payload javax crypto java",
+    "java secure hash hmac"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (MSC61-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/MSC61-J.+Do+not+use+insecure+or+weak+cryptographic+algorithms",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-JAVA-DATA-0005",
+  "original_id": null,
+  "title": "Mutating Collections Inside Enhanced for Loops Triggering ConcurrentModificationException",
+  "category": "DATA",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ConcurrentModificationException"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Removing or filtering elements while iterating Java List, Set, or Map collections",
+  "wound": "Calling `collection.remove()` inside an enhanced `for` loop triggers `ConcurrentModificationException` or silently skips the final item on `ArrayList`.",
+  "trap": "Developers iterate with `for (Item x : list)` and delete matching entries directly on the collection handle.",
+  "circuit_breaker": "If an enhanced `for` loop calls `add()` or `remove()` on the iterated collection, stop and switch to `removeIf()`.",
+  "reflex": "Use `collection.removeIf(predicate)`, `iterator.remove()`, or collect retained items into a new list via `Stream.filter()`.",
+  "socratic_probe": "Does any enhanced `for` loop mutate the underlying collection during traversal? Did you stop to switch to `removeIf()` or `iterator.remove()`?",
+  "keywords": [
+    "java remove items while iterating",
+    "collection removeIf predicate java",
+    "iterator remove list java",
+    "enhanced for loop filter map",
+    "delete elements from list java"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Google Error Prone Bug Patterns (ModifyCollectionInEnhancedForLoop)",
+  "reference_url": "https://errorprone.info/bugpattern/ModifyCollectionInEnhancedForLoop",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

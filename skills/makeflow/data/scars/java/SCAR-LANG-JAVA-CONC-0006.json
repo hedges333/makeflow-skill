@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-JAVA-CONC-0006",
+  "original_id": null,
+  "title": "Explicit java.util.concurrent.locks.Lock Without try/finally Release",
+  "category": "CONC",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "IllegalMonitorStateException"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Using java.util.concurrent.locks.Lock implementations such as ReentrantLock or ReadWriteLock views in Java",
+  "wound": "Calling `lock.lock()` without placing `lock.unlock()` inside a `finally` block leaves the lock permanently locked whenever the critical section throws.",
+  "trap": "Developers place `lock.lock()` inside the `try` block or put `lock.unlock()` only on the normal return path.",
+  "circuit_breaker": "If `lock.lock()` is not followed immediately by `try { ... } finally { lock.unlock(); }`, stop and restructure the block.",
+  "reflex": "Acquire `lock.lock()` immediately before `try` and release `lock.unlock()` as the first statement in `finally`.",
+  "socratic_probe": "Will an exception inside the `ReentrantLock` critical section leave the lock acquired forever? Did you stop to put `lock.unlock()` in `finally`?",
+  "keywords": [
+    "java reentrantlock try finally",
+    "readwritelock unlock pattern java",
+    "explicit lock release java",
+    "reentrantlock lock unlock finally java",
+    "java lock acquisition pattern"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (LCK08-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/LCK08-J.+Ensure+actively+held+locks+are+released+on+exceptional+conditions",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

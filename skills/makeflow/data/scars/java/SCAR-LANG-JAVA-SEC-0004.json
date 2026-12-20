@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-JAVA-SEC-0004",
+  "original_id": null,
+  "title": "OS Command Injection via Runtime.exec(String) and Shell-Wrapped ProcessBuilder",
+  "category": "SEC",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Launching external OS commands or CLI utilities from Java via ProcessBuilder or Runtime.exec()",
+  "wound": "Passing a single command string to `Runtime.exec()` or invoking `sh -c` through `ProcessBuilder` lets untrusted metacharacters execute arbitrary shell commands.",
+  "trap": "Developers concatenate arguments into one command string or wrap commands in `/bin/sh -c` for shell convenience.",
+  "circuit_breaker": "If subprocess code calls `Runtime.exec(String)` or passes untrusted text to `sh -c` or `cmd /c`, stop immediately.",
+  "reflex": "Pass an explicit argument list to `ProcessBuilder` without a shell. Validate arguments against allowlists and drain streams with timeouts.",
+  "socratic_probe": "Does `ProcessBuilder` or `Runtime.exec()` pass untrusted input through a shell or concatenated string? Did you stop to pass an explicit argument list?",
+  "keywords": [
+    "java processbuilder execute command",
+    "java runtime exec arguments",
+    "run cli tool from java",
+    "java subprocess stdout stderr timeout",
+    "processbuilder command list java"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (IDS07-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/IDS07-J.+Sanitize+untrusted+data+passed+to+the+Runtime.exec%28%29+method",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

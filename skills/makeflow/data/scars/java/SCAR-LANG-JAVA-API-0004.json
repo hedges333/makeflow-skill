@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-JAVA-API-0004",
+  "original_id": null,
+  "title": "Unmodifiable and Fixed-Size Collection Mutation Traps (Arrays.asList and List.of)",
+  "category": "API",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "UnsupportedOperationException",
+    "NullPointerException"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating Java lists, sets, or maps with Arrays.asList(), List.of(), Set.of(), Map.of(), or Stream.toList()",
+  "wound": "Calling `add()` or `remove()` on `Arrays.asList()`, `List.of()`, or `Stream.toList()` throws `UnsupportedOperationException`. Passing `null` to `List.of()` throws `NullPointerException`.",
+  "trap": "Developers assume `Arrays.asList()` returns a resizable `ArrayList` or treat unmodifiable factory lists as mutable inputs.",
+  "circuit_breaker": "If downstream code mutates a list from `Arrays.asList()`, `List.of()`, or `Stream.toList()`, stop and copy first.",
+  "reflex": "Wrap fixed or unmodifiable lists in `new ArrayList<>(source)` before mutation. Document immutability explicitly on public return contracts.",
+  "socratic_probe": "Can any caller invoke `add()`, `remove()`, or insert `null` on `Arrays.asList()` or `List.of()`? Did you stop to wrap in `ArrayList`?",
+  "keywords": [
+    "java arrays asList add remove",
+    "java list of immutable collection",
+    "stream toList vs collectors toList",
+    "java unmodifiable list copy",
+    "create mutable list from array"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Google Error Prone Bug Patterns (MixedMutabilityReturnType)",
+  "reference_url": "https://errorprone.info/bugpattern/MixedMutabilityReturnType",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

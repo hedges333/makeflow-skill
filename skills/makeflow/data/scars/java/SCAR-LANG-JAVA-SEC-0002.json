@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-JAVA-SEC-0002",
+  "original_id": null,
+  "title": "XML External Entity (XXE) Injection in Default Java XML Parsers",
+  "category": "SEC",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SAXParseException",
+    "XMLStreamException"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Parsing XML with DocumentBuilderFactory, SAXParserFactory, XMLInputFactory, or TransformerFactory in Java",
+  "wound": "Default Java XML parser factories resolve external DTDs and entity references, letting crafted XML read server files, issue SSRF requests, or trigger billion-laughs expansion.",
+  "trap": "Developers call `DocumentBuilderFactory.newInstance()` or `XMLInputFactory.newInstance()` directly without disabling DTDs and external entities.",
+  "circuit_breaker": "If an XML parser factory accepts external XML without blocking DTDs and external entities, stop and harden it.",
+  "reflex": "Enable `http://apache.org/xml/features/disallow-doctype-decl` (`true`) on DOM and SAX. Set `SUPPORT_DTD` and `IS_SUPPORTING_EXTERNAL_ENTITIES` to `false` on StAX. Set `ACCESS_EXTERNAL_DTD`, `ACCESS_EXTERNAL_SCHEMA`, and `ACCESS_EXTERNAL_STYLESHEET` to `\"\"`.",
+  "socratic_probe": "Does `DocumentBuilderFactory`, `SAXParserFactory`, or `XMLInputFactory` disallow DTDs and external entities on untrusted XML? Did you stop to configure strict XXE features?",
+  "keywords": [
+    "java documentbuilderfactory parse xml",
+    "saxparserfactory xmlinputfactory java",
+    "java xml parser configuration",
+    "stax xml reader java",
+    "transformerfactory xml processing java"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (IDS17-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/IDS17-J.+Prevent+XML+External+Entity+Attacks",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

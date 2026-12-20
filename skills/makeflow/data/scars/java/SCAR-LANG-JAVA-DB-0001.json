@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-JAVA-DB-0001",
+  "original_id": null,
+  "title": "String-Concatenated JDBC Queries Enabling SQL Injection",
+  "category": "DB",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [
+    "jdbc"
+  ],
+  "diagnostic_codes": [
+    "SQLException"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Executing relational database queries through JDBC Statement, PreparedStatement, or JPQL in Java",
+  "wound": "Concatenating user inputs into SQL strings passed to `Statement.executeQuery()` allows attackers to alter query predicates, read arbitrary tables, or corrupt data.",
+  "trap": "Developers format SQL strings with `+` or `String.format()` when building dynamic `WHERE` clauses or `IN` lists.",
+  "circuit_breaker": "If any JDBC or JPQL query interpolates untrusted variables into SQL text, stop and bind parameters.",
+  "reflex": "Use `PreparedStatement` with `?` placeholders and typed `setString()`/`setLong()` setters. Validate dynamic table or column identifiers against a strict allowlist.",
+  "socratic_probe": "Does any JDBC or JPQL query concatenate variables into SQL text instead of binding parameters? Did you stop to switch to `PreparedStatement`?",
+  "keywords": [
+    "java jdbc preparedstatement query",
+    "jdbc dynamic where clause java",
+    "bind parameters java sql",
+    "java statement executequery parameters",
+    "jpql named parameter query java"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (IDS00-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/IDS00-J.+Prevent+SQL+injection",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

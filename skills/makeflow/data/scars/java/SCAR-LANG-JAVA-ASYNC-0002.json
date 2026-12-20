@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-JAVA-ASYNC-0002",
+  "original_id": null,
+  "title": "Bounded Thread-Pool Starvation From Interdependent Parent-Child Tasks",
+  "category": "ASYNC",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Submitting nested subtasks that block on Future.get() or CompletableFuture.join() inside a bounded Java thread pool",
+  "wound": "When parent tasks occupy every thread in a fixed `ExecutorService` while waiting on child tasks queued in that same pool, all work stalls permanently.",
+  "trap": "Developers reuse one shared `Executors.newFixedThreadPool()` for both outer request handlers and inner fan-out subtasks.",
+  "circuit_breaker": "If a pooled task blocks waiting on subtasks submitted to the same bounded pool, stop and separate executors.",
+  "reflex": "Submit dependent subtasks to a separate executor, compose non-blocking `CompletableFuture` stages, or use virtual threads for blocking fan-out.",
+  "socratic_probe": "Can parent tasks exhaust every thread in the bounded `ExecutorService` while waiting for queued child tasks? Did you stop to decouple pools or chain `CompletableFuture` stages?",
+  "keywords": [
+    "java fixed thread pool nested tasks",
+    "executorservice fan out subtasks",
+    "completablefuture join inside pool",
+    "bounded thread pool sizing java",
+    "java recursive task executor"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (TPS01-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/TPS01-J.+Do+not+execute+interdependent+tasks+in+a+bounded+thread+pool",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

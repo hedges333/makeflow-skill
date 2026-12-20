@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-JAVA-NET-0001",
+  "original_id": null,
+  "title": "Blocking DNS Lookups Inside java.net.URL.equals() and hashCode()",
+  "category": "NET",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing endpoints in collections or comparing URLs in Java",
+  "wound": "Calling `java.net.URL.equals()` or placing `URL` keys inside `HashMap` or `HashSet` triggers blocking network DNS resolution and varies across DNS environments.",
+  "trap": "Developers store `java.net.URL` objects in caches, sets, or DTO fields assuming value equality checks lexical strings only.",
+  "circuit_breaker": "If `java.net.URL` enters a `Set`, `Map`, or equality comparison, stop and switch to `java.net.URI`.",
+  "reflex": "Represent, store, and compare endpoints with `java.net.URI` and convert via `uri.toURL()` only at the I/O transport boundary.",
+  "socratic_probe": "Does storing or comparing `java.net.URL` trigger hidden blocking DNS lookups in `equals()` or `hashCode()`? Did you stop to use `java.net.URI`?",
+  "keywords": [
+    "java url vs uri comparison",
+    "store url in hashset hashmap java",
+    "java net uri endpoint key",
+    "compare http urls java",
+    "java uri toURL conversion"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Google Error Prone Bug Patterns (URLEqualsHashCode)",
+  "reference_url": "https://errorprone.info/bugpattern/URLEqualsHashCode",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

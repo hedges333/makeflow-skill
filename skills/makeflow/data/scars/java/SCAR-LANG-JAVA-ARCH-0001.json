@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-JAVA-ARCH-0001",
+  "original_id": null,
+  "title": "Overridable Method Calls Inside Constructors or clone() Exposing Partial State",
+  "category": "ARCH",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "NullPointerException"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing extensible Java classes with constructors or clone() hooks",
+  "wound": "Calling an overridable method from a constructor or `clone()` runs subclass code before subclass fields initialize, causing `NullPointerException` or broken invariants.",
+  "trap": "Developers share setup logic by calling protected or public helper methods directly from superclass constructors.",
+  "circuit_breaker": "If a non-final constructor or `clone()` calls a non-final, non-private method, stop and refactor initialization.",
+  "reflex": "Call only `private`, `static`, or `final` helpers inside constructors. Prefer composition, `final` classes, and copy constructors over `clone()`.",
+  "socratic_probe": "Could a subclass override a helper called inside the superclass constructor before fields initialize? Did you stop to mark helpers `private` or `final`?",
+  "keywords": [
+    "java constructor helper method",
+    "java inheritance initialization order",
+    "java clone method override",
+    "superclass constructor setup java",
+    "copy constructor vs clone java"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (MET06-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/MET06-J.+Do+not+invoke+overridable+methods+in+clone%28%29",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

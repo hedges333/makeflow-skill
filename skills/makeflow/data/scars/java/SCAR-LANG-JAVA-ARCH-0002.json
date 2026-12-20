@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-JAVA-ARCH-0002",
+  "original_id": null,
+  "title": "Partially Initialized Objects Exposed by Throwing Non-Final Constructors",
+  "category": "ARCH",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Validating security preconditions or resources inside Java constructors of non-final classes",
+  "wound": "Throwing an exception after partial constructor execution on a non-final class lets untrusted subclasses capture the half-built instance during finalization.",
+  "trap": "Developers run privilege checks or validation inside public constructors of extensible classes without declaring the class `final`.",
+  "circuit_breaker": "If a security-sensitive extensible class validates inputs inside a public constructor, stop and validate before `super()`.",
+  "reflex": "Declare sensitive classes `final`, or validate arguments in a static factory method before calling a private constructor.",
+  "socratic_probe": "Could a throwing constructor on a non-final class expose a partially initialized object? Did you stop to validate in a static factory or mark the class `final`?",
+  "keywords": [
+    "java constructor validation pattern",
+    "java static factory validation",
+    "final class security java",
+    "constructor precondition check java",
+    "java object initialization safety"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (OBJ11-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/OBJ11-J.+Be+wary+of+letting+constructors+throw+exceptions",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

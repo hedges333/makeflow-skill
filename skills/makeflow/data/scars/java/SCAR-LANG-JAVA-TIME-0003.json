@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-JAVA-TIME-0003",
+  "original_id": null,
+  "title": "Unsupported Calendar Units (MONTHS, YEARS) Passed to java.time.Instant",
+  "category": "TIME",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "UnsupportedTemporalTypeException"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Adding calendar periods (DAYS, WEEKS, MONTHS, YEARS) to timestamps in Java",
+  "wound": "Calling `Instant.plus(1, ChronoUnit.MONTHS)` or `ChronoUnit.YEARS` compiles cleanly and throws `UnsupportedTemporalTypeException` at runtime because `Instant` has no calendar timezone.",
+  "trap": "Developers perform subscription renewals or retention arithmetic directly on `Instant` with calendar `ChronoUnit` constants.",
+  "circuit_breaker": "If `Instant.plus()`, `minus()`, or `truncatedTo()` receives `WEEKS`, `MONTHS`, or `YEARS`, stop and convert to `ZonedDateTime`.",
+  "reflex": "Keep `Instant` for fixed durations like `Duration`, `SECONDS`, `MILLIS`, and `DAYS`. Convert via `atZone(zoneId)` before adding calendar `Period` units.",
+  "socratic_probe": "Does `Instant.plus()` or `minus()` receive calendar units like `MONTHS` or `YEARS` that throw at runtime? Did you stop to convert to `ZonedDateTime`?",
+  "keywords": [
+    "java instant plus months years",
+    "add calendar period zoneddatetime java",
+    "chronounit instant arithmetic java",
+    "duration vs period java time",
+    "subscription renewal date java"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Google Error Prone Bug Patterns (InstantTemporalUnit)",
+  "reference_url": "https://errorprone.info/bugpattern/InstantTemporalUnit",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-JAVA-ASYNC-0003",
+  "original_id": null,
+  "title": "Unobserved CompletableFuture and ScheduledExecutorService Background Chains",
+  "category": "ASYNC",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "CompletionException"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running asynchronous pipelines with CompletableFuture or periodic jobs with ScheduledExecutorService in Java",
+  "wound": "Ignoring a `CompletableFuture` drops async exceptions silently, and any uncaught exception inside `scheduleAtFixedRate()` cancels all future scheduled executions permanently.",
+  "trap": "Developers launch `CompletableFuture.runAsync()` or periodic `scheduleAtFixedRate()` tasks without terminal error handlers.",
+  "circuit_breaker": "If a `CompletableFuture` or `ScheduledExecutorService` task lacks terminal exception handling, stop and attach recovery logging.",
+  "reflex": "End detached `CompletableFuture` chains with `.exceptionally()` or `.whenComplete()`. Wrap periodic `ScheduledExecutorService` bodies in `try`/`catch` logging.",
+  "socratic_probe": "Will an uncaught exception halt `scheduleAtFixedRate()` permanently or vanish in a detached `CompletableFuture`? Did you stop to attach terminal exception handling?",
+  "keywords": [
+    "java completablefuture runasync",
+    "scheduledexecutorservice scheduleatfixedrate",
+    "periodic background job java",
+    "completablefuture whencomplete exceptionally",
+    "java async pipeline composition"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Google Error Prone Bug Patterns (FutureReturnValueIgnored)",
+  "reference_url": "https://errorprone.info/bugpattern/FutureReturnValueIgnored",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
