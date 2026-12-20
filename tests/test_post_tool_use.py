@@ -6,6 +6,8 @@ import importlib.util
 import io
 import json
 import os
+import pty
+import select
 import sys
 import tempfile
 import unittest
@@ -138,7 +140,78 @@ class TestPostToolUseTitleRestore(unittest.TestCase):
     self.assertEqual(code, 0)
     self.assertEqual(json.loads(out), {})
     self.assertEqual(err, "")
-    set_title.assert_called_once_with(repo_root=os.path.abspath(ws_dir))
+    set_title.assert_called_once_with(
+        repo_root=os.path.abspath(ws_dir),
+        env=None,
+        direct_tty_only=True,
+    )
+
+  def test_question_tool_name_and_cwd_fallback_restore_title(self):
+    """Given an active ticket, question PostToolUse with cwd fallback restores title via direct TTY (GH-565)."""
+    with tempfile.TemporaryDirectory() as ws_dir:
+      _seed_workspace(ws_dir)
+      payload = json.dumps({
+          "toolCall": {"id": "toolu_03", "name": "question", "args": {}},
+          "stepIdx": 9,
+          "conversationId": "conv-565-q",
+          "workspacePaths": [],
+          "cwd": ws_dir,
+          "artifactDirectoryPath": "",
+      })
+      with mock.patch(
+          "lib.terminal_title.is_temporary_directory_name", return_value=False
+      ), mock.patch(
+          "lib.terminal_title.set_terminal_title",
+          return_value=(True, "ws/: GH-565"),
+      ) as set_title:
+        code, out, err = self._execute(payload)
+    self.assertEqual(code, 0)
+    self.assertEqual(json.loads(out), {})
+    self.assertEqual(err, "")
+    set_title.assert_called_once_with(
+        repo_root=os.path.abspath(ws_dir),
+        env=None,
+        direct_tty_only=True,
+    )
+
+  def test_end_to_end_pty_delivery_preserves_pure_json_stdout(self):
+    """GH-565: PostToolUse writes OSC bytes directly to /dev/tty under TERM=dumb while stdout stays pure {}."""
+    from lib import terminal_title
+
+    master_fd, slave_fd = pty.openpty()
+    slave_path = os.ttyname(slave_fd)
+
+    def _close_fds():
+      for fd in (master_fd, slave_fd):
+        try:
+          os.close(fd)
+        except OSError:
+          pass
+
+    self.addCleanup(_close_fds)
+
+    with tempfile.TemporaryDirectory(prefix="makeflow_gh565_post_") as tmp_root:
+      repo_dir = os.path.join(tmp_root, "makeflow-demo")
+      state_dir = _seed_workspace(repo_dir)
+      with open(
+          os.path.join(state_dir, "10_ticket.json"), "w", encoding="utf-8"
+      ) as fh:
+        json.dump(
+            {"ticket_id": "GH-565", "title": "[BUG] restore title"}, fh
+        )
+      with (
+          mock.patch.dict(os.environ, {"TERM": "dumb"}, clear=True),
+          mock.patch("lib.terminal_title.find_ancestor_pty", return_value=None),
+          mock.patch.object(terminal_title, "_DEV_TTY_PATH", slave_path),
+      ):
+        code, out, err = self._execute(_payload(repo_dir))
+
+    ready, _, _ = select.select([master_fd], [], [], 0.05)
+    received = os.read(master_fd, 4096).decode("utf-8", errors="replace") if ready else ""
+    self.assertEqual(code, 0)
+    self.assertEqual(json.loads(out), {})
+    self.assertEqual(err, "")
+    self.assertEqual(received, "\033]0;makeflow-demo/: GH-565 restore title\007")
 
   def test_temporary_workspace_name_skips_title(self):
     """A temporary workspace directory name never reaches set_terminal_title (GH-411)."""

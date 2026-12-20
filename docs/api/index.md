@@ -77,7 +77,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/optional_tools.py`](lib/optional_tools.md) | Zero-subprocess optional static-analysis tool discovery and install guidance (GH-525). |
 | [`lib/parking_state.py`](lib/parking_state.md) | Structured JSON parking state modeling, persistence, and renderers (GH-47). |
 | [`lib/post_tool_use.py`](lib/post_tool_use.md) | PostToolUse hook that restores the Makeflow terminal title (GH-565). |
-| [`lib/pre_invocation.py`](lib/pre_invocation.md) | Deterministic PreInvocation hook for post-compaction state reload (GH-392). |
+| [`lib/pre_invocation.py`](lib/pre_invocation.md) | Deterministic PreInvocation hook for compaction reload and terminal title restore (GH-392, GH-565). |
 | [`lib/python_files.py`](lib/python_files.md) | Shared Python file discovery and ignored directory rules (GH-275). |
 | [`lib/reference_manuals.py`](lib/reference_manuals.md) | Canonical reference manual routing and PLUGIN_ROOT breadcrumb resolution (GH-416). |
 | [`lib/reflex.py`](lib/reflex.md) | Vector 4 Reflex emitter library module (SCAR-ARCH-0005, SCAR-ARCH-0006). |
