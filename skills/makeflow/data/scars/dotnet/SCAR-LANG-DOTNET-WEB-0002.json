@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-DOTNET-WEB-0002",
+  "original_id": null,
+  "title": "Mutating Response Headers or Status Code After `Response.HasStarted` Is True",
+  "category": "WEB",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [
+    "aspnet-core"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing ASP.NET Core middleware, exception handlers, or streaming endpoints that set headers, cookies, or status codes",
+  "wound": "Modifying `Response.Headers` or `Response.StatusCode` after body bytes begin flushing throws `InvalidOperationException` and corrupts the HTTP response stream.",
+  "trap": "Developers set headers or write a JSON body after calling `await next(context)` in middleware without checking `context.Response.HasStarted`.",
+  "circuit_breaker": "If post-`next` middleware mutates `Response.Headers` or `StatusCode` without checking `Response.HasStarted`, stop and register `Response.OnStarting` or guard with `HasStarted`.",
+  "reflex": "Register header mutations before `await next(context)` via `context.Response.OnStarting(...)`, and check `if (!context.Response.HasStarted)` before writing fallback responses.",
+  "socratic_probe": "Can this middleware modify headers or status codes after `next(context)` starts writing? Did you use `Response.OnStarting` or check `Response.HasStarted`?",
+  "keywords": [
+    "aspnet core response hasstarted",
+    "response onstarting middleware",
+    "aspnet core middleware headers",
+    "httpresponse statuscode middleware",
+    "aspnet core exception middleware"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: ASP.NET Core Best Practices (dotnet/AspNetCore.Docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/best-practices",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

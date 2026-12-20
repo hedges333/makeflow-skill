@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-DOTNET-ARCH-0001",
+  "original_id": null,
+  "title": "Captive Dependency Injecting a Scoped Service Into a Singleton",
+  "category": "ARCH",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [
+    "aspnet-core"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Registering services in `Microsoft.Extensions.DependencyInjection` with mixed `AddSingleton`, `AddScoped`, and `AddTransient` lifetimes",
+  "wound": "Injecting a scoped service such as `DbContext` into a singleton converts it into a permanent singleton that shares mutable state across requests.",
+  "trap": "Developers register a service with `AddSingleton` and inject scoped collaborators without enabling `ValidateScopes` in non-development environments.",
+  "circuit_breaker": "If a singleton constructor accepts a scoped service, halt and resolve it inside an explicit scope instead.",
+  "reflex": "Inject `IServiceScopeFactory` into singletons to create per-operation scopes, and enable `ValidateScopes` and `ValidateOnBuild` in `ServiceProviderOptions`.",
+  "socratic_probe": "Does any singleton constructor accept a scoped dependency? Did you enable `ValidateScopes` and `ValidateOnBuild` on startup?",
+  "keywords": [
+    "dotnet dependency injection lifetime",
+    "addsingleton addscoped dotnet",
+    "validatescopes validateonbuild dotnet",
+    "iservicescopefactory dotnet",
+    "microsoft extensions dependencyinjection"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Dependency injection guidelines (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection-guidelines",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

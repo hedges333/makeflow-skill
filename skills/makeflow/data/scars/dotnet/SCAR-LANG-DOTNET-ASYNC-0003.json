@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-DOTNET-ASYNC-0003",
+  "original_id": null,
+  "title": "Missing `stoppingToken` Propagation in `IHostedService` and `BackgroundService` Loops",
+  "category": "ASYNC",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing polling loops, queue consumers, or async I/O inside `BackgroundService` or `IHostedService`",
+  "wound": "Ignoring `stoppingToken` inside `ExecuteAsync` delays host shutdown until `HostOptions.ShutdownTimeout` expires and aborts in-flight work abruptly.",
+  "trap": "Developers check `while (true)` or omit `stoppingToken` from `Task.Delay`, HTTP calls, and database queries inside hosted services.",
+  "circuit_breaker": "If a hosted service loop omits `stoppingToken` on loop conditions or async calls, stop and propagate `stoppingToken` everywhere.",
+  "reflex": "Guard loops with `while (!stoppingToken.IsCancellationRequested)`, pass `stoppingToken` to every async call, and handle `OperationCanceledException` cleanly on shutdown.",
+  "socratic_probe": "Does every loop and async call in `ExecuteAsync` accept `stoppingToken`? Will the host terminate cleanly before `ShutdownTimeout` expires?",
+  "keywords": [
+    "dotnet stoppingtoken backgroundservice",
+    "graceful shutdown dotnet host",
+    "ihostedservice cancellationtoken",
+    "hostoptions shutdowntimeout dotnet",
+    "backgroundservice graceful stop"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Worker Services in .NET (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/workers",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

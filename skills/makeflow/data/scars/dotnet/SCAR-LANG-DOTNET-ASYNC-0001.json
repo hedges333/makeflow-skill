@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-DOTNET-ASYNC-0001",
+  "original_id": null,
+  "title": "Unhandled Exceptions in `BackgroundService` Stopping the Host Abruptly",
+  "category": "ASYNC",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing `BackgroundService.ExecuteAsync` in .NET Generic Host or ASP.NET Core applications",
+  "wound": "Since .NET 6, an unhandled exception in `BackgroundService.ExecuteAsync` stops the entire host under the default `BackgroundServiceExceptionBehavior.StopHost` setting.",
+  "trap": "Developers assume a background worker exception logs a warning and keeps the web server running.",
+  "circuit_breaker": "If `BackgroundService.ExecuteAsync` runs external I/O without per-iteration exception handling, stop and add structured catch and backoff logic.",
+  "reflex": "Catch transient exceptions inside each loop iteration with structured logging and backoff. Configure `HostOptions.BackgroundServiceExceptionBehavior` explicitly when host shutdown is intentional.",
+  "socratic_probe": "Can one transient exception inside `ExecuteAsync` shut down the entire host? Did you wrap per-iteration work in structured exception handling?",
+  "keywords": [
+    "dotnet backgroundservice executeasync",
+    "backgroundserviceexceptionbehavior dotnet",
+    "hostoptions backgroundservice",
+    "dotnet worker exception handling",
+    "generic host backgroundservice"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Background tasks with hosted services in ASP.NET Core (dotnet/AspNetCore.Docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

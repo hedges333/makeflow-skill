@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-DOTNET-STATE-0002",
+  "original_id": null,
+  "title": "Resolving Transient `IDisposable` Services From the Root `IServiceProvider` Leaking Until Shutdown",
+  "category": "STATE",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Resolving `AddTransient` services implementing `IDisposable` or `IAsyncDisposable` from the root `IServiceProvider`",
+  "wound": "Resolving a transient `IDisposable` directly from the root `IServiceProvider` pins every created instance in memory until host shutdown.",
+  "trap": "Developers resolve short-lived `IDisposable` services from root `IServiceProvider` inside loops expecting garbage collection to reclaim them immediately.",
+  "circuit_breaker": "If code resolves transient `IDisposable` services from the root `IServiceProvider`, halt and resolve them inside a dedicated scope.",
+  "reflex": "Resolve transient `IDisposable` services strictly inside `IServiceScope` (`CreateAsyncScope`) so scope disposal releases them promptly. Register scoped disposables with `AddScoped` or use caller-owned factories.",
+  "socratic_probe": "Is this transient `IDisposable` resolved from the root `IServiceProvider`? Did you move resolution into a short-lived `CreateAsyncScope()` block?",
+  "keywords": [
+    "dotnet transient idisposable di",
+    "root serviceprovider resolve dotnet",
+    "dotnet di scope disposal",
+    "addtransient idisposable dotnet",
+    "microsoft extensions di disposal"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Dependency injection guidelines - Disposal of services (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection-guidelines",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-DOTNET-SEC-0001",
+  "original_id": null,
+  "title": "Ephemeral `DataProtection` Keys Breaking Auth Cookies and Antiforgery Tokens Across Containers",
+  "category": "SEC",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [
+    "aspnet-core"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Deploying ASP.NET Core applications using cookie auth, antiforgery tokens, or `IDataProtector` in containers or multi-instance web farms",
+  "wound": "Default `DataProtection` stores keys in the local container filesystem, so restarts or load-balanced replicas generate mismatched keys and invalidate every user session and antiforgery token.",
+  "trap": "Developers test cookie authentication on one local machine and deploy to Docker or Kubernetes without configuring shared key persistence.",
+  "circuit_breaker": "If a containerized or multi-replica ASP.NET Core app omits `PersistKeysTo*` for `DataProtection`, stop and configure shared encrypted key storage.",
+  "reflex": "Configure `AddDataProtection().SetApplicationName(...)` with shared durable storage (`PersistKeysToDbContext`, Azure Blob, Redis, or mounted volume) and encrypt keys at rest with `ProtectKeysWith*`.",
+  "socratic_probe": "Where does `DataProtection` persist encryption keys across container restarts and replicas? Did you configure shared storage and key encryption at rest?",
+  "keywords": [
+    "aspnet core dataprotection keys",
+    "persistkeystodbcontext dotnet",
+    "dataprotection docker kubernetes",
+    "aspnet core antiforgery containers",
+    "setapplicationname dataprotection"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Configure ASP.NET Core Data Protection (dotnet/AspNetCore.Docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/configuration/overview",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

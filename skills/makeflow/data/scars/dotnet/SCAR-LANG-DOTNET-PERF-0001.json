@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-DOTNET-PERF-0001",
+  "original_id": null,
+  "title": "`IMemoryCache` Unbounded Growth and Concurrent `GetOrCreateAsync` Cache Stampedes",
+  "category": "PERF",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [
+    "aspnet-core"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Caching expensive database or HTTP lookups in-process using `IMemoryCache` in .NET services",
+  "wound": "`IMemoryCache` grows without memory limits by default, and `GetOrCreateAsync` runs duplicate factories concurrently on cache misses, causing cache stampedes.",
+  "trap": "Developers assume `IMemoryCache.GetOrCreateAsync` deduplicates concurrent misses per key and evicts old entries automatically under memory pressure.",
+  "circuit_breaker": "If hot endpoints cache expensive backend queries via raw `IMemoryCache.GetOrCreateAsync`, stop and add stampede protection and size limits.",
+  "reflex": "Prefer `HybridCache` (.NET 9+) for built-in stampede protection. Otherwise configure `MemoryCacheOptions.SizeLimit`, per-entry `Size`, and keyed `SemaphoreSlim` locking.",
+  "socratic_probe": "Can concurrent cache misses invoke this `GetOrCreateAsync` factory repeatedly? Did you configure `HybridCache` or `SizeLimit` with stampede locking?",
+  "keywords": [
+    "dotnet imemorycache sizelimit",
+    "imemorycache getorcreateasync",
+    "dotnet hybridcache caching",
+    "memorycacheentryoptions size dotnet",
+    "aspnet core memory caching"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Cache in-memory in ASP.NET Core (dotnet/AspNetCore.Docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/aspnet/core/performance/caching/memory",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

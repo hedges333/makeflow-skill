@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-DOTNET-NET-0002",
+  "original_id": null,
+  "title": "Static `HttpClient` Ignoring DNS Changes Without `PooledConnectionLifetime`",
+  "category": "NET",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reusing a static or singleton `HttpClient` across long-running .NET services",
+  "wound": "A static `HttpClient` with default `SocketsHttpHandler` keeps pooled connections open indefinitely and routes traffic to stale IP addresses after DNS updates.",
+  "trap": "Developers replace per-request clients with one `static readonly HttpClient` and assume .NET refreshes DNS automatically.",
+  "circuit_breaker": "If a singleton `HttpClient` omits `PooledConnectionLifetime`, stop and configure a bounded connection lifetime.",
+  "reflex": "Configure `SocketsHttpHandler.PooledConnectionLifetime` (for example `TimeSpan.FromMinutes(2)`) on long-lived clients, or manage handlers through `IHttpClientFactory`.",
+  "socratic_probe": "Does this static `HttpClient` configure `PooledConnectionLifetime`? Will blue-green DNS updates route traffic to retired endpoints?",
+  "keywords": [
+    "dotnet static httpclient",
+    "pooledconnectionlifetime dotnet",
+    "socketshttphandler dns dotnet",
+    "singleton httpclient dotnet",
+    "dotnet http connection pooling"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Guidelines for using HttpClient (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/fundamentals/networking/http/httpclient-guidelines",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

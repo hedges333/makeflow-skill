@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-DOTNET-WEB-0004",
+  "original_id": null,
+  "title": "Missing `UseForwardedHeaders` Before Auth and Redirect Middleware Behind Reverse Proxies",
+  "category": "WEB",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [
+    "aspnet-core"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Hosting ASP.NET Core behind Nginx, Envoy, ALB, or Azure reverse proxies that terminate TLS",
+  "wound": "Without `UseForwardedHeaders` before auth and HTTPS middleware, ASP.NET Core sees `http` and the proxy IP, breaking OAuth redirect URIs, secure cookies, and rate limits.",
+  "trap": "Developers place `UseForwardedHeaders` after `UseAuthentication` or accept headers from untrusted networks without configuring `KnownProxies` or `KnownNetworks`.",
+  "circuit_breaker": "If an app runs behind a reverse proxy without early `UseForwardedHeaders` and explicit proxy trust settings, stop and configure `ForwardedHeadersOptions`.",
+  "reflex": "Call `app.UseForwardedHeaders()` before `UseHsts`, `UseHttpsRedirection`, and `UseAuthentication`, and restrict `KnownProxies` or `KnownNetworks` to trusted ingress hops.",
+  "socratic_probe": "Does `UseForwardedHeaders` run before auth and HTTPS redirects? Did you restrict `KnownProxies` or `KnownNetworks` to trusted proxies?",
+  "keywords": [
+    "aspnet core useforwardedheaders",
+    "forwardedheadersoptions dotnet",
+    "aspnet core reverse proxy",
+    "x-forwarded-proto aspnet core",
+    "knownproxies knownnetworks dotnet"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Configure ASP.NET Core to work with proxy servers and load balancers (dotnet/AspNetCore.Docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/proxy-load-balancer",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-DOTNET-SEC-0002",
+  "original_id": null,
+  "title": "Storing Secrets in `appsettings.json` or Logging Sensitive Configuration Values",
+  "category": "SEC",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [
+    "aspnet-core"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Managing connection strings, API keys, signing keys, and `ILogger` configuration in .NET applications",
+  "wound": "Committing secrets into `appsettings.json` or calling `IConfigurationRoot.GetDebugView()` in logs exposes production credentials in Git history and log aggregators.",
+  "trap": "Developers paste connection strings into `appsettings.Development.json` or dump bound options objects to `ILogger` during debugging.",
+  "circuit_breaker": "If code puts real credentials in `appsettings*.json` or logs `GetDebugView()`, stop and move secrets to a vault.",
+  "reflex": "Use `dotnet user-secrets` locally and inject production credentials via environment variables or a secret vault. Never log connection strings or tokens.",
+  "socratic_probe": "Are any real secrets stored in `appsettings*.json` or emitted to `ILogger`? Did you switch to `dotnet user-secrets` locally and a secret vault in production?",
+  "keywords": [
+    "dotnet user secrets",
+    "appsettings json configuration",
+    "aspnet core secret manager",
+    "dotnet connection string security",
+    "ilogger sensitive data dotnet"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Safe storage of app secrets in development in ASP.NET Core (dotnet/AspNetCore.Docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

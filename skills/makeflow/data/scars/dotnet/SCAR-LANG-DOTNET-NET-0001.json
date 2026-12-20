@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-DOTNET-NET-0001",
+  "original_id": null,
+  "title": "Per-Request `new HttpClient()` Causing Socket Exhaustion and Port Starvation",
+  "category": "NET",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [
+    "aspnet-core"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating `HttpClient` instances inside .NET request handlers, loops, or short-lived services",
+  "wound": "Disposing a new `HttpClient` per request leaves TCP sockets in `TIME_WAIT` state and exhausts ephemeral ports under load.",
+  "trap": "Developers wrap `new HttpClient()` in a `using` block because `HttpClient` implements `IDisposable`.",
+  "circuit_breaker": "If code instantiates `new HttpClient()` per request or inside a loop, stop and switch to `IHttpClientFactory`.",
+  "reflex": "Inject `HttpClient` via `IHttpClientFactory` (`AddHttpClient`) or reuse a long-lived `HttpClient` configured with `SocketsHttpHandler.PooledConnectionLifetime`.",
+  "socratic_probe": "Does this handler allocate `new HttpClient()` per request? Did you stop to inject `IHttpClientFactory` or a pooled handler?",
+  "keywords": [
+    "dotnet httpclient",
+    "ihttpclientfactory dotnet",
+    "addhttpclient dotnet",
+    "socketshttphandler dotnet",
+    "typed httpclient dotnet",
+    "named httpclient dotnet"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Guidelines for using HttpClient (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/fundamentals/networking/http/httpclient-guidelines",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

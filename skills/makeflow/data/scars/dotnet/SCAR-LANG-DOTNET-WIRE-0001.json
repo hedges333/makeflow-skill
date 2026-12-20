@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-DOTNET-WIRE-0001",
+  "original_id": null,
+  "title": "Allocating New `JsonSerializerOptions` Per Call Disabling Metadata Caching",
+  "category": "WIRE",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Serializing or deserializing JSON with `System.Text.Json.JsonSerializer` inside request handlers or loops",
+  "wound": "Each `new JsonSerializerOptions()` creates an isolated reflection metadata cache, causing repeated reflection, high allocations, and severe throughput degradation per call.",
+  "trap": "Developers construct `new JsonSerializerOptions { PropertyNameCaseInsensitive = true }` inline inside every `JsonSerializer.Deserialize` call.",
+  "circuit_breaker": "If code constructs `new JsonSerializerOptions()` inside a method or loop, stop and hoist a shared static readonly instance.",
+  "reflex": "Reuse one `static readonly JsonSerializerOptions` instance (or `JsonSerializerOptions.Web` / source-generated `JsonSerializerContext`) across all serialization calls.",
+  "socratic_probe": "Does this method allocate `new JsonSerializerOptions()` per call? Did you hoist a `static readonly` instance or `JsonSerializerContext`?",
+  "keywords": [
+    "system text json jsonserializeroptions",
+    "dotnet json serializer caching",
+    "jsonserializercontext source generation",
+    "jsonserializeroptions web dotnet",
+    "dotnet json serialization performance"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: How to serialize and deserialize JSON in .NET (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/configure-options",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

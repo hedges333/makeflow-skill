@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-DOTNET-TEST-0001",
+  "original_id": null,
+  "title": "Using EF Core `UseInMemoryDatabase` Instead of SQLite or Testcontainers Masking Relational Bugs",
+  "category": "TEST",
+  "languages": [
+    "dotnet"
+  ],
+  "frameworks": [
+    "ef-core"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing automated unit or integration tests for Entity Framework Core repositories, queries, and migrations",
+  "wound": "EF Core `UseInMemoryDatabase` skips foreign keys, unique constraints, SQL translation, and transactions, letting broken queries pass unit tests silently.",
+  "trap": "Developers adopt `Microsoft.EntityFrameworkCore.InMemory` for speed and assume passing tests prove relational SQL and constraint correctness.",
+  "circuit_breaker": "If tests verify EF Core queries, constraints, or transactions using `UseInMemoryDatabase`, stop and switch to SQLite or Testcontainers.",
+  "reflex": "Use an open SQLite `:memory:` connection for fast relational unit tests. Run Testcontainers against the real database engine for integration suites.",
+  "socratic_probe": "Do these EF Core tests rely on `UseInMemoryDatabase` for relational behavior? Should they use SQLite `:memory:` or Testcontainers instead?",
+  "keywords": [
+    "ef core testing sqlite",
+    "ef core useinmemorydatabase",
+    "testcontainers dotnet ef core",
+    "ef core unit test database",
+    "ef core relational testing"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Choosing a Testing Strategy in EF Core (dotnet/EntityFramework.Docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/ef/core/testing/choosing-a-testing-strategy",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
