@@ -106,6 +106,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-520: Add per-query scar relevance feedback, schema v2 telemetry persistence, Target 90 keyword preview comments, and maintainer keyword-feedback aggregation.
 - GH-450: Add JavaScript idiomatic design defaults, 40 synthetic scars, rebuilt scars_registry.db, and hermetic contract tests.
 - GH-452: Add Go idiomatic design defaults in skills/makeflow/references/polyglot/go.md, 38 vetted Go synthetic scars under skills/makeflow/data/scars/go/, rebuilt scars_registry.db, and 8 hermetic contract tests in tests/test_go_scars.py.
+- GH-453: Add Rust Idiomatic Design Defaults, 31 vetted Rust synthetic scars, rebuilt scars_registry.db, and 9 hermetic contract tests in tests/test_rust_scars.py.
 
 ### Changed
 
