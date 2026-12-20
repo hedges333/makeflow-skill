@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-RUST-SEC-0003",
+  "original_id": null,
+  "title": "Reading Uninitialized Memory or Invalid Bit Patterns via `MaybeUninit` and `transmute`",
+  "category": "SEC",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Initializing buffers with MaybeUninit or reinterpreting types with std::mem::transmute in unsafe Rust",
+  "wound": "Creating `&mut T` to uninitialized memory, calling `assume_init()` on partially written buffers, or transmuting arbitrary bytes into `bool`, `char`, `enum`, or references triggers immediate undefined behavior.",
+  "trap": "Developers write `let mut buf: [u8; N] = unsafe { MaybeUninit::uninit().assume_init() };` or `transmute` untrusted integer discriminants assuming bit-level validity checks happen later.",
+  "circuit_breaker": "If `unsafe` code forms references to uninitialized `MaybeUninit` memory or transmutes raw bytes into `bool`, `char`, or `enum`, stop immediately.",
+  "reflex": "Initialize `MaybeUninit` slots through `as_mut_ptr()` and `ptr::write` before calling `assume_init()`. Replace `transmute` with safe `from_ne_bytes`, `TryFrom`, or explicit `match` conversions.",
+  "socratic_probe": "Is every byte of `MaybeUninit` written via raw pointers before `assume_init()` runs? Did you halt to replace `transmute` with safe `from_ne_bytes` or `TryFrom`?",
+  "keywords": [
+    "rust MaybeUninit assume_init",
+    "std::mem::transmute",
+    "uninitialized buffer rust",
+    "ptr::write MaybeUninit",
+    "from_ne_bytes TryFrom rust",
+    "enum discriminant conversion rust"
+  ],
+  "license": "MIT",
+  "reference_source": "The Rustonomicon (rust-lang/nomicon)",
+  "reference_url": "https://doc.rust-lang.org/nomicon/unchecked-uninit.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

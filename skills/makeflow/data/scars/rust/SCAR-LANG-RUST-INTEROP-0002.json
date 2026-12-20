@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-RUST-INTEROP-0002",
+  "original_id": null,
+  "title": "Cross-Allocator Free Mismatches and Ownership Leaks on FFI Raw Pointers",
+  "category": "INTEROP",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing heap-allocated buffers, Box::into_raw, or CString::into_raw pointers between Rust and C/C++ across FFI",
+  "wound": "Freeing a Rust `Box::into_raw` or `CString::into_raw` pointer with C `free()`, or passing a C `malloc` buffer to `Box::from_raw`, corrupts the heap when allocators differ.",
+  "trap": "Developers assume Rust's global allocator always matches the foreign library's C runtime `malloc` and `free` across platforms and custom allocators.",
+  "circuit_breaker": "If foreign code calls `free()` on Rust-allocated memory or Rust calls `from_raw` on C-allocated memory, stop immediately.",
+  "reflex": "Free every FFI allocation strictly with a paired deallocator from the allocating side (`CString::from_raw`, `Box::from_raw`, or exported `my_lib_free`). Validate non-null pointers before reclamation.",
+  "socratic_probe": "Does the same allocator that created this FFI pointer also own its matching free function? Did you halt before pairing C `free()` with `Box::into_raw` or `CString::into_raw`?",
+  "keywords": [
+    "CString into_raw from_raw",
+    "Box into_raw from_raw ffi",
+    "rust C allocator ownership",
+    "ffi exported free function",
+    "rust pass string pointer to C",
+    "CStr from_ptr lifetime"
+  ],
+  "license": "MIT",
+  "reference_source": "Rust Standard Library Documentation (rust-lang/rust)",
+  "reference_url": "https://doc.rust-lang.org/std/ffi/struct.CString.html#method.into_raw",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

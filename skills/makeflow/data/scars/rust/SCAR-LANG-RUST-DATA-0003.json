@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-RUST-DATA-0003",
+  "original_id": null,
+  "title": "Nondeterministic `HashMap` and `HashSet` Iteration Breaking Reproducible Outputs",
+  "category": "DATA",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Serializing, hashing, rendering, or snapshot-testing collections backed by HashMap or HashSet in Rust",
+  "wound": "`HashMap` and `HashSet` seed `RandomState` per process, so iterating entries directly produces nondeterministic JSON, config files, digests, and flaky snapshot tests across runs.",
+  "trap": "Developers iterate `HashMap` keys directly into serialized output or snapshot strings because order looks stable during a single local test run.",
+  "circuit_breaker": "",
+  "reflex": "Use `BTreeMap` or `BTreeSet` when deterministic order matters. If keeping `HashMap` for lookup speed, sort collected entries by key before serializing or hashing.",
+  "socratic_probe": "Will randomized `HashMap` iteration order change serialized files, digests, or snapshots across runs? Can `BTreeMap` or explicit key sorting guarantee deterministic output?",
+  "keywords": [
+    "rust HashMap iteration order",
+    "HashSet deterministic serialization",
+    "BTreeMap vs HashMap",
+    "RandomState SipHash rust",
+    "reproducible json output rust",
+    "snapshot test map ordering"
+  ],
+  "license": "MIT",
+  "reference_source": "Rust Standard Library Documentation (rust-lang/rust)",
+  "reference_url": "https://doc.rust-lang.org/std/collections/struct.HashMap.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

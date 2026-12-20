@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-RUST-API-0001",
+  "original_id": null,
+  "title": "Minor-Release SemVer Breakage on Public Enums and Structs Missing `#[non_exhaustive]`",
+  "category": "API",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing public enum types, configuration structs, or error types in published Rust library crates",
+  "wound": "Adding a variant to a public `enum` breaks downstream exhaustive `match` arms. Adding a field to an all-`pub` `struct` breaks downstream struct literals in minor releases.",
+  "trap": "Library authors leave public enums and option structs exhaustive at `v0.1` or `v1.0`, assuming additive fields are always backward compatible.",
+  "circuit_breaker": "",
+  "reflex": "Annotate extensible public enums and structs with `#[non_exhaustive]`, or hide struct fields behind builders. Reserve exhaustive enums strictly for closed algebraic sets.",
+  "socratic_probe": "Will adding one variant or field to this public type break downstream exhaustive matches or struct literals? Should this public enum or config struct carry `#[non_exhaustive]`?",
+  "keywords": [
+    "rust public enum api",
+    "non_exhaustive attribute rust",
+    "library crate semver stability",
+    "public config struct builder",
+    "future proofing rust api",
+    "rust crate public types"
+  ],
+  "license": "MIT",
+  "reference_source": "Rust API Guidelines (rust-lang/api-guidelines)",
+  "reference_url": "https://rust-lang.github.io/api-guidelines/future-proofing.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

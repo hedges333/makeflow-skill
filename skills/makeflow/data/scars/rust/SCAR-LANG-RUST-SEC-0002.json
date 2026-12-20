@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-RUST-SEC-0002",
+  "original_id": null,
+  "title": "Unsound Manual `Pin` Projections Violating Structural Pinning Invariants",
+  "category": "SEC",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing custom Future, Stream, or self-referential types with Pin<&mut Self> in Rust",
+  "wound": "Manual `Pin::get_unchecked_mut()` projections that allow moving a pinned field, auto-implement `Unpin`, or move fields during `Drop` invalidate self-referential pointers and cause use-after-free.",
+  "trap": "Developers call `unsafe { self.get_unchecked_mut() }` inside `Future::poll` to access inner futures without auditing structural pinning, `Unpin`, and `Drop` rules.",
+  "circuit_breaker": "If `Future::poll` or a pinned wrapper uses hand-rolled `get_unchecked_mut()` projection instead of `pin-project-lite` or `pin-project`, halt immediately.",
+  "reflex": "Use `pin-project-lite` or `pin-project` to generate sound `Pin` projections, `Unpin` bounds, and `Drop` guards automatically. Avoid hand-written `get_unchecked_mut()` projections.",
+  "socratic_probe": "Does manual `get_unchecked_mut()` projection preserve structural pinning, `Unpin`, and `Drop` invariants? Did you halt to use `pin-project-lite` or `pin-project` instead?",
+  "keywords": [
+    "rust Pin projection",
+    "Future poll Pin mut",
+    "pin-project-lite",
+    "get_unchecked_mut rust",
+    "PhantomPinned Unpin",
+    "self referential struct rust",
+    "Stream poll_next Pin"
+  ],
+  "license": "MIT",
+  "reference_source": "Rust Standard Library Documentation (rust-lang/rust)",
+  "reference_url": "https://doc.rust-lang.org/std/pin/index.html#projections-and-structural-pinning",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

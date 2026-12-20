@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-RUST-TYPE-0001",
+  "original_id": null,
+  "title": "Incorrect Lifetime Variance and Missing `PhantomData` on Raw-Pointer Wrappers",
+  "category": "TYPE",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing raw pointers (*const T, *mut T, NonNull<T>) inside generic Rust structs carrying type or lifetime parameters",
+  "wound": "Using covariant `PhantomData<*const T>` or `NonNull<T>` on a mutable container allows lifetime subtyping to insert shorter-lived references into longer-lived slots, causing dangling pointers.",
+  "trap": "Developers add `PhantomData<T>` or `NonNull<T>` only to silence unused type-parameter diagnostics without verifying variance and drop-check semantics.",
+  "circuit_breaker": "If a generic raw-pointer container allows mutating `T` through a shared or covariant pointer wrapper, halt and audit `PhantomData` variance.",
+  "reflex": "Use `PhantomData<*mut T>` or `PhantomData<fn(T) -> T>` for invariant mutable containers. Use `PhantomData<&'a mut T>` for borrows and `PhantomData<T>` when owning `T`.",
+  "socratic_probe": "Does `PhantomData` give this raw-pointer wrapper the exact variance and drop-check behavior required? Did you halt if a mutable container is accidentally covariant over `T`?",
+  "keywords": [
+    "rust PhantomData variance",
+    "NonNull generic container",
+    "subtyping covariance invariance rust",
+    "dropck PhantomData rust",
+    "raw pointer wrapper lifetime",
+    "custom Vec slice pointer rust"
+  ],
+  "license": "MIT",
+  "reference_source": "The Rustonomicon (rust-lang/nomicon)",
+  "reference_url": "https://doc.rust-lang.org/nomicon/subtyping.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

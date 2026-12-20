@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-RUST-PERF-0002",
+  "original_id": null,
+  "title": "Unbuffered Per-Write or Per-Read Syscalls on `File`, `TcpStream`, and `Stdout`",
+  "category": "PERF",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading or writing lines, records, or small chunks in loops using std::fs::File, TcpStream, stdin, or stdout in Rust",
+  "wound": "Rust `File`, `TcpStream`, and `println!` perform unbuffered or per-line syscalls and repeated mutex locks, degrading tight I/O loops by orders of magnitude.",
+  "trap": "Developers write directly to `File` or call `println!` inside tight loops assuming Rust buffers streams automatically like C `stdio` or Python.",
+  "circuit_breaker": "",
+  "reflex": "Wrap looped `File` or `TcpStream` I/O in `BufReader` and `BufWriter`. Lock `io::stdout().lock()` inside a `BufWriter` for high-volume CLI output and call `flush()?`.",
+  "socratic_probe": "Does this tight I/O loop issue one OS syscall or lock acquisition per record? Can `BufReader`, `BufWriter`, and `stdout().lock()` batch syscalls cleanly?",
+  "keywords": [
+    "rust File BufReader BufWriter",
+    "TcpStream buffered io rust",
+    "stdout lock BufWriter cli",
+    "fast line reading rust",
+    "high throughput println rust",
+    "std::io::Write loop rust"
+  ],
+  "license": "MIT",
+  "reference_source": "Rust Standard Library Documentation (rust-lang/rust)",
+  "reference_url": "https://doc.rust-lang.org/std/io/struct.BufReader.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

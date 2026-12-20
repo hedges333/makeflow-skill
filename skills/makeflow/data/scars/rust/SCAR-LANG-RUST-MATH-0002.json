@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-RUST-MATH-0002",
+  "original_id": null,
+  "title": "Silent Bit Truncation and Sign Reinterpretation From Numeric `as` Casts",
+  "category": "MATH",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Converting between signed, unsigned, width-varying integers (usize, i64, u32), or floats in Rust",
+  "wound": "Numeric `as` casts silently drop high bits (`u64 as u32`), flip negative integers into huge unsigned values (`-1_i64 as usize`), or saturate floats without default compiler warnings.",
+  "trap": "Developers write `len as u32` or `delta as usize` to satisfy type mismatches quickly instead of checking numeric range bounds.",
+  "circuit_breaker": "If a narrowing or sign-changing conversion uses `as` on runtime data, stop and replace it with `TryFrom` or `TryInto`.",
+  "reflex": "Use `From` for lossless widening and `TryFrom` or `TryInto` for narrowing or sign-changing conversions. Enable `clippy::cast_possible_truncation` and `clippy::cast_sign_loss` in crate lints.",
+  "socratic_probe": "Could a numeric `as` cast truncate high bits or flip a negative sign at runtime? Did you halt to replace `as` with `TryFrom` or `From`?",
+  "keywords": [
+    "rust integer conversion as",
+    "usize to u32 TryFrom",
+    "i64 to usize TryInto",
+    "numeric cast rust",
+    "clippy cast_possible_truncation",
+    "lossless widening From rust"
+  ],
+  "license": "MIT",
+  "reference_source": "Clippy Lint Documentation (rust-lang/rust-clippy)",
+  "reference_url": "https://rust-lang.github.io/rust-clippy/master/index.html#cast_possible_truncation",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

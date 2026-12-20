@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-RUST-ASYNC-0003",
+  "original_id": null,
+  "title": "Cancel-Unsafe Futures Dropped Mid-Await Inside `select!` Branches",
+  "category": "ASYNC",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [
+    "tokio"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Racing asynchronous operations in tokio::select!, futures::select!, or timeout wrappers in Rust",
+  "wound": "Dropping a losing `select!` or `timeout` branch mid-await discards partially read bytes or abandons half-finished multi-step state machines without notice.",
+  "trap": "Developers place `AsyncReadExt::read_to_end`, `write_all`, or multi-await helper functions directly inside a `select!` loop assuming interrupted branches resume cleanly.",
+  "circuit_breaker": "If a `select!` branch constructs a multi-await or buffered I/O future on every loop iteration, halt and verify cancel safety.",
+  "reflex": "Use documented cancel-safe operations like `Receiver::recv` and `AsyncReadExt::read_buf` inside `select!`. Pin long-lived futures outside the loop to resume them across iterations.",
+  "socratic_probe": "What buffered state vanishes if `select!` cancels a losing branch mid-await? Did you halt to verify cancel safety or pin the future outside the loop?",
+  "keywords": [
+    "tokio select! loop",
+    "futures select! branch",
+    "rust async cancellation safety",
+    "AsyncReadExt read_buf",
+    "tokio::time::timeout future",
+    "pin future across select",
+    "concurrent async branch racing",
+    "async stream select loop"
+  ],
+  "license": "MIT",
+  "reference_source": "Tokio Async Documentation (tokio-rs/tokio)",
+  "reference_url": "https://docs.rs/tokio/latest/tokio/macro.select.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

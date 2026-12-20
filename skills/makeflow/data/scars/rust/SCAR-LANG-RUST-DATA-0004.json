@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-RUST-DATA-0004",
+  "original_id": null,
+  "title": "Relying on `Drop` Execution for `unsafe` Memory Soundness Under `mem::forget`",
+  "category": "DATA",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing unsafe RAII guards, scoped handles, or self-borrowing structures in Rust",
+  "wound": "Safe callers can pass any guard to `std::mem::forget` or a reference cycle so `Drop` never runs, causing use-after-free when `unsafe` code assumes teardown always executes.",
+  "trap": "Authors build guard-based APIs whose `Drop` joins background threads or restores pointers, assuming Rust guarantees every destructor runs before borrowed stack memory exits scope.",
+  "circuit_breaker": "If soundness of an `unsafe` abstraction breaks when a caller calls `std::mem::forget` on the handle, halt immediately.",
+  "reflex": "Design `unsafe` APIs so leaking any handle remains memory-safe. Prefer closure-scoped APIs (like `std::thread::scope`) or pre-set safe state before yielding control.",
+  "socratic_probe": "Does memory safety still hold if a caller invokes `std::mem::forget` on this guard? Did you halt to redesign around a closure scope or leak-safe state?",
+  "keywords": [
+    "rust RAII guard unsafe",
+    "std::mem::forget soundness",
+    "scoped thread closure api",
+    "Drop guarantee rust",
+    "drain iterator mem forget",
+    "unsafe destructor invariant"
+  ],
+  "license": "MIT",
+  "reference_source": "The Rustonomicon (rust-lang/nomicon)",
+  "reference_url": "https://doc.rust-lang.org/nomicon/leaking.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

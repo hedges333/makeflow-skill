@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-RUST-MATH-0001",
+  "original_id": null,
+  "title": "Silent Two's-Complement Integer Overflow Wrapping in `--release` Builds",
+  "category": "MATH",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Computing financial totals, sizes, timestamps, offsets, or untrusted arithmetic in Rust",
+  "wound": "Standard `+`, `-`, and `*` operators panic on overflow in debug builds. In `--release` builds they silently wrap around, corrupting counters, sizes, and checks.",
+  "trap": "Developers rely on Rust's debug-mode overflow panics and assume production `--release` binaries reject integer overflow automatically.",
+  "circuit_breaker": "If untrusted inputs, sizes, or totals use bare `+`, `-`, or `*` operators, stop and use explicit overflow methods.",
+  "reflex": "Use `checked_add`, `checked_sub`, `checked_mul`, `saturating_*`, or `wrapping_*` explicitly to declare intended overflow semantics in both debug and `--release` builds.",
+  "socratic_probe": "How does this integer arithmetic behave in `--release` builds when inputs approach `MAX` or `0`? Did you halt to use `checked_*` or `saturating_*`?",
+  "keywords": [
+    "rust integer arithmetic",
+    "cargo build release overflow",
+    "checked_add checked_mul rust",
+    "saturating_sub rust",
+    "buffer size calculation rust",
+    "financial totals u64 i64 rust"
+  ],
+  "license": "MIT",
+  "reference_source": "The Rust Reference (rust-lang/reference)",
+  "reference_url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#overflow",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

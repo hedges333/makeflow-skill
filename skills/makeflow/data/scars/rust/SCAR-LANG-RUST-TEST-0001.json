@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-RUST-TEST-0001",
+  "original_id": null,
+  "title": "Process-Global `std::env::set_var` and Working-Directory Races in Parallel `cargo test`",
+  "category": "TEST",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Testing configuration, environment variables, or relative paths under cargo test in Rust",
+  "wound": "`cargo test` runs tests concurrently in one process, so calling `std::env::set_var`, `remove_var`, or `set_current_dir` causes cross-test flakes and undefined behavior in POSIX `getenv`.",
+  "trap": "Developers mutate process environment variables inside unit tests and assume tests run sequentially or isolated per test function.",
+  "circuit_breaker": "If a test calls `std::env::set_var`, `remove_var`, or `set_current_dir` under `cargo test`, stop and isolate via parameters or subprocess.",
+  "reflex": "Pass configuration maps, `TempDir` paths, or reader closures directly into library functions under test. Use `std::process::Command::env` and `current_dir` for CLI integration tests.",
+  "socratic_probe": "Will parallel `cargo test` threads race on `std::env::set_var` or `set_current_dir`? Did you halt to inject config parameters or isolate via `Command::env`?",
+  "keywords": [
+    "rust cargo test env",
+    "std::env::set_var test",
+    "set_current_dir unit test",
+    "Command::env integration test",
+    "rust 2024 unsafe set_var",
+    "TempDir path injection rust"
+  ],
+  "license": "MIT",
+  "reference_source": "Rust Standard Library Documentation (rust-lang/rust)",
+  "reference_url": "https://doc.rust-lang.org/std/env/fn.set_var.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

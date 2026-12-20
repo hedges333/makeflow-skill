@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-RUST-CONC-0002",
+  "original_id": null,
+  "title": "Insufficient Atomic Memory Ordering Breaking Cross-Thread Publication",
+  "category": "CONC",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Synchronizing shared data or readiness flags across threads using std::sync::atomic types in Rust",
+  "wound": "Publishing shared data behind an `AtomicBool` or `AtomicPtr` with `Ordering::Relaxed` lets compilers and weak-memory CPUs reorder operations, exposing uninitialized or stale memory to readers.",
+  "trap": "Developers pick `Ordering::Relaxed` for flag-and-payload handoffs after passing tests on x86-64 hardware whose stronger memory model masks reordering issues.",
+  "circuit_breaker": "If an atomic flag synchronizes visibility of other memory writes using `Ordering::Relaxed`, stop immediately.",
+  "reflex": "Pair `Ordering::Release` stores with `Ordering::Acquire` loads (and `AcqRel` for read-modify-write) when synchronizing non-atomic state. Reserve `Ordering::Relaxed` strictly for independent counters.",
+  "socratic_probe": "Does this `std::sync::atomic` flag publish non-atomic memory writes to another thread? Did you halt on `Ordering::Relaxed` and pair `Release` with `Acquire`?",
+  "keywords": [
+    "std::sync::atomic",
+    "AtomicBool Ordering",
+    "AtomicUsize Acquire Release",
+    "Ordering::Relaxed rust",
+    "lock free synchronization rust",
+    "atomic flag publication",
+    "cross thread memory ordering"
+  ],
+  "license": "MIT",
+  "reference_source": "The Rustonomicon (rust-lang/nomicon)",
+  "reference_url": "https://doc.rust-lang.org/nomicon/atomics.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
