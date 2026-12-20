@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-CSHARP-TIME-0001",
+  "original_id": null,
+  "title": "Ambiguous `DateTime.Now`, Ignored `DateTimeKind`, and Non-Monotonic Wall-Clock Elapsed Measurements",
+  "category": "TIME",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Recording timestamps, comparing instants across timezones, or measuring elapsed durations in C#",
+  "wound": "`DateTime.Equals` ignores `DateTimeKind`, treating `Local` and `Utc` values with the same ticks as equal. Subtracting `DateTime.Now` shifts across DST or NTP clock adjustments, breaking timeouts and duration checks.",
+  "trap": "Developers use `DateTime.Now` for both persisted timestamps and elapsed-time checks instead of separating instants from monotonic clocks.",
+  "circuit_breaker": "If timeout or elapsed duration code subtracts `DateTime.Now` or `DateTime.UtcNow`, stop and use `Stopwatch.GetTimestamp()`.",
+  "reflex": "Use `DateTimeOffset.UtcNow` or injected `TimeProvider` for absolute timestamps and persist UTC with offsets. Measure elapsed intervals and deadlines strictly with `Stopwatch.GetTimestamp()` and `Stopwatch.GetElapsedTime()`.",
+  "socratic_probe": "Does elapsed duration or timeout math subtract `DateTime.Now` and require a halt? Are persisted timestamps stored as `DateTimeOffset.UtcNow` and intervals measured via `Stopwatch.GetTimestamp()`?",
+  "keywords": [
+    "csharp datetime vs datetimeoffset",
+    "csharp datetimekind utc",
+    "stopwatch gettimestamp csharp",
+    "csharp elapsed time monotonic",
+    "csharp timeprovider",
+    "datetime dst timezone csharp"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Choosing Between DateTime and DateTimeOffset (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/standard/datetime/choosing-between-datetime",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

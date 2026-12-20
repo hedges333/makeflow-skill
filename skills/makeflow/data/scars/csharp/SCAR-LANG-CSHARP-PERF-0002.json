@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-CSHARP-PERF-0002",
+  "original_id": null,
+  "title": "Struct Boxing and Reflection Equality Overhead From Missing `IEquatable<T>` or Interface Casts",
+  "category": "PERF",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Using C# `struct` values as dictionary keys, `HashSet<T>` elements, or arguments to interface-typed parameters",
+  "wound": "Structs without `IEquatable<T>` fall back to `ValueType.Equals` and `ValueType.GetHashCode`, triggering heap boxing and reflection on every lookup. Passing a struct to a non-generic interface parameter boxes a fresh heap object on every call.",
+  "trap": "Developers use plain structs in hot loops, dictionaries, or interface APIs assuming structs never allocate on the heap.",
+  "circuit_breaker": "",
+  "reflex": "Implement `IEquatable<T>` or use `readonly record struct` and override `Equals` and `GetHashCode` on structs used in collections. Constrain hot-path generic methods with `where T : IMyInterface` to prevent boxing.",
+  "socratic_probe": "Does this `struct` dictionary key implement `IEquatable<T>` and override `GetHashCode`? Will passing this struct to a non-generic interface parameter allocate boxed objects in a hot loop?",
+  "keywords": [
+    "csharp struct iequatable",
+    "csharp boxing unboxing",
+    "struct dictionary key csharp",
+    "generic interface constraint struct",
+    "valuetype equals gethashcode",
+    "csharp zero allocation struct"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Boxing and Unboxing (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/types/boxing-and-unboxing",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

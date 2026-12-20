@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-CSHARP-PERF-0001",
+  "original_id": null,
+  "title": "Hidden Defensive Struct Copies on `readonly` Fields and `in` Parameters",
+  "category": "PERF",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing C# structs in `readonly` fields or passing large structs with `in` or `ref readonly` parameters",
+  "wound": "Calling a non-`readonly` member on a mutable `struct` in a `readonly` field or `in` parameter copies the struct and discards mutations.",
+  "trap": "Developers add `in` parameters or `readonly` fields to avoid copying large structs without marking the struct or its pure members `readonly`.",
+  "circuit_breaker": "",
+  "reflex": "Declare immutable value types as `readonly struct` or `readonly record struct`. Mark pure methods and getters `readonly` on mutable structs stored in `readonly` fields or passed by `in`.",
+  "socratic_probe": "Will calling a non-`readonly` member on this `readonly` struct field or `in` parameter trigger hidden defensive copies? Can you declare the type `readonly struct` or mark pure getters `readonly`?",
+  "keywords": [
+    "csharp readonly struct",
+    "csharp in parameter struct",
+    "defensive copy csharp",
+    "ref readonly struct csharp",
+    "readonly record struct",
+    "csharp high performance structs"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Write safe and efficient C# code (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/csharp/write-safe-efficient-code",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-CSHARP-DATA-0002",
+  "original_id": null,
+  "title": "Mutable `struct` Value-Copy Mutations Silently Discarded Through Properties, Indexers, and Interfaces",
+  "category": "DATA",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing C# `struct` value types or storing structs inside collections and properties",
+  "wound": "Accessing a mutable `struct` via a property, `Dictionary` indexer, or interface copy returns a temporary copy. Calling a mutating method on that copy modifies the temporary value while leaving the stored struct unchanged.",
+  "trap": "Developers add mutating methods or setters to a `struct` to avoid heap allocations without accounting for C# copy-by-value semantics.",
+  "circuit_breaker": "If a `struct` exposes mutating methods or mutable properties across collection or property boundaries, stop and make it immutable.",
+  "reflex": "Design C# value types as immutable `readonly struct` or `readonly record struct` returning new instances on transformation. Use a `class` when identity and in-place mutation are required.",
+  "socratic_probe": "Could mutating this `struct` through a property or collection indexer modify only a temporary copy? If the struct is mutable across APIs, will you halt and make it `readonly` or a `class`?",
+  "keywords": [
+    "csharp mutable struct",
+    "choosing between class and struct csharp",
+    "csharp value type copy semantics",
+    "struct property setter csharp",
+    "dictionary struct value csharp",
+    "csharp struct design guidelines"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Choosing Between Class and Struct (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/choosing-between-class-and-struct",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

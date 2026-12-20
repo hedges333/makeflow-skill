@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-CSHARP-ERR-0002",
+  "original_id": null,
+  "title": "Rethrowing Captured Exceptions Across Boundaries Without `ExceptionDispatchInfo.Capture` Wiping Stack Traces",
+  "category": "ERR",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing a caught C# `Exception` across callbacks, retries, or thread transitions and rethrowing it later",
+  "wound": "Executing `throw capturedEx;` outside the original `catch` block resets the CLR stack trace to the new line, erasing the originating method from diagnostics.",
+  "trap": "Developers store `Exception? saved = ex;` to rethrow after cleanup or across thread hops and write `throw saved;` assuming the stack trace stays intact.",
+  "circuit_breaker": "If code rethrows a stored `Exception` with `throw saved;`, stop and use `ExceptionDispatchInfo.Capture(ex).Throw()`.",
+  "reflex": "Use bare `throw;` inside direct `catch` blocks. When rethrowing a captured exception across scopes or threads, call `ExceptionDispatchInfo.Capture(ex).Throw()` to preserve the original stack trace.",
+  "socratic_probe": "Does any retry or callback rethrow a stored exception with `throw saved;` and require an immediate halt? Did you preserve the original stack trace with `ExceptionDispatchInfo.Capture`?",
+  "keywords": [
+    "csharp exceptiondispatchinfo",
+    "csharp rethrow exception stack trace",
+    "capture exception across threads csharp",
+    "csharp retry rethrow exception",
+    "preserve stack trace csharp",
+    "throw vs exceptiondispatchinfo"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: ExceptionDispatchInfo Class (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/api/system.runtime.exceptionservices.exceptiondispatchinfo",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

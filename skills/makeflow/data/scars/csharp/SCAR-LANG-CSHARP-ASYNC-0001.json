@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-CSHARP-ASYNC-0001",
+  "original_id": null,
+  "title": "Unobserved Exceptions in `async void` Methods Crashing the Process",
+  "category": "ASYNC",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing C# asynchronous methods, callbacks, or event handlers that return `void` instead of `Task`",
+  "wound": "Exceptions thrown inside an `async void` method bypass caller `try` blocks and post directly to the active `SynchronizationContext` or thread pool, terminating the process.",
+  "trap": "Developers mark helper methods or fire-and-forget callbacks `async void` because the signature compiles without warnings and avoids returning a `Task`.",
+  "circuit_breaker": "If an async method returns `void` outside a UI event handler, stop and return `Task` instead.",
+  "reflex": "Return `Task` or `ValueTask` from every async method. Restrict `async void` strictly to top-level event handlers wrapped in top-level `try` blocks.",
+  "socratic_probe": "Does this `async void` method live outside a top-level event handler and require an immediate halt? How will callers await completion and observe exceptions?",
+  "keywords": [
+    "csharp async void",
+    "async event handler csharp",
+    "fire and forget async csharp",
+    "async return type task",
+    "csharp async callback",
+    "task asynchronous programming csharp"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Async Return Types (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/async-return-types",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

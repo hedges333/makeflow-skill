@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-CSHARP-DATA-0005",
+  "original_id": null,
+  "title": "Mutating Key Fields After Insertion Into `Dictionary<TKey, TValue>` or `HashSet<T>`",
+  "category": "DATA",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing `GetHashCode()` and `Equals()` on C# types used as keys in `Dictionary<TKey, TValue>` or `HashSet<T>`",
+  "wound": "If `GetHashCode()` includes mutable properties, changing a key after inserting it into a `Dictionary` or `HashSet` changes its hash bucket. Subsequent lookups, `Contains`, and `Remove` calls miss the entry silently.",
+  "trap": "Developers include every class property in `HashCode.Combine(...)` without verifying that those properties stay immutable after insertion.",
+  "circuit_breaker": "If `GetHashCode()` hashes a mutable property on a dictionary or set key, stop and hash only immutable identity fields.",
+  "reflex": "Compute `GetHashCode()` strictly from immutable fields or use `readonly record struct` or `init`-only records. Remove a key before mutating it and re-insert afterward.",
+  "socratic_probe": "Does `GetHashCode()` depend on any mutable property that could change while stored in a `Dictionary` or `HashSet`? If so, will you halt and hash only immutable identity fields?",
+  "keywords": [
+    "csharp gethashcode equals",
+    "csharp dictionary key hashcode",
+    "hashset key equality csharp",
+    "hashcode combine csharp",
+    "custom dictionary key csharp",
+    "iequalitycomparer csharp"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Object.GetHashCode Method (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/api/system.object.gethashcode",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

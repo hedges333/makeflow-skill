@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-CSHARP-ASYNC-0002",
+  "original_id": null,
+  "title": "Sync-Over-Async Blocking With `.Result` or `.Wait()` Causing Context Deadlocks and Thread-Pool Starvation",
+  "category": "ASYNC",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Calling asynchronous C# `Task` methods from synchronous methods or constructors",
+  "wound": "Blocking on `.Result`, `.Wait()`, or `.GetAwaiter().GetResult()` inside a single-threaded `SynchronizationContext` stalls the thread waiting for a continuation that requires that same thread. Under load, sync-over-async exhausts thread-pool workers.",
+  "trap": "Developers call `.Result` or `.Wait()` to bridge an async API into a synchronous method without refactoring callers to `async`.",
+  "circuit_breaker": "If code calls `.Result`, `.Wait()`, or `.GetAwaiter().GetResult()` on an incomplete `Task`, stop immediately.",
+  "reflex": "Propagate `async` and `await` end to end through callers. Use explicit synchronous APIs or async factory methods instead of blocking on tasks.",
+  "socratic_probe": "Does any method block on `.Result` or `.Wait()` and require an immediate halt? Can you propagate `async` and `await` or use an async factory method?",
+  "keywords": [
+    "csharp task result",
+    "csharp task wait",
+    "getawaiter getresult csharp",
+    "synchronous wrapper async csharp",
+    "csharp synchronizationcontext",
+    "async factory method csharp"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Task Asynchronous Programming Model (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/task-asynchronous-programming-model",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,12 +1,14 @@
-# Polyglot Stack Guide: C# (.NET)
+# Polyglot Stack Guide: .NET
 
-This guide covers detection markers, test and lint commands, smoke test templates, and database isolation for C# and .NET.
+This guide covers detection markers, test and lint commands, smoke test templates, and isolation rules for .NET (`dotnet`).
+.NET inherits [`polyglot/csharp.md`](./csharp.md) and portable `csharp` scars automatically.
+Focus this guide on .NET SDK, ASP.NET Core, EF Core, DI, and hosting workflows without duplicating C# rules.
 
 ## 1. Detection Markers
 
 Look for these files when scanning a .NET solution or project:
 
-- `*.csproj`, `*.sln`, `global.json`, `Directory.Build.props`
+- `*.csproj`, `*.sln`, `global.json`, `Directory.Build.props`, `Directory.Packages.props`, `appsettings.json`
 
 ## 2. Standard Commands
 
@@ -25,7 +27,7 @@ using Xunit;
 
 namespace Tests;
 
-public class SmokeTests
+public sealed class SmokeTests
 {
     [Fact]
     public void SmokeTestHarness()

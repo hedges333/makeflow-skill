@@ -21,7 +21,8 @@ In multi-language repositories (for example a Rust backend, a TypeScript web cli
 - C++: `CMakeLists.txt`, `meson.build`, `Makefile`, `*.cpp`, `*.hpp`
 - Elixir: `mix.exs`
 - Perl: `Makefile.PL`, `cpanfile`
-- C# (.NET): `*.csproj`, `*.sln`
+- C#: `*.cs`, `*.asmdef`, `.editorconfig`
+- .NET: `*.csproj`, `*.sln`, `global.json`, `Directory.Build.props`, `Directory.Packages.props`, `appsettings.json`
 - PowerShell: `*.psd1`, `*.psm1`
 - Swift: `Package.swift`
 - Ruby: `Gemfile`

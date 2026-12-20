@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-CSHARP-CONC-0003",
+  "original_id": null,
+  "title": "Concurrent Writes to Non-Thread-Safe `Dictionary<TKey, TValue>`, `List<T>`, or `Random` Instances",
+  "category": "CONC",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Sharing generic collections or `System.Random` instances across threads or parallel tasks in C#",
+  "wound": "Unsynchronized concurrent writes to `Dictionary<TKey, TValue>` or `List<T>` corrupt internal buckets and arrays, causing infinite lookup loops or `InvalidOperationException`. Concurrent calls on one `new Random()` zero its seed permanently.",
+  "trap": "Developers share static `Dictionary`, `List`, or `new Random()` fields across threads assuming single-method calls are thread-safe.",
+  "circuit_breaker": "If multiple threads mutate a shared `Dictionary`, `List`, or `new Random()` without synchronization, stop immediately.",
+  "reflex": "Use `ConcurrentDictionary`, `ConcurrentQueue`, immutable collections, or a private lock for shared collections. Use `Random.Shared` or thread-local instances for non-cryptographic randomness across threads.",
+  "socratic_probe": "Can multiple threads mutate this shared `Dictionary`, `List`, or `new Random()` simultaneously, requiring a halt? Did you choose concurrent collections, locking, or `Random.Shared`?",
+  "keywords": [
+    "csharp thread safe collections",
+    "dictionary multithreading csharp",
+    "list concurrent access csharp",
+    "csharp random shared",
+    "concurrentdictionary vs dictionary",
+    "csharp parallel foreach collection"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Thread-Safe Collections (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/standard/collections/thread-safe/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -21,7 +21,8 @@ At Target 15, `archaeology-worker` detects every language and subproject in the 
 | Java | `mvn` / `gradle` | `SmokeTest.java` | Spotless, Checkstyle | [Java Guide](../skills/makeflow/references/polyglot/java.md) |
 | Kotlin | `gradle` / `mvn` | `SmokeTest.kt` | `ktlint`, `detekt` | [Kotlin Guide](../skills/makeflow/references/polyglot/kotlin.md) |
 | Scala | `sbt` | `SmokeTest.scala` | `scalafmt`, `scalafix` | [Scala Guide](../skills/makeflow/references/polyglot/scala.md) |
-| C# (.NET) | `dotnet test` | `tests/SmokeTests.cs` | `dotnet format` | [C# Guide](../skills/makeflow/references/polyglot/csharp_dotnet.md) |
+| C# | `dotnet test` / host runner | `tests/SmokeTests.cs` | `dotnet format`, Roslyn analyzers | [C# Guide](../skills/makeflow/references/polyglot/csharp.md) |
+| .NET | `dotnet test` | `tests/SmokeTests.cs` | `dotnet format`, `dotnet build /warnaserror` | [.NET Guide](../skills/makeflow/references/polyglot/dotnet.md) |
 | PowerShell | `Invoke-Pester` | `tests/Smoke.Tests.ps1` | `PSScriptAnalyzer` | [PowerShell Guide](../skills/makeflow/references/polyglot/powershell.md) |
 | Swift | `swift test` | `Tests/SmokeTests/SmokeTests.swift` | `swiftlint`, `swiftformat` | [Swift Guide](../skills/makeflow/references/polyglot/swift.md) |
 | Ruby | `rspec` | `spec/smoke_spec.rb` | `rubocop` | [Ruby Guide](../skills/makeflow/references/polyglot/ruby.md) |

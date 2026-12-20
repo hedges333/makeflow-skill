@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-CSHARP-CONC-0001",
+  "original_id": null,
+  "title": "Non-Atomic `ConcurrentDictionary.GetOrAdd` Value Factories Executing Multiple Times Under Contention",
+  "category": "CONC",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Caching expensive, stateful, or `IDisposable` instances in a `ConcurrentDictionary<TKey, TValue>`",
+  "wound": "`ConcurrentDictionary.GetOrAdd(key, valueFactory)` executes `valueFactory` outside internal bucket locks. Concurrent callers run the factory multiple times, discard losing instances without calling `Dispose()`, and trigger duplicate side effects.",
+  "trap": "Developers assume `ConcurrentDictionary.GetOrAdd` invokes its factory delegate strictly once per key across all threads.",
+  "circuit_breaker": "If `GetOrAdd` creates `IDisposable` resources or side-effecting objects directly, stop and guard single execution with `Lazy<T>`.",
+  "reflex": "Store `Lazy<T>` values with `LazyThreadSafetyMode.ExecutionAndPublication` inside `ConcurrentDictionary` when factory execution must run once. Use `GetOrAdd` directly only for cheap, pure values.",
+  "socratic_probe": "Could `ConcurrentDictionary.GetOrAdd` invoke a stateful or disposable factory on multiple threads at once? If the factory has side effects, will you halt and wrap it in `Lazy<T>`?",
+  "keywords": [
+    "csharp concurrentdictionary getoradd",
+    "concurrentdictionary lazy cache",
+    "thread safe cache csharp",
+    "getoradd factory delegate csharp",
+    "concurrentdictionary addorupdate",
+    "csharp lazy executionandpublication"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: ConcurrentDictionary.GetOrAdd (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/api/system.collections.concurrent.concurrentdictionary-2.getoradd",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-CSHARP-DATA-0003",
+  "original_id": null,
+  "title": "Reference Equality and Shallow `with` Copying on Collection Properties Inside C# `record` Types",
+  "category": "DATA",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Declaring C# `record` or `record struct` models that hold arrays, `List<T>`, or `Dictionary<TKey, TValue>` properties",
+  "wound": "Compiler-synthesized `record` equality compares collection properties by reference identity, so two records with identical `List<T>` items compare unequal. A `with` expression also performs a shallow copy, letting mutations alias both records.",
+  "trap": "Developers assume C# `record` automatically provides deep value equality and deep cloning for nested `List<T>` or array properties.",
+  "circuit_breaker": "If a `record` holds mutable arrays or `List<T>` and relies on default equality, stop and define explicit equality.",
+  "reflex": "Use immutable collections or override `Equals` and `GetHashCode` with `SequenceEqual` when collections participate in `record` equality. Clone nested mutable collections explicitly instead of relying on shallow `with` copies.",
+  "socratic_probe": "Does this C# `record` rely on default equality or `with` copying over a `List<T>` or array property? If nested collections participate in equality, will you halt and define explicit sequence equality?",
+  "keywords": [
+    "csharp record equality",
+    "csharp record list property",
+    "csharp record with expression",
+    "record struct collection csharp",
+    "sequenceequal record csharp",
+    "immutablearray csharp record"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Records (C# reference) (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/record",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

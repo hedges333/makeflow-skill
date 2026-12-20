@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-CSHARP-SEC-0002",
+  "original_id": null,
+  "title": "`Path.Combine` Discarding Base Directory on Rooted Inputs and Permitting `..` Traversal",
+  "category": "SEC",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building filesystem paths from relative or external segments using `System.IO.Path.Combine` in C#",
+  "wound": "Calling `Path.Combine(baseDir, \"/etc/passwd\")` silently discards `baseDir` whenever a subsequent argument is rooted. Relative `..` segments also escape `baseDir` and read or overwrite arbitrary host files.",
+  "trap": "Developers assume `Path.Combine(baseDir, userPath)` confines the resulting path inside `baseDir`.",
+  "circuit_breaker": "If `Path.Combine` joins untrusted path input without canonical containment checks, stop and enforce root bounds.",
+  "reflex": "Normalize paths with `Path.GetFullPath()`, append `Path.DirectorySeparatorChar` to the canonical root, and verify `StartsWith` before opening files. Use `Path.Join` when combining known relative fragments without root-reset semantics.",
+  "socratic_probe": "Could a rooted input or `..` segment escape `baseDir` through `Path.Combine` and require a halt? Did you canonicalize with `Path.GetFullPath()` and verify separator-terminated prefix containment?",
+  "keywords": [
+    "csharp path combine",
+    "csharp path getfullpath",
+    "path join vs path combine csharp",
+    "safe file path csharp",
+    "csharp filesystem directory containment",
+    "system io path csharp"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Path.Combine Method (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/api/system.io.path.combine",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

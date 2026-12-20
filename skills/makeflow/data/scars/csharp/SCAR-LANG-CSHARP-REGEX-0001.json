@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-CSHARP-REGEX-0001",
+  "original_id": null,
+  "title": "Unbounded `Regex` Evaluation Without `matchTimeout` Enabling Catastrophic Backtracking",
+  "category": "REGEX",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Matching untrusted or user-supplied input with `System.Text.RegularExpressions.Regex` in C#",
+  "wound": "`Regex` constructors and static `Regex.IsMatch` overloads default to `Regex.InfiniteMatchTimeout`. Crafted input against nested quantifiers triggers exponential backtracking and freezes worker threads indefinitely.",
+  "trap": "Developers instantiate `new Regex(pattern)` or call `Regex.IsMatch(input, pattern)` without passing a `TimeSpan` timeout or `RegexOptions.NonBacktracking`.",
+  "circuit_breaker": "If a `Regex` runs against untrusted input without finite `matchTimeout` or `RegexOptions.NonBacktracking`, stop and bound it.",
+  "reflex": "Pass a finite `matchTimeout` or `RegexOptions.NonBacktracking` on every `Regex` constructor, `[GeneratedRegex]`, and static call. Catch `RegexMatchTimeoutException` at input boundaries.",
+  "socratic_probe": "Does this `Regex` evaluate untrusted input with `InfiniteMatchTimeout` and require a halt? Did you specify a finite `matchTimeout` or `RegexOptions.NonBacktracking`?",
+  "keywords": [
+    "csharp regex timeout",
+    "regexoptions nonbacktracking csharp",
+    "csharp generatedregex",
+    "system text regularexpressions regex",
+    "regex matchtimeout csharp",
+    "csharp regex best practices"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Best Practices for Regular Expressions (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/standard/base-types/best-practices",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

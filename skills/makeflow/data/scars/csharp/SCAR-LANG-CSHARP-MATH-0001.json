@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-CSHARP-MATH-0001",
+  "original_id": null,
+  "title": "Silent Two's-Complement Integer Overflow Wrapping in Default `unchecked` C# Contexts",
+  "category": "MATH",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Performing integer arithmetic, buffer-size calculations, or narrowing integer casts (`long` to `int`) in C#",
+  "wound": "C# evaluates integer arithmetic and explicit integer casts in an `unchecked` context by default. Overflows wrap silently into negative or truncated values, corrupting buffer lengths, balances, and array indexes.",
+  "trap": "Developers cast `(int)longValue` or multiply untrusted counts assuming the CLR raises `OverflowException` automatically.",
+  "circuit_breaker": "If arithmetic on untrusted sizes, counters, or narrowing casts runs in default `unchecked` mode, stop and use `checked`.",
+  "reflex": "Wrap security-sensitive, financial, or size arithmetic and narrowing casts in `checked` or `Convert.ToInt32(...)`. Enable `<CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>` when projects prefer strict checked math.",
+  "socratic_probe": "Could untrusted counts or a narrowing `(int)` cast wrap silently in default `unchecked` C# arithmetic? If overflow changes security or size bounds, will you halt and add `checked`?",
+  "keywords": [
+    "csharp checked unchecked",
+    "csharp integer overflow",
+    "long to int cast csharp",
+    "checkforoverflowunderflow csharp",
+    "buffer size arithmetic csharp",
+    "convert toint32 csharp"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: checked and unchecked statements (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/checked-and-unchecked",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
