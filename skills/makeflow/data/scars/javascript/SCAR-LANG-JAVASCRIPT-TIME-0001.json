@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-TIME-0001",
+  "original_id": null,
+  "title": "`Date.parse()` Date-Only UTC Split and Fixed-Millisecond Math Across Daylight Saving Time",
+  "category": "TIME",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Parsing calendar date strings, formatting timezones, or adding days to JavaScript `Date` objects",
+  "wound": "`new Date('2026-03-15')` parses as UTC midnight while `new Date('2026-03-15T00:00:00')` parses in local time, shifting dates backward in negative UTC offsets. Adding `86400000` milliseconds shifts wall-clock hours across DST boundaries.",
+  "trap": "Developers assume `Date.parse()` uses one timezone rule for all ISO strings and that every calendar day spans 86,400,000 milliseconds.",
+  "circuit_breaker": "If code parses offset-less ISO dates with `new Date()` or adds `86400000` ms per day, stop and fix timezone handling.",
+  "reflex": "Always include explicit `Z` or numeric timezone offsets on ISO timestamps. Perform calendar arithmetic with UTC fields or timezone-aware libraries and format output via `Intl.DateTimeFormat`.",
+  "socratic_probe": "Will offset-less ISO strings or fixed 24-hour millisecond math shift dates across timezones or DST? Did you halt to require explicit offsets and UTC calendar math?",
+  "keywords": [
+    "javascript parse ISO date string",
+    "Date timezone offset UTC javascript",
+    "add days across daylight saving time",
+    "Intl DateTimeFormat timezone display",
+    "javascript calendar date arithmetic",
+    "parse YYYY-MM-DD local vs utc"
+  ],
+  "license": "MIT",
+  "reference_source": "TC39 Temporal Proposal Documentation (Overview and Motivation)",
+  "reference_url": "https://github.com/tc39/proposal-temporal#overview--motivation",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

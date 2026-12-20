@@ -69,7 +69,8 @@ class ScarContractSpec:
     min_keywords: Minimum allowed happy-path keyword count (default 5).
     max_keywords: Optional maximum happy-path keyword count (default 10; None
       for uncapped precision/coverage contracts).
-    forbidden_tokens: Optional case-insensitive tokens forbidden in scar prose.
+    forbidden_tokens: Optional case-insensitive tokens forbidden in scar prose,
+      ``keywords``, ``reference_source``, and ``reference_url`` fields.
     expected_lifecycle: Expected ``lifecycle`` column value (default ``"active"``).
     expected_enforced_by: Expected ``enforced_by`` pointer (default ``None``).
   """
@@ -308,6 +309,8 @@ def assert_scar_row_contract(
             "reflex",
             "socratic_probe",
             "keywords",
+            "reference_source",
+            "reference_url",
         )
     ).lower()
     for forbidden in spec.forbidden_tokens:

@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-ASYNC-0003",
+  "original_id": null,
+  "title": "Event Loop Starvation From Synchronous I/O and CPU Loops in Request Paths",
+  "category": "ASYNC",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running filesystem, compression, crypto, or heavy CPU loops inside Node.js servers and request handlers",
+  "wound": "Calling `fs.readFileSync`, `zlib.gzipSync`, `crypto.pbkdf2Sync`, or large synchronous loops inside request handlers blocks the single Node.js event loop thread. All concurrent requests, timers, and health probes stall until completion.",
+  "trap": "Developers reuse synchronous CLI helpers inside HTTP handlers assuming Node.js isolates each incoming request on its own thread.",
+  "circuit_breaker": "If a request path calls `*Sync` Node.js APIs or heavy synchronous loops, halt and use async or Worker Threads.",
+  "reflex": "Use `fs.promises`, async `crypto`, and async `zlib` in request paths. Offload heavy CPU tasks to `node:worker_threads` or partition work across turns.",
+  "socratic_probe": "Does any request handler invoke synchronous I/O or CPU-heavy loops on the main event loop? Did you halt to use async APIs or `worker_threads`?",
+  "keywords": [
+    "nodejs http handler read file",
+    "fs promises vs readFileSync",
+    "nodejs event loop concurrency",
+    "crypto pbkdf2 async nodejs",
+    "zlib gzip async stream",
+    "nodejs worker_threads cpu work"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Do Not Block the Event Loop)",
+  "reference_url": "https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop-or-the-worker-pool",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -214,7 +214,7 @@ Args:
 Returns:
   Validated outer pseudo-terminal path (for example '/dev/pts/8'), or None.
 
-### `set_terminal_title(title: Optional[str] = None, repo_root: Optional[str] = None, ticket_id: Optional[str] = None, dir_name: Optional[str] = None, issue_tag: Optional[str] = None, stream: Optional[TextIO] = None, env: Optional[Dict[str, str]] = None) -> Tuple[bool, str]`
+### `set_terminal_title(title: Optional[str] = None, repo_root: Optional[str] = None, ticket_id: Optional[str] = None, dir_name: Optional[str] = None, issue_tag: Optional[str] = None, stream: Optional[TextIO] = None, env: Optional[Dict[str, str]] = None, *, direct_tty_only: bool = False) -> Tuple[bool, str]`
 
 Detects capability, formats title, and applies terminal escape sequence.
 
@@ -226,6 +226,26 @@ Args:
   issue_tag: Optional short issue description tag override.
   stream: Optional output stream for TTY detection and escape emission.
   env: Optional environment variable mapping override.
+  direct_tty_only: When True, emit escape bytes only to an outer ancestor
+    PTY or controlling ``/dev/tty`` device without writing to ``stdout`` or
+    ``stderr``.
 
 Returns:
   Tuple of (success: bool, applied_title: str).
+
+### `restore_hook_terminal_title(state_dir: str, env: Optional[Dict[str, str]] = None) -> Tuple[bool, str]`
+
+Restores the Makeflow terminal title for an active hook state directory.
+
+Derives the repository root from ``<root>/.workflow/state``, skips temporary
+workspace directory names (GH-411), and writes escape bytes directly to an
+outer ancestor PTY or ``/dev/tty`` without writing to ``stdout`` or
+``stderr`` (GH-565).
+
+Args:
+  state_dir: Path to a Makeflow ``.workflow/state`` directory.
+  env: Optional environment variable mapping override.
+
+Returns:
+  Tuple of ``(success, applied_title)``, or ``(False, "")`` when
+  ``state_dir`` does not resolve to a non-temporary workspace root.

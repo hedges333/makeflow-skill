@@ -60,8 +60,9 @@ def _format_worker_summary(
 def set_dynamic_terminal_title(repo_root: str) -> None:
   """Sets the dynamic terminal title for an active ticket workspace.
 
-  Ignores missing terminal title module or terminal I/O errors while letting
-  unexpected programming errors propagate.
+  Writes escape bytes directly to the controlling TTY without writing to
+  stdout (GH-565). Ignores missing terminal title module or terminal I/O
+  errors while letting unexpected programming errors propagate.
 
   Args:
     repo_root: Absolute or relative workspace root directory.
@@ -69,7 +70,7 @@ def set_dynamic_terminal_title(repo_root: str) -> None:
   try:
     from lib.terminal_title import set_terminal_title
 
-    set_terminal_title(repo_root=repo_root)
+    set_terminal_title(repo_root=repo_root, direct_tty_only=True)
   except (ImportError, OSError):
     pass
 

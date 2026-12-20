@@ -104,6 +104,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-498: Add PostgreSQL child-dialect registration, polyglot guide, and 26 synthetic scars compiled into skills/makeflow/data/scars_registry.db.
 - GH-327: Add SCAR-SYS-09 and Python SQLite scar SCAR-LANG-PYTHON-SYS-0006 covering parallel worker SIGTERM broadcast and multithreaded subprocess shutdown.
 - GH-520: Add per-query scar relevance feedback, schema v2 telemetry persistence, Target 90 keyword preview comments, and maintainer keyword-feedback aggregation.
+- GH-450: Add JavaScript idiomatic design defaults, 40 synthetic scars, rebuilt scars_registry.db, and hermetic contract tests.
 
 ### Changed
 
@@ -193,7 +194,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-505: Tighten the docker framework regex in lib/scars/metadata.py, clean stale upstream docker tags, and rebuild skills/makeflow/data/scars_registry.db.
 - GH-537: Expose polling timing metadata from workflow_poll_ci and bind Target 70 schedule timers to ci.pollIntervalSeconds.
 - GH-547: Move TICKET_JSON_FILENAME to leaf lib/active_state.py to break the cold-import cycle with lib/config and add cold-import regression tests.
-- GH-565: Restore Makeflow terminal title after ask_question via PostToolUse hook (lib/post_tool_use.py, scripts/post_tool_use.py, hooks.json).
+- GH-565: Restore active ticket terminal titles after ask_question via direct TTY probing, PreInvocation, PostToolUse, and SessionStart hooks.
 - GH-563: Fix PreToolUse adapter manifest root detection and remove 28-language from .claude-plugin and .codex-plugin manifests.
 
 ### Removed

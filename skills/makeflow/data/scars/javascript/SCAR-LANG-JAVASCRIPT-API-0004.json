@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-API-0004",
+  "original_id": null,
+  "title": "Logical OR (`||`) Fallbacks Overwriting Valid `0`, `false`, and Empty Strings",
+  "category": "API",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Providing fallback values for numeric, boolean, or string options in JavaScript",
+  "wound": "Writing `const retries = opts.retries || 3` or `const enabled = opts.enabled || true` overwrites legitimate `0`, `false`, and `\"\"` inputs with default values.",
+  "trap": "Developers use logical OR (`||`) as a default operator while forgetting that `0`, `false`, and `\"\"` are falsy.",
+  "circuit_breaker": "If code uses `||` to default a numeric, boolean, or string option, stop and switch to `??`.",
+  "reflex": "Use nullish coalescing (`opts.retries ?? 3`) or ES6 default parameters so `0`, `false`, and empty strings stay intact.",
+  "socratic_probe": "Will logical OR `||` overwrite valid `0`, `false`, or empty string options? Did you halt to replace `||` with `??`?",
+  "keywords": [
+    "javascript default option fallback",
+    "nullish coalescing vs logical or",
+    "preserve zero config value",
+    "boolean option default javascript",
+    "optional parameter default value",
+    "empty string option fallback"
+  ],
+  "license": "MIT",
+  "reference_source": "Airbnb JavaScript Style Guide (Functions Default Parameters)",
+  "reference_url": "https://github.com/airbnb/javascript#functions--defaults",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -4,11 +4,12 @@
 
 [Back to API Reference](../index.md)
 
-Deterministic PreInvocation hook for post-compaction state reload (GH-392).
+Deterministic PreInvocation hook for compaction reload and terminal title restore (GH-392, GH-565).
 
 Detects completed ``CHECKPOINT`` compaction boundaries in Antigravity
-``transcript.jsonl`` files and persists per-conversation cursors inside
-``.workflow/state/compaction_cursor.json``.
+``transcript.jsonl`` files, persists per-conversation cursors inside
+``.workflow/state/compaction_cursor.json``, and restores the active Makeflow
+terminal title directly on the controlling TTY before model calls.
 
 ## Classes
 
@@ -60,7 +61,7 @@ Raises:
 
 ### `class PreInvocationScript(BaseScript)`
 
-CLI runner for the Makeflow PreInvocation compaction reload hook (GH-392).
+CLI runner for the Makeflow PreInvocation hook (GH-392, GH-565).
 
 #### `PreInvocationScript.parse_args(self, args: Optional[List[str]] = None) -> None`
 

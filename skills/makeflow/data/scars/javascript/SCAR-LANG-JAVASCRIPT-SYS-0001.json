@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-SYS-0001",
+  "original_id": null,
+  "title": "`child_process.execFile()` Default `maxBuffer` Exhaustion and Missing Process Timeouts",
+  "category": "SYS",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ERR_CHILD_PROCESS_STDIO_MAXBUFFER"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Invoking external binaries with `child_process.execFile()` or `spawn()` in Node.js automation and servers",
+  "wound": "`child_process.execFile()` caps buffered stdout and stderr at 1 MiB by default and kills the child on overflow. Omitting `timeout` or `signal` also lets hung child processes block callers forever.",
+  "trap": "Developers call `execFile()` without considering large CLI output volume or unresponsive subprocess hangs.",
+  "circuit_breaker": "If a subprocess can emit large output or hang, stop and set `timeout` or stream via `spawn()`.",
+  "reflex": "Pass explicit `timeout` or `signal: AbortSignal.timeout(ms)` on every subprocess call. Stream unbounded command output through `spawn()` instead of buffering in memory.",
+  "socratic_probe": "Could a subprocess exceed the 1 MiB `maxBuffer` cap or hang without a timeout? Did you stop to set `AbortSignal.timeout()` or stream via `spawn()`?",
+  "keywords": [
+    "nodejs child process execFile options",
+    "child process maxBuffer stdout limit",
+    "spawn stream subprocess output nodejs",
+    "timeout child process AbortSignal",
+    "run cli tool capture stdout nodejs"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Child Process execFile)",
+  "reference_url": "https://nodejs.org/api/child_process.html#child_processexecfilefile-args-options-callback",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

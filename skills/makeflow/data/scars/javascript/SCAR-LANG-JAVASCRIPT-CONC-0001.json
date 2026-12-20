@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-CONC-0001",
+  "original_id": null,
+  "title": "Read-Modify-Write Race Conditions Across `await` Suspension Points",
+  "category": "CONC",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Updating shared counters, caches, balances, or tokens across `await` boundaries in JavaScript",
+  "wound": "Reading a shared variable, yielding at `await`, and writing back (`total += await fetchSize(id)`) loses updates when concurrent requests interleave across the suspension point.",
+  "trap": "Developers assume single-threaded JavaScript prevents read-modify-write races on shared mutable state.",
+  "circuit_breaker": "If shared state is read before an `await` and written after, stop and serialize or compute atomically.",
+  "reflex": "Compute async values into local variables first, then apply synchronous updates in one turn. Serialize multi-step async mutations through a keyed promise queue.",
+  "socratic_probe": "Can another request mutate shared state while an async handler suspends at `await`? Did you halt to compute into locals or serialize through a queue?",
+  "keywords": [
+    "javascript shared state across await",
+    "async cache update across await",
+    "nodejs in memory counter async",
+    "keyed promise queue serialization",
+    "require atomic updates async function",
+    "interleaved await state mutation"
+  ],
+  "license": "MIT",
+  "reference_source": "ESLint Core Rule Rationale (require-atomic-updates)",
+  "reference_url": "https://eslint.org/docs/latest/rules/require-atomic-updates",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
