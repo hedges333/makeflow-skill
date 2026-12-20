@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-KOTLIN-TEST-0002",
+  "original_id": null,
+  "title": "Launching Uncancelled Infinite Flow Collectors Inside runTest Without backgroundScope",
+  "category": "TEST",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.coroutines"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Collecting hot StateFlow or SharedFlow streams inside kotlinx.coroutines.test.runTest",
+  "wound": "Launching an infinite `StateFlow` or `SharedFlow` collector directly on `runTest`'s main `TestScope` causes `UncompletedCoroutinesError` and hangs test teardown.",
+  "trap": "Developers write `launch { stateFlow.collect { ... } }` inside `runTest` without cancelling the job or using `backgroundScope`.",
+  "circuit_breaker": "If an infinite `Flow` collector launches on `runTest` root scope without cancellation, stop and launch on `backgroundScope`.",
+  "reflex": "Launch continuous test collectors on `backgroundScope.launch` inside `runTest` so the test harness cancels collectors automatically at test completion.",
+  "socratic_probe": "Will an uncancelled `StateFlow` collector on `runTest` root scope trigger `UncompletedCoroutinesError`? Did you stop to launch the collector on `backgroundScope`?",
+  "keywords": [
+    "kotlin runTest backgroundScope Flow",
+    "kotlin test infinite flow collector",
+    "kotlin test StateFlow SharedFlow",
+    "kotlin TestScope backgroundScope launch",
+    "kotlin coroutine test collector teardown"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Coroutines Documentation (TestScope.backgroundScope)",
+  "reference_url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-test/kotlinx.coroutines.test/-test-scope/background-scope.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

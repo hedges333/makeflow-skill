@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-KOTLIN-CONC-0002",
+  "original_id": null,
+  "title": "Using LazyThreadSafetyMode.NONE on Properties Shared Across Threads or Dispatchers",
+  "category": "CONC",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Declaring delegated by lazy properties on services, singletons, or objects accessed across threads",
+  "wound": "Using `LazyThreadSafetyMode.NONE` on shared objects runs the initializer multiple times concurrently and publishes partially constructed state across threads.",
+  "trap": "Developers pass `LazyThreadSafetyMode.NONE` to `by lazy` for speed on objects that later execute across coroutine dispatchers.",
+  "circuit_breaker": "If `by lazy(LazyThreadSafetyMode.NONE)` appears on a shared or multi-dispatcher class, stop and use default `SYNCHRONIZED` mode.",
+  "reflex": "Keep default `LazyThreadSafetyMode.SYNCHRONIZED` for any property reachable from multiple threads or coroutine dispatchers.",
+  "socratic_probe": "Could multiple coroutine dispatchers read a `by lazy(LazyThreadSafetyMode.NONE)` property concurrently? Did you stop to use `SYNCHRONIZED` mode?",
+  "keywords": [
+    "kotlin LazyThreadSafetyMode NONE",
+    "kotlin by lazy thread safety",
+    "kotlin lazy SYNCHRONIZED PUBLICATION",
+    "kotlin delegated lazy property",
+    "kotlin thread safe lazy init"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Standard Library Documentation (LazyThreadSafetyMode)",
+  "reference_url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-lazy-thread-safety-mode/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-KOTLIN-TYPE-0001",
+  "original_id": null,
+  "title": "Accessing lateinit var Before Assignment Without Initialization Guard",
+  "category": "TYPE",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Deferring non-null property initialization in Kotlin classes using lateinit var",
+  "wound": "Reading a `lateinit var` before assignment throws `UninitializedPropertyAccessException` at runtime, bypassing Kotlin compile-time null safety.",
+  "trap": "Developers declare `lateinit var` fields to avoid nullable types when constructor injection or `by lazy` could guarantee initialization.",
+  "circuit_breaker": "If a `lateinit var` can be read before lifecycle setup runs, stop and use constructor injection, `by lazy`, or `::prop.isInitialized`.",
+  "reflex": "Prefer constructor injection or `by lazy`, and guard unavoidable framework `lateinit var` reads with `::property.isInitialized`.",
+  "socratic_probe": "Can any code path read a `lateinit var` before setup assigns a value? Did you stop to use constructor injection or check `::prop.isInitialized`?",
+  "keywords": [
+    "kotlin lateinit var isInitialized",
+    "kotlin lateinit property",
+    "kotlin deferred property initialization",
+    "kotlin lateinit vs by lazy",
+    "kotlin constructor injection lateinit"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Language Documentation (Properties - Late-Initialized Properties)",
+  "reference_url": "https://kotlinlang.org/docs/properties.html#late-initialized-properties-and-variables",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

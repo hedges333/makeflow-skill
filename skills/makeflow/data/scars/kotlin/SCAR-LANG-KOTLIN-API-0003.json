@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-KOTLIN-API-0003",
+  "original_id": null,
+  "title": "Confusing also and apply Receiver Return With let and run Lambda Result",
+  "category": "API",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Chaining Kotlin scope functions (let, run, with, apply, also) in fluent transformations",
+  "wound": "Using `apply` or `also` when a transformation result is expected silently discards the lambda return value and returns the original receiver.",
+  "trap": "Developers transform an immutable value inside `.also { it.trim() }` or `.apply { copy(...) }` and discard the new instance.",
+  "circuit_breaker": "If `apply` or `also` computes a transformed immutable value without mutating the receiver, stop and switch to `let` or `run`.",
+  "reflex": "Use `apply` and `also` strictly for side effects returning the receiver, and use `let` or `run` when returning computed values.",
+  "socratic_probe": "Does `.also` or `.apply` silently discard a transformed immutable return value? Did you stop to switch to `.let` or `.run`?",
+  "keywords": [
+    "kotlin scope function also apply let run",
+    "kotlin fluent chain return value",
+    "kotlin apply vs run return",
+    "kotlin also vs let immutable",
+    "kotlin scope functions selection"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Language Documentation (Scope Functions - Function Selection)",
+  "reference_url": "https://kotlinlang.org/docs/scope-functions.html#function-selection",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

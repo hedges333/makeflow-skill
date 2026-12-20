@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-KOTLIN-TEST-0001",
+  "original_id": null,
+  "title": "Using Real Dispatchers or Thread.sleep Instead of runTest and TestDispatcher",
+  "category": "TEST",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.coroutines"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing unit tests for Kotlin suspend functions, retries, timeouts, or coroutine services",
+  "wound": "Testing coroutines with `runBlocking`, `Thread.sleep`, or hardcoded `Dispatchers.IO` causes slow, flaky timing races and non-deterministic scheduling.",
+  "trap": "Developers wrap coroutine unit tests in `runBlocking` and sleep for arbitrary milliseconds while waiting for background jobs.",
+  "circuit_breaker": "If a coroutine unit test uses `runBlocking` with `Thread.sleep` or real dispatchers, stop and switch to `runTest` and `StandardTestDispatcher`.",
+  "reflex": "Run coroutine unit tests with `kotlinx.coroutines.test.runTest`, inject `StandardTestDispatcher(testScheduler)`, and advance virtual time with `advanceUntilIdle()`.",
+  "socratic_probe": "Does a coroutine test depend on wall-clock `Thread.sleep` or real dispatchers? Did you stop to inject `StandardTestDispatcher` inside `runTest`?",
+  "keywords": [
+    "kotlin runTest StandardTestDispatcher",
+    "kotlin coroutine unit test delay",
+    "kotlin advanceUntilIdle virtual time",
+    "kotlin test suspend function dispatcher",
+    "kotlin kotlinx coroutines test"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Coroutines Documentation (Testing Kotlin Coroutines - runTest)",
+  "reference_url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-test/kotlinx.coroutines.test/run-test.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

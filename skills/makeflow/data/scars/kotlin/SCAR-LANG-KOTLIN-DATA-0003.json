@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-KOTLIN-DATA-0003",
+  "original_id": null,
+  "title": "Mutable var Properties or Mutable Collections Inside data class Hash Keys",
+  "category": "DATA",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Using Kotlin data classes as HashMap keys or HashSet elements",
+  "wound": "Mutating a `var` property or `MutableList` inside a `data class` changes its `hashCode`, making existing `HashMap` and `HashSet` entries unreachable.",
+  "trap": "Developers declare `var` fields or `MutableList` properties in a `data class` and later store instances in a `Set` or `Map`.",
+  "circuit_breaker": "If a `data class` map key contains `var` or mutable collection fields, stop and make key fields immutable `val`.",
+  "reflex": "Declare every `data class` key property as immutable `val` backed by read-only copied collections and produce changes via `copy()`.",
+  "socratic_probe": "Could mutating a `var` or `MutableList` inside a `data class` alter `hashCode` after insertion? Did you stop to make all key fields immutable `val`?",
+  "keywords": [
+    "kotlin data class var HashMap key",
+    "kotlin mutable data class Set",
+    "kotlin data class hashCode immutability",
+    "kotlin value object val properties",
+    "kotlin data class map lookup"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Language Documentation (Data Classes)",
+  "reference_url": "https://kotlinlang.org/docs/data-classes.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

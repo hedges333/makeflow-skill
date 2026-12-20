@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-KOTLIN-ASYNC-0002",
+  "original_id": null,
+  "title": "Unstructured GlobalScope or Detached CoroutineScope Leaking Past Lifecycle Boundaries",
+  "category": "ASYNC",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.coroutines"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Launching background coroutines from services, controllers, or UI components in Kotlin",
+  "wound": "Coroutines launched on `GlobalScope` or an unmanaged `CoroutineScope` outlive their owner lifecycle, retaining memory and mutating closed resources.",
+  "trap": "Developers reach for `GlobalScope.launch` or construct a fresh `CoroutineScope(Dispatchers.IO)` inside a method to start background work quickly.",
+  "circuit_breaker": "If application code calls `GlobalScope.launch` or creates an uncancelled `CoroutineScope`, stop and inject a lifecycle-bound scope.",
+  "reflex": "Inject a lifecycle-bound `CoroutineScope` or use `coroutineScope` builders so child coroutines cancel automatically when owners close.",
+  "socratic_probe": "Can `GlobalScope.launch` or a detached `CoroutineScope` outlive the calling component? Did you stop to bind work to a lifecycle scope?",
+  "keywords": [
+    "kotlin GlobalScope launch",
+    "kotlin CoroutineScope lifecycle",
+    "kotlin background coroutine scope",
+    "kotlin structured concurrency scope",
+    "kotlin cancel child coroutines"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Coroutines Documentation (Coroutines Basics - Structured Concurrency)",
+  "reference_url": "https://kotlinlang.org/docs/coroutines-basics.html#structured-concurrency",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

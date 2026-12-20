@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-KOTLIN-API-0002",
+  "original_id": null,
+  "title": "Reusing Single-Use Sequence or Wrapping Tiny Collections in asSequence",
+  "category": "API",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Returning or consuming Kotlin Sequence instances created from streams, generators, or iterators",
+  "wound": "Iterating a `constrainOnce()` or stream-backed `Sequence` a second time throws `IllegalStateException`, while wrapping tiny lists adds extra iterator overhead.",
+  "trap": "Developers pass a `Sequence` to two consumers or convert small 10-element lists to `asSequence()` unnecessarily.",
+  "circuit_breaker": "If a `Sequence` is iterated twice or wraps a tiny collection, stop and materialize `.toList()` or stay eager.",
+  "reflex": "Materialize shared sequences once with `.toList()` before multi-pass consumption, and keep small or single-step collections eager.",
+  "socratic_probe": "Could a stream-backed `Sequence` be iterated twice and throw `IllegalStateException`? Did you stop to materialize `.toList()` before multi-pass use?",
+  "keywords": [
+    "kotlin constrainOnce Sequence reuse",
+    "kotlin sequence multiple iteration",
+    "kotlin Sequence toList materialize",
+    "kotlin generateSequence single use",
+    "kotlin when to use asSequence"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Standard Library Documentation (Sequence.constrainOnce)",
+  "reference_url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.sequences/constrain-once.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-KOTLIN-ASYNC-0015",
+  "original_id": null,
+  "title": "Bridging Callbacks With suspendCoroutine Instead of suspendCancellableCoroutine Ignoring Cancellation",
+  "category": "ASYNC",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.coroutines"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Adapting callback-based HTTP, SDK, or async listener APIs into Kotlin suspend functions",
+  "wound": "`suspendCoroutine` ignores coroutine cancellation until the underlying callback finishes, leaking open requests and delaying scope teardown indefinitely.",
+  "trap": "Developers wrap async callbacks with `suspendCoroutine` instead of `suspendCancellableCoroutine` and skip cancellation hooks.",
+  "circuit_breaker": "If a callback bridge uses `suspendCoroutine` without cancellation support, stop and switch to `suspendCancellableCoroutine`.",
+  "reflex": "Wrap callback APIs with `suspendCancellableCoroutine` and cancel the underlying request or unregister listeners inside `continuation.invokeOnCancellation`.",
+  "socratic_probe": "Will `suspendCoroutine` leave a callback request running after caller cancellation? Did you stop to use `suspendCancellableCoroutine` and `invokeOnCancellation`?",
+  "keywords": [
+    "kotlin suspendCancellableCoroutine callback",
+    "kotlin invokeOnCancellation suspendCoroutine",
+    "kotlin adapt callback to suspend",
+    "kotlin cancellable continuation bridge",
+    "kotlin resumeWith callback coroutine"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Coroutines Documentation (suspendCancellableCoroutine API Reference)",
+  "reference_url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/suspend-cancellable-coroutine.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

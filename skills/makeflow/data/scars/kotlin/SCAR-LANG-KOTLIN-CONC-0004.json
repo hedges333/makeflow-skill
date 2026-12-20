@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-KOTLIN-CONC-0004",
+  "original_id": null,
+  "title": "Reentering kotlinx.coroutines.sync.Mutex Inside Nested withLock Calls",
+  "category": "CONC",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.coroutines"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Using kotlinx.coroutines.sync.Mutex to guard helper methods that call each other",
+  "wound": "Because `kotlinx.coroutines.sync.Mutex` is non-reentrant, calling `mutex.withLock` inside a helper already holding that mutex suspends forever.",
+  "trap": "Developers assume Kotlin `Mutex` behaves like Java `ReentrantLock` and nest `withLock` calls across private helper methods.",
+  "circuit_breaker": "If a function inside `mutex.withLock` invokes another method locking the same `Mutex`, stop and separate locked helpers.",
+  "reflex": "Keep `mutex.withLock` at public boundary methods and place shared internal steps in unlocked private helper functions.",
+  "socratic_probe": "Does any helper called inside `mutex.withLock` attempt to acquire the same `Mutex` again? Did you stop to split locked boundaries from private helpers?",
+  "keywords": [
+    "kotlin coroutine Mutex withLock",
+    "kotlin nested Mutex reentrant",
+    "kotlin kotlinx coroutines sync Mutex",
+    "kotlin suspend mutual exclusion",
+    "kotlin Mutex private helper"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Coroutines Documentation (Mutex API Reference)",
+  "reference_url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.sync/-mutex/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

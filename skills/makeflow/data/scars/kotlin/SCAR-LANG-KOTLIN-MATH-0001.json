@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-KOTLIN-MATH-0001",
+  "original_id": null,
+  "title": "Comparing BigDecimal With Kotlin == Operator Using Scale-Sensitive equals",
+  "category": "MATH",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Comparing monetary amounts, tax rates, or exact decimal numbers with BigDecimal in Kotlin",
+  "wound": "Kotlin compiles `BigDecimal(\"1.0\") == BigDecimal(\"1.00\")` to `equals()`, returning `false` on scale differences even while `<` and `>` call `compareTo()`.",
+  "trap": "Developers compare two `BigDecimal` amounts using `==` in Kotlin expecting numeric equality matching `<` and `>=`.",
+  "circuit_breaker": "If Kotlin compares `BigDecimal` values with `==` or `!=` for numeric equality, stop and call `compareTo(other) == 0`.",
+  "reflex": "Compare `BigDecimal` numeric equality with `a.compareTo(b) == 0`, or normalize scales explicitly before comparing.",
+  "socratic_probe": "Will `BigDecimal(\"1.0\") == BigDecimal(\"1.00\")` evaluate to `false` under Kotlin `equals()`? Did you stop to compare with `compareTo(other) == 0`?",
+  "keywords": [
+    "kotlin BigDecimal equals compareTo",
+    "kotlin BigDecimal equality operator",
+    "kotlin currency BigDecimal scale",
+    "kotlin compare BigDecimal zero",
+    "kotlin operator overloading BigDecimal"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Language Documentation (Operator Overloading - Equality and Inequality)",
+  "reference_url": "https://kotlinlang.org/docs/operator-overloading.html#equality-and-inequality-operators",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

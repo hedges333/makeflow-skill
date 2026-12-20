@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-KOTLIN-DATA-0002",
+  "original_id": null,
+  "title": "data class copy Method Bypassing Private Constructor Invariants",
+  "category": "DATA",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Enforcing domain invariants on a Kotlin data class with a private constructor and factory method",
+  "wound": "The generated public `copy()` method exposes the `private constructor` directly, allowing callers to construct invalid domain objects bypassing factory validation.",
+  "trap": "Developers mark a `data class` constructor `private` and validate inputs in a `companion object` factory without restricting `copy()`.",
+  "circuit_breaker": "If a `data class` uses a `private constructor` for invariant enforcement without `@ConsistentCopyVisibility`, stop and fix visibility or use a plain class.",
+  "reflex": "Annotate the class with `@ConsistentCopyVisibility` and validate invariants inside `init`, or use a normal class instead of `data class`.",
+  "socratic_probe": "Can external callers invoke generated `copy()` to bypass a `private constructor` factory? Did you stop to add `@ConsistentCopyVisibility` or `init` checks?",
+  "keywords": [
+    "kotlin data class private constructor copy",
+    "kotlin ConsistentCopyVisibility",
+    "kotlin data class factory validation",
+    "kotlin data class init invariant",
+    "kotlin hide data class copy"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Language Documentation (Data Classes - Copying)",
+  "reference_url": "https://kotlinlang.org/docs/data-classes.html#copying",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

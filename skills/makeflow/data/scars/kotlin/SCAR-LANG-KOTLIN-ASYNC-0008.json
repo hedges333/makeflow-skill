@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-KOTLIN-ASYNC-0008",
+  "original_id": null,
+  "title": "Switching Coroutine Context Inside flow Builder Instead of Using flowOn or channelFlow",
+  "category": "ASYNC",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.coroutines"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Changing dispatchers or emitting items from background threads inside a Kotlin Flow producer",
+  "wound": "Calling `emit()` inside `withContext(...)` within a `flow { ... }` builder violates context preservation and throws `IllegalStateException` at runtime.",
+  "trap": "Developers wrap `emit()` in `withContext(Dispatchers.IO)` inside `flow { ... }` to offload upstream work.",
+  "circuit_breaker": "If `flow { ... }` calls `withContext` around `emit()`, stop and move dispatcher switching to `flowOn()`.",
+  "reflex": "Use `.flowOn(dispatcher)` to switch upstream `Flow` execution context, or use `channelFlow` for concurrent multi-coroutine emissions.",
+  "socratic_probe": "Does a `flow` builder call `emit()` inside `withContext()` and break context preservation? Did you stop to apply `flowOn()` or `channelFlow`?",
+  "keywords": [
+    "kotlin flow builder flowOn",
+    "kotlin flow withContext emit",
+    "kotlin flow dispatcher upstream",
+    "kotlin channelFlow concurrent emit",
+    "kotlin flow context preservation"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Coroutines Documentation (Asynchronous Flow - flowOn Operator)",
+  "reference_url": "https://kotlinlang.org/docs/flow.html#flowon-operator",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

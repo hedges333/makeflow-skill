@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-KOTLIN-ASYNC-0012",
+  "original_id": null,
+  "title": "Missing awaitClose or Unclosed Channel Inside callbackFlow Leaking Listeners",
+  "category": "ASYNC",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.coroutines"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Wrapping callback-based listener APIs into Kotlin Flows using callbackFlow or Channel",
+  "wound": "Omitting `awaitClose { ... }` inside `callbackFlow` closes the channel immediately or leaves registered callbacks attached forever after collector cancellation.",
+  "trap": "Developers register a listener inside `callbackFlow` and call `trySend` without suspending on `awaitClose` to unregister on teardown.",
+  "circuit_breaker": "If `callbackFlow` registers a listener without a matching `awaitClose { unregister() }`, stop and add `awaitClose`.",
+  "reflex": "End every `callbackFlow` block with `awaitClose { ... }` that unregisters listeners and releases external subscriptions deterministically.",
+  "socratic_probe": "Does every `callbackFlow` block unregister its listener inside `awaitClose` when collection stops? Did you stop to add `awaitClose`?",
+  "keywords": [
+    "kotlin callbackFlow awaitClose",
+    "kotlin channel producer close",
+    "kotlin wrap callback as Flow",
+    "kotlin trySend callbackFlow listener",
+    "kotlin unregister listener flow"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Coroutines Documentation (callbackFlow API Reference)",
+  "reference_url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/callback-flow.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

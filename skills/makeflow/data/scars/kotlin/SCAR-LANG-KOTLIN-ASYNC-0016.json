@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-KOTLIN-ASYNC-0016",
+  "original_id": null,
+  "title": "Using Flow.collectLatest for Non-Idempotent Writes Aborting In-Flight Mutations",
+  "category": "ASYNC",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.coroutines"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Consuming rapid Kotlin Flow emissions that trigger database writes, HTTP POSTs, or financial mutations",
+  "wound": "`collectLatest` cancels the active collector lambda whenever a newer value arrives, leaving non-idempotent writes or multi-step updates half-completed.",
+  "trap": "Developers use `collectLatest` on event flows to stay responsive without noticing cancellation aborts mid-flight side effects.",
+  "circuit_breaker": "If `collectLatest` runs non-idempotent writes or state mutations, stop and switch to `collect` or buffered sequential processing.",
+  "reflex": "Reserve `collectLatest` strictly for idempotent UI renders or read queries, and use sequential `collect` with `buffer` for mutations.",
+  "socratic_probe": "Could a new `Flow` emission cancel a non-idempotent write mid-flight inside `collectLatest`? Did you stop to use sequential `collect`?",
+  "keywords": [
+    "kotlin flow collectLatest write",
+    "kotlin collect vs collectLatest",
+    "kotlin flow latest cancellation mutation",
+    "kotlin flow sequential collect buffer",
+    "kotlin flow mapLatest collectLatest"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Coroutines Documentation (Asynchronous Flow - Processing the Latest Value)",
+  "reference_url": "https://kotlinlang.org/docs/flow.html#processing-the-latest-value",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

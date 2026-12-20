@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-KOTLIN-REGEX-0001",
+  "original_id": null,
+  "title": "Confusing Full-String Regex.matches With Substring Regex.containsMatchIn",
+  "category": "REGEX",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Testing strings against Kotlin Regex patterns for validation or substring detection",
+  "wound": "Kotlin `Regex.matches(input)` succeeds only when the pattern matches the entire string, causing substring searches to return `false` silently.",
+  "trap": "Developers call `regex.matches(line)` expecting a substring match like JavaScript `RegExp.test` or Python `re.search`.",
+  "circuit_breaker": "If `Regex.matches()` is called for substring detection instead of whole-string validation, stop and switch to `containsMatchIn()`.",
+  "reflex": "Use `regex.containsMatchIn(input)` or `regex.find(input)` for substring search, and reserve `regex.matches(input)` strictly for full-string validation.",
+  "socratic_probe": "Does `Regex.matches()` silently reject inputs containing extra text around the target token? Did you stop to choose `containsMatchIn()` versus `matches()`?",
+  "keywords": [
+    "kotlin Regex matches containsMatchIn",
+    "kotlin regex full string vs substring",
+    "kotlin Regex find matchEntire",
+    "kotlin pattern matching validation",
+    "kotlin regex search line"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Standard Library Documentation (Regex.matches)",
+  "reference_url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.text/-regex/matches.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

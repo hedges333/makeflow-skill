@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-KOTLIN-TYPE-0003",
+  "original_id": null,
+  "title": "Non-Local return Inside inline Lambda Exiting Enclosing Function Unexpectedly",
+  "category": "TYPE",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing return statements inside inline higher-order lambdas like forEach or custom inline DSLs",
+  "wound": "An unqualified `return` inside an `inline` lambda exits the entire enclosing function instead of skipping only the current lambda iteration.",
+  "trap": "Developers write `items.forEach { if (skip(it)) return }` expecting `continue` behavior while aborting the outer function early.",
+  "circuit_breaker": "If an unqualified `return` sits inside an `inline` lambda meant to continue, stop and use `return@label`.",
+  "reflex": "Use labeled returns (`return@forEach`) or standard `for` loops with `continue`, and mark `inline` parameters `crossinline` when prohibiting non-local returns.",
+  "socratic_probe": "Will an unqualified `return` inside an `inline` lambda exit the enclosing function early? Did you stop to use `return@label` or `crossinline`?",
+  "keywords": [
+    "kotlin inline lambda return crossinline",
+    "kotlin non-local return label",
+    "kotlin forEach return vs continue",
+    "kotlin return@forEach labeled return",
+    "kotlin inline function lambda control flow"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Language Documentation (Inline Functions - Non-Local Returns)",
+  "reference_url": "https://kotlinlang.org/docs/inline-functions.html#returns",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

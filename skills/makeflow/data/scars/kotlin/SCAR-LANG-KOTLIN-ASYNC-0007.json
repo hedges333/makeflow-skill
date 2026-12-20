@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-KOTLIN-ASYNC-0007",
+  "original_id": null,
+  "title": "Suspending Cleanup Inside finally Failing Unless Wrapped in withContext(NonCancellable)",
+  "category": "ASYNC",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.coroutines"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Executing suspending flush, close, or rollback calls inside a finally block of a cancellable coroutine",
+  "wound": "Any `suspend` call inside a `finally` block throws `CancellationException` immediately when the coroutine is already cancelling, skipping cleanup.",
+  "trap": "Developers invoke suspending close or database rollback functions directly inside `finally` assuming cleanup runs to completion.",
+  "circuit_breaker": "If a `finally` block invokes a `suspend` function without `withContext(NonCancellable)`, stop and wrap cleanup in `NonCancellable`.",
+  "reflex": "Wrap mandatory suspending cleanup inside `finally` with `withContext(NonCancellable) { ... }` and keep the block brief.",
+  "socratic_probe": "Will a cancelling coroutine abort suspending cleanup inside `finally` immediately? Did you stop to wrap teardown in `withContext(NonCancellable)`?",
+  "keywords": [
+    "kotlin finally NonCancellable",
+    "kotlin suspend cleanup finally",
+    "kotlin coroutine teardown rollback",
+    "kotlin withContext NonCancellable block",
+    "kotlin close suspending resource"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Coroutines Documentation (Run Non-Cancellable Block)",
+  "reference_url": "https://kotlinlang.org/docs/cancellation-and-timeouts.html#run-non-cancellable-block",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-KOTLIN-STORAGE-0001",
+  "original_id": null,
+  "title": "Loading Large Files With File.readLines or Escaping a Sequence Outside useLines",
+  "category": "STORAGE",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading large log, CSV, or NDJSON files line by line in Kotlin",
+  "wound": "`File.readLines()` loads the entire file into heap memory at once, while returning the `Sequence` out of `useLines` closes the stream before iteration.",
+  "trap": "Developers call `file.readLines()` on multi-gigabyte files or write `file.useLines { it }` expecting lazy streaming after the block returns.",
+  "circuit_breaker": "If code calls `readLines()` on unbounded files or returns the `Sequence` from `useLines`, stop and process lines inside `useLines`.",
+  "reflex": "Consume, filter, and aggregate lines completely inside `file.useLines { lines -> ... }` so the underlying `BufferedReader` stays open until completion.",
+  "socratic_probe": "Will `readLines()` exhaust heap on large files or will an escaped `useLines` sequence hit a closed stream? Did you stop to consume lines inside `useLines`?",
+  "keywords": [
+    "kotlin File useLines Sequence",
+    "kotlin readLines streaming large file",
+    "kotlin BufferedReader useLines",
+    "kotlin line by line file processing",
+    "kotlin stream csv ndjson file"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Standard Library Documentation (File.useLines)",
+  "reference_url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.io/use-lines.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-KOTLIN-INTEROP-0005",
+  "original_id": null,
+  "title": "@JvmInline value class Name Mangling and Boxing Across Java and Generic Boundaries",
+  "category": "INTEROP",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Using @JvmInline value class wrappers in generic collections, nullable types, or Java-facing APIs",
+  "wound": "Functions accepting `@JvmInline value class` parameters receive mangled JVM names inaccessible from Java, and nullable or generic usage silently boxes the wrapper.",
+  "trap": "Developers expose `@JvmInline value class` parameters in public Java-facing APIs or nullable generic hot paths assuming zero-cost unboxed calls.",
+  "circuit_breaker": "If a Java-facing method exposes a `@JvmInline value class` without a `@JvmName` or Java wrapper, stop and provide a clean Java boundary.",
+  "reflex": "Keep `@JvmInline value class` types inside Kotlin APIs, avoid nullable boxing in hot loops, and expose explicit primitive wrappers for Java callers.",
+  "socratic_probe": "Will JVM name mangling hide a `@JvmInline value class` method from Java callers or box nullable generics? Did you stop to design an explicit Java wrapper?",
+  "keywords": [
+    "kotlin JvmInline value class java",
+    "kotlin inline value class boxing",
+    "kotlin value class name mangling",
+    "kotlin JvmName value class interop",
+    "kotlin inline class generic representation"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Language Documentation (Inline Value Classes - Mangling and Representation)",
+  "reference_url": "https://kotlinlang.org/docs/inline-classes.html#mangling",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

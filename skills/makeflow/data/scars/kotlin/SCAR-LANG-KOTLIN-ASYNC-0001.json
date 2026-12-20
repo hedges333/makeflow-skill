@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-KOTLIN-ASYNC-0001",
+  "original_id": null,
+  "title": "Swallowing CancellationException in Broad catch or runCatching Blocks",
+  "category": "ASYNC",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.coroutines"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Catching exceptions inside suspend functions or coroutine builders using broad catch or runCatching",
+  "wound": "Catching `Exception` or `Throwable` inside a `suspend` function swallows `CancellationException` and prevents parent scopes from stopping child coroutines.",
+  "trap": "Developers wrap suspending calls in `runCatching` or `catch (e: Exception)` to handle domain failures without rethrowing cancellation.",
+  "circuit_breaker": "If `catch (e: Exception)` or `runCatching` wraps a `suspend` call without rethrowing `CancellationException`, stop and rethrow cancellation.",
+  "reflex": "Catch narrow domain exceptions inside `suspend` blocks, or rethrow `CancellationException` immediately before mapping or logging failures.",
+  "socratic_probe": "Does `catch (e: Exception)` or `runCatching` inside a `suspend` block swallow `CancellationException`? Did you stop to rethrow `CancellationException`?",
+  "keywords": [
+    "kotlin suspend runCatching",
+    "kotlin coroutine catch exception",
+    "kotlin structured concurrency cancellation",
+    "kotlin suspend try catch",
+    "kotlin CancellationException handling"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Coroutines Documentation (Cancellation and Timeouts)",
+  "reference_url": "https://kotlinlang.org/docs/cancellation-and-timeouts.html#cancellation-is-cooperative",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-KOTLIN-ASYNC-0013",
+  "original_id": null,
+  "title": "CoroutineExceptionHandler Ignored When Installed on Child Coroutines or async",
+  "category": "ASYNC",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.coroutines"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Attaching a CoroutineExceptionHandler to launch or async coroutines to log or recover from failures",
+  "wound": "A `CoroutineExceptionHandler` attached to a child coroutine or `async` builder is silently ignored, letting exceptions escalate directly to the parent scope.",
+  "trap": "Developers pass `CoroutineExceptionHandler` into `scope.launch(handler)` inside a child scope or into `async(handler)` expecting local interception.",
+  "circuit_breaker": "If `CoroutineExceptionHandler` is attached to a child `launch` or any `async` block, stop and move handling to root scopes.",
+  "reflex": "Install `CoroutineExceptionHandler` only on root `CoroutineScope` or root `launch` jobs, and handle `async` failures around `await()`.",
+  "socratic_probe": "Will a `CoroutineExceptionHandler` on a child `launch` or `async` builder be ignored at runtime? Did you stop to move handling to root scopes or `await()`?",
+  "keywords": [
+    "kotlin CoroutineExceptionHandler child",
+    "kotlin async CoroutineExceptionHandler",
+    "kotlin root CoroutineScope exception handler",
+    "kotlin coroutine uncaught exception handler",
+    "kotlin supervisorScope launch handler"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Coroutines Documentation (Coroutine Exceptions Handling - CoroutineExceptionHandler)",
+  "reference_url": "https://kotlinlang.org/docs/exception-handling.html#coroutineexceptionhandler",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

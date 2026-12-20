@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-KOTLIN-INTEROP-0003",
+  "original_id": null,
+  "title": "Kotlin Declaration-Site Variance Generating Unexpected Java Wildcard Signatures",
+  "category": "INTEROP",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Exposing Kotlin generic collections or covariant interfaces to Java callers",
+  "wound": "Kotlin emits `? extends T` wildcards for `List<T>` parameters by default, breaking Java callers or annotation processors expecting invariant `List<T>`.",
+  "trap": "Developers publish Kotlin generic APIs to Java modules without inspecting generated wildcard signatures or applying `@JvmSuppressWildcards`.",
+  "circuit_breaker": "If a Java-facing Kotlin generic signature breaks Java type inference or framework contracts, stop and apply `@JvmWildcard` or `@JvmSuppressWildcards`.",
+  "reflex": "Inspect bytecode signatures for Java-facing Kotlin generics and apply `@JvmSuppressWildcards` or `@JvmWildcard` explicitly where Java expects exact types.",
+  "socratic_probe": "Do Kotlin declaration-site variance wildcards mismatch what Java callers or frameworks expect? Did you stop to verify `@JvmSuppressWildcards` or `@JvmWildcard`?",
+  "keywords": [
+    "kotlin JvmWildcard JvmSuppressWildcards",
+    "kotlin declaration variance java",
+    "kotlin generic List wildcard java interop",
+    "kotlin calling kotlin from java generics",
+    "kotlin out in variance jvm signature"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Language Documentation (Calling Kotlin From Java - Variant Generics)",
+  "reference_url": "https://kotlinlang.org/docs/java-to-kotlin-interop.html#variant-generics",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

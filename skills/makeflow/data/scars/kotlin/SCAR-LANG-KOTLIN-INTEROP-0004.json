@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-KOTLIN-INTEROP-0004",
+  "original_id": null,
+  "title": "Kotlin object Companion and Default Parameters Missing @JvmStatic or @JvmOverloads",
+  "category": "INTEROP",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing public Kotlin APIs with companion objects or default parameter values for Java callers",
+  "wound": "Without `@JvmStatic` and `@JvmOverloads`, Java callers must invoke awkward `Companion` or `INSTANCE` chains and pass every single default argument manually.",
+  "trap": "Developers publish Kotlin constructors or companion factories with default parameters without adding JVM interoperability annotations.",
+  "circuit_breaker": "If a Java-facing Kotlin API uses companion methods or default parameters without `@JvmStatic` or `@JvmOverloads`, stop and annotate them.",
+  "reflex": "Add `@JvmStatic` to Java-facing companion members and `@JvmOverloads` to constructors or functions with default arguments.",
+  "socratic_probe": "Must Java callers pass every optional parameter or reference `Companion` directly? Did you stop to add `@JvmOverloads` and `@JvmStatic`?",
+  "keywords": [
+    "kotlin JvmStatic JvmOverloads",
+    "kotlin companion object java interop",
+    "kotlin default arguments java caller",
+    "kotlin object singleton java static",
+    "kotlin JvmField java interop"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Language Documentation (Calling Kotlin From Java - Static Methods and Overloads)",
+  "reference_url": "https://kotlinlang.org/docs/java-to-kotlin-interop.html#static-methods",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

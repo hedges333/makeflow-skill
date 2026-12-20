@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-KOTLIN-DATA-0004",
+  "original_id": null,
+  "title": "Body Properties Excluded From data class equals hashCode copy and toString",
+  "category": "DATA",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Declaring properties inside the body of a Kotlin data class outside its primary constructor",
+  "wound": "Properties declared inside a `data class` body are silently omitted from generated `equals`, `hashCode`, `copy`, and `toString` implementations.",
+  "trap": "Developers add a state property inside the `data class` body to keep the constructor short, expecting equality and `copy()` to include that field.",
+  "circuit_breaker": "If domain state sits inside a `data class` body instead of the primary constructor, stop and move state into the constructor.",
+  "reflex": "Place all equality-defining state in the primary constructor and keep body properties strictly for derived caches or explicitly non-identity metadata.",
+  "socratic_probe": "Are equality-defining fields declared in the `data class` body where `equals` and `copy` omit them? Did you stop to move identity state to the primary constructor?",
+  "keywords": [
+    "kotlin data class body property",
+    "kotlin data class primary constructor equals",
+    "kotlin data class copy body field",
+    "kotlin data class toString properties",
+    "kotlin data class constructor state"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Language Documentation (Data Classes - Properties Declared in the Class Body)",
+  "reference_url": "https://kotlinlang.org/docs/data-classes.html#properties-declared-in-the-class-body",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

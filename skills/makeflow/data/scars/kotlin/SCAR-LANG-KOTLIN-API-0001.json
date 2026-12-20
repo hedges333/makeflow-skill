@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-KOTLIN-API-0001",
+  "original_id": null,
+  "title": "Eager Chained Collection Operators Allocating Intermediate Lists on Large Datasets",
+  "category": "API",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Chaining multiple filter, map, flatMap, and take operations over large Kotlin collections",
+  "wound": "Chaining eager `Iterable` operators allocates a complete intermediate `ArrayList` at every stage and processes every element even before `.take(n)`.",
+  "trap": "Developers chain four or more `.filter().map().take()` calls directly on large lists without converting to a lazy sequence.",
+  "circuit_breaker": "If multi-step transformations run on large collections or end with `.first()` or `.take()`, stop and add `.asSequence()`.",
+  "reflex": "Convert large multi-stage pipelines with `.asSequence()` so elements stream lazily one by one without intermediate list allocations.",
+  "socratic_probe": "Will chaining eager `.filter().map().take()` allocate full intermediate lists on large inputs? Did you stop to stream lazily with `.asSequence()`?",
+  "keywords": [
+    "kotlin collection asSequence map filter",
+    "kotlin lazy sequence pipeline",
+    "kotlin iterable intermediate list",
+    "kotlin large list filter map take",
+    "kotlin sequence vs iterable performance"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Language Documentation (Sequences - Iterable vs Sequence)",
+  "reference_url": "https://kotlinlang.org/docs/sequences.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

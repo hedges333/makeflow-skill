@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-KOTLIN-ASYNC-0006",
+  "original_id": null,
+  "title": "Non-Cooperative Tight Loops Inside suspend Functions Ignoring ensureActive or yield",
+  "category": "ASYNC",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.coroutines"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running CPU-intensive loops or batch transformations inside Kotlin suspend functions",
+  "wound": "A tight computation loop without suspension points ignores `Job.cancel()` and keeps consuming CPU cores until the entire loop finishes.",
+  "trap": "Developers mark a CPU-bound loop `suspend` without checking `isActive`, calling `ensureActive()`, or calling `yield()`.",
+  "circuit_breaker": "If a `suspend` loop performs heavy work without calling `ensureActive()` or `yield()`, stop and add a cancellation check.",
+  "reflex": "Call `currentCoroutineContext().ensureActive()` or `yield()` inside long computation loops so cancellation stops work promptly.",
+  "socratic_probe": "Can a tight loop inside a `suspend` function keep burning CPU after `Job.cancel()`? Did you stop to add `ensureActive()` or `yield()`?",
+  "keywords": [
+    "kotlin suspend loop ensureActive",
+    "kotlin cooperative cancellation yield",
+    "kotlin coroutine isActive loop",
+    "kotlin cpu bound suspend function",
+    "kotlin cancellable computation loop"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Coroutines Documentation (Cancellation Is Cooperative)",
+  "reference_url": "https://kotlinlang.org/docs/cancellation-and-timeouts.html#making-computation-code-cancellable",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

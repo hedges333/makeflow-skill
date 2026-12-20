@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-KOTLIN-TYPE-0005",
+  "original_id": null,
+  "title": "Calling enum values Method in Hot Loops Instead of entries Property",
+  "category": "TYPE",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Iterating over Kotlin enum constants or looking up enums by code in hot paths",
+  "wound": "Calling `MyEnum.values()` allocates and copies a brand-new backing array on every invocation, creating avoidable GC pressure in hot loops.",
+  "trap": "Developers write `MyEnum.values().firstOrNull { ... }` inside request parsers or tight loops out of legacy Java habit.",
+  "circuit_breaker": "If Kotlin 1.9+ code calls `Enum.values()` for iteration or lookup, stop and switch to `Enum.entries`.",
+  "reflex": "Use `Enum.entries` (a pre-allocated immutable `EnumEntries` list) or a precomputed lookup `Map` for constant-time enum resolution.",
+  "socratic_probe": "Does calling `Enum.values()` allocate a fresh array on every request lookup? Did you stop to use `Enum.entries` or a lookup map?",
+  "keywords": [
+    "kotlin enum entries vs values",
+    "kotlin enum iteration allocation",
+    "kotlin EnumEntries lookup map",
+    "kotlin enum firstOrNull hot path",
+    "kotlin enum constants performance"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Language Documentation (Enum Classes - Working With Enum Constants)",
+  "reference_url": "https://kotlinlang.org/docs/enum-classes.html#working-with-enum-constants",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

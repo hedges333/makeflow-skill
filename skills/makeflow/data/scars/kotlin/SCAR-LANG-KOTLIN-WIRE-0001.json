@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-KOTLIN-WIRE-0001",
+  "original_id": null,
+  "title": "kotlinx.serialization Json Rejecting Unknown Keys or Omitting Default Property Values",
+  "category": "WIRE",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.serialization"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Encoding or decoding external JSON API payloads with kotlinx.serialization.json.Json",
+  "wound": "Default `Json` throws `SerializationException` whenever an upstream service adds a new field and omits default-valued properties expected by wire consumers.",
+  "trap": "Developers use bare `Json.decodeFromString` or `Json.encodeToString` without configuring `ignoreUnknownKeys` and `encodeDefaults`.",
+  "circuit_breaker": "If external API serialization uses unconfigured default `Json`, stop and define an explicit shared `Json { ... }` instance.",
+  "reflex": "Construct a shared `Json { ignoreUnknownKeys = true; encodeDefaults = true; explicitNulls = false }` configuration matching your wire schema.",
+  "socratic_probe": "Will adding a new field upstream break default `Json.decodeFromString` or omit default fields on encode? Did you stop to configure `ignoreUnknownKeys` and `encodeDefaults`?",
+  "keywords": [
+    "kotlinx serialization ignoreUnknownKeys",
+    "kotlinx serialization encodeDefaults",
+    "kotlin Json configuration builder",
+    "kotlin json decode unknown field",
+    "kotlinx serialization explicitNulls"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Serialization Guide (Json Configuration)",
+  "reference_url": "https://kotlinlang.org/docs/serialization.html#json-configuration",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

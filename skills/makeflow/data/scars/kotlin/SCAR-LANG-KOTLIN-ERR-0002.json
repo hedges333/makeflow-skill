@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-KOTLIN-ERR-0002",
+  "original_id": null,
+  "title": "Confusing require and check Precondition Exceptions in Domain Guards",
+  "category": "ERR",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Validating caller inputs versus internal object state in Kotlin domain functions",
+  "wound": "Using `check()` for invalid caller arguments emits `IllegalStateException` instead of `IllegalArgumentException`, causing HTTP mappers to return 500 instead of 400.",
+  "trap": "Developers swap `require()` and `check()` interchangeably when writing domain guard clauses.",
+  "circuit_breaker": "If `check()` validates a caller parameter or `require()` validates internal lifecycle state, stop and swap to the matching guard.",
+  "reflex": "Use `require()` and `requireNotNull()` for caller argument validation (`IllegalArgumentException`), and `check()` for object state (`IllegalStateException`).",
+  "socratic_probe": "Does the precondition validate caller input (`require`) or internal object state (`check`)? Did you stop to match the exact exception contract?",
+  "keywords": [
+    "kotlin require vs check precondition",
+    "kotlin domain validation IllegalArgumentException",
+    "kotlin check IllegalStateException guard",
+    "kotlin precondition helper functions",
+    "kotlin argument validation requireNotNull"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Language Documentation (Exceptions - Precondition Functions)",
+  "reference_url": "https://kotlinlang.org/docs/exceptions.html#precondition-functions",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

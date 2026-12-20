@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-KOTLIN-ASYNC-0004",
+  "original_id": null,
+  "title": "Passing a Fresh Job or SupervisorJob Directly Into launch or async Builders",
+  "category": "ASYNC",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.coroutines"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Isolating child coroutine failures inside a parent CoroutineScope using Job or SupervisorJob",
+  "wound": "Passing `Job()` or `SupervisorJob()` directly to `launch` or `async` severs the parent-child link and prevents parent cancellation from propagating.",
+  "trap": "Developers write `scope.launch(SupervisorJob())` expecting sibling isolation while accidentally detaching the coroutine from its parent scope.",
+  "circuit_breaker": "If code passes `Job()` or `SupervisorJob()` directly into `launch`, `async`, or `withContext`, stop and use `supervisorScope`.",
+  "reflex": "Use `supervisorScope { ... }` for sibling isolation or attach `SupervisorJob()` strictly when constructing a root `CoroutineScope`.",
+  "socratic_probe": "Does passing `Job()` or `SupervisorJob()` to `launch` detach the child from parent cancellation? Did you stop to use `supervisorScope`?",
+  "keywords": [
+    "kotlin launch SupervisorJob",
+    "kotlin async Job parameter",
+    "kotlin supervisorScope sibling isolation",
+    "kotlin parent child coroutine job",
+    "kotlin withContext SupervisorJob"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Coroutines Documentation (Coroutine Exceptions Handling - Supervision)",
+  "reference_url": "https://kotlinlang.org/docs/exception-handling.html#supervision",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
