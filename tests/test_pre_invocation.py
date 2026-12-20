@@ -6,6 +6,8 @@ import importlib.util
 import io
 import json
 import os
+import pty
+import select
 import subprocess
 import sys
 import tempfile
@@ -844,6 +846,276 @@ class TestPreInvocationWrapperHooksAndCleanup(unittest.TestCase):
         )
       self.assertIsNone(failure)
       self.assertFalse(os.path.exists(cursor_store.path))
+
+
+class TestPreInvocationTerminalTitleRestore(unittest.TestCase):
+  """Hermetic tests for PreInvocation active-ticket terminal title restoration (GH-565)."""
+
+  def _execute_isolated(self, payload_text: str):
+    """Runs PreInvocationScript in memory with poisoned OS stdio streams."""
+    in_stream = io.StringIO(payload_text)
+    out_stream = io.StringIO()
+    err_stream = io.StringIO()
+    orig_stdin, orig_stdout, orig_stderr = sys.stdin, sys.stdout, sys.stderr
+    try:
+      sys.stdin = None
+      sys.stdout = None
+      sys.stderr = None
+      code = PreInvocationScript().execute(
+          args=[], stdout=out_stream, stderr=err_stream, stdin=in_stream
+      )
+    finally:
+      sys.stdin, sys.stdout, sys.stderr = orig_stdin, orig_stdout, orig_stderr
+    return code, out_stream.getvalue(), err_stream.getvalue()
+
+  def _seed_active_workspace(
+      self,
+      ws_dir: str,
+      *,
+      status: str = "ACTIVE",
+      complete: bool = False,
+      ticket_id: str = "GH-565",
+      title: str = "[BUG] restore title after ask_question",
+  ) -> str:
+    """Seeds active_target.json and 10_ticket.json under ws_dir."""
+    state_dir = os.path.join(ws_dir, ".workflow", "state")
+    os.makedirs(state_dir, exist_ok=True)
+    ActiveStateStore(state_dir).save(
+        ActiveTargetState(
+            target="T90" if complete else "T15",
+            target_name="finish" if complete else "archaeology-verified",
+            status=status,
+            complete=complete,
+            ticket_id=ticket_id,
+            branch="fix/565-terminal-title-ask-question",
+        )
+    )
+    with open(
+        os.path.join(state_dir, "10_ticket.json"), "w", encoding="utf-8"
+    ) as fh:
+      json.dump({"ticket_id": ticket_id, "title": title}, fh)
+    return state_dir
+
+  def _open_pty_pair(self):
+    master_fd, slave_fd = pty.openpty()
+    slave_path = os.ttyname(slave_fd)
+
+    def _close_fds():
+      for fd in (master_fd, slave_fd):
+        try:
+          os.close(fd)
+        except OSError:
+          pass
+
+    self.addCleanup(_close_fds)
+    return master_fd, slave_fd, slave_path
+
+  def _read_pty_nonblocking(self, master_fd: int) -> str:
+    ready, _, _ = select.select([master_fd], [], [], 0.05)
+    if not ready:
+      return ""
+    chunks = []
+    while True:
+      ready, _, _ = select.select([master_fd], [], [], 0.01)
+      if not ready:
+        break
+      try:
+        data = os.read(master_fd, 4096)
+      except OSError:
+        break
+      if not data:
+        break
+      chunks.append(data)
+    return b"".join(chunks).decode("utf-8", errors="replace")
+
+  def test_active_ticket_mid_turn_no_checkpoint_restores_title_and_emits_empty_json(
+      self,
+  ):
+    """GH-565: PreInvocation restores the title via direct TTY on active turns with no CHECKPOINT."""
+    with tempfile.TemporaryDirectory() as ws_dir:
+      self._seed_active_workspace(ws_dir)
+      transcript = os.path.join(ws_dir, "transcript.jsonl")
+      _write_jsonl(
+          transcript,
+          [{"step_index": 0, "type": "USER_INPUT", "content": "work"}],
+      )
+      payload = json.dumps({
+          "invocationNum": 5,
+          "conversationId": "conv-565",
+          "workspacePaths": [ws_dir],
+          "transcriptPath": transcript,
+      })
+      with (
+          mock.patch(
+              "lib.terminal_title.is_temporary_directory_name",
+              return_value=False,
+          ),
+          mock.patch(
+              "lib.terminal_title.set_terminal_title",
+              return_value=(True, "ws/: GH-565"),
+          ) as set_title,
+      ):
+        code, out, err = self._execute_isolated(payload)
+    self.assertEqual(code, 0)
+    self.assertEqual(json.loads(out), {})
+    self.assertEqual(err, "")
+    set_title.assert_called_once_with(
+        repo_root=os.path.abspath(ws_dir),
+        env=None,
+        direct_tty_only=True,
+    )
+
+  def test_empty_transcript_and_cwd_fallback_still_restore_active_ticket_title(
+      self,
+  ):
+    """GH-565: PreInvocation restores title via cwd fallback even when transcriptPath is empty."""
+    with tempfile.TemporaryDirectory() as ws_dir:
+      self._seed_active_workspace(ws_dir)
+      payload = json.dumps({
+          "invocationNum": 1,
+          "conversationId": "conv-565",
+          "workspacePaths": [],
+          "cwd": ws_dir,
+          "transcriptPath": "",
+      })
+      with (
+          mock.patch(
+              "lib.terminal_title.is_temporary_directory_name",
+              return_value=False,
+          ),
+          mock.patch(
+              "lib.terminal_title.set_terminal_title",
+              return_value=(True, "ws/: GH-565"),
+          ) as set_title,
+      ):
+        code, out, err = self._execute_isolated(payload)
+    self.assertEqual(code, 0)
+    self.assertEqual(json.loads(out), {})
+    self.assertEqual(err, "")
+    set_title.assert_called_once_with(
+        repo_root=os.path.abspath(ws_dir),
+        env=None,
+        direct_tty_only=True,
+    )
+
+  def test_complete_inactive_temp_and_artifact_dir_skip_title_restore(self):
+    """GH-565: PreInvocation skips title restoration for COMPLETE, inactive, temp, and artifact-dir states."""
+    from lib.terminal_title import is_temporary_directory_name
+
+    with tempfile.TemporaryDirectory(prefix="makeflow_gh565_skip_") as tmp_root:
+      complete_ws = os.path.join(tmp_root, "complete-ws")
+      self._seed_active_workspace(complete_ws, status="COMPLETE", complete=True)
+
+      inactive_ws = os.path.join(tmp_root, "inactive-ws")
+      os.makedirs(inactive_ws)
+
+      temp_ws = os.path.join(tmp_root, "tmpabcd1234")
+      self._seed_active_workspace(temp_ws)
+
+      cwd_dir = os.path.join(tmp_root, "empty-cwd")
+      os.makedirs(cwd_dir)
+      brain_dir = os.path.join(tmp_root, "brain")
+      brain_state = os.path.join(brain_dir, "state")
+      os.makedirs(brain_state)
+      ActiveStateStore(brain_state).save(
+          ActiveTargetState(
+              target="T15",
+              target_name="archaeology-verified",
+              status="ACTIVE",
+              complete=False,
+              ticket_id="GH-565",
+              branch="fix/565-terminal-title-ask-question",
+          )
+      )
+
+      # Precondition: only temp_ws triggers is_temporary_directory_name (SCAR-TEST-0050).
+      self.assertFalse(is_temporary_directory_name(complete_ws))
+      self.assertFalse(is_temporary_directory_name(inactive_ws))
+      self.assertFalse(is_temporary_directory_name(brain_dir))
+      self.assertTrue(is_temporary_directory_name(temp_ws))
+
+      cases = [
+          ("complete", {"workspacePaths": [complete_ws]}),
+          ("inactive", {"workspacePaths": [inactive_ws]}),
+          ("temp", {"workspacePaths": [temp_ws]}),
+          (
+              "artifact_dir",
+              {"workspacePaths": [], "artifactDirectoryPath": brain_dir},
+          ),
+      ]
+      for label, payload_dict in cases:
+        with self.subTest(case=label):
+          with (
+              mock.patch("lib.config.paths.safe_getcwd", return_value=cwd_dir),
+              mock.patch("lib.terminal_title.set_terminal_title") as set_title,
+          ):
+            code, out, err = self._execute_isolated(json.dumps(payload_dict))
+          self.assertEqual(code, 0)
+          self.assertEqual(json.loads(out), {})
+          self.assertEqual(err, "")
+          set_title.assert_not_called()
+
+  def test_title_restore_oserror_fails_open_and_preserves_compaction_reload(
+      self,
+  ):
+    """GH-565: OSError during title restoration fails open without blocking compaction reload."""
+    with tempfile.TemporaryDirectory() as ws_dir:
+      self._seed_active_workspace(ws_dir)
+      transcript = os.path.join(ws_dir, "transcript.jsonl")
+      _write_jsonl(
+          transcript,
+          [{"step_index": 21, "type": "CHECKPOINT", "status": "DONE"}],
+      )
+      payload = json.dumps({
+          "invocationNum": 3,
+          "conversationId": "conv-565-err",
+          "workspacePaths": [ws_dir],
+          "transcriptPath": transcript,
+      })
+      with (
+          mock.patch(
+              "lib.terminal_title.is_temporary_directory_name",
+              return_value=False,
+          ),
+          mock.patch(
+              "lib.terminal_title.set_terminal_title",
+              side_effect=OSError("EIO"),
+          ) as set_title,
+      ):
+        code, out, err = self._execute_isolated(payload)
+    self.assertEqual(code, 0)
+    self.assertEqual(err, "")
+    data = json.loads(out)
+    self.assertIn("injectSteps", data)
+    set_title.assert_called_once()
+
+  def test_end_to_end_pty_delivery_preserves_pure_json_stdout(self):
+    """GH-565: PreInvocation writes OSC bytes to controlling /dev/tty under TERM=dumb while stdout stays pure {}."""
+    from lib import terminal_title
+
+    master_fd, _, slave_path = self._open_pty_pair()
+    with tempfile.TemporaryDirectory(prefix="makeflow_gh565_pre_") as tmp_root:
+      repo_dir = os.path.join(tmp_root, "makeflow-demo")
+      self._seed_active_workspace(repo_dir)
+      payload = json.dumps({
+          "invocationNum": 7,
+          "conversationId": "conv-565-pty",
+          "workspacePaths": [repo_dir],
+          "transcriptPath": "",
+      })
+      with (
+          mock.patch.dict(os.environ, {"TERM": "dumb"}, clear=True),
+          mock.patch("lib.terminal_title.find_ancestor_pty", return_value=None),
+          mock.patch.object(terminal_title, "_DEV_TTY_PATH", slave_path),
+      ):
+        code, out, err = self._execute_isolated(payload)
+    self.assertEqual(code, 0)
+    self.assertEqual(json.loads(out), {})
+    self.assertEqual(err, "")
+    self.assertEqual(
+        self._read_pty_nonblocking(master_fd),
+        "\033]0;makeflow-demo/: GH-565 restore title after ask_question\007",
+    )
 
 
 if __name__ == "__main__":

@@ -761,27 +761,72 @@ def _is_unmocked_os_stream(stream: Optional[TextIO]) -> bool:
   return raw is sys.__stderr__ or raw is sys.__stdout__
 
 
+_DEV_TTY_PATH = "/dev/tty"
+
+
+def _probe_dev_tty(path: Optional[str] = None) -> bool:
+  """Checks whether the controlling terminal opens non-blockingly as a TTY.
+
+  Args:
+    path: Optional device path override. Defaults to ``_DEV_TTY_PATH``.
+
+  Returns:
+    True when ``path`` opens with ``O_WRONLY | O_NOCTTY | O_NONBLOCK`` and
+    refers to an interactive TTY descriptor, else False.
+  """
+  target = _DEV_TTY_PATH if path is None else path
+  if not target:
+    return False
+  fd: Optional[int] = None
+  try:
+    fd = os.open(target, os.O_WRONLY | os.O_NOCTTY | os.O_NONBLOCK)
+    return os.isatty(fd)
+  except OSError:
+    return False
+  finally:
+    if fd is not None:
+      try:
+        os.close(fd)
+      except OSError:
+        pass
+
+
 def _resolve_capability_and_ancestor_pty(
     stream: Optional[TextIO],
     env: Dict[str, str],
+    *,
+    direct_tty_only: bool = False,
 ) -> Tuple[bool, str, Optional[str]]:
-  """Resolves terminal capability and outer ancestor PTY path when applicable.
+  """Resolves terminal capability and direct PTY device path when applicable.
 
   Args:
     stream: Optional output stream or StreamProxy.
     env: Environment variable mapping.
+    direct_tty_only: When True, resolve only an outer ancestor PTY or POSIX
+      ``/dev/tty`` device and never allow fallback to ``stdout`` or ``stderr``.
 
   Returns:
-    Tuple of (can_change, mechanism, ancestor_pty_path_or_none).
+    Tuple of (can_change, mechanism, direct_pty_path_or_none).
   """
   can_change, mechanism = detect_terminal_capability(stream=stream, env=env)
-  if mechanism in ("disabled", "unsupported_term") or not _is_unmocked_os_stream(
-      stream
-  ):
+  if mechanism in ("disabled", "unsupported_term"):
     return can_change, mechanism, None
+  if not direct_tty_only and not _is_unmocked_os_stream(stream):
+    return can_change, mechanism, None
+  if (
+      direct_tty_only
+      and stream is not None
+      and not _is_unmocked_os_stream(stream)
+  ):
+    return False, "non_tty", None
 
-  ancestor_pty = find_ancestor_pty()
-  if not ancestor_pty:
+  target_pty = find_ancestor_pty()
+  if not target_pty and direct_tty_only and os.name == "posix":
+    if _probe_dev_tty():
+      target_pty = _DEV_TTY_PATH
+  if not target_pty:
+    if direct_tty_only:
+      return False, "non_tty", None
     return can_change, mechanism, None
 
   if not can_change and mechanism == "non_tty":
@@ -794,7 +839,7 @@ def _resolve_capability_and_ancestor_pty(
     else:
       mechanism = "xterm_osc"
     can_change = True
-  return can_change, mechanism, ancestor_pty
+  return can_change, mechanism, target_pty
 
 
 def _write_escape_to_pty(path: str, seq: str) -> bool:
@@ -839,6 +884,8 @@ def set_terminal_title(
     issue_tag: Optional[str] = None,
     stream: Optional[TextIO] = None,
     env: Optional[Dict[str, str]] = None,
+    *,
+    direct_tty_only: bool = False,
 ) -> Tuple[bool, str]:
   """Detects capability, formats title, and applies terminal escape sequence.
 
@@ -850,6 +897,9 @@ def set_terminal_title(
     issue_tag: Optional short issue description tag override.
     stream: Optional output stream for TTY detection and escape emission.
     env: Optional environment variable mapping override.
+    direct_tty_only: When True, emit escape bytes only to an outer ancestor
+      PTY or controlling ``/dev/tty`` device without writing to ``stdout`` or
+      ``stderr``.
 
   Returns:
     Tuple of (success: bool, applied_title: str).
@@ -883,7 +933,7 @@ def set_terminal_title(
     return False, ""
 
   can_change, mechanism, ancestor_pty = _resolve_capability_and_ancestor_pty(
-      stream=stream, env=target_env
+      stream=stream, env=target_env, direct_tty_only=direct_tty_only
   )
   if not can_change:
     return False, ""
@@ -895,6 +945,9 @@ def set_terminal_title(
   if ancestor_pty is not None:
     if _write_escape_to_pty(ancestor_pty, seq):
       return True, final_title
+    return False, ""
+
+  if direct_tty_only:
     return False, ""
 
   opened_file = None
@@ -927,6 +980,55 @@ def set_terminal_title(
         opened_file.close()
       except OSError:
         pass
+
+
+def _workspace_root_from_state_dir(state_dir: str) -> str:
+  """Derives the workspace root from a ``<root>/.workflow/state`` path.
+
+  Args:
+    state_dir: Path to a Makeflow state directory.
+
+  Returns:
+    Absolute workspace root, or ``""`` when ``state_dir`` is not in the
+    ``<root>/.workflow/state`` form.
+  """
+  if not state_dir:
+    return ""
+  abs_state = safe_abspath(state_dir)
+  if not abs_state:
+    return ""
+  parent = os.path.dirname(abs_state)
+  if (
+      os.path.basename(abs_state) != "state"
+      or os.path.basename(parent) != ".workflow"
+  ):
+    return ""
+  return os.path.dirname(parent)
+
+
+def restore_hook_terminal_title(
+    state_dir: str,
+    env: Optional[Dict[str, str]] = None,
+) -> Tuple[bool, str]:
+  """Restores the Makeflow terminal title for an active hook state directory.
+
+  Derives the repository root from ``<root>/.workflow/state``, skips temporary
+  workspace directory names (GH-411), and writes escape bytes directly to an
+  outer ancestor PTY or ``/dev/tty`` without writing to ``stdout`` or
+  ``stderr`` (GH-565).
+
+  Args:
+    state_dir: Path to a Makeflow ``.workflow/state`` directory.
+    env: Optional environment variable mapping override.
+
+  Returns:
+    Tuple of ``(success, applied_title)``, or ``(False, "")`` when
+    ``state_dir`` does not resolve to a non-temporary workspace root.
+  """
+  root = _workspace_root_from_state_dir(state_dir)
+  if not root or is_temporary_directory_name(root):
+    return False, ""
+  return set_terminal_title(repo_root=root, env=env, direct_tty_only=True)
 
 
 class TerminalTitleScript(BaseScript):

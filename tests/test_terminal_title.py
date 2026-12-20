@@ -2155,5 +2155,252 @@ class TestTerminalTitleSubparserRepoRootGH243(unittest.TestCase):
     self.assertEqual(err_fourth, "\033]0;cwd-project-dir/\007")
 
 
+class TestDirectTtyHookTitleDelivery(unittest.TestCase):
+  """Hermetic PTY tests for direct_tty_only and restore_hook_terminal_title (GH-565)."""
+
+  def setUp(self):
+    self._tmp = tempfile.TemporaryDirectory(prefix="makeflow_gh565_tty_")
+    self.addCleanup(self._tmp.cleanup)
+    self.temp_dir = self._tmp.name
+
+  def _open_pty_pair(self):
+    master_fd, slave_fd = pty.openpty()
+    slave_path = os.ttyname(slave_fd)
+
+    def _close_fds():
+      for fd in (master_fd, slave_fd):
+        try:
+          os.close(fd)
+        except OSError:
+          pass
+
+    self.addCleanup(_close_fds)
+    return master_fd, slave_fd, slave_path
+
+  def _read_pty_nonblocking(self, master_fd: int) -> str:
+    ready, _, _ = select.select([master_fd], [], [], 0.05)
+    if not ready:
+      return ""
+    chunks = []
+    while True:
+      ready, _, _ = select.select([master_fd], [], [], 0.01)
+      if not ready:
+        break
+      try:
+        data = os.read(master_fd, 4096)
+      except OSError:
+        break
+      if not data:
+        break
+      chunks.append(data)
+    return b"".join(chunks).decode("utf-8", errors="replace")
+
+  def test_direct_tty_only_delivers_to_dev_tty_under_dumb_and_missing_term(
+      self,
+  ):
+    """GH-565: direct_tty_only writes OSC non-blockingly to /dev/tty even with TERM=dumb or unset TERM and never touches stdio."""
+    master_fd, _, slave_path = self._open_pty_pair()
+    fake_stdout = MockTtyStream()
+    fake_stderr = MockTtyStream()
+
+    cases = [
+        (
+            {"TERM": "dumb"},
+            "\033]0;makeflow-skill/: GH-565\007",
+        ),
+        (
+            {},
+            "\033]0;makeflow-skill/: GH-565\007",
+        ),
+        (
+            {"TERM": "dumb", "TMUX": "/tmp/tmux-1000/default,1,0"},
+            "\033Ptmux;\033\033]0;makeflow-skill/: GH-565\007\033\\",
+        ),
+    ]
+    with (
+        patch("lib.terminal_title.find_ancestor_pty", return_value=None),
+        patch.object(terminal_title, "_DEV_TTY_PATH", slave_path),
+        patch.object(sys, "stdout", fake_stdout),
+        patch.object(sys, "stderr", fake_stderr),
+    ):
+      for env_case, expected_seq in cases:
+        with self.subTest(env_case=env_case):
+          ok, applied = set_terminal_title(
+              ticket_id="GH-565",
+              dir_name="makeflow-skill",
+              env=env_case,
+              direct_tty_only=True,
+          )
+          self.assertTrue(ok)
+          self.assertEqual(applied, "makeflow-skill/: GH-565")
+          self.assertEqual(
+              self._read_pty_nonblocking(master_fd), expected_seq
+          )
+    self.assertEqual(fake_stdout.getvalue(), "")
+    self.assertEqual(fake_stderr.getvalue(), "")
+
+  def test_direct_tty_only_prefers_ancestor_pty_before_dev_tty(self):
+    """GH-565: direct_tty_only writes to an outer ancestor PTY before consulting /dev/tty."""
+    outer_master, _, outer_slave = self._open_pty_pair()
+    dev_master, _, dev_slave = self._open_pty_pair()
+    with (
+        patch("lib.terminal_title.find_ancestor_pty", return_value=outer_slave),
+        patch.object(terminal_title, "_DEV_TTY_PATH", dev_slave),
+    ):
+      ok, applied = set_terminal_title(
+          ticket_id="GH-565",
+          dir_name="makeflow-skill",
+          env={"TERM": "dumb"},
+          direct_tty_only=True,
+      )
+    self.assertTrue(ok)
+    self.assertEqual(applied, "makeflow-skill/: GH-565")
+    self.assertEqual(
+        self._read_pty_nonblocking(outer_master),
+        "\033]0;makeflow-skill/: GH-565\007",
+    )
+    self.assertEqual(self._read_pty_nonblocking(dev_master), "")
+
+  def test_direct_tty_only_returns_false_without_writing_stdio_when_no_tty_available(
+      self,
+  ):
+    """GH-565: direct_tty_only returns (False, '') without touching stdout or stderr when no TTY exists."""
+    fake_stdout = MockTtyStream()
+    fake_stderr = MockTtyStream()
+    missing_tty = os.path.join(self.temp_dir, "missing_dev_tty")
+    with (
+        patch("lib.terminal_title.find_ancestor_pty", return_value=None),
+        patch.object(terminal_title, "_DEV_TTY_PATH", missing_tty),
+        patch.object(sys, "stdout", fake_stdout),
+        patch.object(sys, "stderr", fake_stderr),
+    ):
+      ok, applied = set_terminal_title(
+          ticket_id="GH-565",
+          dir_name="makeflow-skill",
+          env={"TERM": "xterm-256color"},
+          direct_tty_only=True,
+      )
+    self.assertFalse(ok)
+    self.assertEqual(applied, "")
+    self.assertEqual(fake_stdout.getvalue(), "")
+    self.assertEqual(fake_stderr.getvalue(), "")
+
+  def test_direct_tty_only_respects_disable_env_and_unsupported_term(self):
+    """GH-565: direct_tty_only honors MAKEFLOW_DISABLE_TERMINAL_TITLE and unsupported TERM."""
+    master_fd, _, slave_path = self._open_pty_pair()
+    with (
+        patch("lib.terminal_title.find_ancestor_pty", return_value=None),
+        patch.object(terminal_title, "_DEV_TTY_PATH", slave_path),
+    ):
+      for env_case in (
+          {"TERM": "xterm-256color", "MAKEFLOW_DISABLE_TERMINAL_TITLE": "1"},
+          {"TERM": "linux"},
+          {"TERM": "cons25"},
+      ):
+        with self.subTest(env_case=env_case):
+          ok, applied = set_terminal_title(
+              ticket_id="GH-565",
+              dir_name="makeflow-skill",
+              env=env_case,
+              direct_tty_only=True,
+          )
+          self.assertFalse(ok)
+          self.assertEqual(applied, "")
+          self.assertEqual(self._read_pty_nonblocking(master_fd), "")
+
+  def test_restore_hook_terminal_title_validates_state_dir_and_skips_temp_dirs(
+      self,
+  ):
+    """GH-565: restore_hook_terminal_title delivers OSC for <root>/.workflow/state and skips artifact or temp paths."""
+    master_fd, _, slave_path = self._open_pty_pair()
+    repo_dir = os.path.join(self.temp_dir, "makeflow-demo")
+    state_dir = os.path.join(repo_dir, ".workflow", "state")
+    os.makedirs(state_dir, exist_ok=True)
+    with open(
+        os.path.join(state_dir, "10_ticket.json"), "w", encoding="utf-8"
+    ) as fh:
+      json.dump({"ticket_id": "GH-565", "title": "[BUG] restore title"}, fh)
+
+    brain_state = os.path.join(self.temp_dir, "brain", "state")
+    os.makedirs(brain_state, exist_ok=True)
+    temp_ws_state = os.path.join(
+        self.temp_dir, "tmpabcd1234", ".workflow", "state"
+    )
+    os.makedirs(temp_ws_state, exist_ok=True)
+
+    with (
+        patch("lib.terminal_title.find_ancestor_pty", return_value=None),
+        patch.object(terminal_title, "_DEV_TTY_PATH", slave_path),
+    ):
+      ok, applied = terminal_title.restore_hook_terminal_title(
+          state_dir, env={"TERM": "dumb"}
+      )
+      self.assertTrue(ok)
+      self.assertEqual(applied, "makeflow-demo/: GH-565 restore title")
+      self.assertEqual(
+          self._read_pty_nonblocking(master_fd),
+          "\033]0;makeflow-demo/: GH-565 restore title\007",
+      )
+
+      for skipped in ("", brain_state, temp_ws_state):
+        with self.subTest(skipped=skipped):
+          ok_skip, applied_skip = terminal_title.restore_hook_terminal_title(
+              skipped, env={"TERM": "dumb"}
+          )
+          self.assertFalse(ok_skip)
+          self.assertEqual(applied_skip, "")
+          self.assertEqual(self._read_pty_nonblocking(master_fd), "")
+
+  def test_direct_tty_only_rejects_regular_non_tty_file_and_mocked_stream(
+      self,
+  ):
+    """GH-565 NBO-2: direct_tty_only rejects an existing regular file at _DEV_TTY_PATH and rejects explicit mocked streams."""
+    regular_file = os.path.join(self.temp_dir, "not_a_tty.txt")
+    with open(regular_file, "w", encoding="utf-8") as fh:
+      fh.write("")
+    fake_stdout = MockTtyStream()
+    fake_stderr = MockTtyStream()
+    with (
+        patch("lib.terminal_title.find_ancestor_pty", return_value=None),
+        patch.object(terminal_title, "_DEV_TTY_PATH", regular_file),
+        patch.object(sys, "stdout", fake_stdout),
+        patch.object(sys, "stderr", fake_stderr),
+    ):
+      ok_reg, applied_reg = set_terminal_title(
+          ticket_id="GH-565",
+          dir_name="makeflow-skill",
+          env={"TERM": "xterm-256color"},
+          direct_tty_only=True,
+      )
+    self.assertFalse(ok_reg)
+    self.assertEqual(applied_reg, "")
+    with open(regular_file, "r", encoding="utf-8") as fh:
+      self.assertEqual(fh.read(), "")
+    self.assertEqual(fake_stdout.getvalue(), "")
+    self.assertEqual(fake_stderr.getvalue(), "")
+
+    explicit_stream = MockTtyStream()
+    with patch("lib.terminal_title.find_ancestor_pty", return_value=None):
+      ok_stream, applied_stream = set_terminal_title(
+          ticket_id="GH-565",
+          dir_name="makeflow-skill",
+          stream=explicit_stream,
+          env={"TERM": "xterm-256color"},
+          direct_tty_only=True,
+      )
+    self.assertFalse(ok_stream)
+    self.assertEqual(applied_stream, "")
+    self.assertEqual(explicit_stream.getvalue(), "")
+
+  def test_restore_hook_terminal_title_handles_deleted_cwd_safely(self):
+    """GH-565 NBO-1 / GH-352: restore_hook_terminal_title uses safe_abspath when CWD is deleted."""
+    with patch("os.getcwd", side_effect=FileNotFoundError("deleted cwd")):
+      ok, applied = terminal_title.restore_hook_terminal_title(
+          ".workflow/state", env={"TERM": "dumb"}
+      )
+    self.assertFalse(ok)
+    self.assertEqual(applied, "")
+
+
 if __name__ == "__main__":
   unittest.main()

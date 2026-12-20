@@ -2,21 +2,24 @@
 
 The Antigravity CLI writes its own terminal title when an ``ask_question``
 picker closes. This hook runs after the ``ask_question`` tool step. When a
-ticket is active, it sets the Makeflow ticket title again. On handled I/O,
-JSON, and import errors, the hook prints ``{}`` and exits ``0``. Any other
-error exits non-zero, and the host hook runner fails open. So the hook never
-blocks the agent.
+ticket is active, it restores the Makeflow ticket title directly on the
+controlling TTY without writing to stdout. On handled I/O, JSON, and import
+errors, the hook prints ``{}`` and exits ``0``. Any other error exits non-zero,
+and the host hook runner fails open. So the hook never blocks the agent.
 """
 
 import json
-import os
-from typing import Any, Dict, List, Optional, Sequence, TextIO
+from typing import Any, Dict, FrozenSet, List, Optional, Sequence, TextIO
 
 from lib.base_script import BaseScript, SilentArgumentParser
 from lib.config import find_state_dir, is_ticket_active
 from lib.hook_io import extract_hook_workspace_context, read_hook_payload
 
 TITLE_RESTORE_TOOL_NAME = "ask_question"
+TITLE_RESTORE_TOOL_NAMES: FrozenSet[str] = frozenset({
+    TITLE_RESTORE_TOOL_NAME,
+    "question",
+})
 
 
 def _extract_tool_name(payload: Dict[str, Any]) -> str:
@@ -33,26 +36,6 @@ def _extract_tool_name(payload: Dict[str, Any]) -> str:
     return ""
   name = tool_call.get("name")
   return name if isinstance(name, str) else ""
-
-
-def _workspace_root_from_state_dir(state_dir: str) -> str:
-  """Derives the workspace root from a ``<root>/.workflow/state`` path.
-
-  Args:
-    state_dir: Path to a Makeflow state directory.
-
-  Returns:
-    Absolute workspace root, or ``""`` when ``state_dir`` is not in the
-    ``<root>/.workflow/state`` form.
-  """
-  abs_state = os.path.abspath(state_dir)
-  parent = os.path.dirname(abs_state)
-  if (
-      os.path.basename(abs_state) != "state"
-      or os.path.basename(parent) != ".workflow"
-  ):
-    return ""
-  return os.path.dirname(parent)
 
 
 class PostToolUseScript(BaseScript):
@@ -83,24 +66,20 @@ class PostToolUseScript(BaseScript):
       ImportError: If the terminal title module cannot be imported.
     """
     payload = read_hook_payload(self.stdin)
-    if _extract_tool_name(payload) != TITLE_RESTORE_TOOL_NAME:
+    if _extract_tool_name(payload) not in TITLE_RESTORE_TOOL_NAMES:
       return
     workspace_paths, artifact_dir = extract_hook_workspace_context(payload)
+    if not workspace_paths:
+      raw_cwd = payload.get("cwd")
+      if isinstance(raw_cwd, str) and raw_cwd.strip():
+        workspace_paths = [raw_cwd.strip()]
     state_dir = find_state_dir(workspace_paths, artifact_dir)
     if not is_ticket_active(state_dir):
       return
-    root = _workspace_root_from_state_dir(state_dir)
-    if not root:
-      return
 
-    from lib.terminal_title import (
-        is_temporary_directory_name,
-        set_terminal_title,
-    )
+    from lib.terminal_title import restore_hook_terminal_title
 
-    if is_temporary_directory_name(root):
-      return
-    set_terminal_title(repo_root=root)
+    restore_hook_terminal_title(state_dir)
 
   def run(self) -> int:
     """Executes the PostToolUse hook fail-open lifecycle.
