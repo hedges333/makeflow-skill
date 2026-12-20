@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-RUST-INTEROP-0001",
+  "original_id": null,
+  "title": "Unwinding a Rust Panic Across an `extern \"C\"` FFI Boundary",
+  "category": "INTEROP",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Exporting #[no_mangle] pub extern \"C\" fn entrypoints or passing Rust callbacks into C/C++ libraries",
+  "wound": "Letting a Rust panic unwind across an `extern \"C\"` ABI boundary causes undefined behavior on older ABIs or immediate process abort across foreign callers.",
+  "trap": "Developers export `extern \"C\"` functions that call normal Rust code containing indexing, allocations, or `.expect()`, assuming C callers survive or catch panics.",
+  "circuit_breaker": "If an `extern \"C\"` function body runs fallible Rust code without `std::panic::catch_unwind`, stop immediately.",
+  "reflex": "Wrap every `extern \"C\"` entrypoint and callback body in `std::panic::catch_unwind`. Translate caught panics into explicit C status codes or sentinel values.",
+  "socratic_probe": "What happens to the foreign C caller if this `extern \"C\"` function panics? Did you halt to wrap the FFI body in `std::panic::catch_unwind`?",
+  "keywords": [
+    "extern C fn rust",
+    "no_mangle ffi entrypoint",
+    "std::panic::catch_unwind ffi",
+    "rust callback from C",
+    "cdylib C API rust",
+    "ffi boundary status code"
+  ],
+  "license": "MIT",
+  "reference_source": "The Rustonomicon (rust-lang/nomicon)",
+  "reference_url": "https://doc.rust-lang.org/nomicon/ffi.html#ffi-and-panics",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

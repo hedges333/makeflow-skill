@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-RUST-ERR-0001",
+  "original_id": null,
+  "title": "Panicking Inside `Drop::drop` Triggering Immediate Double-Panic Process Aborts",
+  "category": "ERR",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing Drop for resources that perform I/O, locking, or fallible teardown in Rust",
+  "wound": "Calling `.unwrap()`, `.expect()`, or panicking inside `Drop::drop` while a thread is already unwinding immediately aborts the process and skips remaining destructors.",
+  "trap": "Developers write `self.file.flush().unwrap()` or `self.lock.lock().unwrap()` inside `Drop::drop` because the trait signature returns `()` instead of `Result`.",
+  "circuit_breaker": "If `Drop::drop` calls `.unwrap()`, `.expect()`, `panic!`, or indexing that can panic, stop immediately.",
+  "reflex": "Handle fallible teardown in `Drop` without panicking by logging or ignoring errors and checking `std::thread::panicking()`. Expose a consuming `close(self) -> Result<...>` method.",
+  "socratic_probe": "What happens if `Drop::drop` runs while the thread is already unwinding from a panic? Did you halt to remove `.unwrap()` from `Drop` and add a fallible `close(self)` method?",
+  "keywords": [
+    "rust impl Drop cleanup",
+    "Drop flush close resource",
+    "std::thread::panicking",
+    "rust unwinding destructor",
+    "fallible close method rust",
+    "RAII teardown rust"
+  ],
+  "license": "MIT",
+  "reference_source": "The Rustonomicon (rust-lang/nomicon)",
+  "reference_url": "https://doc.rust-lang.org/nomicon/unwinding.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

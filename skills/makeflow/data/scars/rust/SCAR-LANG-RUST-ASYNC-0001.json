@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-RUST-ASYNC-0001",
+  "original_id": null,
+  "title": "Blocking Async Executor Threads With Synchronous I/O or Heavy CPU Loops",
+  "category": "ASYNC",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [
+    "tokio"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Calling synchronous filesystem, network, sleep, or CPU-heavy code inside Rust async fn tasks",
+  "wound": "Calling `std::fs`, `std::thread::sleep`, synchronous sockets, or long CPU loops inside an `async fn` blocks the executor worker thread and starves sibling futures.",
+  "trap": "Developers call standard blocking APIs inside `async fn` because Rust compiles synchronous calls without warnings inside async blocks.",
+  "circuit_breaker": "If an `async fn` calls `std::thread::sleep`, `std::fs`, or long CPU loops directly, stop and offload that work.",
+  "reflex": "Use async I/O primitives such as `tokio::fs` and `tokio::time::sleep`. Offload unavoidable blocking or CPU work with `tokio::task::spawn_blocking` or dedicated thread pools.",
+  "socratic_probe": "Does this `async fn` block an executor worker thread with synchronous I/O or CPU loops? Did you halt to offload blocking work via `spawn_blocking`?",
+  "keywords": [
+    "rust async fn",
+    "tokio spawn_blocking",
+    "std::fs inside async",
+    "std::thread::sleep async",
+    "async executor thread pool",
+    "tokio::time::sleep",
+    "cpu bound async task",
+    "synchronous io in async rust"
+  ],
+  "license": "MIT",
+  "reference_source": "Asynchronous Programming in Rust (rust-lang/async-book)",
+  "reference_url": "https://rust-lang.github.io/async-book/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

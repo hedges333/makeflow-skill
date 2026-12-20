@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-RUST-API-0002",
+  "original_id": null,
+  "title": "Unsealed Public Traits Enabling Breaking Downstream Implementations",
+  "category": "API",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Exposing public Rust traits that exist for polymorphism or method bounds without intending external crate implementations",
+  "wound": "Adding a required method to an unsealed public trait breaks every external implementor. This locks the library into a rigid API.",
+  "trap": "Authors mark helper or capability traits `pub trait` so public functions can reference them in bounds without sealing them against external implementations.",
+  "circuit_breaker": "",
+  "reflex": "Seal public traits not meant for downstream implementation using a private supertrait (`mod private { pub trait Sealed {} }`). Document whether each public trait is sealed or open.",
+  "socratic_probe": "Should downstream crates be allowed to implement this public trait directly? Would adding a private `Sealed` supertrait preserve future method evolution cleanly?",
+  "keywords": [
+    "rust sealed trait pattern",
+    "pub trait semver evolution",
+    "private Sealed supertrait",
+    "rust api guidelines trait",
+    "prevent downstream trait impl",
+    "capability trait rust"
+  ],
+  "license": "MIT",
+  "reference_source": "Rust API Guidelines (rust-lang/api-guidelines)",
+  "reference_url": "https://rust-lang.github.io/api-guidelines/future-proofing.html#sealed-traits-protect-against-downstream-implementations-c-sealed",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

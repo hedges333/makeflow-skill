@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-RUST-SEC-0005",
+  "original_id": null,
+  "title": "Violating `#[repr(C)]` Layout or `slice::from_raw_parts` Null, Alignment, and Size Preconditions",
+  "category": "SEC",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Constructing slices from raw pointers or casting structs to byte buffers in unsafe Rust",
+  "wound": "Passing a null or unaligned pointer to `slice::from_raw_parts` triggers undefined behavior even when `len == 0`. Exceeding `isize::MAX` bytes or assuming `#[repr(Rust)]` field order also causes UB.",
+  "trap": "Developers pass C pointers directly to `slice::from_raw_parts(ptr, len)` assuming `len == 0` skips pointer checks, or cast `#[repr(Rust)]` structs directly to `&[u8]`.",
+  "circuit_breaker": "If `slice::from_raw_parts` gets a possibly null or unaligned pointer, or code casts a non-`#[repr(C)]` struct, stop immediately.",
+  "reflex": "Substitute `NonNull::dangling().as_ptr()` when `len == 0` and verify alignment plus `isize::MAX` bounds. Mark FFI layouts `#[repr(C)]` and use `bytemuck` or `zerocopy` for byte casting.",
+  "socratic_probe": "Could `slice::from_raw_parts` receive a null or unaligned pointer when `len == 0`? Did you halt to enforce `#[repr(C)]`, `NonNull::dangling()`, or `bytemuck`?",
+  "keywords": [
+    "slice::from_raw_parts rust",
+    "NonNull dangling empty slice",
+    "repr C struct layout rust",
+    "struct to bytes cast rust",
+    "bytemuck zerocopy rust",
+    "raw pointer alignment rust"
+  ],
+  "license": "MIT",
+  "reference_source": "The Rust Reference (rust-lang/reference)",
+  "reference_url": "https://doc.rust-lang.org/reference/behavior-considered-undefined.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

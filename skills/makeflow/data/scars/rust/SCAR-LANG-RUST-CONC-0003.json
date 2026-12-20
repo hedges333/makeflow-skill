@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-RUST-CONC-0003",
+  "original_id": null,
+  "title": "Unsound Manual `Send` and `Sync` Implementations on Raw-Pointer or Thread-Bound Types",
+  "category": "CONC",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing unsafe impl Send or unsafe impl Sync for custom Rust wrapper types holding raw pointers or FFI handles",
+  "wound": "Implementing `unsafe impl Send` or `unsafe impl Sync` without proving thread-safe synchronization permits unsynchronized concurrent mutation or cross-thread handle misuse, causing data races and undefined behavior.",
+  "trap": "Developers add `unsafe impl Send` or `unsafe impl Sync` to satisfy a `tokio::spawn` or `thread::spawn` compiler bound without auditing interior mutability or OS thread affinity.",
+  "circuit_breaker": "If an `unsafe impl Send` or `unsafe impl Sync` lacks a written `// SAFETY:` proof covering every field and thread-affinity rule, halt immediately.",
+  "reflex": "Let the compiler auto-derive `Send` and `Sync` whenever possible. For raw pointers or FFI handles, require `T: Send` or `T: Sync` bounds and document thread-safety proofs.",
+  "socratic_probe": "What thread-safety proof guarantees `unsafe impl Send` or `unsafe impl Sync` prevents data races? Did you halt if generic bounds or `// SAFETY:` proofs are missing?",
+  "keywords": [
+    "unsafe impl Send",
+    "unsafe impl Sync",
+    "raw pointer Send Sync",
+    "ffi handle thread safety",
+    "rust custom wrapper Send",
+    "tokio spawn Send bound",
+    "thread affine handle rust"
+  ],
+  "license": "MIT",
+  "reference_source": "The Rustonomicon (rust-lang/nomicon)",
+  "reference_url": "https://doc.rust-lang.org/nomicon/send-and-sync.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

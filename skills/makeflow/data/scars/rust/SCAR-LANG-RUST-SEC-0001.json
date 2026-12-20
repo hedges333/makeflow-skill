@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-RUST-SEC-0001",
+  "original_id": null,
+  "title": "Aliasing Undefined Behavior From Overlapping `&mut` References in `unsafe` Code",
+  "category": "SEC",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing unsafe Rust code that converts between raw pointers (*const T, *mut T) and references (&T, &mut T)",
+  "wound": "Materializing two live `&mut T` references or an overlapping `&T` and `&mut T` (outside `UnsafeCell`) triggers immediate undefined behavior under LLVM `noalias`, corrupting optimized code.",
+  "trap": "Developers cast raw pointers to `&mut T` early for convenience or cast `&T` to `*mut T` without `UnsafeCell`, assuming non-overlapping writes make aliasing safe.",
+  "circuit_breaker": "If `unsafe` code casts `&T` to `*mut T` without `UnsafeCell` or creates overlapping `&mut` references, halt immediately.",
+  "reflex": "Stay in raw pointers (`*mut T` and `addr_of_mut!`) while aliasing exists. Wrap interior mutability in `UnsafeCell` and verify every `unsafe` module under `cargo miri test`.",
+  "socratic_probe": "Could this `unsafe` block materialize overlapping `&mut` references or mutate through `&T` outside `UnsafeCell`? Did you halt to keep raw pointers and run `cargo miri test`?",
+  "keywords": [
+    "rust unsafe raw pointer",
+    "rust UnsafeCell aliasing",
+    "addr_of_mut ptr write",
+    "cargo miri test",
+    "stacked borrows rust",
+    "mut reference from raw pointer",
+    "slice split_at_mut unsafe"
+  ],
+  "license": "MIT",
+  "reference_source": "The Rustonomicon (rust-lang/nomicon)",
+  "reference_url": "https://doc.rust-lang.org/nomicon/aliasing.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

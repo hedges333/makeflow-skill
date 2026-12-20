@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-RUST-DATA-0002",
+  "original_id": null,
+  "title": "Broken `Hash`, `Eq`, or `Borrow` Contracts and Interior Mutability in Map Keys",
+  "category": "DATA",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing custom Hash, Eq, Ord, or Borrow implementations for keys stored in Rust HashMap, HashSet, or BTreeMap",
+  "wound": "Map entries vanish or duplicate silently when `Hash` and `Eq` inspect different fields. Mismatched `Borrow<K>` hashes or interior key mutation break lookups too.",
+  "trap": "Developers hand-write `Hash` and `Eq` over different fields, mismatch `Borrow<K>` hashes, or hide interior mutability in wrapper keys beyond default Clippy checks.",
+  "circuit_breaker": "If a type implements custom `PartialEq` alongside `#[derive(Hash)]`, or hashes interior-mutable fields, halt immediately.",
+  "reflex": "Derive both `Hash` and `Eq` together whenever possible. When customizing either trait or `Borrow`, keep exact field parity and forbid interior mutation of hashed state.",
+  "socratic_probe": "Do custom `Hash`, `Eq`, and `Borrow` implementations inspect the exact same immutable fields? Did you halt if `PartialEq` is hand-written next to derived `Hash`?",
+  "keywords": [
+    "rust custom Hash Eq",
+    "HashMap key PartialEq",
+    "Borrow trait lookup key",
+    "HashSet key interior mutability",
+    "BTreeMap custom Ord",
+    "derive Hash PartialEq rust",
+    "composite key HashMap rust"
+  ],
+  "license": "MIT",
+  "reference_source": "Rust Standard Library Documentation (rust-lang/rust)",
+  "reference_url": "https://doc.rust-lang.org/std/hash/trait.Hash.html#hash-and-eq",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

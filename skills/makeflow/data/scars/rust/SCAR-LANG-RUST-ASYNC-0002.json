@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-RUST-ASYNC-0002",
+  "original_id": null,
+  "title": "Holding Synchronous MutexGuard or RefCell Borrows Across `.await` Points",
+  "category": "ASYNC",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [
+    "tokio"
+  ],
+  "diagnostic_codes": [
+    "BorrowMutError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Accessing shared state protected by std::sync::Mutex, RwLock, parking_lot, or RefCell inside Rust async fn tasks",
+  "wound": "Holding a synchronous `MutexGuard`, `RwLockGuard`, or `RefCell` borrow across `.await` blocks the executor thread permanently or panics with `BorrowMutError` during task interleaving.",
+  "trap": "Developers hold wrapped guards, `parking_lot` locks, or `RefCell` borrows inside structs or `LocalSet` helpers across `.await` points, bypassing default Clippy checks.",
+  "circuit_breaker": "If a synchronous lock guard or `RefCell` borrow stays live across `.await`, stop immediately and narrow its scope.",
+  "reflex": "Confine synchronous `MutexGuard` and `RefCell` borrows inside a short synchronous block before `.await`. Use `tokio::sync::Mutex` only when a lock must span `.await`.",
+  "socratic_probe": "Does any `MutexGuard` or `RefCell` borrow remain in scope across an `.await` point? Did you halt to drop the guard before awaiting or use an async lock?",
+  "keywords": [
+    "rust MutexGuard await",
+    "RefCell borrow across await",
+    "std::sync::Mutex async",
+    "tokio::sync::Mutex",
+    "parking_lot Mutex async",
+    "RwLockGuard async fn",
+    "shared state across await",
+    "drop lock guard before await"
+  ],
+  "license": "MIT",
+  "reference_source": "Clippy Lint Documentation (rust-lang/rust-clippy)",
+  "reference_url": "https://rust-lang.github.io/rust-clippy/master/index.html#await_holding_lock",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

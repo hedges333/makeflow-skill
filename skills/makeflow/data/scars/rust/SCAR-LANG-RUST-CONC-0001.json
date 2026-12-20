@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-RUST-CONC-0001",
+  "original_id": null,
+  "title": "Lock Poisoning Panic Cascades and Torn State on `PoisonError::into_inner`",
+  "category": "CONC",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "PoisonError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Guarding shared mutable state with std::sync::Mutex or std::sync::RwLock in multithreaded Rust code",
+  "wound": "When one thread panics while holding a `std::sync::Mutex`, subsequent `.lock().unwrap()` calls cascade panics across every healthy thread, while blind `.into_inner()` exposes torn invariants.",
+  "trap": "Developers write `.lock().unwrap()` everywhere or blindly call `.unwrap_or_else(|e| e.into_inner())` without checking whether the guarded invariant remains valid.",
+  "circuit_breaker": "If code recovers a poisoned lock via `into_inner()` without verifying or restoring guarded invariants, stop immediately.",
+  "reflex": "Keep `Mutex` critical sections short and panic-free by validating inputs before locking. If recovering a poisoned lock, explicitly validate or reset the inner invariant.",
+  "socratic_probe": "Could a panic inside this `Mutex` critical section leave torn invariants behind? Did you halt before calling `into_inner()` without restoring the guarded invariant?",
+  "keywords": [
+    "std::sync::Mutex lock",
+    "std::sync::RwLock read write",
+    "rust mutex poisoning",
+    "mutex poison into_inner",
+    "multithreaded shared state rust",
+    "critical section mutex rust",
+    "sync lock recovery rust"
+  ],
+  "license": "MIT",
+  "reference_source": "Rust Standard Library Documentation (rust-lang/rust)",
+  "reference_url": "https://doc.rust-lang.org/std/sync/struct.Mutex.html#poisoning",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-RUST-DATA-0001",
+  "original_id": null,
+  "title": "`Rc` and `Arc` Reference Cycles Retaining Heap Memory Permanently",
+  "category": "DATA",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Modeling graphs, parent-child trees, caches, or callback registries with Rc or Arc in Rust",
+  "wound": "Storing mutual strong `Rc<RefCell<T>>` or `Arc<Mutex<T>>` pointers across parent-child nodes or callbacks keeps strong counts above zero, leaking heap allocations and file handles forever.",
+  "trap": "Developers assume Rust ownership prevents all memory leaks and store strong `Rc` or `Arc` clones on both sides of a relationship.",
+  "circuit_breaker": "If a graph, tree, or callback holds strong `Rc` or `Arc` back-references, stop and use `Weak` or arena indices.",
+  "reflex": "Break cyclic ownership with `std::rc::Weak` or `std::sync::Weak` via `downgrade()`, or store nodes in an indexed arena (`Vec` or `slotmap`).",
+  "socratic_probe": "Can strong `Rc` or `Arc` pointers form a cycle across nodes or callbacks? Did you halt to downgrade back-edges to `Weak` or use arena indices?",
+  "keywords": [
+    "rust Rc RefCell tree",
+    "Arc Mutex graph",
+    "Rc downgrade Weak",
+    "Arc downgrade Weak",
+    "parent child node rust",
+    "callback observer Arc",
+    "indexed arena Vec rust"
+  ],
+  "license": "MIT",
+  "reference_source": "Rust Standard Library Documentation (rust-lang/rust)",
+  "reference_url": "https://doc.rust-lang.org/std/rc/index.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

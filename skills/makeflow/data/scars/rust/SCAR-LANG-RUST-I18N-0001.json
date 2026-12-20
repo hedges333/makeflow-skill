@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-RUST-I18N-0001",
+  "original_id": null,
+  "title": "UTF-8 Byte-Index Slicing Panics on Multi-Byte `str` Character Boundaries",
+  "category": "I18N",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Truncating, previewing, parsing, or slicing &str and String values in Rust",
+  "wound": "Slicing `&s[..n]` or `&s[start..end]` with byte offsets panics at runtime whenever an offset falls inside a multi-byte UTF-8 sequence or past `s.len()`.",
+  "trap": "Developers test string truncation only on ASCII strings where one character equals one byte, missing panics on accents, CJK text, or emoji.",
+  "circuit_breaker": "If string truncation or parsing slices `&str` directly with `[..n]` or `[a..b]` using unchecked offsets, halt immediately.",
+  "reflex": "Slice strings safely with `s.get(start..end)`, `s.floor_char_boundary(n)`, `s.is_char_boundary(idx)`, or `s.char_indices()`. Iterate text with `.chars()` instead of byte counters.",
+  "socratic_probe": "What happens if `&s[..n]` slices inside a multi-byte UTF-8 character or emoji? Did you halt to use `str::get`, `char_indices()`, or `is_char_boundary()`?",
+  "keywords": [
+    "rust string slicing str",
+    "truncate String UTF-8",
+    "str::get char_indices",
+    "is_char_boundary rust",
+    "floor_char_boundary rust",
+    "substring preview rust"
+  ],
+  "license": "MIT",
+  "reference_source": "Rust Standard Library Documentation (rust-lang/rust)",
+  "reference_url": "https://doc.rust-lang.org/std/primitive.str.html#method.get",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-RUST-API-0003",
+  "original_id": null,
+  "title": "Struct Field Drop Order Hazards With Dependent Handles and Guards",
+  "category": "API",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining Rust structs that own both a parent resource (library handle, temp dir, connection) and a dependent child handle",
+  "wound": "Rust drops struct fields top to bottom in declaration order. Declaring a parent resource before a dependent child handle tears down the parent first and breaks cleanup.",
+  "trap": "Developers list parent fields before child fields inside a struct, expecting reverse-declaration drop order like local variables on the stack.",
+  "circuit_breaker": "If a parent resource field sits above a dependent child handle, stop and reorder fields or use `ManuallyDrop`.",
+  "reflex": "Declare dependent child handles above parent resources and comment the required drop order. Use `ManuallyDrop` with an explicit `Drop` when teardown order is complex.",
+  "socratic_probe": "Does Rust drop this struct parent resource before its dependent child handle? Did you halt to declare dependent fields first and document the drop order?",
+  "keywords": [
+    "rust struct field drop order",
+    "ManuallyDrop explicit Drop",
+    "dependent handle struct teardown",
+    "parent child resource struct rust",
+    "destructor ordering rust",
+    "TempDir guard struct field"
+  ],
+  "license": "MIT",
+  "reference_source": "The Rust Reference (rust-lang/reference)",
+  "reference_url": "https://doc.rust-lang.org/reference/destructors.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-RUST-ERR-0003",
+  "original_id": null,
+  "title": "Exposing Opaque `anyhow` or Boxed Errors in Public Library Crate APIs",
+  "category": "ERR",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing public Result<T, E> return types for reusable Rust library crates (src/lib.rs)",
+  "wound": "Returning `anyhow::Error` or `Box<dyn std::error::Error>` from library APIs prevents callers from matching specific failure cases programmatically and breaks ergonomic recovery across thread boundaries.",
+  "trap": "Library authors reuse `anyhow::Result` from CLI code inside `src/lib.rs` to avoid defining structured domain enums.",
+  "circuit_breaker": "",
+  "reflex": "Define concrete, `Send + Sync + 'static` library enums implementing `std::error::Error` (using `thiserror` or manual impls). Reserve `anyhow::Result` strictly for binary entrypoints and tests.",
+  "socratic_probe": "Can downstream callers match structured failure variants from this public library `Result`? Does every public library error type implement `std::error::Error + Send + Sync + 'static`?",
+  "keywords": [
+    "rust library Result design",
+    "rust enum diagnostics api",
+    "anyhow in binary crate",
+    "rust public crate api return type",
+    "Send Sync static trait bound",
+    "structured domain result rust"
+  ],
+  "license": "MIT",
+  "reference_source": "Rust API Guidelines (rust-lang/api-guidelines)",
+  "reference_url": "https://rust-lang.github.io/api-guidelines/interoperability.html#error-types-are-meaningful-and-well-behaved-c-good-err",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-RUST-SEC-0004",
+  "original_id": null,
+  "title": "Broken `unsafe` Exception Safety Leaving Invalid Invariants During Mid-Mutation Panics",
+  "category": "SEC",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing unsafe data structures or algorithms that mutate raw memory while invoking generic user code (Clone, Drop, closures)",
+  "wound": "Generic user code can panic while an `unsafe` container holds duplicate elements or stale lengths. Stack unwinding then runs `Drop` on invalid slots, causing double-free or use-after-free.",
+  "trap": "Authors update `Vec` lengths or shift elements only after a loop finishes, forgetting that `T::clone`, `T::drop`, or a caller closure can unwind mid-loop.",
+  "circuit_breaker": "If `unsafe` code invokes generic `T` methods or caller closures while container invariants are temporarily broken, halt immediately.",
+  "reflex": "Restore container invariants before invoking user code. Alternatively, install a stack drop guard whose `Drop` repairs lengths and pointers during unwinding.",
+  "socratic_probe": "What happens during stack unwinding if `T::clone`, `T::drop`, or a user closure panics mid-mutation? Did you halt to install a drop guard restoring invariants?",
+  "keywords": [
+    "rust unsafe exception safety",
+    "Vec set_len unsafe",
+    "ptr::copy drop guard",
+    "generic Clone panic unwind",
+    "custom collection unsafe rust",
+    "unwind safety invariant rust"
+  ],
+  "license": "MIT",
+  "reference_source": "The Rustonomicon (rust-lang/nomicon)",
+  "reference_url": "https://doc.rust-lang.org/nomicon/exception-safety.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

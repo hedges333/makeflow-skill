@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-RUST-ERR-0002",
+  "original_id": null,
+  "title": "Discarded Write Failures on `BufWriter` and `File` Drop Without Explicit Flush",
+  "category": "ERR",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ENOSPC",
+    "EIO"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing durable files or buffered streams using std::io::BufWriter or std::fs::File in Rust",
+  "wound": "Dropping a `BufWriter` or `File` silently ignores OS flush and close errors like `ENOSPC` or `EIO`, leaving truncated or unpersisted files while returning `Ok(())`.",
+  "trap": "Developers finish writing with `write_all` on a `BufWriter` and let it drop at function exit, assuming `Drop` propagates I/O failures.",
+  "circuit_breaker": "If durable file writes drop `BufWriter` or `File` without calling `flush()?` or `sync_all()?`, stop and add explicit flush checks.",
+  "reflex": "Call `writer.flush()?` (or `writer.into_inner()?`) before dropping a `BufWriter`. Call `file.sync_all()?` on durable writes before atomic rename or returning success.",
+  "socratic_probe": "Could a full disk or I/O fault get silently discarded when `BufWriter` drops? Did you halt to call `flush()?` and `sync_all()?` before returning `Ok`?",
+  "keywords": [
+    "std::io::BufWriter write",
+    "BufWriter flush into_inner",
+    "std::fs::File sync_all",
+    "durable file write rust",
+    "buffered writer drop rust",
+    "atomic file persistence rust"
+  ],
+  "license": "MIT",
+  "reference_source": "Rust Standard Library Documentation (rust-lang/rust)",
+  "reference_url": "https://doc.rust-lang.org/std/io/struct.BufWriter.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

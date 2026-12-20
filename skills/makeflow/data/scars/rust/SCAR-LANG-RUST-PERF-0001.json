@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-RUST-PERF-0001",
+  "original_id": null,
+  "title": "Monomorphization Code Bloat From Large Generic API Functions",
+  "category": "PERF",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing generic convenience functions taking impl AsRef<Path>, impl Into<String>, or impl Read in Rust libraries",
+  "wound": "Putting full implementation logic inside a generic function like `fn load<P: AsRef<Path>>(path: P)` duplicates machine code per concrete type parameter, bloating binaries and slowing compilation.",
+  "trap": "Developers write ergonomic `AsRef<Path>` or `Into<String>` bounds directly on multi-dozen-line functions without delegating to a concrete inner helper.",
+  "circuit_breaker": "",
+  "reflex": "Convert generic convenience parameters at entry (`path.as_ref()`) and delegate immediately to a private non-generic inner function (`fn load_inner(path: &Path)`).",
+  "socratic_probe": "Will monomorphizing this generic convenience function duplicate a large body across every caller type? Can a tiny generic wrapper delegate immediately to a non-generic inner helper?",
+  "keywords": [
+    "rust AsRef Path generic",
+    "monomorphization inner helper",
+    "rust compile time binary size",
+    "impl Into String function",
+    "polymorphic wrapper concrete inner",
+    "generic api ergonomics rust"
+  ],
+  "license": "MIT",
+  "reference_source": "Rust API Guidelines (rust-lang/api-guidelines)",
+  "reference_url": "https://rust-lang.github.io/api-guidelines/flexibility.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

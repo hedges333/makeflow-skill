@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-RUST-DEP-0001",
+  "original_id": null,
+  "title": "Non-Additive Cargo Feature Flags Breaking Workspace Feature Unification",
+  "category": "DEP",
+  "languages": [
+    "rust"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining [features] in Cargo.toml and #[cfg(feature = \"...\")] gates in Rust crates and workspaces",
+  "wound": "Cargo unifies all enabled features for a crate across the dependency graph. Mutually exclusive or subtractive features break builds when two crates enable conflicting flags.",
+  "trap": "Crate authors define features like `no-std`, `use-backend-a`, or `disable-logging` that remove capabilities or change function signatures when enabled.",
+  "circuit_breaker": "If a Cargo feature removes functionality, alters existing signatures, or conflicts with another feature under `--all-features`, stop immediately.",
+  "reflex": "Keep every Cargo feature strictly additive (`std` instead of `no-std`). Test every crate with `--no-default-features` and `--all-features` (or `cargo hack --feature-powerset`).",
+  "socratic_probe": "Does compiling with `--all-features` and `--no-default-features` succeed cleanly without conflicting feature flags? Did you halt if any Cargo feature is subtractive or mutually exclusive?",
+  "keywords": [
+    "Cargo.toml features cfg",
+    "rust feature unification",
+    "cargo test all-features",
+    "no-default-features std crate",
+    "workspace cargo features",
+    "additive feature flags rust"
+  ],
+  "license": "MIT",
+  "reference_source": "The Cargo Book (rust-lang/cargo)",
+  "reference_url": "https://doc.rust-lang.org/cargo/reference/features.html#feature-unification",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
