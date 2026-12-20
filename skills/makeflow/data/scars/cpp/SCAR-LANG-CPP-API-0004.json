@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-CPP-API-0004",
+  "original_id": null,
+  "title": "Non-`explicit` Single-Argument Constructors Enabling Silent Implicit Conversions",
+  "category": "API",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing constructors that can be called with one argument (including defaulted trailing parameters) in C++",
+  "wound": "A non-`explicit` single-argument constructor acts as an implicit conversion operator. Callers accidentally pass an `int` or `bool` where a domain type is expected and construct a temporary silently.",
+  "trap": "Developers write `Buffer(size_t capacity, bool zero = true);` without `explicit`, allowing `process_buffer(42)` to compile silently.",
+  "circuit_breaker": "If a single-argument or defaulted-trailing constructor omits `explicit` without an intentional value-conversion contract, halt and add `explicit`.",
+  "reflex": "Mark every single-argument constructor and conversion operator `explicit` by default.",
+  "socratic_probe": "Could this non-`explicit` constructor silently convert a raw primitive into a domain object? Did you halt to mark it `explicit`?",
+  "keywords": [
+    "cpp single argument constructor explicit",
+    "converting constructor implicit cpp",
+    "default argument constructor explicit cpp",
+    "strong type wrapper constructor cpp",
+    "conversion operator explicit cpp"
+  ],
+  "license": "MIT",
+  "reference_source": "C++ Core Guidelines (isocpp/CppCoreGuidelines)",
+  "reference_url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#c46-by-default-declare-single-argument-constructors-explicit",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

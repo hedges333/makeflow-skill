@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-CPP-ERR-0003",
+  "original_id": null,
+  "title": "Non-`noexcept` Move Constructors Forcing `std::vector` Reallocation to Copy",
+  "category": "ERR",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring custom move constructors on value types stored in `std::vector` or `std::deque`",
+  "wound": "To preserve the strong exception guarantee during reallocation, `std::vector` refuses to call a move constructor unless it is `noexcept`. It silently falls back to deep copying every element.",
+  "trap": "Developers implement a custom move constructor `Widget(Widget&& other)` and forget to append `noexcept`.",
+  "circuit_breaker": "If a custom move constructor or move assignment operator omits `noexcept`, halt and mark it `noexcept`.",
+  "reflex": "Declare custom move constructors, move assignment operators, and `swap` functions `noexcept`, and verify with `static_assert(std::is_nothrow_move_constructible_v<T>)`.",
+  "socratic_probe": "Will `std::vector` fall back to copying because this move constructor omits `noexcept`? Did you halt to add `noexcept`?",
+  "keywords": [
+    "cpp noexcept move constructor vector",
+    "mark move constructor noexcept",
+    "std move_if_noexcept vector reallocation",
+    "is_nothrow_move_constructible static_assert cpp",
+    "custom move assignment noexcept cpp"
+  ],
+  "license": "MIT",
+  "reference_source": "C++ Core Guidelines (isocpp/CppCoreGuidelines)",
+  "reference_url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#c66-make-move-operations-noexcept",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

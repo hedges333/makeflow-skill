@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-CPP-CONC-0002",
+  "original_id": null,
+  "title": "Unjoined `std::thread` Destructor Calling `std::terminate` on Early Return or Exception",
+  "category": "CONC",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SIGABRT"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Spawning background worker threads with `std::thread` in C++",
+  "wound": "If a joinable `std::thread` exits scope without `join()` or `detach()`, its destructor calls `std::terminate()` immediately. Any early return or thrown exception aborts the whole process.",
+  "trap": "Developers create `std::thread worker(fn);`, run fallible work in the middle, and call `worker.join();` only at the end of the function.",
+  "circuit_breaker": "If a bare `std::thread` crosses an early return or throwing call, halt and switch to `std::jthread` or a join guard.",
+  "reflex": "Use C++20 `std::jthread` (which joins automatically on destruction) or wrap `std::thread` in a scoped RAII join guard.",
+  "socratic_probe": "If an exception or early return fires before `join()`, will `~thread()` invoke `std::terminate`? Did you halt to use `std::jthread`?",
+  "keywords": [
+    "cpp std thread join jthread",
+    "manage thread lifecycle raii cpp",
+    "spawn background worker thread cpp",
+    "scoped thread guard cpp",
+    "std jthread stop_token cpp20"
+  ],
+  "license": "MIT",
+  "reference_source": "C++ Core Guidelines (isocpp/CppCoreGuidelines)",
+  "reference_url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#cp25-prefer-gsljoining_thread-over-stdthread",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-CPP-INTEROP-0001",
+  "original_id": null,
+  "title": "Throwing C++ Exceptions Across `extern \"C\"` or Shared-Library ABI Boundaries",
+  "category": "INTEROP",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SIGABRT"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing `extern \"C\"` entrypoints, C library callbacks, or plugin functions across shared-library boundaries in C++",
+  "wound": "Unwinding a C++ exception across an `extern \"C\"` frame, C callback, or mismatched C++ runtime ABI triggers `std::terminate()` or undefined stack corruption.",
+  "trap": "Developers write C++ code inside a C library callback or DLL entrypoint without wrapping the body in a top-level `try`/`catch (...)`.",
+  "circuit_breaker": "If an `extern \"C\"` function or C callback lacks a `try`/`catch (...)` boundary, halt and add one.",
+  "reflex": "Mark `extern \"C\"` entrypoints `noexcept`, catch all exceptions (`catch (...)`), and translate them into integer status codes.",
+  "socratic_probe": "Could a C++ exception unwind across this `extern \"C\"` callback or ABI boundary? Did you halt to wrap it in `try`/`catch (...)`?",
+  "keywords": [
+    "cpp extern c callback exception boundary",
+    "shared library abi boundary exception",
+    "c api wrapper noexcept cpp",
+    "ffi callback plugin entrypoint cpp",
+    "translate exception to status code cpp"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C++ Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/cplusplus/ERR59-CPP.+Do+not+throw+an+exception+across+execution+boundaries",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

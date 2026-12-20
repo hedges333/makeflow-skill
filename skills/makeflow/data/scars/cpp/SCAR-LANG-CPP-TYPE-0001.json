@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-CPP-TYPE-0001",
+  "original_id": null,
+  "title": "Member Initializer List Order Differing From Class Declaration Order",
+  "category": "TYPE",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Initializing class members that depend on sibling members inside a C++ constructor initializer list",
+  "wound": "C++ initializes non-static data members strictly in class declaration order, never in constructor initializer list order. Initializing an earlier member from a later member reads indeterminate memory.",
+  "trap": "Developers list `: size_(n), buf_(size_)` when `buf_` is declared above `size_` in the class header.",
+  "circuit_breaker": "If a constructor initializer list order differs from member declaration order, halt and match declaration order.",
+  "reflex": "List member initializers in exact header declaration order, and pass constructor parameters directly instead of reading sibling members.",
+  "socratic_probe": "Does this member initializer read a sibling declared later in the class header? Did you halt to match declaration order?",
+  "keywords": [
+    "cpp member initializer list order",
+    "constructor member initialization order",
+    "dependent class member constructor cpp",
+    "reorder class fields constructor cpp",
+    "default member initializer cpp"
+  ],
+  "license": "MIT",
+  "reference_source": "C++ Core Guidelines (isocpp/CppCoreGuidelines)",
+  "reference_url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#c47-define-and-initialize-member-variables-in-the-order-of-member-declaration",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

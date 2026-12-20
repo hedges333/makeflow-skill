@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-CPP-ERR-0005",
+  "original_id": null,
+  "title": "Calling `std::exit` or `std::quick_exit` Inside Library Logic Skipping Stack Destructors",
+  "category": "ERR",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Handling fatal conditions or CLI exit codes inside C++ libraries and testable scripts",
+  "wound": "`std::exit()` and `std::quick_exit()` terminate the process without unwinding automatic stack frames. Local RAII locks, temp directories, and buffered files never run their destructors.",
+  "trap": "Developers call `std::exit(1)` deep inside CLI helpers or libraries, skipping RAII cleanup and killing in-process unit test runners.",
+  "circuit_breaker": "If library or script business logic calls `std::exit`, `std::quick_exit`, or `std::abort`, halt and return an exit status.",
+  "reflex": "Return status codes or `std::expected` up to `main()` so every RAII destructor runs before process exit.",
+  "socratic_probe": "Will `std::exit()` bypass local RAII destructors and terminate in-process unit tests? Did you halt to return an exit code?",
+  "keywords": [
+    "cpp std exit inside library",
+    "return exit code main stack unwind",
+    "cli script exit status cpp",
+    "raii cleanup process termination cpp",
+    "testable cpp main entry point"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C++ Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/cplusplus/ERR50-CPP.+Do+not+abruptly+terminate+the+program",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

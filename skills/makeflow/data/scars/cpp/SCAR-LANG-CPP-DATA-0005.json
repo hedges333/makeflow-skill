@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-CPP-DATA-0005",
+  "original_id": null,
+  "title": "Self-Assignment Resource Destruction in Custom Copy and Move Assignment Operators",
+  "category": "DATA",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing custom `operator=(const T&)` or `operator=(T&&)` on a C++ resource-owning class",
+  "wound": "Freeing `this->buf_` before copying from `other.buf_` destroys the source data during `x = x;` or `x = std::move(x);`. Accessing `other.buf_` then reads freed memory.",
+  "trap": "Developers delete owned storage first in `operator=` and assume callers never assign an object to itself through aliased references.",
+  "circuit_breaker": "If a custom assignment operator releases owned resources before copying or swapping, halt and make self-assignment safe.",
+  "reflex": "Use the copy-and-swap idiom or guard move assignment with `if (this == &other) return *this;` before releasing resources.",
+  "socratic_probe": "What happens if an aliased reference triggers `obj = obj;` in this custom `operator=`? Did you halt to use copy-and-swap?",
+  "keywords": [
+    "cpp copy assignment operator swap",
+    "custom move assignment operator cpp",
+    "copy and swap idiom cpp",
+    "resource class operator equals cpp",
+    "self assignment guard cpp"
+  ],
+  "license": "MIT",
+  "reference_source": "C++ Core Guidelines (isocpp/CppCoreGuidelines)",
+  "reference_url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#c62-make-copy-assignment-safe-for-self-assignment",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

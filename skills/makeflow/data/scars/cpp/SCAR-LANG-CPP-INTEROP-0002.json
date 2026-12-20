@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-CPP-INTEROP-0002",
+  "original_id": null,
+  "title": "Calling `memcpy`, `memset`, or `memcmp` on Non-Trivially-Copyable C++ Objects",
+  "category": "INTEROP",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Copying, zero-initializing, or comparing C++ structs and classes containing STL members, virtual functions, or custom destructors",
+  "wound": "`memset` and `memcpy` overwrite vtable pointers, internal STL pointers, and reference counts. Destructors later free corrupted addresses or double-free shared buffers.",
+  "trap": "Developers call `std::memset(this, 0, sizeof(*this))` in constructors or `std::memcpy(&dst, &src, sizeof(T))` on classes holding `std::string` or `std::vector`.",
+  "circuit_breaker": "If `memcpy`, `memset`, or `memcmp` operates on a class type without `static_assert(std::is_trivially_copyable_v<T>)`, halt and replace it.",
+  "reflex": "Use constructors, copy/move assignment, `= default` comparisons, or `std::bit_cast` guarded by `static_assert(std::is_trivially_copyable_v<T>)`.",
+  "socratic_probe": "Is this type guaranteed `std::is_trivially_copyable_v<T>` before calling `memcpy` or `memset`? Did you halt to use C++ constructors or assignment?",
+  "keywords": [
+    "cpp memcpy non trivially copyable struct",
+    "memset cpp class object vtable",
+    "zero initialize cpp struct constructor",
+    "is_trivially_copyable static_assert cpp",
+    "std bit_cast binary copy cpp20"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C++ Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/cplusplus/OOP57-CPP.+Prefer+special+member+functions+and+overloaded+operators+to+C+Standard+Library+functions",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

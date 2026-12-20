@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-CPP-CONC-0004",
+  "original_id": null,
+  "title": "Anonymous `std::lock_guard` Temporary Unlocking Immediately Before the Critical Section",
+  "category": "CONC",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Protecting a critical section with `std::lock_guard`, `std::unique_lock`, or `std::scoped_lock` in C++",
+  "wound": "Writing `std::lock_guard<std::mutex>(mtx);` without a variable name constructs a temporary that unlocks at the semicolon. The entire critical section runs unprotected.",
+  "trap": "Developers omit the guard variable identifier when writing a one-line mutex lock statement.",
+  "circuit_breaker": "If a RAII lock expression omits a variable name, halt and bind it to a named local variable.",
+  "reflex": "Always name every RAII lock guard (`std::scoped_lock guard(mtx);`) so the lock remains held until the enclosing block exits.",
+  "socratic_probe": "Does this `std::lock_guard` or `std::scoped_lock` have a variable name holding the lock across the block? Did you halt to name it?",
+  "keywords": [
+    "cpp std lock_guard mutex critical section",
+    "unique_lock named variable guard",
+    "raii lock scope mutex cpp",
+    "protect shared state lock_guard cpp",
+    "scoped_lock block lifetime cpp"
+  ],
+  "license": "MIT",
+  "reference_source": "C++ Core Guidelines (isocpp/CppCoreGuidelines)",
+  "reference_url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#cp44-remember-to-name-your-lock_guards-and-unique_locks",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

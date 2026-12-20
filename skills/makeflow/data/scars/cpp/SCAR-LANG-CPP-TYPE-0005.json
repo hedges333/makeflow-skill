@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-CPP-TYPE-0005",
+  "original_id": null,
+  "title": "Braced Initialization Hijacked by `std::initializer_list` Constructors",
+  "category": "TYPE",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Constructing STL containers like `std::vector` or classes with `std::initializer_list` constructors using `{}`",
+  "wound": "Overload resolution strongly prefers `std::initializer_list` constructors for braced `{}` syntax. `std::vector<int>{10, 1}` creates two elements (`10` and `1`) instead of ten copies of `1`.",
+  "trap": "Developers uniformly replace parentheses with braces on `std::vector<int>{count, value}` or `std::string{count, ch}`.",
+  "circuit_breaker": "If braced `{a, b}` constructs a container intending `(count, value)` sizing, halt and use parentheses `(count, value)`.",
+  "reflex": "Use braces `{...}` for explicit element lists and parentheses `(count, value)` for size-and-fill container constructors.",
+  "socratic_probe": "Will braced `{count, value}` select `std::initializer_list` instead of the fill constructor? Did you halt to use parentheses?",
+  "keywords": [
+    "cpp braced initialization initializer_list",
+    "std vector brace vs parenthesis constructor",
+    "uniform initialization vector size value cpp",
+    "std string count char constructor cpp",
+    "curly brace constructor overload cpp"
+  ],
+  "license": "MIT",
+  "reference_source": "C++ Core Guidelines (isocpp/CppCoreGuidelines)",
+  "reference_url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#es23-prefer-the--initializer-syntax",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

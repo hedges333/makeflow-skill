@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-CPP-DATA-0004",
+  "original_id": null,
+  "title": "Rule of Zero and Rule of Five Violations Suppressing Moves or Doubling Ownership",
+  "category": "DATA",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Declaring a custom destructor, copy operation, or move operation on a C++ class",
+  "wound": "Declaring a custom destructor suppresses implicit move generation and leaves a shallow default copy constructor. Shallow copies of raw handles trigger double-free destruction.",
+  "trap": "Developers write `~Foo()` for logging or handle cleanup without defaulting or deleting the remaining four special member functions.",
+  "circuit_breaker": "If a class declares any destructor, copy, or move member, halt and declare all five or apply Rule of Zero.",
+  "reflex": "Use RAII members so zero special members are needed, or explicitly define, `= default`, or `= delete` all five special members.",
+  "socratic_probe": "Does declaring this custom destructor suppress implicit moves or leave a shallow copy constructor? Did you halt to define all five members?",
+  "keywords": [
+    "cpp rule of zero rule of five",
+    "custom destructor move constructor cpp",
+    "special member functions default delete",
+    "raii wrapper class copy move cpp",
+    "cpp class ownership semantics"
+  ],
+  "license": "MIT",
+  "reference_source": "C++ Core Guidelines (isocpp/CppCoreGuidelines)",
+  "reference_url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#c21-if-you-define-or-delete-any-copy-move-or-destructor-function-define-or-delete-them-all",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

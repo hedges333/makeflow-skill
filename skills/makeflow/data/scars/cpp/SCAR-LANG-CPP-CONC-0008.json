@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-CPP-CONC-0008",
+  "original_id": null,
+  "title": "Holding a `std::mutex` Lock Guard Across a C++20 Coroutine `co_await` Suspension",
+  "category": "CONC",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Synchronizing shared state inside a C++20 coroutine that executes `co_await` or `co_yield`",
+  "wound": "A coroutine can resume on a different OS thread after `co_await`. Unlocking a `std::mutex` from a non-owning thread triggers undefined behavior or stalls the scheduler.",
+  "trap": "Developers declare `std::scoped_lock lock(mtx);` at the top of a coroutine body and call `co_await` while the lock remains held.",
+  "circuit_breaker": "If a `std::lock_guard`, `std::unique_lock`, or `std::scoped_lock` stays live across `co_await` or `co_yield`, halt and narrow its scope.",
+  "reflex": "Confine `std::mutex` locks inside inner `{ ... }` blocks that unlock before `co_await`, or use a coroutine-aware async mutex.",
+  "socratic_probe": "Could this coroutine suspend at `co_await` while holding `std::mutex` and resume on another thread? Did you halt to unlock before `co_await`?",
+  "keywords": [
+    "cpp coroutine mutex lock across co_await",
+    "scoped_lock before co_await suspend",
+    "cpp20 coroutine thread synchronization",
+    "co_yield mutex lock scope cpp",
+    "async coroutine lock guard cpp20"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "LLVM Clang-Tidy C++ Checks (llvm/llvm-project)",
+  "reference_url": "https://clang.llvm.org/extra/clang-tidy/checks/cppcoreguidelines/no-suspend-with-lock.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

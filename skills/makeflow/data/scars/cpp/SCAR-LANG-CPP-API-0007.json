@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-CPP-API-0007",
+  "original_id": null,
+  "title": "Unchecked `std::optional::operator*` or `std::variant` Active-Alternative Access",
+  "category": "API",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "std::bad_optional_access",
+    "std::bad_variant_access"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Unwrapping values from `std::optional<T>` or `std::variant<Ts...>` in C++17 and newer",
+  "wound": "Dereferencing an empty `std::optional` via `*opt` or `opt->` triggers undefined behavior without throwing. Calling `std::get<T>(var)` on an inactive alternative throws `std::bad_variant_access`.",
+  "trap": "Developers write `return *find_user(id);` or `std::get<Config>(msg)` assuming the happy-path state is always present.",
+  "circuit_breaker": "If `*opt`, `opt->`, or `std::get<T>(var)` runs without a dominating presence check, halt and guard access.",
+  "reflex": "Check `if (opt)` before dereferencing, use `opt.value_or(fallback)`, and dispatch `std::variant` with `std::visit` or `std::get_if<T>`.",
+  "socratic_probe": "Could this `std::optional` be empty or this `std::variant` hold another type? Did you halt to guard with `if (opt)` or `std::get_if`?",
+  "keywords": [
+    "cpp std optional dereference value",
+    "std variant get_if visit",
+    "unwrap optional value_or cpp",
+    "std optional operator arrow cpp",
+    "pattern match std variant cpp17"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "LLVM Clang-Tidy C++ Checks (llvm/llvm-project)",
+  "reference_url": "https://clang.llvm.org/extra/clang-tidy/checks/bugprone/unchecked-optional-access.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

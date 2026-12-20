@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-CPP-TYPE-0004",
+  "original_id": null,
+  "title": "Passing Derived Arrays Through `Base*` Causing Stride Misalignment and Undefined Behavior",
+  "category": "TYPE",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing arrays of derived polymorphic objects to functions taking `Base*` and a length in C++",
+  "wound": "Pointer arithmetic on `Base*` steps by `sizeof(Base)`, not `sizeof(Derived)`. Indexing `arr[1]` on a `Derived[]` passed as `Base*` lands mid-object and triggers undefined behavior.",
+  "trap": "Developers pass a `Derived` array or `vec.data()` to a helper taking `(Base* items, size_t count)`.",
+  "circuit_breaker": "If a function accepts `(Base*, size_t)` for polymorphic arrays, halt and switch to `std::span<std::unique_ptr<Base>>` or templates.",
+  "reflex": "Store polymorphic collections as containers of pointers (`std::vector<std::unique_ptr<Base>>`) or use templates constrained on concrete element types.",
+  "socratic_probe": "Could `Base*` pointer arithmetic step by `sizeof(Base)` across a `Derived` array? Did you halt to use pointer containers or templates?",
+  "keywords": [
+    "cpp base pointer array of derived",
+    "polymorphic array span pointer arithmetic",
+    "pass derived array to base pointer cpp",
+    "sizeof base derived array stride cpp",
+    "heterogeneous polymorphic collection cpp"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C++ Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/cplusplus/CTR56-CPP.+Do+not+use+pointer+arithmetic+on+polymorphic+objects",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

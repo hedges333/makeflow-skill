@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-CPP-ARCH-0002",
+  "original_id": null,
+  "title": "Static Destruction Order Fiasco Between Interdependent Global Singletons",
+  "category": "ARCH",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Destructors of static singletons or global caches access another static object during process shutdown",
+  "wound": "Static destructors run in reverse construction order at process exit. A destructor that logs to or reads an already destroyed singleton triggers use-after-destroy.",
+  "trap": "Developers create global loggers, metrics sinks, or thread pools as static objects whose destructors reference each other during shutdown.",
+  "circuit_breaker": "If a static destructor touches another static singleton, halt and remove the teardown dependency or use trivial destruction.",
+  "reflex": "Pass dependencies explicitly from `main()`, or make process-lifetime singletons trivially destructible (`NoDestructor` or intentional heap allocation).",
+  "socratic_probe": "Could a static singleton destructor access another static object after teardown? Did you halt to inject dependencies from `main()`?",
+  "keywords": [
+    "cpp static singleton destructor order",
+    "global logger static teardown cpp",
+    "process shutdown singleton cpp",
+    "static storage duration cleanup cpp",
+    "trivially destructible global cpp"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google C++ Style Guide (google/styleguide)",
+  "reference_url": "https://google.github.io/styleguide/cppguide.html#Static_and_Global_Variables",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

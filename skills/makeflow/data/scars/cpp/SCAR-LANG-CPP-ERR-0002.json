@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-CPP-ERR-0002",
+  "original_id": null,
+  "title": "Catching Exceptions by Value or Rethrowing via `throw e;` Slicing Exception Types",
+  "category": "ERR",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing `catch` handlers and rethrowing exceptions in C++",
+  "wound": "Catching `std::exception e` by value slices derived exception types and strips custom fields. Writing `throw e;` copies the static base type instead of rethrowing the active exception.",
+  "trap": "Developers write `catch (std::exception e)` or rethrow with `throw e;` after logging inside a `catch` block.",
+  "circuit_breaker": "If a `catch` handler binds an exception by value or rethrows with `throw e;`, halt and switch to `const&` and `throw;`.",
+  "reflex": "Catch exceptions by `const` reference (`catch (const std::exception& ex)`) and rethrow the original exception with bare `throw;`.",
+  "socratic_probe": "Will catching by value or writing `throw e;` slice the derived exception type? Did you halt to use `const&` and bare `throw;`?",
+  "keywords": [
+    "cpp catch exception by const reference",
+    "rethrow exception catch block",
+    "std exception handler slicing cpp",
+    "bare throw rethrow cpp",
+    "catch std exception hierarchy cpp"
+  ],
+  "license": "MIT",
+  "reference_source": "C++ Core Guidelines (isocpp/CppCoreGuidelines)",
+  "reference_url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#e15-throw-by-value-catch-exceptions-from-a-hierarchy-by-reference",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

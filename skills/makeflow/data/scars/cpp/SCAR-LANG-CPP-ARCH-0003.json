@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-CPP-ARCH-0003",
+  "original_id": null,
+  "title": "Polymorphic Base Class Missing Public Virtual or Protected Non-Virtual Destructor",
+  "category": "ARCH",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining a C++ base class with virtual methods that callers own through `std::unique_ptr<Base>` or `Base*`",
+  "wound": "Deleting a derived object through a base pointer without a `virtual` destructor triggers undefined behavior. Derived member destructors never run.",
+  "trap": "Developers add virtual methods to an interface class and rely on the compiler-generated non-virtual public destructor.",
+  "circuit_breaker": "If a base class has virtual methods and a public non-virtual destructor, halt and make the destructor `virtual` or `protected`.",
+  "reflex": "Declare `virtual ~Base() = default;` on polymorphic bases meant for base-pointer deletion, or `protected: ~Base() = default;` otherwise.",
+  "socratic_probe": "Could a caller delete a derived instance through `Base*` or `std::unique_ptr<Base>`? Did you halt to declare `virtual ~Base()`?",
+  "keywords": [
+    "cpp polymorphic base class destructor",
+    "delete derived via base pointer",
+    "virtual destructor interface class cpp",
+    "unique_ptr base class inheritance cpp",
+    "protected non virtual destructor cpp"
+  ],
+  "license": "MIT",
+  "reference_source": "C++ Core Guidelines (isocpp/CppCoreGuidelines)",
+  "reference_url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#c35-a-base-class-destructor-should-be-either-public-and-virtual-or-protected-and-non-virtual",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

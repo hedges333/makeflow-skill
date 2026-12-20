@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-CPP-CONC-0006",
+  "original_id": null,
+  "title": "Dangling Reference Parameters and Lambda Captures Across C++20 Coroutine Suspensions",
+  "category": "CONC",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing C++20 coroutines (`co_await`, `co_yield`, `co_return`) that take parameters or live inside lambdas",
+  "wound": "A coroutine frame copies parameter values, not referents or temporary lambda closures. After the first `co_await` returns to the caller, reference parameters and temporary closure captures dangle.",
+  "trap": "Developers pass `const std::string&` or `std::string_view` to a coroutine, or invoke a capturing lambda coroutine immediately.",
+  "circuit_breaker": "If a C++20 coroutine accepts reference/view parameters or captures state in a temporary lambda, halt and pass by value.",
+  "reflex": "Pass coroutine parameters by value (`std::string`) and avoid capturing lambdas as coroutines unless closure lifetime outlives resumption.",
+  "socratic_probe": "Will this reference parameter or lambda capture outlive the first `co_await` suspension? Did you halt to pass parameters by value?",
+  "keywords": [
+    "cpp coroutine reference parameter co_await",
+    "cpp20 coroutine lambda capture",
+    "coroutine frame parameter lifetime cpp",
+    "co_yield string_view parameter cpp",
+    "async coroutine value parameter cpp20"
+  ],
+  "license": "MIT",
+  "reference_source": "C++ Core Guidelines (isocpp/CppCoreGuidelines)",
+  "reference_url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#cp53-parameters-to-coroutines-should-not-be-passed-by-reference",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

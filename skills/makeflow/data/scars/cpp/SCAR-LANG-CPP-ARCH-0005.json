@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-CPP-ARCH-0005",
+  "original_id": null,
+  "title": "Object Slicing When Copying or Storing Polymorphic Types by Value",
+  "category": "ARCH",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing, returning, assigning, or storing polymorphic C++ derived classes in base-typed parameters or containers",
+  "wound": "Copying a derived object into a `Base` value strips all derived fields and resets the vtable pointer to `Base`. Polymorphic behavior vanishes silently.",
+  "trap": "Developers declare `void process(Base item)` or `std::vector<Base>` and pass `Derived` instances expecting dynamic dispatch to continue.",
+  "circuit_breaker": "If a polymorphic class allows value copying or passes `Base` by value, halt and use references or smart pointers.",
+  "reflex": "Pass polymorphic objects by `const Base&`, store `std::unique_ptr<Base>` in containers, and delete copy operations on polymorphic base classes.",
+  "socratic_probe": "Could copying a `Derived` instance into a `Base` value slice its state? Did you halt to use references or `std::unique_ptr<Base>`?",
+  "keywords": [
+    "cpp pass derived object by value",
+    "store polymorphic class in vector",
+    "base class copy constructor cpp",
+    "polymorphic container unique_ptr cpp",
+    "c++ inheritance value parameter"
+  ],
+  "license": "MIT",
+  "reference_source": "C++ Core Guidelines (isocpp/CppCoreGuidelines)",
+  "reference_url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#c67-a-polymorphic-class-should-suppress-public-copymove",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

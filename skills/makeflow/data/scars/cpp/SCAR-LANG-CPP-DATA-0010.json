@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-CPP-DATA-0010",
+  "original_id": null,
+  "title": "Passing a Raw Pointer or Reference Obtained From an Aliased Smart Pointer",
+  "category": "DATA",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Calling a function with `*ptr` or `ptr.get()` where `ptr` is a mutable member, global, or aliased `std::shared_ptr`",
+  "wound": "If the callee or a reentrant callback resets or reassigns the aliased smart pointer, the reference count drops to zero mid-call. The raw parameter immediately becomes a dangling pointer.",
+  "trap": "Developers write `process(*global_session);` or `handle(member_ptr.get());` while `process` can trigger callbacks that reset `member_ptr`.",
+  "circuit_breaker": "If a function receives `ptr.get()` or `*ptr` from a non-local or aliased smart pointer, halt and pin a local copy.",
+  "reflex": "Copy `auto pinned = member_ptr;` into a local `std::shared_ptr` on the stack before passing `*pinned` or `pinned.get()` to callees.",
+  "socratic_probe": "Could a reentrant callback reset this aliased `std::shared_ptr` while `*ptr` is in use? Did you halt to pin a local copy?",
+  "keywords": [
+    "cpp pass raw pointer from aliased shared_ptr",
+    "local copy smart pointer before call",
+    "pin shared_ptr before reentrant callback cpp",
+    "member shared_ptr get dereference cpp",
+    "smart pointer lifetime across call cpp"
+  ],
+  "license": "MIT",
+  "reference_source": "C++ Core Guidelines (isocpp/CppCoreGuidelines)",
+  "reference_url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r37-do-not-pass-a-pointer-or-reference-obtained-from-an-aliased-smart-pointer",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

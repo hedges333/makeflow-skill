@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-CPP-API-0005",
+  "original_id": null,
+  "title": "Calling `std::remove` or `std::unique` Without Paired Container `erase()`",
+  "category": "API",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Filtering or deduplicating elements in `std::vector`, `std::string`, or `std::deque` with `<algorithm>`",
+  "wound": "`std::remove`, `std::remove_if`, and `std::unique` only shift kept elements forward and return a new logical end iterator. Container size stays unchanged with unspecified tail elements.",
+  "trap": "Developers call `std::remove_if(v.begin(), v.end(), pred);` and discard the returned iterator assuming elements were deleted.",
+  "circuit_breaker": "If `std::remove`, `std::remove_if`, or `std::unique` is called without passing its return iterator to `erase()`, halt and fix it.",
+  "reflex": "Use C++20 `std::erase` or `std::erase_if`, or pair immediately with `v.erase(std::unique(v.begin(), v.end()), v.end());`.",
+  "socratic_probe": "Will discarding the iterator from `std::remove` or `std::unique` leave stale tail elements? Did you halt to call `erase()` or `std::erase_if`?",
+  "keywords": [
+    "cpp std remove vector elements",
+    "erase remove idiom std unique",
+    "filter vector std remove_if cpp",
+    "deduplicate sorted vector cpp",
+    "std erase std erase_if cpp20"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "LLVM Clang-Tidy C++ Checks (llvm/llvm-project)",
+  "reference_url": "https://clang.llvm.org/extra/clang-tidy/checks/bugprone/inaccurate-erase.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

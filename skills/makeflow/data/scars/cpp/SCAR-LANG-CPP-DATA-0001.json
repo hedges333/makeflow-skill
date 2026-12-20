@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-CPP-DATA-0001",
+  "original_id": null,
+  "title": "Dangling `std::string_view` or `std::span` Bound to Temporary Objects",
+  "category": "DATA",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Using `std::string_view` or `std::span` as local variables, struct fields, or function return types in C++",
+  "wound": "`std::string_view` and `std::span` do not extend temporary lifetimes. Returning or storing a view into a temporary `std::string` or `std::vector` creates a dangling pointer.",
+  "trap": "Developers write `std::string_view sv = build_name();` or store `std::string_view` as a class member initialized from a temporary string.",
+  "circuit_breaker": "If a `std::string_view` or `std::span` binds to a temporary or lives inside a struct, halt and store an owning type.",
+  "reflex": "Restrict `std::string_view` and `std::span` to non-owning function parameters, and store `std::string` or `std::vector` for owned state.",
+  "socratic_probe": "Does this `std::string_view` or `std::span` outlive its backing `std::string` or `std::vector`? Did you halt to store an owning type?",
+  "keywords": [
+    "cpp string_view temporary string",
+    "std span view parameter lifetime",
+    "store string_view struct member cpp",
+    "return string_view from function cpp",
+    "non owning view lifetime cpp"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "LLVM Clang-Tidy C++ Checks (llvm/llvm-project)",
+  "reference_url": "https://clang.llvm.org/extra/clang-tidy/checks/bugprone/dangling-handle.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-CPP-DATA-0007",
+  "original_id": null,
+  "title": "Erasing STL Container Elements During Iteration Without Safe Iterator Advancement",
+  "category": "DATA",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Removing matching elements from `std::vector`, `std::map`, `std::unordered_map`, or `std::set` inside a loop",
+  "wound": "Calling `container.erase(it)` invalidates `it` immediately. Incrementing `++it` in a `for` header or erasing inside a range-based `for` loop triggers undefined behavior.",
+  "trap": "Developers write `for (auto it = m.begin(); it != m.end(); ++it) { if (pred(*it)) m.erase(it); }`.",
+  "circuit_breaker": "If a loop calls `container.erase(it)` while incrementing `it` unconditionally, halt and capture the returned iterator or use `std::erase_if`.",
+  "reflex": "Use C++20 `std::erase_if(container, pred)`, or write `it = container.erase(it);` in the erase branch and `++it;` in `else`.",
+  "socratic_probe": "Does this loop increment an iterator after `container.erase(it)` invalidated it? Did you halt to use `std::erase_if` or capture `erase()`?",
+  "keywords": [
+    "cpp erase map element in loop",
+    "std erase_if associative container",
+    "remove elements while iterating vector cpp",
+    "unordered_map conditional erase loop cpp",
+    "stl container erase iterator advance"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C++ Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/cplusplus/CTR51-CPP.+Use+valid+references%2C+pointers%2C+and+iterators+to+reference+elements+of+a+container",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

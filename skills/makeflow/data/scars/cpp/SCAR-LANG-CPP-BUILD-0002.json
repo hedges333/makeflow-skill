@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-CPP-BUILD-0002",
+  "original_id": null,
+  "title": "`using namespace` Directives in Header Files Polluting Downstream Overload Resolution",
+  "category": "BUILD",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing public or internal C++ header files (`.hpp`, `.h`, `.hh`)",
+  "wound": "Placing `using namespace std;` or unqualified `using` directives in a header pulls every symbol into every downstream translation unit. Include order then silently changes overload resolution.",
+  "trap": "Developers add `using namespace std;` at the top of a header to shorten `std::string` and `std::vector` signatures.",
+  "circuit_breaker": "If a header file contains a namespace-scope `using namespace` directive, halt and qualify names explicitly.",
+  "reflex": "Qualify standard and library types explicitly (`std::string`, `std::vector`) in every header file, and keep `using` directives inside `.cpp` scopes.",
+  "socratic_probe": "Will this `using namespace` directive in a header pollute downstream overload resolution? Did you halt to qualify names explicitly?",
+  "keywords": [
+    "cpp using namespace std header",
+    "namespace qualification header file cpp",
+    "header hygiene using directive cpp",
+    "public header namespace pollution cpp",
+    "cpp hpp namespace best practice"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google C++ Style Guide (google/styleguide)",
+  "reference_url": "https://google.github.io/styleguide/cppguide.html#Namespaces",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

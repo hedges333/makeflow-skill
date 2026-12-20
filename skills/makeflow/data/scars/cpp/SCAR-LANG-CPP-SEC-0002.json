@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-CPP-SEC-0002",
+  "original_id": null,
+  "title": "Mismatched Allocation and Deallocation Forms (`new[]` With `delete` or `unique_ptr<T>`)",
+  "category": "SEC",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Wrapping raw array allocations or C `malloc` pointers inside `std::unique_ptr` or manual cleanup in C++",
+  "wound": "Freeing `new T[]` with scalar `delete` (including `std::unique_ptr<T>`) or freeing `malloc` with `delete` corrupts heap metadata and skips array element destructors.",
+  "trap": "Developers write `std::unique_ptr<char>(new char[n])` or `std::unique_ptr<FILE>(fopen(...))` without array specialization or a custom deleter.",
+  "circuit_breaker": "If `std::unique_ptr<T>` owns `new T[]` or a C-allocated handle without a matching deleter, halt and fix the type.",
+  "reflex": "Use `std::vector<T>`, `std::unique_ptr<T[]>` via `std::make_unique<T[]>(n)`, or `std::unique_ptr<T, CustomDeleter>` for C handles.",
+  "socratic_probe": "Does this `std::unique_ptr` deleter match the exact allocator (`new[]`, `malloc`, or C handle)? Did you halt to use `T[]` or a custom deleter?",
+  "keywords": [
+    "cpp unique_ptr array allocation new",
+    "custom deleter malloc free unique_ptr",
+    "make_unique dynamic array buffer cpp",
+    "wrap c handle file unique_ptr cpp",
+    "allocator deallocator pairing cpp"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C++ Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/cplusplus/MEM51-CPP.+Properly+deallocate+dynamically+allocated+resources",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

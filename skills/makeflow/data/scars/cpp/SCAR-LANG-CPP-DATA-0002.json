@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-CPP-DATA-0002",
+  "original_id": null,
+  "title": "Passing `std::string_view::data()` to C APIs Assuming NUL Termination",
+  "category": "DATA",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Calling C library functions like `fopen`, `printf`, `atoi`, or `strlen` with a `std::string_view`",
+  "wound": "`std::string_view` slices arbitrary character spans and does not guarantee a trailing NUL byte. Passing `sv.data()` to a C string API reads past the slice.",
+  "trap": "Developers pass `sv.data()` directly to `fopen(sv.data(), \"r\")` or `printf(\"%s\", sv.data())` because `sv.data()` returns `const char*`.",
+  "circuit_breaker": "If `sv.data()` is passed to a C API without an explicit `sv.size()` length argument, halt and construct a `std::string`.",
+  "reflex": "Pass `(int)sv.size(), sv.data()` to length-aware formatters like `%.*s`, or convert via `std::string(sv).c_str()` for NUL-terminated C APIs.",
+  "socratic_probe": "Does this C API expect a NUL terminator that `std::string_view::data()` lacks? Did you halt to pass `sv.size()` or `std::string(sv).c_str()`?",
+  "keywords": [
+    "cpp string_view data c api",
+    "pass string_view to printf fopen",
+    "string_view c_str nul terminated cpp",
+    "convert string_view to const char pointer",
+    "string_view slice interop cpp"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "LLVM Clang-Tidy C++ Checks (llvm/llvm-project)",
+  "reference_url": "https://clang.llvm.org/extra/clang-tidy/checks/bugprone/suspicious-stringview-data-usage.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

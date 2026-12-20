@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-CPP-DATA-0008",
+  "original_id": null,
+  "title": "Unintentional Key Insertion via `std::map::operator[]` During Read Lookups",
+  "category": "DATA",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Checking or reading keys from `std::map` or `std::unordered_map` in C++",
+  "wound": "`map[key]` default-constructs and inserts a new entry whenever `key` is absent. Read-only lookups silently grow the map, pollute iteration, and race on shared maps.",
+  "trap": "Developers write `if (counts[key] > 0)` or `auto val = cache[id];` to inspect a map without intending to mutate it.",
+  "circuit_breaker": "If `map[key]` appears in a read-only check or lookup path, halt and switch to `find()`, `contains()`, or `at()`.",
+  "reflex": "Check membership with `if (auto it = m.find(key); it != m.end())` or `m.contains(key)` instead of `operator[]`.",
+  "socratic_probe": "Will `map[key]` silently insert a default entry on a read lookup? Did you halt to use `find()` or `contains()`?",
+  "keywords": [
+    "cpp map lookup operator bracket",
+    "unordered_map find contains lookup",
+    "read only map check cpp",
+    "std map check key exists cpp",
+    "associative container lookup cpp"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "LLVM Clang-Tidy C++ Checks (llvm/llvm-project)",
+  "reference_url": "https://clang.llvm.org/extra/clang-tidy/checks/readability/container-contains.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

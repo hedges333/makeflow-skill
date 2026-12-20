@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-CPP-TYPE-0003",
+  "original_id": null,
+  "title": "Plain `auto` Stripping References and Causing Hidden Copies or Mutating Local Copies",
+  "category": "TYPE",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Binding container elements or reference-returning getters with `auto` in C++",
+  "wound": "`auto` always strips top-level references and `const`. Writing `for (auto item : vec)` or `auto cfg = get_config();` silently deep-copies heavy objects and discards mutations made to the copy.",
+  "trap": "Developers write `for (auto elem : records)` or `auto entry = map.at(k); entry.count++;` expecting in-place updates.",
+  "circuit_breaker": "If `auto` binds a reference-returning accessor or range element without intending a copy, halt and add `&` or `const auto&`.",
+  "reflex": "Write `const auto&` for read-only bindings and `auto&` for in-place mutations.",
+  "socratic_probe": "Does this plain `auto` binding silently copy a heavy container element or discard mutations? Did you halt to write `auto&` or `const auto&`?",
+  "keywords": [
+    "cpp auto reference deduction range loop",
+    "const auto ref container iteration",
+    "mutate element range based for cpp",
+    "auto strips reference getter cpp",
+    "structured binding auto ref cpp17"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "LLVM Clang-Tidy C++ Checks (llvm/llvm-project)",
+  "reference_url": "https://clang.llvm.org/extra/clang-tidy/checks/performance/for-range-copy.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-CPP-CONC-0010",
+  "original_id": null,
+  "title": "Destroying a `std::mutex` Member Before Worker Threads Finish Unlocking It",
+  "category": "CONC",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "std::system_error"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Declaring a `std::mutex` and a `std::jthread` or worker thread inside the same C++ class",
+  "wound": "Destroying a `std::mutex` while any thread owns or waits on it triggers undefined behavior. Declaring `std::jthread` before `std::mutex` destroys the mutex first.",
+  "trap": "Developers place `std::jthread worker_;` above `std::mutex mtx_;` in a class header, causing `~mutex()` to run before `~jthread()` joins.",
+  "circuit_breaker": "If a class declares `std::jthread` or a thread handle before the `std::mutex` or state it accesses, halt and reorder members.",
+  "reflex": "Declare `std::mutex` and guarded state before `std::jthread` so reverse destruction joins the worker thread first.",
+  "socratic_probe": "Will reverse member destruction destroy `std::mutex` while `std::jthread` still runs? Did you halt to declare `std::jthread` last?",
+  "keywords": [
+    "cpp destroy mutex member thread teardown",
+    "member declaration order mutex jthread",
+    "class destructor join worker mutex cpp",
+    "std mutex lifetime worker thread cpp",
+    "reverse destruction order jthread cpp20"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C++ Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/cplusplus/CON50-CPP.+Do+not+destroy+a+mutex+while+it+is+locked",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

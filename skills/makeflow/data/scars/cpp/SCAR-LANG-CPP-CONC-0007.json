@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-CPP-CONC-0007",
+  "original_id": null,
+  "title": "Discarding the `std::future` Returned by `std::async` Causing Synchronous Blocking",
+  "category": "CONC",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Spawning concurrent tasks with `std::async` in C++",
+  "wound": "The destructor of the last `std::future` from `std::async` blocks until the task completes. Discarding the return value forces synchronous execution at the semicolon.",
+  "trap": "Developers write `std::async(std::launch::async, work);` expecting fire-and-forget parallelism, or omit `std::launch::async` and allow silent lazy deferral.",
+  "circuit_breaker": "If a `std::async` return value is discarded or lacks an explicit launch policy, halt and bind the `std::future`.",
+  "reflex": "Store the returned `std::future` in a wider scope and pass `std::launch::async` explicitly when true concurrency is required.",
+  "socratic_probe": "Will discarding this `std::async` return value block synchronously at the semicolon? Did you halt to bind the `std::future` with `std::launch::async`?",
+  "keywords": [
+    "cpp std async future launch policy",
+    "fire and forget std async task",
+    "spawn concurrent task std async cpp",
+    "std launch async deferred future cpp",
+    "parallel task future destructor cpp"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "LLVM Clang-Tidy C++ Checks (llvm/llvm-project)",
+  "reference_url": "https://clang.llvm.org/extra/clang-tidy/checks/bugprone/unused-return-value.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
