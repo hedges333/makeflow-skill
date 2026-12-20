@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-TYPE-0002",
+  "original_id": null,
+  "title": "Unchecked Array and Record Indexing Without `noUncheckedIndexedAccess`",
+  "category": "TYPE",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Indexing TypeScript arrays, tuples, or `Record<string, T>` maps by dynamic keys or positions",
+  "wound": "Enabling `strict: true` does not enable `noUncheckedIndexedAccess`. Reading `items[i]` or `map[key]` types as `T` instead of `T | undefined`, causing silent `undefined` dereferences at runtime.",
+  "trap": "Engineers enable `strict: true` and assume TypeScript flags missing dictionary keys and out-of-bounds array reads automatically.",
+  "circuit_breaker": "If code indexes arrays or `Record` maps dynamically without `noUncheckedIndexedAccess`, stop and guard `undefined`.",
+  "reflex": "Enable `noUncheckedIndexedAccess: true` in `tsconfig.json`. Check indexed reads for `undefined` or use `Map.get()` with explicit fallback handling.",
+  "socratic_probe": "Could indexing an array or `Record` map return `undefined` when `noUncheckedIndexedAccess` is off? Did you stop to guard missing entries?",
+  "keywords": [
+    "typescript array index access",
+    "Record string lookup typescript",
+    "tsconfig noUncheckedIndexedAccess",
+    "dynamic key object lookup typescript",
+    "dictionary index signature typescript",
+    "typescript strict compiler flags"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript TSConfig Reference (noUncheckedIndexedAccess)",
+  "reference_url": "https://www.typescriptlang.org/tsconfig/#noUncheckedIndexedAccess",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

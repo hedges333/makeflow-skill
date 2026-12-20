@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-TYPE-0006",
+  "original_id": null,
+  "title": "Unsound User-Defined Type Predicates (`value is T`) Lacking Full Runtime Proof",
+  "category": "TYPE",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring custom TypeScript type guard functions returning `value is TargetType`",
+  "wound": "TypeScript does not verify that a type predicate body actually proves `TargetType`. An incomplete check such as `typeof value === \"object\"` narrows malformed inputs into `TargetType` and triggers downstream runtime exceptions.",
+  "trap": "Developers assume TypeScript verifies the boolean logic inside a `value is T` function matches every property of `T`.",
+  "circuit_breaker": "If a `value is T` predicate skips checking any required field or primitive type of `T`, stop and complete checks.",
+  "reflex": "Verify every required property, nullability guard, and nested type inside each `value is T` guard. Prefer schema parsers or inferred TypeScript 5.5 predicates.",
+  "socratic_probe": "Does the `value is T` guard verify every required property and nested field at runtime? Did you stop to check for partial guards?",
+  "keywords": [
+    "typescript custom type guard",
+    "user defined type predicate is",
+    "narrow unknown value typescript",
+    "array filter type predicate typescript",
+    "runtime type guard function typescript",
+    "validate interface shape typescript"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript Official Handbook (Narrowing: Using Type Predicates)",
+  "reference_url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

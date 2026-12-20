@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-BUILD-0001",
+  "original_id": null,
+  "title": "Implicit Type-Only Import Elision Breaking Bundlers and Side-Effect Modules Without `verbatimModuleSyntax`",
+  "category": "BUILD",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TS1484"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Mixing value imports and type imports across ESM, Node.js, Vitest, esbuild, swc, or Babel builds",
+  "wound": "Without `verbatimModuleSyntax`, TypeScript guesses whether each import is a value or type and silently drops unused imports. Single-file transpilers lack cross-file type info and emit broken runtime imports for erased types or drop side-effect modules.",
+  "trap": "Developers write plain `import { Foo } from './foo'` for both interfaces and classes assuming every build tool resolves elision identically.",
+  "circuit_breaker": "If a TypeScript project omits `verbatimModuleSyntax` or mixes type imports without `import type`, stop and make type imports explicit.",
+  "reflex": "Enable `verbatimModuleSyntax: true` in `tsconfig.json`. Mark every type-only import and re-export explicitly with `import type` and `export type`.",
+  "socratic_probe": "Could a single-file transpiler emit a broken runtime import for an erased type without `verbatimModuleSyntax`? Did you halt to add `import type`?",
+  "keywords": [
+    "tsconfig verbatimModuleSyntax",
+    "typescript import type export type",
+    "typescript import elision bundler",
+    "consistent type imports typescript",
+    "single file transpiler type import",
+    "esm type only reexport typescript"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript TSConfig Reference (verbatimModuleSyntax)",
+  "reference_url": "https://www.typescriptlang.org/tsconfig/#verbatimModuleSyntax",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

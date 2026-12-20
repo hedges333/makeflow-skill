@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-TYPE-0012",
+  "original_id": null,
+  "title": "`() => void` Callback Assignability Silently Ignoring Return Values and Promises",
+  "category": "TYPE",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing functions returning values or Promises to TypeScript callbacks typed `() => void`",
+  "wound": "TypeScript allows any function returning a value or `Promise` to satisfy `() => void`. Passing an `async` callback or status-returning function to a `() => void` hook discards the returned result or leaves rejections unhandled.",
+  "trap": "Engineers assume `() => void` rejects functions that return a value or `Promise`.",
+  "circuit_breaker": "If a `() => void` callback slot receives an `async` function or a value-producing callback, stop and align the signature.",
+  "reflex": "Type async hooks explicitly as `() => Promise<void> | void` and `await` them. Return `undefined` explicitly when a contract forbids return values.",
+  "socratic_probe": "Could a `() => void` parameter silently accept an `async` callback and drop its Promise? Did you stop to inspect callback assignability?",
+  "keywords": [
+    "typescript void callback return",
+    "assignability of functions void typescript",
+    "pass async function to void callback",
+    "typescript event hook return type",
+    "callback returning promise void typescript",
+    "void vs undefined return typescript"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript Official Handbook (More on Functions: Assignability of Functions)",
+  "reference_url": "https://www.typescriptlang.org/docs/handbook/2/functions.html#assignability-of-functions",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

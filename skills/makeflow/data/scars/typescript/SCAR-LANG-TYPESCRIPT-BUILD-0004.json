@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-BUILD-0004",
+  "original_id": null,
+  "title": "Non-Erasable TypeScript Syntax Breaking Native Type-Stripping Runtimes",
+  "category": "BUILD",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TS1294"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running TypeScript directly with Node.js native type stripping or lightweight type-erasing runners",
+  "wound": "TypeScript `enum`, runtime `namespace`, and constructor parameter properties (`constructor(public x: number)`) generate runtime JavaScript rather than erasing cleanly. Executing files under Node.js type stripping throws syntax exceptions immediately.",
+  "trap": "Engineers write constructor parameter properties or enums assuming modern runtimes execute all TypeScript syntax without a build step.",
+  "circuit_breaker": "If a repository runs `.ts` files via native type stripping and uses `enum` or parameter properties, stop and enable `erasableSyntaxOnly`.",
+  "reflex": "Enable `erasableSyntaxOnly: true` in `tsconfig.json`. Declare class fields explicitly and replace enums and namespaces with `as const` objects and ES modules.",
+  "socratic_probe": "Does any `.ts` file contain non-erasable syntax like `enum` or parameter properties? Did you halt to enable `erasableSyntaxOnly`?",
+  "keywords": [
+    "tsconfig erasableSyntaxOnly",
+    "nodejs native type stripping typescript",
+    "constructor parameter properties typescript",
+    "run ts files directly nodejs",
+    "erasable typescript syntax",
+    "zero build typescript execution"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript TSConfig Reference (erasableSyntaxOnly)",
+  "reference_url": "https://www.typescriptlang.org/tsconfig/#erasableSyntaxOnly",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

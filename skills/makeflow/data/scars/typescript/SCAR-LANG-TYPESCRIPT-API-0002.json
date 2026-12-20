@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-API-0002",
+  "original_id": null,
+  "title": "Unintended `interface` Declaration Merging Altering Public Shapes Across Scopes",
+  "category": "API",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Naming TypeScript interfaces in shared modules, ambient declarations, or files that share common names like `Config` or `Options`",
+  "wound": "Two `interface` declarations with the same name in one scope merge silently instead of raising a duplicate-identifier diagnostic. Unrelated properties combine into one type and break callers expecting an isolated contract.",
+  "trap": "Developers assume `interface` and `type` behave identically on name collisions and ignore accidental ambient or same-file merges.",
+  "circuit_breaker": "If a closed domain record or union contract must never merge across declarations, stop and use `type` or module-scoped names.",
+  "reflex": "Use `type` aliases for closed shapes, unions, and tuples where merging is undesirable. Reserve `interface` declaration merging for intentional module augmentation.",
+  "socratic_probe": "Could same-named `interface` declarations merge silently across a module scope and alter contracts? Did you stop to check `type` versus `interface`?",
+  "keywords": [
+    "typescript interface declaration merging",
+    "interface vs type alias typescript",
+    "duplicate interface name typescript",
+    "module augmentation interface typescript",
+    "closed object type definition typescript",
+    "ambient interface collision typescript"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript Official Handbook (Declaration Merging: Merging Interfaces)",
+  "reference_url": "https://www.typescriptlang.org/docs/handbook/declaration-merging.html#merging-interfaces",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

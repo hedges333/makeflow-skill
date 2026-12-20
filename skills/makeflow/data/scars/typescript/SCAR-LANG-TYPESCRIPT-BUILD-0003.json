@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-BUILD-0003",
+  "original_id": null,
+  "title": "Missing `.js` Extensions on Relative Imports Under `moduleResolution: \"nodenext\"`",
+  "category": "BUILD",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TS2834",
+    "TS2835"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing relative imports in Node.js ESM TypeScript packages configured with `module: \"nodenext\"` or `moduleResolution: \"nodenext\"`",
+  "wound": "Native Node.js ESM requires explicit file extensions on relative specifiers and rejects extensionless `./utils` or raw `./utils.ts` paths after `tsc` emit. Misconfigured `moduleResolution: \"node\"` passes `tsc` while emitted ESM fails under Node.js.",
+  "trap": "Developers write extensionless imports or keep legacy `moduleResolution: \"node\"` when authoring `\"type\": \"module\"` Node.js packages.",
+  "circuit_breaker": "If a Node.js ESM TypeScript package uses legacy `moduleResolution: \"node\"` or omits extensions on emitted imports, stop and align `nodenext`.",
+  "reflex": "Set `\"module\": \"nodenext\"` and `\"moduleResolution\": \"nodenext\"` for Node.js packages. Write `.js`, `.mjs`, or `.cjs` extensions on relative imports matching emitted output files.",
+  "socratic_probe": "Does `tsconfig.json` match the Node.js ESM runtime with `moduleResolution: \"nodenext\"`? Did you halt to verify `.js` extensions on relative imports?",
+  "keywords": [
+    "tsconfig moduleResolution nodenext",
+    "typescript esm relative import js extension",
+    "nodejs type module typescript setup",
+    "module nodenext vs bundler typescript",
+    "typescript relative import specifier nodejs",
+    "esm typescript build output"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript Official Handbook (Modules Reference: File Extensions)",
+  "reference_url": "https://www.typescriptlang.org/docs/handbook/modules/reference.html#file-extensions",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-PUB-0002",
+  "original_id": null,
+  "title": "Inferred Public Return Types Leaking Unexported Internal Types Into `.d.ts` Files",
+  "category": "PUB",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TS4023",
+    "TS9007"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring exported functions and classes in TypeScript libraries or composite monorepo packages",
+  "wound": "Omitting explicit return types on exported functions lets `tsc --declaration` serialize internal private types into `.d.ts` files. That triggers `TS4023` or silently breaks downstream consumers during refactors.",
+  "trap": "Library authors rely on return-type inference for exported APIs assuming public contracts stay stable across internal edits.",
+  "circuit_breaker": "If an exported library function omits an explicit return type annotation, stop and annotate its public contract.",
+  "reflex": "Annotate explicit parameter and return types on every exported function and method. Enable `isolatedDeclarations: true` in multi-package monorepos when supported.",
+  "socratic_probe": "Could inferring an exported function return type leak internal symbols or trigger `TS4023` during `.d.ts` emit? Did you stop to annotate exported return types?",
+  "keywords": [
+    "tsconfig isolatedDeclarations",
+    "explicit return type exported function typescript",
+    "TS4023 exported variable cannot be named",
+    "typescript library public api declarations",
+    "monorepo d.ts generation typescript",
+    "declaration emit internal type typescript"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript TSConfig Reference (isolatedDeclarations)",
+  "reference_url": "https://www.typescriptlang.org/tsconfig/#isolatedDeclarations",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

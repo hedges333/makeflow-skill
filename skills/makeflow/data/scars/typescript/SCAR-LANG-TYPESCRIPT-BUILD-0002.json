@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-BUILD-0002",
+  "original_id": null,
+  "title": "`tsconfig.json` `paths` Aliases Not Rewritten in Emitted JavaScript or Declarations",
+  "category": "BUILD",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ERR_MODULE_NOT_FOUND"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring `compilerOptions.paths` aliases (`@lib/*`, `~/*`) in a TypeScript project compiled by `tsc`",
+  "wound": "`tsc` uses `compilerOptions.paths` only during type-checking and never rewrites import specifiers in emitted `.js` or `.d.ts` files. Running compiled output under Node.js or publishing `.d.ts` files breaks module resolution immediately.",
+  "trap": "Engineers configure `paths` in `tsconfig.json` assuming `tsc` rewrites aliased imports into relative paths at build time.",
+  "circuit_breaker": "If a `tsc`-emitted Node package or library uses `tsconfig.json` `paths` without runtime mapping, stop and switch to `package.json` `imports`.",
+  "reflex": "Use standard Node.js `package.json` `#subpath` `imports` or relative paths for `tsc`-emitted packages. Reserve `tsconfig.json` `paths` strictly for bundled apps with matching resolver config.",
+  "socratic_probe": "Will `tsc` leave unrewritten `paths` aliases inside emitted `.js` and `.d.ts` files? Did you stop to use `package.json` `imports` or relative paths?",
+  "keywords": [
+    "tsconfig paths alias nodejs",
+    "typescript path mapping tsc output",
+    "package json imports subpath typescript",
+    "resolve alias emitted javascript typescript",
+    "typescript monorepo path alias",
+    "tsc import specifier rewriting"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript TSConfig Reference (paths)",
+  "reference_url": "https://www.typescriptlang.org/tsconfig/#paths",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

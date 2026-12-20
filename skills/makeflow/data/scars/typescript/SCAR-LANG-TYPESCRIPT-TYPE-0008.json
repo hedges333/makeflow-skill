@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-TYPE-0008",
+  "original_id": null,
+  "title": "Mutable Array Covariance Allowing Wrong-Subtype Writes Through Supertype Aliases",
+  "category": "TYPE",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing typed arrays (`Subtype[]`) into functions accepting mutable `BaseType[]` parameters",
+  "wound": "TypeScript treats mutable arrays as covariant, so `Dog[]` is assignable to `Animal[]`. Calling `items.push(cat)` inside a helper typed `(items: Animal[]) => void` corrupts the caller `Dog[]` silently without compiler warnings.",
+  "trap": "Developers type read-only array parameters as `T[]` assuming TypeScript prevents callers and callees from corrupting subtype arrays.",
+  "circuit_breaker": "If a function accepts a mutable `Base[]` array parameter without mutating it, stop and change the parameter to `readonly Base[]`.",
+  "reflex": "Accept `readonly T[]` (or `ReadonlyArray<T>`) on all non-mutating function parameters. Return new arrays instead of mutating caller-owned subtype arrays.",
+  "socratic_probe": "Could mutating a `Base[]` parameter insert an incompatible sibling subtype into a caller `Subtype[]`? Did you stop to use `readonly T[]`?",
+  "keywords": [
+    "typescript array covariance",
+    "readonly array parameter typescript",
+    "ReadonlyArray function signature typescript",
+    "pass subtype array typescript",
+    "mutable array aliasing typescript",
+    "typescript collection variance"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript Official Handbook (Object Types: The ReadonlyArray Type)",
+  "reference_url": "https://www.typescriptlang.org/docs/handbook/2/objects.html#the-readonlyarray-type",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-TYPE-0009",
+  "original_id": null,
+  "title": "Shallow `readonly` Modifiers and Assignability Between `readonly` and Mutable Aliases",
+  "category": "TYPE",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Relying on `readonly` properties or `Readonly<T>` to protect shared domain state from mutation",
+  "wound": "TypeScript `readonly` applies only one level deep and permits aliasing a `readonly` reference with a mutable type of matching shape. Nested objects mutate freely and shared state changes behind `readonly` views.",
+  "trap": "Engineers mark a top-level field `readonly` or wrap a state object in `Readonly<T>` assuming deep runtime immutability.",
+  "circuit_breaker": "If shared nested state relies solely on shallow `readonly` for immutability, stop and enforce deep readonly or copies.",
+  "reflex": "Mark nested fields `readonly` recursively across shared state types. Clone or `Object.freeze()` boundary objects when runtime immutability is required.",
+  "socratic_probe": "Can nested properties or a mutable alias still modify a `Readonly<T>` object? Did you halt to protect nested fields?",
+  "keywords": [
+    "typescript readonly property deep",
+    "Readonly utility type immutability",
+    "readonly interface aliasing typescript",
+    "immutable state object typescript",
+    "nested readonly fields typescript",
+    "const object mutation typescript"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript Official Handbook (Object Types: readonly Properties)",
+  "reference_url": "https://www.typescriptlang.org/docs/handbook/2/objects.html#readonly-properties",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-ASYNC-0001",
+  "original_id": null,
+  "title": "Control-Flow Type Narrowing Invalidated Inside Deferred Callbacks and Closures",
+  "category": "ASYNC",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Capturing narrowed `let` variables or mutable object properties inside `async` callbacks, event listeners, or `.map()` closures",
+  "wound": "TypeScript resets control-flow narrowing for mutable `let` bindings and object properties inside nested callbacks because outer code can mutate them before the callback executes. Developers add `!` assertions that crash when the property turns `null` before invocation.",
+  "trap": "Engineers treat TypeScript resetting narrowing inside a callback as a compiler annoyance and silence it with a `!` non-null assertion.",
+  "circuit_breaker": "If a callback uses `!` on an outer narrowed `let` or object property, stop and capture a local `const` value.",
+  "reflex": "Assign narrowed values to a local `const` binding before creating callbacks. Re-narrow inside callbacks whenever outer state can change.",
+  "socratic_probe": "Could outer state mutate a narrowed property before a deferred callback executes? Did you halt using `!` and capture a local `const` instead?",
+  "keywords": [
+    "typescript control flow narrowing callback",
+    "control flow analysis closure typescript",
+    "capture narrowed value const typescript",
+    "async callback mutable property narrowing",
+    "typescript non null closure variable",
+    "event handler narrowed variable typescript"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript Official Handbook (Narrowing: Control Flow Analysis)",
+  "reference_url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#control-flow-analysis",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

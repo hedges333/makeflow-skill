@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-DATA-0002",
+  "original_id": null,
+  "title": "TypeScript `private` Modifier Erased at Runtime Exposing Internal State",
+  "category": "DATA",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing API keys, secrets, or encapsulated state inside TypeScript class instances",
+  "wound": "TypeScript `private` fields compile to ordinary enumerable JavaScript properties on `this`. Calling `JSON.stringify(obj)`, `{ ...obj }`, `Object.keys(obj)`, or inspecting from JavaScript exposes private credentials and internal state.",
+  "trap": "Developers mark a secret field `private apiKey: string` assuming runtime encapsulation hides it from serialization and external access.",
+  "circuit_breaker": "If a class stores credentials or runtime-private state using TypeScript `private` instead of `#field`, stop and switch.",
+  "reflex": "Use ECMAScript private fields (`#apiKey`) for hard runtime privacy. Implement explicit `toJSON()` serializers on classes holding sensitive fields.",
+  "socratic_probe": "Will `JSON.stringify()` or object spread expose a TypeScript `private` secret at runtime? Did you halt to use `#private` fields?",
+  "keywords": [
+    "typescript private vs hash private",
+    "ecmascript private fields typescript",
+    "class private fields JSON stringify",
+    "runtime encapsulation class typescript",
+    "typescript class private visibility",
+    "serialize class instance typescript"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript Official Handbook (Classes: Caveats)",
+  "reference_url": "https://www.typescriptlang.org/docs/handbook/2/classes.html#caveats",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

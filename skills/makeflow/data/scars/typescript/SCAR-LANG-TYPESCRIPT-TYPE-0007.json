@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-TYPE-0007",
+  "original_id": null,
+  "title": "Non-Exhaustive Discriminated Union Branches Silently Dropping New Variants",
+  "category": "TYPE",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Switching or branching on TypeScript discriminated unions across domain state machines and event handlers",
+  "wound": "Adding a variant to a discriminated union compiles silently across `switch` and `if` blocks lacking a `never` check. Handlers then fall through and skip processing.",
+  "trap": "Developers rely on `switch` without a `default` `never` guard or use a permissive `default` fallback that hides newly added union members.",
+  "circuit_breaker": "If a discriminated union `switch` omits a `never` exhaustiveness check, stop and add one before shipping.",
+  "reflex": "Terminate every discriminated union `switch` with `default: return assertNever(value)` where `assertNever(x: never): never` throws. Enable `switch-exhaustiveness-check`.",
+  "socratic_probe": "Will adding a union variant compile silently across an unguarded `switch` statement? Did you halt to add a `never` exhaustiveness helper?",
+  "keywords": [
+    "typescript discriminated union switch",
+    "never exhaustiveness check typescript",
+    "assertNever helper typescript",
+    "tagged union pattern matching typescript",
+    "handle all union variants typescript",
+    "typescript-eslint switch-exhaustiveness-check"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript Official Handbook (Narrowing: Exhaustiveness Checking)",
+  "reference_url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#exhaustiveness-checking",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

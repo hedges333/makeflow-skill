@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-DATA-0003",
+  "original_id": null,
+  "title": "Losing Literal Precision or Schema Validation on Config Maps Without `as const satisfies`",
+  "category": "DATA",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining static lookup tables, route maps, or configuration registries in TypeScript",
+  "wound": "Annotating a lookup map with `: Record<string, RouteConfig>` widens keys to `string` and loses literal autocomplete and compile-time key checks. Using `as const` alone skips checking values against `RouteConfig`.",
+  "trap": "Developers choose either a broad type annotation (erasing literal keys) or bare `as const` (skipping schema validation on entries).",
+  "circuit_breaker": "If a static lookup map widens literal keys with `: Record<string, T>` or skips validation with bare `as const`, stop and use `satisfies`.",
+  "reflex": "Validate static lookup objects with `as const satisfies Record<string, Schema>` to keep literal key inference and strict value checking together.",
+  "socratic_probe": "Does a static lookup map widen literal keys or skip value schema validation? Did you stop to combine `as const` with `satisfies`?",
+  "keywords": [
+    "typescript satisfies operator",
+    "as const satisfies lookup map",
+    "preserve literal keys typescript",
+    "typed route table typescript",
+    "static configuration object typescript",
+    "narrow object literal inference typescript"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript Release Notes (TypeScript 4.9: The satisfies Operator)",
+  "reference_url": "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#the-satisfies-operator",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

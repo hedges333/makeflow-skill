@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-TYPE-0011",
+  "original_id": null,
+  "title": "Explicit `undefined` Properties Overwriting Defaults Without `exactOptionalPropertyTypes`",
+  "category": "TYPE",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Merging optional configuration objects (`{ ...defaults, ...overrides }`) or checking key presence (`\"key\" in opts`) in TypeScript",
+  "wound": "Without `exactOptionalPropertyTypes`, optional property `timeout?: number` permits `{ timeout: undefined }`. Spreading `{ ...defaults, ...opts }` overwrites valid defaults with `undefined` and `\"timeout\" in opts` returns `true`.",
+  "trap": "Developers assume an optional property `foo?: T` means the key is absent rather than present with value `undefined`.",
+  "circuit_breaker": "If config merging spreads optional objects without `exactOptionalPropertyTypes`, stop and filter `undefined` or enable the flag.",
+  "reflex": "Enable `exactOptionalPropertyTypes: true` in `tsconfig.json`. Omit unset keys when building option objects and resolve defaults with `??` per field.",
+  "socratic_probe": "Could passing `{ timeout: undefined }` overwrite defaults during object spread without `exactOptionalPropertyTypes`? Did you stop to enable strict optional properties?",
+  "keywords": [
+    "tsconfig exactOptionalPropertyTypes",
+    "optional property undefined spread typescript",
+    "merge default options object typescript",
+    "key in operator optional field",
+    "typescript config overrides object",
+    "partial options interface typescript"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript TSConfig Reference (exactOptionalPropertyTypes)",
+  "reference_url": "https://www.typescriptlang.org/tsconfig/#exactOptionalPropertyTypes",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

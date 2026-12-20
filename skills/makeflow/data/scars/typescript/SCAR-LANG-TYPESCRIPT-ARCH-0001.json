@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-ARCH-0001",
+  "original_id": null,
+  "title": "Script-Mode `.d.ts` Files and `declare global` Polluting Downstream Global Scopes",
+  "category": "ARCH",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Adding `.d.ts` declaration files, ambient helpers, or global augmentations in TypeScript packages",
+  "wound": "Any `.d.ts` file without a top-level `import` or `export` runs in global script mode, placing all top-level types into the global scope. Library `declare global` blocks also pollute every downstream consumer and trigger cross-package type collisions.",
+  "trap": "Developers create a `types.d.ts` file without `export` assuming its definitions stay local to the file or package.",
+  "circuit_breaker": "If a library `.d.ts` file lacks `export` or mutates `declare global`, stop and scope declarations inside an ES module.",
+  "reflex": "Keep every declaration file in module mode using explicit `export` statements (or `export {}`). Avoid `declare global` in reusable libraries.",
+  "socratic_probe": "Does any `.d.ts` file lack a top-level `export` or add `declare global` augmentations? Did you halt to module-scope declarations?",
+  "keywords": [
+    "typescript d.ts module vs script",
+    "declare global augmentation typescript",
+    "export empty object d.ts typescript",
+    "ambient declaration file scope typescript",
+    "moduleDetection force tsconfig",
+    "typescript library global types"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript Official Handbook (Modules Reference: Module Format Detection)",
+  "reference_url": "https://www.typescriptlang.org/docs/handbook/modules/reference.html#module-format-detection",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

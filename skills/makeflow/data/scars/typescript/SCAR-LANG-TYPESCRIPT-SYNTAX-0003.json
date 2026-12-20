@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-SYNTAX-0003",
+  "original_id": null,
+  "title": "`useDefineForClassFields` Re-Initializing Subclass Properties After `super()`",
+  "category": "SYNTAX",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Declaring uninitialized subclass fields or upgrading `target` to `ES2022` or newer in TypeScript classes",
+  "wound": "Under `useDefineForClassFields: true` (default for `ES2022+`), subclass field declarations run `Object.defineProperty` after `super()`. Any uninitialized subclass field overwrites a value set by the base constructor with `undefined`.",
+  "trap": "Developers redeclare a narrowed field type (`client: StrictClient;`) on a subclass assuming TypeScript emits only a type refinement.",
+  "circuit_breaker": "If a subclass redeclares a base-initialized field without `declare`, stop and add `declare` immediately.",
+  "reflex": "Prefix type-only subclass field refinements with `declare` (`declare client: StrictClient;`). Avoid reading overridable subclass fields inside base constructors.",
+  "socratic_probe": "Could `useDefineForClassFields` reset an uninitialized subclass property to `undefined` after `super()`? Did you halt to mark type-only refinements with `declare`?",
+  "keywords": [
+    "tsconfig useDefineForClassFields",
+    "typescript subclass field undefined after super",
+    "declare class property typescript",
+    "typescript target ES2022 class fields",
+    "override class property type typescript",
+    "class field initialization order typescript"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript TSConfig Reference (useDefineForClassFields)",
+  "reference_url": "https://www.typescriptlang.org/tsconfig/#useDefineForClassFields",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

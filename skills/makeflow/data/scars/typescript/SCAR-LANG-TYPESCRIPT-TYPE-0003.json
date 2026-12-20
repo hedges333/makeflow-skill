@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-TYPE-0003",
+  "original_id": null,
+  "title": "Bivariant Method Signature Syntax Bypassing `strictFunctionTypes` Contravariance",
+  "category": "TYPE",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Declaring callback or handler signatures inside TypeScript interfaces and object types",
+  "wound": "Method shorthand (`handle(x: Base): void`) stays bivariant even under `strictFunctionTypes: true`. Assigning a handler that expects a narrower subtype compiles cleanly and crashes when invoked with a base value.",
+  "trap": "Developers write method shorthand inside interfaces assuming `strict: true` enforces contravariant parameter checking on every function signature.",
+  "circuit_breaker": "If an interface declares callback parameters with method shorthand instead of function-property syntax, stop and rewrite.",
+  "reflex": "Declare object and interface callbacks using function-property syntax (`handle: (x: Base) => void`). Enable `method-signature-style` set to `property`.",
+  "socratic_probe": "Does method shorthand keep callback parameters bivariant under `strictFunctionTypes`? Did you halt to use function-property syntax instead?",
+  "keywords": [
+    "typescript interface callback signature",
+    "strictFunctionTypes variance typescript",
+    "method signature vs property syntax",
+    "typescript function parameter contravariance",
+    "interface handler method typing",
+    "typescript-eslint method-signature-style"
+  ],
+  "license": "MIT",
+  "reference_source": "TypeScript TSConfig Reference (strictFunctionTypes)",
+  "reference_url": "https://www.typescriptlang.org/tsconfig/#strictFunctionTypes",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
