@@ -853,5 +853,623 @@ class TestFourDigitCoreMdTelemetry(unittest.TestCase):
       self.assertEqual(found, {"SCAR-PROC-0102"})
 
 
+class TestCollidingScarTelemetryKeying(unittest.TestCase):
+  """Verifies collision-safe telemetry exposure and axis attribution across core-md and bundled tiers (GH-571)."""
+
+  def test_single_tier_bundled_colliding_scar_attributes_axis_triage_and_automated_to_bundled(
+      self,
+  ) -> None:
+    """GH-571: Single-tier bundled colliding scar attributes axis_triage, automated_scar_ids, and citations to bundled."""
+    from lib.scars.closeout import ScarMiningReceipt
+    from lib.scars.telemetry import ScarTelemetryStore, compute_repo_fingerprint
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      db_path = os.path.join(tmp_dir, "scar_telemetry.db")
+      store = ScarTelemetryStore(db_path)
+      fp = compute_repo_fingerprint(os.path.join(tmp_dir, "repo"))
+
+      receipt = ScarMiningReceipt(
+          schema_version=1,
+          ticket_id="GH-571",
+          disposition="automated",
+          reason="Automated bundled colliding scar.",
+          regret_signal_count=2,
+          axis_triage=(
+              {
+                  "candidateIndex": 1,
+                  "axis": "axis1",
+                  "disposition": "automated",
+                  "scarId": "SCAR-ARCH-0005",
+                  "reason": "Automated bundled scar.",
+              },
+              {
+                  "candidateIndex": 2,
+                  "axis": "axis3a",
+                  "disposition": "dismissed",
+                  "scarId": "SCAR-ARCH-0005",
+                  "reason": "Local fixture issue.",
+              },
+          ),
+          automated_scar_ids=("SCAR-ARCH-0005",),
+          scars_exposed=(
+              {
+                  "scarId": "SCAR-ARCH-0005",
+                  "sourceTier": "bundled",
+                  "exposureKind": "queried",
+              },
+          ),
+          sealed_at="2026-12-19T17:00:00Z",
+      )
+
+      store.ingest_receipt(
+          receipt,
+          repo_fingerprint=fp,
+          makeflow_version="1.0.0",
+          cited_scar_ids=("SCAR-ARCH-0005",),
+      )
+
+      conn = sqlite3.connect(db_path)
+      try:
+        cur = conn.cursor()
+        cur.execute(
+            "SELECT scar_id, source_tier, exposure_kind FROM scar_exposures "
+            "ORDER BY scar_id, source_tier, exposure_kind"
+        )
+        self.assertEqual(
+            cur.fetchall(),
+            [
+                ("SCAR-ARCH-0005", "bundled", "cited"),
+                ("SCAR-ARCH-0005", "bundled", "queried"),
+            ],
+        )
+        cur.execute(
+            "SELECT scar_id, source_tier, axis, disposition FROM axis_events "
+            "ORDER BY axis, disposition"
+        )
+        self.assertEqual(
+            cur.fetchall(),
+            [
+                ("SCAR-ARCH-0005", "bundled", "axis1", "automated"),
+                ("SCAR-ARCH-0005", "bundled", "axis3a", "dismissed"),
+            ],
+        )
+      finally:
+        conn.close()
+
+      stats = store.compute_stats(tier="all")
+      by_key = {(row["scarId"], row["sourceTier"]): row for row in stats["scars"]}
+      self.assertEqual(set(by_key.keys()), {("SCAR-ARCH-0005", "bundled")})
+      self.assertEqual(by_key[("SCAR-ARCH-0005", "bundled")]["nExposed"], 1)
+      self.assertEqual(by_key[("SCAR-ARCH-0005", "bundled")]["nCited"], 1)
+      self.assertEqual(by_key[("SCAR-ARCH-0005", "bundled")]["axis1Regressions"], 1)
+      self.assertEqual(by_key[("SCAR-ARCH-0005", "bundled")]["axis3aCount"], 1)
+
+  def test_dual_tier_colliding_scar_honors_explicit_tier_nulls_ambiguous_and_is_order_independent(
+      self,
+  ) -> None:
+    """GH-571: Dual-tier collision honors explicit sourceTier, stores NULL when omitted, and ignores exposure ordering."""
+    from lib.scars.closeout import ScarMiningReceipt
+    from lib.scars.telemetry import ScarTelemetryStore, compute_repo_fingerprint
+
+    exposed_bundled_first = (
+        {"scarId": "SCAR-ARCH-0005", "sourceTier": "bundled", "exposureKind": "queried"},
+        {"scarId": "SCAR-ARCH-0005", "sourceTier": "core-md", "exposureKind": "triggered"},
+    )
+    exposed_core_first = (
+        {"scarId": "SCAR-ARCH-0005", "sourceTier": "core-md", "exposureKind": "triggered"},
+        {"scarId": "SCAR-ARCH-0005", "sourceTier": "bundled", "exposureKind": "queried"},
+    )
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      fp = compute_repo_fingerprint(os.path.join(tmp_dir, "repo"))
+      results = []
+      for label, exposed_seq in (
+          ("bundled_first", exposed_bundled_first),
+          ("core_first", exposed_core_first),
+      ):
+        db_path = os.path.join(tmp_dir, f"{label}.db")
+        store = ScarTelemetryStore(db_path)
+        receipt = ScarMiningReceipt(
+            schema_version=1,
+            ticket_id="GH-571",
+            disposition="automated",
+            reason="Dual-tier collision triage.",
+            regret_signal_count=3,
+            axis_triage=(
+                {
+                    "candidateIndex": 1,
+                    "axis": "axis1",
+                    "disposition": "automated",
+                    "scarId": "SCAR-ARCH-0005",
+                    "sourceTier": "bundled",
+                    "reason": "Automated bundled scar.",
+                },
+                {
+                    "candidateIndex": 2,
+                    "axis": "axis3b",
+                    "disposition": "dismissed",
+                    "scarId": "SCAR-ARCH-0005",
+                    "sourceTier": "core-md",
+                    "reason": "Harness bug on core-md hook.",
+                },
+                {
+                    "candidateIndex": 3,
+                    "axis": "axis2",
+                    "disposition": "dismissed",
+                    "scarId": "SCAR-ARCH-0005",
+                    "reason": "Untiered slip.",
+                },
+            ),
+            automated_scar_ids=("SCAR-ARCH-0005",),
+            scars_exposed=exposed_seq,
+            sealed_at="2026-12-19T17:05:00Z",
+        )
+        store.ingest_receipt(
+            receipt,
+            repo_fingerprint=fp,
+            makeflow_version="1.0.0",
+            cited_scar_ids=("SCAR-ARCH-0005",),
+        )
+        conn = sqlite3.connect(db_path)
+        try:
+          cur = conn.cursor()
+          cur.execute(
+              "SELECT scar_id, source_tier, exposure_kind FROM scar_exposures "
+              "ORDER BY scar_id, source_tier, exposure_kind"
+          )
+          exp_rows = cur.fetchall()
+          cur.execute(
+              "SELECT scar_id, source_tier, axis, disposition FROM axis_events "
+              "ORDER BY axis, disposition, COALESCE(source_tier, '')"
+          )
+          ax_rows = cur.fetchall()
+        finally:
+          conn.close()
+        stats = store.compute_stats(tier="all")
+        results.append((exp_rows, ax_rows, stats["scars"]))
+
+      expected_exposures = [
+          ("SCAR-ARCH-0005", "bundled", "queried"),
+          ("SCAR-ARCH-0005", "core-md", "triggered"),
+      ]
+      expected_axis = [
+          ("SCAR-ARCH-0005", "bundled", "axis1", "automated"),
+          ("SCAR-ARCH-0005", None, "axis2", "dismissed"),
+          ("SCAR-ARCH-0005", "core-md", "axis3b", "dismissed"),
+      ]
+      for exp_rows, ax_rows, scar_stats in results:
+        self.assertEqual(exp_rows, expected_exposures)
+        self.assertEqual(ax_rows, expected_axis)
+        by_key = {(row["scarId"], row["sourceTier"]): row for row in scar_stats}
+        self.assertEqual(by_key[("SCAR-ARCH-0005", "bundled")]["nExposed"], 1)
+        self.assertEqual(by_key[("SCAR-ARCH-0005", "bundled")]["nTriggered"], 0)
+        self.assertEqual(by_key[("SCAR-ARCH-0005", "bundled")]["axis1Regressions"], 1)
+        self.assertEqual(by_key[("SCAR-ARCH-0005", "bundled")]["axis3bCount"], 0)
+        self.assertEqual(by_key[("SCAR-ARCH-0005", "core-md")]["nExposed"], 1)
+        self.assertEqual(by_key[("SCAR-ARCH-0005", "core-md")]["nTriggered"], 1)
+        self.assertEqual(by_key[("SCAR-ARCH-0005", "core-md")]["axis1Regressions"], 0)
+        self.assertEqual(by_key[("SCAR-ARCH-0005", "core-md")]["axis3bCount"], 1)
+
+      self.assertEqual(results[0], results[1])
+
+  def test_dual_tier_explicit_same_disposition_axis_triage_entries_are_both_recorded(
+      self,
+  ) -> None:
+    """GH-571: Distinct explicit sourceTier entries sharing (disposition, scarId) are not collapsed."""
+    from lib.scars.closeout import ScarMiningReceipt
+    from lib.scars.telemetry import ScarTelemetryStore, compute_repo_fingerprint
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      db_path = os.path.join(tmp_dir, "dual_same_disp.db")
+      store = ScarTelemetryStore(db_path)
+      fp = compute_repo_fingerprint(os.path.join(tmp_dir, "repo"))
+      receipt = ScarMiningReceipt(
+          schema_version=1,
+          ticket_id="GH-571",
+          disposition="automated",
+          reason="Both tiers explicitly triaged.",
+          regret_signal_count=2,
+          axis_triage=(
+              {
+                  "candidateIndex": 1,
+                  "axis": "axis1",
+                  "disposition": "automated",
+                  "scarId": "SCAR-ARCH-0005",
+                  "sourceTier": "bundled",
+              },
+              {
+                  "candidateIndex": 2,
+                  "axis": "axis1",
+                  "disposition": "automated",
+                  "scarId": "SCAR-ARCH-0005",
+                  "sourceTier": "core-md",
+              },
+          ),
+          automated_scar_ids=("SCAR-ARCH-0005",),
+          scars_exposed=(
+              {"scarId": "SCAR-ARCH-0005", "sourceTier": "bundled", "exposureKind": "queried"},
+              {"scarId": "SCAR-ARCH-0005", "sourceTier": "core-md", "exposureKind": "triggered"},
+          ),
+          sealed_at="2026-12-19T17:10:00Z",
+      )
+      store.ingest_receipt(receipt, repo_fingerprint=fp, makeflow_version="1.0.0")
+      conn = sqlite3.connect(db_path)
+      try:
+        cur = conn.cursor()
+        cur.execute(
+            "SELECT scar_id, source_tier, axis, disposition FROM axis_events "
+            "ORDER BY source_tier"
+        )
+        self.assertEqual(
+            cur.fetchall(),
+            [
+                ("SCAR-ARCH-0005", "bundled", "axis1", "automated"),
+                ("SCAR-ARCH-0005", "core-md", "axis1", "automated"),
+            ],
+        )
+      finally:
+        conn.close()
+
+  def test_record_axis_event_consults_run_exposures_when_source_tier_omitted(
+      self,
+  ) -> None:
+    """GH-571: record_axis_event resolves single exposed tier, NULLs ambiguous collisions, and falls back when unexposed."""
+    from lib.scars.closeout import ScarMiningReceipt
+    from lib.scars.telemetry import ScarTelemetryStore, compute_repo_fingerprint
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      db_path = os.path.join(tmp_dir, "record_axis.db")
+      store = ScarTelemetryStore(db_path)
+      fp = compute_repo_fingerprint(os.path.join(tmp_dir, "repo"))
+
+      r_single = store.ingest_receipt(
+          ScarMiningReceipt(
+              schema_version=1,
+              ticket_id="GH-571-A",
+              disposition="no_scars",
+              reason="Single bundled exposure.",
+              regret_signal_count=0,
+              scars_exposed=(
+                  {"scarId": "SCAR-ARCH-0005", "sourceTier": "bundled", "exposureKind": "queried"},
+              ),
+              sealed_at="2026-12-19T17:11:00Z",
+          ),
+          repo_fingerprint=fp,
+          makeflow_version="1.0.0",
+      )
+      r_dual = store.ingest_receipt(
+          ScarMiningReceipt(
+              schema_version=1,
+              ticket_id="GH-571-B",
+              disposition="no_scars",
+              reason="Dual tier collision.",
+              regret_signal_count=0,
+              scars_exposed=(
+                  {"scarId": "SCAR-ARCH-0005", "sourceTier": "bundled", "exposureKind": "queried"},
+                  {"scarId": "SCAR-ARCH-0005", "sourceTier": "core-md", "exposureKind": "triggered"},
+              ),
+              sealed_at="2026-12-19T17:12:00Z",
+          ),
+          repo_fingerprint=fp,
+          makeflow_version="1.0.0",
+      )
+      r_none = store.ingest_receipt(
+          ScarMiningReceipt(
+              schema_version=1,
+              ticket_id="GH-571-C",
+              disposition="no_scars",
+              reason="No exposure.",
+              regret_signal_count=0,
+              scars_exposed=(),
+              sealed_at="2026-12-19T17:13:00Z",
+          ),
+          repo_fingerprint=fp,
+          makeflow_version="1.0.0",
+      )
+
+      ev_single = store.record_axis_event(
+          run_id=r_single["runId"],
+          axis="axis1",
+          disposition="dismissed",
+          scar_id="SCAR-ARCH-0005",
+      )
+      ev_dual = store.record_axis_event(
+          run_id=r_dual["runId"],
+          axis="axis1",
+          disposition="dismissed",
+          scar_id="SCAR-ARCH-0005",
+      )
+      ev_none = store.record_axis_event(
+          run_id=r_none["runId"],
+          axis="axis1",
+          disposition="dismissed",
+          scar_id="SCAR-ARCH-0005",
+      )
+      self.assertEqual(ev_single["sourceTier"], "bundled")
+      self.assertIsNone(ev_dual["sourceTier"])
+      self.assertEqual(ev_none["sourceTier"], "core-md")
+
+  def test_end_to_end_closeout_to_telemetry_preserves_colliding_tiers(self) -> None:
+    """GH-571: seal_scar_mining_receipt -> ingest_receipt -> compute_stats preserves colliding bundled and core-md tiers."""
+    from lib.scars.closeout import seal_scar_mining_receipt
+    from lib.scars.telemetry import ScarTelemetryStore, compute_repo_fingerprint
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      ws_dir = os.path.join(tmp_dir, "workspace")
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir)
+      _write_json(os.path.join(state_dir, "10_ticket.json"), {"ticketId": "GH-571"})
+      _write_json(
+          os.path.join(state_dir, "loaded_scars.json"),
+          {"ticketId": "GH-571", "loadedIds": ["SCAR-ARCH-0005"]},
+      )
+      transcript_path = os.path.join(tmp_dir, "transcript.jsonl")
+      with open(transcript_path, "w", encoding="utf-8") as fh:
+        fh.write(
+            json.dumps(
+                {
+                    "type": "TOOL_RESULT",
+                    "content": (
+                        "tool call denied by pre-tool hook: "
+                        "[SCAR-ID: ARCH-0005] LAYER_SEPARATION_VIOLATION\n"
+                        "TRIGGER (THIS): cross-script import\n"
+                    ),
+                }
+            )
+            + "\n"
+        )
+
+      receipt = seal_scar_mining_receipt(
+          state_dir,
+          disposition="no_scars",
+          reason="Clean end-to-end collision test.",
+          transcript_path=transcript_path,
+      )
+      db_path = os.path.join(tmp_dir, "e2e_telemetry.db")
+      store = ScarTelemetryStore(db_path)
+      store.ingest_receipt(
+          receipt,
+          repo_fingerprint=compute_repo_fingerprint(ws_dir),
+          makeflow_version="1.0.0",
+      )
+
+      bundled_stats = store.compute_stats(tier="bundled")
+      core_stats = store.compute_stats(tier="core-md")
+      self.assertEqual(len(bundled_stats["scars"]), 1)
+      self.assertEqual(bundled_stats["scars"][0]["scarId"], "SCAR-ARCH-0005")
+      self.assertEqual(bundled_stats["scars"][0]["nExposed"], 1)
+      self.assertEqual(bundled_stats["scars"][0]["nTriggered"], 0)
+
+      self.assertEqual(len(core_stats["scars"]), 1)
+      self.assertEqual(core_stats["scars"][0]["scarId"], "SCAR-ARCH-0005")
+      self.assertEqual(core_stats["scars"][0]["nExposed"], 1)
+      self.assertEqual(core_stats["scars"][0]["nTriggered"], 1)
+
+  def test_ambiguous_null_tier_axis_events_do_not_double_attribute_colliding_tiers(
+      self,
+  ) -> None:
+    """GH-571 BLOCKER-1: Non-null scar_id with NULL source_tier counts in summary only, never in either colliding tier rollup."""
+    from lib.scars.closeout import ScarMiningReceipt
+    from lib.scars.telemetry import ScarTelemetryStore, compute_repo_fingerprint
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      db_path = os.path.join(tmp_dir, "blocker1_rollup.db")
+      store = ScarTelemetryStore(db_path)
+      fp = compute_repo_fingerprint(os.path.join(tmp_dir, "repo"))
+
+      # Run 1: ingest untiered axis1, axis3a, and axis3b events on a dual-tier colliding scar
+      receipt_ambig = ScarMiningReceipt(
+          schema_version=1,
+          ticket_id="GH-571-AMBIG",
+          disposition="dismissed",
+          reason="Ambiguous dual-tier events.",
+          regret_signal_count=3,
+          axis_triage=(
+              {
+                  "candidateIndex": 1,
+                  "axis": "axis1",
+                  "disposition": "dismissed",
+                  "scarId": "SCAR-ARCH-0005",
+              },
+              {
+                  "candidateIndex": 2,
+                  "axis": "axis3a",
+                  "disposition": "dismissed",
+                  "scarId": "SCAR-ARCH-0005",
+              },
+              {
+                  "candidateIndex": 3,
+                  "axis": "axis3b",
+                  "disposition": "dismissed",
+                  "scarId": "SCAR-ARCH-0005",
+              },
+          ),
+          scars_exposed=(
+              {"scarId": "SCAR-ARCH-0005", "sourceTier": "bundled", "exposureKind": "queried"},
+              {"scarId": "SCAR-ARCH-0005", "sourceTier": "core-md", "exposureKind": "triggered"},
+          ),
+          sealed_at="2026-12-19T17:20:00Z",
+      )
+      store.ingest_receipt(receipt_ambig, repo_fingerprint=fp, makeflow_version="1.0.0")
+
+      # Run 2: record_axis_event omitting source_tier on dual-tier colliding scar
+      r_rec = store.ingest_receipt(
+          ScarMiningReceipt(
+              schema_version=1,
+              ticket_id="GH-571-REC",
+              disposition="no_scars",
+              reason="Clean base run.",
+              regret_signal_count=0,
+              scars_exposed=(
+                  {"scarId": "SCAR-PROC-0102", "sourceTier": "bundled", "exposureKind": "queried"},
+                  {"scarId": "SCAR-PROC-0102", "sourceTier": "core-md", "exposureKind": "triggered"},
+              ),
+              sealed_at="2026-12-19T17:21:00Z",
+          ),
+          repo_fingerprint=fp,
+          makeflow_version="1.0.0",
+      )
+      ev = store.record_axis_event(
+          run_id=r_rec["runId"],
+          axis="axis1",
+          disposition="dismissed",
+          scar_id="SCAR-PROC-0102",
+      )
+      self.assertIsNone(ev["sourceTier"])
+
+      # Run 3: untargeted run-level event (scar_id=None, source_tier=None) still rolls up as before
+      r_run_level = store.ingest_receipt(
+          ScarMiningReceipt(
+              schema_version=1,
+              ticket_id="GH-571-RUN",
+              disposition="dismissed",
+              reason="Untargeted run-level axis3b.",
+              regret_signal_count=1,
+              axis_triage=(
+                  {"candidateIndex": 1, "axis": "axis3b", "disposition": "dismissed"},
+              ),
+              scars_exposed=(
+                  {"scarId": "SCAR-WIRE-0001", "sourceTier": "bundled", "exposureKind": "queried"},
+              ),
+              sealed_at="2026-12-19T17:22:00Z",
+          ),
+          repo_fingerprint=fp,
+          makeflow_version="1.0.0",
+      )
+      self.assertTrue(r_run_level["runId"])
+
+      stats = store.compute_stats(tier="all")
+      self.assertEqual(stats["summary"]["axisCounts"]["axis1"], 2)
+      self.assertEqual(stats["summary"]["axisCounts"]["axis3a"], 1)
+      self.assertEqual(stats["summary"]["axisCounts"]["axis3b"], 2)
+
+      by_key = {(row["scarId"], row["sourceTier"]): row for row in stats["scars"]}
+      for colliding_key in (
+          ("SCAR-ARCH-0005", "bundled"),
+          ("SCAR-ARCH-0005", "core-md"),
+          ("SCAR-PROC-0102", "bundled"),
+          ("SCAR-PROC-0102", "core-md"),
+      ):
+        self.assertEqual(by_key[colliding_key]["axis1Regressions"], 0, msg=colliding_key)
+        self.assertEqual(by_key[colliding_key]["axis3aCount"], 0, msg=colliding_key)
+        self.assertEqual(by_key[colliding_key]["axis3bCount"], 0, msg=colliding_key)
+
+      # Untargeted run-level event still attributes to exposed scar in that run
+      self.assertEqual(by_key[("SCAR-WIRE-0001", "bundled")]["axis3bCount"], 1)
+
+      metrics = store.get_scar_exposure_metrics(scar_ids=("SCAR-ARCH-0005",))
+      self.assertEqual(metrics[("SCAR-ARCH-0005", "bundled")]["axis1Regressions"], 0)
+      self.assertEqual(metrics[("SCAR-ARCH-0005", "core-md")]["axis1Regressions"], 0)
+
+  def test_mixed_untiered_and_explicit_tiered_axis_triage_entries_preserve_both_without_splicing(
+      self,
+  ) -> None:
+    """GH-571 BLOCKER-2: Untiered entry followed by explicit-tier entry sharing (disp, scarId) keeps exact (axis, tier) pairs."""
+    from lib.scars.closeout import ScarMiningReceipt
+    from lib.scars.telemetry import ScarTelemetryStore, compute_repo_fingerprint
+
+    triage_untiered_first = (
+        {
+            "candidateIndex": 1,
+            "axis": "axis3a",
+            "disposition": "automated",
+            "scarId": "SCAR-ARCH-0005",
+        },
+        {
+            "candidateIndex": 2,
+            "axis": "axis1",
+            "disposition": "automated",
+            "scarId": "SCAR-ARCH-0005",
+            "sourceTier": "core-md",
+        },
+    )
+    triage_tiered_first = (triage_untiered_first[1], triage_untiered_first[0])
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      fp = compute_repo_fingerprint(os.path.join(tmp_dir, "repo"))
+      for label, triage_seq in (
+          ("untiered_first", triage_untiered_first),
+          ("tiered_first", triage_tiered_first),
+      ):
+        db_path = os.path.join(tmp_dir, f"{label}.db")
+        store = ScarTelemetryStore(db_path)
+        receipt = ScarMiningReceipt(
+            schema_version=1,
+            ticket_id="GH-571",
+            disposition="automated",
+            reason="Mixed untiered and tiered triage.",
+            regret_signal_count=2,
+            axis_triage=triage_seq,
+            automated_scar_ids=("SCAR-ARCH-0005",),
+            scars_exposed=(
+                {"scarId": "SCAR-ARCH-0005", "sourceTier": "bundled", "exposureKind": "queried"},
+                {"scarId": "SCAR-ARCH-0005", "sourceTier": "core-md", "exposureKind": "triggered"},
+            ),
+            sealed_at="2026-12-19T17:25:00Z",
+        )
+        store.ingest_receipt(receipt, repo_fingerprint=fp, makeflow_version="1.0.0")
+        conn = sqlite3.connect(db_path)
+        try:
+          cur = conn.cursor()
+          cur.execute(
+              "SELECT scar_id, source_tier, axis, disposition FROM axis_events "
+              "ORDER BY axis, COALESCE(source_tier, '')"
+          )
+          self.assertEqual(
+              cur.fetchall(),
+              [
+                  ("SCAR-ARCH-0005", "core-md", "axis1", "automated"),
+                  ("SCAR-ARCH-0005", None, "axis3a", "automated"),
+              ],
+              msg=label,
+          )
+        finally:
+          conn.close()
+
+  def test_record_axis_event_deduplicates_mixed_case_exposed_tiers(self) -> None:
+    """GH-571 NBO-1: record_axis_event deduplicates case-variant source_tier rows in scar_exposures."""
+    from lib.scars.closeout import ScarMiningReceipt
+    from lib.scars.telemetry import ScarTelemetryStore, compute_repo_fingerprint
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      db_path = os.path.join(tmp_dir, "mixed_case_tiers.db")
+      store = ScarTelemetryStore(db_path)
+      fp = compute_repo_fingerprint(os.path.join(tmp_dir, "repo"))
+      res = store.ingest_receipt(
+          ScarMiningReceipt(
+              schema_version=1,
+              ticket_id="GH-571-CASE",
+              disposition="no_scars",
+              reason="Seed run.",
+              regret_signal_count=0,
+              scars_exposed=(
+                  {"scarId": "SCAR-ARCH-0005", "sourceTier": "bundled", "exposureKind": "queried"},
+              ),
+              sealed_at="2026-12-19T17:26:00Z",
+          ),
+          repo_fingerprint=fp,
+          makeflow_version="1.0.0",
+      )
+      # Simulate an externally written mixed-case tier row for the same scar and run
+      conn = sqlite3.connect(db_path)
+      try:
+        conn.execute(
+            "INSERT INTO scar_exposures (run_id, scar_id, source_tier, exposure_kind) "
+            "VALUES (?, ?, ?, ?)",
+            (res["runId"], "SCAR-ARCH-0005", " BUNDLED ", "cited"),
+        )
+        conn.commit()
+      finally:
+        conn.close()
+
+      ev = store.record_axis_event(
+          run_id=res["runId"],
+          axis="axis1",
+          disposition="dismissed",
+          scar_id="SCAR-ARCH-0005",
+      )
+      self.assertEqual(ev["sourceTier"], "bundled")
+
+
 if __name__ == "__main__":
   unittest.main()

@@ -198,6 +198,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-547: Move TICKET_JSON_FILENAME to leaf lib/active_state.py to break the cold-import cycle with lib/config and add cold-import regression tests.
 - GH-565: Restore active ticket terminal titles after ask_question via direct TTY probing, PreInvocation, PostToolUse, and SessionStart hooks.
 - GH-563: Fix PreToolUse adapter manifest root detection and remove 28-language from .claude-plugin and .codex-plugin manifests.
+- GH-571: Key closeout scar exposures by (scar_id, source_tier) in lib/scars/closeout.py and resolve colliding tiers in lib/scars/telemetry.py with 10 hermetic tests.
 
 ### Removed
 

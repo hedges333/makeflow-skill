@@ -2769,6 +2769,123 @@ class TestFourDigitCloseoutExposure(unittest.TestCase):
       self.assertEqual(by_id["SCAR-ARCH-0022"].source_tier, "bundled")
       self.assertEqual(by_id["SCAR-ARCH-0022"].exposure_kind, "triggered")
 
+  def test_colliding_bundled_queried_and_core_md_triggered_preserve_both_tiers(
+      self,
+  ) -> None:
+    """GH-571: Colliding bundled queried and core-md triggered exposures coexist under (scar_id, source_tier)."""
+    from lib.scars.closeout import (
+        ExposedScarEntry,
+        _extract_exposed_scars,
+        audit_target90_state,
+    )
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir)
+      _write_json(
+          os.path.join(state_dir, "10_ticket.json"),
+          {"ticketId": "GH-571"},
+      )
+      _write_json(
+          os.path.join(state_dir, "loaded_scars.json"),
+          {
+              "ticketId": "GH-571",
+              "loadedIds": [
+                  "SCAR-PROC-0102",
+                  "SCAR-ARCH-0005",
+                  "SCAR-GIT-0025",
+              ],
+          },
+      )
+      _write_json(
+          os.path.join(state_dir, "30_tdd_report.json"),
+          {
+              "ticket_id": "GH-571",
+              "changed_files": ["lib/scars/closeout.py"],
+              "test_commands_run": [
+                  {"command": "unittest", "exit_code": 0, "phase": "green"}
+              ],
+              "applied_scars": ["SCAR-PROC-0102", "SCAR-GIT-0025"],
+              "summary": "Colliding scar exposure test.",
+          },
+      )
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+      _write_jsonl(
+          transcript_path,
+          [
+              {
+                  "type": "TOOL_RESULT",
+                  "content": (
+                      "tool call denied by pre-tool hook: "
+                      "[SCAR-ID: ARCH-0005] LAYER_SEPARATION_VIOLATION\n"
+                      "TRIGGER (THIS): cross-script import\n"
+                  ),
+              },
+              {
+                  "type": "TOOL_RESULT",
+                  "content": (
+                      "tool call denied by pre-tool hook: "
+                      "[SCAR-ID: PROC-0102] HUMAN_GATE_REQUIRED\n"
+                      "TRIGGER (THIS): self-approval blocked\n"
+                  ),
+              },
+          ],
+      )
+
+      entries = _extract_exposed_scars(state_dir, transcript_path=transcript_path)
+      expected = (
+          ExposedScarEntry("SCAR-ARCH-0005", "bundled", "queried"),
+          ExposedScarEntry("SCAR-ARCH-0005", "core-md", "triggered"),
+          ExposedScarEntry("SCAR-GIT-0025", "bundled", "queried"),
+          ExposedScarEntry("SCAR-PROC-0102", "bundled", "queried"),
+          ExposedScarEntry("SCAR-PROC-0102", "core-md", "triggered"),
+      )
+      self.assertEqual(entries, expected)
+
+      report = audit_target90_state(
+          state_dir,
+          workspace_dir=ws_dir,
+          transcript_path=transcript_path,
+      )
+      self.assertEqual(report.scars_exposed, expected)
+
+  def test_extract_exposed_scars_normalizes_explicit_cited_scar_ids_and_skips_loaded(
+      self,
+  ) -> None:
+    """GH-571 NBO-2: Explicit cited_scar_ids normalize case/whitespace, drop blanks, and avoid phantom core-md on loaded IDs."""
+    from lib.scars.closeout import ExposedScarEntry, _extract_exposed_scars
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir)
+      _write_json(
+          os.path.join(state_dir, "loaded_scars.json"),
+          {
+              "ticketId": "GH-571",
+              "loadedIds": ["SCAR-PROC-0102"],
+          },
+      )
+
+      entries = _extract_exposed_scars(
+          state_dir,
+          cited_scar_ids=(
+              "",
+              "   ",
+              "  scar-proc-0102  ",
+              " scar-test-0008 ",
+              "scar-arch-0022",
+              "NOT-A-SCAR",
+          ),
+      )
+      self.assertEqual(
+          entries,
+          (
+              ExposedScarEntry("SCAR-ARCH-0022", "bundled", "cited"),
+              ExposedScarEntry("SCAR-PROC-0102", "bundled", "queried"),
+              ExposedScarEntry("SCAR-TEST-0008", "core-md", "cited"),
+          ),
+      )
+
 
 if __name__ == "__main__":
   unittest.main()
