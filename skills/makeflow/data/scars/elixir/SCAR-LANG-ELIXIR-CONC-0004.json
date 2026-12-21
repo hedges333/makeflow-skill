@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ELIXIR-CONC-0004",
+  "original_id": null,
+  "title": "Blocking GenServer.init/1 with Slow I/O or Network Calls",
+  "category": "CONC",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [
+    "otp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Loading external state, warming caches, or connecting to network services during GenServer startup",
+  "wound": "Performing slow database or HTTP calls inside `GenServer.init/1` blocks the parent `Supervisor` startup sequence and triggers boot timeouts.",
+  "trap": "Developers fetch initial cache data or open remote connections directly inside `init/1` so state is ready before returning.",
+  "circuit_breaker": "If `GenServer.init/1` runs network calls or heavy disk reads, stop and move that work into `handle_continue/2`.",
+  "reflex": "Return `{:ok, initial_state, {:continue, :load}}` from `init/1` and execute slow startup I/O inside `handle_continue/2`.",
+  "socratic_probe": "Does `GenServer.init/1` execute network or slow disk I/O that blocks the supervisor? Should you stop and defer loading to `handle_continue/2`?",
+  "keywords": [
+    "elixir GenServer init callback",
+    "elixir GenServer handle_continue",
+    "elixir supervisor startup sequence",
+    "elixir GenServer warm cache",
+    "elixir GenServer initial state",
+    "elixir OTP boot initialization",
+    "elixir non blocking init",
+    "elixir GenServer database load",
+    "elixir GenServer connect on start",
+    "elixir init return continue tuple",
+    "elixir supervisor child start",
+    "elixir async startup GenServer"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Elixir GenServer Documentation (handle_continue/2)",
+  "reference_url": "https://hexdocs.pm/elixir/GenServer.html#c:handle_continue/2",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

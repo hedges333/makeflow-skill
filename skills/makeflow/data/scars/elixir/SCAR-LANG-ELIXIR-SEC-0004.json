@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ELIXIR-SEC-0004",
+  "original_id": null,
+  "title": "Directory Traversal via Unchecked Path.join/2 on Untrusted Filenames",
+  "category": "SEC",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Resolving user-supplied filenames, upload paths, or archive entries against a base directory",
+  "wound": "`Path.join(base, user_path)` discards `base` if `user_path` is absolute or allows `..` segments to escape into arbitrary host files.",
+  "trap": "Developers join a trusted root folder with a request filename using `Path.join/2` assuming the result stays under the root.",
+  "circuit_breaker": "If untrusted path segments reach `Path.join/2` or `File` I/O without `Path.safe_relative/2`, stop and confine the path first.",
+  "reflex": "Validate untrusted relative paths with `Path.safe_relative/2` using an explicit base directory before reading or writing files.",
+  "socratic_probe": "Can `..` segments or leading slashes in the filename escape the base directory? Should you stop and enforce `Path.safe_relative/2`?",
+  "keywords": [
+    "elixir Path.join user filename",
+    "elixir Path.safe_relative",
+    "elixir Path.safe_relative/2 base directory",
+    "elixir file upload path resolution",
+    "elixir archive extract path",
+    "elixir serve static file path",
+    "elixir Path.expand base directory",
+    "elixir validate relative filepath",
+    "elixir confine file read directory",
+    "elixir Phoenix download file controller",
+    "elixir zip tar extraction path"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Elixir Path Documentation (Path.safe_relative/2)",
+  "reference_url": "https://hexdocs.pm/elixir/Path.html#safe_relative/2",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

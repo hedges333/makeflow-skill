@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-ELIXIR-DATA-0006",
+  "original_id": null,
+  "title": "Boolean Obsession Creating Impossible State Combinations",
+  "category": "DATA",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Modeling mutually exclusive modes, roles, or lifecycle states in structs and function options",
+  "wound": "Combining multiple overlapping boolean flags such as `is_admin`, `is_guest`, and `is_editor` allows contradictory states and multiplies conditional branches.",
+  "trap": "Developers add another boolean field or option flag each time a new mode or status appears.",
+  "circuit_breaker": "If multiple boolean flags represent mutually exclusive states, stop and collapse them into one explicit atom or tagged tuple.",
+  "reflex": "Model mutually exclusive states and options with descriptive atoms (`:admin | :editor | :guest`) or tagged tuples instead of overlapping booleans.",
+  "socratic_probe": "Can the overlapping boolean flags combine into an impossible state? Should you stop and replace boolean flags with one explicit atom?",
+  "keywords": [
+    "elixir boolean flags state modeling",
+    "elixir tagged tuple domain state",
+    "elixir atom enum domain mode",
+    "elixir struct state fields",
+    "elixir refactor boolean options",
+    "elixir state machine atoms",
+    "elixir mutually exclusive options",
+    "elixir option design elixir",
+    "elixir Ecto.Enum role status",
+    "elixir function option atom vs boolean"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Elixir Anti-Patterns Guide (Boolean obsession)",
+  "reference_url": "https://hexdocs.pm/elixir/design-anti-patterns.html#boolean-obsession",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

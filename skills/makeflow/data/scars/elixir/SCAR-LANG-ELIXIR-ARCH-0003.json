@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ELIXIR-ARCH-0003",
+  "original_id": null,
+  "title": "Reading Runtime Environment Variables at Compile Time in config.exs or Module Attributes",
+  "category": "ARCH",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Loading environment variables, database URLs, or secrets in Mix releases and Elixir applications",
+  "wound": "Calling `System.get_env/1` in `config/config.exs` or module attributes bakes build-machine values into `.beam` artifacts and ignores production env vars.",
+  "trap": "Developers write `@api_key Application.get_env(...)` or read `System.get_env/1` in `config/prod.exs` expecting deployment values at runtime.",
+  "circuit_breaker": "If runtime secrets or URLs are read in `config.exs` or module attributes, stop and move them to `config/runtime.exs`.",
+  "reflex": "Read deployment environment variables in `config/runtime.exs` and fetch them with `Application.fetch_env!/2`. Reserve `Application.compile_env/3` strictly for compile-time settings.",
+  "socratic_probe": "Are deployment environment variables evaluated in `config/runtime.exs` and read at runtime? Should you stop and remove compile-time module attributes?",
+  "keywords": [
+    "elixir config runtime.exs",
+    "elixir System.get_env release",
+    "elixir Application.compile_env",
+    "elixir Application.fetch_env",
+    "elixir module attribute config",
+    "elixir Mix release environment variables",
+    "elixir Docker deploy Elixir config",
+    "elixir config.exs vs runtime.exs",
+    "elixir compile time vs runtime config",
+    "elixir prod.exs System.get_env",
+    "elixir DATABASE_URL runtime configuration"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Elixir Config Documentation (config/runtime.exs)",
+  "reference_url": "https://hexdocs.pm/elixir/Config.html#module-config-runtime-exs",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

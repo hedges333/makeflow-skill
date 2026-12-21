@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-ELIXIR-DB-0001",
+  "original_id": null,
+  "title": "Relying on Ecto unsafe_validate_unique/4 Without a Database Unique Index and unique_constraint/3",
+  "category": "DB",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [
+    "ecto"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Enforcing unique fields such as emails, usernames, or composite keys in Ecto schemas",
+  "wound": "`unsafe_validate_unique/4` checks uniqueness via a pre-insert `SELECT` that races under concurrent writes and allows duplicate rows.",
+  "trap": "Developers add `unsafe_validate_unique/4` for form feedback without creating a database unique index or calling `unique_constraint/3`.",
+  "circuit_breaker": "If a changeset validates uniqueness without a migration unique index and `unique_constraint/3`, stop and add both.",
+  "reflex": "Create a database `unique_index` in migrations and pair with `Ecto.Changeset.unique_constraint/3`. Treat `unsafe_validate_unique/4` strictly as an optional UX pre-check.",
+  "socratic_probe": "Does a database `unique_index` and `unique_constraint/3` enforce uniqueness atomically? Should you stop if only `unsafe_validate_unique/4` exists?",
+  "keywords": [
+    "elixir Ecto unique_constraint",
+    "elixir Ecto unsafe_validate_unique",
+    "elixir Ecto migration unique_index",
+    "elixir Ecto changeset uniqueness",
+    "elixir concurrent insert uniqueness",
+    "elixir Ecto duplicate email check",
+    "elixir database constraint changeset",
+    "elixir Phoenix form unique validation",
+    "elixir composite unique_index Ecto",
+    "elixir Ecto.Changeset constraint mapping"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Ecto Documentation (Ecto.Changeset.unsafe_validate_unique/4)",
+  "reference_url": "https://hexdocs.pm/ecto/Ecto.Changeset.html#unsafe_validate_unique/4",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-ELIXIR-ARCH-0002",
+  "original_id": null,
+  "title": "Using Global Application Configuration for Reusable Libraries",
+  "category": "ARCH",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring reusable Elixir libraries, clients, or shared internal packages",
+  "wound": "Reading `Application.get_env/3` inside a library forces one global configuration per VM and blocks multi-tenant instances and concurrent async tests.",
+  "trap": "Library authors read settings from `Application.get_env/3` instead of accepting options as function arguments or supervision child specs.",
+  "circuit_breaker": "If a reusable library reads `Application.get_env/3` for runtime behavior, stop and accept explicit options or structs instead.",
+  "reflex": "Pass configuration explicitly via function options, structs, or `start_link/1` arguments so callers can run isolated instances concurrently.",
+  "socratic_probe": "Does the library read global `Application.get_env/3` instead of accepting explicit options? Should you stop and pass config as arguments?",
+  "keywords": [
+    "elixir library configuration design",
+    "elixir Application.get_env library",
+    "elixir reusable Hex package config",
+    "elixir pass opts keyword list",
+    "elixir multi tenant Elixir client",
+    "elixir library start_link options",
+    "elixir avoid global app env",
+    "elixir dependency config isolation",
+    "elixir HTTP client struct options",
+    "elixir umbrella app library config"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Elixir Anti-Patterns Guide (Using application configuration for libraries)",
+  "reference_url": "https://hexdocs.pm/elixir/design-anti-patterns.html#using-application-configuration-for-libraries",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

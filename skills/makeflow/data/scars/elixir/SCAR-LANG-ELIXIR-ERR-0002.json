@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-ELIXIR-ERR-0002",
+  "original_id": null,
+  "title": "Complex else Clauses in with Expressions Flattening Unrelated Outcomes",
+  "category": "ERR",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Chaining multiple fallible operations inside an Elixir with expression",
+  "wound": "A large `with ... else` block matching every raw return shape obscures which step stopped and breaks whenever pipeline steps change.",
+  "trap": "Developers dump heterogeneous step return values into one `with` and reconcile every mismatch inside a long `else` block.",
+  "circuit_breaker": "If a `with` expression grows a multi-branch `else` block normalizing unrelated shapes, stop and normalize inside step helpers.",
+  "reflex": "Wrap each `with` step in a small private helper returning a normalized tagged tuple so `else` stays minimal or absent.",
+  "socratic_probe": "Does the `with ... else` block match raw return shapes from many steps? Should you stop and normalize each step in a helper?",
+  "keywords": [
+    "elixir with else expression",
+    "elixir chain tagged tuples",
+    "elixir normalize with steps",
+    "elixir multi step pipeline",
+    "elixir with helper functions",
+    "elixir refactor complex with",
+    "elixir clean pipeline composition",
+    "elixir with clause tagging",
+    "elixir Phoenix controller action_fallback",
+    "elixir compose multiple ok tuples"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Elixir Anti-Patterns Guide (Complex else clauses in with)",
+  "reference_url": "https://hexdocs.pm/elixir/code-anti-patterns.html#complex-else-clauses-in-with",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

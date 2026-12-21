@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-ELIXIR-ARCH-0006",
+  "original_id": null,
+  "title": "Namespace Trespassing Across Third-Party Module Namespaces",
+  "category": "ARCH",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Naming helper modules, custom Plugs, Ecto types, or library extensions in Elixir projects",
+  "wound": "Defining custom modules under another package namespace such as `Plug.*` or `Ecto.*` collides silently when upstream packages add modules.",
+  "trap": "Developers name custom extensions `Ecto.MyType` or `Plug.MyAuth` to group them conceptually near the dependency.",
+  "circuit_breaker": "If a new module name starts with an external namespace, stop and prefix it with your application root module.",
+  "reflex": "Prefix every custom module, extension, and adapter with your own application or library root namespace such as `MyApp.Plug.Auth`.",
+  "socratic_probe": "Does the new module sit inside your application root namespace? Should you stop and rename modules starting with a dependency namespace?",
+  "keywords": [
+    "elixir module naming namespace",
+    "elixir custom Plug module name",
+    "elixir custom Ecto.Type naming",
+    "elixir library extension namespace",
+    "elixir avoid module name collision",
+    "elixir Mix app root namespace",
+    "elixir Hex package module prefix",
+    "elixir organize helper modules",
+    "elixir Phoenix custom module naming",
+    "elixir module hierarchy conventions"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Elixir Anti-Patterns Guide (Namespace trespassing)",
+  "reference_url": "https://hexdocs.pm/elixir/code-anti-patterns.html#namespace-trespassing",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

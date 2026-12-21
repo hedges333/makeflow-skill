@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ELIXIR-DATA-0005",
+  "original_id": null,
+  "title": "Using Map.put/3 or struct/2 Instead of Update Syntax or struct!/2 Dropping Struct Invariants",
+  "category": "DATA",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Constructing or updating Elixir structs with enforced keys or fixed schemas",
+  "wound": "`Map.put/3` adds bogus keys directly onto a struct, and `struct/2` silently drops unknown keys and skips `@enforce_keys` validation.",
+  "trap": "Developers update structs with `Map.put(user, :emial, val)` or build them with `struct(User, attrs)` instead of strict struct syntax.",
+  "circuit_breaker": "If code constructs or updates structs with `Map.put/3` or `struct/2`, stop and switch to `%{s | k: v}` or `struct!/2`.",
+  "reflex": "Update structs using `%{struct | key: value}` and construct structs with `%Module{...}` literals or `struct!/2` so invalid keys raise immediately.",
+  "socratic_probe": "Does the struct update verify key existence via `%{struct | key: value}` or `struct!/2`? Should you stop and replace `Map.put/3`?",
+  "keywords": [
+    "elixir struct update syntax",
+    "elixir struct! vs struct",
+    "elixir enforce_keys validation",
+    "elixir Map.put on struct",
+    "elixir build struct from map",
+    "elixir struct field typo protection",
+    "elixir immutable struct update",
+    "elixir strict struct construction",
+    "elixir defstruct enforce_keys",
+    "elixir Map.replace! on struct",
+    "elixir constructor function struct"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Elixir Kernel Documentation (struct!/2)",
+  "reference_url": "https://hexdocs.pm/elixir/Kernel.html#struct!/2",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

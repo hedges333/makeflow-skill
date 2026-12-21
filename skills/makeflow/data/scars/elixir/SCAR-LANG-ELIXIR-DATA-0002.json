@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ELIXIR-DATA-0002",
+  "original_id": null,
+  "title": "Non-Assertive Map Access (map[:key]) Masking Missing Required Keys",
+  "category": "DATA",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading required keys from static Elixir maps or structs",
+  "wound": "Reading required keys with `map[:key]` returns `nil` silently on typos or missing fields, deferring unexpected behavior far downstream.",
+  "trap": "Developers use dynamic bracket access `map[:key]` everywhere instead of distinguishing mandatory fields from optional ones.",
+  "circuit_breaker": "If required map or struct keys use `map[:key]`, stop and switch to dot access `map.key` or pattern matching `%{key: val}`.",
+  "reflex": "Use dot notation `map.key`, `Map.fetch!/2`, or pattern matching for required keys. Reserve `map[:key]` or `Map.get/3` strictly for optional keys.",
+  "socratic_probe": "Is the accessed map key required by the contract? Should you stop and replace `map[:key]` with `map.key` or `%{key: val}`?",
+  "keywords": [
+    "elixir map access dot vs bracket",
+    "elixir Access syntax map key",
+    "elixir Map.fetch vs Map.get",
+    "elixir pattern match map keys",
+    "elixir required struct fields",
+    "elixir static map field access",
+    "elixir optional vs required keys",
+    "elixir defensive map lookup",
+    "elixir read map field idiom",
+    "elixir Map.fetch! strict lookup",
+    "elixir nested map pattern match"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Elixir Anti-Patterns Guide (Non-assertive map access)",
+  "reference_url": "https://hexdocs.pm/elixir/code-anti-patterns.html#non-assertive-map-access",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

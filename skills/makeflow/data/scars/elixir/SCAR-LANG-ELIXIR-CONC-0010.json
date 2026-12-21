@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ELIXIR-CONC-0010",
+  "original_id": null,
+  "title": "Creating Shared ETS Tables in Ephemeral Workers Without an Owner or Heir",
+  "category": "CONC",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [
+    "otp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating in-memory ETS caches or shared lookup tables in Elixir applications",
+  "wound": "An `:ets` table is deleted immediately when its creator process exits, wiping cached state during routine worker restarts.",
+  "trap": "Developers call `:ets.new/2` inside a worker process that handles risky requests without separating table ownership or setting an `:heir`.",
+  "circuit_breaker": "If a shared `:ets` table is owned by a restartable worker with no `:heir`, stop and isolate ownership first.",
+  "reflex": "Own shared `:ets` tables in a minimal supervisor-managed owner process or configure `{:heir, heir_pid, data}` so tables survive worker restarts.",
+  "socratic_probe": "What happens to the `:ets` table when the creator process restarts? Should you stop and assign a minimal owner or `:heir`?",
+  "keywords": [
+    "elixir ets new table",
+    "elixir ets table owner",
+    "elixir ets heir option",
+    "elixir ets give_away",
+    "elixir shared in memory cache",
+    "elixir ets supervisor ownership",
+    "elixir ets read_concurrency",
+    "elixir ets write_concurrency",
+    "elixir persistent cache across restarts",
+    "elixir ets table lifecycle",
+    "elixir ETS-TRANSFER message handling",
+    "elixir GenServer ETS table manager"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Erlang/OTP STDLIB ETS Documentation (ets:new/2)",
+  "reference_url": "https://www.erlang.org/doc/apps/stdlib/ets.html#new/2",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

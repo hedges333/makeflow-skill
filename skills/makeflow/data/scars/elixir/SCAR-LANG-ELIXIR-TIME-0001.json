@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-ELIXIR-TIME-0001",
+  "original_id": null,
+  "title": "Measuring Elapsed Durations with DateTime.utc_now/0 Instead of System.monotonic_time/1",
+  "category": "TIME",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Measuring request latency, retry deadlines, TTL expiration, or telemetry durations in Elixir",
+  "wound": "`DateTime.utc_now/0` and `System.system_time/1` jump backward or forward on NTP clock shifts, producing negative durations and false timeouts.",
+  "trap": "Developers compute `DateTime.diff(DateTime.utc_now(), started_at)` to track elapsed latency or cache TTLs.",
+  "circuit_breaker": "If elapsed duration or timeout math subtracts `DateTime.utc_now/0` or `System.system_time/1`, stop and switch to `System.monotonic_time/1`.",
+  "reflex": "Measure elapsed durations and deadlines with `System.monotonic_time/1` and `System.convert_time_unit/3`. Reserve `DateTime.utc_now/0` strictly for wall-clock timestamps.",
+  "socratic_probe": "Will an NTP clock shift skew the elapsed duration calculation? Should you stop and replace `DateTime.utc_now/0` with `System.monotonic_time/1`?",
+  "keywords": [
+    "elixir System.monotonic_time",
+    "elixir measure elapsed duration",
+    "elixir latency telemetry timing",
+    "elixir DateTime.utc_now vs monotonic_time",
+    "elixir System.convert_time_unit",
+    "elixir cache TTL deadline",
+    "elixir timeout measurement elixir",
+    "elixir benchmark duration BEAM",
+    "elixir System.system_time vs monotonic_time",
+    "elixir telemetry span duration"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Elixir System Documentation (System.monotonic_time/1)",
+  "reference_url": "https://hexdocs.pm/elixir/System.html#monotonic_time/1",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

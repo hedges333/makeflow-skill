@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-ELIXIR-CONC-0009",
+  "original_id": null,
+  "title": "Recursive GenServer.call/3 Self-Wait and :infinity Timeout Cascades",
+  "category": "CONC",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [
+    "otp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Calling GenServer client APIs from inside callbacks or tuning GenServer.call/3 timeouts",
+  "wound": "Calling a `GenServer` from its own callback blocks itself until timeout, and `:infinity` freezes callers indefinitely on cyclic waits.",
+  "trap": "Developers invoke public `GenServer.call/3` wrappers inside server callbacks or pass `:infinity` to silence slow-call timeouts.",
+  "circuit_breaker": "If a `GenServer` callback calls its own public `GenServer.call/3` API or uses `:infinity`, stop and extract a pure helper.",
+  "reflex": "Keep synchronous `GenServer.call/3` graphs strictly acyclic, call internal helper functions inside callbacks, and set explicit finite timeouts.",
+  "socratic_probe": "Can the `GenServer.call/3` chain reenter the same process or wait forever on `:infinity`? Should you stop and extract a helper?",
+  "keywords": [
+    "elixir GenServer.call timeout",
+    "elixir GenServer call infinity",
+    "elixir GenServer self call",
+    "elixir GenServer callback helper",
+    "elixir synchronous GenServer chain",
+    "elixir OTP process call graph",
+    "elixir configure GenServer timeout",
+    "elixir nested GenServer calls",
+    "elixir GenServer client vs server API",
+    "elixir GenServer.reply deferred response",
+    "elixir prevent cyclic GenServer calls"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Elixir GenServer Documentation (call/3)",
+  "reference_url": "https://hexdocs.pm/elixir/GenServer.html#call/3",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

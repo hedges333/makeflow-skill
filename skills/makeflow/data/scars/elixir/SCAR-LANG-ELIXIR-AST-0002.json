@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-ELIXIR-AST-0002",
+  "original_id": null,
+  "title": "Large Code Generation Inside quote Blocks Bloating Compiled Modules",
+  "category": "AST",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing __using__/1 macros or code-generating libraries in Elixir",
+  "wound": "Generating large function implementations inside `quote` blocks duplicates bytecode in every caller module and multiplies compile times.",
+  "trap": "Developers place full business implementations inside `defmacro __using__/1` `quote` blocks instead of delegating to runtime library functions.",
+  "circuit_breaker": "If a `quote` block injects multi-line runtime logic into callers, stop and move the logic into a shared helper.",
+  "reflex": "Keep `quote` blocks minimal by injecting only thin wrapper declarations that delegate runtime execution to shared library functions.",
+  "socratic_probe": "How much runtime logic does the `quote` block duplicate across caller modules? Should you stop and delegate to a shared function?",
+  "keywords": [
+    "elixir __using__ macro design",
+    "elixir quote block size",
+    "elixir thin macro delegation",
+    "elixir bytecode bloat macros",
+    "elixir reusable macro helper",
+    "elixir compile time optimization macros",
+    "elixir macro runtime delegation",
+    "elixir defmacro code generation",
+    "elixir Phoenix web helper quote",
+    "elixir shared library module macro"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Elixir Anti-Patterns Guide (Large code generation)",
+  "reference_url": "https://hexdocs.pm/elixir/macro-anti-patterns.html#large-code-generation",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

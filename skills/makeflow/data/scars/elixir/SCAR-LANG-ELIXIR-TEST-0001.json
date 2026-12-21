@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-ELIXIR-TEST-0001",
+  "original_id": null,
+  "title": "Enabling ExUnit async: true While Mutating Global Named Processes, Application Env, or Shared Sandbox",
+  "category": "TEST",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [
+    "exunit",
+    "ecto"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing concurrent ExUnit test modules with use ExUnit.Case, async: true",
+  "wound": "Tests marked `async: true` run in parallel, so mutating `Application.put_env/3`, global registered process names, or `:shared` Ecto Sandbox corrupts sibling tests.",
+  "trap": "Developers add `async: true` to speed up suites that mutate global environment keys or singleton named GenServers.",
+  "circuit_breaker": "If an `async: true` test mutates `Application.put_env/3`, global named processes, or `:shared` sandbox mode, stop and isolate state.",
+  "reflex": "Inject per-test PIDs, unique Registry names, or explicit options for `async: true` tests. Mark suites touching global VM state `async: false`.",
+  "socratic_probe": "Does the `async: true` test mutate `Application` env or a globally registered process name? Should you stop and inject isolated state?",
+  "keywords": [
+    "elixir ExUnit async true",
+    "elixir Application.put_env in tests",
+    "elixir Ecto Sandbox shared mode",
+    "elixir parallel ExUnit test isolation",
+    "elixir named GenServer test collision",
+    "elixir Registry unique test process",
+    "elixir async false global state",
+    "elixir ExUnit concurrency setup",
+    "elixir Mox global vs private mode",
+    "elixir ExUnit CaseTemplate DataCase"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Elixir ExUnit.Case Documentation (async option)",
+  "reference_url": "https://hexdocs.pm/ex_unit/ExUnit.Case.html#module-options",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

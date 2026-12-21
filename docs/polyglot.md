@@ -16,7 +16,7 @@ At Target 15, `archaeology-worker` detects every language and subproject in the 
 | PHP | `phpunit` | `tests/SmokeTest.php` | `phpstan`, `php-cs-fixer` | [PHP Guide](../skills/makeflow/references/polyglot/php.md) |
 | C | `ctest` | `tests/smoke_test.c` | `clang-tidy`, `clang-format` | [C Guide](../skills/makeflow/references/polyglot/c.md) |
 | C++ | `ctest` | `tests/smoke_test.cpp` | `clang-tidy`, `clang-format` | [C++ Guide](../skills/makeflow/references/polyglot/cpp.md) |
-| Elixir | `mix test` | `test/smoke_test.exs` | `credo`, `mix format` | [Elixir Guide](../skills/makeflow/references/polyglot/elixir.md) |
+| Elixir | `mix test` | `test/smoke_test.exs` | `mix compile --warnings-as-errors`, `mix credo --strict`, `dialyxir`, `mix format` | [Elixir Guide](../skills/makeflow/references/polyglot/elixir.md) |
 | Perl | `prove` | `t/00-smoke.t` | `perlcritic`, `perltidy` | [Perl Guide](../skills/makeflow/references/polyglot/perl.md) |
 | Java | `mvn` / `gradle` | `SmokeTest.java` | Spotless, Checkstyle | [Java Guide](../skills/makeflow/references/polyglot/java.md) |
 | Kotlin | `gradle` / `mvn` | `SmokeTest.kt` | `ktlint`, `detekt` | [Kotlin Guide](../skills/makeflow/references/polyglot/kotlin.md) |

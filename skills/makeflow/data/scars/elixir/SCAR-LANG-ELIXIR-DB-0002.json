@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-ELIXIR-DB-0002",
+  "original_id": null,
+  "title": "Executing External HTTP or Slow Network I/O Inside Ecto Repo.transaction/2",
+  "category": "DB",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [
+    "ecto"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Coordinating database writes and external API calls with Repo.transaction/2 or Ecto.Multi",
+  "wound": "Calling external HTTP APIs inside `Repo.transaction/2` or `Ecto.Multi.run/3` holds database connections and row locks across network latency and starves the pool.",
+  "trap": "Developers place payment or webhook HTTP requests inside an `Ecto.Multi` pipeline hoping to keep external calls atomic with SQL.",
+  "circuit_breaker": "If `Repo.transaction/2` or `Ecto.Multi` performs external HTTP or slow network I/O, stop and move I/O outside the transaction.",
+  "reflex": "Keep `Repo.transaction/2` strictly database-only and short. Dispatch external I/O before committing or asynchronously via a persisted job queue after commit.",
+  "socratic_probe": "Does `Repo.transaction/2` or `Ecto.Multi` hold a DB connection during external HTTP I/O? Should you stop and move network calls outside?",
+  "keywords": [
+    "elixir Ecto Repo.transaction",
+    "elixir Ecto.Multi.run external API",
+    "elixir database connection pool exhaustion",
+    "elixir transactional outbox pattern",
+    "elixir Ecto long running transaction",
+    "elixir HTTP call inside transaction",
+    "elixir DBConnection checkout timeout",
+    "elixir Ecto.Multi side effects",
+    "elixir Oban job inside Ecto.Multi",
+    "elixir payment webhook Ecto transaction"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Ecto Documentation (Ecto.Repo.transaction/2)",
+  "reference_url": "https://hexdocs.pm/ecto/Ecto.Repo.html#c:transaction/2",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

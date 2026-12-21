@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-ELIXIR-AST-0003",
+  "original_id": null,
+  "title": "Requiring use When Explicit import or alias Suffices",
+  "category": "AST",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing how callers pull helper functions or modules into scope",
+  "wound": "Exposing `use MyLibrary` merely to run `import` or `alias` hides injected code and forces readers to audit `__using__/1` for side effects.",
+  "trap": "Developers define `defmacro __using__/1` that only calls `import` or `alias` to mimic framework conventions.",
+  "circuit_breaker": "If `__using__/1` performs only `import` or `alias` with no module attributes or setup, stop and remove `__using__/1`.",
+  "reflex": "Ask callers to write explicit `alias`, `import`, or `require` directives. Provide `use` only when compile-time module hooks or attributes are required.",
+  "socratic_probe": "Does `__using__/1` register compile-time hooks beyond `import` or `alias`? Should you stop and expose explicit `import` or `alias` instead?",
+  "keywords": [
+    "elixir use vs import",
+    "elixir alias vs use",
+    "elixir __using__ macro necessity",
+    "elixir explicit module imports",
+    "elixir library ergonomics",
+    "elixir avoid hidden AST injection",
+    "elixir require macro explicit",
+    "elixir import only functions",
+    "elixir clean module directives"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Elixir Anti-Patterns Guide (use instead of import)",
+  "reference_url": "https://hexdocs.pm/elixir/macro-anti-patterns.html#use-instead-of-import",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

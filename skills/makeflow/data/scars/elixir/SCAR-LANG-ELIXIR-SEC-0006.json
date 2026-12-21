@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-ELIXIR-SEC-0006",
+  "original_id": null,
+  "title": "Passing Inherited Secret Environment Variables to Child OS Processes",
+  "category": "SEC",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Spawning external binaries via System.cmd/3 or Port.open/2 in applications holding secret env vars",
+  "wound": "Child processes spawned by `System.cmd/3` inherit every parent BEAM environment variable, exposing database credentials and API keys to external tools.",
+  "trap": "Developers pass only extra variables to `System.cmd/3` without clearing sensitive keys inherited from the parent VM environment.",
+  "circuit_breaker": "If `System.cmd/3` spawns a third-party executable without scrubbing secret env keys, stop and unset sensitive variables in `:env`.",
+  "reflex": "Pass explicit `:env` entries mapping sensitive parent keys to `nil` whenever running untrusted or third-party external tools.",
+  "socratic_probe": "Which secret parent environment variables does the `System.cmd/3` child inherit? Should you stop and unset sensitive keys via `:env`?",
+  "keywords": [
+    "elixir System.cmd env option",
+    "elixir child process environment",
+    "elixir Port.open env scrub",
+    "elixir sanitize subprocess env",
+    "elixir isolate external executable",
+    "elixir unset env variable System.cmd",
+    "elixir credentials in subprocess",
+    "elixir System.get_env child inheritance",
+    "elixir Port spawn_executable env",
+    "elixir clear SECRET_KEY_BASE subprocess"
+  ],
+  "license": "MIT",
+  "reference_source": "Credo Check Rationale (Credo.Check.Warning.LeakyEnvironment)",
+  "reference_url": "https://hexdocs.pm/credo/Credo.Check.Warning.LeakyEnvironment.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-ELIXIR-PERF-0001",
+  "original_id": null,
+  "title": "Retaining Sub-Binary Slices of Large Refc Binaries in Long-Lived Processes",
+  "category": "PERF",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Parsing small tokens, headers, or substrings from large HTTP bodies, JSON payloads, or files and storing them",
+  "wound": "Storing a small sub-binary slice from a large refc binary (over 64 bytes) pins the entire parent buffer in shared BEAM memory.",
+  "trap": "Developers slice tokens via `String.split/2`, `binary_part/3`, or pattern matching and store them directly inside GenServer state or ETS.",
+  "circuit_breaker": "If a long-lived process stores slices parsed from large binaries without `:binary.copy/1`, stop and copy retained slices.",
+  "reflex": "Call `:binary.copy/1` on small extracted strings or slices before storing them in GenServer state, Agents, or ETS tables.",
+  "socratic_probe": "Do strings stored in long-lived GenServer or ETS state reference a large parent binary? Should you stop and copy slices with `:binary.copy/1`?",
+  "keywords": [
+    "elixir binary copy",
+    "elixir sub binary slice",
+    "elixir String.split large file",
+    "elixir binary_part retain",
+    "elixir GenServer state strings",
+    "elixir ETS store parsed string",
+    "elixir BEAM refc binary memory",
+    "elixir parse HTTP body header",
+    "elixir JSON parsed fields cache",
+    "elixir detach sub binary",
+    "elixir binary memory management",
+    "elixir binary.referenced_byte_size",
+    "elixir String.slice retain token"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Erlang/OTP Efficiency Guide (Constructing and Matching Binaries)",
+  "reference_url": "https://www.erlang.org/doc/system/binaryhandling.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

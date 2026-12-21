@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-ELIXIR-TEST-0002",
+  "original_id": null,
+  "title": "Starting Test GenServers Manually Instead of ExUnit start_supervised!/2",
+  "category": "TEST",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [
+    "exunit",
+    "otp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Starting GenServers, Agents, Supervisors, or workers inside ExUnit tests",
+  "wound": "Starting processes directly with `GenServer.start_link/3` in tests can outlive test teardown, collide on registered names, or race with Ecto Sandbox rollback.",
+  "trap": "Developers call `MyServer.start_link/1` directly in `setup` blocks assuming test process exit terminates children synchronously before the next test.",
+  "circuit_breaker": "If a test starts OTP processes via raw `start_link/1` instead of `start_supervised!/2`, stop and switch to `start_supervised!/2`.",
+  "reflex": "Start test processes with `ExUnit.Callbacks.start_supervised!/2` so ExUnit terminates every child synchronously before the next test begins.",
+  "socratic_probe": "Does ExUnit guarantee synchronous teardown of the test process before the next test starts? Should you stop and use `start_supervised!/2`?",
+  "keywords": [
+    "elixir ExUnit start_supervised",
+    "elixir test GenServer lifecycle",
+    "elixir ExUnit setup worker",
+    "elixir synchronous test process teardown",
+    "elixir Ecto Sandbox allow worker",
+    "elixir ExUnit.Callbacks start_link_supervised",
+    "elixir stop_supervised test cleanup",
+    "elixir OTP process unit test",
+    "elixir test Agent Supervisor cleanup",
+    "elixir ExUnit on_exit process stop"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Elixir ExUnit.Callbacks Documentation (start_supervised!/2)",
+  "reference_url": "https://hexdocs.pm/ex_unit/ExUnit.Callbacks.html#start_supervised!/2",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

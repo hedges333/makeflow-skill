@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-ELIXIR-REGEX-0001",
+  "original_id": null,
+  "title": "Storing Compiled ~r// Regexes in Module Attributes or Struct Defaults on OTP 28+",
+  "category": "REGEX",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining regular expressions in module attributes, struct defaults, or release configuration",
+  "wound": "On Erlang/OTP 28+, compiled PCRE2 regexes contain runtime references that cannot be escaped into `.beam` module attributes or `defstruct` defaults.",
+  "trap": "Developers store `@pattern ~r/.../` as a module attribute or struct field default expecting compile-time precompilation.",
+  "circuit_breaker": "If a module attribute or `defstruct` default stores `~r/.../`, stop and move it inline or add `/E`.",
+  "reflex": "Write `~r/.../` inline inside function bodies for safe optimization. Use the `/E` modifier when exporting regexes across releases.",
+  "socratic_probe": "Does a module attribute or `defstruct` store a compiled `~r/.../` regex? Should you stop and move `~r/.../` into function scope?",
+  "keywords": [
+    "elixir Regex module attribute",
+    "elixir sigil_r OTP 28",
+    "elixir Regex external format modifier",
+    "elixir defstruct regex default",
+    "elixir compile time regex",
+    "elixir Regex.recompile",
+    "elixir inline regex function",
+    "elixir Elixir 1.18 OTP 28 regex",
+    "elixir pattern matching Regex",
+    "elixir config runtime regex /E"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Elixir Regex Documentation (Precompilation and /E modifier)",
+  "reference_url": "https://hexdocs.pm/elixir/Regex.html#module-precompilation",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

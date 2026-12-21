@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-ELIXIR-ERR-0001",
+  "original_id": null,
+  "title": "Using try/rescue Exceptions for Expected Domain Control Flow",
+  "category": "ERR",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing domain functions and handling expected validation, not-found, or external I/O outcomes",
+  "wound": "Using `try`/`rescue` for expected outcomes breaks pipe composition, hides valid paths, and couples callers to exception internals.",
+  "trap": "Developers call `!` bang functions inside `try`/`rescue` blocks instead of calling non-bang functions that return tagged tuples.",
+  "circuit_breaker": "If `try`/`rescue` catches expected domain outcomes from `!` bang functions, stop and switch to `{:ok, val} | {:error, reason}`.",
+  "reflex": "Return `{:ok, value}` or `{:error, reason}` tuples for expected outcomes and match them with `case` or `with`. Reserve `raise` for invariant violations.",
+  "socratic_probe": "Is `try`/`rescue` handling an expected outcome better modeled as a tagged tuple? Should you stop and switch to non-bang tuple calls?",
+  "keywords": [
+    "elixir try rescue control flow",
+    "elixir ok tuple pattern",
+    "elixir bang function conventions",
+    "elixir File.read vs File.read!",
+    "elixir domain result tuples",
+    "elixir railway oriented with",
+    "elixir exception vs tagged tuple",
+    "elixir library API return convention",
+    "elixir Jason.decode vs decode!",
+    "elixir Repo.get vs Repo.get!"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Elixir Anti-Patterns Guide (Exceptions for control-flow)",
+  "reference_url": "https://hexdocs.pm/elixir/design-anti-patterns.html#exceptions-for-control-flow",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

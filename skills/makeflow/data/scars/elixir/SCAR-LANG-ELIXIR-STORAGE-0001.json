@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ELIXIR-STORAGE-0001",
+  "original_id": null,
+  "title": "Loading Large Files with File.read!/1 or Leaving Lazy Stream Pipelines Unconsumed",
+  "category": "STORAGE",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Processing large files, CSV imports, log streams, or multi-step Stream transformations",
+  "wound": "`File.read!/1` loads multi-gigabyte files entirely into RAM, while a `Stream` pipeline without a terminal consumer executes zero work silently.",
+  "trap": "Developers either call `File.read!/1` on unbounded files or chain `Stream.map/2` calls without ending in `Enum.into/2` or `Stream.run/1`.",
+  "circuit_breaker": "If large file processing uses `File.read!/1` or omits a terminal `Stream` consumer, stop and wire `File.stream!/3` with a sink.",
+  "reflex": "Process large files with `File.stream!/3` and terminate every `Stream` pipeline with `Stream.run/1`, `Enum.into/2`, or `Enum.reduce/3`.",
+  "socratic_probe": "Does large file processing stream with `File.stream!/3` and terminate with `Stream.run/1` or `Enum.into/2`? Should you stop and fix eager reads?",
+  "keywords": [
+    "elixir File.stream large file",
+    "elixir Stream.run terminal consumer",
+    "elixir Enum.into File.stream",
+    "elixir lazy Stream vs Enum",
+    "elixir streaming CSV import",
+    "elixir File.read memory usage",
+    "elixir process log files line by line",
+    "elixir Stream.map evaluation",
+    "elixir composable lazy pipeline",
+    "elixir Stream.chunk_every batch file",
+    "elixir Stream.resource external handle"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Elixir File and Stream Documentation (File.stream!/3)",
+  "reference_url": "https://hexdocs.pm/elixir/File.html#stream!/3",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

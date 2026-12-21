@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ELIXIR-CONC-0006",
+  "original_id": null,
+  "title": "Calling Task.async/1 Inside a GenServer Without Task.Supervisor.async_nolink",
+  "category": "CONC",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [
+    "otp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Spawning fallible asynchronous tasks from inside a long-lived GenServer process",
+  "wound": "`Task.async/1` links the child task to the calling `GenServer`, so any task exception immediately terminates the `GenServer` as well.",
+  "trap": "Developers call `Task.async/1` inside `handle_call/3` or `handle_info/2` assuming `Task` failures stay isolated from the server.",
+  "circuit_breaker": "If a `GenServer` calls `Task.async/1` for fallible external work, stop and use `Task.Supervisor.async_nolink/3` instead.",
+  "reflex": "Start fallible background tasks from a `GenServer` via `Task.Supervisor.async_nolink/3` and handle `{ref, result}` and `:DOWN` messages in `handle_info/2`.",
+  "socratic_probe": "Will a linked `Task.async/1` exit terminate the calling `GenServer`? Should you stop and isolate tasks via `Task.Supervisor.async_nolink/3`?",
+  "keywords": [
+    "elixir Task.async inside GenServer",
+    "elixir Task.Supervisor.async_nolink",
+    "elixir GenServer background task",
+    "elixir handle_info task ref DOWN",
+    "elixir isolated async task",
+    "elixir non blocking GenServer task",
+    "elixir monitor task from GenServer",
+    "elixir OTP task fault isolation",
+    "elixir Process.demonitor flush",
+    "elixir concurrent work in GenServer",
+    "elixir Task.Supervisor.async vs async_nolink",
+    "elixir GenServer reply after async task"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Elixir Task.Supervisor Documentation (async_nolink/3)",
+  "reference_url": "https://hexdocs.pm/elixir/Task.Supervisor.html#async_nolink/3",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

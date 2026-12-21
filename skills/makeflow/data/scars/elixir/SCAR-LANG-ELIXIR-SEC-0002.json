@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-ELIXIR-SEC-0002",
+  "original_id": null,
+  "title": "Unsafe :erlang.binary_to_term/1 Deserialization on Untrusted Payloads",
+  "category": "SEC",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Deserializing cookies, tokens, cache entries, or network bytes with External Term Format",
+  "wound": "Calling `:erlang.binary_to_term/1` on untrusted bytes can create unbounded atoms or decode malicious function references and unexpected structs.",
+  "trap": "Developers serialize Elixir terms with `:erlang.term_to_binary/1` and decode external bytes without `[:safe]` or cryptographic signing.",
+  "circuit_breaker": "If untrusted bytes pass to `:erlang.binary_to_term/1` without verification and `[:safe]`, stop and switch to JSON or signed tokens.",
+  "reflex": "Use JSON or strict schema parsers for untrusted data. When decoding signed ETF payloads, pass `[:safe]` and validate decoded shapes.",
+  "socratic_probe": "Are untrusted bytes decoded by `:erlang.binary_to_term/1` without signature verification and `[:safe]`? Should you stop and use JSON?",
+  "keywords": [
+    "elixir binary_to_term",
+    "elixir term_to_binary serialization",
+    "elixir binary_to_term safe option",
+    "elixir external term format ETF",
+    "elixir deserialize cookie token",
+    "elixir decode binary payload",
+    "elixir cache serialization elixir",
+    "elixir Plug.Crypto verify",
+    "elixir safe term decoding",
+    "elixir JSON vs binary_to_term",
+    "elixir Redis cache term serialization",
+    "elixir decode signed session payload"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Erlang/OTP ERTS Documentation (erlang:binary_to_term/2)",
+  "reference_url": "https://www.erlang.org/doc/apps/erts/erlang.html#binary_to_term/2",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

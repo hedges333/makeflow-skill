@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-ELIXIR-DB-0003",
+  "original_id": null,
+  "title": "Permissive Ecto.Changeset.cast/3 Lists Enabling Mass Assignment of Privileged Fields",
+  "category": "DB",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [
+    "ecto"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building Ecto changesets from Phoenix request params or external JSON payloads",
+  "wound": "Including `:role`, `:is_admin`, or `:tenant_id` in one shared `cast/3` list lets external callers overwrite privileged attributes via request params.",
+  "trap": "Developers reuse a single permissive `changeset/2` for both public user registration and internal administrative updates.",
+  "circuit_breaker": "If a public changeset passes privileged fields into `cast/3`, stop and split trust-boundary changesets immediately.",
+  "reflex": "Define separate tight changesets per action (`registration_changeset/2`, `admin_changeset/2`) and assign server-controlled attributes using `put_change/3`.",
+  "socratic_probe": "Can external request parameters modify privileged columns through the `cast/3` list? Should you stop and separate public from admin changesets?",
+  "keywords": [
+    "elixir Ecto.Changeset.cast",
+    "elixir Phoenix params changeset",
+    "elixir mass assignment protection",
+    "elixir put_change privileged field",
+    "elixir multiple changesets per schema",
+    "elixir registration_changeset admin_changeset",
+    "elixir Ecto field allowlist",
+    "elixir secure changeset validation",
+    "elixir Phoenix controller create update params",
+    "elixir tenant_id isolation changeset"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Ecto Documentation (Ecto.Changeset.cast/3)",
+  "reference_url": "https://hexdocs.pm/ecto/Ecto.Changeset.html#cast/3",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

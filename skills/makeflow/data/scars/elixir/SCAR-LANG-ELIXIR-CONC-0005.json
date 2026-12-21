@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ELIXIR-CONC-0005",
+  "original_id": null,
+  "title": "Unbounded Mailbox Growth from Fire-and-Forget GenServer.cast/2",
+  "category": "CONC",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [
+    "otp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Choosing between GenServer.call/3 and GenServer.cast/2 for high-throughput producer-consumer pipelines",
+  "wound": "Sending high-volume work via `GenServer.cast/2` removes backpressure, fills the consumer mailbox without bound, and exhausts BEAM memory.",
+  "trap": "Developers default to `GenServer.cast/2` for speed without realizing callers keep enqueuing messages faster than one process can drain them.",
+  "circuit_breaker": "If producers push unbounded work with `GenServer.cast/2`, stop and switch to `GenServer.call/3` or a bounded queue.",
+  "reflex": "Default to synchronous `GenServer.call/3` for natural backpressure. Use bounded pools or demand-driven pipelines when decoupling producers.",
+  "socratic_probe": "What happens when producers emit `GenServer.cast/2` messages faster than the worker drains the mailbox? Should you stop and enforce backpressure?",
+  "keywords": [
+    "elixir GenServer.cast throughput",
+    "elixir GenServer.call backpressure",
+    "elixir GenServer mailbox queue",
+    "elixir producer consumer GenServer",
+    "elixir async message GenServer",
+    "elixir high volume GenServer",
+    "elixir load shedding BEAM",
+    "elixir GenServer rate limiting",
+    "elixir fire and forget GenServer",
+    "elixir synchronous vs asynchronous GenServer",
+    "elixir GenStage Broadway demand backpressure",
+    "elixir process message_queue_len"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Elixir GenServer Documentation (call/3 vs cast/2)",
+  "reference_url": "https://hexdocs.pm/elixir/GenServer.html#cast/2",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

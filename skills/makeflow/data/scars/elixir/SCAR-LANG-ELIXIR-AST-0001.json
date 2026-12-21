@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-ELIXIR-AST-0001",
+  "original_id": null,
+  "title": "Writing Macros When Plain Functions, Structs, or Behaviours Suffice",
+  "category": "AST",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing DSLs, shared helpers, or reusable abstractions in Elixir modules",
+  "wound": "Unnecessary `defmacro` definitions hide call sites, complicate stack traces, and add compile-time fragility where functions work directly.",
+  "trap": "Developers reach for `defmacro` to remove minor boilerplate instead of passing anonymous functions, structs, or data structures.",
+  "circuit_breaker": "If a `defmacro` can be expressed with regular functions, structs, or behaviours, stop and write a plain function instead.",
+  "reflex": "Prefer functions, structs, protocols, and behaviours over macros. Reserve `defmacro` strictly for genuine syntax or compile-time metadata needs.",
+  "socratic_probe": "Can regular functions, closures, or structs implement the abstraction cleanly? Should you stop and avoid introducing `defmacro`?",
+  "keywords": [
+    "elixir defmacro vs def",
+    "elixir metaprogramming design",
+    "elixir DSL functions vs macros",
+    "elixir Macro quote unquote",
+    "elixir avoid unnecessary macros",
+    "elixir higher order function abstraction",
+    "elixir behaviour callback design",
+    "elixir compile time AST generation",
+    "elixir macro hygiene maintainability",
+    "elixir anonymous function DSL"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Elixir Anti-Patterns Guide (Unnecessary macros)",
+  "reference_url": "https://hexdocs.pm/elixir/macro-anti-patterns.html#unnecessary-macros",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

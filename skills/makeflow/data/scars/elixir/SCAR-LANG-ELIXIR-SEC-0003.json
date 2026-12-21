@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ELIXIR-SEC-0003",
+  "original_id": null,
+  "title": "Shell Command Injection via :os.cmd/1 or Interpolated Shell Wrappers",
+  "category": "SEC",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running external OS commands or CLI tools from Elixir modules",
+  "wound": "Passing interpolated strings to `:os.cmd/1` or `System.shell/2` invokes a shell interpreter and lets untrusted metacharacters execute arbitrary commands.",
+  "trap": "Developers interpolate filenames or arguments into `:os.cmd/1` or `System.shell/2` strings for shell convenience.",
+  "circuit_breaker": "If external command execution passes interpolated variables to `:os.cmd/1` or `System.shell/2`, stop and switch to `System.cmd/3`.",
+  "reflex": "Invoke OS binaries via `System.cmd(executable, args_list)` with a fixed executable name and discrete string argument list without shell expansion.",
+  "socratic_probe": "Does the OS command pass interpolated variables through `:os.cmd/1` or `System.shell/2`? Should you stop and use `System.cmd/3`?",
+  "keywords": [
+    "elixir System.cmd",
+    "elixir os.cmd subprocess",
+    "elixir System.shell command",
+    "elixir run external CLI tool",
+    "elixir execute OS binary",
+    "elixir pass arguments to command",
+    "elixir shell quoting subprocess",
+    "elixir Port.open spawn_executable",
+    "elixir invoke git ffmpeg CLI",
+    "elixir subprocess arguments list",
+    "elixir System.find_executable"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Elixir System Documentation (System.cmd/3)",
+  "reference_url": "https://hexdocs.pm/elixir/System.html#cmd/3",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-ELIXIR-ARCH-0007",
+  "original_id": null,
+  "title": "Unrelated Multi-Clause Functions Overloading One Name for Distinct Domains",
+  "category": "ARCH",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing public module APIs that operate on multiple struct types or unrelated data shapes",
+  "wound": "Grouping unrelated operations under one multi-clause function name obscures contracts, bloats specs, and blocks open extension for new types.",
+  "trap": "Developers overload one function name across unrelated structs just because the clauses share the same arity.",
+  "circuit_breaker": "If clauses of one function perform unrelated domain operations, stop and split into distinct names or define a protocol.",
+  "reflex": "Keep multi-clause functions focused on one cohesive operation. Split unrelated behaviors into distinct function names, or use a `Protocol` for polymorphism.",
+  "socratic_probe": "Do all clauses of the multi-clause function express one unified domain operation? Should you stop and split names or use a `Protocol`?",
+  "keywords": [
+    "elixir multi clause function design",
+    "elixir function overloading pattern match",
+    "elixir defprotocol polymorphism",
+    "elixir split unrelated function clauses",
+    "elixir cohesive module API",
+    "elixir dispatch on struct type",
+    "elixir clean function naming",
+    "elixir single responsibility function",
+    "elixir pattern match function heads",
+    "elixir Protocol vs pattern matching"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Elixir Anti-Patterns Guide (Unrelated multi-clause function)",
+  "reference_url": "https://hexdocs.pm/elixir/design-anti-patterns.html#unrelated-multi-clause-function",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
