@@ -16,6 +16,10 @@ from types import MappingProxyType
 from typing import Any, Callable, Dict, FrozenSet, List, Mapping, Optional, Tuple
 
 from lib.active_state import stage_atomic_text
+from lib.gates.autopilot_gates import (
+    check_bot_triage_autopilot_halt,
+    disarm_autopilot_if_armed,
+)
 from lib.reflex import GateFailure
 from lib.report_renderers import (
     PILLAR_KEY_ORDER,
@@ -1263,6 +1267,17 @@ class StateReportStore:
           os.unlink(md_tmp)
         except OSError:
           pass
+
+    if spec.report_type == "bot_triage":
+      check_bot_triage_autopilot_halt(self.state_dir, normalized)
+    elif spec.report_type == "critic_review":
+      verdict = str(normalized.get("verdict") or "").strip().upper()
+      blockers = normalized.get("blockers") or ()
+      if verdict == "REJECTED" or len(blockers) > 0:
+        disarm_autopilot_if_armed(
+            self.state_dir,
+            f"Target 40 critic review reported {len(blockers)} blocker(s) ({verdict}).",
+        )
 
     return ReportSubmissionResult(
         ok=True,

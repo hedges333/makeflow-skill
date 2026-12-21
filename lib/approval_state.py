@@ -1,9 +1,10 @@
-"""Canonical JSON approval state modeling and atomic persistence (GH-388).
+"""Canonical JSON approval state modeling and atomic persistence (GH-388, GH-590).
 
-Provides immutable ``PlanApproval``, ``ReviewApproval``, and ``ApprovalState``
-value objects, file SHA-256 verification, and the atomic ``ApprovalStateStore``
-repository for ``.workflow/state/approvals.json``. This leaf module imports
-only the Python standard library and ``lib.active_state.atomic_write_text``.
+Provides immutable ``PlanApproval``, ``ReviewApproval``, ``AutopilotApproval``,
+and ``ApprovalState`` value objects, file SHA-256 verification, and the atomic
+``ApprovalStateStore`` repository for ``.workflow/state/approvals.json``. This
+leaf module imports only the Python standard library and
+``lib.active_state.atomic_write_text``.
 """
 
 from dataclasses import dataclass
@@ -264,16 +265,125 @@ class ReviewApproval:
 
 
 @dataclass(frozen=True)
+class AutopilotApproval:
+  """Immutable per-ticket Target 50 post-commit autopilot record (GH-590).
+
+  Attributes:
+    armed: True when post-commit autopilot (``T50 -> T90``) is currently active.
+    ticket_id: Canonical ticket identifier scoping autopilot to one session.
+    armed_from_target: Source target where human authorization occurred
+      (must be ``"T50"`` while ``armed`` is True).
+    human_turn_step_index: Non-negative transcript step index of the
+      authorizing human ``USER_INPUT`` turn.
+    armed_at: UTC ISO-8601 timestamp when autopilot was armed.
+    transcript_path: Session transcript path anchoring the human turn.
+    disarmed_at: UTC ISO-8601 timestamp when autopilot was disarmed, if any.
+    disarmed_reason: Concrete fail-closed halt reason recorded on disarm.
+  """
+
+  armed: bool
+  ticket_id: str
+  armed_from_target: str = "T50"
+  human_turn_step_index: int = -1
+  armed_at: str = ""
+  transcript_path: str = ""
+  disarmed_at: str = ""
+  disarmed_reason: str = ""
+
+  @classmethod
+  def from_dict(cls, data: Any) -> Optional["AutopilotApproval"]:
+    """Constructs a validated ``AutopilotApproval`` from a JSON dictionary.
+
+    Fails closed by returning None when types are invalid, booleans masquerade
+    as integers (SCAR-LANG-PYTHON-DATA-0005), or an armed record lacks a valid
+    ticket ID, ``"T50"`` source target, or non-negative human turn step index.
+
+    Args:
+      data: Candidate mapping loaded from ``approvals.json["autopilot"]``.
+
+    Returns:
+      Normalized immutable ``AutopilotApproval``, or None when invalid.
+    """
+    if not isinstance(data, dict):
+      return None
+    raw_armed = data.get("armed")
+    if not isinstance(raw_armed, bool):
+      return None
+    raw_step = data.get("human_turn_step_index", -1)
+    if isinstance(raw_step, bool) or not isinstance(raw_step, int):
+      return None
+    ticket_id = _clean_str(data.get("ticket_id"))
+    armed_from = _clean_str(data.get("armed_from_target") or "T50").upper()
+    if raw_armed:
+      if not ticket_id or armed_from != "T50" or raw_step < 0:
+        return None
+    elif raw_step < -1:
+      return None
+    return cls(
+        armed=raw_armed,
+        ticket_id=ticket_id,
+        armed_from_target=armed_from,
+        human_turn_step_index=raw_step,
+        armed_at=_clean_str(data.get("armed_at")),
+        transcript_path=_clean_str(data.get("transcript_path")),
+        disarmed_at=_clean_str(data.get("disarmed_at")),
+        disarmed_reason=_clean_str(data.get("disarmed_reason")),
+    )
+
+  def to_dict(self) -> Dict[str, Any]:
+    """Serializes this autopilot approval into a JSON-compatible dictionary.
+
+    Returns:
+      Dictionary containing canonical ``AutopilotApproval`` fields.
+    """
+    return {
+        "armed": self.armed,
+        "armed_at": self.armed_at,
+        "armed_from_target": self.armed_from_target,
+        "disarmed_at": self.disarmed_at,
+        "disarmed_reason": self.disarmed_reason,
+        "human_turn_step_index": self.human_turn_step_index,
+        "ticket_id": self.ticket_id,
+        "transcript_path": self.transcript_path,
+    }
+
+  def is_active_for_ticket(self, ticket_id: str = "") -> bool:
+    """Checks whether autopilot is actively armed for ``ticket_id``.
+
+    Args:
+      ticket_id: Optional active ticket identifier to match case-insensitively.
+
+    Returns:
+      True only when armed from ``T50`` with a valid step index and matching
+      ticket identifier.
+    """
+    if (
+        not self.armed
+        or self.armed_from_target != "T50"
+        or self.human_turn_step_index < 0
+        or not self.ticket_id
+    ):
+      return False
+    clean_expected = _clean_str(ticket_id)
+    if clean_expected:
+      return self.ticket_id.lower() == clean_expected.lower()
+    return True
+
+
+@dataclass(frozen=True)
 class ApprovalState:
-  """Immutable aggregate holding plan and review approvals in ``approvals.json``.
+  """Immutable aggregate holding plan, review, and autopilot approvals in ``approvals.json``.
 
   Attributes:
     plan: Optional ``PlanApproval`` recorded when Target 20 approval passes.
     review: Optional ``ReviewApproval`` recorded when Target 45 approval passes.
+    autopilot: Optional ``AutopilotApproval`` recorded when Target 50 human
+      autopilot authorization passes (GH-590).
   """
 
   plan: Optional[PlanApproval] = None
   review: Optional[ReviewApproval] = None
+  autopilot: Optional[AutopilotApproval] = None
 
   @classmethod
   def from_dict(cls, data: Any) -> "ApprovalState":
@@ -290,6 +400,7 @@ class ApprovalState:
     return cls(
         plan=PlanApproval.from_dict(data.get("plan")),
         review=ReviewApproval.from_dict(data.get("review")),
+        autopilot=AutopilotApproval.from_dict(data.get("autopilot")),
     )
 
   def has_plan_approval(self) -> bool:
@@ -308,21 +419,37 @@ class ApprovalState:
     """
     return self.review is not None
 
-  def is_empty(self) -> bool:
-    """Checks whether neither plan nor review approval is recorded.
+  def has_armed_autopilot(self, ticket_id: str = "") -> bool:
+    """Checks whether an active ``AutopilotApproval`` is armed for ``ticket_id``.
+
+    Args:
+      ticket_id: Optional canonical ticket identifier to verify scope against.
 
     Returns:
-      True when both ``plan`` and ``review`` are None, otherwise False.
+      True when ``autopilot`` is actively armed for ``ticket_id``, otherwise False.
     """
-    return self.plan is None and self.review is None
+    return self.autopilot is not None and self.autopilot.is_active_for_ticket(
+        ticket_id
+    )
+
+  def is_empty(self) -> bool:
+    """Checks whether no plan, review, or autopilot approval is recorded.
+
+    Returns:
+      True when ``plan``, ``review``, and ``autopilot`` are all None.
+    """
+    return self.plan is None and self.review is None and self.autopilot is None
 
   def to_dict(self) -> Dict[str, Any]:
     """Serializes this aggregate into a JSON-compatible dictionary.
 
     Returns:
-      Dictionary with ``plan`` and ``review`` keys mapped to dicts or None.
+      Dictionary with ``plan``, ``review``, and ``autopilot`` keys.
     """
     return {
+        "autopilot": (
+            self.autopilot.to_dict() if self.autopilot is not None else None
+        ),
         "plan": self.plan.to_dict() if self.plan is not None else None,
         "review": self.review.to_dict() if self.review is not None else None,
     }
@@ -331,10 +458,9 @@ class ApprovalState:
     """Returns a compact camelCase approval summary for ``workflow_get_state``.
 
     Returns:
-      Dictionary containing ``planApproved``, ``planSha256``,
-      ``authorizedGovernanceFiles``, ``reviewApproved``, ``reviewRound``, and
-      ``lockedTreeSha``.
+      Dictionary containing plan, review, and post-commit autopilot fields.
     """
+    auto = self.autopilot
     return {
         "planApproved": self.plan is not None,
         "planSha256": self.plan.plan_sha256 if self.plan is not None else "",
@@ -349,6 +475,17 @@ class ApprovalState:
         ),
         "lockedTreeSha": (
             self.review.locked_tree_sha if self.review is not None else ""
+        ),
+        "autopilotArmed": self.has_armed_autopilot(),
+        "autopilotTicketId": auto.ticket_id if auto is not None else "",
+        "autopilotArmedAt": auto.armed_at if auto is not None else "",
+        "autopilotHumanTurnStepIndex": (
+            auto.human_turn_step_index
+            if (auto is not None and auto.human_turn_step_index >= 0)
+            else None
+        ),
+        "autopilotDisarmedReason": (
+            auto.disarmed_reason if auto is not None else ""
         ),
     }
 
@@ -472,7 +609,7 @@ class ApprovalStateStore:
       raise ValueError(
           "PlanApproval requires a valid 64-character hex plan_sha256."
       )
-    updated = ApprovalState(plan=plan, review=None)
+    updated = ApprovalState(plan=plan, review=None, autopilot=None)
     self.save(updated)
     return updated
 
@@ -482,7 +619,7 @@ class ApprovalStateStore:
       locked_tree_sha: str,
       approved_at: str = "",
   ) -> ApprovalState:
-    """Atomically records a Target 45 review approval while preserving plan approval.
+    """Atomically records a Target 45 review approval while preserving plan and autopilot.
 
     Args:
       review_round: Positive integer review round from ``40_critic_review.json``.
@@ -505,20 +642,135 @@ class ApprovalStateStore:
           "ReviewApproval requires a positive integer review_round."
       )
     existing = self.load()
-    updated = ApprovalState(plan=existing.plan, review=review)
+    updated = ApprovalState(
+        plan=existing.plan,
+        review=review,
+        autopilot=existing.autopilot,
+    )
     self.save(updated)
     return updated
 
-  def clear_review_approval(self) -> ApprovalState:
-    """Clears Target 45 review approval while preserving Target 20 plan approval.
+  def arm_autopilot(
+      self,
+      ticket_id: str,
+      human_turn_step_index: int,
+      transcript_path: str = "",
+      armed_at: str = "",
+  ) -> ApprovalState:
+    """Atomically arms per-ticket Target 50 post-commit autopilot in ``approvals.json``.
 
-    Removes ``approvals.json`` completely when no plan approval remains.
+    Args:
+      ticket_id: Canonical ticket identifier scoping the session.
+      human_turn_step_index: Non-negative step index of the authorizing human
+        ``USER_INPUT`` turn.
+      transcript_path: Session transcript path anchoring the human turn.
+      armed_at: Optional UTC ISO-8601 timestamp (defaults to current UTC time).
+
+    Returns:
+      Persisted immutable ``ApprovalState``.
+
+    Raises:
+      ValueError: If ``ticket_id`` is empty or ``human_turn_step_index`` is not
+        a non-negative integer.
+    """
+    autopilot = AutopilotApproval.from_dict({
+        "armed": True,
+        "ticket_id": ticket_id,
+        "armed_from_target": "T50",
+        "human_turn_step_index": human_turn_step_index,
+        "armed_at": armed_at or _utc_now_iso(),
+        "transcript_path": transcript_path,
+        "disarmed_at": "",
+        "disarmed_reason": "",
+    })
+    if autopilot is None:
+      raise ValueError(
+          "AutopilotApproval requires a non-empty ticket_id and non-negative"
+          " integer human_turn_step_index."
+      )
+    existing = self.load()
+    updated = ApprovalState(
+        plan=existing.plan,
+        review=existing.review,
+        autopilot=autopilot,
+    )
+    self.save(updated)
+    return updated
+
+  def disarm_autopilot(
+      self,
+      reason: str,
+      disarmed_at: str = "",
+  ) -> ApprovalState:
+    """Atomically disarms an armed autopilot record with an audit reason.
+
+    Preserves ``plan``, ``review``, and prior autopilot metadata while setting
+    ``armed=False`` and recording ``disarmed_reason``. Acts as a no-op when
+    autopilot is not currently armed.
+
+    Args:
+      reason: Concrete fail-closed reason explaining why autopilot halted.
+      disarmed_at: Optional UTC ISO-8601 timestamp (defaults to current UTC time).
+
+    Returns:
+      Updated ``ApprovalState`` after disarming (or unchanged when not armed).
+    """
+    existing = self.load()
+    if existing.autopilot is None or not existing.autopilot.armed:
+      return existing
+    clean_reason = _clean_str(reason) or "Autopilot disarmed fail-closed."
+    disarmed = AutopilotApproval(
+        armed=False,
+        ticket_id=existing.autopilot.ticket_id,
+        armed_from_target=existing.autopilot.armed_from_target,
+        human_turn_step_index=existing.autopilot.human_turn_step_index,
+        armed_at=existing.autopilot.armed_at,
+        transcript_path=existing.autopilot.transcript_path,
+        disarmed_at=disarmed_at or _utc_now_iso(),
+        disarmed_reason=clean_reason,
+    )
+    updated = ApprovalState(
+        plan=existing.plan,
+        review=existing.review,
+        autopilot=disarmed,
+    )
+    self.save(updated)
+    return updated
+
+  def clear_autopilot(self) -> ApprovalState:
+    """Removes the autopilot record while preserving plan and review approvals.
+
+    Removes ``approvals.json`` completely when no approvals remain.
+
+    Returns:
+      Updated ``ApprovalState`` with ``autopilot=None``.
+    """
+    existing = self.load()
+    updated = ApprovalState(
+        plan=existing.plan,
+        review=existing.review,
+        autopilot=None,
+    )
+    if updated.is_empty():
+      self.clear_all()
+    else:
+      self.save(updated)
+    return updated
+
+  def clear_review_approval(self) -> ApprovalState:
+    """Clears Target 45 review approval while preserving plan and autopilot approvals.
+
+    Removes ``approvals.json`` completely when no plan or autopilot record remains.
 
     Returns:
       Updated ``ApprovalState`` after clearing review approval.
     """
     existing = self.load()
-    updated = ApprovalState(plan=existing.plan, review=None)
+    updated = ApprovalState(
+        plan=existing.plan,
+        review=None,
+        autopilot=existing.autopilot,
+    )
     if updated.is_empty():
       self.clear_all()
     else:

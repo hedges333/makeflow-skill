@@ -1513,10 +1513,16 @@ def verify_human_dismissal_turn(
     return True, ""
 
   from lib.guards.turn_boundary import (
+      is_verified_autopilot_armed,
       load_transcript_steps,
       read_gate_entry,
       summarize_completed_ask_question_steps,
   )
+
+  if state_dir and is_verified_autopilot_armed(
+      state_dir, transcript_path=transcript_path
+  ):
+    return True, ""
 
   entry = read_gate_entry(state_dir) if state_dir else None
   eff_transcript = transcript_path or (
@@ -1924,6 +1930,7 @@ def seal_scar_mining_receipt(
     candidates: Optional[Sequence[Dict[str, Any]]] = None,
     ticket_id: str = "",
     transcript_path: str = "",
+    autopilot_mode: bool = False,
 ) -> ScarMiningReceipt:
   """Validates closeout rules, runs Target 90 audit, and seals ``90_scar_mining_receipt.json``.
 
@@ -1954,6 +1961,8 @@ def seal_scar_mining_receipt(
       candidate indices ``1..N`` (required when ``regret_signal_count >= 2``).
     ticket_id: Optional explicit ticket ID override.
     transcript_path: Optional transcript JSONL path for dismissal verification.
+    autopilot_mode: When True, skips interactive lesson triage strictly if
+      verified human-armed Post-Commit Autopilot is active (GH-590).
 
   Returns:
     The persisted ``ScarMiningReceipt`` instance.
@@ -1988,6 +1997,48 @@ def seal_scar_mining_receipt(
   eff_ticket_id = (
       canonicalize_ticket_id(ticket_id) if ticket_id else report.ticket_id
   )
+
+  if autopilot_mode:
+    from lib.guards.turn_boundary import is_verified_autopilot_armed
+
+    if not is_verified_autopilot_armed(
+        state_dir, transcript_path=transcript_path
+    ):
+      raise CloseoutCoverageError(
+          "BLOCKED: [SCAR-PROC-0102] TARGET90_AUTOPILOT_NOT_ARMED: Cannot run"
+          " Target 90 closeout with --autopilot unless verified human-armed"
+          " Post-Commit Autopilot is active in .workflow/state/approvals.json."
+      )
+    if candidates is None and not clean_disp:
+      if report.regret_signal_count == 0:
+        clean_disp = "no_scars"
+        if not clean_reason:
+          clean_reason = (
+              "Post-commit autopilot closeout (zero caught issues)."
+          )
+      else:
+        clean_disp = "already_handled"
+        if not clean_reason:
+          clean_reason = (
+              "Post-commit autopilot closeout (earlier-round items resolved"
+              " before merge; interactive lesson triage skipped under autopilot"
+              " policy)."
+          )
+        ref_label = eff_ticket_id or "post-commit-autopilot"
+        candidates = [
+            {
+                "candidateIndex": idx,
+                "axis": "axis2",
+                "disposition": "already_handled",
+                "summary": (
+                    _concise_signal_detail(sig)
+                    or f"Earlier-round item {idx} resolved before merge."
+                ),
+                "reference": ref_label,
+                "reason": clean_reason,
+            }
+            for idx, sig in enumerate(report.regret_signals, start=1)
+        ]
 
   if clean_axis and clean_axis not in VALID_TRI_AXIS:
     raise CloseoutValidationError(

@@ -11,6 +11,7 @@ import shlex
 from typing import Any, List, Mapping, Optional, Tuple
 
 from lib.base_script import ReflexArgumentError, SilentArgumentParser
+from lib.gates.autopilot_gates import ArmAutopilotRequest, DisarmAutopilotRequest
 from lib.gates.parking_gates import ParkSessionRequest, ResumeParkedRequest
 from lib.gates.plugin_gates import DEFAULT_AGENTS_MAX_BYTES, DEFAULT_SKILL_MAX_BYTES
 from lib.gates.sync_gates import CompleteSyncRequest, PrepareSyncRequest
@@ -390,6 +391,14 @@ def _register_advance_subparser(subparsers: Any) -> None:
       help="Human pause-gate approval flag (1/true or 0/false).",
   )
   p_adv.add_argument(
+      "--autopilot",
+      dest="adv_autopilot",
+      nargs="?",
+      const="1",
+      default=None,
+      help="Arm verified Target 50 post-commit autopilot (1/true or 0/false).",
+  )
+  p_adv.add_argument(
       "--blockers", dest="adv_blockers", default=None, help="Critic blocker count."
   )
   p_adv.add_argument(
@@ -582,6 +591,61 @@ def _register_artifact_subparsers(subparsers: Any) -> None:
       action="store_true",
       dest="sub_make_env",
       help="Hydrate REGRESSION_CMD and SUBPROJECT from environment.",
+  )
+
+
+def _register_autopilot_subparsers(subparsers: Any) -> None:
+  """Registers arm-autopilot and disarm-autopilot subparsers (GH-590)."""
+  p_arm = subparsers.add_parser(
+      "arm-autopilot",
+      help="Verify human Target 50 authorization and arm per-ticket Post-Commit Autopilot.",
+      description="Verify an intervening human USER_INPUT turn at Target 50 explicitly opted into autopilot and persist it in approvals.json.",
+      epilog="Example:\n  python3 scripts/workflow_gates.py --repo-root . arm-autopilot",
+      formatter_class=argparse.RawDescriptionHelpFormatter,
+  )
+  p_arm.add_argument(
+      "--transcript",
+      dest="adv_transcript",
+      default="",
+      help="Optional active session transcript JSONL path.",
+  )
+  p_arm.add_argument(
+      "--json",
+      action="store_true",
+      dest="sub_json",
+      help="Emit output or Vector 4 Reflex errors as JSON.",
+  )
+  p_arm.add_argument(
+      "--make-env",
+      action="store_true",
+      dest="sub_make_env",
+      help="Hydrate TRANSCRIPT from environment.",
+  )
+
+  p_dis = subparsers.add_parser(
+      "disarm-autopilot",
+      help="Disarm per-ticket Post-Commit Autopilot in approvals.json.",
+      description="Atomically disarm Post-Commit Autopilot with a recorded reason.",
+      epilog="Example:\n  python3 scripts/workflow_gates.py --repo-root . disarm-autopilot --reason 'Complex conflict'",
+      formatter_class=argparse.RawDescriptionHelpFormatter,
+  )
+  p_dis.add_argument(
+      "--reason",
+      dest="autopilot_reason",
+      default="",
+      help="Reason for disarming Post-Commit Autopilot.",
+  )
+  p_dis.add_argument(
+      "--json",
+      action="store_true",
+      dest="sub_json",
+      help="Emit output or errors as JSON.",
+  )
+  p_dis.add_argument(
+      "--make-env",
+      action="store_true",
+      dest="sub_make_env",
+      help="Hydrate REASON from environment.",
   )
 
 
@@ -998,6 +1062,7 @@ def build_workflow_gates_parser(
   _register_parking_subparsers(subparsers)
   _register_sync_subparsers(subparsers)
   _register_artifact_subparsers(subparsers)
+  _register_autopilot_subparsers(subparsers)
   _register_check_plan_subparser(subparsers)
   _register_check_report_subparser(subparsers)
   return parser
@@ -1039,6 +1104,10 @@ def hydrate_from_make_env(
     target.adv_to = env["TO"].strip()
   if target.adv_approved is None and env.get("APPROVED", "").strip():
     target.adv_approved = env["APPROVED"].strip()
+  if getattr(target, "adv_autopilot", None) is None and env.get("AUTOPILOT", "").strip():
+    target.adv_autopilot = env["AUTOPILOT"].strip()
+  if not getattr(target, "autopilot_reason", "") and env.get("REASON", "").strip():
+    target.autopilot_reason = env["REASON"].strip()
   if target.adv_blockers is None and env.get("BLOCKERS", "").strip():
     target.adv_blockers = env["BLOCKERS"].strip()
   if not target.adv_transcript and env.get("TRANSCRIPT", "").strip():
@@ -1169,6 +1238,7 @@ def parse_workflow_gates_args(
         "Specify a gate subcommand: init-makefile, plugin-files, skill-budget, "
         "agents-budget, intake, check-plan, check-report, approved-tree, commit-msg, post-commit, main-sync, "
         "prepare-sync, complete-sync, rebuild-artifacts, relock-artifacts, "
+        "arm-autopilot, disarm-autopilot, "
         "verify-regression, check-regression, verify-trial-merge, repo-tree, git-ancestry, promote-review, "
         "park-session, resume-parked, terminal-title, release-intake, "
         "release-lock, read-init-d, or advance."
@@ -1303,10 +1373,17 @@ def parse_workflow_gates_args(
       )
   elif ns.gate == "read-init-d":
     target.adv_from = str(getattr(ns, "adv_from", "") or "").strip()
+  elif ns.gate == "arm-autopilot":
+    target.adv_transcript = str(getattr(ns, "adv_transcript", "") or "").strip()
+  elif ns.gate == "disarm-autopilot":
+    target.autopilot_reason = str(
+        getattr(ns, "autopilot_reason", "") or ""
+    ).strip()
   elif ns.gate == "advance":
     target.adv_from = str(getattr(ns, "adv_from", "") or "").strip()
     target.adv_to = str(getattr(ns, "adv_to", "") or "").strip()
     target.adv_approved = getattr(ns, "adv_approved", None)
+    target.adv_autopilot = getattr(ns, "adv_autopilot", None)
     target.adv_blockers = getattr(ns, "adv_blockers", None)
     target.allow_main_conflict = bool(getattr(ns, "allow_main_conflict", False))
     target.no_fetch = bool(getattr(ns, "no_fetch", False))
@@ -1331,6 +1408,16 @@ def parse_workflow_gates_args(
         actions_file=getattr(target, "sync_actions_file", ""),
         upstream_ref=getattr(target, "sync_upstream_ref", ""),
         no_fetch=bool(getattr(target, "no_fetch", False)),
+    )
+  elif target.gate == "arm-autopilot":
+    target.arm_autopilot_request = ArmAutopilotRequest(
+        repo_root=target.repo_root,
+        transcript_path=getattr(target, "adv_transcript", ""),
+    )
+  elif target.gate == "disarm-autopilot":
+    target.disarm_autopilot_request = DisarmAutopilotRequest(
+        repo_root=target.repo_root,
+        reason=getattr(target, "autopilot_reason", ""),
     )
   elif target.gate == "complete-sync":
     approved_str = str(getattr(target, "adv_approved", "") or "").strip().lower()

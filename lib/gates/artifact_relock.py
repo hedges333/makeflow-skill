@@ -19,6 +19,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 from lib.active_state import ActiveStateStore, atomic_write_text
 from lib.approval_state import ApprovalStateStore
 from lib.config import sanitize_make_subprocess_env
+from lib.gates.autopilot_gates import disarm_autopilot_if_armed
 from lib.gates.main_sync import (
     DeterministicArtifactSpec,
     _parse_merge_tree_conflicts,
@@ -1249,24 +1250,37 @@ def run_relock_artifacts_gate(
       req.repo_root, state_dir, store, run_git
   )
   if pre_err is not None or snapshot is None:
-    return pre_err or _fail_outcome(
+    err_out = pre_err or _fail_outcome(
         "GIT-0023",
         "ARTIFACT_RELOCK_MISSING_SNAPSHOT",
         "Precondition check failed without a snapshot.",
         "Re-locking approved_tree.txt without validated preconditions.",
         "Follow full SCAR-GIT-0020 and SCAR-GIT-0023 Target 40 `adversarial-critic` remediation.",
     )
+    disarm_autopilot_if_armed(
+        state_dir,
+        f"relock-artifacts failed: {err_out.failure.trigger if err_out.failure else 'precondition failed'}",
+    )
+    return err_out
 
   adv_err, new_tree_sha, current_merge_base = _check_upstream_advancement(
       req.repo_root, snapshot, run_git
   )
   if adv_err is not None:
+    disarm_autopilot_if_armed(
+        state_dir,
+        f"relock-artifacts failed: {adv_err.failure.trigger if adv_err.failure else 'upstream check failed'}",
+    )
     return adv_err
 
   chk1_err, matched_artifacts = _verify_live_artifact_only_conflict(
       req.repo_root, snapshot, current_merge_base, specs, run_git
   )
   if chk1_err is not None:
+    disarm_autopilot_if_armed(
+        state_dir,
+        f"relock-artifacts failed: {chk1_err.failure.trigger if chk1_err.failure else 'non-artifact conflict'}",
+    )
     return chk1_err
 
   spec_by_path: Dict[str, DeterministicArtifactSpec] = {
@@ -1281,6 +1295,10 @@ def run_relock_artifacts_gate(
       run_git,
   )
   if chk2_err is not None:
+    disarm_autopilot_if_armed(
+        state_dir,
+        f"relock-artifacts failed: {chk2_err.failure.trigger if chk2_err.failure else 'non-artifact blob drift'}",
+    )
     return chk2_err
 
   affected_paths = sorted(
@@ -1290,10 +1308,18 @@ def run_relock_artifacts_gate(
       req, affected_paths, spec_by_path, run_git, run_shell
   )
   if chk3_err is not None:
+    disarm_autopilot_if_armed(
+        state_dir,
+        f"relock-artifacts failed: {chk3_err.failure.trigger if chk3_err.failure else 'artifact verifier failed'}",
+    )
     return chk3_err
 
   chk4_err = _verify_relock_regression(req, regression_runner)
   if chk4_err is not None:
+    disarm_autopilot_if_armed(
+        state_dir,
+        f"relock-artifacts failed: {chk4_err.failure.trigger if chk4_err.failure else 'regression failed'}",
+    )
     return chk4_err
 
   _apply_atomic_relock(state_dir, store, snapshot, new_tree_sha)

@@ -131,6 +131,92 @@ class ArtifactConflictClassification:
   non_artifact_conflicts: Tuple[str, ...] = ()
 
 
+MECHANICAL_AUTOPILOT_CONFLICT_FILES = frozenset({
+    "CHANGELOG.md",
+    "changelog.md",
+    ".workflow/history.json",
+    ".workflow/history.md",
+})
+
+
+@dataclass(frozen=True)
+class AutopilotConflictClassification:
+  """Classification of upstream rebase conflicts for Post-Commit Autopilot (GH-590).
+
+  Attributes:
+    is_mechanical: True only when at least one conflict exists and every
+      conflicting path is either a declared deterministic artifact or a
+      canonical mechanical metadata file (``CHANGELOG.md``,
+      ``.workflow/history.json``, ``.workflow/history.md``).
+    artifact_only: True when every conflicting path is a declared deterministic
+      artifact with a valid verifier.
+    mechanical_files: Sorted tuple of conflicting paths classified as mechanical.
+    complex_files: Sorted tuple of conflicting paths requiring human review.
+    matched_artifacts: Sorted tuple of matched ``DeterministicArtifactSpec``
+      entries.
+  """
+
+  is_mechanical: bool
+  artifact_only: bool = False
+  mechanical_files: Tuple[str, ...] = ()
+  complex_files: Tuple[str, ...] = ()
+  matched_artifacts: Tuple[DeterministicArtifactSpec, ...] = ()
+
+
+def classify_autopilot_rebase_conflicts(
+    conflicting_files: Sequence[str],
+    configured_artifacts: Sequence[Any] = (),
+) -> AutopilotConflictClassification:
+  """Classifies rebase conflict paths as mechanical or complex under autopilot.
+
+  Args:
+    conflicting_files: Repository-relative conflicting file paths reported by
+      3-way ``git merge-tree`` or Git unmerged index state.
+    configured_artifacts: Optional sequence of declared
+      ``sync.deterministicArtifacts`` entries.
+
+  Returns:
+    Immutable ``AutopilotConflictClassification`` failing closed
+    (``is_mechanical=False``) whenever any non-mechanical file conflicts or the
+    conflict list is empty.
+  """
+  artifact_cls = classify_artifact_only_conflicts(
+      conflicting_files, configured_artifacts
+  )
+  cleaned: List[str] = []
+  seen = set()
+  for raw_path in conflicting_files or ():
+    if not isinstance(raw_path, str):
+      continue
+    stripped = raw_path.strip()
+    if not stripped:
+      continue
+    norm = _normalize_repo_artifact_path(stripped) or stripped
+    if norm not in seen:
+      seen.add(norm)
+      cleaned.append(norm)
+
+  if not cleaned:
+    return AutopilotConflictClassification(is_mechanical=False)
+
+  artifact_paths = {spec.path for spec in artifact_cls.matched_artifacts}
+  mechanical: List[str] = []
+  complex_paths: List[str] = []
+  for path in sorted(cleaned):
+    if path in artifact_paths or path in MECHANICAL_AUTOPILOT_CONFLICT_FILES:
+      mechanical.append(path)
+    else:
+      complex_paths.append(path)
+
+  return AutopilotConflictClassification(
+      is_mechanical=bool(mechanical) and not complex_paths,
+      artifact_only=artifact_cls.artifact_only,
+      mechanical_files=tuple(mechanical),
+      complex_files=tuple(complex_paths),
+      matched_artifacts=artifact_cls.matched_artifacts,
+  )
+
+
 def load_configured_deterministic_artifacts(
     repo_root: str,
 ) -> Tuple[DeterministicArtifactSpec, ...]:

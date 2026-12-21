@@ -39,7 +39,7 @@ Returns:
 
 ## Functions
 
-### `evaluate_git_command(cmd, has_review, state_dir = None, transcript_path = '')`
+### `evaluate_git_command(cmd, has_review, state_dir = None, transcript_path = '', read_only = False)`
 
 Evaluates all subcommands with deny > force_ask > allow precedence.
 
@@ -48,6 +48,7 @@ Args:
   has_review: True when Target 45 review approval exists.
   state_dir: Optional path to ``.workflow/state``.
   transcript_path: Optional path to the active conversation transcript.
+  read_only: When True, suppresses ``approvals.json`` disarm mutations.
 
 Returns:
   Dictionary with ``decision`` (``"allow"``, ``"force_ask"``, or ``"deny"``)

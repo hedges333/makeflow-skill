@@ -158,3 +158,12 @@ Run these steps during Target 90 after a pull request merges:
    - If `state.completedCardAction` is `unlink` (default), `finish` removes intermediate cards `10_` through `80_` and `approved_tree.txt` from `.workflow/state/`.
    - If `state.completedCardAction` is `archive`, `finish` moves intermediate cards `10_` through `80_` and `approved_tree.txt` to `.workflow/archive/<ticket-id>/`.
 19. Print the closing summary in chat.
+
+### 4.1 Target 90 Closeout Under Post-Commit Autopilot
+
+When verified human-armed Post-Commit Autopilot is active in `.workflow/state/approvals.json`:
+
+1. Run `python3 scripts/scar_miner.py closeout --workspace . --autopilot` to seal `.workflow/state/90_scar_mining_receipt.json` without interactive lesson-triage pickers. Running `--autopilot` without verified human-armed autopilot fails closed with exit code `2` (`SCAR-PROC-0102`).
+2. Update `.workflow/history.json`, `.workflow/history.md`, and `CHANGELOG.md` under `## [Unreleased]`. Run `make test`, commit, and push `main` without interactive pauses. `PreToolUse` honors verified Target 90 autopilot while keeping destructive Git commands blocked.
+3. Skip the interactive SemVer release picker (`Unreleased`, `patch`, `minor`, `major`). Leave entries under `## [Unreleased]`, then run `make -f .workflow/state/Makefile finish`.
+4. Running `make finish` clears `.workflow/state/approvals.json` so autopilot never carries over to the next ticket.

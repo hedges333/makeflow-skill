@@ -42,6 +42,10 @@ from lib.gates.parking_gates import (
 from lib.gates.artifact_relock import (
     dispatch_artifact_gate, infer_sync_integration_mode, record_artifact_sync_snapshot,
 )
+from lib.gates.autopilot_gates import (
+    ArmAutopilotRequest, DisarmAutopilotRequest, disarm_autopilot_if_armed,
+    disarm_autopilot_on_sync_conflict, dispatch_autopilot_gate,
+)
 from lib.gates.sync_gates import CompleteSyncRequest, PrepareSyncRequest, dispatch_sync_gate
 from lib.gates.plan_validation import build_plan_spec_failure, validate_plan_file
 from lib.gates.plugin_gates import (
@@ -134,6 +138,8 @@ class WorkflowGatesScript(BaseScript):
     self.adv_from: str = ""
     self.adv_to: str = ""
     self.adv_approved: Optional[str] = None
+    self.adv_autopilot: Optional[str] = None
+    self.autopilot_reason: str = ""
     self.adv_blockers: Optional[Any] = None
     self.allow_main_conflict: bool = False
     self.adv_transcript: str = ""
@@ -152,6 +158,8 @@ class WorkflowGatesScript(BaseScript):
     self.resume_request: Optional[ResumeParkedRequest] = None
     self.prepare_sync_request: Optional[PrepareSyncRequest] = None
     self.complete_sync_request: Optional[CompleteSyncRequest] = None
+    self.arm_autopilot_request: Optional[ArmAutopilotRequest] = None
+    self.disarm_autopilot_request: Optional[DisarmAutopilotRequest] = None
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
     """Parses CLI arguments and hydrates Make environment variables.
@@ -330,6 +338,7 @@ class WorkflowGatesScript(BaseScript):
         sync, fail_on_behind=self.fail_on_behind, allow_conflict=self.allow_conflict, integration_mode=mode,
     )
     if not decision.ok:
+      disarm_autopilot_on_sync_conflict(self.repo_root, decision.sync, mode)
       if decision.failure is not None:
         return self._fail_from(decision.failure, default_target="T60")
       return self._fail(
@@ -399,6 +408,9 @@ class WorkflowGatesScript(BaseScript):
     approved_str = (self.adv_approved or "").strip().lower()
     if gate_key and approved_str in ("1", "true", "yes"):
       ev[gate_key] = True
+    autopilot_str = (self.adv_autopilot or "").strip().lower()
+    if autopilot_str in ("1", "true", "yes"):
+      ev["autopilotApproved"] = True
     if self.adv_blockers is not None:
       if isinstance(self.adv_blockers, str):
         raw_b = self.adv_blockers.strip()
@@ -426,6 +438,10 @@ class WorkflowGatesScript(BaseScript):
         timeout_seconds=self.regression_timeout,
     )
     if not ok:
+      disarm_autopilot_if_armed(
+          os.path.join(self.repo_root, ".workflow", "state"),
+          f"verify-regression failed ({payload.get('code', 'REGRESSION_FAILED')}): {payload.get('trigger', '')}",
+      )
       return self._fail(
           payload["scar_id"], payload["code"], payload["trigger"],
           payload["rejected"], payload["reflex"], target="T40",
@@ -439,11 +455,14 @@ class WorkflowGatesScript(BaseScript):
 
   def _verify_trial_merge(self) -> int:
     """Runs Target 75 ephemeral trial-merge verification (GH-343)."""
-    return (
-        self._fail_from(gf, default_target="T75")
-        if (gf := verify_trial_merge_gate(self))
-        else 0
-    )
+    gf = verify_trial_merge_gate(self)
+    if gf is not None:
+      disarm_autopilot_if_armed(
+          os.path.join(self.repo_root, ".workflow", "state"),
+          f"verify-trial-merge failed ({gf.code}): {gf.trigger}",
+      )
+      return self._fail_from(gf, default_target="T75")
+    return 0
 
   def _check_regression(
       self, *, emit_stdout: bool = True, default_target: str = "T40"
@@ -489,6 +508,10 @@ class WorkflowGatesScript(BaseScript):
           timeout_seconds=self.regression_timeout,
       )
       if not ok_run:
+        disarm_autopilot_if_armed(
+            os.path.join(self.repo_root, ".workflow", "state"),
+            f"check-regression failed ({run_payload.get('code', 'REGRESSION_FAILED')}): {run_payload.get('trigger', '')}",
+        )
         return self._fail(
             run_payload["scar_id"], run_payload["code"], run_payload["trigger"],
             run_payload["rejected"], run_payload["reflex"], target=default_target,
@@ -500,6 +523,10 @@ class WorkflowGatesScript(BaseScript):
         expected_subproject=expected_sub,
     )
     if not ok:
+      disarm_autopilot_if_armed(
+          os.path.join(self.repo_root, ".workflow", "state"),
+          f"check-regression failed ({payload.get('code', 'REGRESSION_FAILED')}): {payload.get('trigger', '')}",
+      )
       return self._fail(
           payload["scar_id"], payload["code"], payload["trigger"],
           payload["rejected"], payload["reflex"], target=default_target,
@@ -699,6 +726,10 @@ class WorkflowGatesScript(BaseScript):
     """Delegates rebuild-artifacts and relock-artifacts to lib/gates/artifact_relock.py."""
     return dispatch_artifact_gate(self)
 
+  def _run_autopilot_gate(self) -> int:
+    """Delegates arm-autopilot and disarm-autopilot to lib/gates/autopilot_gates.py."""
+    return dispatch_autopilot_gate(self)
+
   def _park_session(self) -> int:
     """Delegates Target 70 park-session execution to lib/gates/parking_gates.py."""
     return self._emit_parking_outcome(run_park_session_gate(self.park_request or ParkSessionRequest(repo_root=self.repo_root)))
@@ -746,7 +777,8 @@ class WorkflowGatesScript(BaseScript):
         "commit-msg": self._check_commit_msg, "post-commit": self._check_post_commit,
         "main-sync": self._check_main_sync, "prepare-sync": self._run_sync_gate,
         "complete-sync": self._run_sync_gate, "rebuild-artifacts": self._run_artifact_gate,
-        "relock-artifacts": self._run_artifact_gate, "verify-regression": self._verify_regression,
+        "relock-artifacts": self._run_artifact_gate, "arm-autopilot": self._run_autopilot_gate,
+        "disarm-autopilot": self._run_autopilot_gate, "verify-regression": self._verify_regression,
         "check-regression": self._check_regression, "verify-trial-merge": self._verify_trial_merge,
         "repo-tree": self._repo_tree, "git-ancestry": self._git_ancestry,
         "promote-review": self._promote_review, "park-session": self._park_session,

@@ -11,15 +11,18 @@ Enforces:
 import io
 import json
 import os
+import re
 import time
 
 from lib.active_state import ActiveStateStore
+from lib.approval_state import ApprovalStateStore
 from lib.reflex import emit_reflex
 from lib.review_chat_template import (
     normalize_nbo_display_format,
     validate_review_chat_response,
 )
 from lib.sync_state import SyncStateStore
+from lib.ticket_state import TicketStateStore, canonicalize_ticket_id
 from lib.guards.shell_safety import (
     ENV_ASSIGN_RE,
     _expand_shell_subcommands,
@@ -456,7 +459,13 @@ def _parse_make_tokens(rem):
 
 
 def _build_shell_adv_record(
-    curr_t, next_t, approved_raw, complete, dirs, from_omitted=False
+    curr_t,
+    next_t,
+    approved_raw,
+    complete,
+    dirs,
+    from_omitted=False,
+    autopilot_raw="",
 ):
   """Builds a normalized advance-call dict from parsed shell parameters.
 
@@ -467,6 +476,7 @@ def _build_shell_adv_record(
     complete: True when the command invokes ``finish`` completion.
     dirs: Tuple ``(workspace_dir, state_dir)``.
     from_omitted: True when the shell command omitted explicit ``FROM``/``--from``.
+    autopilot_raw: Raw ``AUTOPILOT`` / ``--autopilot`` flag value from the command.
 
   Returns:
     Normalized advance-call dictionary preserving structural exit metadata.
@@ -480,6 +490,13 @@ def _build_shell_adv_record(
       "true",
       "yes",
   )
+  is_autopilot = str(autopilot_raw or "").strip().lower() in (
+      "1",
+      "true",
+      "yes",
+  )
+  if is_autopilot:
+    ev["autopilotApproved"] = True
   gate_key = PAUSE_GATE_EXITS.get((curr_t, next_t))
   if gate_key and is_approved:
     ev[gate_key] = True
@@ -491,6 +508,7 @@ def _build_shell_adv_record(
       "stateDir": st_dir or "",
       "fromOmitted": bool(from_omitted),
       "approved": is_approved,
+      "autopilot": is_autopilot,
   }
 
 
@@ -546,7 +564,7 @@ def _parse_workflow_gates_cli_advance(exe, rem, cwd_dir, default_state_dir, ctx)
   prior, prefix_env = ctx if isinstance(ctx, tuple) else (str(ctx or ""), {})
 
   repo_root = cwd_dir or ""
-  raw_from, raw_to, raw_return_to, approved = "", "", "", ""
+  raw_from, raw_to, raw_return_to, approved, autopilot_raw = "", "", "", "", ""
   complete, use_make_env = False, False
   idx = 0
   while idx < len(args):
@@ -579,6 +597,14 @@ def _parse_workflow_gates_cli_advance(exe, rem, cwd_dir, default_state_dir, ctx)
       continue
     elif tok.startswith("--approved="):
       approved = tok.split("=", 1)[1]
+    elif tok == "--autopilot":
+      if idx + 1 < len(args) and not args[idx + 1].startswith("-"):
+        autopilot_raw, idx = args[idx + 1], idx + 2
+      else:
+        autopilot_raw, idx = "1", idx + 1
+      continue
+    elif tok.startswith("--autopilot="):
+      autopilot_raw = tok.split("=", 1)[1]
     elif tok == "--complete":
       complete = True
     elif tok == "--make-env":
@@ -590,6 +616,7 @@ def _parse_workflow_gates_cli_advance(exe, rem, cwd_dir, default_state_dir, ctx)
     raw_to = raw_to or prefix_env.get("TO", "")
     raw_return_to = raw_return_to or prefix_env.get("RETURN_TO", "")
     approved = approved or prefix_env.get("APPROVED", "")
+    autopilot_raw = autopilot_raw or prefix_env.get("AUTOPILOT", "")
 
   eff_root = "" if repo_root in ("", ".") else repo_root
   st_dir = (
@@ -617,6 +644,7 @@ def _parse_workflow_gates_cli_advance(exe, rem, cwd_dir, default_state_dir, ctx)
       complete,
       (eff_root, st_dir),
       from_omitted=(False if is_complete_sync else not bool(raw_from)),
+      autopilot_raw=autopilot_raw,
   )
 
 
@@ -715,6 +743,7 @@ def _extract_shell_advance_calls(cmd_str, default_state_dir=""):
               complete,
               (ws_dir, st_dir),
               from_omitted=(False if is_complete_sync else not bool(raw_from)),
+              autopilot_raw=mvars.get("AUTOPILOT", ""),
           )
           extracted.append(rec)
           prior_target = next_t
@@ -788,8 +817,561 @@ def extract_advance_target_calls(tool_calls, default_state_dir=""):
           "evidence": ev if isinstance(ev, dict) else {},
           "workspaceDir": str(ws_dir).strip() if ws_dir else "",
           "stateDir": str(st_dir).strip() if st_dir else "",
+          "autopilot": bool(
+              isinstance(ev, dict) and ev.get("autopilotApproved")
+          ),
       })
   return results
+
+
+def extract_arm_autopilot_calls(tool_calls, default_state_dir=""):
+  """Extracts shell invocations targeting ``arm-autopilot`` from ``tool_calls``.
+
+  Args:
+    tool_calls: Sequence of serialized tool-call dictionaries.
+    default_state_dir: Optional fallback ``.workflow/state`` directory path.
+
+  Returns:
+    List of dicts with ``workspaceDir`` and ``stateDir`` for each matching call.
+  """
+  if not isinstance(tool_calls, list):
+    return []
+  extracted = []
+  for tc in tool_calls:
+    cmd_str = _extract_shell_tool_command(tc)
+    if not cmd_str:
+      continue
+    cwd_override = ""
+    for subcmd in _expand_shell_subcommands(cmd_str):
+      for tokens in _tokenize_subcommand(subcmd):
+        exe, rem, _ = _unwrap_tokens_preserving_env(tokens)
+        if not exe:
+          continue
+        base_exe = os.path.basename(exe).lower()
+        if base_exe == "cd" and rem:
+          cwd_override = rem[0]
+          continue
+        if base_exe in ("make", "gmake"):
+          mf_arg, dir_arg, _, goals = _parse_make_tokens(rem)
+          ws_dir, st_dir = _resolve_shell_state_dirs(
+              mf_arg, dir_arg or cwd_override, default_state_dir
+          )
+          if (st_dir is not None or ws_dir is not None) and (
+              "arm-autopilot" in goals
+          ):
+            extracted.append({
+                "workspaceDir": ws_dir or "",
+                "stateDir": st_dir or "",
+            })
+          continue
+        cli_args = list(rem)
+        if _consume_workflow_gates_entry(exe, cli_args) and (
+            "arm-autopilot" in cli_args
+        ):
+          repo_root = cwd_override or ""
+          idx = 0
+          while idx < len(cli_args):
+            tok = cli_args[idx]
+            if tok == "--repo-root" and idx + 1 < len(cli_args):
+              repo_root, idx = cli_args[idx + 1], idx + 2
+              continue
+            if tok.startswith("--repo-root="):
+              repo_root = tok.split("=", 1)[1]
+            idx += 1
+          eff_root = "" if repo_root in ("", ".") else repo_root
+          st_dir = (
+              os.path.join(eff_root, ".workflow", "state")
+              if eff_root
+              else default_state_dir
+          )
+          extracted.append({
+              "workspaceDir": eff_root,
+              "stateDir": st_dir or "",
+          })
+  return extracted
+
+
+_AUTOPILOT_TOKEN_RE = re.compile(r"\b(?:autopilot|auto[- ]pilot)\b", re.IGNORECASE)
+_AUTOPILOT_TOPIC_AFTER_RE = (
+    r"(?!\s+(?:wording|text|docs?|documentation|pr|pull\s+request|ticket|issue|"
+    r"feature|branch|code|tests?|spec|plan|message|section|title|comment|headline|"
+    r"logic|guard|mode\s+docs?)\b)"
+)
+_AUTOPILOT_AFFIRM_PATTERNS = (
+    re.compile(
+        r"^\s*(?:yes|ok|okay|approved|commit\s+approved|go\s+ahead|proceed|lgtm|sure|please)?"
+        r"[\s,!.:;-]*(?:with\s+|on\s+|in\s+)?(?:post[- ]commit\s+)?(?:autopilot|auto[- ]pilot)"
+        r"(?:\s+(?:mode|on|enabled|armed|active|please|now|to\s+[^?]+|through\s+[^?]+|until\s+[^?]+))?"
+        r"[\s.!]*$",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(?:enable|arm|activate|turn\s+on|switch\s+on|engage|use|run|"
+        r"run\s+(?:with|on|in)|proceed\s+(?:with|on|in)|go\s+(?:with|on)|"
+        r"go\s+ahead\s+(?:with|on|in)|continue\s+(?:with|on)|commit\s+with|"
+        r"approved?\s+(?:with|on)|opt[- ]?in(?:to)?|authorize|approve)\s+"
+        r"(?:post[- ]commit\s+)?(?:autopilot|auto[- ]pilot)\b"
+        + _AUTOPILOT_TOPIC_AFTER_RE,
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(?:post[- ]commit\s+)?(?:autopilot|auto[- ]pilot)\s+"
+        r"(?:mode\s+)?(?:on|enabled|armed|active|approved|authorized|please|"
+        r"to\s+(?:make\s+)?finish|to\s+t90|to\s+target\s*90|"
+        r"through\s+(?:t90|target\s*90|make\s+finish))\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(?:post[- ]commit\s+)?(?:autopilot|auto[- ]pilot)\s*(?:=|:)\s*"
+        r"(?:on|true|1|yes|armed|enabled)\b",
+        re.IGNORECASE,
+    ),
+)
+_AUTOPILOT_NEG_GLOBAL_RE = re.compile(
+    r"(?:\b(?:no|not|without|don'?t|do\s+not|never|disable|disabled|disarm|"
+    r"disarmed|stop|cancel|abort|skip|off|exit|halt|pause|avoid|"
+    r"instead\s+of|rather\s+than)\b[^.!?\n]*\b(?:autopilot|auto[- ]pilot)\b)"
+    r"|(?:\b(?:autopilot|auto[- ]pilot)\b[^.!?\n]*"
+    r"\b(?:off|disabled?|disarmed?|cancelled?|canceled?|no|false|not|stopped?)\b)"
+    r"|(?:\b(?:manual\s+review|manually|standard\s+(?:pause\s+)?gates|"
+    r"keep\s+(?:standard\s+)?pause\s+gates|pause\s+at\s+(?:each|every|target|t\d+))\b)",
+    re.IGNORECASE,
+)
+_AUTOPILOT_TOPIC_VERB_RE = re.compile(
+    r"\b(?:fix|edit|change|update|rewrite|reword|remove|check|review|explain|"
+    r"describe|document|rename|test)\s+(?:the\s+)?(?:post[- ]commit\s+)?"
+    r"(?:autopilot|auto[- ]pilot)\b",
+    re.IGNORECASE,
+)
+_AUTOPILOT_INTERROGATIVE_RE = re.compile(
+    r"(?:^|[.!?\n]\s*)(?:what|how|why|when|where|which|who|should|can|could|"
+    r"would|is|are|does|do|will)\b[^.!?\n]*\b(?:autopilot|auto[- ]pilot)\b",
+    re.IGNORECASE,
+)
+_AUTOPILOT_DISARM_RE = re.compile(
+    r"(?:\b(?:no|not|without|don'?t|do\s+not|never|stop|disarm|cancel|"
+    r"disable|disabled|abort|halt|pause|skip|exit|avoid|turn\s+off|"
+    r"instead\s+of|rather\s+than)\b[^.!?\n]*\b(?:autopilot|auto[- ]pilot)\b)"
+    r"|(?:\b(?:autopilot|auto[- ]pilot)\b[^.!?\n]*"
+    r"\b(?:off|disabled?|disarmed?|cancelled?|canceled?|no|false|not|"
+    r"stop(?:ped)?)\b)",
+    re.IGNORECASE,
+)
+_AUTOPILOT_PRE_T50_TARGETS = frozenset({"T00", "T10", "T15", "T20", "T30", "T42"})
+_AUTOPILOT_ELIGIBLE_EXIT_PAIRS = frozenset({
+    ("T45", "T50"),
+    ("T50", "T60"),
+    ("T50", "T70"),
+    ("T60", "T70"),
+    ("T75", "T80"),
+})
+_AUTOPILOT_ELIGIBLE_CMD_GATES = frozenset({"T50", "T60", "T75"})
+
+
+def _extract_step_text(step, transcript_path="", full_content_map=None):
+  """Extracts full string content from a transcript step with truncation recovery."""
+  if not isinstance(step, dict):
+    return ""
+  raw_content = _unwrap_json_val(step.get("content"))
+  text = raw_content if isinstance(raw_content, str) else str(raw_content or "")
+  truncated = step.get("truncated_fields")
+  if (
+      transcript_path
+      and isinstance(truncated, list)
+      and "content" in truncated
+  ):
+    content_map = (
+        full_content_map
+        if full_content_map is not None
+        else _load_full_step_content_map(transcript_path)
+    )
+    s_idx = step.get("step_index")
+    if isinstance(s_idx, int) and not isinstance(s_idx, bool) and s_idx in content_map:
+      text = content_map[s_idx]
+  return text.strip()
+
+
+def _load_full_step_content_map(transcript_path):
+  """Loads step_index -> content for USER_INPUT and PLANNER_RESPONSE from transcript_full.jsonl."""
+  full_path = os.path.join(
+      os.path.dirname(os.path.abspath(transcript_path)),
+      "transcript_full.jsonl",
+  )
+  if os.path.abspath(full_path) == os.path.abspath(transcript_path):
+    return {}
+  if not os.path.isfile(full_path):
+    return {}
+  contents = {}
+  try:
+    with open(full_path, "r", encoding="utf-8", errors="replace") as fh:
+      for raw_line in fh:
+        stripped = raw_line.strip()
+        if not stripped:
+          continue
+        try:
+          rec = json.loads(stripped)
+        except (ValueError, TypeError):
+          continue
+        if not isinstance(rec, dict):
+          continue
+        s_idx = rec.get("step_index")
+        if isinstance(s_idx, int) and not isinstance(s_idx, bool) and s_idx >= 0:
+          contents[s_idx] = str(rec.get("content") or "")
+  except OSError:
+    return {}
+  return contents
+
+
+def human_message_authorizes_autopilot(text):
+  """Returns True when human chat text explicitly authorizes post-commit autopilot.
+
+  Requires unambiguous affirmative opt-in intent to enable, arm, or run
+  autopilot and rejects bare topic mentions, questions, commit-message
+  revision requests, declines, and manual-review overrides.
+
+  Args:
+    text: Raw content string from a verified human ``USER_INPUT`` step.
+
+  Returns:
+    True when the message explicitly authorizes autopilot, otherwise False.
+  """
+  if not isinstance(text, str) or not text.strip():
+    return False
+  stripped = text.strip()
+  if not _AUTOPILOT_TOKEN_RE.search(stripped):
+    return False
+  if human_message_disarms_autopilot(stripped):
+    return False
+  if _AUTOPILOT_NEG_GLOBAL_RE.search(stripped):
+    return False
+  if _AUTOPILOT_TOPIC_VERB_RE.search(stripped):
+    return False
+  if _AUTOPILOT_INTERROGATIVE_RE.search(stripped):
+    return False
+  for sentence in re.split(r"(?<=[.!?\n])\s+", stripped):
+    if _AUTOPILOT_TOKEN_RE.search(sentence) and "?" in sentence:
+      return False
+  return any(pat.search(stripped) for pat in _AUTOPILOT_AFFIRM_PATTERNS)
+
+
+def human_message_disarms_autopilot(text):
+  """Returns True when human chat text explicitly requests disarming autopilot.
+
+  Args:
+    text: Raw content string from a verified human ``USER_INPUT`` step.
+
+  Returns:
+    True when the message explicitly stops, cancels, disables, or disarms
+    autopilot, otherwise False.
+  """
+  if not isinstance(text, str) or not text.strip():
+    return False
+  return _AUTOPILOT_DISARM_RE.search(text) is not None
+
+
+def _active_ticket_id_for_state_dir(state_dir):
+  """Resolves canonical active ticket ID from 10_ticket.json or active_target.json."""
+  if not state_dir or not os.path.isdir(state_dir):
+    return ""
+  ticket = TicketStateStore(state_dir).load()
+  if ticket is not None and ticket.ticket_id:
+    return canonicalize_ticket_id(ticket.ticket_id)
+  active = ActiveStateStore(state_dir).load()
+  if active is not None and not active.is_complete() and active.ticket_id:
+    return canonicalize_ticket_id(active.ticket_id)
+  return ""
+
+
+def verify_human_autopilot_authorization(state_dir, transcript_path=""):
+  """Verifies an explicit human Target 50 turn authorized post-commit autopilot.
+
+  Fails closed under ``SCAR-PROC-0102`` unless:
+  1. The active workflow target in ``state_dir`` is strictly ``T50``,
+  2. A readable session transcript JSONL file exists,
+  3. An intervening human ``USER_INPUT`` step occurred strictly after Target 50
+     entry (not in the same autonomous turn and never a ``SYSTEM_MESSAGE``), and
+  4. That human turn explicitly authorizes autopilot without negation.
+
+  Args:
+    state_dir: Path to ``.workflow/state``.
+    transcript_path: Optional active transcript JSONL path (falls back to
+      ``gate_entry.json["transcriptPath"]`` when omitted).
+
+  Returns:
+    Tuple ``(authorized, reason, human_turn_step_index, effective_transcript)``.
+  """
+  if not state_dir or not os.path.isdir(state_dir):
+    return (
+        False,
+        "BLOCKED: [SCAR-PROC-0102] Cannot arm Post-Commit Autopilot without an"
+        " active .workflow/state directory.",
+        None,
+        "",
+    )
+
+  active_state = ActiveStateStore(state_dir).load()
+  current_target = ""
+  if active_state is not None:
+    if active_state.is_complete():
+      current_target = "COMPLETE"
+    elif active_state.target:
+      current_target = active_state.target
+  if not current_target:
+    try:
+      from lib.gates.state_machine import infer_current_target
+
+      current_target = infer_current_target(state_dir)
+    except ImportError:
+      current_target = ""
+
+  if current_target != "T50":
+    return (
+        False,
+        f"BLOCKED: [SCAR-PROC-0102] Post-Commit Autopilot can only be armed at"
+        f" Target 50 (commit gate), not '{current_target or 'UNKNOWN'}'.",
+        None,
+        "",
+    )
+
+  entry = read_gate_entry(state_dir)
+  eff_transcript = str(transcript_path or "").strip() or (
+      str(entry.get("transcriptPath") or "").strip() if entry else ""
+  )
+  if not eff_transcript or not os.path.isfile(eff_transcript):
+    return (
+        False,
+        "BLOCKED: [SCAR-PROC-0102] Post-Commit Autopilot requires a readable"
+        " session transcript proving an explicit Target 50 human USER_INPUT"
+        " turn; arming without transcript proof is denied.",
+        None,
+        "",
+    )
+
+  steps = load_transcript_steps(eff_transcript)
+  if not steps:
+    return (
+        False,
+        "BLOCKED: [SCAR-PROC-0102] Session transcript is empty; cannot verify"
+        " human Target 50 autopilot authorization.",
+        None,
+        eff_transcript,
+    )
+
+  last_t50_entry_pos = -1
+  for pos, st in enumerate(steps):
+    if step_enters_gate(st, "T50", default_state_dir=state_dir):
+      last_t50_entry_pos = pos
+
+  entry_step_idx = -1
+  if entry and entry.get("gate") == "T50":
+    raw_idx = entry.get("entryStepIndex", -1)
+    if isinstance(raw_idx, int) and not isinstance(raw_idx, bool) and raw_idx >= 0:
+      entry_step_idx = raw_idx
+
+  if last_t50_entry_pos == -1 and entry_step_idx < 0:
+    return (
+        False,
+        "BLOCKED: [SCAR-PROC-0102] Target 50 gate entry is not recorded in the"
+        " transcript or gate_entry.json; cannot arm Post-Commit Autopilot.",
+        None,
+        eff_transcript,
+    )
+
+  last_user_pos = -1
+  last_user_eff_idx = -1
+  for pos, st in enumerate(steps):
+    if is_human_user_input_step(st):
+      last_user_pos = pos
+      last_user_eff_idx = _step_effective_index(st, pos)
+
+  if last_user_pos == -1:
+    return (
+        False,
+        "BLOCKED: [SCAR-PROC-0102] Cannot arm Post-Commit Autopilot because no"
+        " human USER_INPUT turn exists in the transcript.",
+        None,
+        eff_transcript,
+    )
+
+  if last_t50_entry_pos != -1 and last_user_pos <= last_t50_entry_pos:
+    return (
+        False,
+        "BLOCKED: [SCAR-PROC-0102] Cannot arm Post-Commit Autopilot in the same"
+        " autonomous turn that entered Target 50 without an intervening human"
+        " USER_INPUT turn.",
+        None,
+        eff_transcript,
+    )
+
+  if (
+      last_t50_entry_pos == -1
+      and entry_step_idx >= 0
+      and last_user_eff_idx <= entry_step_idx
+  ):
+    return (
+        False,
+        "BLOCKED: [SCAR-PROC-0102] Cannot arm Post-Commit Autopilot without a"
+        " new human USER_INPUT turn after Target 50 gate entry.",
+        None,
+        eff_transcript,
+    )
+
+  full_map = None
+  for pos in range(len(steps) - 1, -1, -1):
+    st = steps[pos]
+    if not is_human_user_input_step(st):
+      continue
+    eff_idx = _step_effective_index(st, pos)
+    if last_t50_entry_pos != -1 and pos <= last_t50_entry_pos:
+      break
+    if last_t50_entry_pos == -1 and entry_step_idx >= 0 and eff_idx <= entry_step_idx:
+      break
+    if full_map is None and isinstance(st.get("truncated_fields"), list):
+      full_map = _load_full_step_content_map(eff_transcript)
+    user_text = _extract_step_text(
+        st, transcript_path=eff_transcript, full_content_map=full_map
+    )
+    if human_message_disarms_autopilot(user_text):
+      return (
+          False,
+          "BLOCKED: [SCAR-PROC-0102] Latest human Target 50 turn declined or"
+          " disarmed Post-Commit Autopilot.",
+          None,
+          eff_transcript,
+      )
+    if human_message_authorizes_autopilot(user_text):
+      return True, "", eff_idx, eff_transcript
+
+  return (
+      False,
+      "BLOCKED: [SCAR-PROC-0102] Post-Commit Autopilot was not explicitly"
+      " authorized by the human in a Target 50 USER_INPUT turn. Proceed with"
+      " standard pause gates unless the human explicitly opts into autopilot.",
+      None,
+      eff_transcript,
+  )
+
+
+def is_verified_autopilot_armed(state_dir, transcript_path=""):
+  """Returns True only when ``approvals.json`` holds verified human-armed autopilot.
+
+  Cross-checks ``AutopilotApproval`` against the active session status, ticket
+  ID scope, and the recorded human ``USER_INPUT`` step in the session
+  transcript so forged ``approvals.json`` records or later human stop requests
+  fail closed (SCAR-PROC-0102).
+
+  Args:
+    state_dir: Path to ``.workflow/state``.
+    transcript_path: Optional live session transcript JSONL path.
+
+  Returns:
+    True when post-commit autopilot is actively armed and cryptographically
+    anchored to a verified Target 50 human ``USER_INPUT`` step, else False.
+  """
+  if not state_dir or not os.path.isdir(state_dir):
+    return False
+  active_state = ActiveStateStore(state_dir).load()
+  if active_state is not None:
+    if active_state.is_complete():
+      return False
+    if active_state.target in _AUTOPILOT_PRE_T50_TARGETS:
+      return False
+
+  approvals = ApprovalStateStore(state_dir).load()
+  auto = approvals.autopilot
+  if auto is None:
+    return False
+
+  active_ticket_id = _active_ticket_id_for_state_dir(state_dir)
+  if not auto.is_active_for_ticket(active_ticket_id):
+    return False
+
+  anchor_transcript = auto.transcript_path or str(transcript_path or "").strip()
+  if not anchor_transcript or not os.path.isfile(anchor_transcript):
+    return False
+
+  anchor_steps = load_transcript_steps(anchor_transcript)
+  if not anchor_steps:
+    return False
+
+  matched_step = None
+  matched_pos = -1
+  for pos, st in enumerate(anchor_steps):
+    if _step_effective_index(st, pos) == auto.human_turn_step_index:
+      matched_step = st
+      matched_pos = pos
+      break
+
+  if matched_step is None or not is_human_user_input_step(matched_step):
+    return False
+
+  # Prove matched_step occurred strictly after a Target 50 gate entry (BLOCKER-2).
+  has_t50_entry_before = any(
+      step_enters_gate(st, "T50", default_state_dir=state_dir)
+      for st in anchor_steps[:matched_pos]
+  )
+  if not has_t50_entry_before:
+    entry = read_gate_entry(state_dir)
+    entry_step_idx = -1
+    if entry and entry.get("gate") == "T50":
+      raw_idx = entry.get("entryStepIndex", -1)
+      if (
+          isinstance(raw_idx, int)
+          and not isinstance(raw_idx, bool)
+          and raw_idx >= 0
+      ):
+        entry_step_idx = raw_idx
+    if not (
+        entry_step_idx >= 0
+        and auto.human_turn_step_index > entry_step_idx
+        and (active_state is None or active_state.target == "T50")
+    ):
+      return False
+
+  full_map = (
+      _load_full_step_content_map(anchor_transcript)
+      if isinstance(matched_step.get("truncated_fields"), list)
+      else None
+  )
+  step_text = _extract_step_text(
+      matched_step, transcript_path=anchor_transcript, full_content_map=full_map
+  )
+  if not human_message_authorizes_autopilot(step_text):
+    return False
+
+  # Check if any later human turn in the anchor transcript explicitly disarmed it.
+  for st in anchor_steps[matched_pos + 1 :]:
+    if is_human_user_input_step(st):
+      if full_map is None and isinstance(st.get("truncated_fields"), list):
+        full_map = _load_full_step_content_map(anchor_transcript)
+      txt = _extract_step_text(
+          st, transcript_path=anchor_transcript, full_content_map=full_map
+      )
+      if human_message_disarms_autopilot(txt):
+        return False
+
+  # Check all human turns in a resumed/compacted live transcript (persistently fail-closed).
+  live_tr = str(transcript_path or "").strip()
+  if (
+      live_tr
+      and os.path.isfile(live_tr)
+      and os.path.abspath(live_tr) != os.path.abspath(anchor_transcript)
+  ):
+    live_steps = load_transcript_steps(live_tr)
+    live_full_map = None
+    for st in live_steps:
+      if is_human_user_input_step(st):
+        if live_full_map is None and isinstance(
+            st.get("truncated_fields"), list
+        ):
+          live_full_map = _load_full_step_content_map(live_tr)
+        txt = _extract_step_text(
+            st, transcript_path=live_tr, full_content_map=live_full_map
+        )
+        if human_message_disarms_autopilot(txt):
+          return False
+
+  return True
 
 
 def _pause_gate_exit_source(adv):
@@ -1591,6 +2173,13 @@ def evaluate_advance_target_turn_boundary(
   if (current_target, next_target) not in PAUSE_GATE_EXITS:
     return True, ""
 
+  if (
+      (current_target, next_target) in _AUTOPILOT_ELIGIBLE_EXIT_PAIRS
+      and state_dir
+      and is_verified_autopilot_armed(state_dir, transcript_path=transcript_path)
+  ):
+    return True, ""
+
   gate = current_target
   entry = read_gate_entry(state_dir) if state_dir else None
   eff_transcript = transcript_path or (
@@ -1754,6 +2343,13 @@ def evaluate_review_chat_template_boundary(
   if (current_target, next_target) not in (("T42", "T30"), ("T45", "T50")):
     return True, ""
 
+  if (
+      (current_target, next_target) == ("T45", "T50")
+      and state_dir
+      and is_verified_autopilot_armed(state_dir, transcript_path=transcript_path)
+  ):
+    return True, ""
+
   entry = read_gate_entry(state_dir) if state_dir else None
   eff_transcript = transcript_path or (
       str(entry.get("transcriptPath") or "") if entry else ""
@@ -1904,6 +2500,13 @@ def evaluate_command_turn_boundary(cmd_gate, transcript_path, state_dir=None):
     Tuple of ``(allowed, deny_reason)``.
   """
   if cmd_gate not in PAUSE_GATE_TARGETS:
+    return True, ""
+
+  if (
+      cmd_gate in _AUTOPILOT_ELIGIBLE_CMD_GATES
+      and state_dir
+      and is_verified_autopilot_armed(state_dir, transcript_path=transcript_path)
+  ):
     return True, ""
 
   entry = read_gate_entry(state_dir) if state_dir else None
@@ -2718,6 +3321,11 @@ def evaluate_t90_release_prompt_boundary(
       and not active_state.is_complete()
   ) or str(from_target or "").strip() in ("T80", "T90")
   if not (is_t90 or is_t80_direct):
+    return True, ""
+
+  if state_dir and is_verified_autopilot_armed(
+      state_dir, transcript_path=transcript_path
+  ):
     return True, ""
 
   eff_transcript = transcript_path or (

@@ -41,6 +41,9 @@ Returns:
 
 Validates the prepared commit message file against Conventional Commits and trailers.
 
+Fails closed by disarming armed Post-Commit Autopilot whenever validation
+returns a ``GateFailure``.
+
 Args:
   repo_root: Workspace Git repository root directory.
   commit_msg_file: Optional path to the commit message file. Defaults to

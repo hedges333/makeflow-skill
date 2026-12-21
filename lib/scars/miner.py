@@ -2034,6 +2034,12 @@ class ScarMinerScript(BaseScript):
         default=False,
         help="Seal closeout when a single retrospective item was already fixed and tested or tracked in an open issue.",
     )
+    disp_group.add_argument(
+        "--autopilot",
+        action="store_true",
+        default=False,
+        help="Seal Target 90 closeout under verified human-armed Post-Commit Autopilot without interactive pickers.",
+    )
     closeout_p.add_argument(
         "--candidate",
         action="append",
@@ -2599,6 +2605,7 @@ class ScarMinerScript(BaseScript):
           candidates=candidates,
           ticket_id=ns.ticket or "",
           transcript_path=ns.transcript or "",
+          autopilot_mode=bool(getattr(ns, "autopilot", False)),
       )
     except (CloseoutValidationError, CloseoutCoverageError) as exc:
       msg = str(exc)

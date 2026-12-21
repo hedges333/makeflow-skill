@@ -240,13 +240,20 @@ def build_compaction_reload_message(
     review_status = f"approved (round {approvals.review.review_round})"
   else:
     review_status = "pending"
+  if approvals.has_armed_autopilot(ticket_id):
+    autopilot_status = "armed"
+  elif approvals.autopilot is not None and approvals.autopilot.disarmed_reason:
+    autopilot_status = f"disarmed ({approvals.autopilot.disarmed_reason})"
+  else:
+    autopilot_status = "disarmed"
 
   phase_manual = resolve_target_breadcrumbs(target).phase_manual
   return (
       f"Makefile Workflow detected context compaction at step "
       f"{compaction_step}. "
       f"Active state is {', '.join(state_parts)} in {state_dir}. "
-      f"Approvals: plan={plan_status}, review={review_status}. "
+      f"Approvals: plan={plan_status}, review={review_status}, "
+      f"autopilot={autopilot_status}. "
       f"Treat this turn as Turn 1. "
       f"Call workflow_get_state before any other tool call. "
       f"Reload {phase_manual} fresh from disk. "
