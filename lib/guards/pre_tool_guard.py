@@ -30,8 +30,21 @@ from lib.config import (
     resolve_state_dir,
 )
 from lib.config.paths import PLUGIN_MANIFEST_RELPATHS
+from lib.gates.autopilot_gates import (
+    check_bot_triage_autopilot_halt,
+    disarm_autopilot_if_armed,
+)
+from lib.gates.main_sync import (
+    _run_repo_git,
+    classify_autopilot_rebase_conflicts,
+    inspect_main_sync,
+    load_configured_deterministic_artifacts,
+)
 from lib.guards.git_safety import (
+    classify_git_rebase_action,
     classify_git_tokens,
+    has_wildcard_push_flags,
+    is_push_to_default_branch,
 )
 from lib.guards.output_limit_guard import (
     evaluate_output_limit_safety,
@@ -78,10 +91,12 @@ from lib.guards.shell_safety import (
 )
 from lib.gates.state_machine import infer_current_target
 from lib.guards.target90_guard import (
+    is_target90_autopilot_active,
     is_target_90_commit_command,
     is_target_90_state_dir,
     iter_subcommand_tokens_with_target90,
 )
+from lib.state_reports import validate_bot_triage_ready_for_landing
 from lib.sync_state import (
     PENDING_REVIEW_ACTIONS_FILENAME,
     PRE_T50_SYNC_TARGETS,
@@ -104,13 +119,16 @@ from lib.guards.turn_boundary import (
     evaluate_subagent_airlock,
     evaluate_t90_release_prompt_boundary,
     extract_advance_target_calls,
+    extract_arm_autopilot_calls,
     format_missing_from_recovery_message,
     is_from_omitted_recovery_transition,
+    is_verified_autopilot_armed,
     load_transcript_steps,
     mark_gate_human_verified,
     read_gate_entry,
     record_gate_entry,
     record_t90_entry,
+    verify_human_autopilot_authorization,
 )
 
 
@@ -460,6 +478,247 @@ def _validate_pre_tool_commit_tokens(
   return True, ""
 
 
+def _evaluate_autopilot_landing_merge(
+    effective_state_dir: str,
+    read_only: bool = False,
+) -> Tuple[str, str]:
+  """Validates Target 75 ``70_bot_triage.json`` readiness for autopilot landing.
+
+  Args:
+    effective_state_dir: Resolved active ``.workflow/state`` directory path.
+    read_only: When True, suppresses ``approvals.json`` disarm mutations.
+
+  Returns:
+    Tuple ``(decision, reason)`` (``"allow"`` when clean or ``"deny"`` when
+    triage is missing, invalid, or reports a halt condition).
+  """
+  triage_res = validate_bot_triage_ready_for_landing(effective_state_dir)
+  if not triage_res.valid or triage_res.normalized_payload is None:
+    if not read_only:
+      disarm_autopilot_if_armed(
+          effective_state_dir,
+          "Target 75 landing attempted without valid ready_to_land 70_bot_triage.json.",
+      )
+    return (
+        "deny",
+        "BLOCKED: [SCAR-PROC-0162] AUTOPILOT_DISARMED_TRIAGE_NOT_READY:"
+        " Post-Commit Autopilot requires a valid 70_bot_triage.json with"
+        " ready_to_land=true before merging. Autopilot has been disarmed.",
+    )
+  halt_reason = check_bot_triage_autopilot_halt(
+      effective_state_dir,
+      triage_res.normalized_payload,
+      persist_disarm=not read_only,
+  )
+  if halt_reason is not None:
+    return (
+        "deny",
+        f"BLOCKED: [SCAR-PROC-0102] AUTOPILOT_DISARMED_BOT_OR_CI_HALT:"
+        f" {halt_reason} Post-Commit Autopilot has been disarmed.",
+    )
+  return "allow", ""
+
+
+def _evaluate_autopilot_rebase(
+    tokens: List[str],
+    effective_state_dir: str,
+    read_only: bool = False,
+) -> Tuple[str, str]:
+  """Evaluates ``git rebase`` under verified human-armed Post-Commit Autopilot.
+
+  Permits non-interactive, non-``--exec``, non-``--root`` rebases targeting the
+  verified upstream main ref at Target 50 or Target 60 only when
+  ``inspect_main_sync()`` reports ``BEHIND_CLEAN`` or a strictly mechanical
+  ``CONFLICT``. Fails closed by disarming autopilot and denying on open-PR
+  targets (T70, T75, T80 per SCAR-GIT-0018), unsafe flags or non-main targets,
+  sync or ``git diff`` errors, or any complex/semantic conflict.
+
+  Args:
+    tokens: Tokenized single ``git rebase`` command.
+    effective_state_dir: Resolved active ``.workflow/state`` directory path.
+    read_only: When True, computes the decision without mutating
+      ``approvals.json``.
+
+  Returns:
+    Tuple ``(decision, reason)`` where ``decision`` is ``"allow"``,
+    ``"deny"``, or ``"force_ask"``.
+  """
+  current_target = infer_current_target(effective_state_dir)
+  if current_target in ("T70", "T75", "T80"):
+    if not read_only:
+      disarm_autopilot_if_armed(
+          effective_state_dir,
+          f"Attempted git rebase on open-PR target {current_target} (SCAR-GIT-0018).",
+      )
+    return (
+        "deny",
+        f"BLOCKED: [SCAR-GIT-0018] AUTOPILOT_DISARMED_OPEN_PR_REBASE: Cannot"
+        f" run git rebase on open-PR target {current_target}. Autopilot has"
+        " been disarmed; pause for human direction.",
+    )
+  if current_target not in ("T50", "T60"):
+    return (
+        "force_ask",
+        "Git Rebase Gate: git rebase rewrites commit history. "
+        "Make sure that upstream merge conflicts require a rebase before you approve.",
+    )
+
+  workspace_root = _derive_workspace_root(effective_state_dir)
+  action = classify_git_rebase_action(tokens)
+  configured_artifacts = load_configured_deterministic_artifacts(workspace_root)
+
+  exe_r, rem_r = _unwrap_command_tokens(tokens)
+  if exe_r != "git":
+    return (
+        "force_ask",
+        "Git Rebase Gate: git rebase rewrites commit history. "
+        "Make sure that upstream merge conflicts require a rebase before you approve.",
+    )
+  _, sub_args_r, _ = _parse_git_subcommand(rem_r)
+  long_r, short_r, _, pos_r, _ = _split_git_args(
+      sub_args_r,
+      short_value_chars="xsC",
+      long_value_flags=(
+          "--exec",
+          "--onto",
+          "--strategy",
+          "--strategy-option",
+          "--empty",
+          "--rebase-merges",
+      ),
+  )
+
+  if action == "start":
+    if not (set(long_r) <= {"--quiet", "--no-stat"} and set(short_r) <= {"q"}):
+      if not read_only:
+        disarm_autopilot_if_armed(
+            effective_state_dir,
+            "Unsupported or interactive git rebase flags attempted under autopilot.",
+        )
+      return (
+          "deny",
+          "BLOCKED: [SCAR-GIT-0025] AUTOPILOT_DISARMED_UNSAFE_REBASE: Only"
+          " non-interactive 'git rebase <upstream-main>' without extra flags is"
+          " permitted under Post-Commit Autopilot. Autopilot has been disarmed.",
+      )
+    sync = inspect_main_sync(workspace_root)
+    sync_status = str(sync.get("status") or "").strip().upper()
+    if sync_status not in ("BEHIND_CLEAN", "CONFLICT"):
+      if not read_only:
+        disarm_autopilot_if_armed(
+            effective_state_dir,
+            f"Upstream sync state '{sync_status or 'UNKNOWN'}' is not eligible for autopilot rebase.",
+        )
+      return (
+          "deny",
+          "BLOCKED: [SCAR-GIT-0020] AUTOPILOT_DISARMED_REBASE_SYNC_ERROR:"
+          f" Upstream sync status is '{sync_status or 'UNKNOWN'}' instead of"
+          " BEHIND_CLEAN or mechanical CONFLICT. Autopilot has been disarmed.",
+      )
+    upstream_ref = str(sync.get("upstream_ref") or "origin/main").strip()
+    accepted_targets = {upstream_ref}
+    if "/" in upstream_ref:
+      accepted_targets.add(f"refs/remotes/{upstream_ref}")
+    else:
+      accepted_targets.add(f"refs/heads/{upstream_ref}")
+    if len(pos_r) != 1 or pos_r[0] not in accepted_targets:
+      if not read_only:
+        disarm_autopilot_if_armed(
+            effective_state_dir,
+            f"git rebase target {pos_r!r} does not match verified upstream ref '{upstream_ref}'.",
+        )
+      return (
+          "deny",
+          "BLOCKED: [SCAR-GIT-0025] AUTOPILOT_DISARMED_UNSAFE_REBASE:"
+          f" Post-Commit Autopilot only allows rebasing onto verified upstream"
+          f" '{upstream_ref}', not {pos_r!r}. Autopilot has been disarmed.",
+      )
+    if sync_status == "CONFLICT":
+      conflicts = sync.get("conflicting_files") or ()
+      auto_cls = classify_autopilot_rebase_conflicts(
+          conflicts, configured_artifacts
+      )
+      if not auto_cls.is_mechanical:
+        complex_list = ", ".join(auto_cls.complex_files) or ", ".join(conflicts)
+        if not read_only:
+          disarm_autopilot_if_armed(
+              effective_state_dir,
+              f"Complex merge conflict during rebase in [{complex_list}].",
+          )
+        return (
+            "deny",
+            "BLOCKED: [SCAR-GIT-0020] AUTOPILOT_DISARMED_COMPLEX_CONFLICT:"
+            f" Non-mechanical conflict detected in [{complex_list}]. Post-Commit"
+            " Autopilot has been disarmed; stop and ask the operator how to"
+            " resolve the conflict.",
+        )
+    return "allow", ""
+
+  if action == "continue":
+    if (
+        not (
+            set(long_r) <= {"--continue", "--no-edit", "--quiet"}
+            and set(short_r) <= {"q"}
+        )
+        or pos_r
+    ):
+      if not read_only:
+        disarm_autopilot_if_armed(
+            effective_state_dir,
+            "Unsupported flags attempted with git rebase --continue under autopilot.",
+        )
+      return (
+          "deny",
+          "BLOCKED: [SCAR-GIT-0025] AUTOPILOT_DISARMED_UNSAFE_REBASE:"
+          " Unsupported flags with 'git rebase --continue'. Autopilot has been"
+          " disarmed.",
+      )
+    unmerged_proc = _run_repo_git(
+        workspace_root, "diff", "--name-only", "--diff-filter=U", timeout=5
+    )
+    if unmerged_proc.returncode != 0:
+      if not read_only:
+        disarm_autopilot_if_armed(
+            effective_state_dir,
+            f"git diff --diff-filter=U failed (exit {unmerged_proc.returncode}) during rebase --continue.",
+        )
+      return (
+          "deny",
+          "BLOCKED: [SCAR-GIT-0020] AUTOPILOT_DISARMED_REBASE_CHECK_ERROR:"
+          f" Could not inspect unmerged rebase files (git diff exit"
+          f" {unmerged_proc.returncode}). Autopilot has been disarmed.",
+      )
+    unmerged = [
+        ln.strip()
+        for ln in (unmerged_proc.stdout or "").splitlines()
+        if ln.strip()
+    ]
+    if unmerged:
+      auto_cls = classify_autopilot_rebase_conflicts(
+          unmerged, configured_artifacts
+      )
+      if not auto_cls.is_mechanical:
+        complex_list = ", ".join(auto_cls.complex_files) or ", ".join(unmerged)
+        if not read_only:
+          disarm_autopilot_if_armed(
+              effective_state_dir,
+              f"Complex unresolved rebase conflict in [{complex_list}].",
+          )
+        return (
+            "deny",
+            "BLOCKED: [SCAR-GIT-0020] AUTOPILOT_DISARMED_COMPLEX_CONFLICT:"
+            f" Unresolved non-mechanical conflict in [{complex_list}]."
+            " Post-Commit Autopilot has been disarmed; halt for human input.",
+        )
+    return "allow", ""
+
+  return (
+      "force_ask",
+      "Git Rebase Gate: git rebase rewrites commit history. "
+      "Make sure that upstream merge conflicts require a rebase before you approve.",
+  )
+
+
 def _evaluate_git_tokens(
     tokens,
     has_review,
@@ -467,6 +726,7 @@ def _evaluate_git_tokens(
     is_t90_state=False,
     state_dir=None,
     transcript_path="",
+    read_only=False,
 ):
   """Returns ('deny'|'force_ask'|'allow', reason) for a single command's tokens."""
   verdict = classify_git_tokens(tokens)
@@ -516,6 +776,14 @@ def _evaluate_git_tokens(
       )
     return "deny", _HOOK_DENY_REASONS[verdict.rule]
 
+  effective_state_dir = _resolve_effective_state_dir(state_dir)
+  autopilot_armed = bool(
+      effective_state_dir
+      and is_verified_autopilot_armed(
+          effective_state_dir, transcript_path=transcript_path
+      )
+  )
+
   if verdict.rule in ("gh_pr_merge", "forge_merge"):
     if transcript_path or state_dir:
       ok, reason = evaluate_command_turn_boundary(
@@ -523,6 +791,10 @@ def _evaluate_git_tokens(
       )
       if not ok:
         return "deny", reason
+    if autopilot_armed and effective_state_dir:
+      return _evaluate_autopilot_landing_merge(
+          effective_state_dir, read_only=read_only
+      )
     if verdict.rule == "gh_pr_merge":
       return (
           "force_ask",
@@ -543,6 +815,10 @@ def _evaluate_git_tokens(
         or "master" in pos
         or any(p.endswith("/main") or p.endswith(":main") for p in pos)
     ):
+      if effective_state_dir and is_target90_autopilot_active(
+          effective_state_dir, transcript_path=transcript_path
+      ):
+        return "allow", ""
       return (
           "force_ask",
           "Target 90 History Push Gate: Approve to push history ledger commit to origin/main.",
@@ -554,7 +830,6 @@ def _evaluate_git_tokens(
       if not ok:
         return "deny", reason
     if not is_t90_state:
-      effective_state_dir = _resolve_effective_state_dir(state_dir)
       if effective_state_dir and is_ticket_active(effective_state_dir):
         workspace_root = _derive_workspace_root(effective_state_dir)
         sync_state = SyncStateStore(effective_state_dir).load()
@@ -580,6 +855,28 @@ def _evaluate_git_tokens(
               f" branch with temporary checkpoint commit(s): {subjects}."
               f" {guidance}",
           )
+    if (
+        autopilot_armed
+        and not is_t90_state
+        and (
+            is_push_to_default_branch(pos)
+            or has_wildcard_push_flags(tokens)
+        )
+    ):
+      if effective_state_dir and not read_only:
+        disarm_autopilot_if_armed(
+            effective_state_dir,
+            "Direct or wildcard git push to protected default branch attempted outside Target 90.",
+        )
+      return (
+          "deny",
+          "BLOCKED: [SCAR-GIT-0025] AUTOPILOT_DISARMED_PROTECTED_BRANCH_PUSH:"
+          " Post-Commit Autopilot never permits direct pushes to main/master"
+          " or wildcard --all/--mirror/--tags pushes outside Target 90."
+          " Autopilot has been disarmed.",
+      )
+    if autopilot_armed and has_review:
+      return "allow", ""
     if has_review:
       reason = (
           "Target 60 Push Gate: canonical review approval is present in .workflow/state/approvals.json. "
@@ -593,6 +890,10 @@ def _evaluate_git_tokens(
     return "force_ask", reason
 
   if verdict.rule == "git_rebase":
+    if autopilot_armed and effective_state_dir:
+      return _evaluate_autopilot_rebase(
+          tokens, effective_state_dir, read_only=read_only
+      )
     return (
         "force_ask",
         "Git Rebase Gate: git rebase rewrites commit history. "
@@ -600,6 +901,29 @@ def _evaluate_git_tokens(
     )
 
   if verdict.rule == "git_branch_force":
+    if (
+        autopilot_armed
+        and effective_state_dir
+        and infer_current_target(effective_state_dir) == "T80"
+    ):
+      exe_b, rem_b = _unwrap_command_tokens(tokens)
+      if exe_b == "git":
+        _, sub_args_b, _ = _parse_git_subcommand(rem_b)
+        long_b, short_b, _, pos_b, _ = _split_git_args(
+            sub_args_b,
+            short_value_chars="u",
+            long_value_flags=("--set-upstream-to",),
+        )
+        if (
+            "D" in short_b
+            and not any(ch in short_b for ch in ("M", "C", "f"))
+            and "--force" not in long_b
+            and "--move" not in long_b
+            and "--copy" not in long_b
+            and pos_b
+            and all(p not in ("main", "master") for p in pos_b)
+        ):
+          return "allow", ""
     return (
         "force_ask",
         "Git Branch Force Gate: force-deleting, force-renaming, or force-moving "
@@ -608,11 +932,14 @@ def _evaluate_git_tokens(
 
   if verdict.rule == "git_commit":
     if is_history_msg:
+      if effective_state_dir and is_target90_autopilot_active(
+          effective_state_dir, transcript_path=transcript_path
+      ):
+        return "allow", ""
       return (
           "force_ask",
           "Target 90 History Ledger Gate: Approve to commit history ledger updates.",
       )
-    effective_state_dir = _resolve_effective_state_dir(state_dir)
     if not is_t90_state:
       is_sync_ckpt, sync_reason = _is_authorized_pre_t50_checkpoint_commit(
           tokens, effective_state_dir
@@ -652,7 +979,14 @@ def _evaluate_git_tokens(
           tokens, effective_state_dir
       )
       if not msg_ok:
+        if autopilot_armed and effective_state_dir and not read_only:
+          disarm_autopilot_if_armed(
+              effective_state_dir,
+              f"PreToolUse commit message validation failed: {msg_reason}",
+          )
         return "deny", msg_reason
+    if autopilot_armed and has_review:
+      return "allow", ""
     if has_review:
       reason = (
           "Target 50 Commit Gate: canonical review approval is present in .workflow/state/approvals.json. "
@@ -672,6 +1006,10 @@ def _evaluate_git_tokens(
       )
       if not ok:
         return "deny", reason
+    if autopilot_armed and effective_state_dir:
+      return _evaluate_autopilot_landing_merge(
+          effective_state_dir, read_only=read_only
+      )
     cmd_label = verdict.detail or verdict.rule or "forge merge"
     return (
         "force_ask",
@@ -682,7 +1020,9 @@ def _evaluate_git_tokens(
   return "allow", ""
 
 
-def evaluate_git_command(cmd, has_review, state_dir=None, transcript_path=""):
+def evaluate_git_command(
+    cmd, has_review, state_dir=None, transcript_path="", read_only=False
+):
   """Evaluates all subcommands with deny > force_ask > allow precedence.
 
   Args:
@@ -690,6 +1030,7 @@ def evaluate_git_command(cmd, has_review, state_dir=None, transcript_path=""):
     has_review: True when Target 45 review approval exists.
     state_dir: Optional path to ``.workflow/state``.
     transcript_path: Optional path to the active conversation transcript.
+    read_only: When True, suppresses ``approvals.json`` disarm mutations.
 
   Returns:
     Dictionary with ``decision`` (``"allow"``, ``"force_ask"``, or ``"deny"``)
@@ -708,6 +1049,7 @@ def evaluate_git_command(cmd, has_review, state_dir=None, transcript_path=""):
         is_t90_state=is_t90_state,
         state_dir=state_dir,
         transcript_path=transcript_path,
+        read_only=read_only,
     )
     if decision == "deny":
       return {"decision": "deny", "reason": reason}
@@ -771,6 +1113,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "lib/forges/registry.py",
     "lib/gates/__init__.py",
     "lib/gates/artifact_relock.py",
+    "lib/gates/autopilot_gates.py",
     "lib/gates/commit_gates.py",
     "lib/gates/intake_gates.py",
     "lib/gates/main_sync.py",
@@ -1419,6 +1762,21 @@ def _validate_advance_calls_guard(adv_calls, default_state_dir, transcript_path)
       }
     eff_state_dir = _resolve_adv_state_dir(adv, default_state_dir)
     ev = adv.get("evidence") if isinstance(adv.get("evidence"), dict) else {}
+    if bool(adv.get("autopilot")) or bool(ev.get("autopilotApproved")):
+      if (curr_t, next_t) not in (("T50", "T60"), ("T50", "T70")):
+        return {
+            "decision": "deny",
+            "reason": (
+                f"BLOCKED: [SCAR-PROC-0102] AUTOPILOT=1 is only permitted on"
+                f" Target 50 exit (T50 -> T60 or T50 -> T70), not"
+                f" {curr_t} -> {next_t}."
+            ),
+        }
+      ok_auto, reason_auto, _, _ = verify_human_autopilot_authorization(
+          eff_state_dir, transcript_path=transcript_path
+      )
+      if not ok_auto:
+        return {"decision": "deny", "reason": reason_auto}
     if next_t == "T90" and bool(ev.get("complete")):
       ok_rel, reason_rel = evaluate_t90_release_prompt_boundary(
           transcript_path, state_dir=eff_state_dir, from_target=curr_t
@@ -1567,6 +1925,31 @@ def evaluate_tool_call(payload):
   shell_adv_calls = extract_advance_target_calls(
       [tool_call], default_state_dir=state_dir
   )
+  arm_auto_calls = extract_arm_autopilot_calls(
+      [tool_call], default_state_dir=state_dir
+  )
+  if arm_auto_calls:
+    if shell_adv_calls and any(
+        a["nextTarget"] in PAUSE_GATE_TARGETS for a in shell_adv_calls
+    ):
+      return {
+          "decision": "deny",
+          "reason": (
+              "BLOCKED: [SCAR-PROC-0102] Cannot bundle arm-autopilot with a"
+              " pause-gate target transition in one shell command."
+          ),
+      }
+    for arm_call in arm_auto_calls:
+      arm_state_dir = _resolve_adv_state_dir(arm_call, state_dir)
+      ok_arm, reason_arm, _, _ = verify_human_autopilot_authorization(
+          arm_state_dir, transcript_path=transcript_path
+      )
+      if not ok_arm:
+        return {"decision": "deny", "reason": reason_arm}
+      if not read_only and transcript_path and arm_state_dir:
+        mark_gate_human_verified(
+            arm_state_dir, "T50", transcript_path=transcript_path
+        )
   if shell_adv_calls:
     adv_deny = _validate_advance_calls_guard(
         shell_adv_calls, state_dir, transcript_path
@@ -1583,7 +1966,11 @@ def evaluate_tool_call(payload):
       and review_approval.matches_locked_tree(state_dir)
   )
   git_res = evaluate_git_command(
-      cmd, has_review, state_dir=state_dir, transcript_path=transcript_path
+      cmd,
+      has_review,
+      state_dir=state_dir,
+      transcript_path=transcript_path,
+      read_only=read_only,
   )
   enters_pause_gate = bool(
       shell_adv_calls

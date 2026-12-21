@@ -19,6 +19,7 @@ from lib.commit_msg import (
     validate_commit_message,
     validate_head_commit,
 )
+from lib.gates.autopilot_gates import disarm_autopilot_if_armed
 from lib.gates.main_sync import _run_repo_git
 from lib.reflex import GateFailure
 from lib.sync_state import SyncStateStore, find_wip_sync_commits, format_wip_squash_guidance
@@ -71,10 +72,12 @@ def check_approved_tree(
       if git_runner is not None
       else functools.partial(_run_repo_git, repo_root, timeout=15)
   )
-  tree_path = os.path.join(
-      repo_root, ".workflow", "state", "approved_tree.txt"
-  )
+  state_dir = os.path.join(repo_root, ".workflow", "state")
+  tree_path = os.path.join(state_dir, "approved_tree.txt")
   if not os.path.isfile(tree_path):
+    disarm_autopilot_if_armed(
+        state_dir, "check-approved-tree failed: Missing .workflow/state/approved_tree.txt."
+    )
     return GateFailure(
         scar_id="GIT-0025",
         code="UNAPPROVED_TREE_DRIFT",
@@ -85,6 +88,9 @@ def check_approved_tree(
   with open(tree_path, "r", encoding="utf-8", errors="replace") as f:
     expected_tree = f.read().strip()
   if not expected_tree:
+    disarm_autopilot_if_armed(
+        state_dir, "check-approved-tree failed: .workflow/state/approved_tree.txt is empty."
+    )
     return GateFailure(
         scar_id="GIT-0025",
         code="UNAPPROVED_TREE_DRIFT",
@@ -95,6 +101,9 @@ def check_approved_tree(
 
   status_proc = run_git("status", "--porcelain")
   if status_proc.returncode != 0:
+    disarm_autopilot_if_armed(
+        state_dir, "check-approved-tree failed: git status returned non-zero."
+    )
     return GateFailure(
         scar_id="GIT-0025",
         code="UNAPPROVED_TREE_DRIFT",
@@ -111,6 +120,10 @@ def check_approved_tree(
     if line.startswith("??") or wt_flag != " " or idx_flag == "U":
       drift_items.append(line.strip())
   if drift_items:
+    disarm_autopilot_if_armed(
+        state_dir,
+        f"check-approved-tree failed: working-tree drift ({', '.join(drift_items)}).",
+    )
     return GateFailure(
         scar_id="GIT-0025",
         code="UNAPPROVED_TREE_DRIFT",
@@ -122,6 +135,10 @@ def check_approved_tree(
   wt_proc = run_git("write-tree")
   actual_tree = (wt_proc.stdout or "").strip()
   if wt_proc.returncode != 0 or actual_tree != expected_tree:
+    disarm_autopilot_if_armed(
+        state_dir,
+        f"check-approved-tree failed: staged tree ({actual_tree or 'error'}) != approved_tree.txt ({expected_tree}).",
+    )
     return GateFailure(
         scar_id="GIT-0025",
         code="UNAPPROVED_TREE_DRIFT",
@@ -139,6 +156,9 @@ def check_commit_msg(
 ) -> Optional[GateFailure]:
   """Validates the prepared commit message file against Conventional Commits and trailers.
 
+  Fails closed by disarming armed Post-Commit Autopilot whenever validation
+  returns a ``GateFailure``.
+
   Args:
     repo_root: Workspace Git repository root directory.
     commit_msg_file: Optional path to the commit message file. Defaults to
@@ -148,6 +168,20 @@ def check_commit_msg(
     ``None`` when the commit message passes validation; otherwise a
     ``GateFailure`` describing the contract violation.
   """
+  failure = _check_commit_msg_impl(repo_root, commit_msg_file=commit_msg_file)
+  if failure is not None:
+    disarm_autopilot_if_armed(
+        os.path.join(repo_root, ".workflow", "state"),
+        f"check-commit-msg failed ({failure.code}): {failure.trigger}",
+    )
+  return failure
+
+
+def _check_commit_msg_impl(
+    repo_root: str,
+    commit_msg_file: Optional[str] = None,
+) -> Optional[GateFailure]:
+  """Internal implementation for ``check_commit_msg``."""
   if commit_msg_file:
     msg_path = (
         commit_msg_file
@@ -334,6 +368,10 @@ def check_post_commit(
       commit_msg_file=commit_msg_file,
   )
   if not res.ok:
+    disarm_autopilot_if_armed(
+        state_dir,
+        f"check-post-commit failed ({res.violation_code or 'COMMIT_GATE_FAILED'}): {res.reason}",
+    )
     if res.violation_code == "UNAPPROVED_TREE_DRIFT":
       rejected = (
           "Exiting Target 50 when committed HEAD^{tree} drifted from"

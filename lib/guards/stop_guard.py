@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional, Sequence, TextIO
 from lib.active_state import ActiveStateStore
 from lib.base_script import BaseScript, SilentArgumentParser
 from lib.config import find_state_dir, resolve_workflow_config
+from lib.guards.target90_guard import is_target90_autopilot_active
 from lib.guards.turn_boundary import (
     _has_completed_ask_question_in_steps,
     _is_planner_response_step,
@@ -238,6 +239,9 @@ def evaluate_stop_hook(payload: Any) -> Dict[str, str]:
   if not transcript_path and isinstance(entry, dict):
     transcript_path = str(entry.get("transcriptPath") or "").strip()
   if not transcript_path or not os.path.isfile(transcript_path):
+    return _allow_result()
+
+  if is_target90_autopilot_active(state_dir, transcript_path=transcript_path):
     return _allow_result()
 
   steps = load_transcript_steps(transcript_path)

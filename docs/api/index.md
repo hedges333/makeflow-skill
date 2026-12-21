@@ -16,7 +16,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | :--- | :--- |
 | [`lib/__init__.py`](lib/__init__.md) | Shared Makeflow Python library package (GH-169, SCAR-ARCH-0005). |
 | [`lib/active_state.py`](lib/active_state.md) | Canonical active workflow target state modeling and atomic persistence (GH-281). |
-| [`lib/approval_state.py`](lib/approval_state.md) | Canonical JSON approval state modeling and atomic persistence (GH-388). |
+| [`lib/approval_state.py`](lib/approval_state.md) | Canonical JSON approval state modeling and atomic persistence (GH-388, GH-590). |
 | [`lib/base_script.py`](lib/base_script.md) | Reusable BaseScript template implementing the Template Method pattern (SCAR-ARCH-0005). |
 | [`lib/changelog.py`](lib/changelog.md) | Target 90 changelog bullet formatter, parser, validator, and updater (GH-228). |
 | [`lib/ci_polling.py`](lib/ci_polling.md) | Repository hosting mode discovery and CI quiescence polling facade (GH-213, GH-47, GH-314). |
@@ -38,6 +38,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/forges/registry.py`](lib/forges/registry.md) | Registry and auto-detection factory for ``GitForgeProvider`` subclasses (GH-314). |
 | [`lib/gates/__init__.py`](lib/gates/__init__.md) | Workflow DAG state machine, Makefile synthesis, and milestone gate subpackage (GH-317). |
 | [`lib/gates/artifact_relock.py`](lib/gates/artifact_relock.md) | Deterministic generated-artifact conflict fast-path rebuild and re-lock gate (GH-506). |
+| [`lib/gates/autopilot_gates.py`](lib/gates/autopilot_gates.md) | Per-ticket Target 50 Post-Commit Autopilot gate helpers (GH-590). |
 | [`lib/gates/commit_gates.py`](lib/gates/commit_gates.md) | Merkle tree lock, Conventional Commit message, and post-commit gates (GH-274). |
 | [`lib/gates/intake_gates.py`](lib/gates/intake_gates.md) | Target 10 intake hygiene, release lifecycle, and TDD receipt cleanup (GH-274). |
 | [`lib/gates/main_sync.py`](lib/gates/main_sync.md) | Upstream origin/main divergence inspection and 3-way merge-tree gate (GH-274). |

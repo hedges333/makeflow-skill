@@ -122,6 +122,9 @@ from lib.guards.shell_safety import (
     evaluate_mcp_database_safety as evaluate_database_safety,
     is_database_command,
 )
+from lib.gates.autopilot_gates import (
+    check_poll_ci_autopilot_halt,
+)
 from lib.gates.state_machine import (
     ALL_TARGETS,
     GATE_EVIDENCE_KEYS,
@@ -327,9 +330,10 @@ def handle_tools_list(request_id):
                           " humanReviewApproved (T45->T50),"
                           " humanCommitApproved (T50->T60 or T50->T70 in Pure Git Mode),"
                           " humanPushApproved (T60->T70), and"
-                          " humanLandingApproved (T75->T80), plus integer"
-                          " blockersCount (T40->T42 and T40->T45) and optional"
-                          " boolean allowMainConflict and skipMainFetch."
+                          " humanLandingApproved (T75->T80), optional boolean"
+                          " autopilotApproved (T50->T60 or T50->T70), plus"
+                          " integer blockersCount (T40->T42 and T40->T45) and"
+                          " optional boolean allowMainConflict and skipMainFetch."
                       ),
                   },
                   "workspaceDir": {
@@ -1673,6 +1677,17 @@ def handle_tools_call(request_id, tool_name, arguments):
         expected_branch=raw_expected_branch,
         context=ctx,
     )
+    poll_state_dir = os.path.join(ws, ".workflow", "state")
+    if os.path.isdir(poll_state_dir) and ApprovalStateStore(
+        poll_state_dir
+    ).load().has_armed_autopilot():
+      halt_reason = check_poll_ci_autopilot_halt(poll_state_dir, res)
+      if halt_reason is not None and isinstance(res, dict):
+        res = {
+            **res,
+            "autopilotDisarmed": True,
+            "autopilotDisarmedReason": halt_reason,
+        }
     return {
         "jsonrpc": "2.0",
         "id": request_id,

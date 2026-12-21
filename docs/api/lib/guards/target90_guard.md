@@ -69,6 +69,23 @@ Args:
 Yields:
   Tuples of ``(tokens, is_git_commit, is_t90_commit)`` for each subcommand.
 
+### `is_target90_autopilot_active(state_dir, transcript_path = '')`
+
+Returns True when Target 90 is active and verified human-armed autopilot is armed.
+
+Centralizes Target 90 autopilot policy checks across ``PreToolUse``,
+``turn_boundary``, ``stop_guard``, and ``closeout`` so ledger commits, main
+pushes, lesson-triage skipping, and SemVer release picker skipping share one
+fail-closed authority (GH-590, SCAR-PROC-0102).
+
+Args:
+  state_dir: Path to ``.workflow/state``.
+  transcript_path: Optional active session transcript JSONL path.
+
+Returns:
+  True only when Target 90 is active (pre-finish) and verified post-commit
+  autopilot is armed in ``approvals.json``.
+
 ### `is_target_90_commit_command(cmd, is_t90_state = False)`
 
 Return True if ``cmd`` executes git commit(s) exclusively targeting Target 90.

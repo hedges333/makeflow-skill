@@ -333,7 +333,7 @@ Returns:
 Raises:
   CloseoutValidationError: If the file cannot be read or has invalid structure.
 
-### `seal_scar_mining_receipt(state_dir: str, *, disposition: str = '', reason: str = '', axis: str = '', reference: str = '', saved_scar_ids: Sequence[str] = (), hybrid_scar_ids: Sequence[str] = (), automated_scar_ids: Sequence[str] = (), candidates: Optional[Sequence[Dict[str, Any]]] = None, ticket_id: str = '', transcript_path: str = '') -> ScarMiningReceipt`
+### `seal_scar_mining_receipt(state_dir: str, *, disposition: str = '', reason: str = '', axis: str = '', reference: str = '', saved_scar_ids: Sequence[str] = (), hybrid_scar_ids: Sequence[str] = (), automated_scar_ids: Sequence[str] = (), candidates: Optional[Sequence[Dict[str, Any]]] = None, ticket_id: str = '', transcript_path: str = '', autopilot_mode: bool = False) -> ScarMiningReceipt`
 
 Validates closeout rules, runs Target 90 audit, and seals ``90_scar_mining_receipt.json``.
 
@@ -364,6 +364,8 @@ Args:
     candidate indices ``1..N`` (required when ``regret_signal_count >= 2``).
   ticket_id: Optional explicit ticket ID override.
   transcript_path: Optional transcript JSONL path for dismissal verification.
+  autopilot_mode: When True, skips interactive lesson triage strictly if
+    verified human-armed Post-Commit Autopilot is active (GH-590).
 
 Returns:
   The persisted ``ScarMiningReceipt`` instance.

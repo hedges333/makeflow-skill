@@ -66,7 +66,38 @@ Attributes:
   non_artifact_conflicts: Sorted tuple of conflicting paths not covered by
     declared deterministic artifacts.
 
+### `class AutopilotConflictClassification`
+
+Classification of upstream rebase conflicts for Post-Commit Autopilot (GH-590).
+
+Attributes:
+  is_mechanical: True only when at least one conflict exists and every
+    conflicting path is either a declared deterministic artifact or a
+    canonical mechanical metadata file (``CHANGELOG.md``,
+    ``.workflow/history.json``, ``.workflow/history.md``).
+  artifact_only: True when every conflicting path is a declared deterministic
+    artifact with a valid verifier.
+  mechanical_files: Sorted tuple of conflicting paths classified as mechanical.
+  complex_files: Sorted tuple of conflicting paths requiring human review.
+  matched_artifacts: Sorted tuple of matched ``DeterministicArtifactSpec``
+    entries.
+
 ## Functions
+
+### `classify_autopilot_rebase_conflicts(conflicting_files: Sequence[str], configured_artifacts: Sequence[Any] = ()) -> AutopilotConflictClassification`
+
+Classifies rebase conflict paths as mechanical or complex under autopilot.
+
+Args:
+  conflicting_files: Repository-relative conflicting file paths reported by
+    3-way ``git merge-tree`` or Git unmerged index state.
+  configured_artifacts: Optional sequence of declared
+    ``sync.deterministicArtifacts`` entries.
+
+Returns:
+  Immutable ``AutopilotConflictClassification`` failing closed
+  (``is_mechanical=False``) whenever any non-mechanical file conflicts or the
+  conflict list is empty.
 
 ### `load_configured_deterministic_artifacts(repo_root: str) -> Tuple[DeterministicArtifactSpec, ...]`
 

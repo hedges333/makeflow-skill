@@ -430,9 +430,79 @@ def classify_git_tokens(tokens: Sequence[str]) -> GitTokenVerdict:
   return _ALLOW_VERDICT
 
 
+def has_wildcard_push_flags(tokens: Sequence[str]) -> bool:
+  """Returns True when a ``git push`` command passes ``--all``, ``--mirror``, or ``--tags``.
+
+  Args:
+    tokens: Tokenized single shell command (may include wrapper prefixes).
+
+  Returns:
+    True when ``git push`` includes wildcard ref flags that could push
+    protected default branches or unintended refs.
+  """
+  exe, rem = _unwrap_command_tokens(tokens)
+  if exe != "git":
+    return False
+  subcmd, sub_args, _ = _parse_git_subcommand(rem)
+  if subcmd != "push":
+    return False
+  long_opts, _, _, _, _ = _split_git_args(sub_args)
+  return any(flag in long_opts for flag in ("--all", "--mirror", "--tags"))
+
+
+def is_push_to_default_branch(positionals: Sequence[str]) -> bool:
+  """Returns True when ``git push`` positional refspecs target ``main`` or ``master``.
+
+  Args:
+    positionals: Positional arguments captured from a ``git push`` invocation.
+
+  Returns:
+    True when any refspec pushes directly to ``main`` or ``master``.
+  """
+  for raw in positionals:
+    tok = str(raw or "").strip()
+    if not tok:
+      continue
+    dest = tok.split(":", 1)[1].strip() if ":" in tok else tok
+    norm = dest.lstrip("+")
+    if norm in ("main", "master", "refs/heads/main", "refs/heads/master"):
+      return True
+    if norm.endswith("/main") or norm.endswith("/master"):
+      return True
+  return False
+
+
+def classify_git_rebase_action(tokens: Sequence[str]) -> str:
+  """Classifies the action of a tokenized ``git rebase`` command.
+
+  Args:
+    tokens: Tokenized single shell command (may include wrapper prefixes).
+
+  Returns:
+    ``"continue"``, ``"abort"``, ``"skip"``, ``"start"`` for a ``git rebase``
+    invocation, or empty string when ``tokens`` is not a ``git rebase`` command.
+  """
+  exe, rem = _unwrap_command_tokens(tokens)
+  if exe != "git":
+    return ""
+  subcmd, sub_args, _ = _parse_git_subcommand(rem)
+  if subcmd != "rebase":
+    return ""
+  long_opts, _, _, _, _ = _split_git_args(sub_args)
+  if "--continue" in long_opts:
+    return "continue"
+  if "--abort" in long_opts:
+    return "abort"
+  if "--skip" in long_opts:
+    return "skip"
+  return "start"
+
+
 def _evaluate_git_tokens_safety(
     tokens: Sequence[str],
     is_t90_commit: bool = False,
+    autopilot_armed: bool = False,
+    is_t90_state: bool = False,
 ) -> Tuple[bool, str]:
   """Evaluates one tokenized command for MCP ``workflow_safety_check``.
 
@@ -440,6 +510,9 @@ def _evaluate_git_tokens_safety(
     tokens: Tokenized single shell command.
     is_t90_commit: True when the command is classified as a Target 90 ledger,
       scar, changelog, or release commit.
+    autopilot_armed: True when verified Target 50 post-commit autopilot is
+      actively armed in ``.workflow/state/approvals.json``.
+    is_t90_state: True when the repository is actively in Target 90 closeout.
 
   Returns:
     Tuple of ``(safe, reason)`` where ``safe`` is False for blocked destructive
@@ -474,6 +547,20 @@ def _evaluate_git_tokens_safety(
       return False, f"Destructive Git command blocked: git reflog {verdict.detail}"
     return False, _MCP_DENY_REASONS[verdict.rule]
 
+  if autopilot_armed and verdict.rule in (
+      "git_commit",
+      "git_push",
+      "gh_pr_merge",
+      "forge_merge",
+  ):
+    if verdict.rule == "git_push" and not is_t90_state and (
+        is_push_to_default_branch(verdict.positionals)
+        or has_wildcard_push_flags(tokens)
+    ):
+      pass
+    else:
+      return True, "OK (Post-Commit Autopilot armed)"
+
   if verdict.rule == "git_commit":
     if is_t90_commit:
       return (
@@ -497,23 +584,34 @@ def evaluate_git_safety(
   Args:
     cmd: Raw shell command line string.
     state_dir: Optional path to ``.workflow/state`` used for Target 90 state
-      detection.
+      detection and verified autopilot checks.
 
   Returns:
     Tuple of ``(safe, reason)`` with deny taking precedence over approval gates
     and Target 50 commit gates taking precedence over Target 90 gates when mixed.
   """
   is_t90_state = is_target_90_state_dir(state_dir)
+  autopilot_armed = False
+  if state_dir:
+    try:
+      from lib.guards.turn_boundary import is_verified_autopilot_armed
+
+      autopilot_armed = is_verified_autopilot_armed(state_dir)
+    except ImportError:
+      autopilot_armed = False
   last_reason = "OK"
   for tokens, _, is_subcmd_t90 in iter_subcommand_tokens_with_target90(
       cmd, is_t90_state=is_t90_state
   ):
     is_safe, reason = _evaluate_git_tokens_safety(
-        tokens, is_t90_commit=is_subcmd_t90
+        tokens,
+        is_t90_commit=is_subcmd_t90,
+        autopilot_armed=autopilot_armed,
+        is_t90_state=is_t90_state,
     )
     if not is_safe:
       return False, reason
-    if reason != "OK" and (
+    if reason != "OK" and not reason.startswith("OK ") and (
         last_reason == "OK"
         or (
             "Target 90 History Ledger Gate" in last_reason

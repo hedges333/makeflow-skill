@@ -93,9 +93,15 @@ from lib.gates.artifact_relock import (
     ArtifactSyncStateStore,
     record_artifact_sync_snapshot,
 )
+from lib.gates.autopilot_gates import (
+    check_bot_triage_autopilot_halt,
+    disarm_autopilot_if_armed,
+    resolve_active_ticket_id,
+)
 from lib.gates.main_sync import (
     _run_repo_git,
     classify_artifact_only_conflicts,
+    classify_autopilot_rebase_conflicts,
     fetch_and_inspect_main_sync,
     format_artifact_conflict_reflex,
     format_upstream_conflict_reflex,
@@ -937,7 +943,30 @@ def _render_active_lines(
         "- Session Status:"
         f" {_sanitize_active_text(format_parking_status_label(parking_state))}"
     )
-  if spec.active_target in PAUSE_GATE_TARGETS:
+  autopilot_state = (
+      ApprovalStateStore(spec.state_dir).load().autopilot
+      if spec.state_dir
+      else None
+  )
+  autopilot_armed = bool(
+      autopilot_state is not None and autopilot_state.armed
+  )
+  if autopilot_armed:
+    lines.append(
+        "- Autopilot: ARMED (Post-Commit T50 -> T90 make finish)"
+    )
+  elif (
+      autopilot_state is not None
+      and not autopilot_state.armed
+      and autopilot_state.disarmed_reason
+  ):
+    lines.append(
+        "- Autopilot: DISARMED"
+        f" ({_sanitize_active_text(autopilot_state.disarmed_reason)})"
+    )
+  if spec.active_target in PAUSE_GATE_TARGETS and not (
+      autopilot_armed and spec.active_target in ("T60", "T75")
+  ):
     lines.append(
         "- Gate Status: AWAITING_DECLARATION"
         " (Stop tool calls and wait for explicit human approval)"
@@ -1094,6 +1123,24 @@ def _evaluate_upstream_sync(
     classification = classify_artifact_only_conflicts(
         conflicts, configured_artifacts
     )
+    autopilot_cls = classify_autopilot_rebase_conflicts(
+        conflicts, configured_artifacts
+    )
+    eff_sync_state_dir = state_dir or (
+        os.path.join(workspace_dir, ".workflow", "state")
+        if workspace_dir
+        else ""
+    )
+    if eff_sync_state_dir and not autopilot_cls.is_mechanical:
+      disarm_autopilot_if_armed(
+          eff_sync_state_dir,
+          f"Complex merge conflict against {upstream_ref} in [{files_str}].",
+      )
+    elif eff_sync_state_dir and integration_mode == "merge":
+      disarm_autopilot_if_armed(
+          eff_sync_state_dir,
+          f"Open-PR merge conflict against {upstream_ref} in [{files_str}].",
+      )
     record_artifact_sync_snapshot(
         workspace_dir,
         sync,
@@ -1156,6 +1203,16 @@ def _evaluate_upstream_sync(
   delta = f"\n{decision.upstream_delta}" if decision.upstream_delta else ""
   if decision.failure is not None:
     failure = decision.failure
+    eff_tm_state = state_dir or (
+        os.path.join(workspace_dir, ".workflow", "state")
+        if workspace_dir
+        else ""
+    )
+    if eff_tm_state:
+      disarm_autopilot_if_armed(
+          eff_tm_state,
+          f"Trial-merge verification failed ({failure.code}): {failure.trigger}",
+      )
     msg = (
         f"BLOCKED: [SCAR-{failure.scar_id}] {failure.code} on transition"
         f" {current} -> {next_t}: {failure.trigger} {failure.reflex}{delta}"
@@ -2173,7 +2230,12 @@ def _sync_transition_approvals(
     store.record_review_approval(review_round, locked_tree_sha)
   elif active_target in ("T15", "T20"):
     store.clear_all()
-  elif active_target in ("T30", "T40") and previous_target in (
+  elif active_target == "T42":
+    disarm_autopilot_if_armed(
+        state_dir,
+        "Target 40 adversarial critic review reported blocker(s) (routed to T42).",
+    )
+  elif active_target == "T30" and previous_target in (
       "T40",
       "T42",
       "T45",
@@ -2184,6 +2246,26 @@ def _sync_transition_approvals(
       "T80",
   ):
     store.clear_review_approval()
+    disarm_autopilot_if_armed(
+        state_dir,
+        f"Workflow returned to Target 30 ({previous_target} -> T30) for remediation.",
+    )
+  elif active_target == "T40" and previous_target in (
+      "T40",
+      "T42",
+      "T45",
+      "T50",
+      "T60",
+      "T70",
+      "T75",
+      "T80",
+  ):
+    store.clear_review_approval()
+    if previous_target != "T60":
+      disarm_autopilot_if_armed(
+          state_dir,
+          f"Workflow returned to Target 40 from {previous_target} outside post-rebase T60 -> T40.",
+      )
 
 
 def _clear_stale_promoted_critic_review(state_dir: str) -> None:
@@ -2486,6 +2568,17 @@ def advance_workflow_target_outcome(
     ``message``, and structured ``failure`` when blocked.
   """
   ev = dict(evidence) if isinstance(evidence, dict) else {}
+  if bool(ev.get("autopilotApproved")) and (current, next_t) not in (
+      ("T50", "T60"),
+      ("T50", "T70"),
+  ):
+    return _invalid_transition_outcome(
+        f"BLOCKED: [SCAR-PROC-0102] autopilotApproved is only valid on"
+        f" T50 -> T60 or T50 -> T70, not {current} -> {next_t}.",
+        scar_id="PROC-0102",
+        code="AUTOPILOT_SELF_ARM_BLOCKED",
+        target=current,
+    )
   err_outcome = _validate_transition_inputs(
       current, next_t, ev, state_dir, workspace_dir=workspace_dir
   )
@@ -2502,6 +2595,67 @@ def advance_workflow_target_outcome(
   sync_msg = sync_outcome.message
 
   transcript_path = str(ev.get("transcriptPath") or "").strip()
+  if bool(ev.get("autopilotApproved")):
+    from lib.guards.turn_boundary import verify_human_autopilot_authorization
+
+    auto_ok, auto_reason, auto_step, eff_auto_tr = (
+        verify_human_autopilot_authorization(
+            state_dir, transcript_path=transcript_path
+        )
+    )
+    if not auto_ok or auto_step is None:
+      return TransitionOutcome(
+          ok=False,
+          message=auto_reason,
+          failure=GateFailure(
+              scar_id="PROC-0102",
+              code="AUTOPILOT_SELF_ARM_BLOCKED",
+              trigger=auto_reason,
+              rejected=(
+                  "Arming Post-Commit Autopilot without explicit human"
+                  " authorization in a Target 50 USER_INPUT turn."
+              ),
+              reflex=(
+                  "Wait for explicit human autopilot authorization at Target 50"
+                  " before passing AUTOPILOT=1."
+              ),
+              target="T50",
+          ),
+      )
+    ticket_for_auto = resolve_active_ticket_id(state_dir)
+    if not ticket_for_auto:
+      return TransitionOutcome(
+          ok=False,
+          message=(
+              "BLOCKED: [SCAR-PROC-0102] Cannot arm Post-Commit Autopilot"
+              " without an active ticket ID in 10_ticket.json or"
+              " active_target.json."
+          ),
+          failure=GateFailure(
+              scar_id="PROC-0102",
+              code="AUTOPILOT_SELF_ARM_BLOCKED",
+              trigger=(
+                  "Active ticket ID is missing in 10_ticket.json and"
+                  " active_target.json."
+              ),
+              rejected=(
+                  "Arming Post-Commit Autopilot without a verifiable active"
+                  " ticket scope."
+              ),
+              reflex=(
+                  "Ensure Target 10 intake recorded 10_ticket.json before"
+                  " arming Post-Commit Autopilot."
+              ),
+              target="T50",
+          ),
+      )
+    if state_dir and os.path.isdir(state_dir):
+      ApprovalStateStore(state_dir).arm_autopilot(
+          ticket_id=ticket_for_auto,
+          human_turn_step_index=auto_step,
+          transcript_path=eff_auto_tr,
+      )
+
   gate_key = GATE_EVIDENCE_KEYS.get((current, next_t))
   if gate_key:
     gate_ok, gate_reason = verify_mcp_gate_exit(
@@ -2538,6 +2692,10 @@ def advance_workflow_target_outcome(
   ):
     post_res = validate_head_commit(eff_ws, state_dir=state_dir)
     if not post_res.ok:
+      disarm_autopilot_if_armed(
+          state_dir,
+          f"Post-commit verification failed ({post_res.violation_code or 'COMMIT_GATE_FAILED'}): {post_res.reason}",
+      )
       msg = (
           f"BLOCKED: [SCAR-{post_res.scar_id}] {post_res.violation_code} on"
           f" transition {current} -> {next_t}: {post_res.reason}"
@@ -2622,6 +2780,15 @@ def advance_workflow_target_outcome(
               target="T60",
           ),
       )
+
+  if (
+      (current, next_t) == ("T70", "T75")
+      and state_dir
+      and os.path.isdir(state_dir)
+  ):
+    triage_data = load_json_report(state_dir, BOT_TRIAGE_JSON_FILENAME)
+    if isinstance(triage_data, dict):
+      check_bot_triage_autopilot_halt(state_dir, triage_data)
 
   stash_notice = ""
   audit_notice = ""
@@ -2729,6 +2896,8 @@ def _build_make_advance_env(
     env["BLOCKERS"] = str(ev.get("blockersCount", 1))
   if ev.get("allowMainConflict"):
     env["ALLOW_MAIN_CONFLICT"] = "1"
+  if ev.get("autopilotApproved"):
+    env["AUTOPILOT"] = "1"
   if ev.get("skipMainFetch"):
     env["NO_FETCH"] = "1"
   transcript = str(ev.get("transcriptPath") or "").strip()

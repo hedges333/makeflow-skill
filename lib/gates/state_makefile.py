@@ -99,7 +99,10 @@ def refresh_state_makefile_if_ignored(repo_root: str) -> bool:
 
 def _workflow_target_recipes(gates_script: str, quoted_root: str) -> str:
   """Builds the read-init-d gate, 14 DAG target recipes, and generic advance."""
-  base = f"\t@$(PYTHON) {gates_script} --repo-root {quoted_root} advance"
+  base = (
+      "\t@AUTOPILOT='$(subst $(_SQ),$(_SQ)\\$(_SQ)$(_SQ),$(value AUTOPILOT))' "
+      f"$(PYTHON) {gates_script} --repo-root {quoted_root} advance"
+  )
   specs = (
       ("ticket-assigned", "", "--to T10"),
       ("archaeology-verified", "", "--to T15"),
@@ -156,7 +159,8 @@ def generate_state_makefile(repo_root: str) -> str:
       "commit push bot-quiescence ready-to-land land "
       "codified-scars-consolidated finish advance "
       "check-intake release-intake check-plan check-report check-approved-tree check-commit-msg "
-      "check-post-commit check-main-sync prepare-sync complete-sync rebuild-artifacts relock-artifacts verify-regression check-regression verify-trial-merge "
+      "check-post-commit check-main-sync prepare-sync complete-sync rebuild-artifacts relock-artifacts "
+      "arm-autopilot disarm-autopilot verify-regression check-regression verify-trial-merge "
       "repo-tree git-ancestry promote-review park-session resume-parked "
       "witness-red verify-green verify-citation ast-lint semgrep-check test-static"
   )
@@ -167,6 +171,7 @@ def generate_state_makefile(repo_root: str) -> str:
       "FROM ?=\n"
       "TO ?=\n"
       "APPROVED ?=\n"
+      "AUTOPILOT ?=\n"
       "BLOCKERS ?=\n"
       "ALLOW_MAIN_CONFLICT ?=\n"
       "NO_FETCH ?=\n"
@@ -233,6 +238,11 @@ def generate_state_makefile(repo_root: str) -> str:
       f"\t@$(PYTHON) {gates_script} --repo-root {quoted_root} rebuild-artifacts --make-env\n\n"
       "relock-artifacts:\n"
       f"\t@$(PYTHON) {gates_script} --repo-root {quoted_root} relock-artifacts --make-env\n\n"
+      "arm-autopilot:\n"
+      f"\t@$(PYTHON) {gates_script} --repo-root {quoted_root} arm-autopilot --make-env\n\n"
+      "disarm-autopilot:\n"
+      "\t@REASON='$(subst $(_SQ),$(_SQ)\\$(_SQ)$(_SQ),$(value REASON))' "
+      f"$(PYTHON) {gates_script} --repo-root {quoted_root} disarm-autopilot --make-env\n\n"
       "verify-regression:\n"
       f"\t@$(PYTHON) {gates_script} --repo-root {quoted_root} verify-regression --make-env\n\n"
       "check-regression:\n"
@@ -265,8 +275,10 @@ def generate_state_makefile(repo_root: str) -> str:
       "verify-citation:\n"
       f"\t@$(PYTHON) {guard_script} --repo-root {quoted_root} verify-citation --make-env\n\n"
       "ast-lint:\n"
-      f'\t@$(PYTHON) {scrub_script} --repo-root {quoted_root}$(if $(SRC_DIR), --src-dir "$(SRC_DIR)",) --strict\n\n'
+      f'\t@$(PYTHON) {scrub_script} --repo-root {quoted_root}$(if $(SRC_DIR), --src-dir "$(SRC_DIR)",) --strict'
+      f' || (rc=$$?; $(PYTHON) {gates_script} --repo-root {quoted_root} disarm-autopilot --reason "ast-lint failed (exit $$rc)" >/dev/null 2>&1 || true; exit $$rc)\n\n'
       "semgrep-check:\n"
-      f'\t@$(PYTHON) {semgrep_script} --repo-root {quoted_root}$(if $(SRC_DIR), --src-dir "$(SRC_DIR)",) --strict\n\n'
+      f'\t@$(PYTHON) {semgrep_script} --repo-root {quoted_root}$(if $(SRC_DIR), --src-dir "$(SRC_DIR)",) --strict'
+      f' || (rc=$$?; $(PYTHON) {gates_script} --repo-root {quoted_root} disarm-autopilot --reason "semgrep-check failed (exit $$rc)" >/dev/null 2>&1 || true; exit $$rc)\n\n'
       "test-static: ast-lint semgrep-check\n"
   )

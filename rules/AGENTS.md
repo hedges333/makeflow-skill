@@ -9,11 +9,11 @@ The chat stream is the main presentation surface. The `ask_question` tool is an 
 ### 1.1 Target 20 Plan Artifact Lifecycle in Antigravity (SCAR-PROC-0103)
 
 1. Write `.workflow/state/20_plan.md` using the canonical eight-section schema (`SCAR-PROC-0160`) and validate with `make -f .workflow/state/Makefile check-plan`.
-2. Mirror it to the single fixed file `<brain>/plan.md` with the built-in `write_file` tool (`Overwrite: true`, `ArtifactMetadata: { UserFacing: true, RequestFeedback: true }`).
+2. Mirror it to `<brain>/plan.md` with `write_file` (`Overwrite: true`, `ArtifactMetadata: { UserFacing: true, RequestFeedback: true }`).
 3. Print a concise summary in chat with a `file://` link to `.workflow/state/20_plan.md`, then stop tool calls.
-4. Accept `/artifact` or verbal approval. On Target 30 entry, demote `<brain>/plan.md` with built-in `write_file` (`Overwrite: true`, `ArtifactMetadata: { UserFacing: false, RequestFeedback: false }`) and write an approved tombstone body. Never use shell `rm` on artifacts.
-5. At Target 42 and Target 45, mirror `.workflow/state/40_critic_review.md` verbatim to `<brain>/critic_review.md` with `write_file` (`Overwrite: true`, `ArtifactMetadata: { UserFacing: true, RequestFeedback: true }`). On Target 30 or Target 50 entry, demote `<brain>/critic_review.md` with `write_file` (`Overwrite: true`, `ArtifactMetadata: { UserFacing: false, RequestFeedback: false }`) and a tombstone body.
-6. Check `.workflow/state/approvals.json` via `workflow_get_state` so you never re-execute Target 30 from old notifications.
+4. Accept `/artifact` or verbal approval. On Target 30 entry, demote `<brain>/plan.md` with built-in `write_file` (`Overwrite: true`, `ArtifactMetadata: { UserFacing: false, RequestFeedback: false }`) and a tombstone body. Never use shell `rm` on artifacts.
+5. At Target 42 and Target 45, mirror `.workflow/state/40_critic_review.md` verbatim to `<brain>/critic_review.md` via `write_file` (`UserFacing: true`, `RequestFeedback: true`). On Target 30 or Target 50 entry, demote `<brain>/critic_review.md` (`UserFacing: false`, `RequestFeedback: false`) with a tombstone.
+6. Check `.workflow/state/approvals.json` via `workflow_get_state` to avoid re-running Target 30.
 7. Include Testing Strategy and Burden-Balance Analysis (`SCAR-TEST-0011`) and the Socratic Invariant Audit table (`SCAR-ARCH-0008`). Disclose each file layer role and offer a user choice when an existing layout is messy. Include OO patterns and cohesion (`14_design_patterns_and_architecture.md`) plus complexity-scaled Red-Green-Refactor TDD (`skills/makeflow/references/resources/tdd/00_index_and_tdd_synthesis.md`). Carry forward two-query `workflow_query_scars` results using focused `query` keywords (active stack plus `language: "universal"` with `excludeCategories: ["WORKFLOW"]`).
 8. Concrete `planning.bddMode` values (`adaptive`, `full_gherkin`, `planning_only`) run directly without prompting. If unset (`""`) or `ask`, run the split two-question Target 15 prompt. Ask which mode to run and whether to save it, save `ask`, or do not save.
 9. Finish all `ask_question` discovery in Target 15 before writing `20_plan.md` (`PreToolUse` enforces `SCAR-PROC-0161`).
@@ -22,8 +22,9 @@ The chat stream is the main presentation surface. The `ask_question` tool is an 
 ### 1.2 Pause Gates, Question Prompts, and Declaration Authority (SCAR-PROC-0102)
 
 1. Stop for explicit human approval at all six pause gates. Gates are Target 20, Target 42, Target 45, Target 50, Target 60, and Target 75. Prohibit agent self-approval (`PreToolUse` enforces `SCAR-PROC-0102`).
-2. Outside pause gates, separate questions into two classes (`PreToolUse` enforces `SCAR-HCI-0008`). For complex decisions or long drafts, print full facts and `file://` links in plain chat, then stop (`tool_calls: []`). For structured multi-choice pickers ($N \ge 2$), print option descriptions and `file://` links in chat `content` on the same step calling `ask_question`. An uninterrupted prior finalized chat turn also satisfies context. Never defer option explanations until after `ask_question` returns.
-3. At any pause gate ($N = 1$), never call `ask_question` (`PreToolUse` enforces `SCAR-PROC-0161`). Print the proposal, `file://` links, and Non-Blocking Observation (NBO) options in plain chat, then stop (`tool_calls: []`). At Target 45, write 1 to 2 concise sentences per pillar heading and link `.workflow/state/40_critic_review.md`. Format Target 42 and Target 45 using `04_six_pillars_adversarial_review.md` and `review.nboDisplayFormat`. Keep each concrete observation separate from its recommended action.
+2. Post-Commit Autopilot (`T50 -> T90`) requires explicit human Target 50 authorization (`PreToolUse` blocks self-arming). It disarms fail-closed on complex conflicts, failures, blockers, or actionable bot findings.
+3. Outside pause gates, separate questions into two classes (`PreToolUse` enforces `SCAR-HCI-0008`). For complex decisions or long drafts, print full facts and `file://` links in plain chat, then stop (`tool_calls: []`). For structured multi-choice pickers ($N \ge 2$), print option descriptions and `file://` links in chat `content` on the same step calling `ask_question`. An uninterrupted prior chat turn also satisfies context. Never defer option descriptions until after `ask_question`.
+4. At any pause gate ($N = 1$), never call `ask_question` (`PreToolUse` enforces `SCAR-PROC-0161`). Print the proposal, `file://` links, and Non-Blocking Observation (NBO) options in plain chat, then stop (`tool_calls: []`). At Target 45, write 1 to 2 concise sentences per pillar heading and link `.workflow/state/40_critic_review.md`. Format Target 42 and Target 45 using `04_six_pillars_adversarial_review.md` and `review.nboDisplayFormat`. Keep each concrete observation separate from its recommended action.
 
 ### 1.3 Ticket Disambiguation and Commit Protocol
 
@@ -60,7 +61,7 @@ At Target 10, fetch full issue threads with `gh issue view <number> --comments` 
 
 ### 1.9 Target 40 Model Picker Configuration Bypass and Turn Pause Invariant (GH-81)
 
-If `.workflow/config.json` specifies `workers` or `"inherit"`, bypass the model picker prompt. When unconfigured in interactive IDEs, prompt for a deep-reasoning model and pause (`tool_calls: []`) before dispatching `adversarial-critic`. Recommend `/compact` or a fresh session before `"subagent"` critic runs on long sessions.
+Bypass the model picker when `.workflow/config.json` sets `workers` or `"inherit"`. When unconfigured, prompt for a deep-reasoning model and pause (`tool_calls: []`) before `adversarial-critic`. Recommend `/compact` or a fresh session before `"subagent"` critic runs.
 
 ### 1.10 Workflow-Wide Merge-Conflict Inspection, Complexity Gating, and Critic Re-Audit Invariant (GH-126, GH-326)
 

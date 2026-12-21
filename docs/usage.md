@@ -106,6 +106,22 @@ Makeflow stops tool calls at six checkpoints (`SCAR-PROC-0102`). Agents must nev
 | Push Gate | `T60` | Branch merges cleanly with `main` | `"Approved. Push branch and open PR."` |
 | Landing Gate | `T75` | Remote CI passes and review bots finish | `"All checks green. Squash and merge."` |
 
+### Per-Ticket Post-Commit Autopilot (`T50 -> T90`)
+
+At Target 50, you may authorize Post-Commit Autopilot for the active ticket.
+For example, reply `"Commit approved with autopilot to make finish"`.
+Makeflow verifies your Target 50 `USER_INPUT` turn first.
+It then records autopilot state in `.workflow/state/approvals.json` via `make -f .workflow/state/Makefile arm-autopilot` or `AUTOPILOT=1`.
+
+- Automates `T50` commit, `T60` push, PR creation, `T70` polling, `T75`/`T80` landing, and `T90` `make finish`.
+- Skips interactive lesson-triage and SemVer release pickers at Target 90.
+- Keeps `CHANGELOG.md` entries under `## [Unreleased]`.
+- Resolves strictly mechanical `git rebase origin/main` conflicts (`CHANGELOG.md`, `.workflow/history.*`, or `sync.deterministicArtifacts`).
+- After mechanical rebase, runs `verify-regression`, `make test-static`, and mandatory `T60 -> T40` critic re-audit.
+- Disarms fail-closed on complex conflicts, test failures, static failures, or post-rebase critic blockers.
+- Also disarms on CI failures, actionable bot findings, `CHANGES_REQUESTED`, `PR_CLOSED`, or guard failures.
+- Agents never self-arm autopilot (`SCAR-PROC-0102`), and `make finish` clears state automatically.
+
 ---
 
 ## Test Safety and Data Isolation

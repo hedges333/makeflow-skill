@@ -104,10 +104,10 @@ check-agents-budget:
 
 ast-lint:
 	@echo "Running structural AST scrubber..."
-	@$(PYTHON) "$(SCRIPTS_DIR)/ast_scrub.py" --src-dir "$(LIB_DIR)" --strict
-	@$(PYTHON) "$(SCRIPTS_DIR)/ast_scrub.py" --src-dir "$(SCRIPTS_DIR)" --strict
-	@$(PYTHON) "$(SCRIPTS_DIR)/ast_scrub.py" --src-dir "$(MCP_DIR)" --strict
-	@$(PYTHON) "$(SCRIPTS_DIR)/ast_scrub.py" --src-dir "$(TESTS_DIR)" --strict
+	@$(PYTHON) "$(SCRIPTS_DIR)/ast_scrub.py" --src-dir "$(LIB_DIR)" --strict || (rc=$$?; $(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" disarm-autopilot --reason "ast-lint failed (exit $$rc)" >/dev/null 2>&1 || true; exit $$rc)
+	@$(PYTHON) "$(SCRIPTS_DIR)/ast_scrub.py" --src-dir "$(SCRIPTS_DIR)" --strict || (rc=$$?; $(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" disarm-autopilot --reason "ast-lint failed (exit $$rc)" >/dev/null 2>&1 || true; exit $$rc)
+	@$(PYTHON) "$(SCRIPTS_DIR)/ast_scrub.py" --src-dir "$(MCP_DIR)" --strict || (rc=$$?; $(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" disarm-autopilot --reason "ast-lint failed (exit $$rc)" >/dev/null 2>&1 || true; exit $$rc)
+	@$(PYTHON) "$(SCRIPTS_DIR)/ast_scrub.py" --src-dir "$(TESTS_DIR)" --strict || (rc=$$?; $(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" disarm-autopilot --reason "ast-lint failed (exit $$rc)" >/dev/null 2>&1 || true; exit $$rc)
 
 check-intake:
 	@$(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" intake $(if $(TICKET),--ticket $(TICKET),)
@@ -117,23 +117,23 @@ release-intake:
 
 semgrep-check:
 	@echo "Validating Makeflow MIT Semgrep scar rules and running offline checks..."
-	@$(VENV_PYTHON) "$(SCRIPTS_DIR)/semgrep_check.py" --validate-rules --strict --repo-root "$(MKFILE_DIR)"
-	@$(VENV_PYTHON) "$(SCRIPTS_DIR)/semgrep_check.py" --repo-root "$(REPO_ROOT)" --strict
+	@$(VENV_PYTHON) "$(SCRIPTS_DIR)/semgrep_check.py" --validate-rules --strict --repo-root "$(MKFILE_DIR)" || (rc=$$?; $(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" disarm-autopilot --reason "semgrep-check failed (exit $$rc)" >/dev/null 2>&1 || true; exit $$rc)
+	@$(VENV_PYTHON) "$(SCRIPTS_DIR)/semgrep_check.py" --repo-root "$(REPO_ROOT)" --strict || (rc=$$?; $(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" disarm-autopilot --reason "semgrep-check failed (exit $$rc)" >/dev/null 2>&1 || true; exit $$rc)
 
 test-static: ast-lint semgrep-check
 	@echo "Running pre-flight structural static analysis..."
-	@$(PYTHON) "$(SCRIPTS_DIR)/static_check.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(PYTHON) "$(SCRIPTS_DIR)/static_check.py" || ($(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" disarm-autopilot --reason "static_check.py failed" >/dev/null 2>&1 || true; $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id TEST-0010 \
 		--code STATIC_CHECK_FAILED \
 		--trigger "scripts/static_check.py reported Python syntax or undefined-symbol errors." \
 		--rejected "Running functional suites before structural static checks pass." \
-		--reflex "Fix reported syntax or symbol errors and re-run make test-static."
-	@$(TEST_ENV) $(PYTHON) "$(MKFILE_DIR)/tests/test_static_analysis.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+		--reflex "Fix reported syntax or symbol errors and re-run make test-static.")
+	@$(TEST_ENV) $(PYTHON) "$(MKFILE_DIR)/tests/test_static_analysis.py" || ($(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" disarm-autopilot --reason "test_static_analysis.py failed" >/dev/null 2>&1 || true; $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id TEST-0010 \
 		--code STATIC_ANALYSIS_SUITE_FAILED \
 		--trigger "tests/test_static_analysis.py failed." \
 		--rejected "Proceeding when pre-flight static analysis tests fail." \
-		--reflex "Run $(PYTHON) tests/test_static_analysis.py directly, fix the regression, and re-run make test-static."
+		--reflex "Run $(PYTHON) tests/test_static_analysis.py directly, fix the regression, and re-run make test-static.")
 
 test-safe-copy:
 	@echo "Testing safe cross-user file promotion..."

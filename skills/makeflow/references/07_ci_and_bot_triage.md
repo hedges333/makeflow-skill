@@ -102,7 +102,10 @@ Makeflow preserves zero-wait sole-developer behavior by default while supporting
 
 ## 2. Target 75: Ready to Land Gate
 
-Target 75 is a mandatory human pause gate.
+Target 75 is a mandatory human pause gate unless verified Target 50 Post-Commit Autopilot is armed in `.workflow/state/approvals.json`.
+Under Post-Commit Autopilot, Target 70 disarms autopilot immediately if any CI check fails or `workflow_poll_ci` reports an error.
+Target 70 also disarms on `REMEDIATION_REQUIRED`, `CHANGES_REQUESTED`, or any actionable bot finding (`Accept` or unresolved non-`Acknowledge`).
+When CI passes with zero actionable findings and `70_bot_triage.json` declares `ready_to_land: true`, autopilot advances `T70 -> T75 -> T80` and merges cleanly.
 
 1. In GitHub mode, verify that `gh pr view` reports `mergeable: "MERGEABLE"` and `mergeStateStatus: "CLEAN"`. In Pure Git Mode (`SCAR-GIT-0030`), verify that local test suites pass with `make all`.
 2. Print the CI status summary (or local test sweep evidence in Pure Git Mode) and resolved bot comment count in chat.

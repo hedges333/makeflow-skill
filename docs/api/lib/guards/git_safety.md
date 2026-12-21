@@ -48,6 +48,38 @@ Returns:
   Immutable ``GitTokenVerdict`` describing whether the command is allowed,
   blocked as destructive, or gated for human operator approval.
 
+### `has_wildcard_push_flags(tokens: Sequence[str]) -> bool`
+
+Returns True when a ``git push`` command passes ``--all``, ``--mirror``, or ``--tags``.
+
+Args:
+  tokens: Tokenized single shell command (may include wrapper prefixes).
+
+Returns:
+  True when ``git push`` includes wildcard ref flags that could push
+  protected default branches or unintended refs.
+
+### `is_push_to_default_branch(positionals: Sequence[str]) -> bool`
+
+Returns True when ``git push`` positional refspecs target ``main`` or ``master``.
+
+Args:
+  positionals: Positional arguments captured from a ``git push`` invocation.
+
+Returns:
+  True when any refspec pushes directly to ``main`` or ``master``.
+
+### `classify_git_rebase_action(tokens: Sequence[str]) -> str`
+
+Classifies the action of a tokenized ``git rebase`` command.
+
+Args:
+  tokens: Tokenized single shell command (may include wrapper prefixes).
+
+Returns:
+  ``"continue"``, ``"abort"``, ``"skip"``, ``"start"`` for a ``git rebase``
+  invocation, or empty string when ``tokens`` is not a ``git rebase`` command.
+
 ### `evaluate_git_safety(cmd: str, state_dir: Optional[str] = None) -> Tuple[bool, str]`
 
 Checks all shell subcommands for destructive Git operations and gates.
@@ -55,7 +87,7 @@ Checks all shell subcommands for destructive Git operations and gates.
 Args:
   cmd: Raw shell command line string.
   state_dir: Optional path to ``.workflow/state`` used for Target 90 state
-    detection.
+    detection and verified autopilot checks.
 
 Returns:
   Tuple of ``(safe, reason)`` with deny taking precedence over approval gates

@@ -18,6 +18,7 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from lib.active_state import ActiveStateStore, atomic_write_text
+from lib.gates.autopilot_gates import disarm_autopilot_if_armed
 from lib.report_renderers import (
     CANONICAL_SIX_PILLAR_HEADINGS,
     render_critic_review_markdown,
@@ -579,6 +580,12 @@ def promote_review_round(
         blocker_count=len(normalized["blockers"]),
         errors=(),
     )
+    if validation.verdict == "REJECTED" or (validation.blocker_count or 0) > 0:
+      disarm_autopilot_if_armed(
+          state_dir,
+          f"Target 40 adversarial critic review round {round_num} reported"
+          f" {validation.blocker_count} blocker(s).",
+      )
     return ReviewPromotionOutcome(
         promoted=True,
         round_number=round_num,
@@ -627,6 +634,12 @@ def promote_review_round(
     os.unlink(dst_json)
   except FileNotFoundError:
     pass
+  if validation.verdict == "REJECTED" or (validation.blocker_count or 0) > 0:
+    disarm_autopilot_if_armed(
+        state_dir,
+        f"Target 40 adversarial critic review round {round_num} reported"
+        f" {validation.blocker_count} blocker(s).",
+    )
   return ReviewPromotionOutcome(
       promoted=True,
       round_number=round_num,

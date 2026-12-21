@@ -135,3 +135,15 @@ Target 50 is a mandatory human pause gate.
    - Zero temporary `wip(sync):` checkpoint commits remain in `merge-base..HEAD` (`UNSQUASHED_WIP_SYNC_COMMIT`). If `prepare-sync` and `complete-sync` created one checkpoint commit, amend it with `git commit --amend -F .workflow/state/50_commit_msg.txt`. If multiple commits exist, run `git reset --soft $(git merge-base HEAD origin/main) && git commit -F .workflow/state/50_commit_msg.txt` after operator approval.
 7. If a Git remote exists, run `make -f .workflow/state/Makefile push APPROVED=1` (or set `humanCommitApproved: true`). If zero remotes exist in Pure Git Mode (`SCAR-GIT-0030`), run `make -f .workflow/state/Makefile bot-quiescence APPROVED=1`. Both Target 50 exit transitions (`T50 -> T60` and `T50 -> T70`) run post-commit `HEAD` revalidation automatically before advancing. Run `git commit` and `make -f .workflow/state/Makefile push APPROVED=1` in separate shell calls without `&&`.
 8. If upstream `origin/main` introduces merge conflicts at Target 50 (`SCAR-GIT-0020`), stop without altering Git state (`SCAR-GIT-0025`) and follow `06_clean_commit_and_pr.md` Section 1. Inspect the upstream commit summary and conflicting hunks, then classify trivial/mechanical versus complex/semantic complexity. For complex conflicts, prompt the operator for a conflict-resolution plan or `20_plan.md` revision before dispatching `tdd-worker`. After operator-approved resolution, run `verify-regression`, re-lock `.workflow/state/approved_tree.txt` (`SCAR-GIT-0023`), run `make test-static`, and run Target 40 `adversarial-critic` (`SCAR-PROC-0105`).
+
+## 4. Per-Ticket Post-Commit Autopilot (`T50 -> T90`)
+
+A human operator may authorize Post-Commit Autopilot at Target 50.
+For example, reply `"Commit approved with autopilot to make finish"`.
+
+1. Autopilot applies strictly to one ticket and never enables globally.
+2. Run `make -f .workflow/state/Makefile arm-autopilot` after human Target 50 autopilot approval. You may also pass `AUTOPILOT=1` on `push APPROVED=1` or `bot-quiescence APPROVED=1`.
+3. `PreToolUse` and `scripts/workflow_gates.py` verify the Target 50 human `USER_INPUT` turn (`SCAR-PROC-0102`). Self-arming attempts fail closed.
+4. Armed autopilot automates `T50` commit, `T60` push, PR creation, and `T70 -> T80` landing. It resolves mechanical `git rebase origin/main` conflicts (`CHANGELOG.md`, `.workflow/history.*`, `sync.deterministicArtifacts`). After rebase, it runs `verify-regression`, `make test-static`, and `T60 -> T40` critic re-audit. At Target 90, it runs `scripts/scar_miner.py closeout --autopilot` and `make finish`.
+5. Autopilot disarms immediately on complex conflicts, test failures, static failures, or critic blockers. It also disarms on CI failures, actionable bot findings, `CHANGES_REQUESTED`, `PR_CLOSED`, or guard failures. Destructive Git commands stay unconditionally denied (`SCAR-GIT-0025`).
+6. Run `make -f .workflow/state/Makefile disarm-autopilot REASON="<reason>"` to disarm manually. Running `make finish` clears `.workflow/state/approvals.json` automatically.

@@ -73,9 +73,19 @@ Declare those artifacts in `.workflow/config.json` under `sync.deterministicArti
    - `verify-regression` passes on the integrated tree.
 7. Any non-artifact conflict, blob drift, or failed verifier fails closed. Fall back to the full `SCAR-GIT-0020` and `SCAR-GIT-0023` Target 40 `adversarial-critic` re-audit.
 
+### 1.3 Mechanical Rebase Handling Under Post-Commit Autopilot
+
+When verified human-armed Post-Commit Autopilot is active in `.workflow/state/approvals.json`:
+
+1. Mechanical conflicts cover only `CHANGELOG.md`, `.workflow/history.json`, `.workflow/history.md`, and declared `sync.deterministicArtifacts`.
+2. At Target 50 and Target 60, `PreToolUse` allows `git rebase origin/main` and `git rebase --continue` only for strictly mechanical conflicts.
+3. After resolving a mechanical conflict, run `verify-regression`, re-lock `.workflow/state/approved_tree.txt`, and run `make -f .workflow/state/Makefile test-static`. Then run `make -f .workflow/state/Makefile adversarial-review FROM=T60` (or `relock-artifacts` for artifact-only conflicts).
+4. Autopilot stays armed across `T60 -> T40`. It continues through `T40 -> T45 -> T50 -> T60` when the critic returns `APPROVED` with `0` blockers.
+5. Any complex conflict, regression failure, static failure, or failed `relock-artifacts` disarms autopilot immediately. Open-PR rebase attempts (`SCAR-GIT-0018`) and post-rebase critic blockers (`T40 -> T42`) also disarm and halt for human direction.
+
 ## 2. Human Push Approval Gate
 
-Target 60 is a mandatory human pause gate.
+Target 60 is a mandatory human pause gate unless verified Target 50 Post-Commit Autopilot is armed in `.workflow/state/approvals.json`.
 If zero Git remotes exist in Pure Git Mode (`SCAR-GIT-0030`), skip Target 60 via `T50 -> T70`.
 If any Git remote exists, enter Target 60 even when `HOSTING_MODE: PURE_GIT` is active.
 

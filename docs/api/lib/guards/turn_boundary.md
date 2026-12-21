@@ -43,6 +43,78 @@ Args:
 Returns:
   List of normalized target-transition dictionaries.
 
+### `extract_arm_autopilot_calls(tool_calls, default_state_dir = '')`
+
+Extracts shell invocations targeting ``arm-autopilot`` from ``tool_calls``.
+
+Args:
+  tool_calls: Sequence of serialized tool-call dictionaries.
+  default_state_dir: Optional fallback ``.workflow/state`` directory path.
+
+Returns:
+  List of dicts with ``workspaceDir`` and ``stateDir`` for each matching call.
+
+### `human_message_authorizes_autopilot(text)`
+
+Returns True when human chat text explicitly authorizes post-commit autopilot.
+
+Requires unambiguous affirmative opt-in intent to enable, arm, or run
+autopilot and rejects bare topic mentions, questions, commit-message
+revision requests, declines, and manual-review overrides.
+
+Args:
+  text: Raw content string from a verified human ``USER_INPUT`` step.
+
+Returns:
+  True when the message explicitly authorizes autopilot, otherwise False.
+
+### `human_message_disarms_autopilot(text)`
+
+Returns True when human chat text explicitly requests disarming autopilot.
+
+Args:
+  text: Raw content string from a verified human ``USER_INPUT`` step.
+
+Returns:
+  True when the message explicitly stops, cancels, disables, or disarms
+  autopilot, otherwise False.
+
+### `verify_human_autopilot_authorization(state_dir, transcript_path = '')`
+
+Verifies an explicit human Target 50 turn authorized post-commit autopilot.
+
+Fails closed under ``SCAR-PROC-0102`` unless:
+1. The active workflow target in ``state_dir`` is strictly ``T50``,
+2. A readable session transcript JSONL file exists,
+3. An intervening human ``USER_INPUT`` step occurred strictly after Target 50
+   entry (not in the same autonomous turn and never a ``SYSTEM_MESSAGE``), and
+4. That human turn explicitly authorizes autopilot without negation.
+
+Args:
+  state_dir: Path to ``.workflow/state``.
+  transcript_path: Optional active transcript JSONL path (falls back to
+    ``gate_entry.json["transcriptPath"]`` when omitted).
+
+Returns:
+  Tuple ``(authorized, reason, human_turn_step_index, effective_transcript)``.
+
+### `is_verified_autopilot_armed(state_dir, transcript_path = '')`
+
+Returns True only when ``approvals.json`` holds verified human-armed autopilot.
+
+Cross-checks ``AutopilotApproval`` against the active session status, ticket
+ID scope, and the recorded human ``USER_INPUT`` step in the session
+transcript so forged ``approvals.json`` records or later human stop requests
+fail closed (SCAR-PROC-0102).
+
+Args:
+  state_dir: Path to ``.workflow/state``.
+  transcript_path: Optional live session transcript JSONL path.
+
+Returns:
+  True when post-commit autopilot is actively armed and cryptographically
+  anchored to a verified Target 50 human ``USER_INPUT`` step, else False.
+
 ### `is_from_omitted_recovery_transition(curr_t, next_t, from_omitted)`
 
 Returns True when an overloaded recovery loop-back omitted explicit FROM=.

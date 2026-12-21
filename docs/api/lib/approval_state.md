@@ -4,12 +4,13 @@
 
 [Back to API Reference](../index.md)
 
-Canonical JSON approval state modeling and atomic persistence (GH-388).
+Canonical JSON approval state modeling and atomic persistence (GH-388, GH-590).
 
-Provides immutable ``PlanApproval``, ``ReviewApproval``, and ``ApprovalState``
-value objects, file SHA-256 verification, and the atomic ``ApprovalStateStore``
-repository for ``.workflow/state/approvals.json``. This leaf module imports
-only the Python standard library and ``lib.active_state.atomic_write_text``.
+Provides immutable ``PlanApproval``, ``ReviewApproval``, ``AutopilotApproval``,
+and ``ApprovalState`` value objects, file SHA-256 verification, and the atomic
+``ApprovalStateStore`` repository for ``.workflow/state/approvals.json``. This
+leaf module imports only the Python standard library and
+``lib.active_state.atomic_write_text``.
 
 ## Classes
 
@@ -103,13 +104,63 @@ Returns:
   ``locked_tree_sha`` or ``approved_tree.txt`` is absent while
   ``locked_tree_sha`` is empty.
 
+### `class AutopilotApproval`
+
+Immutable per-ticket Target 50 post-commit autopilot record (GH-590).
+
+Attributes:
+  armed: True when post-commit autopilot (``T50 -> T90``) is currently active.
+  ticket_id: Canonical ticket identifier scoping autopilot to one session.
+  armed_from_target: Source target where human authorization occurred
+    (must be ``"T50"`` while ``armed`` is True).
+  human_turn_step_index: Non-negative transcript step index of the
+    authorizing human ``USER_INPUT`` turn.
+  armed_at: UTC ISO-8601 timestamp when autopilot was armed.
+  transcript_path: Session transcript path anchoring the human turn.
+  disarmed_at: UTC ISO-8601 timestamp when autopilot was disarmed, if any.
+  disarmed_reason: Concrete fail-closed halt reason recorded on disarm.
+
+#### `AutopilotApproval.from_dict(cls, data: Any) -> Optional['AutopilotApproval']`
+
+Constructs a validated ``AutopilotApproval`` from a JSON dictionary.
+
+Fails closed by returning None when types are invalid, booleans masquerade
+as integers (SCAR-LANG-PYTHON-DATA-0005), or an armed record lacks a valid
+ticket ID, ``"T50"`` source target, or non-negative human turn step index.
+
+Args:
+  data: Candidate mapping loaded from ``approvals.json["autopilot"]``.
+
+Returns:
+  Normalized immutable ``AutopilotApproval``, or None when invalid.
+
+#### `AutopilotApproval.to_dict(self) -> Dict[str, Any]`
+
+Serializes this autopilot approval into a JSON-compatible dictionary.
+
+Returns:
+  Dictionary containing canonical ``AutopilotApproval`` fields.
+
+#### `AutopilotApproval.is_active_for_ticket(self, ticket_id: str = '') -> bool`
+
+Checks whether autopilot is actively armed for ``ticket_id``.
+
+Args:
+  ticket_id: Optional active ticket identifier to match case-insensitively.
+
+Returns:
+  True only when armed from ``T50`` with a valid step index and matching
+  ticket identifier.
+
 ### `class ApprovalState`
 
-Immutable aggregate holding plan and review approvals in ``approvals.json``.
+Immutable aggregate holding plan, review, and autopilot approvals in ``approvals.json``.
 
 Attributes:
   plan: Optional ``PlanApproval`` recorded when Target 20 approval passes.
   review: Optional ``ReviewApproval`` recorded when Target 45 approval passes.
+  autopilot: Optional ``AutopilotApproval`` recorded when Target 50 human
+    autopilot authorization passes (GH-590).
 
 #### `ApprovalState.from_dict(cls, data: Any) -> 'ApprovalState'`
 
@@ -135,28 +186,36 @@ Checks whether a valid ``ReviewApproval`` record is present.
 Returns:
   True when ``review`` is populated, otherwise False.
 
-#### `ApprovalState.is_empty(self) -> bool`
+#### `ApprovalState.has_armed_autopilot(self, ticket_id: str = '') -> bool`
 
-Checks whether neither plan nor review approval is recorded.
+Checks whether an active ``AutopilotApproval`` is armed for ``ticket_id``.
+
+Args:
+  ticket_id: Optional canonical ticket identifier to verify scope against.
 
 Returns:
-  True when both ``plan`` and ``review`` are None, otherwise False.
+  True when ``autopilot`` is actively armed for ``ticket_id``, otherwise False.
+
+#### `ApprovalState.is_empty(self) -> bool`
+
+Checks whether no plan, review, or autopilot approval is recorded.
+
+Returns:
+  True when ``plan``, ``review``, and ``autopilot`` are all None.
 
 #### `ApprovalState.to_dict(self) -> Dict[str, Any]`
 
 Serializes this aggregate into a JSON-compatible dictionary.
 
 Returns:
-  Dictionary with ``plan`` and ``review`` keys mapped to dicts or None.
+  Dictionary with ``plan``, ``review``, and ``autopilot`` keys.
 
 #### `ApprovalState.summary_dict(self) -> Dict[str, Any]`
 
 Returns a compact camelCase approval summary for ``workflow_get_state``.
 
 Returns:
-  Dictionary containing ``planApproved``, ``planSha256``,
-  ``authorizedGovernanceFiles``, ``reviewApproved``, ``reviewRound``, and
-  ``lockedTreeSha``.
+  Dictionary containing plan, review, and post-commit autopilot fields.
 
 ### `class ApprovalStateStore`
 
@@ -237,7 +296,7 @@ Raises:
 
 #### `ApprovalStateStore.record_review_approval(self, review_round: int, locked_tree_sha: str, approved_at: str = '') -> ApprovalState`
 
-Atomically records a Target 45 review approval while preserving plan approval.
+Atomically records a Target 45 review approval while preserving plan and autopilot.
 
 Args:
   review_round: Positive integer review round from ``40_critic_review.json``.
@@ -250,11 +309,53 @@ Returns:
 Raises:
   ValueError: If ``review_round`` is not a positive integer.
 
+#### `ApprovalStateStore.arm_autopilot(self, ticket_id: str, human_turn_step_index: int, transcript_path: str = '', armed_at: str = '') -> ApprovalState`
+
+Atomically arms per-ticket Target 50 post-commit autopilot in ``approvals.json``.
+
+Args:
+  ticket_id: Canonical ticket identifier scoping the session.
+  human_turn_step_index: Non-negative step index of the authorizing human
+    ``USER_INPUT`` turn.
+  transcript_path: Session transcript path anchoring the human turn.
+  armed_at: Optional UTC ISO-8601 timestamp (defaults to current UTC time).
+
+Returns:
+  Persisted immutable ``ApprovalState``.
+
+Raises:
+  ValueError: If ``ticket_id`` is empty or ``human_turn_step_index`` is not
+    a non-negative integer.
+
+#### `ApprovalStateStore.disarm_autopilot(self, reason: str, disarmed_at: str = '') -> ApprovalState`
+
+Atomically disarms an armed autopilot record with an audit reason.
+
+Preserves ``plan``, ``review``, and prior autopilot metadata while setting
+``armed=False`` and recording ``disarmed_reason``. Acts as a no-op when
+autopilot is not currently armed.
+
+Args:
+  reason: Concrete fail-closed reason explaining why autopilot halted.
+  disarmed_at: Optional UTC ISO-8601 timestamp (defaults to current UTC time).
+
+Returns:
+  Updated ``ApprovalState`` after disarming (or unchanged when not armed).
+
+#### `ApprovalStateStore.clear_autopilot(self) -> ApprovalState`
+
+Removes the autopilot record while preserving plan and review approvals.
+
+Removes ``approvals.json`` completely when no approvals remain.
+
+Returns:
+  Updated ``ApprovalState`` with ``autopilot=None``.
+
 #### `ApprovalStateStore.clear_review_approval(self) -> ApprovalState`
 
-Clears Target 45 review approval while preserving Target 20 plan approval.
+Clears Target 45 review approval while preserving plan and autopilot approvals.
 
-Removes ``approvals.json`` completely when no plan approval remains.
+Removes ``approvals.json`` completely when no plan or autopilot record remains.
 
 Returns:
   Updated ``ApprovalState`` after clearing review approval.
