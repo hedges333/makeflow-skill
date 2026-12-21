@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-PERL-FAIL-0001",
+  "original_id": null,
+  "title": "Lexical `autodie` Scope Gaps on `print`, `system`, and Called Modules",
+  "category": "FAIL",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "autodie"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Relying on `use autodie;` to enforce automatic exception checks across Perl I/O and subprocesses",
+  "wound": "Default `use autodie;` stays strictly lexical to the current block, never wraps `print` or `say`, and omits `system` unless `:all` is imported (requiring `IPC::System::Simple`). Silent write and command failures slip past unchecked.",
+  "trap": "Developers add `use autodie;` at the top of an entrypoint assuming every `print`, `system`, and imported module call now throws automatically.",
+  "circuit_breaker": "If code relies on bare `use autodie;` to guard `print`, `system`, or helper modules, halt and add explicit checks.",
+  "reflex": "Check `print`/`say` and `system` return values explicitly, or import `use autodie qw(:all);` inside every module that needs lexical guards.",
+  "socratic_probe": "Will bare `use autodie;` leave `print`, `system`, or helper modules unchecked? Did you halt to verify return values explicitly?",
+  "keywords": [
+    "perl use autodie pragma",
+    "perl autodie system command",
+    "perl autodie print say",
+    "perl IPC::System::Simple",
+    "perl automatic io exceptions",
+    "perl lexical pragma scope",
+    "perl check print return value",
+    "perl system exit verification",
+    "perl strict io handling",
+    "perl module boundary autodie",
+    "perl autodie :all tag"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (autodie lexical scope and :all tag)",
+  "reference_url": "https://perldoc.perl.org/autodie",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

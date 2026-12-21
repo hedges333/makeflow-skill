@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-PERL-SEC-0002",
+  "original_id": null,
+  "title": "Single-Argument `system` and Single-Element Array Shell Interpolation",
+  "category": "SEC",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "IPC::Run3"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Spawning external commands with `system`, `exec`, backticks, or `open` pipes in Perl",
+  "wound": "Passing a single string to `system($cmd)` or a one-element array `system(@cmd)` invokes `/bin/sh -c` whenever shell metacharacters appear, enabling command injection via filenames or user arguments.",
+  "trap": "Developers pass `@cmd` to `system(@cmd)` assuming list form always bypasses the shell even when `@cmd` holds only one element.",
+  "circuit_breaker": "If `system`, `exec`, or backticks receives a single string or dynamic `@cmd` without indirect-object form, halt and bypass the shell.",
+  "reflex": "Invoke external commands with `system { $cmd[0] } @cmd`, multi-argument `open my $pipe, '-|', @cmd`, or `IPC::Run3::run3(\\@cmd, ...)` to bypass `/bin/sh`.",
+  "socratic_probe": "Will `system(@cmd)` invoke `/bin/sh` if `@cmd` contains one element with metacharacters? Did you halt to use `system { $cmd[0] } @cmd` or `IPC::Run3`?",
+  "keywords": [
+    "perl run external command",
+    "perl system exec list form",
+    "perl indirect object system",
+    "perl IPC::Run3 capture output",
+    "perl open pipe subprocess",
+    "perl avoid shell interpolation",
+    "perl execute cli tool",
+    "perl pass arguments to subprocess",
+    "perl replace backticks qx",
+    "perl safe subprocess execution",
+    "perl IPC::Open3 command array",
+    "perl Capture::Tiny system command",
+    "perl exec external binary"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (indirect-object system and exec)",
+  "reference_url": "https://perldoc.perl.org/functions/system",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

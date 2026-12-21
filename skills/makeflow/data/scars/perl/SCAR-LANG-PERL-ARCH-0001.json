@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-PERL-ARCH-0001",
+  "original_id": null,
+  "title": "Calling Bare `exit` Inside Reusable Library Packages Instead of Returning Exit Codes",
+  "category": "ARCH",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing reusable Perl CLI runners or library `.pm` packages tested in-process under `prove`",
+  "wound": "Calling `exit($code)` inside a `lib/*.pm` module terminates the `Test::More` or `Test2::V0` test process immediately, hiding later subtests and breaking in-process unit testing.",
+  "trap": "Developers port standalone `.pl` scripts into `.pm` modules and leave `exit 1` inside argument parsing or command handlers.",
+  "circuit_breaker": "If a `.pm` module or `BaseScript` method calls bare `exit()`, halt and return an integer exit code instead.",
+  "reflex": "Encapsulate CLI logic in a `BaseScript` package under `lib/` that returns integer exit codes. Keep `exit Script->new->execute(...) unless caller;` in thin `bin/` wrappers.",
+  "socratic_probe": "Does any `lib/*.pm` subroutine call bare `exit()` and abort `prove`? Did you halt to return integer exit codes via `BaseScript`?",
+  "keywords": [
+    "perl cli script architecture",
+    "perl testable script BaseScript",
+    "perl unit test cli module",
+    "perl return exit code",
+    "perl prove in-process test",
+    "perl bin wrapper lib module",
+    "perl getopt cli runner",
+    "perl unless caller script",
+    "perl reusable command package",
+    "perl capture stdout stderr test",
+    "perl GetOptionsFromArray cli"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (in-process CLI testability and exit)",
+  "reference_url": "https://perldoc.perl.org/functions/exit",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

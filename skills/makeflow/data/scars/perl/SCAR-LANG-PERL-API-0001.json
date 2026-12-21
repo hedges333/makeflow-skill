@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-PERL-API-0001",
+  "original_id": null,
+  "title": "Scalar vs List Context Mismatch Returning Array Counts and `wantarray` Ambiguity",
+  "category": "API",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Returning arrays or context-sensitive values from Perl subroutines called in scalar or list context",
+  "wound": "Returning an array `@items` from a subroutine evaluates to its element count in scalar context instead of a collection. Context-sensitive `wantarray` subroutines produce different return shapes across call sites.",
+  "trap": "Developers write `return @items;` or branch on `wantarray` expecting callers to infer the intended list or scalar shape.",
+  "circuit_breaker": "If a public subroutine returns a collection across mixed call contexts, stop and return an explicit arrayref or fixed shape.",
+  "reflex": "Return `\\@items` consistently for collection results instead of context-dependent `wantarray` branches. Document scalar or list return contracts explicitly on every subroutine.",
+  "socratic_probe": "When a subroutine returns `@items` or branches on `wantarray`, must you halt and return `\\@items`? How does every caller evaluate the return context?",
+  "keywords": [
+    "perl subroutine return array",
+    "perl scalar vs list context",
+    "perl wantarray return value",
+    "perl return array reference",
+    "perl function return list",
+    "perl sub return count",
+    "perl arrayref api design",
+    "perl list context assignment",
+    "perl scalar context evaluation",
+    "perl consistent return contract",
+    "perl return hashref collection"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (subroutine context and wantarray)",
+  "reference_url": "https://perldoc.perl.org/perlsub",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

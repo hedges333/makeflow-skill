@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-PERL-REGEX-0007",
+  "original_id": null,
+  "title": "Catastrophic Backtracking From Nested Overlapping Regex Quantifiers",
+  "category": "REGEX",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running Perl regular expressions against untrusted or variable-length input strings",
+  "wound": "Nested overlapping quantifiers like `/\\A(\\w+)+\\z/` or overlapping alternations evaluate exponentially many backtrack paths on non-matching inputs, freezing Perl worker processes at 100 percent CPU.",
+  "trap": "Developers test complex regexes only against short matching fixtures and overlook worst-case backtracking on long non-matching inputs.",
+  "circuit_breaker": "If a regex on external input nests quantifiers or overlapping alternations, halt and make repetition non-overlapping or possessive.",
+  "reflex": "Eliminate nested quantifiers and use negated classes (`[^,]+`). Apply possessive quantifiers (`++`, `*+`) or atomic groups `(?>...)`, and bound input lengths.",
+  "socratic_probe": "Can a long non-matching string trigger exponential backtracking in nested quantifiers? Did you halt to use possessive quantifiers or non-overlapping classes?",
+  "keywords": [
+    "perl regex performance untrusted input",
+    "perl atomic group possessive quantifier",
+    "perl parse csv tokens regex",
+    "perl regex backtracking optimization",
+    "perl validate user input regex",
+    "perl complex pattern matching",
+    "perl multiline log parser regex",
+    "perl bounded input regex",
+    "perl negated character class",
+    "perl regex safety review",
+    "perl linear time regex design"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (backtracking, atomic groups, and possessive quantifiers)",
+  "reference_url": "https://perldoc.perl.org/perlre#Backtracking",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-PERL-ARCH-0002",
+  "original_id": null,
+  "title": "Default `@EXPORT` Namespace Pollution Instead of Explicit `@EXPORT_OK` Imports",
+  "category": "ARCH",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "Exporter"
+  ],
+  "diagnostic_codes": [
+    "Subroutine redefined"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring Perl library modules that export utility functions via `Exporter`",
+  "wound": "Listing subroutines in `@EXPORT` injects them automatically into every caller namespace on `use My::Util;`, silently overwriting peer functions or colliding with built-in names during later refactors.",
+  "trap": "Module authors populate `@EXPORT` by default to save callers from listing imported function names.",
+  "circuit_breaker": "If a new library package exports functions via `@EXPORT`, halt and move them to `@EXPORT_OK`.",
+  "reflex": "Declare opt-in exports with `our @EXPORT_OK = qw(...);` and optional `%EXPORT_TAGS`, or expose methods via an object-oriented package interface.",
+  "socratic_probe": "Will exporting symbols in `@EXPORT` collide with caller subroutines on `use`? Did you halt to switch to `@EXPORT_OK` or explicit OO methods?",
+  "keywords": [
+    "perl Exporter module design",
+    "perl export utility functions",
+    "perl EXPORT_OK EXPORT_TAGS",
+    "perl library package imports",
+    "perl namespace hygiene module",
+    "perl import list use module",
+    "perl shared helper package",
+    "perl avoid symbol collision",
+    "perl modular library exports",
+    "perl selective function import"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (Exporter @EXPORT vs @EXPORT_OK)",
+  "reference_url": "https://perldoc.perl.org/Exporter",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

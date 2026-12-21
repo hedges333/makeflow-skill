@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PERL-ERR-0003",
+  "original_id": null,
+  "title": "Reading Stale `$!` Before Verifying System Call Failure",
+  "category": "ERR",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Checking OS diagnostics from `$!` (`$ERRNO`) after Perl I/O or filesystem calls",
+  "wound": "Perl never clears `$!` after a successful syscall, and subsequent helper or logging calls overwrite `$!` immediately. Branching on `if ($!)` or logging `$!` late reports misleading phantom OS messages.",
+  "trap": "Developers test `if ($!)` instead of the syscall return value, or call a logger or `close()` before capturing `$!`.",
+  "circuit_breaker": "If code branches directly on `$!` or invokes another operation before saving `$!`, halt and inspect the return value first.",
+  "reflex": "Check the syscall return value first, immediately copy `my $errno = $!;`, and pass `$errno` into diagnostics or cleanup routines.",
+  "socratic_probe": "Does code branch on `$!` directly or run cleanup before copying `$!`? Did you halt to verify the return value and copy `$!` immediately?",
+  "keywords": [
+    "perl OS errno variable",
+    "perl check open unlink mkdir",
+    "perl capture system call status",
+    "perl English ERRNO variable",
+    "perl sysread syswrite check",
+    "perl preserve errno during cleanup",
+    "perl file io diagnostics",
+    "perl stat rename return check",
+    "perl posix errno handling"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (OS errno variable $! validity)",
+  "reference_url": "https://perldoc.perl.org/perlvar#%24OS_ERROR",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

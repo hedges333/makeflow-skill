@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-PERL-ERR-0002",
+  "original_id": null,
+  "title": "Ignoring `close` Return Status on Buffered Writes and Piped Handles",
+  "category": "ERR",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing output files or reading from piped filehandles (`-|` or `|-`) in Perl",
+  "wound": "Buffered writes often flush only during `close($fh)`, where full-disk or broken-pipe conditions surface. Piped `open` handles also report child non-zero exit codes strictly through `close($fh)` returning false.",
+  "trap": "Developers check `open` and `print` return values and then call bare `close($fh);` without checking its status.",
+  "circuit_breaker": "If code writes to a file or opens a pipe and ignores `close($fh)`, stop and check `close` explicitly.",
+  "reflex": "Check `close($fh) or die \"close failed: $! (status=$?)\"` on every writable and piped filehandle, or enable `use autodie qw(open close);`.",
+  "socratic_probe": "Could a full disk flush or non-zero child pipe exit go unnoticed on bare `close($fh)`? Did you stop to check `close($fh)` return status?",
+  "keywords": [
+    "perl close filehandle check",
+    "perl write file flush disk",
+    "perl piped open filehandle",
+    "perl check pipe child status",
+    "perl output stream close",
+    "perl print filehandle io",
+    "perl autodie open close",
+    "perl file write durability",
+    "perl subprocess pipe read",
+    "perl handle buffered output",
+    "perl close pipe exit code"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (close flush and pipe exit status)",
+  "reference_url": "https://perldoc.perl.org/functions/close",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

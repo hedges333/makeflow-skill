@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-PERL-API-0005",
+  "original_id": null,
+  "title": "Nested Hash Reference Auto-Vivification During Read-Only Existence Checks",
+  "category": "API",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Testing deeply nested keys inside Perl hash or array references with `exists`, `defined`, or truth checks",
+  "wound": "Checking `if (exists $cfg->{db}{pool}{max})` silently allocates `$cfg->{db} = { pool => {} }` whenever intermediate keys are absent. Later code inspecting `keys %$cfg` or serializing `$cfg` sees fabricated empty hashes.",
+  "trap": "Developers assume read-only `if`, `defined`, and `exists` expressions never mutate nested hash references.",
+  "circuit_breaker": "If a read check dereferences two or more levels on an optional hashref, stop and guard each parent key first.",
+  "reflex": "Guard each nested level sequentially (`exists $cfg->{db} && ref($cfg->{db}) eq 'HASH' && exists $cfg->{db}{host}`) or enable lexical `no autovivification;`.",
+  "socratic_probe": "Will checking `$cfg->{a}{b}{c}` allocate empty intermediate hashes in `$cfg`? Did you stop to guard parent keys or enable `no autovivification`?",
+  "keywords": [
+    "perl nested hashref check",
+    "perl exists nested hash key",
+    "perl check deep config key",
+    "perl autovivification pragma",
+    "perl optional nested structure",
+    "perl read json nested hash",
+    "perl safe hashref traversal",
+    "perl defined nested dereference",
+    "perl inspect deep hash",
+    "perl avoid mutating config hash",
+    "perl deep hash lookup"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (dereference auto-vivification)",
+  "reference_url": "https://perldoc.perl.org/perlref",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

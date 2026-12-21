@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-PERL-TEST-0002",
+  "original_id": null,
+  "title": "Mutating Global `%ENV`, `@ARGV`, or Working Directory Across Subtests Without `local`",
+  "category": "TEST",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "Test::More",
+    "File::Temp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Overriding environment variables, CLI arguments, or working directories inside Perl `.t` unit tests",
+  "wound": "Setting `$ENV{APP_MODE} = 'dev'` or calling `chdir($tmp)` directly in one subtest persists into every later test in the process, causing order-dependent test passes and blocking temp-dir cleanup.",
+  "trap": "Developers assign `$ENV{KEY}` or call `chdir` inside a subtest and forget to restore original values on exit or exception.",
+  "circuit_breaker": "If a test mutates `%ENV`, `@ARGV`, or `chdir` without scoped restoration, stop and localize the override.",
+  "reflex": "Wrap test overrides in `local $ENV{KEY} = ...;` or `local @ARGV = (...);`. Pass paths explicitly instead of `chdir`, or restore with a scope guard.",
+  "socratic_probe": "Will mutating `%ENV`, `@ARGV`, or `chdir` in a subtest persist into later tests? Did you stop to use `local` and explicit `File::Temp` paths?",
+  "keywords": [
+    "perl unit test environment variables",
+    "perl local ENV in test",
+    "perl subtest isolation",
+    "perl test chdir restore",
+    "perl mock ARGV unit test",
+    "perl File::Temp tempdir test",
+    "perl hermetic test fixture",
+    "perl order independent tests",
+    "perl Test::More setup teardown",
+    "perl inject config env test",
+    "perl File::pushd scoped chdir",
+    "perl isolate global test state"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (localized test state and tempdir)",
+  "reference_url": "https://perldoc.perl.org/File::Temp#FUNCTIONS",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

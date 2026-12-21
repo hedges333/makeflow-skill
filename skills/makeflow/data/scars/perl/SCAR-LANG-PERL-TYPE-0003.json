@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PERL-TYPE-0003",
+  "original_id": null,
+  "title": "Logical `||` Fallback Clobbering Valid `0` and Empty String Instead of `//`",
+  "category": "TYPE",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Applying default values to optional configuration parameters, counts, offsets, or flags in Perl",
+  "wound": "Writing `my $retries = $opts{retries} || 3;` or `$limit ||= 100;` overwrites an explicit caller value of `0` or `\"\"` with the fallback default because `0` and `\"\"` are falsy.",
+  "trap": "Developers use `||` and `||=` for default parameter assignment across numeric and string options.",
+  "circuit_breaker": "If a fallback uses `||` or `||=` where `0` or `\"\"` is valid, stop and switch to `//` or `//=`.",
+  "reflex": "Default optional parameters with defined-or `//` and `//=` (`my $retries = $opts{retries} // 3;`) so only `undef` triggers the fallback.",
+  "socratic_probe": "Will `$opts{retries} || 3` clobber an explicit `0` setting from the caller? Did you stop to switch to defined-or `//` or `//=`?",
+  "keywords": [
+    "perl default parameter value",
+    "perl defined-or operator //",
+    "perl optional hash argument default",
+    "perl fallback zero config",
+    "perl //= default assignment",
+    "perl subroutine default argument",
+    "perl handle undef default",
+    "perl options hash defaults",
+    "perl numeric zero option"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (defined-or // and //= operators)",
+  "reference_url": "https://perldoc.perl.org/perlop#Logical-Defined-Or",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

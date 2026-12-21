@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-PERL-REGEX-0001",
+  "original_id": null,
+  "title": "Reading Stale `$1` and `$2` Capture Variables After an Unmatched Regex",
+  "category": "REGEX",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Extracting substrings with Perl regular expression capture groups (`$1`, `$2`, `%+`)",
+  "wound": "Perl updates `$1`, `$2`, and `%+` only when a match succeeds. If the current regex does not match, `$1` still holds the captured value from an earlier successful match in the same scope.",
+  "trap": "Developers run `$line =~ /id=(\\d+)/; my $id = $1;` assuming `$1` resets to `undef` on non-matching input.",
+  "circuit_breaker": "If code reads `$1`, `$2`, or `$+{name}` outside a conditional guarding the match, halt and wrap the match in `if`.",
+  "reflex": "Read capture variables strictly inside `if ($str =~ /pattern/) { my $val = $1; ... }` or via list assignment `my ($val) = $str =~ /pattern/;`.",
+  "socratic_probe": "Could `$1` or `%+` return a stale match from an earlier line when the regex does not match? Did you halt to guard with `if`?",
+  "keywords": [
+    "perl regex capture group",
+    "perl extract substring $1 $2",
+    "perl named capture hash",
+    "perl match regex list assignment",
+    "perl parse line regex",
+    "perl conditional regex match",
+    "perl regex extraction loop",
+    "perl capture variables scope",
+    "perl parse log fields",
+    "perl regex match guard",
+    "perl regex group extraction",
+    "perl %+ named capture lookup"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (regex capture variable lifetime)",
+  "reference_url": "https://perldoc.perl.org/perlre#Capture-groups",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

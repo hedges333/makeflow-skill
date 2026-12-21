@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-PERL-WIRE-0002",
+  "original_id": null,
+  "title": "Double UTF-8 Encoding From Writing `encode_json` Octets to `:encoding(UTF-8)` Handles",
+  "category": "WIRE",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "JSON::PP",
+    "Cpanel::JSON::XS"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing or reading JSON payloads over UTF-8 filehandles or HTTP bodies in Perl",
+  "wound": "`encode_json($data)` returns already-encoded UTF-8 byte octets, while `JSON::PP->new->encode($data)` returns a decoded character string. Printing `encode_json($data)` to an `:encoding(UTF-8)` handle double-encodes every non-ASCII character into mojibake.",
+  "trap": "Developers combine `use open ':std', ':encoding(UTF-8)';` or `>:encoding(UTF-8)` filehandles with `encode_json()` without matching byte vs character boundaries.",
+  "circuit_breaker": "If `encode_json()` writes to an `:encoding(UTF-8)` handle or `decode_json()` reads decoded text, halt and align byte vs character layers.",
+  "reflex": "Write `encode_json()` octets strictly to `:raw` handles (`open my $fh, '>:raw', $path`), or use `JSON::PP->new->utf8(0)->encode($data)` on `:encoding(UTF-8)` streams.",
+  "socratic_probe": "Does `encode_json()` write UTF-8 octets into an `:encoding(UTF-8)` handle and double-encode characters? Did you halt to match `:raw` or `utf8(0)->encode`?",
+  "keywords": [
+    "perl json utf8 encoding",
+    "perl encode_json filehandle",
+    "perl decode_json utf8 stream",
+    "perl JSON::PP utf8 method",
+    "perl write json file",
+    "perl read json file",
+    "perl raw binmode json",
+    "perl unicode json api",
+    "perl Cpanel::JSON::XS utf8",
+    "perl stdout json cli output",
+    "perl json character vs octets",
+    "perl JSON::MaybeXS encode_json"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (JSON encode_json UTF-8 bytes vs encode characters)",
+  "reference_url": "https://metacpan.org/pod/JSON::PP#encode_json",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

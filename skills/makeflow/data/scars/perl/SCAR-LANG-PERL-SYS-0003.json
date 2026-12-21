@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-PERL-SYS-0003",
+  "original_id": null,
+  "title": "Non-Reentrant Work Inside `%SIG` Handlers and Buffered Output Loss on Exit",
+  "category": "SYS",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "IO::Handle"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Installing `SIGTERM`/`SIGINT` `%SIG` handlers or streaming logs to pipes in Perl daemons",
+  "wound": "Heavy I/O, locking, or `die` calls inside `%SIG` handlers can interrupt non-reentrant XS libraries or corrupt state. Block-buffered `STDOUT` on pipes also drops unread log lines when a signal terminates the worker.",
+  "trap": "Developers perform database teardown or complex logging directly inside `$SIG{TERM}` and leave `STDOUT` block-buffered under pipes.",
+  "circuit_breaker": "If a `%SIG` handler performs database I/O or complex teardown directly, stop and set a lexical flag instead.",
+  "reflex": "Keep `%SIG` handlers minimal by setting a shutdown flag checked in the main loop. Enable `STDOUT->autoflush(1)` for piped streaming workers.",
+  "socratic_probe": "Does a `%SIG` handler run heavy I/O directly instead of setting a shutdown flag? Did you stop to simplify `%SIG` and enable `autoflush`?",
+  "keywords": [
+    "perl signal handler SIGTERM SIGINT",
+    "perl graceful shutdown daemon",
+    "perl STDOUT autoflush pipe",
+    "perl IO::Handle autoflush",
+    "perl deferred safe signals",
+    "perl interrupt long running loop",
+    "perl worker shutdown flag",
+    "perl buffered pipe logging",
+    "perl signal cleanup handler",
+    "perl unix daemon signal handling",
+    "perl unbuffered output stream",
+    "perl $| output autoflush"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (safe signals and output buffering)",
+  "reference_url": "https://perldoc.perl.org/perlipc#Deferred-Signals-%28Safe-Signals%29",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

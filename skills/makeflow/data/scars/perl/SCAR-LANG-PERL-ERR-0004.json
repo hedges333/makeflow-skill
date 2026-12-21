@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-PERL-ERR-0004",
+  "original_id": null,
+  "title": "Low-Precedence `or` and `and` Dropping Fallback Values in Assignments",
+  "category": "ERR",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Assigning fallback defaults or boolean expressions using `or`, `and`, `||`, or `//` in Perl",
+  "wound": "Because `=` has higher precedence than `or`, writing `my $val = get_opt() or 'default';` parses as `(my $val = get_opt()) or 'default'`, leaving `$val` undefined and discarding `'default'` in void context.",
+  "trap": "Developers substitute English `or` and `and` for `||`, `//`, and `&&` inside variable assignments and `return` expressions.",
+  "circuit_breaker": "If an assignment uses `or` or `and` for a fallback value, stop and replace with `//`, `||`, or `&&`.",
+  "reflex": "Use `//`, `||`, and `&&` for all value expressions and assignments. Reserve `or` and `and` strictly for flow-control guards like `open(...) or die`.",
+  "socratic_probe": "Does `my $val = expr() or $fallback;` bind `=` tighter than `or` and discard `$fallback`? Did you stop to switch to `//` or `||`?",
+  "keywords": [
+    "perl default value assignment",
+    "perl operator precedence or vs ||",
+    "perl defined-or fallback assignment",
+    "perl boolean expression operators",
+    "perl return fallback value",
+    "perl config option default",
+    "perl short-circuit assignment",
+    "perl conditional default value",
+    "perl and vs && precedence",
+    "perl idiom open or die"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (operator precedence for || vs or)",
+  "reference_url": "https://perldoc.perl.org/perlop#Operator-Precedence-and-Associativity",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

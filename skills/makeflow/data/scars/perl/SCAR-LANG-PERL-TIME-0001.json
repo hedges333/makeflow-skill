@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-PERL-TIME-0001",
+  "original_id": null,
+  "title": "Zero-Based Months and `1900` Year Offset in `localtime` and `gmtime`",
+  "category": "TIME",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "Time::Piece",
+    "POSIX"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Formatting calendar dates, ISO-8601 timestamps, or computing year and month values in Perl",
+  "wound": "`localtime` and `gmtime` return month numbers in `0..11` and years offset from `1900` (so 2026 returns `126`). Formatting raw tuple values produces off-by-one months and 3-digit years.",
+  "trap": "Developers unpack `my ($sec, $min, $hour, $mday, $mon, $year) = gmtime();` and format `$year-$mon-$mday` directly.",
+  "circuit_breaker": "If code formats dates directly from `localtime` or `gmtime` tuples without `Time::Piece` or `POSIX::strftime`, stop and switch formatters.",
+  "reflex": "Format UTC timestamps with core `Time::Piece::gmtime->strftime('%Y-%m-%dT%H:%M:%SZ')` or `POSIX::strftime`. Add `+ 1900` and `+ 1` explicitly if raw fields are needed.",
+  "socratic_probe": "Does a date formatter adjust `gmtime`/`localtime` year (`+ 1900`) and month (`+ 1`) offsets? Did you stop to use `Time::Piece` or `POSIX::strftime`?",
+  "keywords": [
+    "perl format iso8601 timestamp",
+    "perl localtime gmtime date",
+    "perl Time::Piece strftime",
+    "perl POSIX strftime utc",
+    "perl get current year month",
+    "perl timestamp log formatting",
+    "perl calendar date calculation",
+    "perl utc datetime string",
+    "perl epoch to date string",
+    "perl core date formatting"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (localtime and gmtime offsets)",
+  "reference_url": "https://perldoc.perl.org/functions/localtime",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

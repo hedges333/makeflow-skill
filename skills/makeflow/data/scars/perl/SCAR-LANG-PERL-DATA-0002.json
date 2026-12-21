@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-PERL-DATA-0002",
+  "original_id": null,
+  "title": "Shallow Copy Aliasing When Cloning Nested Array and Hash References",
+  "category": "DATA",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "Storable"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Copying configuration hashes, nested JSON payloads, or multi-level Perl data structures before mutation",
+  "wound": "Writing `my %copy = %$orig;` or `my $copy = { %$orig };` duplicates only top-level keys. Mutating nested `$copy->{limits}{max}` silently alters `$orig->{limits}{max}` across callers.",
+  "trap": "Developers treat `{ %$hashref }` and `[ @$arrayref ]` as full independent clones of nested Perl structures.",
+  "circuit_breaker": "If copied data contains nested hashrefs or arrayrefs that will be mutated, stop and perform a deep clone.",
+  "reflex": "Deep-copy nested structures with `Storable::dclone($orig)` or `Clone::clone($orig)`, or construct fresh nested hashrefs at every mutated level.",
+  "socratic_probe": "Do nested hashrefs or arrayrefs inside `{ %$orig }` remain aliased to `$orig`? Did you stop to clone with `Storable::dclone`?",
+  "keywords": [
+    "perl copy nested hashref",
+    "perl clone arrayref structure",
+    "perl Storable dclone",
+    "perl deep copy data structure",
+    "perl duplicate config hash",
+    "perl merge default options hash",
+    "perl snapshot nested payload",
+    "perl isolate mutable structure",
+    "perl shallow vs deep copy",
+    "perl copy json hashref",
+    "perl Clone module deep copy",
+    "perl immutable config clone"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (reference aliasing and Storable::dclone)",
+  "reference_url": "https://perldoc.perl.org/Storable#dclone",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

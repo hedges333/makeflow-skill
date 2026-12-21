@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-PERL-TYPE-0002",
+  "original_id": null,
+  "title": "Treating String `\"0\"` as Empty in Boolean Context Instead of `defined`",
+  "category": "TYPE",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Checking presence of user inputs, CLI options, file lines, or hash values in Perl conditionals",
+  "wound": "Perl treats both `\"\"` and the single-character string `\"0\"` as false in boolean context. Writing `if ($input)` rejects valid `\"0\"` inputs and stops early on a final `\"0\"` line lacking a newline.",
+  "trap": "Developers write `if ($val)` to test whether a string or scalar argument was provided.",
+  "circuit_breaker": "If a presence check uses bare `if ($val)` where `\"0\"` is valid, stop and test `defined` or `length`.",
+  "reflex": "Test presence with `defined($val)` for nullable values and `defined($val) && length($val)` for non-empty strings. Use `while (defined(my $line = <$fh>))` on streams.",
+  "socratic_probe": "Will bare `if ($val)` reject a valid `\"0\"` string or zero count? Did you stop to check `defined($val)` or `length($val)`?",
+  "keywords": [
+    "perl check string non-empty",
+    "perl defined vs truthiness",
+    "perl validate required parameter",
+    "perl string zero truth value",
+    "perl check option provided",
+    "perl while defined readline",
+    "perl scalar presence check",
+    "perl empty string validation",
+    "perl handle zero cli argument",
+    "perl boolean truth semantics",
+    "perl defined length string guard",
+    "perl zero string conditional"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (Perl boolean truthiness of \"0\")",
+  "reference_url": "https://perldoc.perl.org/perlsyn#Truth-and-Falsehood",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

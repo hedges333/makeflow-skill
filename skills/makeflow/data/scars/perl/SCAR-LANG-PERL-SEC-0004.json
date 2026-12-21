@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-PERL-SEC-0004",
+  "original_id": null,
+  "title": "Predictable `rand` Tokens and Variable-Time `eq` Secret Comparison",
+  "category": "SEC",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Generating session tokens, API keys, CSRF nonces, or verifying HMAC signatures in Perl",
+  "wound": "Built-in `rand()` is not cryptographically secure and can be predicted from observed outputs. Comparing secret tokens or HMAC digests with `eq` short-circuits on the first differing byte and leaks timing signals.",
+  "trap": "Developers generate tokens using `rand()` and verify webhook signatures with `$expected eq $provided`.",
+  "circuit_breaker": "If code generates secrets with `rand()` or compares digests with `eq`, halt and switch to CSPRNG and constant-time equality.",
+  "reflex": "Read cryptographic randomness from `Crypt::URandom::urandom` (or `/dev/urandom` via `sysread`). Compare digests in constant time with `Crypt::Misc::slow_eq` or fixed-length XOR.",
+  "socratic_probe": "Does token generation rely on `rand()` or does signature verification compare secrets with `eq`? Did you halt to use `Crypt::URandom` and constant-time equality?",
+  "keywords": [
+    "perl generate api token",
+    "perl random session id",
+    "perl verify hmac webhook signature",
+    "perl constant time string compare",
+    "perl Crypt::URandom entropy",
+    "perl csrf nonce generator",
+    "perl password reset token",
+    "perl Digest::SHA hmac_sha256",
+    "perl secret token comparison",
+    "perl cryptographic random bytes",
+    "perl Crypt::Misc slow_eq",
+    "perl Session::Token generator"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (CSPRNG tokens and constant-time comparison)",
+  "reference_url": "https://perldoc.perl.org/functions/rand",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

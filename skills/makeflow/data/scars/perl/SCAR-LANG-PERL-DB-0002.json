@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-LANG-PERL-DB-0002",
+  "original_id": null,
+  "title": "SQL Injection From Interpolating Variables Into DBI Queries Instead of `?` Placeholders",
+  "category": "DB",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "DBI"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Constructing `SELECT`, `INSERT`, `UPDATE`, `DELETE`, or dynamic `ORDER BY` queries in Perl `DBI`",
+  "wound": "Double-quoted SQL strings like `\"SELECT * FROM users WHERE name = '$name'\"` allow crafted quotes and operators to hijack query logic, read arbitrary tables, or delete rows.",
+  "trap": "Developers interpolate Perl variables directly into double-quoted SQL statements or rely on ad-hoc regex filtering instead of bind parameters.",
+  "circuit_breaker": "If any DBI SQL string interpolates runtime variables instead of `?` placeholders, halt and rewrite with bound parameters.",
+  "reflex": "Pass all runtime values through `?` placeholders in `prepare`/`execute` or `selectall_arrayref`. Validate dynamic table or column names against a static allowlist hash.",
+  "socratic_probe": "Does any DBI query interpolate a runtime variable into SQL text? Did you halt to bind values with `?` placeholders and allowlist identifiers?",
+  "keywords": [
+    "perl DBI query parameters",
+    "perl sql prepare execute",
+    "perl DBI placeholders bind values",
+    "perl DBI selectall_arrayref",
+    "perl dynamic order by DBI",
+    "perl DBI quote_identifier",
+    "perl parameterized sql query",
+    "perl insert update DBI",
+    "perl DBI IN clause placeholders",
+    "perl safe repository sql",
+    "perl SQL::Abstract query builder",
+    "perl DBI bind_param typed",
+    "perl DBI selectrow_hashref",
+    "perl allowlist dynamic table column"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (DBI placeholders and bind values)",
+  "reference_url": "https://metacpan.org/pod/DBI#Placeholders-and-Bind-Values",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

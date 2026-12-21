@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-PERL-TEST-0001",
+  "original_id": null,
+  "title": "Missing Test Plan or `done_testing` Masking Early Test Script Exits",
+  "category": "TEST",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "Test::More",
+    "Test2::V0"
+  ],
+  "diagnostic_codes": [
+    "Tests were run but no plan was declared"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing `.t` unit test suites with `Test::More` or `Test2::V0` under `prove`",
+  "wound": "Without an explicit `tests => N` plan or trailing `done_testing()`, a test script that exits early silently skips assertions without triggering a TAP count mismatch.",
+  "trap": "Developers omit `done_testing()` or place `done_testing()` inside a helper block where early exits bypass subsequent checks.",
+  "circuit_breaker": "If a `.t` test file omits both an explicit test plan and a final `done_testing()`, stop and add `done_testing()`.",
+  "reflex": "End every `Test::More` or `Test2::V0` file with a single top-level `done_testing();` (or declare `tests => N`) and check every `subtest`.",
+  "socratic_probe": "Does every `.t` test script declare an explicit plan or end with top-level `done_testing()`? Did you stop to enforce TAP completion?",
+  "keywords": [
+    "perl Test::More unit test",
+    "perl Test2::V0 test suite",
+    "perl prove tap harness",
+    "perl done_testing plan",
+    "perl subtest structure",
+    "perl write t test file",
+    "perl assert test count",
+    "perl tap protocol verification",
+    "perl test runner prove",
+    "perl regression test suite"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (TAP test plan and done_testing)",
+  "reference_url": "https://perldoc.perl.org/Test::More#I-love-it-when-a-plan-comes-together",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-PERL-REGEX-0003",
+  "original_id": null,
+  "title": "Unescaped Untrusted Metacharacters Interpolated Into Regexes Without `\\Q...\\E`",
+  "category": "REGEX",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Searching for dynamic literal substrings or user queries inside Perl regular expressions",
+  "wound": "Interpolating `$needle` directly into `/$needle/` compiles regex metacharacters from user input. Crafted patterns then break literal matches or trigger denial of service.",
+  "trap": "Developers write `$text =~ /$search/` to check whether `$text` contains literal `$search`.",
+  "circuit_breaker": "If a regex interpolates a dynamic literal variable without `\\Q...\\E` or `quotemeta`, halt and escape `$needle` or use `index()`.",
+  "reflex": "Wrap literal interpolated variables in `/\\Q$needle\\E/` (or `quotemeta($needle)`), or prefer `index($text, $needle) >= 0` for plain substring checks.",
+  "socratic_probe": "Can metacharacters in `$needle` alter regex compilation inside `/$needle/`? Did you halt to wrap `$needle` with `\\Q...\\E` or use `index()`?",
+  "keywords": [
+    "perl dynamic regex interpolation",
+    "perl literal substring search",
+    "perl quotemeta regex escape",
+    "perl index vs regex match",
+    "perl search user query string",
+    "perl prefix suffix check",
+    "perl escape regex metacharacters",
+    "perl filter lines by variable",
+    "perl regex variable substitution",
+    "perl safe pattern matching",
+    "perl match literal string variable",
+    "perl \\Q \\E literal pattern"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (quotemeta and \\Q...\\E escaping)",
+  "reference_url": "https://perldoc.perl.org/functions/quotemeta",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

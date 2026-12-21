@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-PERL-REGEX-0002",
+  "original_id": null,
+  "title": "End-of-String `$` Anchor Matching Before Trailing Newlines Instead of `\\z`",
+  "category": "REGEX",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Validating whole-string identifiers, filenames, headers, or tokens with Perl regular expressions",
+  "wound": "In Perl, `/^[a-z0-9_]+$/` matches `\"valid\\n\"` because `$` matches before a final newline. Input validators then accept trailing newlines that enable HTTP header injection or unexpected path names.",
+  "trap": "Developers anchor full-string validation patterns with `^...$` expecting `$` to match strictly at the absolute end of the string.",
+  "circuit_breaker": "If a whole-string validation regex ends with `$` or `\\Z`, stop and replace anchors with `\\A` and `\\z`.",
+  "reflex": "Anchor every whole-string validation regex with `\\A` and `\\z` (`/\\A[a-z0-9_]+\\z/`). Reserve `^` and `$` strictly for multiline `/m` scanning.",
+  "socratic_probe": "Will `/^...$/` accept a trailing newline in validated input? Did you stop to anchor whole-string checks with `\\A` and `\\z`?",
+  "keywords": [
+    "perl regex validate whole string",
+    "perl regex start end anchor",
+    "perl input validation pattern",
+    "perl username token regex",
+    "perl filename allowlist regex",
+    "perl header value validation",
+    "perl regex \\A \\z anchors",
+    "perl single line regex match",
+    "perl strict format check",
+    "perl identifier validation regex"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (regex anchors \\A, \\z vs ^, $)",
+  "reference_url": "https://perldoc.perl.org/perlre#Assertions",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

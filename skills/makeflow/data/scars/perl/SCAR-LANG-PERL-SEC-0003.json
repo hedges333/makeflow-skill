@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-LANG-PERL-SEC-0003",
+  "original_id": null,
+  "title": "Arbitrary Object Deserialization in `Storable::thaw` and Legacy `YAML::Load`",
+  "category": "SEC",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "Storable",
+    "JSON::PP",
+    "YAML::XS"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Deserializing untrusted payloads, cache blobs, cookies, or config files in Perl",
+  "wound": "`Storable::thaw`, `Storable::retrieve`, and legacy `YAML::Load` construct arbitrary blessed Perl objects and trigger package `DESTROY` methods, allowing attackers to run arbitrary code from untrusted payloads.",
+  "trap": "Developers reach for core `Storable::thaw` or `YAML::Load` to serialize session cookies, IPC messages, or user-supplied configuration files.",
+  "circuit_breaker": "If untrusted bytes enter `Storable::thaw`, `retrieve`, or `YAML::Load` with blessed loading enabled, halt and switch formats.",
+  "reflex": "Serialize untrusted data strictly with `JSON::PP` or `Cpanel::JSON::XS`. For YAML, use `YAML::XS` with `local $YAML::XS::LoadBlessed = 0;`.",
+  "socratic_probe": "Can untrusted input reach `Storable::thaw` or blessed `YAML::Load` and trigger arbitrary constructors? Did you halt to use JSON or disable `LoadBlessed`?",
+  "keywords": [
+    "perl serialize deserialize payload",
+    "perl Storable freeze thaw",
+    "perl YAML load config file",
+    "perl YAML::XS LoadBlessed",
+    "perl JSON::PP Cpanel::JSON::XS",
+    "perl parse session cookie",
+    "perl ipc message serialization",
+    "perl cache object storage",
+    "perl safe config parser",
+    "perl data interchange format",
+    "perl YAML::PP untrusted input",
+    "perl Sereal decoder options",
+    "perl load untrusted yaml config"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (untrusted deserialization in Storable and YAML)",
+  "reference_url": "https://perldoc.perl.org/Storable#SECURITY-WARNING",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

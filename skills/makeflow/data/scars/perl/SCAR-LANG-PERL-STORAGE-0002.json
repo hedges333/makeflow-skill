@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-PERL-STORAGE-0002",
+  "original_id": null,
+  "title": "Premature Deletion When Dropping `File::Temp` Objects While Keeping Filenames",
+  "category": "STORAGE",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "File::Temp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating temporary files or directories with `File::Temp` in Perl helpers and test fixtures",
+  "wound": "Returning `$tmp->filename` from a helper while letting the `File::Temp` object go out of scope unlinks the file immediately on return. Downstream code then fails to open the vanished path.",
+  "trap": "Developers write helper functions that allocate `my $tmp = File::Temp->new()` and return only the string path `$tmp->filename`.",
+  "circuit_breaker": "If a helper returns `$tmp->filename` without returning the owning `File::Temp` object, stop and return the object handle.",
+  "reflex": "Keep the `File::Temp` object or `File::Temp->newdir` guard alive in caller scope for the entire lifetime of the temporary path.",
+  "socratic_probe": "Does a helper drop the `File::Temp` object when returning `$tmp->filename`? Did you stop to return the owning `File::Temp` object?",
+  "keywords": [
+    "perl File::Temp helper function",
+    "perl temporary directory fixture",
+    "perl File::Temp newdir cleanup",
+    "perl tempfile lifetime scope",
+    "perl pass temp path subprocess",
+    "perl unlink_on_destroy File::Temp",
+    "perl test scratch directory",
+    "perl temp file object return",
+    "perl automatic temp file cleanup",
+    "perl fixture directory setup"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (File::Temp object lifetime and UNLINK)",
+  "reference_url": "https://perldoc.perl.org/File::Temp#OBJECT-ORIENTED-INTERFACE",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

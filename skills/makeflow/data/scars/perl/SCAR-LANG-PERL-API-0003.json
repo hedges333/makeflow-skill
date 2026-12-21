@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-PERL-API-0003",
+  "original_id": null,
+  "title": "Implicit `$_` Topic Variable Clobbering Across `while (<$fh>)` Loops and Callees",
+  "category": "API",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading filehandles with `while (<$fh>)` or calling helper subroutines inside topic-variable loops in Perl",
+  "wound": "Unlike `for`, `while (<$fh>)` overwrites the global package topic variable `$_` without localizing it. Any outer loop or caller reading `$_` silently receives corrupted lines or `undef`.",
+  "trap": "Developers assume `while (<$fh>)` scopes `$_` locally to the loop body or that helper subroutines preserve caller `$_`.",
+  "circuit_breaker": "If code writes bare `while (<$fh>)` or mutates `$_` inside a reusable subroutine, halt and bind a lexical variable.",
+  "reflex": "Write `while (my $line = <$fh>)` and `for my $item (@list)` with explicit lexical variables. Localize `local $_;` before any unavoidable `$_` read.",
+  "socratic_probe": "Does `while (<$fh>)` or a helper subroutine overwrite the caller topic variable `$_`? Did you halt to bind `my $line` explicitly?",
+  "keywords": [
+    "perl while filehandle read lines",
+    "perl iterate file lines",
+    "perl default topic variable",
+    "perl nested while readline loop",
+    "perl helper subroutine inside loop",
+    "perl explicit lexical line variable",
+    "perl read lines sequentially",
+    "perl map grep subroutine call",
+    "perl local topic variable",
+    "perl stream file input loop",
+    "perl readline filehandle scoping",
+    "perl line oriented text filter"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (default variable scoping in while loops)",
+  "reference_url": "https://perldoc.perl.org/perlvar#%24ARG",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

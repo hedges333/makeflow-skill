@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-PERL-STORAGE-0001",
+  "original_id": null,
+  "title": "Truncating State Files In Place Instead of Atomic `File::Temp` and `rename`",
+  "category": "STORAGE",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "File::Temp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Updating persisted JSON, config, lock, or state files on disk in Perl",
+  "wound": "Opening an existing target file with `>` truncates its contents to zero immediately. A mid-write crash, full disk, or concurrent reader then observes a zero-byte or half-written file.",
+  "trap": "Developers overwrite persisted state directly via `open my $fh, '>:encoding(UTF-8)', $target`.",
+  "circuit_breaker": "If code overwrites a durable state or config file directly with `>`, halt and stage through a same-directory temporary file.",
+  "reflex": "Create a `File::Temp->new(DIR => $dir, UNLINK => 1)` file, write, `flush`/`close`, and atomically `rename($tmp->filename, $target)` before `$tmp->unlink_on_destroy(0)`.",
+  "socratic_probe": "Could a mid-write interrupt leave `$target` truncated when opened with `>`? Did you halt to write to a same-directory `File::Temp` and `rename`?",
+  "keywords": [
+    "perl write config file safely",
+    "perl atomic file write",
+    "perl update state json disk",
+    "perl File::Temp same directory",
+    "perl rename temp file target",
+    "perl Path::Tiny spew_utf8",
+    "perl durable file update",
+    "perl avoid partial file write",
+    "perl save checkpoint file",
+    "perl file persistence pattern"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (atomic file replacement with File::Temp)",
+  "reference_url": "https://perldoc.perl.org/File::Temp",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

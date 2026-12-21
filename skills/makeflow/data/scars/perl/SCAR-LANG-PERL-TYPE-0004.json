@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-PERL-TYPE-0004",
+  "original_id": null,
+  "title": "Checking Class Identity With `ref` Instead of `Scalar::Util::blessed` and `->isa`",
+  "category": "TYPE",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "Scalar::Util"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Performing runtime type dispatch, polymorphism checks, or inspecting blessed objects in Perl",
+  "wound": "Checking `ref($obj) eq 'My::Base'` rejects subclasses and mock doubles. Checking `ref($x) eq 'HASH'` also breaks on objects blessed as hashes, whereas unblessed strings abort `->isa` method calls.",
+  "trap": "Developers check object types with `ref($x) eq 'ClassName'` or call `$x->isa(...)` without verifying `$x` is blessed.",
+  "circuit_breaker": "If code checks class identity with `ref($obj) eq` or calls `->isa` without `blessed` or `isa`, stop and fix type dispatch.",
+  "reflex": "Use Perl 5.36 `isa` (`$obj isa My::Base`), or `Scalar::Util::blessed($obj) && $obj->isa('My::Base')`, and `Scalar::Util::reftype($x)` for raw reference storage checks.",
+  "socratic_probe": "Will `ref($obj) eq 'My::Base'` reject subclasses or will unblessed values abort `->isa`? Did you stop to use `isa` or `Scalar::Util::blessed`?",
+  "keywords": [
+    "perl check object class type",
+    "perl Scalar::Util blessed",
+    "perl5.36 isa operator",
+    "perl polymorphic type check",
+    "perl subclass compatibility",
+    "perl Scalar::Util reftype",
+    "perl duck typing can method",
+    "perl validate object parameter",
+    "perl ref vs blessed",
+    "perl runtime type dispatch",
+    "perl UNIVERSAL isa can",
+    "perl blessed object method call",
+    "perl BaseScript exception object check"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (blessed, isa, and reftype)",
+  "reference_url": "https://perldoc.perl.org/Scalar::Util#blessed",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

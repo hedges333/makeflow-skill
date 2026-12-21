@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-PERL-I18N-0003",
+  "original_id": null,
+  "title": "Silent `Encode::decode` Replacement Characters Without `FB_CROAK`",
+  "category": "I18N",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "Encode"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Decoding or encoding untrusted or external bytes with Perl `Encode::decode` and `Encode::encode`",
+  "wound": "Calling `Encode::decode('UTF-8', $bytes)` with default flags silently substitutes malformed bytes with `U+FFFD` replacement characters and corrupts persisted records without raising an exception.",
+  "trap": "Developers call two-argument `Encode::decode('UTF-8', $raw)` assuming invalid UTF-8 sequences throw an exception by default.",
+  "circuit_breaker": "If `Encode::decode` or `Encode::encode` omits an explicit check flag on external bytes, stop and pass `FB_CROAK | LEAVE_SRC`.",
+  "reflex": "Pass `Encode::FB_CROAK | Encode::LEAVE_SRC` to `Encode::decode` and `Encode::encode` so invalid byte sequences fail closed without mutating source scalars.",
+  "socratic_probe": "Will default `Encode::decode` silently insert `U+FFFD` on malformed bytes? Did you stop to pass `Encode::FB_CROAK | Encode::LEAVE_SRC`?",
+  "keywords": [
+    "perl Encode decode check flag",
+    "perl strict utf8 decoding",
+    "perl Encode FB_CROAK LEAVE_SRC",
+    "perl decode external bytes",
+    "perl encode utf8 strict mode",
+    "perl validate incoming utf8",
+    "perl charset conversion",
+    "perl decode http body utf8",
+    "perl preserve source scalar Encode",
+    "perl text decoding boundary",
+    "perl reject malformed octets",
+    "perl Encode::decode_utf8 strict"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (Encode check flags FB_CROAK and LEAVE_SRC)",
+  "reference_url": "https://perldoc.perl.org/Encode#Handling-Malformed-Data",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-PERL-REGEX-0006",
+  "original_id": null,
+  "title": "Unicode `\\d` and `\\w` Matching Non-ASCII Digits Without the `/a` Modifier",
+  "category": "REGEX",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Validating ASCII digits, ports, identifiers, or protocol tokens with `\\d`, `\\w`, or `\\s` in Perl",
+  "wound": "Under Perl 5.36 Unicode semantics, `\\d` matches hundreds of non-ASCII Unicode digits like Arabic-Indic digits. Validating numeric strings with `/\\A\\d+\\z/` admits values that Perl arithmetic treats as zero.",
+  "trap": "Developers assume `\\d` and `\\w` match only ASCII `[0-9]` and `[A-Za-z0-9_]` characters.",
+  "circuit_breaker": "If an ASCII numeric or protocol validator uses `\\d`, `\\w`, or `\\s` without `/a`, stop and restrict the class.",
+  "reflex": "Add the `/a` modifier (`/\\A\\d+\\z/a`) or write explicit ASCII ranges (`[0-9]`, `[A-Za-z0-9_]`) for protocol, ID, and numeric validation.",
+  "socratic_probe": "Can non-ASCII Unicode digits pass `/\\A\\d+\\z/` when downstream math expects ASCII numerals? Did you stop to add `/a` or `[0-9]`?",
+  "keywords": [
+    "perl regex validate integer",
+    "perl regex ascii digits",
+    "perl regex /a modifier",
+    "perl parse port number regex",
+    "perl validate numeric string",
+    "perl unicode character class",
+    "perl ascii identifier regex",
+    "perl protocol parser regex",
+    "perl v5.36 unicode_strings regex",
+    "perl strict decimal validation",
+    "perl ascii word boundary regex",
+    "perl /aa foldcase ascii regex"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (regex /a ASCII-restrict modifier)",
+  "reference_url": "https://perldoc.perl.org/perlre#%2Fa-%28and-%2Faa%29",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

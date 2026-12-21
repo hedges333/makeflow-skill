@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-PERL-I18N-0002",
+  "original_id": null,
+  "title": "Character vs Byte `length` Confusion and Misusing `utf8::is_utf8`",
+  "category": "I18N",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "Encode"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Computing HTTP `Content-Length`, binary offsets, hashes, or checking string encoding in Perl",
+  "wound": "`length($str)` counts characters on decoded Unicode strings rather than UTF-8 bytes, truncating HTTP bodies and breaking cryptographic digests. Checking `utf8::is_utf8($str)` inspects internal storage representation instead of encoding state.",
+  "trap": "Developers compute `Content-Length: length($body)` on character strings or branch on `utf8::is_utf8($s)` to guess whether decoding already happened.",
+  "circuit_breaker": "If byte protocol code measures character `length()` or branches on `utf8::is_utf8()`, halt and encode explicitly.",
+  "reflex": "Encode decoded text with `my $bytes = Encode::encode('UTF-8', $text, Encode::FB_CROAK)` before measuring `length($bytes)`, hashing, or writing sockets. Never branch on `utf8::is_utf8`.",
+  "socratic_probe": "Does a byte length, digest, or socket write operate on unencoded character strings or inspect `utf8::is_utf8`? Did you halt to call `Encode::encode('UTF-8', ...)`?",
+  "keywords": [
+    "perl string byte length",
+    "perl http content-length utf8",
+    "perl digest sha256 unicode string",
+    "perl utf8 is_utf8 flag",
+    "perl Encode encode octets",
+    "perl character vs byte offset",
+    "perl socket write utf8 bytes",
+    "perl binary vs text boundary",
+    "perl substr byte slicing",
+    "perl unicode boundary architecture",
+    "perl measure utf8 octet count",
+    "perl bytes pragma length",
+    "perl syswrite encoded octets"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (character semantics vs encoded octets)",
+  "reference_url": "https://perldoc.perl.org/perlunifaq",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

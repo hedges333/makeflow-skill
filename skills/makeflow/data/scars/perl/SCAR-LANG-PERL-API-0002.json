@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-PERL-API-0002",
+  "original_id": null,
+  "title": "Hash Constructor Key-Value Pair Shift From List-Context Subroutine Returns",
+  "category": "API",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "Odd number of elements in hash assignment"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Calling subroutines directly as values inside Perl hash or named-argument constructors",
+  "wound": "Calling `my %h = (user => get_user(), role => 'admin');` evaluates `get_user()` in list context. When `get_user()` returns an empty list, `'role'` becomes the value for `'user'` and shifts every following pair.",
+  "trap": "Developers assume hash value positions evaluate expressions in scalar context like assignments to scalar variables.",
+  "circuit_breaker": "If a hash constructor or named-argument call embeds a bare subroutine call as a value, stop and force scalar context.",
+  "reflex": "Wrap subroutine values inside hash constructors with `scalar(get_user())` or assign `my $user = get_user();` before building the hash.",
+  "socratic_probe": "Could `get_user()` return zero or multiple items inside a hash constructor and shift subsequent keys? Did you stop to apply `scalar(...)`?",
+  "keywords": [
+    "perl hash constructor function call",
+    "perl named arguments subroutine",
+    "perl hash key value assignment",
+    "perl scalar keyword hash value",
+    "perl build hash from sub",
+    "perl anonymous hashref builder",
+    "perl method named parameters",
+    "perl empty return list hash",
+    "perl cgi param hash assignment",
+    "perl options hash initialization",
+    "perl fat comma list context"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (list context in hash constructors)",
+  "reference_url": "https://perldoc.perl.org/perldata#Hashes",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

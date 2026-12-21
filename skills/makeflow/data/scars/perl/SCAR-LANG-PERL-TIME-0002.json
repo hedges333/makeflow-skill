@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-PERL-TIME-0002",
+  "original_id": null,
+  "title": "Wall-Clock `time` Jumps Breaking Retry Deadlines and Elapsed Durations",
+  "category": "TIME",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "Time::HiRes"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Measuring elapsed latency, rate-limit windows, or timeout deadlines in Perl",
+  "wound": "Built-in `time()` and `Time::HiRes::gettimeofday()` read the system wall clock, which jumps backward or forward during NTP adjustments and causes negative durations or premature timeout aborts.",
+  "trap": "Developers compute elapsed time or loop deadlines with `my $start = time(); ... time() - $start > $timeout`.",
+  "circuit_breaker": "If a timeout, retry deadline, or latency measurement uses wall-clock `time()`, stop and switch to `CLOCK_MONOTONIC`.",
+  "reflex": "Measure intervals and deadlines using `Time::HiRes::clock_gettime(Time::HiRes::CLOCK_MONOTONIC)` and reserve wall-clock `time()` strictly for calendar timestamps.",
+  "socratic_probe": "Could an NTP wall-clock jump corrupt a `time()` deadline or latency calculation? Did you stop to switch to `CLOCK_MONOTONIC`?",
+  "keywords": [
+    "perl measure elapsed duration",
+    "perl retry timeout deadline",
+    "perl Time::HiRes clock_gettime",
+    "perl monotonic clock",
+    "perl benchmark latency interval",
+    "perl rate limit window timer",
+    "perl polling loop deadline",
+    "perl stopwatch elapsed seconds",
+    "perl high resolution timer",
+    "perl avoid ntp clock jump"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (Time::HiRes CLOCK_MONOTONIC)",
+  "reference_url": "https://perldoc.perl.org/Time::HiRes",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
