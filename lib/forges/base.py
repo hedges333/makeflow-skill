@@ -10,7 +10,7 @@ import abc
 from dataclasses import dataclass
 import re
 import subprocess
-from typing import Any, Dict, List, Mapping, Optional, Tuple, Union
+from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple, Union
 
 
 @dataclass(frozen=True)
@@ -320,6 +320,9 @@ class GitForgeProvider(abc.ABC):
       min_approvals: int = 0,
       require_code_owner_reviews: bool = False,
       enable_session_parking: bool = False,
+      *,
+      wait_fn: Optional[Callable[[float], Any]] = None,
+      progress_fn: Optional[Callable[[Dict[str, Any]], None]] = None,
   ) -> Dict[str, Any]:
     """Polls CI checks, bot comments, peer reviews, and parking state (Target 70).
 
@@ -334,6 +337,10 @@ class GitForgeProvider(abc.ABC):
       min_approvals: Minimum human approvals floor (>= 0).
       require_code_owner_reviews: True to require pending CODEOWNERS reviews.
       enable_session_parking: True to recommend session parking while pending.
+      wait_fn: Optional injectable wait callback receiving wait seconds and
+        returning truthy when interrupted by a signal or cancellation event.
+      progress_fn: Optional callback receiving a compact status dict before
+        each wait interval.
 
     Returns:
       Normalized dictionary matching the ``poll_ci_status`` response contract.

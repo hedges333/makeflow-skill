@@ -22,6 +22,7 @@ When a session starts or `workflow_get_config` runs, Makeflow cascades configura
    - `MAKEFILE_WORKFLOW_TEST_DBS` for comma-separated safe test database names to allow.
    - `MAKEFILE_WORKFLOW_PROD_HOSTS` for comma-separated live database hosts to block.
    - `MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE` for `SCAR-TOOL-0016` output-limit guard enforcement (`approve` default, `reason` unattended speed-bump, or `strict` no-override).
+   - `MAKEFILE_WORKFLOW_GUARDS_SCHEDULE_POLL_MODE` for `SCAR-TOOL-0024` `schedule` timer-polling guard enforcement (`approve` default, `reason` unattended speed-bump, `strict` no agent override, or `allow` operator bypass).
    - `MAKEFILE_WORKFLOW_SCAR_DBS` for comma-separated SQLite synthetic scar database paths inserted before the bundled database.
    - `MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT` sets the default cap for `workflow_query_scars` when `limit` is omitted. Default is unlimited (`null`, `0`, or `unlimited`). Set an integer `>= 1` to cap results.
    - `MAKEFILE_WORKFLOW_SCARS_INCLUDE_DORMANT` set to `true` or `false` to control whether `workflow_query_scars` includes dormant scars by default when `includeDormant` and `lifecycle` are omitted (default `true`).
@@ -77,6 +78,7 @@ Canonical defaults in `./default_config.json`:
    - `semgrep.extraConfigs`: `[]` (default). List of opt-in Semgrep Registry packs (`p/...`, `r/...`, `auto`) or local config paths unioned across layers and `MAKEFILE_WORKFLOW_SEMGREP_EXTRA_CONFIGS`.
    - `semgrep.enablePro`: `false` (default). Boolean toggle that passes `--pro` to `semgrep scan` and forwards `SEMGREP_APP_TOKEN` and `SEMGREP_SETTINGS_FILE` when `true`.
    - `guards.outputLimitMode`: `"approve"` (default). Controls `SCAR-TOOL-0016` shell output-limit enforcement in `lib/guards/output_limit_guard.py`. `"approve"` denies without `MAKEFLOW_LIMIT_REASON` and escalates justified retries to `force_ask`. `"reason"` allows unattended retries with a non-trivial `MAKEFLOW_LIMIT_REASON` after a turn-local bump or volume check. `"strict"` always denies with zero env-var override. Invalid values fall back safely to `"approve"`.
+   - `guards.schedulePollMode`: `"approve"` (default). Controls `SCAR-TOOL-0024` `schedule` timer-polling enforcement in `lib/guards/schedule_poll_guard.py`. Intercepts `DurationSeconds` timers and short-interval crons (`< 15` min) while allowing long-horizon crons (`>= 15` min). `"approve"` denies without `MAKEFLOW_TIMER_REASON` in `Prompt` and escalates justified retries to `force_ask`. `"reason"` allows unattended retries with `MAKEFLOW_TIMER_REASON` after a turn-local denial bump. `"strict"` always denies agents. `"allow"` bypasses the guard for operator workflows. Invalid values fall back safely to `"approve"`.
    - Database guard: blocks standalone `prod` and `production` names automatically.
 
 ### Cross-Agent User-Global Paths

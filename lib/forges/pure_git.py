@@ -10,7 +10,7 @@ import os
 import re
 import socket
 import subprocess
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 import uuid
 
 from lib.forges.base import ForgeCapabilities, GitForgeProvider
@@ -84,6 +84,9 @@ class PureGitForgeProvider(GitForgeProvider):
       min_approvals: int = 0,
       require_code_owner_reviews: bool = False,
       enable_session_parking: bool = False,
+      *,
+      wait_fn: Optional[Callable[[float], Any]] = None,
+      progress_fn: Optional[Callable[[Dict[str, Any]], None]] = None,
   ) -> Dict[str, Any]:
     """Returns immediate ``SKIPPED`` / ``READY`` verification status with zero API calls.
 
@@ -98,10 +101,13 @@ class PureGitForgeProvider(GitForgeProvider):
       min_approvals: Unused approval threshold.
       require_code_owner_reviews: Unused CODEOWNERS toggle.
       enable_session_parking: Unused parking toggle.
+      wait_fn: Unused wait callback.
+      progress_fn: Unused progress callback.
 
     Returns:
       Normalized Pure Git status dictionary matching ``poll_ci_status``.
     """
+    del wait_fn, progress_fn
     return {
         "mode": "pure_git",
         "ciStatus": "SKIPPED",

@@ -10,6 +10,41 @@ Backward-compatible facade delegating hosting detection and pull-request CI
 polling to ``lib.forges.resolve_forge_provider`` while surfacing decoupled
 ``forgeMode`` and ``trackerMode`` fields alongside the existing response schema.
 
+## Classes
+
+### `class WaitCiScript(BaseScript)`
+
+Background CI and review-bot quiescence watcher CLI (GH-593, SCAR-ARCH-0005).
+
+#### `WaitCiScript.__init__(self, *, poll_fn: Optional[Callable[..., Dict[str, Any]]] = None, wait_fn: Optional[Callable[[float], Any]] = None, signal_trap_factory: Callable[..., SignalTrap] = SignalTrap) -> None`
+
+Initializes the watcher script with injectable polling and signal hooks.
+
+Args:
+  poll_fn: Optional override for ``poll_ci_status`` (defaults to
+    ``poll_ci_status``).
+  wait_fn: Optional injectable wait callback for fast hermetic tests.
+  signal_trap_factory: Callable constructing a ``SignalTrap`` instance.
+
+#### `WaitCiScript.parse_args(self, args: Optional[List[str]] = None) -> None`
+
+Parses and validates background CI watcher CLI options.
+
+Args:
+  args: Optional list of CLI argument strings.
+
+Raises:
+  HelpExit: When ``--help`` or ``-h`` is requested.
+  ScriptArgumentError: When required flags are missing or out of bounds.
+
+#### `WaitCiScript.run(self) -> int`
+
+Runs bounded CI polling under SignalTrap and emits strict JSON output.
+
+Returns:
+  ``0`` on normal poll completion (including ``FAILURE`` or ``TIMEOUT``
+  payloads), or ``128 + sig`` when interrupted by ``SIGTERM`` or ``SIGINT``.
+
 ## Functions
 
 ### `detect_hosting_mode(repo_dir: str = '.') -> str`
@@ -27,7 +62,7 @@ Returns:
   Lowercase forge provider identifier (for example ``"github"`` or
   ``"pure_git"``).
 
-### `poll_ci_status(pr_number: int, ws: str, quiescence_sec: Optional[int] = None, poll_interval_sec: Optional[int] = None, max_wait_sec: int = 600, hosting_mode: Optional[str] = None, expected_branch: Optional[str] = None, enable_peer_reviews: Optional[bool] = None, min_approvals: Optional[int] = None, require_code_owner_reviews: Optional[bool] = None, enable_session_parking: Optional[bool] = None, *, context: Optional[PathContext] = None) -> Dict[str, Any]`
+### `poll_ci_status(pr_number: int, ws: str, quiescence_sec: Optional[int] = None, poll_interval_sec: Optional[int] = None, max_wait_sec: int = 600, hosting_mode: Optional[str] = None, expected_branch: Optional[str] = None, enable_peer_reviews: Optional[bool] = None, min_approvals: Optional[int] = None, require_code_owner_reviews: Optional[bool] = None, enable_session_parking: Optional[bool] = None, *, context: Optional[PathContext] = None, wait_fn: Optional[Callable[[float], Any]] = None, progress_fn: Optional[Callable[[Dict[str, Any]], None]] = None) -> Dict[str, Any]`
 
 Polls change-request CI checks, bot comments, and opt-in peer reviews.
 
@@ -51,6 +86,10 @@ Args:
   context: Optional immutable ``PathContext`` threaded into
     ``resolve_workflow_config``. When ``context.workspace_dir`` is ``None``,
     ``ws`` is bound as the effective workspace directory.
+  wait_fn: Optional injectable wait callback passed through to
+    ``poll_change_request``.
+  progress_fn: Optional progress callback passed through to
+    ``poll_change_request``.
 
 Returns:
   Dictionary describing CI completion, bot comments, peer review status,
@@ -62,3 +101,13 @@ Returns:
 
 Raises:
   TypeError: If ``context`` is not ``None`` and not a ``PathContext`` instance.
+
+### `main(argv: Optional[Sequence[str]] = None) -> int`
+
+Executes the background CI watcher CLI entrypoint.
+
+Args:
+  argv: Optional sequence of CLI argument strings.
+
+Returns:
+  Process exit status code.

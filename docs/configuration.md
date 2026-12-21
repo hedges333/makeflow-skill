@@ -92,7 +92,8 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
     "prodHosts": []
   },
   "guards": {
-    "outputLimitMode": "approve"
+    "outputLimitMode": "approve",
+    "schedulePollMode": "approve"
   },
   "state": {
     "completedCardAction": "unlink"
@@ -159,6 +160,7 @@ export MAKEFILE_WORKFLOW_PROD_DBS="billing_live,core_main"
 export MAKEFILE_WORKFLOW_TEST_DBS="billing_sandbox,myapp_test"
 export MAKEFILE_WORKFLOW_PROD_HOSTS="db.company.internal"
 export MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE="approve"
+export MAKEFILE_WORKFLOW_GUARDS_SCHEDULE_POLL_MODE="approve"
 export MAKEFILE_WORKFLOW_SCAR_DBS="/path/to/team_scars.db"
 export MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT="unlimited"
 export MAKEFILE_WORKFLOW_SCARS_INCLUDE_DORMANT="true"
@@ -198,6 +200,17 @@ export MAKEFLOW_DISABLE_TERMINAL_TITLE="0"
 - `"approve"` (default): Denies commands without `MAKEFLOW_LIMIT_REASON`, then escalates retries carrying a non-trivial `MAKEFLOW_LIMIT_REASON` to `force_ask` displaying the rationale for operator approval.
 - `"reason"` (unattended opt-in): Denies autopilot limits first. Allows retries with a non-trivial `MAKEFLOW_LIMIT_REASON` after a turn-local `SCAR-TOOL-0016` bump or volume check (`wc`, `ls`, `du`, `stat`, `SELECT COUNT`).
 - `"strict"`: Always denies arbitrary limits with zero environment-variable override.
+
+---
+
+## Schedule-Polling Guard Modes (`guards.schedulePollMode`, `SCAR-TOOL-0024`)
+
+`PreToolUse` (`lib/guards/schedule_poll_guard.py`) intercepts `schedule` calls using `DurationSeconds` or short crons (`< 15` minutes). This directs agents to run bounded background watcher scripts instead of multi-turn polling loops. Reuse existing watchers like `scripts/wait_ci.py` first. Otherwise write a temporary scratch script for one-off polls or a permanent project script for recurring polls. Long-horizon crons (`>= 15` minutes, such as parked PR `*/30 * * * *`) remain allowed. Configure enforcement via `guards.schedulePollMode` or `MAKEFILE_WORKFLOW_GUARDS_SCHEDULE_POLL_MODE`:
+
+- `"approve"` (default): Denies matching `schedule` calls without `MAKEFLOW_TIMER_REASON` in `Prompt`, then escalates retries carrying a non-trivial `MAKEFLOW_TIMER_REASON` (`>= 15` chars and `>= 3` words) to `force_ask` for operator approval.
+- `"reason"` (unattended opt-in): Denies first, then allows retries with a non-trivial `MAKEFLOW_TIMER_REASON` in `Prompt` after a turn-local `SCAR-TOOL-0024` denial bump.
+- `"strict"`: Always denies matching `schedule` calls with zero agent-side override.
+- `"allow"`: Operator-level environment or config bypass permitting `schedule` calls without denial.
 
 ---
 

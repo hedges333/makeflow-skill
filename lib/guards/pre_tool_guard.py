@@ -27,6 +27,7 @@ from lib.config import (
     is_ticket_active,
     load_database_config,
     load_output_limit_mode,
+    load_schedule_poll_mode,
     resolve_state_dir,
 )
 from lib.config.paths import PLUGIN_MANIFEST_RELPATHS
@@ -48,6 +49,9 @@ from lib.guards.git_safety import (
 )
 from lib.guards.output_limit_guard import (
     evaluate_output_limit_safety,
+)
+from lib.guards.schedule_poll_guard import (
+    evaluate_schedule_poll_safety,
 )
 from lib.guards.harness_boundary import (
     KNOWN_PLUGIN_CACHE_PREFIXES as _KNOWN_PLUGIN_CACHE_PREFIXES,
@@ -1136,6 +1140,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "lib/guards/output_limit_guard.py",
     "lib/guards/pre_tool_guard.py",
     "lib/guards/regression_gate.py",
+    "lib/guards/schedule_poll_guard.py",
     "lib/guards/shell_safety.py",
     "lib/guards/stop_guard.py",
     "lib/guards/target90_guard.py",
@@ -1866,6 +1871,16 @@ def evaluate_tool_call(payload):
     return {"decision": "deny", "reason": airlock_reason}
 
   if tool_name not in ("run_command", "Bash", "bash", "shell"):
+    if tool_name == "schedule":
+      sched_mode = load_schedule_poll_mode(payload)
+      sched_dec, sched_reason = evaluate_schedule_poll_safety(
+          args, mode=sched_mode, transcript_path=transcript_path
+      )
+      if sched_dec == "deny":
+        return {"decision": "deny", "reason": sched_reason}
+      if sched_dec == "force_ask":
+        return {"decision": "force_ask", "reason": sched_reason}
+      return {"decision": "allow"}
     if tool_name in ("ask_question", "question"):
       ok, reason = evaluate_ask_question_turn_boundary(
           transcript_path, state_dir=state_dir

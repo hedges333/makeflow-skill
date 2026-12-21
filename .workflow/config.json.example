@@ -60,8 +60,9 @@
     "prodHosts": []
   },
   "guards": {
-    "$comment": "SCAR-TOOL-0016 output-limit guard mode: 'approve' (default; deny without MAKEFLOW_LIMIT_REASON, then force_ask showing reason to operator), 'reason' (unattended speed-bump; require turn-local bump or volume check plus non-trivial MAKEFLOW_LIMIT_REASON), or 'strict' (always deny with zero env-var override). Env override: MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE.",
-    "outputLimitMode": "approve"
+    "$comment": "SCAR-TOOL-0016 outputLimitMode ('approve', 'reason', 'strict'; env MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE) and SCAR-TOOL-0024 schedulePollMode ('approve' default; deny timer polling without MAKEFLOW_TIMER_REASON, then force_ask; 'reason' unattended speed-bump; 'strict' always deny; 'allow' operator bypass; env MAKEFILE_WORKFLOW_GUARDS_SCHEDULE_POLL_MODE).",
+    "outputLimitMode": "approve",
+    "schedulePollMode": "approve"
   },
   "state": {
     "completedCardAction": "unlink"

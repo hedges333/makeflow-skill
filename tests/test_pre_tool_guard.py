@@ -109,7 +109,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
     self.assertEqual(len(pre_hooks), 1)
     self.assertEqual(
         pre_hooks[0]["matcher"],
-        "invoke_subagent|read_file|write_file|edit_file|run_command|call_mcp_tool|manage_subagents|ask_question",
+        "invoke_subagent|read_file|write_file|edit_file|run_command|call_mcp_tool|manage_subagents|ask_question|schedule",
     )
 
   def test_gh145_same_turn_t70_t75_t80_and_merge_denied(self):
