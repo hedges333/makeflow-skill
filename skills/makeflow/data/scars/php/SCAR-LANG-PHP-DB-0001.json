@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-PHP-DB-0001",
+  "original_id": null,
+  "title": "PDO `ATTR_EMULATE_PREPARES` Left Enabled Causing String Typing and Multi-Query Risk",
+  "category": "DB",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [
+    "PDO"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Instantiating `PDO` database connections for MySQL, MariaDB, or PostgreSQL queries in PHP",
+  "wound": "Leaving `PDO::ATTR_EMULATE_PREPARES` at `true` in `pdo_mysql` interpolates parameters client-side, returns numeric columns as strings, and permits multi-statement payloads.",
+  "trap": "Developers open `new PDO($dsn, $user, $pass)` assuming `$pdo->prepare()` always uses native server-side prepared statements.",
+  "circuit_breaker": "If `PDO` omits `PDO::ATTR_EMULATE_PREPARES => false` or `PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION`, halt and configure those attributes explicitly.",
+  "reflex": "Configure every `PDO` connection with `ATTR_EMULATE_PREPARES => false`, `ATTR_ERRMODE => ERRMODE_EXCEPTION`, and `ATTR_DEFAULT_FETCH_MODE => FETCH_ASSOC`.",
+  "socratic_probe": "Does every `PDO` constructor disable `ATTR_EMULATE_PREPARES` and enable `ERRMODE_EXCEPTION`? Did you halt to configure native prepared statements?",
+  "keywords": [
+    "php pdo connection options",
+    "php PDO ATTR_EMULATE_PREPARES",
+    "php native prepared statements mysql",
+    "php pdo constructor boilerplate",
+    "php pdo exception mode attribute",
+    "php pdo fetch assoc default",
+    "php database repository connection",
+    "php parameterized sql query pdo"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (PDO::setAttribute)",
+  "reference_url": "https://www.php.net/manual/en/pdo.setattribute.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

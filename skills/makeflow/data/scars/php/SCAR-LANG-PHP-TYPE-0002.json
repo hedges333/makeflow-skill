@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PHP-TYPE-0002",
+  "original_id": null,
+  "title": "Missing `declare(strict_types=1)` Allowing Silent Caller-Side Scalar Coercion",
+  "category": "TYPE",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring PHP files that invoke typed functions or methods with scalar arguments",
+  "wound": "Without `declare(strict_types=1);` in the calling file, PHP 8 silently coerces `\"123\"`, `true`, or `1.9` to `int` and masks upstream type mismatches.",
+  "trap": "Developers assume adding scalar type declarations on function parameters enforces strict typing across callers automatically.",
+  "circuit_breaker": "If a PHP source file omits `declare(strict_types=1);` at the top, stop and add the declaration immediately.",
+  "reflex": "Place `declare(strict_types=1);` as the first statement in every PHP file. Convert external string inputs explicitly before calling typed domain methods.",
+  "socratic_probe": "Does every calling PHP file declare `strict_types=1` to prevent silent scalar coercion? Did you stop to add `declare(strict_types=1);`?",
+  "keywords": [
+    "php declare strict_types header",
+    "php scalar type declarations",
+    "php typed function parameters",
+    "php file boilerplate header",
+    "php pass int float string arguments",
+    "php coerce scalar parameter",
+    "php caller strict mode",
+    "php method signature type safety",
+    "php new class file template"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (Type Declarations - Strict Typing)",
+  "reference_url": "https://www.php.net/manual/en/language.types.declarations.php#language.types.declarations.strict",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

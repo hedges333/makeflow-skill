@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-PHP-REGEX-0001",
+  "original_id": null,
+  "title": "PCRE `$` Anchor Matching Before Trailing Newlines Without `D` or `\\z`",
+  "category": "REGEX",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Validating whole strings such as usernames, slugs, filenames, or HTTP headers with `preg_match()` in PHP",
+  "wound": "In PHP PCRE, `/^[a-z0-9]+$/` matches `\"admin\\n\"` because `$` matches before a final newline unless the `D` modifier or `\\z` anchor is used.",
+  "trap": "Developers anchor whole-string validators with `^...$` assuming `$` strictly forbids trailing newline characters.",
+  "circuit_breaker": "If a whole-string `preg_match()` validator uses `$` without `\\z` or the `D` modifier, halt and tighten the anchor.",
+  "reflex": "Anchor full-string PHP regex validators with `\\A...\\z` or append the `D` modifier so trailing newlines never bypass validation.",
+  "socratic_probe": "Will a trailing newline bypass your `^...$` `preg_match()` validation pattern? Did you halt to anchor with `\\A...\\z` or `/D`?",
+  "keywords": [
+    "php preg_match full string validation",
+    "php regex anchor slug username",
+    "php pcre dollar end of string",
+    "php regex trailing newline check",
+    "php validate header value regex",
+    "php PCRE_DOLLAR_ENDONLY modifier",
+    "php regex input validation"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (PCRE Pattern Modifiers - D)",
+  "reference_url": "https://www.php.net/manual/en/reference.pcre.pattern.modifiers.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

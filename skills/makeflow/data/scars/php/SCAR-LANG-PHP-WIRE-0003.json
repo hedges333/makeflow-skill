@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PHP-WIRE-0003",
+  "original_id": null,
+  "title": "`json_decode()` Casting Large 64-Bit Integers to Float Without `JSON_BIGINT_AS_STRING`",
+  "category": "WIRE",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Decoding external JSON payloads containing large integer IDs, Snowflake IDs, or financial amounts in PHP",
+  "wound": "When a JSON integer exceeds `PHP_INT_MAX` or runs on 32-bit builds, `json_decode()` silently converts the value to a lossy IEEE-754 `float`, rounding trailing ID digits.",
+  "trap": "Developers decode third-party API JSON without `JSON_BIGINT_AS_STRING` assuming numeric IDs stay exact.",
+  "circuit_breaker": "If `json_decode()` parses numeric IDs that can exceed `PHP_INT_MAX` without `JSON_BIGINT_AS_STRING`, stop and add the flag.",
+  "reflex": "Pass `JSON_BIGINT_AS_STRING | JSON_THROW_ON_ERROR` when decoding untrusted or cross-platform JSON containing large integer identifiers.",
+  "socratic_probe": "Could `json_decode()` convert an out-of-range integer ID into an imprecise `float`? Did you stop to pass `JSON_BIGINT_AS_STRING`?",
+  "keywords": [
+    "php json_decode bigint as string",
+    "php parse snowflake id json",
+    "php large integer json payload",
+    "php decode 64 bit id api",
+    "php json constants flags",
+    "php preserve precision json integer"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (JSON Predefined Constants)",
+  "reference_url": "https://www.php.net/manual/en/json.constants.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

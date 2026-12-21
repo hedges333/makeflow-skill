@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-PHP-SEC-0005",
+  "original_id": null,
+  "title": "Shell Command Injection via String-Interpolated `exec()` or `shell_exec()`",
+  "category": "SEC",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TaintedShell"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Invoking external CLI binaries, media converters, or Git commands from PHP scripts",
+  "wound": "Interpolating variables into `exec()`, `shell_exec()`, `system()`, or backticks passes shell metacharacters to `/bin/sh`, allowing arbitrary command execution.",
+  "trap": "Developers wrap user filenames in double quotes or call `escapeshellcmd()` when passing arguments to shell strings.",
+  "circuit_breaker": "If external arguments are interpolated into `exec()` or `shell_exec()` command strings, halt and switch to argv arrays.",
+  "reflex": "Pass a command array directly to `proc_open([$bin, $arg], ...)` or Symfony `Process` to bypass the shell. Prefix dynamic filenames with `--` against flag injection.",
+  "socratic_probe": "Could user arguments reach a shell via interpolated `exec()` or `shell_exec()`? Did you halt to use array-form `proc_open()` without a shell?",
+  "keywords": [
+    "php proc_open command array",
+    "php run external cli binary",
+    "php subprocess invocation",
+    "php symfony process wrapper",
+    "php exec shell_exec alternative",
+    "php pass arguments to binary",
+    "php escapeshellarg command line",
+    "php psalm TaintedShell"
+  ],
+  "license": "MIT",
+  "reference_source": "Psalm Security Analysis Documentation (TaintedShell)",
+  "reference_url": "https://psalm.dev/docs/security_analysis/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PHP-I18N-0001",
+  "original_id": null,
+  "title": "Byte-Oriented `strlen()` and `substr()` Corrupting Multi-Byte UTF-8 Strings",
+  "category": "I18N",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [
+    "mbstring"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Validating display length, truncating previews, or changing case on international UTF-8 text in PHP",
+  "wound": "`strlen()`, `substr()`, and `strtolower()` operate on raw bytes, counting multi-byte characters wrong and slicing mid-codepoint into invalid UTF-8 that breaks `json_encode()`.",
+  "trap": "Developers use `strlen()` and `substr()` on user names, titles, or summaries assuming one byte equals one character.",
+  "circuit_breaker": "If UTF-8 text is measured, sliced, or lowercased with `strlen()` or `substr()`, halt and switch to `mb_*` or `grapheme_*`.",
+  "reflex": "Use `mb_strlen()`, `mb_substr()`, and `mb_strtolower()` with `'UTF-8'` for text, or `grapheme_*` for user-perceived characters. Reserve `strlen()` for raw byte lengths.",
+  "socratic_probe": "Will byte-oriented `substr()` or `strlen()` split multi-byte UTF-8 characters mid-codepoint? Did you halt to use `mb_*` or `grapheme_*` with `'UTF-8'`?",
+  "keywords": [
+    "php mb_strlen mb_substr utf8",
+    "php truncate unicode string preview",
+    "php string length validation utf8",
+    "php grapheme_substr emoji text",
+    "php mb_strtolower case folding",
+    "php multibyte string functions",
+    "php international text handling"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (Multibyte String)",
+  "reference_url": "https://www.php.net/manual/en/book.mbstring.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

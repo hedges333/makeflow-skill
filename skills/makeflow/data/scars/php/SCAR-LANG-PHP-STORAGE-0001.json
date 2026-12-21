@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PHP-STORAGE-0001",
+  "original_id": null,
+  "title": "Stale `stat` Cache Causing Outdated `file_exists()` and `filesize()` Reads",
+  "category": "STORAGE",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Checking file size, mtime, or existence after writing, modifying, or polling files in a PHP script or worker",
+  "wound": "PHP caches `stat()` results per request, so `filesize()`, `filemtime()`, and `file_exists()` return stale metadata after external processes or stream writes modify the path.",
+  "trap": "Developers poll `filesize($path)` or `file_exists($path)` in loops assuming each call queries the OS filesystem live.",
+  "circuit_breaker": "If a PHP script re-checks file metadata after writes without `clearstatcache()`, stop and clear the cache.",
+  "reflex": "Call `clearstatcache(true, $path)` before re-reading `filesize()`, `filemtime()`, or `file_exists()` on mutated paths, or read `fstat($handle)` on open streams.",
+  "socratic_probe": "Will cached PHP `stat()` metadata return outdated `filesize()` or `file_exists()` results after writes? Did you stop to call `clearstatcache(true, $path)` or `fstat()`?",
+  "keywords": [
+    "php clearstatcache file metadata",
+    "php filesize filemtime polling",
+    "php file_exists after write",
+    "php fstat open stream handle",
+    "php watch file change worker",
+    "php filesystem stat cache"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (clearstatcache)",
+  "reference_url": "https://www.php.net/manual/en/function.clearstatcache.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

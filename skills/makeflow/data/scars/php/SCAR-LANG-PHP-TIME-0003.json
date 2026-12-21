@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-PHP-TIME-0003",
+  "original_id": null,
+  "title": "Implicit Server Timezone Dependence in `DateTimeImmutable` and `strtotime()`",
+  "category": "TIME",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Parsing date strings, storing timestamps, or formatting dates across PHP CLI and web servers",
+  "wound": "Omitting an explicit `DateTimeZone` makes `DateTimeImmutable` and `strtotime()` inherit `date.timezone`, shifting parsed timestamps across containers and DST transitions.",
+  "trap": "Developers instantiate `new DateTimeImmutable($isoString)` assuming UTC or identical server timezones everywhere.",
+  "circuit_breaker": "If timestamp creation or parsing omits an explicit `DateTimeZone('UTC')`, stop and pass the timezone explicitly.",
+  "reflex": "Store and compute backend timestamps in `new DateTimeZone('UTC')` using `DateTimeImmutable::createFromFormat()`. Convert to user timezones only at display boundaries.",
+  "socratic_probe": "Does `DateTimeImmutable` or `strtotime()` rely on implicit server `date.timezone`? Did you stop to pass `new DateTimeZone('UTC')` explicitly?",
+  "keywords": [
+    "php DateTimeZone UTC constructor",
+    "php parse iso8601 date string",
+    "php DateTimeImmutable createFromFormat",
+    "php strtotime timezone offset",
+    "php dst daylight saving time",
+    "php store utc timestamps database",
+    "php normalize server timezone"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (DateTimeImmutable::__construct)",
+  "reference_url": "https://www.php.net/manual/en/datetimeimmutable.construct.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-PHP-ERR-0002",
+  "original_id": null,
+  "title": "Error-Control Operator `@` Masking Runtime Warnings and Silencing Diagnostics",
+  "category": "ERR",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Handling expected I/O, filesystem, or parsing warnings in PHP applications and libraries",
+  "wound": "Prefixing calls with `@` hides permissions, network, and deprecation warnings, breaks naive custom handlers that omit `error_reporting()` checks, and complicates incident triage.",
+  "trap": "Developers prepend `@` to `fopen()`, `unlink()`, or `file_get_contents()` to silence warnings instead of validating preconditions or trapping exceptions cleanly.",
+  "circuit_breaker": "If code suppresses warnings with `@`, stop and handle conditions explicitly or use a scoped warning handler.",
+  "reflex": "Avoid `@` by validating inputs and checking return values. For legacy warning functions, install a scoped handler converting warnings to exceptions.",
+  "socratic_probe": "Does `@` hide unexpected runtime diagnostics or break custom warning handlers? Did you stop to replace `@` with explicit checks or a scoped handler?",
+  "keywords": [
+    "php silence operator at sign",
+    "php handle fopen unlink warnings",
+    "php custom warning handler scoped wrapper",
+    "php convert php warnings to exceptions",
+    "php filesystem warning handling",
+    "php diagnostic visibility"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (Error Control Operators)",
+  "reference_url": "https://www.php.net/manual/en/language.operators.errorcontrol.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

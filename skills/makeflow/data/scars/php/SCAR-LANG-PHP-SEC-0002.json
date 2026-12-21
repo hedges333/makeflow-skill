@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-PHP-SEC-0002",
+  "original_id": null,
+  "title": "Comparing Secret Tokens or HMAC Digests With `===` Instead of `hash_equals()`",
+  "category": "SEC",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Verifying webhook HMAC signatures, CSRF tokens, API keys, or password-reset digests in PHP",
+  "wound": "String comparison with `===` exits on the first differing byte, leaking timing differences that allow attackers to forge HMAC digests byte by byte.",
+  "trap": "Developers replace `==` with `===` for secret verification assuming strict string equality is cryptographically constant-time.",
+  "circuit_breaker": "If PHP code compares secrets, CSRF tokens, or HMAC digests with `===` or `strcmp()`, halt and switch to `hash_equals()`.",
+  "reflex": "Verify every HMAC digest, webhook signature, and secret token with `hash_equals($expected, $provided)` using known-string first argument ordering.",
+  "socratic_probe": "Does webhook signature or CSRF token verification compare strings with `===` instead of constant-time `hash_equals()`? Did you halt to use `hash_equals()`?",
+  "keywords": [
+    "php hash_equals constant time",
+    "php verify hmac webhook signature",
+    "php compare csrf token",
+    "php verify api key secret",
+    "php hash_hmac verification",
+    "php signature check timing safe",
+    "php compare digest strings"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (hash_equals)",
+  "reference_url": "https://www.php.net/manual/en/function.hash-equals.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

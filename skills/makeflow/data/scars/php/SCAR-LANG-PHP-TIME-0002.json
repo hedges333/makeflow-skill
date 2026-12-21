@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-PHP-TIME-0002",
+  "original_id": null,
+  "title": "`DateTimeImmutable::modify('+1 month')` Overflowing Month-End Dates",
+  "category": "TIME",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Computing monthly billing cycles, subscription renewals, or calendar month offsets in PHP",
+  "wound": "Calling `(new DateTimeImmutable('2025-01-31'))->modify('+1 month')` overflows February 31 into `2025-03-03`, skipping February entirely in monthly schedules.",
+  "trap": "Developers add `'+1 month'` or `new DateInterval('P1M')` to month-end dates assuming PHP clamps to the last day of the target month.",
+  "circuit_breaker": "If billing or scheduling code applies `'+1 month'` or `P1M` to arbitrary calendar days, stop and define month-end clamping.",
+  "reflex": "Anchor monthly steps with `'first day of next month'` or clamp the target day to `min($anchorDay, (int) $nextMonth->format('t'))`.",
+  "socratic_probe": "Will `modify('+1 month')` on January 31 overflow into March 3 and skip February? Did you stop to anchor or clamp month-end dates?",
+  "keywords": [
+    "php datetime modify next month",
+    "php DateInterval P1M billing cycle",
+    "php subscription renewal monthly date",
+    "php add one month calendar math",
+    "php last day of next month",
+    "php monthly schedule date offset",
+    "php month end clamping date"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (Relative Date Formats)",
+  "reference_url": "https://www.php.net/manual/en/datetime.formats.relative.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

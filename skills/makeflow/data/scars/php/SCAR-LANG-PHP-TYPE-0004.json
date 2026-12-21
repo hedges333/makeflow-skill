@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PHP-TYPE-0004",
+  "original_id": null,
+  "title": "Implicit Float, Boolean, and Numeric-String Array Key Coercion",
+  "category": "TYPE",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Indexing PHP associative arrays with numeric strings, floats, booleans, or null keys",
+  "wound": "PHP silently casts float keys like `1.9` to `1`, `\"08\"` stays string while `\"8\"` becomes `int` `8`, overwriting sibling entries unexpectedly.",
+  "trap": "Developers index PHP maps with raw floats, booleans, or mixed external IDs expecting keys to preserve their original types.",
+  "circuit_breaker": "If a PHP array uses float, boolean, or unnormalized numeric-string keys, halt and normalize key representation.",
+  "reflex": "Key maps by explicit canonical strings with a non-numeric prefix or integer IDs. Use `SplObjectStorage` or `WeakMap` for object keys.",
+  "socratic_probe": "Could PHP coerce float or numeric-string array keys into colliding integer indexes? Did you halt to normalize map keys cleanly?",
+  "keywords": [
+    "php associative array keys",
+    "php array key casting rules",
+    "php numeric string map key",
+    "php float array index",
+    "php dictionary lookup table",
+    "php map id to value",
+    "php array key normalization",
+    "php string key vs int key",
+    "php canonical map index"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (Arrays)",
+  "reference_url": "https://www.php.net/manual/en/language.types.array.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

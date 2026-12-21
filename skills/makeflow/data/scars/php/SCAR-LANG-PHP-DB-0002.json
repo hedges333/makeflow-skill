@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-PHP-DB-0002",
+  "original_id": null,
+  "title": "Binding PDO `LIMIT` and `OFFSET` Parameters Without `PDO::PARAM_INT`",
+  "category": "DB",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [
+    "PDO"
+  ],
+  "diagnostic_codes": [
+    "SQLSTATE[42000]"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Executing paginated SQL queries with bound `LIMIT` or `OFFSET` placeholders in PHP `PDOStatement`",
+  "wound": "Passing integer pagination values in `$stmt->execute([$limit, $offset])` binds them as `PDO::PARAM_STR`, triggering SQL syntax rejections on `LIMIT '10'` under strict or emulated prepares.",
+  "trap": "Developers pass all parameters through `$stmt->execute([...])` expecting PDO to preserve PHP `int` types as SQL integers.",
+  "circuit_breaker": "If a `PDOStatement` binds `LIMIT` or `OFFSET` via `$stmt->execute([...])` without `PDO::PARAM_INT`, stop and bind types explicitly.",
+  "reflex": "Disable emulated prepares and bind `LIMIT` and `OFFSET` explicitly with `$stmt->bindValue(':limit', $limit, PDO::PARAM_INT)` before `$stmt->execute()`.",
+  "socratic_probe": "Does pagination pass `LIMIT` or `OFFSET` into `$stmt->execute([...])` as strings? Did you stop to bind parameters with `PDO::PARAM_INT`?",
+  "keywords": [
+    "php pdo bindValue PARAM_INT",
+    "php pdo limit offset pagination",
+    "php prepared statement execute parameters",
+    "php pdo integer parameter binding",
+    "php sql pagination query pdo",
+    "php pdo bindParam type constant"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (PDOStatement::bindValue)",
+  "reference_url": "https://www.php.net/manual/en/pdostatement.bindvalue.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

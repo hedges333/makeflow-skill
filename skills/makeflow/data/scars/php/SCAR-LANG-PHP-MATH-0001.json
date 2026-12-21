@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PHP-MATH-0001",
+  "original_id": null,
+  "title": "Binary `float` Arithmetic Corrupting Monetary Totals and Tax Rounding",
+  "category": "MATH",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [
+    "bcmath"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Calculating prices, invoices, taxes, ledger balances, or currency conversions in PHP",
+  "wound": "Binary IEEE-754 `float` cannot represent decimal fractions like `0.1` or `0.7` exactly, so `floor((0.1 + 0.7) * 10)` evaluates to `7` instead of `8`.",
+  "trap": "Developers store money as `float` dollars and apply `round($amount, 2)` at display time expecting penny-exact totals.",
+  "circuit_breaker": "If monetary arithmetic uses binary `float`, halt and switch to integer minor units or `bcmath`.",
+  "reflex": "Store currency in integer minor units with currency codes, or use `bcmath` (`bcadd`, `bcmul`, `BcMath\\Number`) with explicit scale.",
+  "socratic_probe": "Could binary `float` rounding drift corrupt monetary totals or tax calculations? Did you halt to use integer minor units or `bcmath`?",
+  "keywords": [
+    "php currency money calculation",
+    "php bcmath bcadd bcmul scale",
+    "php decimal arithmetic precision",
+    "php store price in cents integer",
+    "php invoice tax rounding calculation",
+    "php float precision decimal",
+    "php BcMath Number php84"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (Floating Point Numbers)",
+  "reference_url": "https://www.php.net/manual/en/language.types.float.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

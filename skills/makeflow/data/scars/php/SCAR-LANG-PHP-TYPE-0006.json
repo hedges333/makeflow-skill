@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PHP-TYPE-0006",
+  "original_id": null,
+  "title": "`switch` Loose Comparison Matching Unlike `match` Strict Identity",
+  "category": "TYPE",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Branching on status codes, strings, enums, or mixed values in PHP 8 control flow",
+  "wound": "PHP `switch` compares cases using loose `==` and falls through silently without `break`, matching `\"0\"` to `0` or `false` unexpectedly.",
+  "trap": "Developers write `switch` blocks for value dispatch assuming case labels compare strictly like `match`.",
+  "circuit_breaker": "If branching dispatches on scalar or enum values using `switch`, stop and replace `switch` with `match`.",
+  "reflex": "Use PHP 8 `match` expressions for strict `===` value dispatch without fallthrough. Keep explicit `default` arms or exhaustive backed enum coverage.",
+  "socratic_probe": "Could `switch` loose comparison or missing `break` match the wrong branch? Did you stop to use strict `match`?",
+  "keywords": [
+    "php switch statement dispatch",
+    "php match expression syntax",
+    "php branch on status code",
+    "php enum case dispatch",
+    "php control flow branching",
+    "php switch case break",
+    "php map code to handler",
+    "php value dispatch expression",
+    "php strict branch comparison"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (match Expression)",
+  "reference_url": "https://www.php.net/manual/en/control-structures.match.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-PHP-DATA-0007",
+  "original_id": null,
+  "title": "`extract()` Overwriting Local Variables Without `EXTR_SKIP` or Explicit Keys",
+  "category": "DATA",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Unpacking associative arrays into template scopes or controller variables in PHP",
+  "wound": "Calling `extract($data)` with default `EXTR_OVERWRITE` lets keys in `$data` silently clobber local variables like `$isAdmin`, `$templatePath`, or `$userId`.",
+  "trap": "Developers use `extract()` on request or view arrays as shorthand to avoid indexing `$data['key']`.",
+  "circuit_breaker": "If `extract()` unpacks untrusted or dynamic arrays into local scope, halt and read explicit keys instead.",
+  "reflex": "Read explicit array keys or typed DTO properties instead of calling `extract()`. If templates require `extract()`, pass `EXTR_SKIP` on allowlisted keys only.",
+  "socratic_probe": "Could keys inside `extract()` overwrite existing local variables in the current scope? Did you halt to read explicit keys or pass `EXTR_SKIP`?",
+  "keywords": [
+    "php extract array variables",
+    "php template view variable unpacking",
+    "php unpack associative array keys",
+    "php render view data array",
+    "php destructure array keys",
+    "php template scope isolation",
+    "php local variable binding"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (extract)",
+  "reference_url": "https://www.php.net/manual/en/function.extract.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

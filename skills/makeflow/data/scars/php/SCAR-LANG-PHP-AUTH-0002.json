@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-PHP-AUTH-0002",
+  "original_id": null,
+  "title": "Session Cookies Missing `httponly`, `secure`, `samesite`, and `use_strict_mode`",
+  "category": "AUTH",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring PHP sessions or calling `setcookie()` for authentication and CSRF cookies",
+  "wound": "Default PHP session settings accept uninitialized attacker-chosen IDs under `use_strict_mode=0`. Omitting `httponly`, `secure`, and `samesite` exposes cookies to scripts and cross-site requests.",
+  "trap": "Developers call `session_start()` or `setcookie($name, $val)` with defaults assuming PHP applies hardened cookie attributes automatically.",
+  "circuit_breaker": "If PHP session setup or auth `setcookie()` omits `httponly`, `secure`, `samesite`, or `use_strict_mode`, halt and harden them.",
+  "reflex": "Enable `session.use_strict_mode=1` and `session.use_only_cookies=1`. Pass cookie options with `httponly => true`, `secure => true`, and `samesite => 'Lax'`.",
+  "socratic_probe": "Do session and auth cookies enforce `httponly`, `secure`, `samesite`, and `session.use_strict_mode=1`? Did you halt to set explicit cookie options?",
+  "keywords": [
+    "php session_set_cookie_params options",
+    "php setcookie httponly secure samesite",
+    "php session.use_strict_mode ini",
+    "php configure session security",
+    "php auth cookie attributes",
+    "php session_start options array",
+    "php web cookie hardening"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (Securing Session INI Settings)",
+  "reference_url": "https://www.php.net/manual/en/session.security.ini.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

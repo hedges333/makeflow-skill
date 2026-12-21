@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-PHP-API-0003",
+  "original_id": null,
+  "title": "`(int)` and `intval()` Silently Truncating Malformed Strings Instead of Validating",
+  "category": "API",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Parsing integer IDs, page numbers, or ports from HTTP query parameters or CLI arguments in PHP",
+  "wound": "Casting `(int) \"42abc\"` yields `42` and `(int) \"abc\"` yields `0`, silently accepting corrupted input instead of rejecting invalid numbers.",
+  "trap": "Developers sanitize route or query parameters with `(int)` or `intval()` assuming invalid strings will fail loudly.",
+  "circuit_breaker": "If external string input is validated solely via `(int)` or `intval()`, stop and validate with `filter_var(..., FILTER_VALIDATE_INT)`.",
+  "reflex": "Parse external integer strings with `filter_var($raw, FILTER_VALIDATE_INT)` and reject `=== false` before casting to `int`.",
+  "socratic_probe": "Will `(int)` or `intval()` silently turn `\"abc\"` into `0` or truncate `\"42xyz\"` to `42`? Did you stop to use `FILTER_VALIDATE_INT`?",
+  "keywords": [
+    "php parse integer query parameter",
+    "php filter_var FILTER_VALIDATE_INT",
+    "php cast string to int",
+    "php validate numeric route id",
+    "php intval input parsing",
+    "php parse cli integer flag",
+    "php validate pagination page number",
+    "php strict integer parsing"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (filter_var)",
+  "reference_url": "https://www.php.net/manual/en/function.filter-var.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

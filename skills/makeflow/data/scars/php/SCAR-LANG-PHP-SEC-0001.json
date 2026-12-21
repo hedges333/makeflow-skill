@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-PHP-SEC-0001",
+  "original_id": null,
+  "title": "Untrusted `unserialize()` Enabling PHP Object Injection and Gadget Execution",
+  "category": "SEC",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TaintedUnserialize"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Deserializing cookies, cache payloads, queue messages, or external data in PHP",
+  "wound": "Passing untrusted input to `unserialize()` instantiates arbitrary autoloaded classes and invokes `__wakeup()` or `__destruct()` gadget chains, yielding remote code execution.",
+  "trap": "Developers call `unserialize()` on cookies, session blobs, or cache records assuming only expected data classes are constructed.",
+  "circuit_breaker": "If untrusted or external bytes reach `unserialize()`, halt and replace `unserialize()` with JSON encoding.",
+  "reflex": "Serialize structured data with `json_encode()` and `json_decode()`. When legacy `unserialize()` is unavoidable, enforce `['allowed_classes' => false]`.",
+  "socratic_probe": "Could untrusted data reach `unserialize()` and instantiate arbitrary autoloaded gadget classes? Did you halt to use JSON or `allowed_classes => false`?",
+  "keywords": [
+    "php unserialize payload cookie",
+    "php serialize cache data",
+    "php deserialize queue job",
+    "php allowed_classes option",
+    "php object serialization format",
+    "php decode stored session state",
+    "php json vs serialize",
+    "php psalm TaintedUnserialize"
+  ],
+  "license": "MIT",
+  "reference_source": "Psalm Security Analysis Documentation (TaintedUnserialize)",
+  "reference_url": "https://psalm.dev/docs/security_analysis/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

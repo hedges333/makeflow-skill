@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PHP-MATH-0002",
+  "original_id": null,
+  "title": "Silent Integer Overflow Promoting `PHP_INT_MAX` Math Into Imprecise `float`",
+  "category": "MATH",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [
+    "gmp",
+    "bcmath"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Computing large counters, byte offsets, bitwise hashes, or IDs near `PHP_INT_MAX` in PHP",
+  "wound": "Integer arithmetic exceeding `PHP_INT_MAX` silently promotes the result to `float`, losing precision beyond 53 bits and breaking `int` return type hints.",
+  "trap": "Developers assume PHP integer arithmetic wraps or throws on overflow instead of silently switching runtime type to `float`.",
+  "circuit_breaker": "If integer math can exceed `PHP_INT_MAX` or run on 32-bit builds, halt and add bounds checks or `gmp`.",
+  "reflex": "Guard arithmetic against `PHP_INT_MAX`, use `intdiv()` for integer division, and switch to `ext-gmp` or `ext-bcmath` for arbitrary-precision integers.",
+  "socratic_probe": "Could arithmetic near `PHP_INT_MAX` silently promote an `int` to an imprecise `float`? Did you halt to add bounds checks or `gmp`/`bcmath`?",
+  "keywords": [
+    "php PHP_INT_MAX integer bounds",
+    "php intdiv integer division",
+    "php large counter arithmetic",
+    "php gmp bcmath arbitrary precision",
+    "php integer promotion float",
+    "php 64 bit integer math"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (Integer Overflow)",
+  "reference_url": "https://www.php.net/manual/en/language.types.integer.php#language.types.integer.overflow",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

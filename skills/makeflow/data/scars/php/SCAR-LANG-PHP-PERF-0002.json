@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-PHP-PERF-0002",
+  "original_id": null,
+  "title": "Re-Iterating Exhausted `Generator` Instances Throwing Closed-Generator Exceptions",
+  "category": "PERF",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Returning `Generator` or `iterable` streams from PHP repositories, CSV readers, or lazy pipelines",
+  "wound": "PHP `Generator` objects are forward-only and cannot be rewound. Passing one `iterable` parameter into two `foreach` loops throws an exception on the second pass.",
+  "trap": "Developers accept `iterable $items` and loop over `$items` twice assuming every `iterable` is rewindable like an `array`.",
+  "circuit_breaker": "If a function iterates an `iterable` or `Generator` parameter more than once, halt and stream in one pass.",
+  "reflex": "Process `iterable` inputs in one pass. When multiple passes are needed, require `array` or materialize with `iterator_to_array($items, false)`.",
+  "socratic_probe": "Could a second loop over an `iterable` parameter receive a forward-only `Generator` and throw on rewind? Did you halt to stream once or require an `array`?",
+  "keywords": [
+    "php generator yield iterable",
+    "php rewind generator foreach twice",
+    "php iterator_to_array materialize stream",
+    "php streaming csv database cursor",
+    "php lazy collection",
+    "php iterable parameter contract"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (Generators Overview)",
+  "reference_url": "https://www.php.net/manual/en/language.generators.overview.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

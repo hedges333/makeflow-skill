@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-PHP-API-0004",
+  "original_id": null,
+  "title": "`str_replace()` Cascading Multi-Pass Array Replacements Instead of `strtr()`",
+  "category": "API",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Substituting multiple tokens, placeholders, or character mappings simultaneously in a PHP string",
+  "wound": "`str_replace($searchArray, $replaceArray, $subject)` applies each pair sequentially, so later entries rewrite text already inserted by earlier replacements.",
+  "trap": "Developers pass parallel arrays to `str_replace()` expecting single-pass simultaneous placeholder substitution.",
+  "circuit_breaker": "If `str_replace()` replaces multiple overlapping keys in one call, stop and switch to `strtr($subject, $pairs)`.",
+  "reflex": "Use `strtr($subject, $map)` for single-pass non-cascading multi-token replacement where replaced substrings are never re-scanned.",
+  "socratic_probe": "Could later entries in `str_replace()` arrays rewrite values inserted by earlier replacements? Did you stop to use single-pass `strtr()`?",
+  "keywords": [
+    "php str_replace multiple tokens",
+    "php strtr placeholder substitution",
+    "php replace template variables",
+    "php map string tokens simultaneously",
+    "php string translation table",
+    "php batch string replacement",
+    "php placeholder interpolation"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (str_replace)",
+  "reference_url": "https://www.php.net/manual/en/function.str-replace.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

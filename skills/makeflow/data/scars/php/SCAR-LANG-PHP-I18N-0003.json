@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-PHP-I18N-0003",
+  "original_id": null,
+  "title": "`preg_*` Patterns Without `/u` Modifier Breaking UTF-8 Character Classes",
+  "category": "I18N",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Matching, validating, or splitting Unicode strings with `preg_match()`, `preg_replace()`, or `preg_split()` in PHP",
+  "wound": "Without the `/u` modifier, PCRE treats patterns and subjects as raw bytes, so `.` splits multi-byte codepoints and `\\w` misclassifies non-ASCII text.",
+  "trap": "Developers write `preg_replace('/[^a-z0-9]/i', '', $text)` or `preg_split('//', $utf8)` expecting UTF-8 character awareness.",
+  "circuit_breaker": "If a `preg_*` call operates on UTF-8 text without the `/u` modifier, halt and add `/u`.",
+  "reflex": "Append the `/u` modifier to every `preg_*` pattern processing UTF-8 text. Use Unicode property classes like `\\p{L}` and `\\p{N}`.",
+  "socratic_probe": "Does a `preg_*` pattern on UTF-8 input omit the `/u` modifier and match raw bytes? Did you halt to append `/u`?",
+  "keywords": [
+    "php preg_match utf8 modifier u",
+    "php unicode regex pattern properties",
+    "php preg_split utf8 characters",
+    "php regex match international letters",
+    "php pcre pattern modifiers",
+    "php preg_replace unicode text"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (PCRE Pattern Modifiers)",
+  "reference_url": "https://www.php.net/manual/en/reference.pcre.pattern.modifiers.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

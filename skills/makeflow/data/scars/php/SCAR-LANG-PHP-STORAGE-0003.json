@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PHP-STORAGE-0003",
+  "original_id": null,
+  "title": "Opening With `fopen(..., 'w')` Truncating Files Before `flock(LOCK_EX)`",
+  "category": "STORAGE",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Performing locked read-modify-write updates on shared files with `fopen()` and `flock()` in PHP",
+  "wound": "Calling `fopen($path, 'w')` truncates the file immediately before `flock($fp, LOCK_EX)` waits for the lock, wiping data held by the current lock owner.",
+  "trap": "Developers open a file with mode `'w'` or `'w+'` and then call `flock($fp, LOCK_EX)` expecting the lock to guard truncation.",
+  "circuit_breaker": "If code calls `fopen($path, 'w')` before `flock($fp, LOCK_EX)`, halt and switch to `'c+'` mode.",
+  "reflex": "Open locked files with `'c+'`, acquire `flock($fp, LOCK_EX)`, rewrite, call `ftruncate($fp, $len)` and `fflush($fp)`, then release `LOCK_UN`.",
+  "socratic_probe": "Does `fopen(..., 'w')` truncate the file before `flock(LOCK_EX)` is acquired? Did you halt to open with `'c+'` and call `ftruncate()` after locking?",
+  "keywords": [
+    "php flock exclusive file lock",
+    "php fopen mode c plus w",
+    "php locked read modify write file",
+    "php ftruncate fflush flock",
+    "php concurrent file lock",
+    "php file locking synchronization"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (flock)",
+  "reference_url": "https://www.php.net/manual/en/function.flock.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

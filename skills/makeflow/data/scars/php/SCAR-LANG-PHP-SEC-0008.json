@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-PHP-SEC-0008",
+  "original_id": null,
+  "title": "Passing `LIBXML_NOENT` Re-Enabling XML External Entity (XXE) Expansion",
+  "category": "SEC",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Parsing untrusted XML, SVG, SAML, or SOAP documents with `DOMDocument`, `SimpleXMLElement`, or `XMLReader` in PHP",
+  "wound": "Although PHP 8 disables external entity loading by default, passing `LIBXML_NOENT` or `LIBXML_DTDLOAD` re-enables entity substitution and exposes XXE file disclosure and SSRF.",
+  "trap": "Developers pass `LIBXML_NOENT` to expand HTML entities in `DOMDocument::loadXML()` without realizing `LIBXML_NOENT` activates external DTD entity substitution.",
+  "circuit_breaker": "If `DOMDocument`, `SimpleXMLElement`, or `XMLReader` parses untrusted XML with `LIBXML_NOENT` or `LIBXML_DTDLOAD`, halt and remove those flags.",
+  "reflex": "Parse untrusted XML with default flags (`0`) or `LIBXML_NONET`, never `LIBXML_NOENT` or `LIBXML_DTDLOAD`. Reject documents containing `DOCTYPE` declarations upfront.",
+  "socratic_probe": "Does XML parsing pass `LIBXML_NOENT` or `LIBXML_DTDLOAD` to `DOMDocument` or `SimpleXML`? Did you halt to remove those flags and reject `DOCTYPE`?",
+  "keywords": [
+    "php DOMDocument loadXML flags",
+    "php SimpleXMLElement parse xml",
+    "php XMLReader parse document",
+    "php LIBXML_NOENT LIBXML_NONET",
+    "php parse svg saml soap xml",
+    "php libxml parser options",
+    "php xml entity handling"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (Predefined libxml Constants)",
+  "reference_url": "https://www.php.net/manual/en/libxml.constants.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

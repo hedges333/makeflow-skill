@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-PHP-TYPE-0003",
+  "original_id": null,
+  "title": "`empty()` Treating `\"0\"` as Empty and `isset()` Conflating Missing Keys With `null`",
+  "category": "TYPE",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Checking optional input fields, zero quantities, or nullable associative array keys in PHP",
+  "wound": "Calling `empty(\"0\")` returns `true` and drops valid zero strings, while `isset($map['k'])` returns `false` when the key exists with value `null`.",
+  "trap": "Developers use `empty()` to check blank strings and `isset()` to test whether an array contains a key.",
+  "circuit_breaker": "If validation uses `empty()` on user strings or `isset()` to distinguish missing keys from `null`, stop immediately.",
+  "reflex": "Check blank strings with `$val === ''` and check empty arrays with `$arr === []`. Use `array_key_exists()` when `null` is a valid stored value.",
+  "socratic_probe": "Will `empty()` discard valid `\"0\"` input or `isset()` hide an explicit `null` key? Did you stop to use `=== ''` or `array_key_exists()`?",
+  "keywords": [
+    "php check empty string input",
+    "php array key exists check",
+    "php isset vs array_key_exists",
+    "php validate zero string input",
+    "php optional form field check",
+    "php null array value lookup",
+    "php check non empty array",
+    "php guard blank parameter",
+    "php associative array presence check",
+    "phpstan strict rules empty"
+  ],
+  "license": "MIT",
+  "reference_source": "PHPStan Strict Rules Documentation (disallowedEmpty)",
+  "reference_url": "https://github.com/phpstan/phpstan-strict-rules#readme",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

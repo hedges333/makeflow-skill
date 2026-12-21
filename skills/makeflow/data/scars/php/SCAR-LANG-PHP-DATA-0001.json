@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-PHP-DATA-0001",
+  "original_id": null,
+  "title": "Dangling `foreach ($arr as &$item)` Reference Mutating the Final Element",
+  "category": "DATA",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Iterating over PHP arrays by reference to mutate elements in place",
+  "wound": "After `foreach ($arr as &$item)` ends, `$item` stays bound by reference to the last array element. A later loop reusing `$item` overwrites that element.",
+  "trap": "Developers expect the loop variable `$item` to go out of scope or detach after the `foreach` block finishes.",
+  "circuit_breaker": "If a `foreach` loop binds `&$item` by reference, stop and use key indexing or call `unset($item)`.",
+  "reflex": "Mutate array items via `$arr[$key] = ...` or `array_map()` instead of references. Always call `unset($item)` immediately after any reference `foreach`.",
+  "socratic_probe": "Does a `foreach ($arr as &$item)` reference remain bound to the final element after the loop? Did you stop to use `$arr[$key]` or `unset($item)`?",
+  "keywords": [
+    "php foreach by reference",
+    "php mutate array elements loop",
+    "php update array items in place",
+    "php foreach loop variable reuse",
+    "php unset reference variable",
+    "php transform array elements",
+    "php iterate modify array",
+    "php array_map vs foreach"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (foreach)",
+  "reference_url": "https://www.php.net/manual/en/control-structures.foreach.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

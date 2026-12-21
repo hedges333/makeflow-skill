@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-PHP-WIRE-0001",
+  "original_id": null,
+  "title": "`json_encode()` and `json_decode()` Failing Silently Without `JSON_THROW_ON_ERROR`",
+  "category": "WIRE",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "JsonException"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Encoding HTTP API responses or decoding JSON payloads, configs, and webhook bodies in PHP",
+  "wound": "Without `JSON_THROW_ON_ERROR`, `json_encode()` returns `false` on invalid UTF-8 or `NAN` and `json_decode()` returns `null`, masking malformed payloads as empty data.",
+  "trap": "Developers call `json_decode($body, true)` without checking `json_last_error()` or passing `JSON_THROW_ON_ERROR`.",
+  "circuit_breaker": "If `json_encode()` or `json_decode()` omits `JSON_THROW_ON_ERROR`, halt and add the flag.",
+  "reflex": "Pass `JSON_THROW_ON_ERROR` to every `json_encode()` and `json_decode()` call and handle `\\JsonException` explicitly at wire boundaries.",
+  "socratic_probe": "Could `json_encode()` or `json_decode()` silently return `false` or `null` on invalid UTF-8 or malformed JSON? Did you halt to pass `JSON_THROW_ON_ERROR`?",
+  "keywords": [
+    "php json_encode flags options",
+    "php json_decode parse payload",
+    "php JsonException handling",
+    "php serialize api json response",
+    "php decode webhook json body",
+    "php parse json config file",
+    "php strict json serialization"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (json_decode)",
+  "reference_url": "https://www.php.net/manual/en/function.json-decode.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
