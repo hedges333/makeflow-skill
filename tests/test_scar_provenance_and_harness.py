@@ -770,7 +770,7 @@ class TestSharedContractHarnessAndBundledBackfill(unittest.TestCase):
       with self.assertRaises(AssertionError):
         assert_scar_row_contract(self, db_path, good_spec)
 
-      # Verify Optional max_keywords=None allows >10 happy-path keywords while max_keywords=10 rejects them.
+      # Verify default max_keywords=None allows >10 happy-path keywords while explicit max_keywords=10 rejects them (GH-585).
       twelve_keywords = [
           "lua module variable declaration",
           "local scope lua table",
@@ -795,19 +795,133 @@ class TestSharedContractHarnessAndBundledBackfill(unittest.TestCase):
       finally:
         conn.close()
 
-      uncapped_spec = ScarContractSpec(
+      assert_scar_row_contract(self, db_path, good_spec)
+      capped_spec = ScarContractSpec(
           scar_id="SCAR-LANG-LUA-STATE-0001",
           category="STATE",
           languages=("lua",),
           trigger_queries=("lua module variable declaration",),
           expected_license="MIT",
           require_reference=True,
-          min_keywords=5,
-          max_keywords=None,
+          max_keywords=10,
       )
-      assert_scar_row_contract(self, db_path, uncapped_spec)
       with self.assertRaisesRegex(AssertionError, r"12 not less than or equal to 10"):
-        assert_scar_row_contract(self, db_path, good_spec)
+        assert_scar_row_contract(self, db_path, capped_spec)
+
+  def test_scar_contract_spec_keyword_defaults_and_explicit_bounds(
+      self,
+  ) -> None:
+    """ScarContractSpec defaults to min_keywords=1 and max_keywords=None while honoring explicit bounds (GH-585)."""
+    bare_spec = ScarContractSpec(scar_id="SCAR-LANG-LUA-STATE-0003")
+    self.assertEqual(bare_spec.min_keywords, 1)
+    self.assertIsNone(bare_spec.max_keywords)
+
+    doc = ScarContractSpec.__doc__ or ""
+    self.assertNotIn("default 5", doc)
+    self.assertNotIn("default 10", doc)
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "keyword_defaults.db")
+      upsert_scar(
+          db_path,
+          {
+              "id": "SCAR-LANG-LUA-STATE-0003",
+              "title": "Declare Local Variables in Lua Chunks",
+              "category": "STATE",
+              "wound": "Undeclared assignments create global variables in Lua.",
+              "trap": "Authors omit local inside chunk helpers.",
+              "circuit_breaker": "",
+              "reflex": "Prefix every Lua variable declaration with local.",
+              "socratic_probe": (
+                  "Does every variable assignment inside the Lua chunk declare local scope?"
+              ),
+              "source": "makeflow",
+              "visibility": "public",
+              "graduation_status": "graduated",
+              "keywords": ["lua local scope binding"],
+              "languages": ["lua"],
+              "license": "MIT",
+              "reference_source": "Lua Reference Manual",
+              "reference_url": "https://www.lua.org/manual/5.4/",
+          },
+      )
+      conn = sqlite3.connect(db_path)
+      try:
+        conn.execute(
+            "UPDATE scars SET active = 1, vetted = 1 WHERE id = 'SCAR-LANG-LUA-STATE-0003'"
+        )
+        conn.commit()
+      finally:
+        conn.close()
+
+      default_spec = ScarContractSpec(
+          scar_id="SCAR-LANG-LUA-STATE-0003",
+          category="STATE",
+          languages=("lua",),
+          expected_license="MIT",
+          require_reference=True,
+      )
+      assert_scar_row_contract(self, db_path, default_spec)
+
+      floored_spec = ScarContractSpec(
+          scar_id="SCAR-LANG-LUA-STATE-0003",
+          category="STATE",
+          languages=("lua",),
+          expected_license="MIT",
+          require_reference=True,
+          min_keywords=5,
+      )
+      with self.assertRaisesRegex(AssertionError, r"1 not greater than or equal to 5"):
+        assert_scar_row_contract(self, db_path, floored_spec)
+
+      twelve_keywords = [
+          "lua local scope binding",
+          "lua chunk namespace pattern",
+          "lua module variable declaration",
+          "local scope lua table",
+          "luacheck global audit",
+          "lua module encapsulation",
+          "lua script helper scope",
+          "lua function local binding",
+          "lua require module export",
+          "lua table local return",
+          "lua strict global env",
+          "lua luajit module scope",
+      ]
+      conn = sqlite3.connect(db_path)
+      try:
+        conn.execute(
+            "UPDATE scars SET keywords = ? WHERE id = 'SCAR-LANG-LUA-STATE-0003'",
+            (json.dumps(twelve_keywords),),
+        )
+        conn.commit()
+      finally:
+        conn.close()
+
+      assert_scar_row_contract(self, db_path, default_spec)
+      capped_spec = ScarContractSpec(
+          scar_id="SCAR-LANG-LUA-STATE-0003",
+          category="STATE",
+          languages=("lua",),
+          expected_license="MIT",
+          require_reference=True,
+          max_keywords=10,
+      )
+      with self.assertRaisesRegex(AssertionError, r"12 not less than or equal to 10"):
+        assert_scar_row_contract(self, db_path, capped_spec)
+
+      conn = sqlite3.connect(db_path)
+      try:
+        conn.execute(
+            "UPDATE scars SET keywords = ? WHERE id = 'SCAR-LANG-LUA-STATE-0003'",
+            (json.dumps([]),),
+        )
+        conn.commit()
+      finally:
+        conn.close()
+
+      with self.assertRaisesRegex(AssertionError, r"must be a non-empty list"):
+        assert_scar_row_contract(self, db_path, default_spec)
 
   def test_assert_maintain_scars_pending_clean_passes_clean_and_rejects_unvetted_temp_db(
       self,
