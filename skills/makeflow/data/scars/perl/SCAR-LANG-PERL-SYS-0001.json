@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-PERL-SYS-0001",
+  "original_id": null,
+  "title": "Misinterpreting Raw `$?` Wait Status Without Right-Shift and Signal Bit Masks",
+  "category": "SYS",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Checking child exit codes and termination signals from `$?` after `system`, `waitpid`, or piped `close` in Perl",
+  "wound": "Raw `$?` packs child exit status in `$? >> 8`, signal number in `$? & 127`, and core flag in `$? & 128`. Spawn failure returns `-1`, so checking `$? == 1` misclassifies real exits.",
+  "trap": "Developers compare raw `$?` directly against integer exit codes like `if ($? == 2)` or pass raw `$?` straight to `exit($?)`.",
+  "circuit_breaker": "If code compares raw `$?` to a non-zero exit code or passes raw `$?` to `exit()`, stop and decode `$?`.",
+  "reflex": "Check `$? == -1` for spawn failure, `$? & 127` for signal termination, and `$? >> 8` (or `POSIX::WIFEXITED`/`WEXITSTATUS`) for the real exit code.",
+  "socratic_probe": "Does the subprocess check decode `$? == -1`, `$? & 127`, and `$? >> 8` instead of comparing raw `$?`? Did you stop to decode wait status?",
+  "keywords": [
+    "perl child exit code $?",
+    "perl check system return status",
+    "perl wait status bit decoding",
+    "perl POSIX WEXITSTATUS",
+    "perl waitpid status check",
+    "perl signal killed subprocess",
+    "perl piped close exit status",
+    "perl propagate subprocess exit code",
+    "perl parse wait status bits",
+    "perl command runner exit code",
+    "perl child status shift 8",
+    "perl POSIX WIFEXITED WTERMSIG"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (POSIX wait status $? decoding)",
+  "reference_url": "https://perldoc.perl.org/perlvar#%24CHILD_ERROR",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

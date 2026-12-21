@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-PERL-I18N-0001",
+  "original_id": null,
+  "title": "`use utf8` Decoding Only Source Literals While Leaving I/O Handles and `@ARGV` Raw",
+  "category": "I18N",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "Encode"
+  ],
+  "diagnostic_codes": [
+    "Wide character in print"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Processing non-ASCII Unicode text from files, standard streams, `@ARGV`, or `%ENV` in Perl",
+  "wound": "`use utf8;` tells the compiler only that the `.pl`/`.pm` source file itself is UTF-8. Standard handles, opened files, `@ARGV`, and `%ENV` remain raw bytes, producing mojibake and wide-character warnings.",
+  "trap": "Developers add `use utf8;` at the top of a script assuming all file I/O, standard streams, and command arguments now speak UTF-8.",
+  "circuit_breaker": "If Unicode code relies solely on `use utf8;` without explicit I/O encoding layers or `Encode::decode`, halt and configure boundaries.",
+  "reflex": "Declare `use open ':std', ':encoding(UTF-8)';`, open files with `<:encoding(UTF-8)`, and decode `@ARGV` and `%ENV` with `Encode::decode('UTF-8', ..., Encode::FB_CROAK)`.",
+  "socratic_probe": "Does a Unicode script decode files, standard streams, and `@ARGV` explicitly rather than relying only on `use utf8;`? Did you halt to configure `:encoding(UTF-8)`?",
+  "keywords": [
+    "perl unicode utf8 handling",
+    "perl use utf8 pragma",
+    "perl open file utf8 layer",
+    "perl decode ARGV ENV utf8",
+    "perl stdin stdout utf8 encoding",
+    "perl use open std encoding",
+    "perl international text processing",
+    "perl wide character output",
+    "perl Encode decode utf8",
+    "perl unicode cli script",
+    "perl utf8 source literals",
+    "perl binmode encoding UTF-8",
+    "perl Path::Tiny slurp_utf8"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (utf8 pragma vs I/O encoding layers)",
+  "reference_url": "https://perldoc.perl.org/perlunicode",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

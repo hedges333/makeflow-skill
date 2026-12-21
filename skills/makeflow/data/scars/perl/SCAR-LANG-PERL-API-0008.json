@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-PERL-API-0008",
+  "original_id": null,
+  "title": "Cross-Package `$a` and `$b` Globals in `sort` Comparison Subroutines",
+  "category": "API",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing named comparison subroutines across Perl packages to `sort`",
+  "wound": "Perl binds `$a` and `$b` in the package where `sort` is called. A named comparator defined in another package reads its own empty `$a` and `$b` unless declared with `:prototype($$)`.",
+  "trap": "Developers export `sub by_date { $a->{ts} <=> $b->{ts} }` across packages or write legacy `sub by_date ($$)` which fails under `use v5.36;` signatures.",
+  "circuit_breaker": "If a shared `sort` comparator lives in another package without an inline block or `:prototype($$)`, stop and fix parameter passing.",
+  "reflex": "Write inline blocks (`sort { compare($a, $b) } @list`). If a cross-package comparator needs a prototype under `use v5.36;`, use `sub by_key :prototype($$) ($x, $y)`.",
+  "socratic_probe": "When `sort` calls a comparator in another package, will `$a` and `$b` resolve in the wrong namespace? Did you stop to use an inline block or `:prototype($$)`?",
+  "keywords": [
+    "perl sort custom comparator",
+    "perl sort across packages",
+    "perl sort helper subroutine",
+    "perl sort spaceship cmp",
+    "perl sort hashref array",
+    "perl reusable sort function",
+    "perl schwartzian transform sort",
+    "perl sort block variables",
+    "perl export comparator sub",
+    "perl custom list ordering",
+    "perl sort records by key"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (sort package variables $a and $b)",
+  "reference_url": "https://perldoc.perl.org/functions/sort",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-LANG-PERL-WIRE-0001",
+  "original_id": null,
+  "title": "Perl Dualvar Internal Flags Turning JSON Numbers Into Quoted Strings",
+  "category": "WIRE",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "JSON::PP",
+    "Cpanel::JSON::XS"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Serializing Perl hashes containing integers, booleans, or numeric IDs to JSON APIs",
+  "wound": "Perl scalars track internal string (`PV`) and numeric (`IV`/`NV`) flags dynamically. Logging or interpolating `$count` (`\"$count\"`) flips its internal string flag so `JSON::PP` emits `\"42\"` instead of `42`, breaking typed JSON consumers.",
+  "trap": "Developers print, log, or regex-validate numeric scalars before passing a hash directly to `encode_json()`.",
+  "circuit_breaker": "If a JSON payload serializes scalars that were logged or matched without explicit numeric coercion, stop and coerce types.",
+  "reflex": "Coerce JSON numbers with `0 + $val`, strings with `\"\" . $val`, and booleans with `JSON::PP::true`/`false` (or `builtin::true`/`false`) at the serializer boundary.",
+  "socratic_probe": "Could logging or interpolating `$count` flip the scalar string flag and emit `\"42\"` in JSON? Did you stop to coerce `0 + $count`?",
+  "keywords": [
+    "perl encode json number",
+    "perl JSON::PP Cpanel::JSON::XS",
+    "perl json integer becomes string",
+    "perl dualvar json",
+    "perl serialize api response json",
+    "perl json boolean true false",
+    "perl builtin true false json",
+    "perl strict json schema",
+    "perl force numeric scalar json",
+    "perl rest api json payload",
+    "perl json typed fields",
+    "perl JSON::MaybeXS numeric coercion",
+    "perl types serialiser booleans"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (JSON scalar typing and dualvar flags)",
+  "reference_url": "https://metacpan.org/pod/JSON::PP#MAPPING",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

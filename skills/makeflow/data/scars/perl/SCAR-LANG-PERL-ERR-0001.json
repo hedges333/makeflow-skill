@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-PERL-ERR-0001",
+  "original_id": null,
+  "title": "Block `eval { ... }` Destructor Clobbering `$@` Before Exception Inspection",
+  "category": "ERR",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "Try::Tiny"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Catching exceptions with block `eval { ... }` in Perl",
+  "wound": "When an `eval { ... }` block unwinds, an object `DESTROY` method can run another `eval` and reset `$@` to `\"\"`. Checking `if ($@)` then misses the exception completely.",
+  "trap": "Developers test `eval { work(); }; if ($@) { ... }` assuming `$@` stays untouched until the next statement executes.",
+  "circuit_breaker": "If exception handling inspects `if ($@)` without checking the `eval` boolean return value, halt and fix the idiom.",
+  "reflex": "Write `my $ok = eval { work(); 1 }; if (!$ok) { my $err = $@ || 'unknown'; ... }` or use `Try::Tiny` or `try`/`catch`.",
+  "socratic_probe": "Could an object `DESTROY` method clear `$@` before `if ($@)` runs? Did you halt to check `eval { ...; 1 }` or use `try`/`catch`?",
+  "keywords": [
+    "perl eval block exception",
+    "perl try catch handling",
+    "perl Try::Tiny catch",
+    "perl feature try catch",
+    "perl capture die message",
+    "perl exception unwinding destructor",
+    "perl handle croak exception",
+    "perl block eval return status",
+    "perl safe exception handling",
+    "perl Syntax::Keyword::Try",
+    "perl catch runtime exception"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (eval block exception preservation)",
+  "reference_url": "https://perldoc.perl.org/functions/eval",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

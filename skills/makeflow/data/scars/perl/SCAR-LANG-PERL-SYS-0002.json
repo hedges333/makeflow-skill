@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-PERL-SYS-0002",
+  "original_id": null,
+  "title": "Calling `exit` Instead of `POSIX::_exit` Inside `fork` Child Processes",
+  "category": "SYS",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "POSIX"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Exiting child processes created with `fork()` in Perl scripts and parallel workers",
+  "wound": "Calling normal `exit()` inside a forked child runs parent `END` blocks and flushes duplicated stdio buffers twice. It also deletes parent `File::Temp` directories and triggers `DESTROY` on inherited handles.",
+  "trap": "Developers terminate `fork()` workers with standard `exit 0` after running child tasks.",
+  "circuit_breaker": "If a `fork()` child branch terminates with bare `exit()`, halt and replace with `POSIX::_exit($code)`.",
+  "reflex": "Flush parent handles before `fork()` and terminate child branches with `POSIX::_exit($code)` so parent `END` and `DESTROY` blocks run once.",
+  "socratic_probe": "Will calling bare `exit()` in a forked child run parent `END` blocks or delete parent temp files? Did you halt to use `POSIX::_exit`?",
+  "keywords": [
+    "perl fork child process",
+    "perl POSIX _exit worker",
+    "perl parallel worker pool",
+    "perl flush stdout before fork",
+    "perl child END block cleanup",
+    "perl File::Temp across fork",
+    "perl background subprocess fork",
+    "perl daemon worker termination",
+    "perl multiprocess script",
+    "perl avoid duplicate stdio flush",
+    "perl fork exit child safely",
+    "perl Parallel::ForkManager child exit"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (POSIX::_exit in forked children)",
+  "reference_url": "https://perldoc.perl.org/functions/fork",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

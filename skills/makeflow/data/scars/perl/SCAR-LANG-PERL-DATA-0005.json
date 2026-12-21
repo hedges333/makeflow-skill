@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-PERL-DATA-0005",
+  "original_id": null,
+  "title": "Dynamic `local` Scoping Propagating Punctuation Variable Changes Into Callees",
+  "category": "DATA",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Setting `$/`, `$,`, `$\\`, `$|`, or `%ENV` with `local` in Perl subroutines",
+  "wound": "Dynamic `local $/ = undef;` stays active inside every subroutine called within that block. A helper or library expecting newline-delimited reads then slurps an entire stream or file unexpectedly.",
+  "trap": "Developers write `local $/ = undef;` at the top of a function before calling parsers, loggers, or module methods.",
+  "circuit_breaker": "If `local` modifies a global punctuation variable across helper calls, stop and isolate that read inside a bare block.",
+  "reflex": "Isolate `local $/;` inside a tight `do { local $/; <$fh> }` block with zero helper calls inside. Prefer lexical `my` for normal variables.",
+  "socratic_probe": "Does `local $/` or `local $\\` remain active while calling downstream subroutines? Did you stop to isolate `local` inside a tight `do { ... }` block?",
+  "keywords": [
+    "perl slurp file local input record separator",
+    "perl local vs my scoping",
+    "perl special punctuation variables",
+    "perl do block slurp file",
+    "perl temporary global override",
+    "perl change field separator",
+    "perl Path::Tiny slurp_utf8",
+    "perl read entire filehandle",
+    "perl dynamic scoping rules",
+    "perl localize global variable",
+    "perl output record separator",
+    "perl local INPUT_RECORD_SEPARATOR"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (dynamic scoping with local)",
+  "reference_url": "https://perldoc.perl.org/perlsub#Temporary-Values-via-local%28%29",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

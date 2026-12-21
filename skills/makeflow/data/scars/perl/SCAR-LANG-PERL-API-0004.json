@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-PERL-API-0004",
+  "original_id": null,
+  "title": "Shared `each %hash` Iterator State Corruption Across Nested Loops and Early Exits",
+  "category": "API",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Iterating over Perl hashes with `each %hash` in loops that exit early or invoke helpers",
+  "wound": "Every Perl hash stores one shared internal iterator. Exiting a `while (my ($k, $v) = each %h)` loop early with `last` or `return` leaves the iterator mid-hash, so the next `each` skips earlier entries.",
+  "trap": "Developers treat `each %hash` as a fresh local cursor per loop instead of mutable state stored directly on `%hash`.",
+  "circuit_breaker": "If a loop uses `each %hash` with `last`, `return`, or nested calls touching `%hash`, halt and switch to `keys`.",
+  "reflex": "Iterate hashes with `for my $k (sort keys %hash)` or `for my $k (keys %hash)`. Reset any required `each` iterator by calling `keys %hash` before starting.",
+  "socratic_probe": "Can an early `last`, `return`, or nested helper leave `%hash` with a mid-traversal `each` iterator? Did you halt and iterate with `keys %hash`?",
+  "keywords": [
+    "perl iterate hash key value",
+    "perl each hash loop",
+    "perl hash traversal early exit",
+    "perl keys values hash iteration",
+    "perl nested hash loop",
+    "perl sort keys hash",
+    "perl reset hash iterator",
+    "perl loop over hash entries",
+    "perl deterministic hash ordering",
+    "perl hashref key traversal",
+    "perl walk hash entries"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (hash internal iterator state)",
+  "reference_url": "https://perldoc.perl.org/functions/each",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

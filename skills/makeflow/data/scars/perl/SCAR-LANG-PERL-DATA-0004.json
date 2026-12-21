@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-PERL-DATA-0004",
+  "original_id": null,
+  "title": "Persistent `state` Variable Retention and List-Context Initialization Constraints",
+  "category": "DATA",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "Initialization of state variables in list context currently forbidden"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Caching computed values or counters across subroutine calls using Perl `state` variables",
+  "wound": "A `state` variable initializes once per closure instance and retains mutations across requests and unit tests. List-context initialization also fails on Perl before 5.28.",
+  "trap": "Developers use `state %cache` or `state $counter` as convenient static storage without providing a reset seam or passing explicit instance state.",
+  "circuit_breaker": "If a `state` variable holds mutable per-request or testable cache state, halt and move state onto an injected object.",
+  "reflex": "Restrict `state` strictly to immutable compiled constants like `state $re = qr/.../;`. Store mutable caches or counters in injected instance attributes.",
+  "socratic_probe": "Could a mutable `state` cache retain stale values across requests or unit tests? Did you halt to inject mutable state through an object?",
+  "keywords": [
+    "perl state variable cache",
+    "perl persistent private variable",
+    "perl memoize subroutine state",
+    "perl feature state pragma",
+    "perl compile regex once state",
+    "perl static variable inside sub",
+    "perl singleton cache",
+    "perl reusable counter subroutine",
+    "perl v5.36 state initialization",
+    "perl per-instance state object"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (persistent private state variables)",
+  "reference_url": "https://perldoc.perl.org/perlsub#Persistent-Private-Variables",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

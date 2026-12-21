@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-PERL-API-0006",
+  "original_id": null,
+  "title": "`delete` vs `undef` Semantics on Hash Keys and Sparse Array Holes",
+  "category": "API",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Removing entries from Perl hashes or deleting elements from Perl arrays",
+  "wound": "Setting `$hash{$k} = undef` keeps the key present so `exists $hash{$k}` and `keys %hash` still include it. Calling `delete $arr[$i]` leaves an uninitialized hole without shifting later indices or shrinking `@arr`.",
+  "trap": "Developers assign `undef` to remove hash keys or call `delete` on arrays expecting elements to shift left.",
+  "circuit_breaker": "If code removes array items with `delete $arr[$i]` or removes hash keys with `$hash{$k} = undef`, halt and switch operators.",
+  "reflex": "Remove hash keys with `delete $hash{$k}` and remove interior array elements with `splice(@arr, $i, 1)` or `grep`.",
+  "socratic_probe": "Does `delete $arr[$i]` leave a sparse hole instead of shrinking `@arr`? Did you halt to remove items with `splice` or hash keys with `delete`?",
+  "keywords": [
+    "perl remove key from hash",
+    "perl remove element from array",
+    "perl delete array index",
+    "perl splice array item",
+    "perl undef hash value",
+    "perl exists vs defined hash",
+    "perl filter array elements",
+    "perl shrink array length",
+    "perl prune hash entries",
+    "perl pop shift splice",
+    "perl clear hash key",
+    "perl array slice deletion"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (delete, exists, and splice)",
+  "reference_url": "https://perldoc.perl.org/functions/delete",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

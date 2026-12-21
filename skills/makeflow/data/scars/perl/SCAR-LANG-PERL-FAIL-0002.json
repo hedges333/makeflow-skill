@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PERL-FAIL-0002",
+  "original_id": null,
+  "title": "Global `$SIG{__DIE__}` Hooks Intercepting Caught `eval` Blocks Without `$^S` Guard",
+  "category": "FAIL",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Installing global `$SIG{__DIE__}` handlers for logging or exception wrapping in Perl",
+  "wound": "Perl invokes `$SIG{__DIE__}` even for exceptions caught inside `eval { ... }` and `Try::Tiny` blocks. An unguarded handler logs phantom fatal traces or re-throws objects that break third-party CPAN modules.",
+  "trap": "Developers install `$SIG{__DIE__}` to capture unhandled exits assuming it fires only when the program is about to terminate.",
+  "circuit_breaker": "If a `$SIG{__DIE__}` handler omits a `return if $^S;` guard, halt and add the `$^S` check immediately.",
+  "reflex": "Guard every `$SIG{__DIE__}` hook with `return if $^S || !defined $^S;` so compile-time and caught `eval` exceptions pass through untouched.",
+  "socratic_probe": "Will `$SIG{__DIE__}` fire inside caught `eval` or `Try::Tiny` blocks and break libraries? Did you halt to guard with `return if $^S`?",
+  "keywords": [
+    "perl SIG DIE handler",
+    "perl global exception hook",
+    "perl stack trace on die",
+    "perl Carp confess handler",
+    "perl EXCEPTIONS_BEING_CAUGHT",
+    "perl logging unhandled exceptions",
+    "perl eval safe signal hook",
+    "perl daemon top-level handler",
+    "perl perlvar $^S check"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (SIG{__DIE__} and $^S parser state)",
+  "reference_url": "https://perldoc.perl.org/perlvar#%24EXCEPTIONS_BEING_CAUGHT",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

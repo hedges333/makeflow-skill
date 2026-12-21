@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-PERL-SEC-0005",
+  "original_id": null,
+  "title": "Untrusted Path Traversal and Relative `.` Entries in `@INC`",
+  "category": "SEC",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "Cwd",
+    "File::Spec"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Resolving user-supplied relative file paths or configuring `@INC` module search paths in Perl",
+  "wound": "Joining a base directory with untrusted input containing `..` or symlinks lets callers read or overwrite files outside the root. Adding `.` to `@INC` lets optional `require` calls execute attacker modules from the working directory.",
+  "trap": "Developers build paths with `File::Spec->catfile($root, $name)` assuming `catfile` confines output beneath `$root`, or write `use lib '.';`.",
+  "circuit_breaker": "If untrusted paths join without canonical containment checks, or code adds `.` to `@INC`, halt and enforce containment.",
+  "reflex": "Resolve both root and target via `Cwd::realpath` and verify the target stays within `$real_root . '/'`. Add only absolute `FindBin` paths to `@INC`.",
+  "socratic_probe": "Can `..` segments or symlinks escape `$root` after `catfile`, or does `@INC` include `.`? Did you halt to enforce `realpath` containment?",
+  "keywords": [
+    "perl join file path safely",
+    "perl File::Spec catfile",
+    "perl Cwd realpath containment",
+    "perl Path::Tiny realpath",
+    "perl FindBin use lib",
+    "perl configure @INC module path",
+    "perl serve user uploaded file",
+    "perl archive extract path",
+    "perl untrusted filename validation",
+    "perl sandboxed directory read",
+    "perl lib path resolution",
+    "perl Archive::Tar extract containment"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (canonical path containment and @INC hygiene)",
+  "reference_url": "https://perldoc.perl.org/perlsec",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-PERL-DATA-0001",
+  "original_id": null,
+  "title": "Reference-Counted Memory Retention From Circular References Without `Scalar::Util::weaken`",
+  "category": "DATA",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "Scalar::Util"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building parent-child object graphs, caches, or event callbacks that close over `$self` in Perl",
+  "wound": "Perl 5 reclaims memory by reference counting without a cycle collector. Parent-child back-pointers or closures capturing `$self` keep reference counts above zero forever until interpreter exit.",
+  "trap": "Developers wire bidirectional tree pointers or store callbacks capturing `$self` inside `$self->{handlers}` assuming garbage collection frees them on scope exit.",
+  "circuit_breaker": "If an object graph forms a reference cycle or stores a closure capturing `$self`, halt and weaken the back-reference.",
+  "reflex": "Call `Scalar::Util::weaken($ref)` on child-to-parent pointers and copy `my $weak_self = $self; weaken($weak_self);` before capturing inside stored closures.",
+  "socratic_probe": "Does a parent-child link or stored closure create a reference cycle with `$self`? Did you halt to apply `Scalar::Util::weaken`?",
+  "keywords": [
+    "perl parent child object graph",
+    "perl closure capturing self",
+    "perl Scalar::Util weaken",
+    "perl weak reference tree node",
+    "perl event callback object lifetime",
+    "perl long running daemon memory",
+    "perl reference counting cleanup",
+    "perl Moo Moose weak_ref",
+    "perl observer callback handler",
+    "perl cache object lifecycle",
+    "perl bidirectional tree pointer",
+    "perl circular reference graph",
+    "perl Scalar::Util isweak"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (reference counting and weak references)",
+  "reference_url": "https://perldoc.perl.org/Scalar::Util#weaken",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-PERL-SEC-0001",
+  "original_id": null,
+  "title": "Magic Diamond `<>` (`<ARGV>`) Shell Command Execution via Two-Argument `open`",
+  "category": "SEC",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading input files passed on `@ARGV` in Perl CLI scripts and text filters",
+  "wound": "The single-diamond operator `while (<>)` opens each `@ARGV` entry using legacy two-argument `open`. A filename starting or ending with `|` executes an arbitrary shell command instead of reading a file.",
+  "trap": "Developers use classic `while (<>)` idioms in CLI filters assuming it opens filenames strictly for reading.",
+  "circuit_breaker": "If a Perl script reads `@ARGV` files with single diamond `<>`, halt and replace it with `<<>>` or three-argument `open`.",
+  "reflex": "Use the double-diamond operator `while (my $line = <<>>)` (Perl 5.22+) or iterate `@ARGV` explicitly with three-argument `open my $fh, '<:encoding(UTF-8)', $path`.",
+  "socratic_probe": "Could a crafted `@ARGV` filename containing `|` execute a shell command through `<>`? Did you halt to use `<<>>` or three-argument `open`?",
+  "keywords": [
+    "perl read ARGV files",
+    "perl diamond operator cli",
+    "perl double diamond operator",
+    "perl filter input files script",
+    "perl read stdin or files",
+    "perl three argument open",
+    "perl command line file processor",
+    "perl5.22 <<>> operator",
+    "perl safe file input cli",
+    "perl unix filter script",
+    "perl open filename arguments",
+    "perl ARGV filehandle reading"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (double diamond <<>> vs magic <>)",
+  "reference_url": "https://perldoc.perl.org/perlop#I%2FO-Operators",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

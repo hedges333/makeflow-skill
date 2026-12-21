@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-PERL-DB-0001",
+  "original_id": null,
+  "title": "Silent DBI Query Failures When Connecting Without `RaiseError => 1`",
+  "category": "DB",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "DBI"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Opening database connections and executing SQL statements with Perl `DBI`",
+  "wound": "`DBI->connect()` defaults to `RaiseError => 0` and `PrintError => 1`, so failed `prepare`, `execute`, or `commit` calls emit a warning and return `undef` while later statements continue running.",
+  "trap": "Developers omit `RaiseError => 1` from `DBI->connect()` and assume failed SQL statements throw exceptions automatically.",
+  "circuit_breaker": "If `DBI->connect()` omits `RaiseError => 1` or leaves `PrintError => 1`, halt and set explicit connection attributes.",
+  "reflex": "Pass `{ RaiseError => 1, PrintError => 0, AutoCommit => 1 }` to `DBI->connect()`. Wrap multi-statement writes in `begin_work` with `eval` rollback.",
+  "socratic_probe": "Does `DBI->connect()` enable `RaiseError => 1` and `PrintError => 0` before executing SQL? Did you halt to configure strict DBI exception attributes?",
+  "keywords": [
+    "perl DBI connect options",
+    "perl database connection factory",
+    "perl DBI transaction begin_work",
+    "perl DBD::SQLite connect",
+    "perl DBD::Pg connect",
+    "perl DBI AutoCommit transaction",
+    "perl database query repository",
+    "perl DBI commit rollback",
+    "perl DBI attributes hashref",
+    "perl sql database access",
+    "perl DBI exception handling",
+    "perl DBD::mysql connection attributes",
+    "perl strict DBI handle config"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (DBI connection attributes and transactions)",
+  "reference_url": "https://metacpan.org/pod/DBI#RaiseError",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-PERL-DATA-0003",
+  "original_id": null,
+  "title": "Direct `@_` Element Mutation Aliasing Caller Arguments In Place",
+  "category": "DATA",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "Modification of a read-only value attempted"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Accessing subroutine parameters through `$_[0]` or mutating `@_` elements in Perl subroutines",
+  "wound": "Elements of `@_` alias caller variables directly. Modifying `$_[0]` inside a subroutine mutates caller variables unexpectedly and throws a fatal exception when callers pass a literal constant.",
+  "trap": "Developers write `$_[0] =~ s/...//;` or `chomp $_[0];` as a micro-optimization without realizing `@_` is pass-by-alias.",
+  "circuit_breaker": "If a subroutine mutates `$_[0]` or passes `$_[N]` into `chomp` or `s///`, stop and unpack into lexical variables.",
+  "reflex": "Unpack parameters with Perl 5.36 subroutine signatures (`sub clean ($text)`) or `my ($text) = @_;` so edits operate on local copies.",
+  "socratic_probe": "Does a subroutine mutate `$_[0]` and alias caller arguments or constants? Did you stop to unpack into signatures or `my (...) = @_;`?",
+  "keywords": [
+    "perl subroutine arguments @_",
+    "perl subroutine signatures v5.36",
+    "perl unpack function parameters",
+    "perl pass arguments by value",
+    "perl chomp subroutine parameter",
+    "perl sanitize input string sub",
+    "perl read-only constant argument",
+    "perl method parameter handling",
+    "perl copy arguments lexical",
+    "perl sub param conventions",
+    "perl shift vs unpack params"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (subroutine argument aliasing in @_)",
+  "reference_url": "https://perldoc.perl.org/perlsub#Passing-by-Reference",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

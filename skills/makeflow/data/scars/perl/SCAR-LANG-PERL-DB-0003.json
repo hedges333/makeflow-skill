@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-PERL-DB-0003",
+  "original_id": null,
+  "title": "Sharing Active DBI Connections Across `fork` Without `InactiveDestroy`",
+  "category": "DB",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [
+    "DBI"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Forking worker processes in Perl scripts or daemons that hold open `DBI` database handles",
+  "wound": "A forked child inherits the open parent database socket. When the child exits, `DBI` sends a disconnect message over the shared socket and kills the active parent connection.",
+  "trap": "Developers connect to the database during startup before calling `fork()` and expect each child to disconnect cleanly on exit.",
+  "circuit_breaker": "If code calls `fork()` while a `DBI` handle is open, halt and defer connection creation or set `InactiveDestroy`.",
+  "reflex": "Open `DBI` handles strictly after `fork()` inside each worker. If an inherited handle exists, set `$dbh->{InactiveDestroy} = 1` in the child immediately.",
+  "socratic_probe": "Can a forked child inherit an open `DBI` handle and sever the parent socket on exit? Did you halt to connect post-fork or set `InactiveDestroy`?",
+  "keywords": [
+    "perl fork database connection",
+    "perl DBI worker pool",
+    "perl DBI InactiveDestroy",
+    "perl Parallel::ForkManager DBI",
+    "perl prefork daemon database",
+    "perl child process DBI handle",
+    "perl postgres mysql fork",
+    "perl sqlite multiprocess worker",
+    "perl DBI AutoInactiveDestroy",
+    "perl background worker database"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (DBI InactiveDestroy across fork)",
+  "reference_url": "https://metacpan.org/pod/DBI#InactiveDestroy",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

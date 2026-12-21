@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-PERL-API-0007",
+  "original_id": null,
+  "title": "`for` Loop Variable Aliasing Mutating Caller Array Elements In Place",
+  "category": "API",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "Modification of a read-only value attempted"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Transforming or normalizing values inside Perl `for my $item (@$list)` loops",
+  "wound": "In `for my $val (@$items)`, `$val` aliases each element of `@$items` directly. Running `$val =~ s/^\\s+//` or `chomp $val` silently mutates caller arrays and aborts on read-only literals.",
+  "trap": "Developers assume `for my $val (@list)` copies each element into an independent lexical scalar.",
+  "circuit_breaker": "If a `for my $val (@list)` body applies `s///`, `chomp`, or assignment to `$val`, halt and copy into a new lexical scalar.",
+  "reflex": "Copy the element (`my $clean = $val;`) before mutating, or use non-destructive `s///r` substitution inside `map` to return new values.",
+  "socratic_probe": "Does mutating `$val` inside `for my $val (@$items)` alter caller array elements directly? Did you halt to copy `$val` or use `s///r`?",
+  "keywords": [
+    "perl foreach loop variable",
+    "perl transform array elements",
+    "perl chomp inside for loop",
+    "perl regex substitute s///r",
+    "perl normalize list of strings",
+    "perl iterate arrayref safely",
+    "perl copy loop element",
+    "perl non-destructive substitution",
+    "perl map transform array",
+    "perl immutable input array",
+    "perl trim strings in list"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (foreach loop element aliasing)",
+  "reference_url": "https://perldoc.perl.org/perlsyn#Foreach-Loops",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

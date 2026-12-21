@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-PERL-REGEX-0004",
+  "original_id": null,
+  "title": "Persistent Scalar `/g` Match Cursor `pos` After Early Loop Exits",
+  "category": "REGEX",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Scanning strings with scalar `/g` or `/gc` regex loops and helper parsers in Perl",
+  "wound": "Scalar `m/.../g` stores its match offset directly on the target scalar. Exiting `while ($s =~ /.../g)` early via `last` or `return` leaves `pos($s)` non-zero, so the next `/g` scan skips the beginning of `$s`.",
+  "trap": "Developers assume every new `while ($s =~ /.../g)` loop starts scanning `$s` from character offset zero.",
+  "circuit_breaker": "If a scalar `/g` loop can exit early or runs multiple passes on `$s`, stop and reset `pos($s) = undef` first.",
+  "reflex": "Reset `pos($s) = undef;` before starting any new scalar `/g` scan, or use list-context `my @matches = $s =~ /.../g;`.",
+  "socratic_probe": "Could an earlier `last` or `return` leave `pos($s)` mid-string before a new `/g` scan? Did you stop to reset `pos($s) = undef`?",
+  "keywords": [
+    "perl regex global match loop",
+    "perl tokenize string regex",
+    "perl scalar m//g pos",
+    "perl scanner parser regex gc",
+    "perl reset pos scalar",
+    "perl iterate regex matches",
+    "perl early exit while match",
+    "perl lexer regex scanner",
+    "perl multiple regex passes",
+    "perl extract all matches"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (global match pos cursor persistence)",
+  "reference_url": "https://perldoc.perl.org/functions/pos",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

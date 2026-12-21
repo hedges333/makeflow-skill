@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-PERL-TYPE-0001",
+  "original_id": null,
+  "title": "Numeric `==` vs String `eq` Comparison Coercing Non-Numeric Strings to Zero",
+  "category": "TYPE",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "Argument isn't numeric in numeric eq"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Comparing strings, identifiers, version tokens, or numeric values in Perl conditionals",
+  "wound": "Perl operators determine comparison type rather than operand types. Writing `$role == 'admin'` coerces both `'guest'` and `'admin'` to numeric `0`, evaluating `\"guest\" == \"admin\"` as true.",
+  "trap": "Developers from Python, JavaScript, or C write `==` and `!=` when comparing Perl strings, or `<` and `>` for lexical sorting.",
+  "circuit_breaker": "If code compares strings with `==`, `!=`, `<`, or `>` (or numbers with `eq`), halt and match operators.",
+  "reflex": "Use `eq`, `ne`, `lt`, `gt`, and `cmp` strictly for strings. Use `==`, `!=`, `<`, `>`, and `<=>` strictly for validated numbers.",
+  "socratic_probe": "Could `$a == $b` coerce non-numeric strings to `0` and evaluate equal? Did you halt to match `eq`/`cmp` for strings and `==`/`<=>` for numbers?",
+  "keywords": [
+    "perl string equality comparison",
+    "perl numeric comparison operators",
+    "perl eq vs ==",
+    "perl cmp vs spaceship sort",
+    "perl compare string literals",
+    "perl check role status string",
+    "perl lexical string ordering",
+    "perl compare string ids",
+    "perl conditional equality check",
+    "perl operator family comparison",
+    "perl ne lt gt string ops",
+    "perl string vs numeric operators"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (numeric vs string equality operators)",
+  "reference_url": "https://perldoc.perl.org/perlop#Equality-Operators",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

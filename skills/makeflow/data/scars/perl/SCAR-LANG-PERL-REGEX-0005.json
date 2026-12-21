@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-PERL-REGEX-0005",
+  "original_id": null,
+  "title": "Compile-Once `/o` Modifier Freezing Stale Interpolated Regex Variables",
+  "category": "REGEX",
+  "languages": [
+    "perl"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Optimizing repeated Perl regular expressions that interpolate variables",
+  "wound": "Adding `/o` to `/$pattern/o` compiles the regex once for the entire process lifetime. Subsequent calls with different `$pattern` values silently keep matching the very first value ever passed.",
+  "trap": "Developers append `/o` to variable regexes inside subroutines to avoid recompilation overhead.",
+  "circuit_breaker": "If a regex interpolating a changing variable uses the `/o` modifier, halt and remove `/o`.",
+  "reflex": "Remove `/o` and rely on automatic Perl regex caching, or precompile reusable patterns into lexical `my $re = qr/$pattern/;` objects.",
+  "socratic_probe": "Will the `/o` modifier freeze the first interpolated `$pattern` across later subroutine calls? Did you halt to replace `/o` with `qr//`?",
+  "keywords": [
+    "perl regex compile performance",
+    "perl precompile regex qr",
+    "perl regex /o modifier",
+    "perl optimize regex loop",
+    "perl dynamic pattern cache",
+    "perl reusable regex object",
+    "perl subroutine regex matching",
+    "perl interpolate variable regex",
+    "perl fast pattern matching",
+    "perl state qr regex",
+    "perl compile regex once"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (qr// compiled regex vs /o modifier)",
+  "reference_url": "https://perldoc.perl.org/perlop#Regexp-Quote-Like-Operators",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
