@@ -120,6 +120,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-466: Add 54 Perl synthetic scars, expand polyglot/perl.md with idiomatic defaults and BaseScript, rebuild scars_registry.db, and add Perl scar contract tests.
 - GH-465: Add 54 vetted Elixir synthetic scars, Runner script pattern, 72 idiomatic defaults in elixir.md, docs/polyglot.md update, rebuilt scars_registry.db, and hermetic contract tests.
 - GH-464: Add 58 vetted PHP synthetic scars, BaseScript pattern, 64 Idiomatic Design Defaults in php.md, rebuilt scars_registry.db, and 8 hermetic contract tests.
+- GH-590: Add per-ticket Post-Commit Autopilot mode from Target 50 through Target 90 with verified human opt-in and fail-closed disarm.
 
 ### Changed
 
