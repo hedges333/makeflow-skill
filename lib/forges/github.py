@@ -13,7 +13,7 @@ import os
 import shutil
 import subprocess
 import time
-from typing import Any, Dict, FrozenSet, List, Optional, Tuple
+from typing import Any, Callable, Dict, FrozenSet, List, Optional, Tuple
 import urllib.parse
 
 from lib.config import _parse_non_negative_int, _parse_positive_int
@@ -857,6 +857,9 @@ class GitHubForgeProvider(GitForgeProvider):
       min_approvals: int = 0,
       require_code_owner_reviews: bool = False,
       enable_session_parking: bool = False,
+      *,
+      wait_fn: Optional[Callable[[float], Any]] = None,
+      progress_fn: Optional[Callable[[Dict[str, Any]], None]] = None,
   ) -> Dict[str, Any]:
     """Polls GitHub PR checks, review bot comments, peer reviews, and parking state.
 
@@ -871,6 +874,10 @@ class GitHubForgeProvider(GitForgeProvider):
       min_approvals: Minimum human approvals floor (>= 0).
       require_code_owner_reviews: True to require pending CODEOWNERS reviews.
       enable_session_parking: True to recommend parking when checks or reviews wait.
+      wait_fn: Optional injectable wait callback receiving wait seconds and
+        returning truthy when interrupted by a signal or cancellation event.
+      progress_fn: Optional callback receiving a compact status dict before
+        each wait interval.
 
     Returns:
       Normalized dictionary matching the ``poll_ci_status`` response schema,
@@ -894,6 +901,7 @@ class GitHubForgeProvider(GitForgeProvider):
     ci_completed_at: Optional[float] = None
     last_quiescence_remaining: Optional[int] = None
     last_common_meta: Dict[str, Any] = {}
+    iteration = 0
     graphql_query = (
         _PR_WITH_PROTECTION_GRAPHQL_QUERY
         if enable_peer_reviews
@@ -901,6 +909,7 @@ class GitHubForgeProvider(GitForgeProvider):
     )
 
     while True:
+      iteration += 1
       now = time.time()
       elapsed_total = now - start_time
       if elapsed_total > max_wait_sec:
@@ -1321,7 +1330,72 @@ class GitHubForgeProvider(GitForgeProvider):
             "message": "CI in progress or awaiting quiescence window.",
         }
 
-      time.sleep(eff_poll_interval_sec)
+      if progress_fn is not None:
+        progress_fn({
+            "iteration": iteration,
+            "prNumber": pr_number,
+            "ciStatus": "PENDING" if not all_completed else "SUCCESS",
+            "quiescenceRemainingSeconds": last_quiescence_remaining,
+            "elapsedSeconds": max(0, int(elapsed_total)),
+            "pollIntervalSeconds": eff_poll_interval_sec,
+            "unresolvedBotCommentsCount": len(bot_comments),
+        })
+
+      if wait_fn is not None:
+        remaining_budget = max_wait_sec - (time.time() - start_time)
+        if remaining_budget <= 0:
+          elapsed_timeout = max(0, int(time.time() - start_time))
+          return {
+              "mode": "github",
+              "ciStatus": "TIMEOUT",
+              "quiescenceSatisfied": False,
+              "readyToLand": False,
+              "sessionStatus": (
+                  "PARKED" if enable_session_parking else "PENDING"
+              ),
+              "parkingRecommended": enable_session_parking,
+              "parkingReason": (
+                  "Awaiting long-running CI pipeline (timed out)"
+                  if enable_session_parking
+                  else ""
+              ),
+              "unresolvedBotCommentsCount": len(bot_comments),
+              "botComments": bot_comments,
+              **last_common_meta,
+              **_build_poll_timing_fields(
+                  eff_poll_interval_sec,
+                  eff_quiescence_sec,
+                  is_pending=True,
+                  quiescence_remaining=last_quiescence_remaining,
+              ),
+              "message": (
+                  f"Timed out after {elapsed_timeout}s waiting for CI or"
+                  " quiescence."
+              ),
+          }
+        sleep_sec = min(float(eff_poll_interval_sec), float(remaining_budget))
+        if wait_fn(sleep_sec):
+          return {
+              "mode": "github",
+              "ciStatus": "INTERRUPTED",
+              "quiescenceSatisfied": False,
+              "readyToLand": False,
+              "interrupted": True,
+              "sessionStatus": "INTERRUPTED",
+              "parkingRecommended": False,
+              "parkingReason": "",
+              "unresolvedBotCommentsCount": len(bot_comments),
+              "botComments": bot_comments,
+              **last_common_meta,
+              **_build_poll_timing_fields(
+                  eff_poll_interval_sec,
+                  eff_quiescence_sec,
+                  is_pending=False,
+              ),
+              "message": "Polling interrupted by signal.",
+          }
+      else:
+        time.sleep(eff_poll_interval_sec)
 
   def merge_change_request(
       self,

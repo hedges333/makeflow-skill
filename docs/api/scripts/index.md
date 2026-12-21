@@ -33,5 +33,6 @@ Each executable script in `scripts/` is a thin wrapper that delegates to a `Base
 | `scripts/sync_synthetic_scars.py` | Thin CLI entrypoint for syncing upstream synthetic scars into per-scar JSON and SQLite (GH-209, GH-507). |
 | `scripts/tdd_guard.py` | Cryptographic Red-Green TDD Guard CLI entrypoint (SCAR-TEST-0012). |
 | `scripts/terminal_title.py` | Dynamic Terminal Title Utility CLI entrypoint (GH-73). |
+| `scripts/wait_ci.py` | Background pull-request CI and bot quiescence watcher CLI entrypoint (GH-593, SCAR-ARCH-0005). |
 | `scripts/workflow_gates.py` | Workflow Gate Validator CLI entrypoint (GH-64, GH-97). |
 | `scripts/workspace_mutex.py` | Atomic Directory-Based Mutual Exclusion Lock CLI entrypoint (SCAR-SYS-0008). |

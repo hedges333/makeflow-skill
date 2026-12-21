@@ -155,7 +155,7 @@ Args:
 Returns:
   Dictionary with ``created`` boolean and forge-specific metadata.
 
-#### `GitForgeProvider.poll_change_request(self, pr_number: int, ws: str, quiescence_sec: int = 180, poll_interval_sec: int = 30, max_wait_sec: int = 600, expected_branch: Optional[str] = None, enable_peer_reviews: bool = False, min_approvals: int = 0, require_code_owner_reviews: bool = False, enable_session_parking: bool = False) -> Dict[str, Any]`
+#### `GitForgeProvider.poll_change_request(self, pr_number: int, ws: str, quiescence_sec: int = 180, poll_interval_sec: int = 30, max_wait_sec: int = 600, expected_branch: Optional[str] = None, enable_peer_reviews: bool = False, min_approvals: int = 0, require_code_owner_reviews: bool = False, enable_session_parking: bool = False, *, wait_fn: Optional[Callable[[float], Any]] = None, progress_fn: Optional[Callable[[Dict[str, Any]], None]] = None) -> Dict[str, Any]`
 
 Polls CI checks, bot comments, peer reviews, and parking state (Target 70).
 
@@ -170,6 +170,10 @@ Args:
   min_approvals: Minimum human approvals floor (>= 0).
   require_code_owner_reviews: True to require pending CODEOWNERS reviews.
   enable_session_parking: True to recommend session parking while pending.
+  wait_fn: Optional injectable wait callback receiving wait seconds and
+    returning truthy when interrupted by a signal or cancellation event.
+  progress_fn: Optional callback receiving a compact status dict before
+    each wait interval.
 
 Returns:
   Normalized dictionary matching the ``poll_ci_status`` response contract.

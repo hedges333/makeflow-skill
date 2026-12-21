@@ -6,7 +6,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 
 ## Sections
 
-- [CLI Entrypoints (`scripts/`)](scripts/index.md) (27 scripts)
+- [CLI Entrypoints (`scripts/`)](scripts/index.md) (28 scripts)
 - [MCP Server (`mcp/__init__.py`)](mcp/__init__.md): Makeflow Model Context Protocol (MCP) server package.
 - [MCP Server (`mcp/server.py`)](mcp/server.md): Makefile Workflow MCP Server.
 
@@ -63,6 +63,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/guards/output_limit_guard.py`](lib/guards/output_limit_guard.md) | Deterministic PreToolUse and MCP output-limit guard for SCAR-TOOL-0016 (GH-521). |
 | [`lib/guards/pre_tool_guard.py`](lib/guards/pre_tool_guard.md) | PreToolUse safety hook library for Antigravity (SCAR-ARCH-0005). |
 | [`lib/guards/regression_gate.py`](lib/guards/regression_gate.md) | Deterministic Target 30 full subproject regression gate (GH-233, SCAR-TEST-0012). |
+| [`lib/guards/schedule_poll_guard.py`](lib/guards/schedule_poll_guard.md) | Deterministic PreToolUse schedule-polling guard for SCAR-TOOL-0024 (GH-593). |
 | [`lib/guards/semgrep_discovery.py`](lib/guards/semgrep_discovery.md) | Bounded system Semgrep rule library discovery and atomic config persistence (GH-528, SCAR-ARCH-0005). |
 | [`lib/guards/semgrep_guard.py`](lib/guards/semgrep_guard.md) | Offline Semgrep automated-scar static check runner (GH-525, SCAR-ARCH-0005). |
 | [`lib/guards/semgrep_rules.py`](lib/guards/semgrep_rules.md) | Canonical Makeflow Semgrep rule discovery, YAML loading, and validation (GH-525). |

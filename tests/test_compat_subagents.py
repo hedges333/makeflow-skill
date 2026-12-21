@@ -274,7 +274,7 @@ def validate_subagent_tool_mounting_permissions():
 
 EXPECTED_PRE_TOOL_MATCHER = (
     "invoke_subagent|read_file|write_file|edit_file|run_command|"
-    "call_mcp_tool|manage_subagents|ask_question"
+    "call_mcp_tool|manage_subagents|ask_question|schedule"
 )
 
 

@@ -1,0 +1,63 @@
+{
+  "id": "SCAR-TOOL-0024",
+  "original_id": null,
+  "title": "Bounded Background Watcher Scripts Over Multi-Turn Schedule Polling Loops",
+  "category": "TOOL",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "applies_when": "Waiting on CI checks, bot quiescence, server startup, cloud deployments, async jobs, or file and port readiness",
+  "wound": "An agent polls an async status using repeated schedule timers and single-probe tool calls. Each wakeup resends the full conversation context across 15 to 30 redundant turns, inflating latency and token cost.",
+  "trap": "The agent reaches for `schedule(DurationSeconds=...)` timers to monitor repeating status changes instead of delegating mechanical polling to a bounded background process.",
+  "circuit_breaker": "If you call `schedule` to poll a changing status, stop. Launch a bounded background watcher via `run_command` and yield immediately.",
+  "reflex": "Reuse an existing project watcher CLI first, such as `scripts/wait_ci.py`. When none exists, write a bounded background watcher script instead of multi-turn `schedule` polling loops. Write a temporary script in `<brain>/scratch/` under `SCAR-SH-0001` for one-off polling tasks. Write a permanent script inside the active project for polls repeated across the project workflow. Launch the script via `run_command` with `WaitMsBeforeAsync` 500 and `NotificationTimeoutSeconds`, then yield with empty `tool_calls`. Set a hard max-wait timeout and handle `SIGTERM` and `SIGINT` cleanly so stalled jobs never hang. Reserve `schedule` for justified one-shot delays and long-horizon recurring cron schedules such as parked PR checks.",
+  "socratic_probe": "Should you stop calling `schedule` timers and run a bounded background watcher script via `run_command` instead? Is this poll a one-off scratch script or a permanent project watcher with `SIGTERM` and timeout bounds?",
+  "keywords": [
+    "wait for ci status",
+    "poll pull request checks",
+    "review bot quiescence window",
+    "schedule timer status check",
+    "background watcher script",
+    "run_command WaitMsBeforeAsync",
+    "NotificationTimeoutSeconds background task",
+    "wait for server readiness",
+    "poll deployment rollout status",
+    "monitor async job completion",
+    "wait for port or file readiness",
+    "health check readiness loop",
+    "github actions workflow run status",
+    "docker container startup wait",
+    "kubernetes rollout status watch",
+    "scripts/wait_ci.py"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "hybrid",
+  "enforced_by": "lib/guards/schedule_poll_guard.py",
+  "active": 1,
+  "vetted": 1
+}

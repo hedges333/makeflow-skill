@@ -8,11 +8,11 @@ This manual covers remote CI checks, review bot triage, the human landing gate, 
 
 After opening a pull request, do not merge right away. Wait for remote continuous integration (CI) workflows and review bots to finish.
 
-### 1.1 Worker Mode Dispatch and Asynchronous Subagent Delegation (`SCAR-PROC-0095`, `SCAR-PROC-0053`)
+### 1.1 Worker Mode Dispatch and Asynchronous Background Watching (`SCAR-PROC-0095`, `SCAR-PROC-0053`, `SCAR-TOOL-0024`)
 
 Check `workers["triage-worker"].mode` (default `"supervisor"`):
 
-- When `"supervisor"`, run Target 70 CI polling and bot triage directly in the supervisor session using single-probe `workflow_poll_ci` (`maxWaitSeconds: 1`) and timer-based wakeup without calling `invoke_subagent` or running shell `sleep` loops. Pass `recommendedNextPollSeconds` from `workflow_poll_ci` (or `ci.pollIntervalSeconds`) as `DurationSeconds` to `schedule(...)`. Never pick an arbitrary timer duration.
+- When `"supervisor"`, launch `python3 <plugin_root>/scripts/wait_ci.py --pr <PR> --repo-root . --expected-branch <branch> --max-wait-seconds 900` once via `run_command`. Pass `WaitMsBeforeAsync: 500` and `NotificationTimeoutSeconds: 900`, then stop calling tools (`tool_calls: []`). The watcher wraps `lib/ci_polling.py:poll_ci_status()` with `SignalTrap` and honors `.workflow/config.json` defaults (`ci.pollIntervalSeconds`, `ci.quiescenceSeconds`, and peer-review settings). It exits on CI settle, failure, branch mismatch, or timeout. On wakeup, read stdout JSON (or `--output-json`) and advance to Target 75 or triage failures in 2 LLM turns. Never run repeated `schedule(DurationSeconds=...)` or shell `sleep` loops. Keep single-probe `workflow_poll_ci(maxWaitSeconds=1)` for `resume-parked`, one-shot checks, and fallback runtimes without background shell tasks.
 - When `"subagent"`, delegate to an isolated child worker:
 
 1. **Never Sleep-Poll in the Supervisor**:
@@ -53,7 +53,7 @@ In single-agent environments without subagent tools (such as basic command-line 
 1. **Single-Probe Non-Blocking Query**:
    Call `workflow_poll_ci` with `maxWaitSeconds: 1` to query current CI status instantly without sleeping. The response includes `pollIntervalSeconds`, `quiescenceSeconds`, and (when pending) `quiescenceRemainingSeconds` and `recommendedNextPollSeconds`.
 2. **Timer-Based Wakeup**:
-   If CI or quiescence is pending, call `schedule(DurationSeconds=...)` with `recommendedNextPollSeconds` from `workflow_poll_ci`. Use `ci.pollIntervalSeconds` when that field is omitted. Never pick an arbitrary delay or run shell sleep loops.
+   If CI or quiescence is pending, call `schedule(DurationSeconds=...)` with `recommendedNextPollSeconds` from `workflow_poll_ci`. Use `ci.pollIntervalSeconds` when that field is omitted. Never pick an arbitrary delay or run shell sleep loops. When `SCAR-TOOL-0024` is active, include `MAKEFLOW_TIMER_REASON` in `Prompt` or configure `guards.schedulePollMode` for fallback timers.
 
 ### 1.3 Review Bot Triage Actions
 

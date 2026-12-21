@@ -16,6 +16,7 @@ from lib.config.defaults import (
     CI_ENV_MAPPINGS,
     CI_STR_ENV_MAPPINGS,
     DEFAULT_GUARDS_OUTPUT_LIMIT_MODE,
+    DEFAULT_GUARDS_SCHEDULE_POLL_MODE,
     DEFAULT_SCAR_AUTOMATION_EXPOSURE_THRESHOLD,
     DEFAULT_SCAR_DATABASES,
     DEFAULT_SCAR_INCLUDE_DORMANT,
@@ -24,6 +25,7 @@ from lib.config.defaults import (
     ENV_MAPPINGS,
     FORGE_STR_ENV_MAPPINGS,
     GUARDS_OUTPUT_LIMIT_MODE_ENV_VAR,
+    GUARDS_SCHEDULE_POLL_MODE_ENV_VAR,
     RELEASE_PROMPT_ON_FINISH_ENV_VAR,
     REVIEW_NBO_DISPLAY_FORMAT_ENV_VAR,
     SCARS_AUTOMATION_EXPOSURE_THRESHOLD_ENV_VAR,
@@ -35,6 +37,7 @@ from lib.config.defaults import (
     TRACKER_BOOL_ENV_MAPPINGS,
     TRACKER_STR_ENV_MAPPINGS,
     VALID_GUARDS_OUTPUT_LIMIT_MODES,
+    VALID_GUARDS_SCHEDULE_POLL_MODES,
     VALID_PLANNING_BDD_MODES,
     VALID_REVIEW_NBO_DISPLAY_FORMATS,
     VALID_WORKER_MODES,
@@ -627,15 +630,24 @@ def _apply_tracker_env_overrides(
 
 
 def _normalize_guards_config(raw_guards):
-  """Normalizes ``guards`` configuration block to a validated ``outputLimitMode``."""
+  """Normalizes ``guards`` configuration block to validated guard modes."""
   guards_dict = raw_guards if isinstance(raw_guards, dict) else {}
   raw_mode = guards_dict.get("outputLimitMode")
   cleaned = raw_mode.strip().lower() if isinstance(raw_mode, str) else ""
+  raw_sched_mode = guards_dict.get("schedulePollMode")
+  cleaned_sched = (
+      raw_sched_mode.strip().lower() if isinstance(raw_sched_mode, str) else ""
+  )
   return {
       "outputLimitMode": (
           cleaned
           if cleaned in VALID_GUARDS_OUTPUT_LIMIT_MODES
           else DEFAULT_GUARDS_OUTPUT_LIMIT_MODE
+      ),
+      "schedulePollMode": (
+          cleaned_sched
+          if cleaned_sched in VALID_GUARDS_SCHEDULE_POLL_MODES
+          else DEFAULT_GUARDS_SCHEDULE_POLL_MODE
       ),
   }
 
@@ -652,6 +664,12 @@ def _apply_guards_env_overrides(
     if cleaned in VALID_GUARDS_OUTPUT_LIMIT_MODES:
       guards_cfg["outputLimitMode"] = cleaned
       applied.append((GUARDS_OUTPUT_LIMIT_MODE_ENV_VAR, cleaned))
+  raw_sched_mode = source.get(GUARDS_SCHEDULE_POLL_MODE_ENV_VAR)
+  if raw_sched_mode is not None:
+    cleaned_sched = raw_sched_mode.strip().lower()
+    if cleaned_sched in VALID_GUARDS_SCHEDULE_POLL_MODES:
+      guards_cfg["schedulePollMode"] = cleaned_sched
+      applied.append((GUARDS_SCHEDULE_POLL_MODE_ENV_VAR, cleaned_sched))
   return applied
 
 

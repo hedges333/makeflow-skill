@@ -419,6 +419,22 @@ class WorkflowConfigLoader:
     cfg, _ = self.get_workflow_config(workspace_paths)
     return cfg["guards"]["outputLimitMode"]
 
+  def load_schedule_poll_mode(
+      self, payload: Optional[Mapping[str, Any]] = None
+  ) -> str:
+    """Loads cascaded ``guards.schedulePollMode`` from global, workspace, and env layers.
+
+    Args:
+      payload: Optional hook payload dictionary containing ``workspacePaths``.
+
+    Returns:
+      Validated schedule-polling guard mode (``"approve"``, ``"reason"``,
+      ``"strict"``, or ``"allow"``).
+    """
+    workspace_paths = (payload or {}).get("workspacePaths") or []
+    cfg, _ = self.get_workflow_config(workspace_paths)
+    return cfg["guards"]["schedulePollMode"]
+
   def resolve_workflow_config(self) -> Dict[str, Any]:
     """Resolves full cascaded workflow configuration including ``agyModelTiers``.
 
@@ -630,6 +646,22 @@ def load_output_limit_mode(payload=None, agent=None, home_dir=None) -> str:
   """
   ctx = PathContext(agent=agent, home_dir=home_dir)
   return WorkflowConfigLoader(context=ctx).load_output_limit_mode(payload)
+
+
+def load_schedule_poll_mode(payload=None, agent=None, home_dir=None) -> str:
+  """Loads cascaded ``guards.schedulePollMode`` from global config, workspace config, and env.
+
+  Args:
+    payload: Optional hook payload dictionary containing ``workspacePaths``.
+    agent: Optional agent profile name for resolving user-global config.
+    home_dir: Optional home directory override for tests.
+
+  Returns:
+    Validated guard mode string (``"approve"``, ``"reason"``, ``"strict"``, or
+    ``"allow"``).
+  """
+  ctx = PathContext(agent=agent, home_dir=home_dir)
+  return WorkflowConfigLoader(context=ctx).load_schedule_poll_mode(payload)
 
 
 def resolve_workflow_config(

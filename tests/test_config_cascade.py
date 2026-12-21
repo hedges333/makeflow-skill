@@ -2307,7 +2307,8 @@ class TestPathContextBoundary(unittest.TestCase):
         "MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE",
     )
     self.assertEqual(
-        DEFAULT_WORKFLOW_CONFIG["guards"], {"outputLimitMode": "approve"}
+        DEFAULT_WORKFLOW_CONFIG["guards"],
+        {"outputLimitMode": "approve", "schedulePollMode": "approve"},
     )
     self.assertEqual(
         load_default_config()["guards"]["outputLimitMode"], "approve"
@@ -2340,7 +2341,9 @@ class TestPathContextBoundary(unittest.TestCase):
     for invalid_val in (None, "", "   ", "yolo", True, 42, ["approve"]):
       with self.subTest(invalid_val=invalid_val):
         norm = _normalize_guards_config({"outputLimitMode": invalid_val})
-        self.assertEqual(norm, {"outputLimitMode": "approve"})
+        self.assertEqual(
+            norm, {"outputLimitMode": "approve", "schedulePollMode": "approve"}
+        )
 
     for valid_val in ("approve", " REASON ", "Strict"):
       with self.subTest(valid_val=valid_val):
