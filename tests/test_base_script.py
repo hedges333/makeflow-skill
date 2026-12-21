@@ -573,6 +573,7 @@ class TestCliHelpAndSubcommandUsage(unittest.TestCase):
     from lib.changelog import ChangelogScript
     from lib.commit_msg import CommitMsgScript
     from lib.env_preflight import EnvPreflightScript
+    from lib.history_ledger import HistoryLedgerScript
     from lib.pre_invocation import PreInvocationScript
     from lib.guards.pre_tool_guard import PreToolGuardScript
     from lib.reflex import EmitReflexScript
@@ -601,6 +602,7 @@ class TestCliHelpAndSubcommandUsage(unittest.TestCase):
         (MaintainScarsScript, "maintain_scars.py"),
         (SignalTrapScript, "signal_trap.py"),
         (ChangelogScript, "changelog.py"),
+        (HistoryLedgerScript, "history_ledger.py"),
         (PreToolGuardScript, "pre_tool_guard.py"),
         (SessionStartScript, "session_start.py"),
         (PreInvocationScript, "pre_invocation.py"),
@@ -627,9 +629,10 @@ class TestCliHelpAndSubcommandUsage(unittest.TestCase):
       sys.stderr = orig_stderr
 
   def test_all_cli_subcommands_help(self):
-    """Verifies all 27 subcommands across the 6 multi-command CLI scripts support --help and -h."""
+    """Verifies all 33 subcommands across the 7 multi-command CLI scripts support --help and -h."""
     from lib.changelog import ChangelogScript
     from lib.commit_msg import CommitMsgScript
+    from lib.history_ledger import HistoryLedgerScript
     from lib.guards.tdd_guard import TddGuardScript
     from lib.terminal_title import TerminalTitleScript
     from lib.gates.workflow_gates import WorkflowGatesScript
@@ -673,12 +676,16 @@ class TestCliHelpAndSubcommandUsage(unittest.TestCase):
         ),
         (
             ChangelogScript,
-            ["format", "validate", "add"],
+            ["format", "validate", "add", "show-unreleased"],
+        ),
+        (
+            HistoryLedgerScript,
+            ["add", "render", "query", "validate"],
         ),
     ]
 
     total_subcommands = sum(len(subs) for _, subs in subcommand_matrix)
-    self.assertEqual(total_subcommands, 28)
+    self.assertEqual(total_subcommands, 33)
 
     orig_stdout, orig_stderr = sys.stdout, sys.stderr
     try:
@@ -708,6 +715,7 @@ class TestCliHelpAndSubcommandUsage(unittest.TestCase):
     from lib.changelog import ChangelogScript
     from lib.commit_msg import CommitMsgScript
     from lib.env_preflight import EnvPreflightScript
+    from lib.history_ledger import HistoryLedgerScript
     from lib.pre_invocation import PreInvocationScript
     from lib.guards.pre_tool_guard import PreToolGuardScript
     from lib.reflex import EmitReflexScript
@@ -736,6 +744,7 @@ class TestCliHelpAndSubcommandUsage(unittest.TestCase):
         (MaintainScarsScript, 2),
         (SignalTrapScript, 1),
         (ChangelogScript, 2),
+        (HistoryLedgerScript, 2),
         (PreToolGuardScript, 1),
         (SessionStartScript, 1),
         (PreInvocationScript, 1),

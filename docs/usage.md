@@ -89,7 +89,7 @@ flowchart TD
 - **Target 70 (`bot-quiescence`)**: Polls CI checks and review bots using `ci.pollIntervalSeconds` (default `30`) and `ci.quiescenceSeconds` (default `180`, configurable to `0`). Submits canonical `70_bot_triage.json` (`check-report`, `SCAR-PROC-0162`) and supports optional session parking (`ci.enableSessionParking`).
 - **Target 75 (`ready-to-land`)**: Human Pause Gate. Presents CI status and the 7-criteria merge policy table.
 - **Target 80 (`land`)**: Squash-merges the PR (or runs local `git merge --squash` in Pure Git Mode), deletes the ticket branch, and updates `main`.
-- **Target 90 (`finish`)**: Runs `scripts/scar_miner.py` and updates `.workflow/history.json`, `.workflow/history.md`, and `CHANGELOG.md` (`## [Unreleased]`). Runs `make test`, closes local tickets or comments on GitHub issues, and prompts to release.
+- **Target 90 (`finish`)**: Runs `scripts/scar_miner.py` and updates `.workflow/history.json` and `.workflow/history.md` via `scripts/history_ledger.py add`, plus `CHANGELOG.md` (`## [Unreleased]`) via `scripts/changelog.py add` and `show-unreleased`. Runs `make test`, closes local tickets or comments on GitHub issues, and prompts to release.
 
 ---
 
@@ -135,4 +135,4 @@ Automated test suites and agent commands must never touch live production system
 
 ## Request History Ledger
 
-At Target 90, the agent updates `.workflow/history.json`, `.workflow/history.md`, and `CHANGELOG.md` with `- GH-<N>:` or `- LOCAL-<N>:` bullets under `## [Unreleased]`. It then runs `make test` and asks whether to cut a release. See [`12_request_history_ledger.md`](../skills/makeflow/references/12_request_history_ledger.md) for full release mechanics.
+At Target 90, the agent updates `.workflow/history.json` and `.workflow/history.md` via `scripts/history_ledger.py add` without reading either file into context. It inspects `CHANGELOG.md` via `scripts/changelog.py show-unreleased` and appends `- GH-<N>:` or `- LOCAL-<N>:` bullets via `scripts/changelog.py add`. It then runs `make test` and asks whether to cut a release. See [`12_request_history_ledger.md`](../skills/makeflow/references/12_request_history_ledger.md) for full release mechanics.

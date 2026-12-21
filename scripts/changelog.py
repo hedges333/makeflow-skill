@@ -17,11 +17,13 @@ from lib.changelog import (  # noqa: E402
     TicketTypeRegistry,
     TicketTypeStrategy,
     add_unreleased_entry,
+    extract_unreleased_section,
     format_changelog_bullet,
     normalize_section_name,
     parse_changelog_bullet,
     validate_changelog_bullet,
     validate_changelog_unreleased,
+    validate_simple_english_line,
 )
 
 __all__ = [
@@ -33,11 +35,13 @@ __all__ = [
     "TicketTypeRegistry",
     "TicketTypeStrategy",
     "add_unreleased_entry",
+    "extract_unreleased_section",
     "format_changelog_bullet",
     "normalize_section_name",
     "parse_changelog_bullet",
     "validate_changelog_bullet",
     "validate_changelog_unreleased",
+    "validate_simple_english_line",
 ]
 
 if __name__ == "__main__":

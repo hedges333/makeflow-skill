@@ -37,11 +37,13 @@ from lib.changelog import (
     TicketTypeRegistry,
     TicketTypeStrategy,
     add_unreleased_entry,
+    extract_unreleased_section,
     format_changelog_bullet,
     normalize_section_name,
     parse_changelog_bullet,
     validate_changelog_bullet,
     validate_changelog_unreleased,
+    validate_simple_english_line,
 )
 
 
@@ -990,11 +992,13 @@ class TestChangelogScriptCLI(unittest.TestCase):
         "TicketTypeRegistry",
         "TicketTypeStrategy",
         "add_unreleased_entry",
+        "extract_unreleased_section",
         "format_changelog_bullet",
         "normalize_section_name",
         "parse_changelog_bullet",
         "validate_changelog_bullet",
         "validate_changelog_unreleased",
+        "validate_simple_english_line",
     }
     self.assertEqual(set(cli_mod.__all__), expected_exports)
     self.assertEqual(len(cli_mod.__all__), len(expected_exports))
@@ -1324,6 +1328,144 @@ class TestChangelogSimpleEnglishValidation(unittest.TestCase):
     self.assertEqual(code, 0, stderr.getvalue())
     self.assertIn("OK:", stdout.getvalue())
     self.assertEqual(stderr.getvalue(), "")
+
+
+class TestChangelogShowUnreleased(unittest.TestCase):
+  """Tests extract_unreleased_section and show-unreleased CLI subcommand (GH-594)."""
+
+  def _run_cli(self, args: list[str]) -> tuple[int, str, str]:
+    stdout = io.StringIO()
+    stderr = io.StringIO()
+    code = ChangelogScript().execute(args=args, stdout=stdout, stderr=stderr)
+    return code, stdout.getvalue(), stderr.getvalue()
+
+  def test_extracts_only_unreleased_section_from_multi_release_changelog(self) -> None:
+    """extract_unreleased_section returns ## [Unreleased] lines and excludes historical releases."""
+    changelog = (
+        "# Changelog\n\n"
+        "All notable changes appear here.\n\n"
+        "## [Unreleased]\n\n"
+        "### Added\n\n"
+        "- GH-594: Add history ledger CLI helper.\n\n"
+        "### Fixed\n\n"
+        "- GH-605: Isolate state_dir in tests.\n\n"
+        "## [1.1.0] - 2026-12-01\n\n"
+        "### Added\n\n"
+        "- GH-228: Enforce changelog ticket prefix.\n\n"
+        "## [1.0.0] - 2026-11-01\n\n"
+        "### Added\n\n"
+        "- Initial release.\n"
+    )
+    extracted = extract_unreleased_section(changelog)
+    expected = (
+        "## [Unreleased]\n\n"
+        "### Added\n\n"
+        "- GH-594: Add history ledger CLI helper.\n\n"
+        "### Fixed\n\n"
+        "- GH-605: Isolate state_dir in tests.\n"
+    )
+    self.assertEqual(extracted, expected)
+    self.assertNotIn("1.1.0", extracted)
+    self.assertNotIn("1.0.0", extracted)
+
+  def test_extract_respects_fenced_decoy_headings_and_rejects_missing_heading(self) -> None:
+    """Fenced decoy headings inside or before ## [Unreleased] do not corrupt bounds."""
+    changelog = (
+        "# Changelog\n\n"
+        "```markdown\n"
+        "## [Unreleased]\n\n"
+        "- GH-999: Decoy before real section.\n"
+        "```\n\n"
+        "## [Unreleased]\n\n"
+        "```markdown\n"
+        "## [9.9.9] - 2026-01-01\n"
+        "```\n\n"
+        "### Added\n\n"
+        "- GH-594: Real unreleased entry.\n\n"
+        "## [1.0.0] - 2026-01-01\n\n"
+        "- Old release.\n"
+    )
+    extracted = extract_unreleased_section(changelog)
+    self.assertIn("- GH-594: Real unreleased entry.", extracted)
+    self.assertNotIn("Decoy before real section", extracted)
+    self.assertNotIn("Old release", extracted)
+
+    with self.assertRaises(ValueError) as ctx:
+      extract_unreleased_section("# Changelog\n\n## [1.0.0] - 2026-01-01\n")
+    self.assertIn("## [Unreleased]", str(ctx.exception))
+
+  def test_cli_show_unreleased_plain_json_errors_and_read_only(self) -> None:
+    """show-unreleased prints section text or JSON, fails with code 2 on error, and never mutates files."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      cl_path = os.path.join(tmpdir, "CHANGELOG.md")
+      original = (
+          "# Changelog\n\n"
+          "## [Unreleased]\n\n"
+          "### Added\n\n"
+          "- GH-594: Add show-unreleased helper.\n\n"
+          "## [1.0.0] - 2026-11-01\n\n"
+          "### Added\n\n"
+          "- Old release entry.\n"
+      )
+      with open(cl_path, "w", encoding="utf-8") as fh:
+        fh.write(original)
+
+      code, out, err = self._run_cli(["show-unreleased", "--file", cl_path])
+      self.assertEqual(code, 0, err)
+      self.assertEqual(err, "")
+      self.assertEqual(
+          out,
+          "## [Unreleased]\n\n### Added\n\n- GH-594: Add show-unreleased helper.\n",
+      )
+      self.assertNotIn("Old release entry", out)
+
+      code_j, out_j, err_j = self._run_cli(
+          ["show-unreleased", "--file", cl_path, "--json"]
+      )
+      self.assertEqual(code_j, 0, err_j)
+      payload = json.loads(out_j)
+      self.assertEqual(payload["file"], cl_path)
+      self.assertEqual(payload["bullet_count"], 1)
+      self.assertEqual(payload["bullets"], ["- GH-594: Add show-unreleased helper."])
+      self.assertNotIn("Old release entry", payload["unreleased"])
+
+      fenced_path = os.path.join(tmpdir, "FENCED_CHANGELOG.md")
+      with open(fenced_path, "w", encoding="utf-8") as fh:
+        fh.write(
+            "# Changelog\n\n"
+            "## [Unreleased]\n\n"
+            "```markdown\n"
+            "- GH-999: Fenced decoy bullet.\n"
+            "```\n\n"
+            "### Added\n\n"
+            "- GH-594: Real bullet outside fence.\n\n"
+            "## [1.0.0] - 2026-11-01\n"
+        )
+      code_fj, out_fj, err_fj = self._run_cli(
+          ["show-unreleased", "--file", fenced_path, "--json"]
+      )
+      self.assertEqual(code_fj, 0, err_fj)
+      fenced_payload = json.loads(out_fj)
+      self.assertEqual(fenced_payload["bullet_count"], 1)
+      self.assertEqual(fenced_payload["bullets"], ["- GH-594: Real bullet outside fence."])
+
+      with open(cl_path, "r", encoding="utf-8") as fh:
+        self.assertEqual(fh.read(), original)
+
+      code_miss, out_miss, err_miss = self._run_cli(
+          ["show-unreleased", "--file", os.path.join(tmpdir, "MISSING.md")]
+      )
+      self.assertEqual(code_miss, 2)
+      self.assertEqual(out_miss, "")
+      self.assertIn("Changelog file not found", err_miss)
+
+  def test_cli_show_unreleased_on_repository_changelog(self) -> None:
+    """show-unreleased extracts ## [Unreleased] from repository CHANGELOG.md cleanly."""
+    repo_cl = os.path.join(_REPO_ROOT, "CHANGELOG.md")
+    code, out, err = self._run_cli(["show-unreleased", "--file", repo_cl])
+    self.assertEqual(code, 0, err)
+    self.assertTrue(out.startswith("## [Unreleased]\n"))
+    self.assertIn("GH-228:", out)
 
 
 if __name__ == "__main__":

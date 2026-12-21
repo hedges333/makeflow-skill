@@ -242,6 +242,21 @@ Raises:
 
 ## Functions
 
+### `validate_simple_english_line(line: str, *, line_no: Optional[int] = None, label: str = 'Changelog', allow_table_row: bool = True) -> None`
+
+Validate a single line of prose against Simple English rules.
+
+Args:
+  line: Single prose, bullet, or title line to validate.
+  line_no: Optional 1-based line number for error reporting.
+  label: Domain prefix for raised error messages (defaults to ``Changelog``).
+  allow_table_row: When True, exempt Markdown table rows starting with ``|``
+    from semicolon and em-dash checks.
+
+Raises:
+  ValueError: If prose contains semicolons, em-dashes, contractions, or
+    sentences exceeding 25 words.
+
 ### `normalize_section_name(section: str) -> str`
 
 Validate and normalize a Keep a Changelog subsection heading.
@@ -297,6 +312,23 @@ Returns:
 
 Raises:
   ValueError: If the line is malformed, lacks a canonical ticket prefix, mismatches ``expected_ticket_id``, or violates Simple English.
+
+### `extract_unreleased_section(changelog_text: str) -> str`
+
+Extract only the ``## [Unreleased]`` section from a ``CHANGELOG.md`` string.
+
+Uses fence-aware heading bounds so decoy headings inside triple-backtick code
+blocks never corrupt extraction boundaries (GH-594, SCAR-DATA-0014).
+
+Args:
+  changelog_text: Full contents of ``CHANGELOG.md``.
+
+Returns:
+  The ``## [Unreleased]`` heading and its body ending with a single trailing
+  newline, excluding all subsequent release sections.
+
+Raises:
+  ValueError: If ``changelog_text`` is not a string or lacks ``## [Unreleased]``.
 
 ### `add_unreleased_entry(changelog_text: str, ticket_id: str, summary: str, section: str = 'Added', ticket_type: Optional[str] = None, registry: Optional[TicketTypeRegistry] = None) -> Tuple[str, bool]`
 
