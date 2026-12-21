@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-PHP-DB-0004",
+  "original_id": null,
+  "title": "Omitting `charset=utf8mb4` in MySQL PDO DSN Causing Connection Charset Mismatch",
+  "category": "DB",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [
+    "PDO"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building MySQL or MariaDB DSN strings for PHP `PDO` connections storing Unicode or 4-byte UTF-8 text",
+  "wound": "Omitting `charset=utf8mb4` in the DSN or running `SET NAMES` later leaves libmysqlclient using `latin1` or 3-byte `utf8`, truncating emoji and skewing client-side quoting.",
+  "trap": "Developers set `charset=utf8` in MySQL DSNs or execute `SET NAMES utf8mb4` after connection construction.",
+  "circuit_breaker": "If a MySQL `PDO` DSN omits `charset=utf8mb4` or specifies `charset=utf8`, halt and set `charset=utf8mb4`.",
+  "reflex": "Include `charset=utf8mb4` directly inside the `mysql:host=...;dbname=...;charset=utf8mb4` DSN string so driver and server negotiate 4-byte UTF-8 immediately.",
+  "socratic_probe": "Does the MySQL `PDO` DSN declare `charset=utf8mb4` directly instead of `utf8` or post-connect `SET NAMES`? Did you halt to fix the DSN?",
+  "keywords": [
+    "php pdo mysql dsn charset utf8mb4",
+    "php mysql unicode emoji storage",
+    "php pdo connection string format",
+    "php set names vs dsn charset",
+    "php mariadb utf8mb4 connection",
+    "php database character encoding"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (PDO_MYSQL DSN)",
+  "reference_url": "https://www.php.net/manual/en/ref.pdo-mysql.connection.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

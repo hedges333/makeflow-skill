@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-PHP-API-0002",
+  "original_id": null,
+  "title": "`explode()` Returning Single Empty String Array `[\"\"]` on Empty Input",
+  "category": "API",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Splitting comma-separated headers, tag lists, or environment variables with `explode()` in PHP",
+  "wound": "Calling `explode(',', '')` returns `['']` with count `1` instead of `[]`, causing downstream loops to process a phantom empty tag or ID.",
+  "trap": "Developers assume splitting an empty string yields an empty array of zero items.",
+  "circuit_breaker": "If `explode()` parses optional delimited strings without guarding `$input === ''`, halt and add an empty-string guard.",
+  "reflex": "Return `[]` when `$input === ''` before calling `explode()`, or filter empty segments with `preg_split('/,/', $input, -1, PREG_SPLIT_NO_EMPTY)`.",
+  "socratic_probe": "Will `explode()` turn an empty string into `['']` and trigger a phantom loop iteration? Did you halt to guard `$input === ''`?",
+  "keywords": [
+    "php explode empty string",
+    "php split comma separated list",
+    "php parse csv tag header",
+    "php parse env list variable",
+    "php string split delimiter",
+    "php preg_split empty items",
+    "php split string to array",
+    "php optional delimited list"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (explode)",
+  "reference_url": "https://www.php.net/manual/en/function.explode.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

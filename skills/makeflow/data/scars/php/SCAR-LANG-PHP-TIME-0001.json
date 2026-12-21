@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-PHP-TIME-0001",
+  "original_id": null,
+  "title": "Shared `DateTime` Mutability Corrupting Dates Across Callers",
+  "category": "TIME",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing, storing, or computing date offsets with PHP `DateTime` or `DateTimeInterface` values",
+  "wound": "Calling `modify()`, `add()`, `sub()`, or `setTimezone()` on a mutable `DateTime` alters the shared instance in place, corrupting entity timestamps and cache keys.",
+  "trap": "Developers call `$start->modify('+7 days')` assuming `modify()` returns a new date object without mutating `$start`.",
+  "circuit_breaker": "If domain code constructs mutable `DateTime` or mutates a `DateTimeInterface` argument, halt and switch to `DateTimeImmutable`.",
+  "reflex": "Type properties, parameters, and return values as `DateTimeImmutable`. Convert incoming `DateTimeInterface` arguments via `DateTimeImmutable::createFromInterface()`.",
+  "socratic_probe": "Could calling `modify()` or `setTimezone()` on a `DateTime` mutate a timestamp shared by another caller? Did you halt to use `DateTimeImmutable`?",
+  "keywords": [
+    "php DateTimeImmutable vs DateTime",
+    "php date modify add sub",
+    "php setTimezone timestamp calculation",
+    "php entity created_at updated_at property",
+    "php date range start end calculation",
+    "php DateTimeInterface domain model",
+    "php immutable date value object"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (DateTimeImmutable)",
+  "reference_url": "https://www.php.net/manual/en/class.datetimeimmutable.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-PHP-I18N-0002",
+  "original_id": null,
+  "title": "Process-Wide `setlocale()` Corrupting Float Formatting and Parallel Threads",
+  "category": "I18N",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [
+    "intl"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Formatting currencies, dates, or localized numbers in PHP web apps or threaded runtimes",
+  "wound": "`setlocale()` mutates locale state per process instead of per thread and can switch decimal separators to commas, breaking SQL and wire formats.",
+  "trap": "Developers call `setlocale(LC_ALL, $userLocale)` inside request handlers to format localized numbers or dates.",
+  "circuit_breaker": "If request or library code calls `setlocale()` for per-user formatting, halt and switch to the `intl` extension.",
+  "reflex": "Format user-facing numbers, currencies, and dates with `NumberFormatter` and `IntlDateFormatter` from `ext-intl`. Keep wire formatting locale-independent.",
+  "socratic_probe": "Could calling `setlocale()` mutate process-wide locale state across concurrent requests? Did you halt to use `NumberFormatter` or `IntlDateFormatter`?",
+  "keywords": [
+    "php intl NumberFormatter currency",
+    "php IntlDateFormatter localize date",
+    "php setlocale formatting numbers",
+    "php locale specific string format",
+    "php format decimal currency locale",
+    "php multilingual web formatting"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (setlocale)",
+  "reference_url": "https://www.php.net/manual/en/function.setlocale.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

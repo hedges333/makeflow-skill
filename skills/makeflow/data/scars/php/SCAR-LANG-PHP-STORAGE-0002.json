@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PHP-STORAGE-0002",
+  "original_id": null,
+  "title": "Non-Atomic `file_put_contents()` Truncating Files Under Concurrent Reads",
+  "category": "STORAGE",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing configuration files, cache artifacts, or durable state files in PHP",
+  "wound": "Calling `file_put_contents($path, $data)` truncates `$path` in place before writing, exposing partial or zero-byte files to concurrent readers or leaving corruption on disk full.",
+  "trap": "Developers use `file_put_contents($path, $data)` for state or cache files assuming writes appear atomically.",
+  "circuit_breaker": "If durable config or state files are overwritten in place via `file_put_contents()`, halt and use atomic temp-and-rename.",
+  "reflex": "Write to a same-directory temporary file, call `fflush()` and `fsync()`, close the handle, and atomically swap via `rename()`.",
+  "socratic_probe": "Could a concurrent reader see a truncated file during in-place `file_put_contents()`? Did you halt to write a same-directory temp file and `rename()`?",
+  "keywords": [
+    "php atomic file write rename",
+    "php file_put_contents state file",
+    "php write cache config safely",
+    "php tempnam same directory rename",
+    "php fsync fflush durable write",
+    "php concurrent file readers"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (file_put_contents)",
+  "reference_url": "https://www.php.net/manual/en/function.file-put-contents.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

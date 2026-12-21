@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-PHP-AUTH-0001",
+  "original_id": null,
+  "title": "Missing `session_regenerate_id(true)` on Login Allowing Session Fixation",
+  "category": "AUTH",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authenticating users, changing user roles, or terminating sessions in PHP web applications",
+  "wound": "Reusing a pre-login session ID after authentication lets an attacker who planted that session cookie hijack the newly authenticated session.",
+  "trap": "Developers assign `$_SESSION['user_id'] = $id` on login without rotating the session identifier and deleting the old session record.",
+  "circuit_breaker": "If login or privilege-elevation code mutates `$_SESSION` without calling `session_regenerate_id(true)`, halt and add rotation.",
+  "reflex": "Call `session_regenerate_id(true)` immediately upon login and privilege changes. Clear `$_SESSION`, expire the cookie, and call `session_destroy()` on logout.",
+  "socratic_probe": "Does authentication rotate the session identifier with `session_regenerate_id(true)` before storing user identity? Did you halt to add session rotation?",
+  "keywords": [
+    "php session_regenerate_id login",
+    "php user authentication session",
+    "php session_start privilege change",
+    "php logout session_destroy cleanup",
+    "php session management security",
+    "php rotate session cookie",
+    "php web login flow"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (Session Management Basics)",
+  "reference_url": "https://www.php.net/manual/en/features.session.security.management.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

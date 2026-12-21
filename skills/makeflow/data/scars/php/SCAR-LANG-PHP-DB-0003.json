@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-PHP-DB-0003",
+  "original_id": null,
+  "title": "Executing DDL Inside Active PDO Transactions Triggering MySQL Implicit Commit",
+  "category": "DB",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [
+    "PDO"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running schema DDL or `TRUNCATE` statements inside `PDO::beginTransaction()` blocks in PHP",
+  "wound": "MySQL and MariaDB implicitly commit transactions upon `CREATE`, `ALTER`, `DROP`, or `TRUNCATE`. Calling `$pdo->commit()` or `$pdo->rollBack()` in PHP 8 then throws `PDOException`.",
+  "trap": "Developers wrap migrations or test resets containing `CREATE TABLE` or `TRUNCATE` inside `beginTransaction()` expecting atomic rollback.",
+  "circuit_breaker": "If DDL or `TRUNCATE` executes inside a `PDO::beginTransaction()` block on MySQL, halt and separate DDL from transactional DML.",
+  "reflex": "Run DDL outside transactions on MySQL. Check `$pdo->inTransaction()` before calling `rollBack()` inside `catch` blocks to preserve original exceptions.",
+  "socratic_probe": "Could DDL or `TRUNCATE` trigger an implicit MySQL commit inside `beginTransaction()`? Did you halt to separate DDL and guard `inTransaction()`?",
+  "keywords": [
+    "php pdo beginTransaction commit rollback",
+    "php pdo inTransaction catch block",
+    "php mysql ddl transaction php 8",
+    "php pdo migration transaction wrapper",
+    "php truncate table inside transaction",
+    "php database transaction helper"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (PDO Transactions and Auto-Commit)",
+  "reference_url": "https://www.php.net/manual/en/pdo.transactions.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

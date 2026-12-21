@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PHP-ARCH-0002",
+  "original_id": null,
+  "title": "`self::` Early Binding Breaking Polymorphic Subclass Factories Instead of `static::`",
+  "category": "ARCH",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing inherited static factory methods, named constructors, or overridden class constants in PHP hierarchies",
+  "wound": "`self::` resolves at compile time to the declaring parent class rather than the called subclass. Inherited factories then return parent instances or parent constants instead of subclass overrides.",
+  "trap": "Developers write `return new self(...)` or `self::TABLE_NAME` inside an abstract base class assuming subclasses inherit polymorphic binding.",
+  "circuit_breaker": "If an inheritable base class uses `self::` for factories or overridden constants, stop and evaluate `static::` or `final`.",
+  "reflex": "Use `static::` with `@return static` and a fixed constructor contract for polymorphic factories, or prefer `final` classes with composition.",
+  "socratic_probe": "Does `self::` inside an inherited factory instantiate the base class instead of the called subclass? Did you stop to use `static::` or `final`?",
+  "keywords": [
+    "php late static bindings static vs self",
+    "php named constructor factory method",
+    "php abstract base class factory",
+    "php subclass constant override self",
+    "php new static return type",
+    "php inheritance factory pattern"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (Late Static Bindings)",
+  "reference_url": "https://www.php.net/manual/en/language.oop5.late-static-bindings.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

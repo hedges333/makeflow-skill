@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-PHP-REGEX-0002",
+  "original_id": null,
+  "title": "Unchecked `preg_match()` Returning `false` on Backtrack Limit Treated as Non-Match",
+  "category": "REGEX",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "PREG_BACKTRACK_LIMIT_ERROR"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running PCRE functions (`preg_match()`, `preg_replace()`, `preg_split()`) on large or untrusted strings in PHP",
+  "wound": "When PCRE hits `pcre.backtrack_limit` or invalid UTF-8 under `/u`, `preg_match()` returns `false` instead of `0`, which falsy checks mistake for a non-match.",
+  "trap": "Developers write `if (preg_match($pat, $text))` or ignore `null` returns from `preg_replace()` assuming PCRE throws exceptions on limits.",
+  "circuit_breaker": "If security or parser logic checks `preg_match()` without testing `=== false`, stop and handle PCRE failures explicitly.",
+  "reflex": "Check `preg_match() === false` and `preg_replace() === null` explicitly. Inspect `preg_last_error_msg()` and avoid nested quantifiers on untrusted input.",
+  "socratic_probe": "Could `preg_match()` return `false` on backtrack limit and masquerade as a non-match? Did you stop to check `=== false` and `preg_last_error_msg()`?",
+  "keywords": [
+    "php preg_match return value false",
+    "php preg_replace null result",
+    "php pcre backtrack limit check",
+    "php preg status message diagnostics",
+    "php regex untrusted input safety",
+    "php pcre execution limits"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (preg_last_error)",
+  "reference_url": "https://www.php.net/manual/en/function.preg-last-error.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-PHP-API-0005",
+  "original_id": null,
+  "title": "`usort()` Comparator Returning Float Difference Truncated to Zero",
+  "category": "API",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing custom comparison callbacks for `usort()`, `uasort()`, or `uksort()` on floats or timestamps",
+  "wound": "`usort()` expects an integer comparator. Returning `$a - $b` on floats like `0.4` truncates to `0`, treating distinct items as equal and scrambling sort order.",
+  "trap": "Developers write subtraction comparators (`fn($a, $b) => $a->score - $b->score`) copied from JavaScript instead of using `<=>`.",
+  "circuit_breaker": "If a PHP sort comparator returns subtraction of floats or booleans, halt and replace subtraction with `<=>`.",
+  "reflex": "Use the spaceship operator `$a->score <=> $b->score` in `usort()`, `uasort()`, and `uksort()` callbacks to return `-1`, `0`, or `1`.",
+  "socratic_probe": "Could subtracting floats inside a `usort()` callback truncate fractional differences to `0`? Did you halt to use the `<=>` operator?",
+  "keywords": [
+    "php usort comparator callback",
+    "php spaceship operator sort",
+    "php sort array of objects",
+    "php uasort custom order",
+    "php sort by float score",
+    "php custom sort comparison function",
+    "php order collection by field"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (usort)",
+  "reference_url": "https://www.php.net/manual/en/function.usort.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-PHP-CONC-0001",
+  "original_id": null,
+  "title": "File-Based PHP Sessions Blocking Parallel Requests Until `session_write_close()`",
+  "category": "CONC",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Handling concurrent AJAX, SSE, or long-running HTTP endpoints in session-enabled PHP apps",
+  "wound": "Default PHP file sessions hold an exclusive lock from `session_start()` until shutdown, serializing parallel requests and exhausting FPM workers.",
+  "trap": "Developers call `session_start()` at request bootstrap and leave the session locked while streaming downloads or calling slow upstream APIs.",
+  "circuit_breaker": "If a slow or read-only endpoint starts a session without `read_and_close` or early `session_write_close()`, stop and release early.",
+  "reflex": "Pass `['read_and_close' => true]` to `session_start()` for read-only routes, or call `session_write_close()` right after writes before slow I/O.",
+  "socratic_probe": "Does a slow HTTP handler hold the PHP session file lock across upstream I/O? Did you stop to use `read_and_close` or `session_write_close()`?",
+  "keywords": [
+    "php session_write_close unlock",
+    "php session_start read_and_close",
+    "php concurrent ajax requests session",
+    "php php-fpm session file lock",
+    "php long running download sse session",
+    "php parallel browser requests"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (session_write_close)",
+  "reference_url": "https://www.php.net/manual/en/function.session-write-close.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

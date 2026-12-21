@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-PHP-NET-0001",
+  "original_id": null,
+  "title": "cURL Requests Omitting Explicit Timeouts or Disabling SSL Verification",
+  "category": "NET",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [
+    "curl"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Making outbound HTTP API calls with PHP `ext-curl` or HTTP client wrappers",
+  "wound": "Default `CURLOPT_TIMEOUT` is `0`, hanging PHP-FPM workers indefinitely on stalled upstreams. Setting `CURLOPT_SSL_VERIFYPEER => false` exposes traffic to MITM interception.",
+  "trap": "Developers omit timeout options on `curl_init()` or disable TLS verification during local development and ship that configuration to production.",
+  "circuit_breaker": "If cURL omits `CURLOPT_CONNECTTIMEOUT` and `CURLOPT_TIMEOUT` or disables TLS verification, halt and enforce strict bounds.",
+  "reflex": "Set explicit `CURLOPT_CONNECTTIMEOUT`, `CURLOPT_TIMEOUT`, `CURLOPT_SSL_VERIFYPEER => true`, and `CURLOPT_SSL_VERIFYHOST => 2` on every outbound HTTP request.",
+  "socratic_probe": "Could a stalled upstream hang a PHP-FPM worker forever without `CURLOPT_TIMEOUT`, or does cURL weaken TLS verification? Did you halt to enforce timeouts and TLS checks?",
+  "keywords": [
+    "php curl_setopt timeout options",
+    "php outbound http api client",
+    "php CURLOPT_CONNECTTIMEOUT CURLOPT_TIMEOUT",
+    "php curl ssl verify peer host",
+    "php guzzle symfony httpclient timeouts",
+    "php php-fpm worker http request"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (curl_setopt)",
+  "reference_url": "https://www.php.net/manual/en/function.curl-setopt.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

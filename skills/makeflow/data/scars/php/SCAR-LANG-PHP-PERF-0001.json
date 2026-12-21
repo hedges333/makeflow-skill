@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-PHP-PERF-0001",
+  "original_id": null,
+  "title": "Calling `array_merge()` Inside Loops Creating Quadratic Allocations",
+  "category": "PERF",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Flattening or accumulating batches of rows, API pages, or chunks inside a PHP `foreach` or `while` loop",
+  "wound": "Running `$all = array_merge($all, $chunk)` inside a loop reallocates and copies the entire growing array on every iteration, causing quadratic `O(N^2)` CPU and memory spikes.",
+  "trap": "Developers accumulate paged results by calling `array_merge()` repeatedly inside a loop instead of collecting chunks first.",
+  "circuit_breaker": "If `array_merge()` runs inside a `foreach` or `while` loop over growing batches, stop and flatten once afterward.",
+  "reflex": "Collect `$chunks[] = $batch` inside loops and flatten once with `array_merge(...$chunks)`, or append items via `$all[] = $item`.",
+  "socratic_probe": "Does calling `array_merge()` inside a loop copy the full accumulated array on every iteration? Did you stop to unpack `array_merge(...$chunks)` once after the loop?",
+  "keywords": [
+    "php array_merge inside loop",
+    "php flatten nested arrays chunks",
+    "php accumulate paginated api results",
+    "php array spread operator merge",
+    "php append items foreach loop",
+    "php batch collection performance"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (array_merge)",
+  "reference_url": "https://www.php.net/manual/en/function.array-merge.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

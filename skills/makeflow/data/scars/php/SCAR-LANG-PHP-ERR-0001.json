@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PHP-ERR-0001",
+  "original_id": null,
+  "title": "Catching `\\Exception` Missing Engine `\\Error` Subclasses Like `TypeError`",
+  "category": "ERR",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TypeError",
+    "ValueError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing top-level worker boundaries, CLI harnesses, transaction rollbacks, or middleware handlers in PHP 7 and 8",
+  "wound": "Engine throwables (`TypeError`, `ValueError`, `DivisionByZeroError`, `ParseError`) inherit from `\\Error` rather than `\\Exception`, bypassing `catch (\\Exception)` cleanup and rollback blocks.",
+  "trap": "Developers write `catch (\\Exception $e)` around worker loops or transaction wrappers assuming `\\Exception` intercepts every runtime throwable.",
+  "circuit_breaker": "If a top-level boundary or transaction rollback block catches only `\\Exception`, stop and catch `\\Throwable` or use `finally`.",
+  "reflex": "Catch `\\Throwable` at top-level HTTP, queue, and `BaseScript` boundaries, and clean up inside `finally`. Catch narrow domain exceptions inside business logic.",
+  "socratic_probe": "Will a `TypeError` or `ValueError` bypass your `catch (\\Exception)` rollback or worker boundary? Did you stop to catch `\\Throwable` or use `finally`?",
+  "keywords": [
+    "php catch Throwable vs Exception",
+    "php top level exception boundary",
+    "php transaction rollback catch block",
+    "php worker loop exception handling",
+    "php cli script try catch finally",
+    "php php8 throwable hierarchy"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (Errors in PHP 7)",
+  "reference_url": "https://www.php.net/manual/en/language.errors.php7.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

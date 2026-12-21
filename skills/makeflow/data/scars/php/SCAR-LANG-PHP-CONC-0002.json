@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-PHP-CONC-0002",
+  "original_id": null,
+  "title": "Static Properties and Singletons Leaking Tenant State in Long-Running Workers",
+  "category": "CONC",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [
+    "swoole",
+    "roadrunner",
+    "frankenphp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing services, caches, or queue consumers running under FrankenPHP, RoadRunner, Swoole, or Laravel Octane",
+  "wound": "In long-lived PHP worker processes, `static` class properties and singletons persist across requests, bleeding authenticated user state across tenants and growing memory unboundedly.",
+  "trap": "Developers cache per-request context in `private static array $cache = []` relying on classic PHP-FPM per-request process teardown.",
+  "circuit_breaker": "If per-request user context or unbounded caches live in `static` properties on workers, halt and scope state per request.",
+  "reflex": "Inject request-scoped context objects through constructors instead of `static` caches. Add explicit reset hooks for any stateful singleton in workers.",
+  "socratic_probe": "Will `static` properties retain tenant context or grow unboundedly across FrankenPHP or queue worker requests? Did you halt to scope state per request?",
+  "keywords": [
+    "php static property cache worker",
+    "php frankenphp roadrunner swoole state",
+    "php laravel octane request isolation",
+    "php queue worker memory management",
+    "php stateless service dependency injection",
+    "php singleton request context"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (Static Keyword)",
+  "reference_url": "https://www.php.net/manual/en/language.oop5.static.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

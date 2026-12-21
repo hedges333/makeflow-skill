@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-PHP-SEC-0007",
+  "original_id": null,
+  "title": "Hashing Passwords With `md5()`, `sha1()`, or Raw `hash()` Instead of `password_hash()`",
+  "category": "SEC",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing and verifying user credentials or API passphrases in PHP authentication flows",
+  "wound": "Fast digests like `md5()`, `sha1()`, and `hash('sha256', ...)` lack adaptive work factors and per-password salts, allowing rapid offline cracking if leaked.",
+  "trap": "Developers combine a static salt with `hash('sha256', $salt . $password)` instead of using the built-in PHP password hashing API.",
+  "circuit_breaker": "If password storage uses `md5()`, `sha1()`, or raw `hash()`, halt and switch to `password_hash()`.",
+  "reflex": "Hash credentials with `password_hash($pw, PASSWORD_DEFAULT)` and verify with `password_verify()`. Check `password_needs_rehash()` on login to upgrade work factors.",
+  "socratic_probe": "Does credential storage use a fast digest instead of adaptive salted `password_hash()`? Did you halt to switch to `password_hash()` and `password_verify()`?",
+  "keywords": [
+    "php password_hash user credential",
+    "php password_verify login check",
+    "php password_needs_rehash upgrade",
+    "php store hashed password",
+    "php argon2id bcrypt password",
+    "php authentication credential hashing",
+    "php user registration password"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (password_hash)",
+  "reference_url": "https://www.php.net/manual/en/function.password-hash.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

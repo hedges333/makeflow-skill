@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-PHP-DATA-0004",
+  "original_id": null,
+  "title": "Shallow `clone` Aliasing Nested Mutable Object Properties Across Copies",
+  "category": "DATA",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Duplicating PHP objects that hold nested mutable objects such as `DateTime`, collections, or sub-entities",
+  "wound": "PHP `clone` performs a shallow copy, leaving nested object properties referencing the exact same instance so mutating the clone corrupts the original object.",
+  "trap": "Developers call `clone $entity` expecting an independent deep snapshot of nested child objects.",
+  "circuit_breaker": "If `clone` duplicates an object containing mutable child object properties without `__clone()`, halt and deep-clone nested state.",
+  "reflex": "Implement `__clone()` to clone every mutable nested object property, or model child properties with immutable `readonly` classes and `DateTimeImmutable`.",
+  "socratic_probe": "Do nested mutable objects inside a cloned instance remain aliased to the original object? Did you halt to implement `__clone()` or immutable value objects?",
+  "keywords": [
+    "php clone object copy",
+    "php __clone magic method",
+    "php deep copy nested objects",
+    "php copy entity immutable snapshot",
+    "php duplicate object properties",
+    "php object graph aliasing",
+    "php value object wither method",
+    "php clone datetime property"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (Object Cloning)",
+  "reference_url": "https://www.php.net/manual/en/language.oop5.cloning.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-PHP-TYPE-0007",
+  "original_id": null,
+  "title": "`strpos()` and `array_search()` Index `0` Conflated With `false` Under Truthiness",
+  "category": "TYPE",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Checking substring presence or array element position with `strpos()`, `stripos()`, `mb_strpos()`, or `array_search()`",
+  "wound": "When a match starts at offset `0`, `strpos()` returns `0`, which evaluates falsy under `if ($pos)` and skips matches at string start.",
+  "trap": "Developers test the return value of `strpos()` or `array_search()` with `if ($pos)` or `if (!$pos)` instead of comparing strictly against `false`.",
+  "circuit_breaker": "If `strpos()`, `mb_strpos()`, or `array_search()` is tested without `!== false` or `=== false`, stop immediately.",
+  "reflex": "Use `str_contains()`, `str_starts_with()`, and `str_ends_with()` for boolean substring checks. Compare `strpos()` and `array_search()` strictly using `!== false`.",
+  "socratic_probe": "Will a match at index `0` evaluate falsy when testing `strpos()` or `array_search()`? Did you stop to use `str_contains()` or `!== false`?",
+  "keywords": [
+    "php strpos substring check",
+    "php str_contains str_starts_with",
+    "php find substring index",
+    "php mb_strpos position check",
+    "php array_search result check",
+    "php check string prefix suffix",
+    "php string search offset zero",
+    "php stripos case insensitive search"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (strpos)",
+  "reference_url": "https://www.php.net/manual/en/function.strpos.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-PHP-WIRE-0002",
+  "original_id": null,
+  "title": "Empty PHP Array Encoding as JSON `[]` Instead of `{}` for Object Maps",
+  "category": "WIRE",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Serializing associative map fields such as `metadata`, `headers`, or `attributes` to JSON in PHP APIs",
+  "wound": "PHP uses one `array` type for lists and maps, so an empty associative map `[]` encodes as JSON `[]`, breaking strongly typed JSON object clients.",
+  "trap": "Developers return `['metadata' => []]` expecting `json_encode()` to emit `{\"metadata\": {}}` like non-empty associative arrays.",
+  "circuit_breaker": "If an empty PHP array represents a JSON object map field without `(object)` or `stdClass`, stop and cast the map.",
+  "reflex": "Represent empty JSON object maps explicitly as `new \\stdClass()` or `(object) $map` inside DTO `jsonSerialize()` methods.",
+  "socratic_probe": "Will an empty PHP `[]` map encode as JSON `[]` and break typed JSON object clients? Did you stop to emit `new \\stdClass()` or `(object)`?",
+  "keywords": [
+    "php json_encode empty object",
+    "php json serialize metadata map",
+    "php stdClass empty json map",
+    "php JsonSerializable dto response",
+    "php associative array json format",
+    "php empty dictionary api payload",
+    "php JSON_FORCE_OBJECT caution"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (json_encode)",
+  "reference_url": "https://www.php.net/manual/en/function.json-encode.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

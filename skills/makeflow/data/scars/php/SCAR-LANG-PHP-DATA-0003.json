@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-PHP-DATA-0003",
+  "original_id": null,
+  "title": "`array_filter()` Preserving Sparse Integer Keys and Turning JSON Lists Into Objects",
+  "category": "DATA",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Filtering list arrays before returning JSON responses or indexing sequentially in PHP",
+  "wound": "Calling `array_filter()` or `unset()` leaves gaps in sequential integer keys, causing `json_encode()` to emit a JSON object `{\"1\":\"b\"}` instead of a JSON array.",
+  "trap": "Developers assume filtering a sequential list array produces a dense `0..N-1` list ready for `json_encode()`.",
+  "circuit_breaker": "If a filtered list feeds `json_encode()` or `list<T>` consumers without `array_values()`, stop and reindex the array.",
+  "reflex": "Wrap `array_filter()`, `array_diff()`, and `array_unique()` results in `array_values()` whenever downstream code or JSON requires a sequential list.",
+  "socratic_probe": "Will sparse keys from `array_filter()` cause `json_encode()` to emit a JSON object instead of an array? Did you stop to call `array_values()`?",
+  "keywords": [
+    "php array_filter reindex list",
+    "php array_values json array",
+    "php filter list before json_encode",
+    "php array_is_list sequential keys",
+    "php remove items from list array",
+    "php unset list element json",
+    "php array_diff sparse keys",
+    "php list payload serialization"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (array_filter)",
+  "reference_url": "https://www.php.net/manual/en/function.array-filter.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

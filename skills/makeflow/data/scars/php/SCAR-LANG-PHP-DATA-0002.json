@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-PHP-DATA-0002",
+  "original_id": null,
+  "title": "`array_merge()` Reindexing Numeric Keys While Union (`+`) Keeps Left Keys",
+  "category": "DATA",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Combining two PHP associative arrays keyed by integer entity IDs or merging configuration maps",
+  "wound": "`array_merge()` renumbers integer keys starting from `0`, destroying entity ID maps. Conversely, `$a + $b` keeps left-hand values and ignores right-hand overrides.",
+  "trap": "Developers use `array_merge()` on ID-keyed maps or `+` for config overrides assuming both preserve keys with right-hand precedence.",
+  "circuit_breaker": "If combining ID-keyed maps with `array_merge()` or overriding defaults with `+`, halt and verify key-precedence semantics.",
+  "reflex": "Use `array_replace()` when preserving numeric keys with right-hand override precedence. Reserve `array_merge()` for lists or strictly non-numeric string maps.",
+  "socratic_probe": "Will `array_merge()` renumber integer entity IDs or `+` silently discard right-hand overrides? Did you halt to verify `array_replace()` vs `array_merge()`?",
+  "keywords": [
+    "php array_merge numeric keys",
+    "php array_replace preserve keys",
+    "php combine two associative arrays",
+    "php merge default config array",
+    "php array union operator plus",
+    "php merge entity id map",
+    "php array spread operator unpack",
+    "php combine id indexed records"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (array_merge)",
+  "reference_url": "https://www.php.net/manual/en/function.array-merge.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

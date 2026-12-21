@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-PHP-SEC-0006",
+  "original_id": null,
+  "title": "Unvalidated File Paths Allowing Traversal and Stream-Wrapper Abuse",
+  "category": "SEC",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TaintedFile"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading, checking existence, or serving user-named files in PHP filesystem calls",
+  "wound": "Passing raw user paths to `file_get_contents()` or `fopen()` permits `../` traversal and `php://` or `http://` stream-wrapper reads. Explicit `Phar::getMetadata()` or legacy PHP 7 `phar://` calls also deserialize untrusted payloads.",
+  "trap": "Developers pass user-supplied filenames into PHP filesystem calls assuming functions only read local files inside the intended upload directory.",
+  "circuit_breaker": "If user input flows into a PHP filesystem path without scheme rejection and canonical base containment, halt immediately.",
+  "reflex": "Reject stream wrapper prefixes (`://`) and map user names through `basename()` or allowlists. Verify `realpath($target)` starts with `realpath($base) . DIRECTORY_SEPARATOR`.",
+  "socratic_probe": "Could a `php://` wrapper, `../` traversal, or `Phar::getMetadata()` call read untrusted paths? Did you halt to verify `realpath()` containment?",
+  "keywords": [
+    "php realpath directory containment",
+    "php validate user file upload path",
+    "php read uploaded file safely",
+    "php serve download file path",
+    "php phar stream wrapper",
+    "php filter stream wrapper",
+    "php basename sanitize filename",
+    "php path traversal guard",
+    "php psalm TaintedFile"
+  ],
+  "license": "MIT",
+  "reference_source": "Psalm Security Analysis Documentation (TaintedFile)",
+  "reference_url": "https://psalm.dev/docs/security_analysis/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-PHP-API-0001",
+  "original_id": null,
+  "title": "`base64_decode()` Silently Stripping Invalid Bytes Without Strict Mode",
+  "category": "API",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Decoding Base64 tokens, webhook signatures, encryption ciphertexts, or binary attachments in PHP",
+  "wound": "Calling `base64_decode($input)` without `$strict = true` silently discards non-Base64 characters and returns corrupted bytes instead of `false`.",
+  "trap": "Developers assume `base64_decode()` rejects malformed Base64 strings by default.",
+  "circuit_breaker": "If `base64_decode()` omits `true` as its second parameter, halt and enable strict mode.",
+  "reflex": "Call `base64_decode($input, true)` and check for `=== false` explicitly before passing decoded bytes downstream.",
+  "socratic_probe": "Will `base64_decode()` silently strip invalid characters instead of returning `false`? Did you halt to pass `true` and check `=== false`?",
+  "keywords": [
+    "php base64_decode strict mode",
+    "php decode base64 token",
+    "php decode base64 signature",
+    "php decode base64 payload",
+    "php validate base64 string",
+    "php binary encoding decoding",
+    "php webhook payload base64",
+    "phpstan strictFunctionCalls base64"
+  ],
+  "license": "MIT",
+  "reference_source": "PHPStan Strict Rules Documentation (strictFunctionCalls)",
+  "reference_url": "https://github.com/phpstan/phpstan-strict-rules#readme",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

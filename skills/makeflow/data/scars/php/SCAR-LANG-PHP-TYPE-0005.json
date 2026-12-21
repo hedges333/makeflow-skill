@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PHP-TYPE-0005",
+  "original_id": null,
+  "title": "Non-Strict `in_array()` and `array_search()` Matching Loosely Without `true`",
+  "category": "TYPE",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Checking membership or searching elements in PHP arrays with `in_array()`, `array_search()`, or `array_keys()`",
+  "wound": "Calling `in_array()` or `array_search()` without the third argument `true` uses loose `==` matching, so `0`, `false`, `\"10\"`, or `true` match unrelated entries.",
+  "trap": "Developers omit the optional third `$strict` parameter assuming array membership checks match values strictly.",
+  "circuit_breaker": "If `in_array()`, `array_search()`, or `array_keys()` omits the strict `true` argument, halt and pass `true`.",
+  "reflex": "Pass `true` as the strict parameter on every `in_array()`, `array_search()`, and `array_keys()` call. Validate needle types before lookup.",
+  "socratic_probe": "Does `in_array()` or `array_search()` omit the third `true` argument and allow loose matching? Did you halt to pass `true`?",
+  "keywords": [
+    "php in_array membership check",
+    "php array_search find index",
+    "php array_keys search value",
+    "php check allowlist array",
+    "php list contains value",
+    "php search enum role list",
+    "php strict function calls phpstan",
+    "php array lookup value",
+    "php check value in array"
+  ],
+  "license": "MIT",
+  "reference_source": "PHPStan Strict Rules Documentation (strictFunctionCalls)",
+  "reference_url": "https://github.com/phpstan/phpstan-strict-rules#readme",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-PHP-DATA-0005",
+  "original_id": null,
+  "title": "`readonly` Properties Still Permitting Internal Mutation of Mutable Object Graphs",
+  "category": "DATA",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing PHP 8.1+ `readonly` properties or `readonly` classes holding object dependencies or DTOs",
+  "wound": "PHP `readonly` prevents reassigning the property reference, but callers can still mutate internal properties of a stored mutable object like `DateTime` or `ArrayObject`.",
+  "trap": "Developers mark a class `readonly` and assume all nested object properties become deeply immutable automatically.",
+  "circuit_breaker": "If a `readonly` class holds mutable objects like `DateTime` or `ArrayObject`, stop and replace them with immutable types.",
+  "reflex": "Store only scalar values, arrays of immutable values, `DateTimeImmutable`, enums, or nested `readonly` classes inside `readonly` value objects.",
+  "socratic_probe": "Can callers mutate internal fields of an object stored on a `readonly` property? Did you stop to use `DateTimeImmutable` or nested `readonly` types?",
+  "keywords": [
+    "php readonly class immutability",
+    "php readonly property dto",
+    "php immutable value object design",
+    "php readonly constructor promotion",
+    "php 8.2 readonly class",
+    "php domain model immutability",
+    "php dto property types",
+    "php readonly datetimeimmutable"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (Readonly Properties)",
+  "reference_url": "https://www.php.net/manual/en/language.oop5.properties.php#language.oop5.properties.readonly-properties",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

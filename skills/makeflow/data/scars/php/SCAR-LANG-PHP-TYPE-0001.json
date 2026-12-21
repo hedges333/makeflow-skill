@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-PHP-TYPE-0001",
+  "original_id": null,
+  "title": "Loose Equality (`==`) Type Juggling and Magic-Hash Collisions",
+  "category": "TYPE",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Comparing strings, hashes, numeric IDs, or mixed values in PHP conditionals",
+  "wound": "Comparing values with `==` or `!=` triggers PHP type juggling. Two distinct hashes starting with `\"0e\"` and digits evaluate as equal zero floats.",
+  "trap": "Developers compare tokens, status codes, or numeric strings with `==` assuming PHP checks both type and value.",
+  "circuit_breaker": "If a PHP condition compares values with `==` or `!=`, halt and switch to `===` or `!==`.",
+  "reflex": "Use strict identity operators `===` and `!==` for all comparisons. Cast inputs explicitly at boundaries before comparing values.",
+  "socratic_probe": "Will loose `==` comparison silently coerce numeric strings or `\"0e\"` hashes into equal values? Did you halt to use `===`?",
+  "keywords": [
+    "php comparison operator equality",
+    "compare strings and integers php",
+    "php check status code equality",
+    "compare user input values php",
+    "php conditional equality check",
+    "php hash string comparison",
+    "php loose vs strict operator",
+    "php type juggling rules",
+    "php value equality check",
+    "php compare numeric strings"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (Comparison Operators)",
+  "reference_url": "https://www.php.net/manual/en/language.operators.comparison.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-PHP-ARCH-0001",
+  "original_id": null,
+  "title": "Calling `exit()` or `die()` Inside Business Logic Aborting PHPUnit Processes",
+  "category": "ARCH",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [
+    "phpunit"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building PHP CLI scripts, Composer utilities, cron jobs, or command handlers with exit codes",
+  "wound": "Calling `exit()` or `die()` inside domain classes terminates the entire PHP process immediately, aborting PHPUnit suites mid-run and bypassing `finally` cleanup blocks.",
+  "trap": "Developers call `exit(1)` or `die('...')` inside argument parsers or helper methods instead of returning an integer exit code.",
+  "circuit_breaker": "If `exit()` or `die()` appears outside a thin CLI entrypoint, halt and return an integer exit code via `BaseScript`.",
+  "reflex": "Encapsulate CLI logic in a testable `BaseScript` subclass returning an `int` exit code. Keep `exit(...)` strictly inside `bin/` wrappers.",
+  "socratic_probe": "Will calling `exit()` or `die()` inside domain logic abort PHPUnit and skip `finally` blocks? Did you halt to return an `int` from `BaseScript`?",
+  "keywords": [
+    "php exit die cli script",
+    "php testable cli BaseScript pattern",
+    "phpunit command handler exit code",
+    "php bin script entrypoint wrapper",
+    "php return integer exit status",
+    "php console command architecture",
+    "php unit test cli utility"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official PHP Manual (exit)",
+  "reference_url": "https://www.php.net/manual/en/function.exit.php",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

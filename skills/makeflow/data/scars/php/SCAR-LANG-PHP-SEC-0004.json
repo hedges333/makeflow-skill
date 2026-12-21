@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-PHP-SEC-0004",
+  "original_id": null,
+  "title": "`htmlspecialchars()` Missing `ENT_QUOTES | ENT_SUBSTITUTE` and UTF-8 Encoding",
+  "category": "SEC",
+  "languages": [
+    "php"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TaintedHtml"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Escaping dynamic strings inside PHP HTML templates or single-quoted HTML attributes",
+  "wound": "Calling `htmlspecialchars($val, ENT_COMPAT)` leaves single quotes unescaped inside `value='...'` attributes, and omitting explicit UTF-8 risks malformed byte bypasses.",
+  "trap": "Developers rely on legacy `ENT_COMPAT` flags or drop encoding arguments when escaping output in plain PHP templates.",
+  "circuit_breaker": "If `htmlspecialchars()` omits `ENT_QUOTES | ENT_SUBSTITUTE` and `'UTF-8'`, halt and pass explicit flags.",
+  "reflex": "Call `htmlspecialchars($val, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')` for HTML body and attribute contexts. Use context-aware escaping for JavaScript and URLs.",
+  "socratic_probe": "Does `htmlspecialchars()` leave single-quoted attributes or invalid UTF-8 bytes unescaped? Did you halt to pass `ENT_QUOTES | ENT_SUBSTITUTE` and `'UTF-8'`?",
+  "keywords": [
+    "php htmlspecialchars escape html",
+    "php template output escaping",
+    "php render user text attribute",
+    "php prevent xss template",
+    "php echo html attribute value",
+    "php ENT_QUOTES ENT_SUBSTITUTE",
+    "php twig blade escaping",
+    "php psalm TaintedHtml"
+  ],
+  "license": "MIT",
+  "reference_source": "Psalm Security Analysis Documentation (TaintedHtml)",
+  "reference_url": "https://psalm.dev/docs/security_analysis/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
