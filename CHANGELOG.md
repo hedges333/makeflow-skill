@@ -162,6 +162,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-501: Audit and expand happy-path FTS5 keywords across 122 Python, Bash, Julia, and GDScript scars, rebuild skills/makeflow/data/scars_registry.db, and extend hermetic recall and precision tests.
 - GH-522: Remove the default 25-row scars.queryLimit cap in favor of unlimited results. Require focused query keywords on T15 through T40 MCP scar calls.
 - GH-540: Standardize all 74 Tier 1a process scars, derived upstream scar prose, references, docs, and tests to 4-digit scar IDs and rebuild scars_registry.db.
+- GH-585: Default ScarContractSpec min_keywords to 1 and max_keywords to None in tests/scar_contract_helpers.py, update its docstring, and add unit tests for default and explicit keyword bounds.
 
 ### Fixed
 
