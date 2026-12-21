@@ -85,38 +85,48 @@ class ChangelogArgumentParser(SilentArgumentParser):
     )
 
 
-def _validate_simple_english_line(
-    line: str, *, line_no: Optional[int] = None
+def validate_simple_english_line(
+    line: str,
+    *,
+    line_no: Optional[int] = None,
+    label: str = "Changelog",
+    allow_table_row: bool = True,
 ) -> None:
-  """Validate a single non-heading, non-fenced line against Simple English rules.
+  """Validate a single line of prose against Simple English rules.
 
   Args:
-    line: Single changelog prose or bullet line to validate.
+    line: Single prose, bullet, or title line to validate.
     line_no: Optional 1-based line number for error reporting.
+    label: Domain prefix for raised error messages (defaults to ``Changelog``).
+    allow_table_row: When True, exempt Markdown table rows starting with ``|``
+      from semicolon and em-dash checks.
 
   Raises:
-    ValueError: If prose contains semicolons, em-dashes, contractions, or >25-word sentences.
+    ValueError: If prose contains semicolons, em-dashes, contractions, or
+      sentences exceeding 25 words.
   """
   stripped = line.strip()
   if not stripped:
     return
 
+  prose_prefix = "Changelog prose" if label == "Changelog" else label
+  sentence_prefix = "Changelog sentence" if label == "Changelog" else label
   loc = f" (line {line_no})" if line_no is not None else ""
   no_code = _INLINE_CODE_SPAN_RE.sub("", stripped)
-  if not stripped.startswith("|"):
+  if not (allow_table_row and stripped.startswith("|")):
     if ";" in no_code:
       raise ValueError(
-          f"Changelog prose{loc} contains forbidden semicolon ';' outside inline code: {stripped!r}."
+          f"{prose_prefix}{loc} contains forbidden semicolon ';' outside inline code: {stripped!r}."
       )
     if "\u2014" in no_code:
       raise ValueError(
-          f"Changelog prose{loc} contains forbidden em-dash '\u2014' outside inline code: {stripped!r}."
+          f"{prose_prefix}{loc} contains forbidden em-dash '\u2014' outside inline code: {stripped!r}."
       )
 
   cmatch = _CONTRACTION_RE.search(no_code)
   if cmatch:
     raise ValueError(
-        f"Changelog prose{loc} contains forbidden contraction {cmatch.group(0)!r}: {stripped!r}."
+        f"{prose_prefix}{loc} contains forbidden contraction {cmatch.group(0)!r}: {stripped!r}."
     )
 
   body = _LIST_MARKER_PREFIX_RE.sub("", stripped)
@@ -125,8 +135,17 @@ def _validate_simple_english_line(
     wcount = count_words_in_sentence(sent)
     if wcount > 25:
       raise ValueError(
-          f"Changelog sentence{loc} exceeds 25-word limit ({wcount} > 25 words): {sent!r}."
+          f"{sentence_prefix}{loc} exceeds 25-word limit ({wcount} > 25 words): {sent!r}."
       )
+
+
+def _validate_simple_english_line(
+    line: str, *, line_no: Optional[int] = None
+) -> None:
+  """Validate a single non-heading, non-fenced changelog line against Simple English rules."""
+  validate_simple_english_line(
+      line, line_no=line_no, label="Changelog", allow_table_row=True
+  )
 
 
 @dataclass
@@ -685,6 +704,32 @@ def _insert_new_section(
   return lines[:next_idx] + block + lines[next_idx:]
 
 
+def extract_unreleased_section(changelog_text: str) -> str:
+  """Extract only the ``## [Unreleased]`` section from a ``CHANGELOG.md`` string.
+
+  Uses fence-aware heading bounds so decoy headings inside triple-backtick code
+  blocks never corrupt extraction boundaries (GH-594, SCAR-DATA-0014).
+
+  Args:
+    changelog_text: Full contents of ``CHANGELOG.md``.
+
+  Returns:
+    The ``## [Unreleased]`` heading and its body ending with a single trailing
+    newline, excluding all subsequent release sections.
+
+  Raises:
+    ValueError: If ``changelog_text`` is not a string or lacks ``## [Unreleased]``.
+  """
+  if not isinstance(changelog_text, str):
+    raise ValueError("Changelog content must be a string.")
+  lines = changelog_text.splitlines()
+  unrel_start, unrel_end = _find_unreleased_bounds(lines)
+  section_lines = list(lines[unrel_start:unrel_end])
+  while len(section_lines) > 1 and not section_lines[-1].strip():
+    section_lines.pop()
+  return "\n".join(section_lines) + "\n"
+
+
 def add_unreleased_entry(
     changelog_text: str,
     ticket_id: str,
@@ -868,7 +913,8 @@ class ChangelogScript(BaseScript):
             "Examples:\n"
             "  python3 scripts/changelog.py format --ticket GH-1234 --summary 'Added feature'\n"
             "  python3 scripts/changelog.py validate --bullet '- GH-1234: Added feature'\n"
-            "  python3 scripts/changelog.py add --file CHANGELOG.md --ticket GH-228 --section Added --summary 'Added prefix gate'"
+            "  python3 scripts/changelog.py add --file CHANGELOG.md --ticket GH-228 --section Added --summary 'Added prefix gate'\n"
+            "  python3 scripts/changelog.py show-unreleased --file CHANGELOG.md"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -881,7 +927,7 @@ class ChangelogScript(BaseScript):
     subparsers = parser.add_subparsers(
         dest="subcommand",
         parser_class=ChangelogArgumentParser,
-        help="Subcommand to execute (format, validate, or add).",
+        help="Subcommand to execute (format, validate, add, or show-unreleased).",
     )
 
     p_fmt = subparsers.add_parser(
@@ -920,9 +966,27 @@ class ChangelogScript(BaseScript):
     p_add.add_argument("--type", default=None, dest="ticket_type", help="Optional explicit ticket type (github or local).")
     p_add.add_argument("--json", action="store_true", dest="sub_json", help="Emit output as JSON.")
 
+    p_show = subparsers.add_parser(
+        "show-unreleased",
+        help="Print only the ## [Unreleased] section of CHANGELOG.md without reading older releases.",
+    )
+    p_show.add_argument(
+        "--file",
+        default="CHANGELOG.md",
+        help="Path to CHANGELOG.md (defaults to CHANGELOG.md).",
+    )
+    p_show.add_argument(
+        "--json",
+        action="store_true",
+        dest="sub_json",
+        help="Emit output as JSON.",
+    )
+
     ns = parser.parse_args(self.raw_args)
     if not ns.subcommand:
-      parser.error("Specify a subcommand: format, validate, or add.")
+      parser.error(
+          "Specify a subcommand: format, validate, add, or show-unreleased."
+      )
 
     self.subcommand = ns.subcommand
     self.as_json = bool(ns.as_json or getattr(ns, "sub_json", False))
@@ -945,6 +1009,8 @@ class ChangelogScript(BaseScript):
       self.summary = ns.summary
       self.section = ns.section
       self.ticket_type = ns.ticket_type
+    elif self.subcommand == "show-unreleased":
+      self.file_path = ns.file
 
   def _run_format(self) -> int:
     """Execute the ``format`` subcommand."""
@@ -1058,6 +1124,40 @@ class ChangelogScript(BaseScript):
       self.stdout.write(f"Already present: {norm_id} in {self.file_path}\n")
     return 0
 
+  def _run_show_unreleased(self) -> int:
+    """Execute the read-only ``show-unreleased`` subcommand."""
+    assert self.file_path is not None
+    if not os.path.isfile(self.file_path):
+      raise FileNotFoundError(f"Changelog file not found: {self.file_path}")
+    with open(self.file_path, "r", encoding="utf-8") as f:
+      content = f.read()
+
+    unreleased = extract_unreleased_section(content)
+    if self.as_json:
+      bullet_lines: List[str] = []
+      in_fence = False
+      for raw_line in unreleased.splitlines():
+        if raw_line.strip().startswith("```"):
+          in_fence = not in_fence
+          continue
+        if not in_fence and _BULLET_LINE_RE.match(raw_line):
+          bullet_lines.append(raw_line.strip())
+      self.stdout.write(
+          json.dumps(
+              {
+                  "file": self.file_path,
+                  "unreleased": unreleased,
+                  "bullet_count": len(bullet_lines),
+                  "bullets": bullet_lines,
+              },
+              allow_nan=False,
+          )
+          + "\n"
+      )
+    else:
+      self.stdout.write(unreleased)
+    return 0
+
   def run(self) -> int:
     """Dispatch the selected changelog subcommand.
 
@@ -1074,6 +1174,8 @@ class ChangelogScript(BaseScript):
         return self._run_validate()
       if self.subcommand == "add":
         return self._run_add()
+      if self.subcommand == "show-unreleased":
+        return self._run_show_unreleased()
       raise ChangelogCliError(f"Unsupported subcommand: {self.subcommand}")
     except (ValueError, OSError) as exc:
       raise ChangelogCliError(str(exc)) from exc

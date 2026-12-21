@@ -47,7 +47,7 @@ Declare only `name`, `description`, and `tools:` in `agents/*.md` per `skills/ma
 
 1. Tier 1 core scars live in `skills/makeflow/references/scars/` and bundled SQLite. Tier 2 `.workflow/scars/`, user-wide, and `scars.databases` tiers override lower tiers via `workflow_query_scars`.
 2. Scope core scar edits on a feature branch in Targets 15 through 40. Target 90 never edits core catalog files on `main`.
-3. At Target 90, run `scripts/scar_miner.py` (using `--approved` under `SCAR-PROC-0108` for upstream submission). Update `.workflow/history.json`, `.workflow/history.md`, and `CHANGELOG.md` under `## [Unreleased]`. Follow `09_synthetic_scars_catalog.md`.
+3. At Target 90, run `scripts/scar_miner.py` (`--approved`, `SCAR-PROC-0108`). Update `.workflow/history.json`/`.workflow/history.md` via `scripts/history_ledger.py add` and `CHANGELOG.md` via `scripts/changelog.py` (`add`/`show-unreleased`, no full reads). See `09_synthetic_scars_catalog.md`.
 
 ### 1.7 Full Discussion and Comment Thread Ingestion at Intake (SCAR-PROC-0107)
 

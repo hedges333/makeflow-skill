@@ -67,8 +67,8 @@ Store both ledger files inside `.workflow/` at the repository root:
     "started_at": "2026-10-29T11:00:00Z",
     "completed_at": "2026-10-29T11:30:00Z",
     "commit_sha": "f1e2d3c4b5a6789012345678901234567890ef01",
-    "pr_number": 46,
-    "pr_url": "https://github.com/owner/repo/pull/46",
+    "pr_number": null,
+    "pr_url": null,
     "closes_issue": false,
     "tests_added": 2,
     "scars_earned": []
@@ -78,14 +78,47 @@ Store both ledger files inside `.workflow/` at the repository root:
 
 ### Markdown Table Format (`history.md`)
 
+`.workflow/history.md` is a derived view generated deterministically from `.workflow/history.json`.
+Never hand-edit `.workflow/history.md` or read `.workflow/history.json`, `.workflow/history.md`, or full `CHANGELOG.md` into context at Target 90.
+
 ```markdown
 # Repository Request History Log
 
 | Date | Ticket | Summary | Branch | PR | Tests | Scars Earned |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2026-10-29 | [GH-42](https://github.com/owner/repo/issues/42) | Fix login redirect timeout on HTTPS | `fix/42-login-redirect` | [#45](https://github.com/owner/repo/pull/45) | +3 | `SCAR-AUTH-0002` |
-| 2026-10-29 | LOCAL-1 | Add health endpoint | `feat/local-1-health-endpoint` | [#46](https://github.com/owner/repo/pull/46) | +2 | - |
+| 2026-10-29 | [GH-42](https://github.com/owner/repo/issues/42) | Fix login redirect timeout on HTTPS | `fix/42-login-redirect` | [PR #45](https://github.com/owner/repo/pull/45) | +3 | `SCAR-AUTH-0002` |
+| 2026-10-29 | LOCAL-1 | Add health endpoint | `feat/local-1-health-endpoint` | - | +2 | - |
 ```
+
+### Target 90 CLI Helpers
+
+Use `scripts/history_ledger.py` and `scripts/changelog.py` instead of full-file reads:
+
+1. Append or upsert a ticket and re-render `.workflow/history.md` atomically:
+   ```bash
+   python3 scripts/history_ledger.py add --record-file <path>
+   ```
+   Pass `--upsert` to replace an existing ticket record.
+   Explicit flags (`--id`, `--issue-url`, `--title`, `--request`, `--branch`, `--subprojects`, `--started-at`, `--completed-at`, `--commit-sha`, `--tests-added`) also work.
+2. Rebuild `.workflow/history.md` from `.workflow/history.json` or check parity without mutating files:
+   ```bash
+   python3 scripts/history_ledger.py render
+   python3 scripts/history_ledger.py render --check
+   ```
+3. Run compact lookups without loading the full ledger into context:
+   ```bash
+   python3 scripts/history_ledger.py query --ticket GH-42
+   python3 scripts/history_ledger.py query --recent 5 --format markdown
+   python3 scripts/history_ledger.py query --stats
+   ```
+4. Validate `.workflow/history.json` schema and `.workflow/history.md` parity:
+   ```bash
+   python3 scripts/history_ledger.py validate
+   ```
+5. Inspect only `## [Unreleased]` in `CHANGELOG.md` without reading older releases:
+   ```bash
+   python3 scripts/changelog.py show-unreleased --file CHANGELOG.md
+   ```
 
 ## 3. Git Lifecycle by Repository Mode
 
@@ -139,10 +172,10 @@ Run these steps during Target 90 after a pull request merges:
    - Offer to share general lessons, MIT Semgrep rules, or opt-in bundled scar feedback on `hedges333/makeflow-skill`. Check `gh` CLI access with `python3 scripts/scar_miner.py upstream-check`. Preview sanitized output first with `upstream-submit --preview --workspace .` or `upstream-feedback --mode stats` (or `--mode issue --axis axis1|axis3b`, or `--mode relevance --workspace .` with optional repeatable `--drop-term <term>` and `--issue <N>`). Pass `--semgrep-rule <path>` plus optional `--positive-example-file` and `--negative-example-file` to attach a scrubbed MIT Semgrep rule. Never include local paths or proprietary project code. Wait for explicit human approval (`SCAR-PROC-0108`) before running with `--approved`.
    - Run `python3 scripts/scar_miner.py closeout` before `make finish`. This seals `.workflow/state/90_scar_mining_receipt.json` (including `sessionAudit` and reconciled `queryRelevanceDeltas`) and records queried, cited, and bundled-only `(query_term, scar_id)` relevance counters idempotently in `<agent_plugin_data>/scar_telemetry.db`. Agents can also record explicit ratings via optional `scar_relevance` entries (`[{query, scar_id, relevant}]`) in `workflow_submit_report` (`archaeology`, `tdd_report`, `critic_review`). It also reports threshold-crossing `automationCandidates` without double counting. Pass `--no-scars` for zero issues. For one issue, pass `--saved`, `--hybrid`, `--automated`, `--dismissed --axis <axis>`, or `--already-handled --axis <axis> --reference <ref> --reason "<summary>"`. For multiple or mixed issues, pass repeatable `--candidate <index>:<disposition>:<axis>[:<scar-id-or-reference>]` or `--triage-json <path>` covering every item `1..N`. Each `--triage-json` entry uses `candidateIndex`, `disposition`, and `axis`, plus `scarId`, `reference`, `summary`, or `reason` as needed. `python3 scripts/scar_miner.py closeout --help` shows accepted container shapes (`candidates` or `axisTriage`) and a JSON example. Record each Already handled candidate with disposition `already_handled`, a plain-English `summary`, and a concrete `reference` (PR/test or open issue ID). Pass `--update-history` when the ticket exists in `.workflow/history.json` to attach path-free `session_audit` metrics.
    - After merging, update post-merge soak health locally without dirtying Git. Run `python3 scripts/maintain_scars.py soak --ticket <ID> --status healthy|hotfix|rollback`. Inspect cross-repo metrics via `python3 scripts/maintain_scars.py stats --tier all|core-md|bundled|user|project`.
-3. Read `.workflow/history.json`, or start with `[]` when the file is new.
-4. Append the completed ticket object (including earned scar IDs in `scars_earned`) to `.workflow/history.json`.
-5. Add a matching summary row to `.workflow/history.md`.
-6. If a ticket bullet is missing, add a ticket-prefixed bullet under `## [Unreleased]` in `CHANGELOG.md` using `python3 scripts/changelog.py add`. Start each bullet with the normalized ticket ID, such as `- GH-1234: Added feature` or `- LOCAL-1234: Added task`. In external projects, update `CHANGELOG.md` when it exists or when the user asks to create it.
+3. Never read `.workflow/history.json`, `.workflow/history.md`, or full `CHANGELOG.md` into context at Target 90.
+4. Record the completed ticket (including earned scar IDs in `scars_earned`) via `python3 scripts/history_ledger.py add --record-file <path>` (or explicit flags). This validates the record, appends to `.workflow/history.json`, and re-renders `.workflow/history.md` atomically in exact sync.
+5. Check `## [Unreleased]` with `python3 scripts/changelog.py show-unreleased --file CHANGELOG.md`. If a ticket bullet is missing, add a ticket-prefixed bullet under `## [Unreleased]` in `CHANGELOG.md` using `python3 scripts/changelog.py add`. Start each bullet with the normalized ticket ID, such as `- GH-1234: Added feature` or `- LOCAL-1234: Added task`. In external projects, update `CHANGELOG.md` when it exists or when the user asks to create it.
+6. Verify ledger parity with `python3 scripts/history_ledger.py validate` if needed.
 7. If the ticket is a local ticket, run `python3 scripts/local_tickets.py close --ticket <id> --comment-file <file>` with the resolution summary.
 8. Run the full repository test suite (`make test` or project equivalent) and confirm zero failures before committing.
 9. Commit the ledger and changelog updates when tracked in Git: `git commit -m "docs(history): record <id>"` or `git commit -m "docs(changelog): add <id>"`.
@@ -164,6 +197,6 @@ Run these steps during Target 90 after a pull request merges:
 When verified human-armed Post-Commit Autopilot is active in `.workflow/state/approvals.json`:
 
 1. Run `python3 scripts/scar_miner.py closeout --workspace . --autopilot` to seal `.workflow/state/90_scar_mining_receipt.json` without interactive lesson-triage pickers. Running `--autopilot` without verified human-armed autopilot fails closed with exit code `2` (`SCAR-PROC-0102`).
-2. Update `.workflow/history.json`, `.workflow/history.md`, and `CHANGELOG.md` under `## [Unreleased]`. Run `make test`, commit, and push `main` without interactive pauses. `PreToolUse` honors verified Target 90 autopilot while keeping destructive Git commands blocked.
+2. Update `.workflow/history.json` and `.workflow/history.md` via `python3 scripts/history_ledger.py add` and update `CHANGELOG.md` via `python3 scripts/changelog.py add` (using `show-unreleased` to inspect `## [Unreleased]`). Never read full ledger or changelog files into context. Run `make test`, commit, and push `main` without interactive pauses. `PreToolUse` honors verified Target 90 autopilot while keeping destructive Git commands blocked.
 3. Skip the interactive SemVer release picker (`Unreleased`, `patch`, `minor`, `major`). Leave entries under `## [Unreleased]`, then run `make -f .workflow/state/Makefile finish`.
 4. Running `make finish` clears `.workflow/state/approvals.json` so autopilot never carries over to the next ticket.

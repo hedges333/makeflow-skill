@@ -17,6 +17,7 @@ Each executable script in `scripts/` is a thin wrapper that delegates to a `Base
 | `scripts/emit_reflex.py` | Standardized SCAR Reflex Emitter CLI entrypoint. |
 | `scripts/env_preflight.py` | Environment Path Pre-Flight Validator CLI entrypoint (SCAR-SYS-0006). |
 | `scripts/generate_docs.py` | Documentation generator and verifier CLI entrypoint (GH-344). |
+| `scripts/history_ledger.py` | Target 90 Request History Ledger CLI entrypoint (GH-594). |
 | `scripts/install_opencode.py` | OpenCode native Makeflow installer CLI wrapper (GH-480, SCAR-ARCH-0005). |
 | `scripts/local_tickets.py` | Local Ticket Management CLI entrypoint (GH-124). |
 | `scripts/maintain_scars.py` | Thin CLI entrypoint for interactive synthetic scar maintenance over JSON and SQLite (GH-357, GH-507). |

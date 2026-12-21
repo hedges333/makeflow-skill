@@ -29,7 +29,7 @@ define STAGE_TO_DIR
 )
 endef
 
-.PHONY: all validate install uninstall install-opencode uninstall-opencode setup-venv setup-hooks test test-static ast-lint semgrep-check test-semgrep test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars build-scars test-scar-candidate test-compat test-compat-cwd test-opencode test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog docs docs-check test-docs check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
+.PHONY: all validate install uninstall install-opencode uninstall-opencode setup-venv setup-hooks test test-static ast-lint semgrep-check test-semgrep test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars build-scars test-scar-candidate test-compat test-compat-cwd test-opencode test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog test-history-ledger docs docs-check test-docs check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
 
 all: validate test
 
@@ -62,6 +62,7 @@ help:
 	@echo "  make test-interpreter-invocation - Test explicit runtime interpreter invocation (SCAR-SH-0001)"
 	@echo "  make test-local-tickets - Test local ticket store and CLI (GH-124, GH-197)"
 	@echo "  make test-changelog     - Test Target 90 changelog bullet formatter and validator (GH-228)"
+	@echo "  make test-history-ledger - Test Target 90 request history ledger CLI helper (GH-594)"
 	@echo "  make docs               - Generate docs/api/ Markdown API reference via scripts/generate_docs.py"
 	@echo "  make docs-check         - Verify docs/api/ parity, public PEP 257 docstrings, and Markdown links"
 	@echo "  make test-docs          - Test AST API doc generator, docstring auditor, link checker, and docs accuracy"
@@ -344,6 +345,15 @@ test-changelog:
 		--trigger "tests/test_changelog.py failed." \
 		--rejected "Breaking ticket-prefixed CHANGELOG.md formatting, parsing, or validation." \
 		--reflex "Run $(PYTHON) -m unittest -v -f tests/test_changelog.py, fix failing tests, and re-run make test-changelog."
+
+test-history-ledger:
+	@echo "Testing Target 90 request history ledger CLI helper..."
+	@$(TEST_ENV) $(PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_history_ledger.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+		--scar-id ARCH-0005 \
+		--code HISTORY_LEDGER_SUITE_FAILED \
+		--trigger "tests/test_history_ledger.py failed." \
+		--rejected "Breaking Target 90 history.json validation, deterministic history.md rendering, or ledger queries." \
+		--reflex "Run $(PYTHON) -m unittest -v -f tests/test_history_ledger.py, fix failing tests, and re-run make test-history-ledger."
 
 docs:
 	@echo "Generating API reference documentation under docs/api/..."
