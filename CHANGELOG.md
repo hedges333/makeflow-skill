@@ -119,6 +119,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-456: Add 50 C++ synthetic scars, C++20 BaseScript pattern, 74 idiomatic defaults in cpp.md, rebuilt scars_registry.db, and 8 contract tests.
 - GH-466: Add 54 Perl synthetic scars, expand polyglot/perl.md with idiomatic defaults and BaseScript, rebuild scars_registry.db, and add Perl scar contract tests.
 - GH-465: Add 54 vetted Elixir synthetic scars, Runner script pattern, 72 idiomatic defaults in elixir.md, docs/polyglot.md update, rebuilt scars_registry.db, and hermetic contract tests.
+- GH-464: Add 58 vetted PHP synthetic scars, BaseScript pattern, 64 Idiomatic Design Defaults in php.md, rebuilt scars_registry.db, and 8 hermetic contract tests.
 
 ### Changed
 
