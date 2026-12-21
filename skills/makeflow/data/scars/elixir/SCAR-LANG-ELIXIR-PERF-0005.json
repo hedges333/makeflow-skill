@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-ELIXIR-PERF-0005",
+  "original_id": null,
+  "title": "Oversized Structs with 32 or More Fields Triggering Map Representation Overhead",
+  "category": "PERF",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing Elixir domain structs with defstruct across services and schemas",
+  "wound": "Structs with 32 or more domain fields (33 or more total keys) leave BEAM flatmap storage and switch to HAMT trees.",
+  "trap": "Developers keep adding fields to one god struct instead of composing smaller nested domain structs.",
+  "circuit_breaker": "If a `defstruct` defines 32 or more domain fields, stop and decompose related fields into nested structs.",
+  "reflex": "Keep structs compact below 32 domain fields by grouping related attributes into smaller cohesive nested structs.",
+  "socratic_probe": "Does the `defstruct` exceed 31 domain fields and lose BEAM flatmap storage? Should you stop and decompose cohesive nested structs?",
+  "keywords": [
+    "elixir defstruct field count",
+    "elixir large struct design",
+    "elixir BEAM flatmap 32 keys",
+    "elixir nested structs composition",
+    "elixir domain model struct",
+    "elixir struct memory layout",
+    "elixir decompose god struct",
+    "elixir Ecto schema struct fields",
+    "elixir refactor large struct",
+    "elixir map HAMT threshold BEAM",
+    "elixir struct grouping sub structs"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Elixir Anti-Patterns Guide (Structs with 32 fields or more)",
+  "reference_url": "https://hexdocs.pm/elixir/code-anti-patterns.html#structs-with-32-fields-or-more",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

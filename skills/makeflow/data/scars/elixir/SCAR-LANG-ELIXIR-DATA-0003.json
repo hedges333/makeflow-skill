@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-ELIXIR-DATA-0003",
+  "original_id": null,
+  "title": "Non-Assertive Pattern Matching and Truthiness Masking Invalid States",
+  "category": "DATA",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Branching on boolean values, tagged tuples, or parsed inputs in Elixir functions",
+  "wound": "Loose `if value` truthiness checks or catch-all clauses silently treat malformed tuples, arbitrary atoms, or `nil` as valid states.",
+  "trap": "Developers write `if result` or broad `case` wildcards instead of asserting exact boolean or tagged-tuple shapes.",
+  "circuit_breaker": "If code checks strict booleans or tagged tuples with truthy `if` or loose wildcards, stop and match explicit patterns.",
+  "reflex": "Pattern match explicit shapes (`true`, `false`, `{:ok, val}`, `{:error, reason}`) and use `and`/`or` strictly for boolean operands.",
+  "socratic_probe": "Does the branch assert exact `{:ok, val}` or boolean patterns rather than truthiness? Should you stop and tighten the match?",
+  "keywords": [
+    "elixir pattern matching strictness",
+    "elixir truthiness if vs case",
+    "elixir boolean and or vs && ||",
+    "elixir match tagged tuples",
+    "elixir assertive pattern match",
+    "elixir explicit case clauses",
+    "elixir avoid loose wildcard match",
+    "elixir truthy falsy values",
+    "elixir boolean guard is_boolean",
+    "elixir strict case branch matching"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Elixir Anti-Patterns Guide (Non-assertive pattern matching)",
+  "reference_url": "https://hexdocs.pm/elixir/code-anti-patterns.html#non-assertive-pattern-matching",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

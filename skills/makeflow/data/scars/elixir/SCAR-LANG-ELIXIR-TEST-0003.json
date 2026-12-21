@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-ELIXIR-TEST-0003",
+  "original_id": null,
+  "title": "Synchronizing Async Process Tests with Process.sleep/1 Instead of Monitors or assert_receive",
+  "category": "TEST",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [
+    "exunit"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Testing asynchronous casts, background tasks, PubSub broadcasts, or process shutdown in ExUnit",
+  "wound": "`Process.sleep/1` races intermittently under CI scheduler load and slows test suites down by waiting full fixed intervals.",
+  "trap": "Developers insert `Process.sleep(50)` after `GenServer.cast/2` or `send/2` to wait for background side effects to settle.",
+  "circuit_breaker": "If an ExUnit test calls `Process.sleep/1` to wait for async work, stop and synchronize deterministically instead.",
+  "reflex": "Synchronize async tests using `assert_receive/3`, `Process.monitor/1` with `:DOWN`, `:sys.get_state/1` barriers, or `:telemetry` test handlers.",
+  "socratic_probe": "Will `Process.sleep/1` cause timing races under slow CI scheduling? Should you stop and synchronize with `assert_receive/3` or `Process.monitor/1`?",
+  "keywords": [
+    "elixir ExUnit assert_receive",
+    "elixir avoid Process.sleep test",
+    "elixir sys.get_state test sync",
+    "elixir Process.monitor test exit",
+    "elixir deterministic async ExUnit",
+    "elixir test GenServer.cast completion",
+    "elixir telemetry test handler sync",
+    "elixir PubSub assert_receive test",
+    "elixir refute_receive ExUnit timeout",
+    "elixir test async background worker"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Elixir ExUnit.Assertions Documentation (assert_receive/3)",
+  "reference_url": "https://hexdocs.pm/ex_unit/ExUnit.Assertions.html#assert_receive/3",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

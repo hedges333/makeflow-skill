@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ELIXIR-ARCH-0004",
+  "original_id": null,
+  "title": "Transitive Compile-Time Dependencies Triggering Whole-Project Recompilation Cascades",
+  "category": "ARCH",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Referencing sibling modules in module attributes, macros, structs, or top-level module bodies",
+  "wound": "Calling project modules at module body scope or inside macros creates transitive compile-time edges that recompile dozens of files per edit.",
+  "trap": "Developers compute `@defaults OtherModule.build()` or expand structs and macros across layers without checking `mix xref graph`.",
+  "circuit_breaker": "If a module body or macro invokes sibling application modules unnecessarily, stop and defer those calls to runtime functions.",
+  "reflex": "Keep cross-module calls inside function bodies, use `alias` cleanly, and audit compile edges with `mix xref graph --label compile-connected`.",
+  "socratic_probe": "Does the module body or macro introduce a transitive compile-time dependency? Should you stop and audit `mix xref graph`?",
+  "keywords": [
+    "elixir compile time dependencies",
+    "elixir mix xref graph",
+    "elixir slow compilation cascade",
+    "elixir module attribute function call",
+    "elixir compile-connected graph",
+    "elixir macro compile boundary",
+    "elixir struct export dependency",
+    "elixir optimize mix compile time",
+    "elixir decouple module compilation",
+    "elixir mix xref sink",
+    "elixir Phoenix router plug compile dependency"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Elixir Anti-Patterns Guide (Compile-time dependencies)",
+  "reference_url": "https://hexdocs.pm/elixir/macro-anti-patterns.html#compile-time-dependencies",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

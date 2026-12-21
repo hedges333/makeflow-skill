@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-ELIXIR-CONC-0002",
+  "original_id": null,
+  "title": "Spawning Unsupervised Processes with spawn or Task.start",
+  "category": "CONC",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [
+    "otp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Starting background jobs, worker processes, or concurrent tasks in Elixir applications",
+  "wound": "Calling `spawn/1` or `Task.start/1` creates orphan processes outside supervision trees that vanish silently and block clean OTP shutdown.",
+  "trap": "Developers spawn quick background tasks directly with `spawn/1`, `spawn_link/1`, or `Task.start/1` instead of registering a supervisor.",
+  "circuit_breaker": "If background code calls `spawn/1` or `Task.start/1` outside a supervisor, stop and use `Task.Supervisor` or `DynamicSupervisor`.",
+  "reflex": "Supervise every background or long-lived process under `Supervisor`, `DynamicSupervisor`, or `Task.Supervisor` for observability and clean shutdown.",
+  "socratic_probe": "Does the background process run under `Task.Supervisor` or `DynamicSupervisor`? Should you stop and replace raw `spawn/1` or `Task.start/1`?",
+  "keywords": [
+    "elixir spawn background job",
+    "elixir Task.start fire and forget",
+    "elixir Task.Supervisor start_child",
+    "elixir DynamicSupervisor start_child",
+    "elixir OTP supervision tree",
+    "elixir background worker process",
+    "elixir concurrent job execution",
+    "elixir spawn_link worker",
+    "elixir graceful shutdown processes",
+    "elixir supervised task",
+    "elixir application children",
+    "elixir process lifecycle management",
+    "elixir send email async Task",
+    "elixir Task.start_link supervision"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Elixir Anti-Patterns Guide (Unsupervised processes)",
+  "reference_url": "https://hexdocs.pm/elixir/process-anti-patterns.html#unsupervised-processes",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

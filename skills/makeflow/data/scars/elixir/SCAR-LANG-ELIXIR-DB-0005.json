@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ELIXIR-DB-0005",
+  "original_id": null,
+  "title": "Interpolating Variables into Ecto.Adapters.SQL.query/4 Raw SQL Strings",
+  "category": "DB",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [
+    "ecto"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running raw SQL via Repo.query/3 or Ecto.Adapters.SQL.query/4",
+  "wound": "String-interpolating user input (`\"SELECT ... #{val}\"`) inside `Repo.query/3` enables SQL injection and defeats prepared statement caching.",
+  "trap": "Developers fall back to `Repo.query/3` for complex SQL and interpolate values directly instead of passing positional parameters.",
+  "circuit_breaker": "If `Repo.query/3` or `Ecto.Adapters.SQL.query/4` interpolates runtime values into the SQL string, stop and bind positional parameters.",
+  "reflex": "Pass runtime values exclusively through the parameter list (`Repo.query(\"SELECT ... WHERE id = $1\", [id])`) or parameterized `Ecto.Query` `fragment/1`.",
+  "socratic_probe": "Does the `Repo.query/3` SQL string interpolate any runtime value? Should you stop and bind every parameter via positional placeholders?",
+  "keywords": [
+    "elixir Repo.query raw SQL",
+    "elixir Ecto.Adapters.SQL.query",
+    "elixir parameterized SQL query elixir",
+    "elixir Ecto fragment bindings",
+    "elixir SQL injection prevention Ecto",
+    "elixir dynamic SQL Repo.query",
+    "elixir prepared statement parameters Ecto",
+    "elixir Repo.query! positional placeholders",
+    "elixir custom SQL report query Ecto"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Ecto SQL Documentation (Ecto.Adapters.SQL.query/4)",
+  "reference_url": "https://hexdocs.pm/ecto_sql/Ecto.Adapters.SQL.html#query/4",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

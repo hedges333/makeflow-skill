@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ELIXIR-API-0001",
+  "original_id": null,
+  "title": "Embedding Mandatory Top-Level Supervision Trees Inside Passive Libraries",
+  "category": "API",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [
+    "otp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing reusable Elixir packages that require pools, caches, or background workers",
+  "wound": "Auto-starting global singleton supervision trees inside a library prevents host applications from controlling restart strategies, startup order, or multi-instance setups.",
+  "trap": "Library authors generate packages with `mix new --sup` and auto-start global workers inside the library `Application.start/2`.",
+  "circuit_breaker": "If a reusable library auto-starts host-configurable workers in its own `Application`, stop and expose `child_spec/1` instead.",
+  "reflex": "Keep libraries passive and expose `child_spec/1` plus `start_link/1` so host applications place and configure workers inside their own supervision tree.",
+  "socratic_probe": "Can host applications control startup order and run multiple instances of the library? Should you stop and expose `child_spec/1`?",
+  "keywords": [
+    "elixir library child_spec",
+    "elixir reusable Hex library supervision",
+    "elixir mix new vs mix new sup",
+    "elixir host application supervision tree",
+    "elixir library start_link name option",
+    "elixir multi instance OTP library",
+    "elixir passive library design",
+    "elixir Finch Oban supervision pattern",
+    "elixir OTP application dependency startup"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Elixir Library Guidelines (Avoid application configuration and hidden trees)",
+  "reference_url": "https://hexdocs.pm/elixir/library-guidelines.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

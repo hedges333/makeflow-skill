@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ELIXIR-CONC-0007",
+  "original_id": null,
+  "title": "Leaving Timed-Out Tasks Running After Task.yield/2 Without Task.shutdown/2",
+  "category": "CONC",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [
+    "otp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Waiting on tasks with bounded timeouts using Task.yield/2 or Task.yield_many/2",
+  "wound": "Ignoring a `nil` return from `Task.yield/2` leaves the task running and delivers stale reply and `:DOWN` messages into the caller mailbox later.",
+  "trap": "Developers treat `Task.yield/2` returning `nil` as a completed timeout without shutting down the task process.",
+  "circuit_breaker": "If `Task.yield/2` handles a `nil` timeout without calling `Task.shutdown/2`, stop and add `Task.shutdown(task, :brutal_kill)`.",
+  "reflex": "Pair every `Task.yield/2` timeout branch with `Task.shutdown(task, :brutal_kill)` or `Task.yield(task, ms) || Task.shutdown(task)`.",
+  "socratic_probe": "When `Task.yield/2` returns `nil`, what cleans up the running task and monitor? Did you stop to pair `Task.shutdown/2`?",
+  "keywords": [
+    "elixir Task.yield timeout",
+    "elixir Task.shutdown brutal_kill",
+    "elixir Task.yield_many",
+    "elixir Task.await vs Task.yield",
+    "elixir cancel timed out task",
+    "elixir task deadline handling",
+    "elixir async task timeout cleanup",
+    "elixir Task.yield nil branch",
+    "elixir clean up task monitor",
+    "elixir bounded wait elixir task",
+    "elixir parallel task fan out timeout",
+    "elixir Task.async_stream on_timeout"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Elixir Task Documentation (yield/2 and shutdown/2)",
+  "reference_url": "https://hexdocs.pm/elixir/Task.html#yield/2",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

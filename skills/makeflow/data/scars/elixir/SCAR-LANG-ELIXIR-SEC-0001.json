@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-ELIXIR-SEC-0001",
+  "original_id": null,
+  "title": "Dynamic Atom Creation from Untrusted Input Exhausting the BEAM Atom Table",
+  "category": "SEC",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Parsing JSON keys, HTTP parameters, CLI input, or external strings into Elixir atoms or module names",
+  "wound": "Converting untrusted strings with `String.to_atom/1` fills the fixed, non-garbage-collected BEAM atom table and terminates the entire VM.",
+  "trap": "Developers call `String.to_atom/1`, `List.to_atom/1`, or dynamic `Module.concat/1` on external keys to match internal atom maps.",
+  "circuit_breaker": "If untrusted input reaches `String.to_atom/1`, `List.to_atom/1`, or `Module.concat/1`, stop and switch to string keys or an allowlist.",
+  "reflex": "Keep external keys as strings, map known values through an explicit allowlist map, or call `String.to_existing_atom/1` on validated inputs.",
+  "socratic_probe": "Can external input reach `String.to_atom/1` or `Module.concat/1` and grow the BEAM atom table? Should you stop and use an allowlist?",
+  "keywords": [
+    "elixir String.to_atom",
+    "elixir String.to_existing_atom",
+    "elixir JSON keys to atoms",
+    "elixir Phoenix params atom keys",
+    "elixir Module.concat dynamic",
+    "elixir List.to_atom",
+    "elixir atom table limit",
+    "elixir convert string key map",
+    "elixir untrusted input parsing",
+    "elixir map external keys safely",
+    "elixir allowlist string to atom",
+    "elixir Jason.decode keys atoms",
+    "elixir dynamic module name lookup"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Elixir Anti-Patterns Guide (Dynamic atom creation)",
+  "reference_url": "https://hexdocs.pm/elixir/code-anti-patterns.html#dynamic-atom-creation",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

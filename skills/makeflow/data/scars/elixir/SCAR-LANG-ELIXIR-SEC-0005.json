@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-ELIXIR-SEC-0005",
+  "original_id": null,
+  "title": "Non-Constant-Time Secret Comparison and Non-Cryptographic :rand for Tokens",
+  "category": "SEC",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Generating authentication tokens, nonces, reset codes, or verifying HMAC signatures and API keys",
+  "wound": "Comparing secrets with `==` leaks byte-timing side channels, and `:rand` generates predictable sequences unsuitable for security tokens.",
+  "trap": "Developers generate tokens with `:rand.uniform/1` or `Enum.random/1` and compare webhook signatures with standard `==`.",
+  "circuit_breaker": "If security tokens use `:rand` or secrets are compared with `==`, stop and switch to `:crypto` primitives.",
+  "reflex": "Generate tokens with `:crypto.strong_rand_bytes/1` and verify HMAC digests or API keys using `:crypto.hash_equals/2` or `Plug.Crypto.secure_compare/2`.",
+  "socratic_probe": "Are tokens generated with `:crypto.strong_rand_bytes/1` and compared in constant time? Should you stop and replace `:rand` or `==`?",
+  "keywords": [
+    "elixir generate API token",
+    "elixir crypto.strong_rand_bytes",
+    "elixir crypto.hash_equals",
+    "elixir Plug.Crypto.secure_compare",
+    "elixir verify webhook HMAC signature",
+    "elixir constant time comparison",
+    "elixir random session id",
+    "elixir password reset token",
+    "elixir cryptographic nonce elixir",
+    "elixir Enum.random vs crypto",
+    "elixir Base.url_encode64 token",
+    "elixir crypto.mac hmac verification"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Erlang/OTP Crypto Documentation (crypto:strong_rand_bytes/1)",
+  "reference_url": "https://www.erlang.org/doc/apps/crypto/crypto.html#strong_rand_bytes/1",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

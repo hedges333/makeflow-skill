@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-ELIXIR-PERF-0003",
+  "original_id": null,
+  "title": "Repeated Binary Concatenation with <> Instead of IO Lists (iodata)",
+  "category": "PERF",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Assembling large strings, templates, CSV rows, or wire payloads incrementally in loops",
+  "wound": "Concatenating strings with `acc <> chunk` inside reducers allocates and copies growing binaries repeatedly across loop iterations.",
+  "trap": "Developers build large formatted outputs by joining binary chunks with `<>` instead of collecting nested IO lists (`iodata`).",
+  "circuit_breaker": "If a loop builds large text or wire payloads using repeated `<>` concatenation, stop and accumulate `iodata` instead.",
+  "reflex": "Collect string fragments as `iodata` lists and pass them directly to IO functions, or call `IO.iodata_to_binary/1` once.",
+  "socratic_probe": "Does the loop allocate growing binaries with `<>` on each chunk? Should you stop and assemble `iodata` lists instead?",
+  "keywords": [
+    "elixir iodata iolist",
+    "elixir string concatenation loop",
+    "elixir IO.iodata_to_binary",
+    "elixir build large CSV string",
+    "elixir template rendering iodata",
+    "elixir binary builder performance",
+    "elixir Enum.map_join vs iodata",
+    "elixir socket write iodata",
+    "elixir File.write iodata",
+    "elixir construct large binary",
+    "elixir IO.chardata_to_string",
+    "elixir Phoenix template iolist"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Erlang/OTP Efficiency Guide (Constructing and Matching Binaries)",
+  "reference_url": "https://www.erlang.org/doc/system/binaryhandling.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

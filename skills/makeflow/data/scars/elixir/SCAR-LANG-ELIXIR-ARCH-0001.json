@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-ELIXIR-ARCH-0001",
+  "original_id": null,
+  "title": "Scattered Process Interfaces Exposing Raw GenServer Calls Across Modules",
+  "category": "ARCH",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [
+    "otp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing client APIs that communicate with GenServers, Agents, or custom BEAM processes",
+  "wound": "Calling `GenServer.call/3`, `GenServer.cast/2`, or `send/2` directly from multiple caller modules couples the whole codebase to internal message tuples.",
+  "trap": "Developers send raw message tuples from controllers or peer modules instead of hiding messaging behind named client functions.",
+  "circuit_breaker": "If peer modules construct raw `GenServer.call/3` or `send/2` messages for another module, stop and encapsulate them in client functions.",
+  "reflex": "Co-locate client API functions and server callbacks inside one module so callers invoke domain functions instead of raw process messages.",
+  "socratic_probe": "Do callers outside the server module construct raw `GenServer.call/3` or `send/2` tuples? Should you stop and expose client functions?",
+  "keywords": [
+    "elixir GenServer client API",
+    "elixir encapsulate process messaging",
+    "elixir OTP module boundary",
+    "elixir Agent client wrapper",
+    "elixir GenServer module structure",
+    "elixir hide send receive internals",
+    "elixir process abstraction design",
+    "elixir cohesive GenServer interface",
+    "elixir Phoenix controller GenServer call",
+    "elixir public wrapper functions OTP"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Elixir Anti-Patterns Guide (Scattered process interfaces)",
+  "reference_url": "https://hexdocs.pm/elixir/process-anti-patterns.html#scattered-process-interfaces",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

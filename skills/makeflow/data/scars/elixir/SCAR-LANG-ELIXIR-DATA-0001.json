@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-ELIXIR-DATA-0001",
+  "original_id": null,
+  "title": "Structural Comparison Operators (<, >, <=, >=) on Date, DateTime, and Decimal Structs",
+  "category": "DATA",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Comparing or sorting Date, DateTime, NaiveDateTime, Time, or Decimal structs in Elixir",
+  "wound": "Standard `<` and `>` compare structs by underlying map field order (`:day` before `:month` and `:year`), yielding silently wrong ordering.",
+  "trap": "Developers write `date1 < date2`, `Enum.sort(dates)`, or `amount1 > amount2` assuming operators dispatch semantically on structs.",
+  "circuit_breaker": "If `<`, `>`, `<=`, `>=`, `min/2`, or `Enum.sort/1` compares structs directly, stop and use `Module.compare/2` or `before?/2`.",
+  "reflex": "Compare temporal and decimal structs with `Date.compare/2`, `DateTime.compare/2`, `Date.before?/2`, `Decimal.compare/2`, and `Enum.sort(items, Date)`.",
+  "socratic_probe": "Does the comparison use `<` or `>` on a `Date`, `DateTime`, or `Decimal` struct? Should you stop and call `compare/2`?",
+  "keywords": [
+    "elixir compare Date struct",
+    "elixir compare DateTime chronological",
+    "elixir Date.compare Date.before",
+    "elixir DateTime.compare Enum.sort",
+    "elixir Decimal.compare money",
+    "elixir structural vs semantic comparison",
+    "elixir sort list of dates",
+    "elixir NaiveDateTime ordering",
+    "elixir Enum.min Date module",
+    "elixir time range comparison",
+    "elixir Date.after DateTime.before",
+    "elixir Enum.sort_by DateTime"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Elixir Kernel Documentation (Structural comparison)",
+  "reference_url": "https://hexdocs.pm/elixir/Kernel.html#module-structural-comparison",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

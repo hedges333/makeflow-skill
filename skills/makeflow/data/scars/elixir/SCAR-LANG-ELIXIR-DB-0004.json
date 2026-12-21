@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-ELIXIR-DB-0004",
+  "original_id": null,
+  "title": "Ecto Association N+1 Queries Inside Enum Loops Without Preload or Joins",
+  "category": "DB",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [
+    "ecto"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Loading parent records and their Ecto associations for list views, serializers, or batch jobs",
+  "wound": "Executing `Repo.preload/2` or `Repo.all/1` per item inside `Enum.map/2` sends one SQL query per row and degrades page latency linearly.",
+  "trap": "Developers fetch a list of records and trigger association queries inside a loop or template helper per record.",
+  "circuit_breaker": "If an `Enum.map/2` or loop invokes `Repo` queries per element, stop and hoist loading into a batch `preload` or join.",
+  "reflex": "Batch-load associations once using `Repo.preload(records, :assoc)` or `from r in Record, preload: [:assoc]` before iterating over results.",
+  "socratic_probe": "Does the `Enum` iteration trigger a `Repo` query per record? Should you stop and batch-load associations with `preload` or a join?",
+  "keywords": [
+    "elixir Ecto Repo.preload",
+    "elixir Ecto N+1 query",
+    "elixir Ecto join preload",
+    "elixir batch load associations",
+    "elixir Ecto query performance",
+    "elixir Phoenix list preload",
+    "elixir Ecto.Query preload option",
+    "elixir optimize association loading",
+    "elixir nested preload query Ecto",
+    "elixir has_many belongs_to preload"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Ecto Documentation (Ecto.Repo.preload/3)",
+  "reference_url": "https://hexdocs.pm/ecto/Ecto.Repo.html#c:preload/3",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

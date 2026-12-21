@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ELIXIR-ARCH-0005",
+  "original_id": null,
+  "title": "Calling System.halt/1 Inside CLI Business Logic Skipping Shutdown and Breaking Unit Tests",
+  "category": "ARCH",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building Elixir escripts, Mix tasks, or CLI automation scripts",
+  "wound": "`System.halt/1` terminates the entire BEAM VM immediately without flushing IO or stopping supervisors, and aborts the ExUnit runner during tests.",
+  "trap": "Developers call `System.halt(1)` directly inside argument parsers or business functions of escripts and Mix tasks.",
+  "circuit_breaker": "If CLI business logic calls `System.halt/1` or `System.stop/1` directly, stop and return an integer exit code instead.",
+  "reflex": "Implement CLI commands with a testable `Runner` returning integer exit codes. Call `System.halt/1` or `exit({:shutdown, code})` only at entrypoints.",
+  "socratic_probe": "Does CLI logic return an integer exit code through a testable `Runner`? Should you stop and remove `System.halt/1` from business functions?",
+  "keywords": [
+    "elixir escript CLI pattern",
+    "elixir Mix.Task exit code",
+    "elixir System.halt vs System.stop",
+    "elixir testable CLI runner",
+    "elixir OptionParser CLI module",
+    "elixir StringIO capture output",
+    "elixir unit test Mix task",
+    "elixir graceful CLI exit status",
+    "elixir BaseScript Runner elixir",
+    "elixir Mix.raise vs exit status",
+    "elixir CLI script architecture"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Elixir System Documentation (System.halt/1 vs System.stop/1)",
+  "reference_url": "https://hexdocs.pm/elixir/System.html#halt/1",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ELIXIR-DATA-0004",
+  "original_id": null,
+  "title": "Keyword List vs Map Option Traps and Silent Unknown Keys",
+  "category": "DATA",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Accepting optional keyword lists in public functions or storing dynamic key-value collections",
+  "wound": "Keyword lists silently ignore misspelled options, permit duplicate keys, and degrade to linear `O(n)` lookups on large key-value collections.",
+  "trap": "Developers read `Keyword.get(opts, :timeout, 5_000)` without validating allowed keys, or use keyword lists as general dictionaries.",
+  "circuit_breaker": "If public functions ignore unknown option keys or use keyword lists for large dictionaries, stop and add `Keyword.validate!/2` or maps.",
+  "reflex": "Validate public keyword options with `Keyword.validate!/2` or `Keyword.validate/2`, and use maps for dynamic keys or frequent lookups.",
+  "socratic_probe": "Will misspelled caller options be rejected by `Keyword.validate!/2`? Should you stop and switch large key-value lookups to a `Map`?",
+  "keywords": [
+    "elixir Keyword.validate options",
+    "elixir Keyword list vs Map",
+    "elixir optional function arguments opts",
+    "elixir validate keyword options",
+    "elixir default option values",
+    "elixir duplicate keyword keys",
+    "elixir Keyword.get vs Keyword.fetch",
+    "elixir Map lookup performance",
+    "elixir public API options validation",
+    "elixir NimbleOptions keyword schema",
+    "elixir Keyword.validate! defaults"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Elixir Keyword Documentation (Keyword.validate!/2)",
+  "reference_url": "https://hexdocs.pm/elixir/Keyword.html#validate!/2",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

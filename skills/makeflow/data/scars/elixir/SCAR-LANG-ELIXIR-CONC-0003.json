@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-ELIXIR-CONC-0003",
+  "original_id": null,
+  "title": "Sending Unnecessary Large Data Across Process Boundaries",
+  "category": "CONC",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [
+    "otp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing structs, maps, lists, or closures to GenServer.call, GenServer.cast, send, or Task.async",
+  "wound": "Sending entire structs or large maps across processes deep-copies every non-refc term between heaps and spikes memory and GC latency.",
+  "trap": "Developers pass full request structs or capture large outer-scope variables inside `Task.async/1` closures when workers need only one field.",
+  "circuit_breaker": "If a message or `Task.async/1` closure captures full structs when few fields suffice, stop and extract minimal values first.",
+  "reflex": "Extract only required fields into small tuples or maps before calling `GenServer.call/3`, `send/2`, or spawning task closures.",
+  "socratic_probe": "How much data does `GenServer.call/3` or `Task.async/1` copy across process heaps? Should you stop and extract only needed fields?",
+  "keywords": [
+    "elixir GenServer.call payload",
+    "elixir send message struct",
+    "elixir Task.async closure capture",
+    "elixir process heap copying",
+    "elixir cross process message",
+    "elixir GenServer.cast arguments",
+    "elixir actor message passing",
+    "elixir mailbox memory optimization",
+    "elixir spawn closure variables",
+    "elixir pass Plug.Conn to task",
+    "elixir extract fields before call",
+    "elixir BEAM message copy",
+    "elixir Task.Supervisor.async MFA arguments"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Elixir Anti-Patterns Guide (Sending unnecessary data)",
+  "reference_url": "https://hexdocs.pm/elixir/process-anti-patterns.html#sending-unnecessary-data",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

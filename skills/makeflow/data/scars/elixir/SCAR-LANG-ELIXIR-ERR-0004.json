@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-ELIXIR-ERR-0004",
+  "original_id": null,
+  "title": "Alternative Return Types Breaking Caller Pattern Matching",
+  "category": "ERR",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing public Elixir functions with options or conditional return shapes",
+  "wound": "Returning completely different shapes based on an option flag forces brittle callers and complicates Dialyzer `@spec` contracts.",
+  "trap": "Developers add an option like `raw: true` or `return: :map` that changes a function return type between tuple, map, and list.",
+  "circuit_breaker": "If an option flag changes a function return type shape, stop and expose separate explicitly named functions instead.",
+  "reflex": "Give each distinct return type its own named function so every function maintains one predictable return shape and `@spec`.",
+  "socratic_probe": "Does an option flag alter the return type shape of the function? Should you stop and split separate named functions?",
+  "keywords": [
+    "elixir function return type design",
+    "elixir consistent @spec contract",
+    "elixir option changing return shape",
+    "elixir public API design elixir",
+    "elixir dialyzer union return type",
+    "elixir split function by output",
+    "elixir predictable tuple return",
+    "elixir keyword option return format",
+    "elixir parse function return type"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Elixir Anti-Patterns Guide (Alternative return types)",
+  "reference_url": "https://hexdocs.pm/elixir/design-anti-patterns.html#alternative-return-types",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

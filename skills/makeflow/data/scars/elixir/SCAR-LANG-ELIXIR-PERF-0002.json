@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-ELIXIR-PERF-0002",
+  "original_id": null,
+  "title": "Quadratic List Appending with ++ Inside Loops or Reducers",
+  "category": "PERF",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Accumulating lists inside Enum.reduce/3 or recursive functions in Elixir",
+  "wound": "Appending elements with `acc ++ [item]` copies the entire left-hand linked list on every iteration, causing quadratic CPU and memory cost.",
+  "trap": "Developers preserve element order by appending to the tail of an accumulator list inside `Enum.reduce/3` or tail recursion.",
+  "circuit_breaker": "If a loop or reducer runs `acc ++ [item]` on a growing list, stop and switch to prepending plus `Enum.reverse/1`.",
+  "reflex": "Prepend elements with `[item | acc]` inside loops or reducers and call `Enum.reverse/1` once after traversal completes.",
+  "socratic_probe": "Does the reducer copy the growing accumulator with `++` on every element? Should you stop and prepend with `[item | acc]` instead?",
+  "keywords": [
+    "elixir Enum.reduce accumulate list",
+    "elixir list append operator",
+    "elixir prepend Enum.reverse",
+    "elixir tail recursion list builder",
+    "elixir singly linked list performance",
+    "elixir build ordered list",
+    "elixir list concatenation loop",
+    "elixir immutable list traversal",
+    "elixir cons operator head tail",
+    "elixir lists.reverse accumulator",
+    "elixir Enum.flat_map_reduce list"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Erlang/OTP Efficiency Guide (List Handling)",
+  "reference_url": "https://www.erlang.org/doc/system/listHandling.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-ELIXIR-ERR-0003",
+  "original_id": null,
+  "title": "Silent Fall-Through When a with Clause Does Not Match Without an else Branch",
+  "category": "ERR",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Mixing boolean, nil, and tagged-tuple clauses inside an Elixir with expression",
+  "wound": "When a `with` clause returns `nil`, `false`, or `:none` without an `else` branch, `with` returns that raw value directly to callers.",
+  "trap": "Developers mix `true <- valid?(x)` or `%{id: id} <- map` alongside `{:ok, _}` clauses in `with` assuming uniform returns.",
+  "circuit_breaker": "If a `with` clause returns a non-conforming raw value without normalization, stop and wrap that clause into a tagged tuple.",
+  "reflex": "Keep every `<-` clause inside `with` returning one consistent contract, or tag boolean checks like `{:valid, true} <- {:valid, valid?(x)}`.",
+  "socratic_probe": "What raw value does the `with` block return if a non-tuple clause stops matching? Should you stop and align every clause contract?",
+  "keywords": [
+    "elixir with return value",
+    "elixir with non matching clause",
+    "elixir with nil false clause",
+    "elixir consistent with contract",
+    "elixir with tagged step tuple",
+    "elixir Kernel.SpecialForms with",
+    "elixir guard inside with",
+    "elixir uniform function return contract",
+    "elixir with boolean predicate check",
+    "elixir with Repo.get nil result"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Elixir Kernel.SpecialForms Documentation (with/1)",
+  "reference_url": "https://hexdocs.pm/elixir/Kernel.SpecialForms.html#with/1",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

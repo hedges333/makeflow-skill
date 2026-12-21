@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-ELIXIR-PERF-0004",
+  "original_id": null,
+  "title": "Calling length/1 or String.length/1 for Emptiness Checks or Tight Loops",
+  "category": "PERF",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Checking whether a list or string is empty or comparing lengths in guards and hot loops",
+  "wound": "`length(list)` and `String.length(str)` walk every node or UTF-8 grapheme in linear time, slowing guards and loops on large inputs.",
+  "trap": "Developers write `length(list) == 0`, `length(list) > 0`, or `String.length(s) == 0` assuming constant-time length metadata exists.",
+  "circuit_breaker": "If a guard or branch calls `length/1` or `String.length/1` only to check emptiness, stop and pattern match directly.",
+  "reflex": "Pattern match `[]` or `[_ | _]` for lists and `\"\"` or `byte_size/1` for O(1) string emptiness and byte bounds checks.",
+  "socratic_probe": "Does the emptiness check walk the full list or UTF-8 string with `length/1`? Should you stop and match `[]` or `\"\"`?",
+  "keywords": [
+    "elixir length guard check",
+    "elixir check empty list",
+    "elixir String.length vs byte_size",
+    "elixir Enum.empty pattern match",
+    "elixir UTF-8 grapheme count",
+    "elixir list size check",
+    "elixir constant time string empty",
+    "elixir guard clause list emptiness",
+    "elixir validate binary byte size",
+    "elixir Enum.count vs pattern match",
+    "elixir non empty list guard"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Elixir Kernel Documentation (length/1)",
+  "reference_url": "https://hexdocs.pm/elixir/Kernel.html#length/1",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

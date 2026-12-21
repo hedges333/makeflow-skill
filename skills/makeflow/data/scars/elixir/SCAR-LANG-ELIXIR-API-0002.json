@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-ELIXIR-API-0002",
+  "original_id": null,
+  "title": "Dynamic apply/3 Calls Obscuring Static Call Graphs and Compiler Warnings",
+  "category": "API",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Dispatching calls across Elixir modules, callbacks, or adapters",
+  "wound": "Using `apply/3` when the function name or arity is known hides calls from compiler undefined-function warnings, Dialyzer, and `mix xref`.",
+  "trap": "Developers call `apply(module, :run, [arg])` instead of direct `module.run(arg)` or a declared `@behaviour` interface.",
+  "circuit_breaker": "If `apply/3` invokes a statically known function name and arity, stop and use `module.fun(arg)` or a `@behaviour` callback.",
+  "reflex": "Use direct remote calls (`module.fun(args)`) and `@behaviour` callbacks when function names and arities are known, reserving `apply/3` for dynamic arities.",
+  "socratic_probe": "Are the function name and arity known statically at the `apply/3` call site? Should you stop and call `module.fun(args)` directly?",
+  "keywords": [
+    "elixir apply/3 refactor",
+    "elixir dynamic module dispatch",
+    "elixir behaviour callback dispatch",
+    "elixir remote function call module.fun",
+    "elixir mix xref static analysis",
+    "elixir dialyzer call graph",
+    "elixir adapter pattern behaviour",
+    "elixir avoid unnecessary apply",
+    "elixir pluggable backend module elixir"
+  ],
+  "license": "MIT",
+  "reference_source": "Credo Check Rationale (Credo.Check.Refactor.Apply)",
+  "reference_url": "https://hexdocs.pm/credo/Credo.Check.Refactor.Apply.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

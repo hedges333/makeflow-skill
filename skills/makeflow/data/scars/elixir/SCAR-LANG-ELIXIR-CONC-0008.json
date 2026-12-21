@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ELIXIR-CONC-0008",
+  "original_id": null,
+  "title": "Relying on GenServer.terminate/2 Without Trapping Exits or Supervision Cleanup",
+  "category": "CONC",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [
+    "otp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Releasing external locks, sockets, or temporary files during GenServer shutdown",
+  "wound": "`GenServer.terminate/2` is skipped on parent supervisor shutdown unless exits are trapped, and never runs on `:kill` exits.",
+  "trap": "Developers place mandatory cleanup inside `terminate/2` assuming OTP always runs that callback whenever a process exits.",
+  "circuit_breaker": "If critical resource cleanup relies only on `terminate/2` without `trap_exit` or monitor ownership, stop and redesign cleanup.",
+  "reflex": "Bind OS handles to ports or dedicated monitor processes. Set `Process.flag(:trap_exit, true)` explicitly when graceful `terminate/2` cleanup is required.",
+  "socratic_probe": "Will `GenServer.terminate/2` run when the supervisor sends a shutdown signal? Should you stop and trap exits or use a monitor process?",
+  "keywords": [
+    "elixir GenServer terminate callback",
+    "elixir Process.flag trap_exit",
+    "elixir OTP graceful shutdown",
+    "elixir resource cleanup GenServer",
+    "elixir supervisor shutdown timeout",
+    "elixir process exit cleanup",
+    "elixir monitor process teardown",
+    "elixir GenServer stop cleanup",
+    "elixir release lock on exit",
+    "elixir port cleanup on process exit",
+    "elixir close socket on shutdown",
+    "elixir supervisor child_spec shutdown"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Elixir GenServer Documentation (terminate/2)",
+  "reference_url": "https://hexdocs.pm/elixir/GenServer.html#c:terminate/2",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

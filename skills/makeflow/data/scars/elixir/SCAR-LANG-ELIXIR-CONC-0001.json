@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-ELIXIR-CONC-0001",
+  "original_id": null,
+  "title": "Using GenServer as a Code Organization Boundary",
+  "category": "CONC",
+  "languages": [
+    "elixir"
+  ],
+  "frameworks": [
+    "otp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Structuring domain logic or stateless calculations in Elixir modules and OTP processes",
+  "wound": "Wrapping stateless domain logic in a `GenServer` forces all callers through one sequential mailbox and creates a system-wide bottleneck.",
+  "trap": "Developers model domain classes as `GenServer` processes to group functions instead of using plain Elixir modules and structs.",
+  "circuit_breaker": "If a `GenServer` holds no runtime state or concurrency boundary, stop and move functions into a plain module.",
+  "reflex": "Organize stateless domain logic in plain modules and structs. Introduce `GenServer` or `Agent` only for runtime state, concurrency, or isolation.",
+  "socratic_probe": "Does the `GenServer` manage mutable runtime state or fault isolation? Should you stop and move pure functions into a plain module?",
+  "keywords": [
+    "elixir GenServer domain logic",
+    "elixir module organization",
+    "elixir GenServer wrapper",
+    "elixir struct service module",
+    "elixir OTP process design",
+    "elixir stateless GenServer",
+    "elixir actor model architecture",
+    "elixir Agent vs module",
+    "elixir concurrency boundary",
+    "elixir process mailbox throughput",
+    "elixir functional module design",
+    "elixir refactor GenServer to module",
+    "elixir when to use GenServer",
+    "elixir Phoenix context vs GenServer"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Elixir Anti-Patterns Guide (Code organization by process)",
+  "reference_url": "https://hexdocs.pm/elixir/process-anti-patterns.html#code-organization-by-process",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
