@@ -271,14 +271,21 @@ class TestGitTokenClassification(unittest.TestCase):
         "allow",
     )
 
-    safe_ok, reason_ok = evaluate_git_safety("git stash list && git stash show -p")
-    self.assertTrue(safe_ok, reason_ok)
-    safe_bad, reason_bad = evaluate_git_safety("git stash push -m wip")
-    self.assertFalse(safe_bad)
-    self.assertIn("SCAR-GIT-0031", reason_bad)
-    safe_auto, reason_auto = evaluate_git_safety("git rebase --autostash main")
-    self.assertFalse(safe_auto)
-    self.assertIn("SCAR-GIT-0031", reason_auto)
+    with tempfile.TemporaryDirectory() as tmp_state_dir:
+      safe_ok, reason_ok = evaluate_git_safety(
+          "git stash list && git stash show -p", state_dir=tmp_state_dir
+      )
+      self.assertTrue(safe_ok, reason_ok)
+      safe_bad, reason_bad = evaluate_git_safety(
+          "git stash push -m wip", state_dir=tmp_state_dir
+      )
+      self.assertFalse(safe_bad)
+      self.assertIn("SCAR-GIT-0031", reason_bad)
+      safe_auto, reason_auto = evaluate_git_safety(
+          "git rebase --autostash main", state_dir=tmp_state_dir
+      )
+      self.assertFalse(safe_auto)
+      self.assertIn("SCAR-GIT-0031", reason_auto)
 
     for sub in ("filter-branch", "filter-repo"):
       verdict = classify_git_tokens(["git", sub, "--all"])

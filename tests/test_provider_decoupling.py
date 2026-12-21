@@ -880,13 +880,20 @@ class TestStateMachineGitSafetyAndMcpDecoupling(unittest.TestCase):
       self.assertEqual(gl_verdict.decision, "force_ask")
       self.assertEqual(gl_verdict.rule, "forge_merge")
 
-      safe, reason = evaluate_git_safety("glab mr merge 12 --squash")
-      self.assertTrue(safe)
-      self.assertIn("Target 75 Landing Gate", reason)
+      with tempfile.TemporaryDirectory() as tmp_state_dir:
+        safe, reason = evaluate_git_safety(
+            "glab mr merge 12 --squash", state_dir=tmp_state_dir
+        )
+        self.assertTrue(safe)
+        self.assertIn("Target 75 Landing Gate", reason)
 
-      hook_res = evaluate_git_command("glab mr merge 12 --squash", has_review=True)
-      self.assertEqual(hook_res["decision"], "force_ask")
-      self.assertIn("Target 75 Landing Gate", hook_res["reason"])
+        hook_res = evaluate_git_command(
+            "glab mr merge 12 --squash",
+            has_review=True,
+            state_dir=tmp_state_dir,
+        )
+        self.assertEqual(hook_res["decision"], "force_ask")
+        self.assertIn("Target 75 Landing Gate", hook_res["reason"])
 
       # Unrelated glab subcommands remain allowed
       view_verdict = classify_git_tokens(["glab", "mr", "view", "12"])
@@ -1190,7 +1197,11 @@ class TestEndToEndExtensibilityAndGovernanceParity(unittest.TestCase):
         # 4. Target 75 merge CLI gating recognizes tea pulls merge
         verdict = classify_git_tokens(["tea", "pulls", "merge", "99"])
         self.assertEqual(verdict.decision, "force_ask")
-        hook_res = evaluate_git_command("tea pulls merge 99", has_review=True)
+        hook_res = evaluate_git_command(
+            "tea pulls merge 99",
+            has_review=True,
+            state_dir=os.path.join(repo, ".workflow", "state"),
+        )
         self.assertEqual(hook_res["decision"], "force_ask")
         self.assertIn("Target 75 Landing Gate", hook_res["reason"])
 
@@ -1542,12 +1553,17 @@ class TestRound1CriticRemediations(unittest.TestCase):
       self.assertTrue(safe)
       self.assertIn("Target 75", reason)
 
-    with mock.patch(
-        "lib.guards.pre_tool_guard.classify_git_tokens",
-        return_value=synthetic_verdict,
+    with (
+        tempfile.TemporaryDirectory() as tmp_state_dir,
+        mock.patch(
+            "lib.guards.pre_tool_guard.classify_git_tokens",
+            return_value=synthetic_verdict,
+        ),
     ):
       decision, reason = _evaluate_git_tokens(
-          ["tea", "pulls", "merge"], has_review=True
+          ["tea", "pulls", "merge"],
+          has_review=True,
+          state_dir=tmp_state_dir,
       )
       self.assertEqual(decision, "force_ask")
       self.assertIn("Target 75", reason)
@@ -1677,6 +1693,183 @@ class TestRound1CriticRemediations(unittest.TestCase):
             ticket_id=None,
             auto_close=True,
         )
+    )
+
+
+class TestGuardStateDirIsolation(unittest.TestCase):
+  """Verifies Git guard tests stay isolated from ambient armed autopilot state (GH-605)."""
+
+  @staticmethod
+  def _create_armed_autopilot_workspace(
+      ws_dir: str,
+      *,
+      include_ready_triage: bool,
+  ) -> str:
+    """Creates a temporary workspace with verified armed Target 90 autopilot state."""
+    from lib.active_state import ActiveStateStore, ActiveTargetState
+    from lib.approval_state import ApprovalStateStore
+    from lib.ticket_state import TicketMetadata, TicketStateStore
+
+    state_dir = os.path.join(ws_dir, ".workflow", "state")
+    os.makedirs(state_dir, exist_ok=True)
+    transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+    transcript_steps = [
+        {
+            "step_index": 0,
+            "type": "PLANNER_RESPONSE",
+            "content": "Entering Target 50",
+            "tool_calls": [
+                {
+                    "name": "run_command",
+                    "args": {
+                        "CommandLine": (
+                            "make -f .workflow/state/Makefile commit APPROVED=1"
+                        )
+                    },
+                }
+            ],
+        },
+        {
+            "step_index": 1,
+            "type": "USER_INPUT",
+            "content": "Commit approved with autopilot to make finish.",
+        },
+    ]
+    with open(transcript_path, "w", encoding="utf-8") as fh:
+      for step in transcript_steps:
+        fh.write(json.dumps(step) + "\n")
+
+    TicketStateStore(state_dir).save(
+        TicketMetadata(
+            ticket_id="GH-605",
+            title="Isolate state_dir in provider decoupling tests",
+            branch="fix/605-isolate-state-dir-provider-tests",
+        )
+    )
+    ActiveStateStore(state_dir).save(
+        ActiveTargetState(
+            target="T90",
+            target_name="finish",
+            previous_target="T80",
+            status="ACTIVE",
+            ticket_id="GH-605",
+            branch="main",
+        )
+    )
+    store = ApprovalStateStore(state_dir)
+    store.arm_autopilot(
+        ticket_id="GH-605",
+        human_turn_step_index=1,
+        transcript_path=transcript_path,
+    )
+    if include_ready_triage:
+      triage_payload = {
+          "hosting_mode": "GITHUB",
+          "pr_number": 605,
+          "ci_status": "PASSING",
+          "quiescence_satisfied": True,
+          "checks": [{"name": "ci", "status": "PASS", "details": "green"}],
+          "findings": [],
+          "ready_to_land": True,
+      }
+      with open(
+          os.path.join(state_dir, "70_bot_triage.json"), "w", encoding="utf-8"
+      ) as fh:
+        json.dump(triage_payload, fh)
+    return state_dir
+
+  def test_provider_decoupling_merge_assertions_stay_isolated_under_armed_autopilot(
+      self,
+  ) -> None:
+    """Provider-decoupling merge tests stay isolated when parent CWD has armed autopilot (GH-605)."""
+    from lib.approval_state import ApprovalStateStore
+    from lib.guards.pre_tool_guard import _resolve_effective_state_dir
+    from lib.guards.turn_boundary import is_verified_autopilot_armed
+    from lib.state_reports import validate_bot_triage_ready_for_landing
+
+    orig_cwd = os.getcwd()
+    for include_ready_triage in (True, False):
+      with self.subTest(include_ready_triage=include_ready_triage):
+        with tempfile.TemporaryDirectory() as parent_ws:
+          armed_state_dir = self._create_armed_autopilot_workspace(
+              parent_ws, include_ready_triage=include_ready_triage
+          )
+          self.assertTrue(is_verified_autopilot_armed(armed_state_dir))
+          if include_ready_triage:
+            self.assertTrue(
+                validate_bot_triage_ready_for_landing(armed_state_dir).valid
+            )
+          try:
+            os.chdir(parent_ws)
+            self.assertEqual(
+                os.path.realpath(_resolve_effective_state_dir(None)),
+                os.path.realpath(armed_state_dir),
+            )
+            TestStateMachineGitSafetyAndMcpDecoupling(
+                "test_declarative_forge_merge_cli_commands_gate_at_target_75"
+            ).test_declarative_forge_merge_cli_commands_gate_at_target_75()
+            TestEndToEndExtensibilityAndGovernanceParity(
+                "test_dual_custom_forge_and_tracker_work_simultaneously_without_core_edits"
+            ).test_dual_custom_forge_and_tracker_work_simultaneously_without_core_edits()
+            TestRound1CriticRemediations(
+                "test_merge_cli_pattern_validates_rule_and_safety_guards_fail_safe"
+            ).test_merge_cli_pattern_validates_rule_and_safety_guards_fail_safe()
+          finally:
+            os.chdir(orig_cwd)
+
+          self.assertTrue(
+              ApprovalStateStore(armed_state_dir).load().has_armed_autopilot("GH-605")
+          )
+          self.assertTrue(is_verified_autopilot_armed(armed_state_dir))
+
+  def test_all_git_guard_test_calls_pass_explicit_state_dir(self) -> None:
+    """All direct Git guard calls across tests/test_*.py pass an explicit non-None state_dir (GH-605)."""
+    import ast
+    import glob
+
+    positional_state_dir_index = {
+        "evaluate_git_command": 2,
+        "evaluate_git_safety": 1,
+        "_evaluate_git_tokens": 4,
+    }
+    violations = []
+    tests_glob = os.path.join(REPO_ROOT, "tests", "test_*.py")
+    for path in sorted(glob.glob(tests_glob)):
+      with open(path, "r", encoding="utf-8") as fh:
+        tree = ast.parse(fh.read(), filename=path)
+      rel_path = os.path.relpath(path, REPO_ROOT).replace(os.sep, "/")
+      for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+          continue
+        if isinstance(node.func, ast.Name):
+          func_name = node.func.id
+        elif isinstance(node.func, ast.Attribute):
+          func_name = node.func.attr
+        else:
+          continue
+        if func_name not in positional_state_dir_index:
+          continue
+        state_dir_node = None
+        for kw in node.keywords:
+          if kw.arg == "state_dir":
+            state_dir_node = kw.value
+            break
+        if state_dir_node is None:
+          pos_idx = positional_state_dir_index[func_name]
+          if len(node.args) > pos_idx:
+            state_dir_node = node.args[pos_idx]
+        is_literal_none = (
+            isinstance(state_dir_node, ast.Constant)
+            and state_dir_node.value is None
+        )
+        if state_dir_node is None or is_literal_none:
+          violations.append(f"{rel_path}:{node.lineno}:{func_name}")
+
+    self.assertEqual(
+        violations,
+        [],
+        "Direct Git guard calls in tests must pass an explicit isolated"
+        f" state_dir: {violations}",
     )
 
 

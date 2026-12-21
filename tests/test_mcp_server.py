@@ -3752,35 +3752,38 @@ class TestMcpDynamicVersionAndTarget90Parity(unittest.TestCase):
     from lib.guards.git_safety import evaluate_git_safety
     from mcp.server import handle_tools_call
 
-    for cmd in (
-        "git commit -m 'docs(changelog): update unreleased notes'",
-        "git commit -m 'docs(release): cut v1.5.0'",
-        "git commit -m 'chore(release): bump manifests to v1.5.0'",
-        "git commit -m 'docs(scars): add project scar'",
-        "git commit -m 'chore: add local scar' .workflow/scars/local.md",
-        "git commit -m 'docs(changelog): document fix: edge case'",
-        "git commit -S -m 'docs(changelog): signed update'",
-    ):
-      safe, reason = evaluate_git_safety(cmd)
-      self.assertTrue(safe)
-      self.assertIn("Target 90 History Ledger Gate", reason, msg=cmd)
+    with tempfile.TemporaryDirectory() as clean_state_dir:
+      for cmd in (
+          "git commit -m 'docs(changelog): update unreleased notes'",
+          "git commit -m 'docs(release): cut v1.5.0'",
+          "git commit -m 'chore(release): bump manifests to v1.5.0'",
+          "git commit -m 'docs(scars): add project scar'",
+          "git commit -m 'chore: add local scar' .workflow/scars/local.md",
+          "git commit -m 'docs(changelog): document fix: edge case'",
+          "git commit -S -m 'docs(changelog): signed update'",
+      ):
+        safe, reason = evaluate_git_safety(cmd, state_dir=clean_state_dir)
+        self.assertTrue(safe)
+        self.assertIn("Target 90 History Ledger Gate", reason, msg=cmd)
 
-    for t50_cmd in (
-        "git commit -m 'feat: add api' CHANGELOG.md",
-        "git commit -m 'feat(hooks): handle docs(changelog): commits'",
-        "git commit -m 'fix(ledger): handle .workflow/history'",
-        "git commit -m 'docs(changelog): sneak' src/app.py",
-        "git commit -am 'docs(changelog): update unreleased notes'",
-        "git commit --all -m 'docs(release): cut v1.5.0'",
-        "git commit -S src/app.py -m 'docs(changelog): sneak'",
-        "git commit --amend -m 'docs(changelog): amend'",
-        "git rm src/app.py && git commit -m 'docs(changelog): remove'",
-        "# docs(changelog): note\ngit commit -m 'feat: unreviewed'",
-        "git commit -m 'docs(changelog): a' && git commit -m 'feat: b'",
-    ):
-      feat_safe, feat_reason = evaluate_git_safety(t50_cmd)
-      self.assertTrue(feat_safe)
-      self.assertIn("Target 50 Commit Gate", feat_reason, msg=t50_cmd)
+      for t50_cmd in (
+          "git commit -m 'feat: add api' CHANGELOG.md",
+          "git commit -m 'feat(hooks): handle docs(changelog): commits'",
+          "git commit -m 'fix(ledger): handle .workflow/history'",
+          "git commit -m 'docs(changelog): sneak' src/app.py",
+          "git commit -am 'docs(changelog): update unreleased notes'",
+          "git commit --all -m 'docs(release): cut v1.5.0'",
+          "git commit -S src/app.py -m 'docs(changelog): sneak'",
+          "git commit --amend -m 'docs(changelog): amend'",
+          "git rm src/app.py && git commit -m 'docs(changelog): remove'",
+          "# docs(changelog): note\ngit commit -m 'feat: unreviewed'",
+          "git commit -m 'docs(changelog): a' && git commit -m 'feat: b'",
+      ):
+        feat_safe, feat_reason = evaluate_git_safety(
+            t50_cmd, state_dir=clean_state_dir
+        )
+        self.assertTrue(feat_safe)
+        self.assertIn("Target 50 Commit Gate", feat_reason, msg=t50_cmd)
 
     with tempfile.TemporaryDirectory() as ws_dir:
       state_dir = os.path.join(ws_dir, ".workflow", "state")
