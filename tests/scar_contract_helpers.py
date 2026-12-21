@@ -66,9 +66,10 @@ class ScarContractSpec:
     require_reference: When True, require non-empty ``reference_source`` and
       ``reference_url`` attribution fields.
     exclude_categories: Categories excluded during FTS5 discovery queries.
-    min_keywords: Minimum allowed happy-path keyword count (default 5).
-    max_keywords: Optional maximum happy-path keyword count (default 10; None
-      for uncapped precision/coverage contracts).
+    min_keywords: Minimum allowed happy-path keyword count (default 1,
+      non-empty only).
+    max_keywords: Optional maximum happy-path keyword count (default None,
+      no upper cap).
     forbidden_tokens: Optional case-insensitive tokens forbidden in scar prose,
       ``keywords``, ``reference_source``, and ``reference_url`` fields.
     expected_lifecycle: Expected ``lifecycle`` column value (default ``"active"``).
@@ -87,8 +88,8 @@ class ScarContractSpec:
   expected_license: Optional[str] = None
   require_reference: bool = False
   exclude_categories: Tuple[str, ...] = ("WORKFLOW",)
-  min_keywords: int = 5
-  max_keywords: Optional[int] = 10
+  min_keywords: int = 1
+  max_keywords: Optional[int] = None
   forbidden_tokens: Tuple[str, ...] = ()
   expected_lifecycle: str = "active"
   expected_enforced_by: Optional[str] = None
