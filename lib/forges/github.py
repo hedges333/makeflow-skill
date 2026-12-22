@@ -52,6 +52,10 @@ _DEFAULT_BRANCH_NAMES: FrozenSet[str] = frozenset({
     "master",
 })
 
+_GH_GRAPHQL_TIMEOUT_SECONDS: float = 30.0
+_GH_REST_TIMEOUT_SECONDS: float = 15.0
+_MIN_GH_TIMEOUT_SECONDS: float = 1.0
+
 _PR_GRAPHQL_QUERY_TEMPLATE = """
 query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
@@ -439,7 +443,10 @@ def _parse_gh_graphql_result(
 
 
 def _fetch_rest_branch_protection(
-    base_ref: str, ws: str
+    base_ref: str,
+    ws: str,
+    *,
+    timeout_sec: float = _GH_REST_TIMEOUT_SECONDS,
 ) -> BranchProtectionPolicy:
   """Queries GitHub REST branch protection rules with graceful 403/404 fallback."""
   if not base_ref:
@@ -456,6 +463,7 @@ def _fetch_rest_branch_protection(
         capture_output=True,
         text=True,
         check=False,
+        timeout=timeout_sec,
     )
     if res.returncode != 0:
       return BranchProtectionPolicy(source="fallback")
@@ -486,6 +494,8 @@ def _resolve_branch_protection_policy(
     is_graphql: bool,
     enable_peer_reviews: bool,
     ws: str,
+    *,
+    timeout_sec: float = _GH_REST_TIMEOUT_SECONDS,
 ) -> BranchProtectionPolicy:
   """Resolves branch protection rules from GraphQL with optional REST fallback."""
   bp = pr_data.get("branchProtectionRule")
@@ -501,7 +511,9 @@ def _resolve_branch_protection_policy(
         source="graphql",
     )
   if enable_peer_reviews and is_graphql and pr_data.get("baseRefName"):
-    return _fetch_rest_branch_protection(str(pr_data["baseRefName"]), ws)
+    return _fetch_rest_branch_protection(
+        str(pr_data["baseRefName"]), ws, timeout_sec=timeout_sec
+    )
   return BranchProtectionPolicy(source="none")
 
 
@@ -698,6 +710,46 @@ def _build_parking_reason(
   return "Awaiting external review or CI completion"
 
 
+def _compute_gh_subprocess_timeout(
+    default_timeout: float,
+    max_wait_sec: int,
+    elapsed_total: float,
+) -> float:
+  """Computes a finite positive subprocess timeout bounded by remaining budget."""
+  if (
+      not isinstance(max_wait_sec, (int, float))
+      or isinstance(max_wait_sec, bool)
+      or not math.isfinite(max_wait_sec)
+      or max_wait_sec <= 1
+  ):
+    return float(default_timeout)
+  safe_elapsed = (
+      max(0.0, float(elapsed_total))
+      if isinstance(elapsed_total, (int, float))
+      and not isinstance(elapsed_total, bool)
+      and math.isfinite(elapsed_total)
+      else 0.0
+  )
+  remaining = float(max_wait_sec) - safe_elapsed
+  if not math.isfinite(remaining):
+    return float(default_timeout)
+  return max(_MIN_GH_TIMEOUT_SECONDS, min(float(default_timeout), remaining))
+
+
+def _format_timeout_seconds(timeout_val: Any, fallback: float) -> str:
+  """Formats a subprocess timeout duration concisely for error messages."""
+  val = (
+      float(timeout_val)
+      if isinstance(timeout_val, (int, float))
+      and not isinstance(timeout_val, bool)
+      and math.isfinite(timeout_val)
+      else float(fallback)
+  )
+  if val.is_integer():
+    return str(int(val))
+  return f"{val:.2f}".rstrip("0").rstrip(".")
+
+
 def _build_poll_timing_fields(
     poll_interval_sec: int,
     quiescence_sec: int,
@@ -883,7 +935,10 @@ class GitHubForgeProvider(GitForgeProvider):
       Normalized dictionary matching the ``poll_ci_status`` response schema,
       including ``pollIntervalSeconds``, ``quiescenceSeconds``, and (when
       pending) ``quiescenceRemainingSeconds`` and
-      ``recommendedNextPollSeconds``.
+      ``recommendedNextPollSeconds``. Bounded ``gh`` subprocess timeouts return
+      a structured retryable error payload (``mode="github_error"``,
+      ``ciStatus="ERROR"``, ``retryable=True``) without hanging past
+      ``max_wait_sec``.
     """
     eff_quiescence_sec = _parse_non_negative_int(quiescence_sec, 180)
     eff_poll_interval_sec = _parse_positive_int(poll_interval_sec, 30)
@@ -940,6 +995,9 @@ class GitHubForgeProvider(GitForgeProvider):
             ),
         }
 
+      graphql_timeout = _compute_gh_subprocess_timeout(
+          _GH_GRAPHQL_TIMEOUT_SECONDS, max_wait_sec, elapsed_total
+      )
       try:
         cmd = [
             "gh",
@@ -955,9 +1013,34 @@ class GitHubForgeProvider(GitForgeProvider):
             f"query={graphql_query}",
         ]
         res = subprocess.run(
-            cmd, cwd=ws, capture_output=True, text=True, check=False
+            cmd,
+            cwd=ws,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=graphql_timeout,
         )
         pr_data, is_graphql = _parse_gh_graphql_result(res)
+      except subprocess.TimeoutExpired as exc:
+        timeout_label = _format_timeout_seconds(exc.timeout, graphql_timeout)
+        return {
+            "mode": "github_error",
+            "ciStatus": "ERROR",
+            "quiescenceSatisfied": False,
+            "readyToLand": False,
+            "sessionStatus": "ERROR",
+            "parkingRecommended": False,
+            "retryable": True,
+            "unresolvedBotCommentsCount": 0,
+            "botComments": [],
+            **last_common_meta,
+            **_build_poll_timing_fields(
+                eff_poll_interval_sec,
+                eff_quiescence_sec,
+                is_pending=False,
+            ),
+            "message": f"gh api graphql timed out after {timeout_label}s.",
+        }
       except subprocess.CalledProcessError as exc:
         stderr = (exc.stderr or "").strip()
         return {
@@ -1040,8 +1123,15 @@ class GitHubForgeProvider(GitForgeProvider):
           _evaluate_checks(checks)
       )
 
+      rest_timeout = _compute_gh_subprocess_timeout(
+          _GH_REST_TIMEOUT_SECONDS, max_wait_sec, elapsed_total
+      )
       policy = _resolve_branch_protection_policy(
-          pr_data, is_graphql, enable_peer_reviews, ws
+          pr_data,
+          is_graphql,
+          enable_peer_reviews,
+          ws,
+          timeout_sec=rest_timeout,
       )
       review_summary = _evaluate_pr_reviews(
           pr_data,
