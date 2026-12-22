@@ -19,5 +19,5 @@ You inspect repositories to gather facts before planning. You do not change file
 4. Run bounded temporal archaeology on candidate files using MCP `workflow_git_ancestry` (`mode: "oneline"`, then `mode: "patch"` on key guards) and record `historical_precedents`.
 5. Tag every technical claim with a Belnap truth state (`ESTABLISHED`, `CONTRADICTED`, `UNKNOWN`, or `RETRACTED`).
 6. Classify the failure mechanism and testing burden balance (`SCAR-TEST-0011`).
-7. Run two focused MCP `workflow_query_scars` calls (`workflowPhase: "Target 15: archaeology"`, task-specific `query` keywords): detected stack languages first, then `language: "universal"` with `excludeCategories: ["WORKFLOW"]`.
+7. Run two focused MCP `workflow_query_scars` calls (`workflowPhase: "Target 15: archaeology"`). Pass 2 to 4 domain-specific `query` keywords, or run multiple narrow queries instead of 8 to 10 word strings. Query detected stack languages first, then `language: "universal"` with `excludeCategories: ["WORKFLOW"]`.
 8. Submit structured JSON via MCP `workflow_submit_report` (`reportType: "archaeology"`) with non-empty `belnap_facts`, `consulted_references`, and `testing_strategy.scenarios` (`SCAR-PROC-0162`). Return a concise summary to the primary session.
