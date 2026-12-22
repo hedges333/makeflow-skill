@@ -414,6 +414,90 @@ class TestWaitCiWatcher(unittest.TestCase):
       self.assertIs(data["readyToLand"], False)
       self.assertFalse(captured_traps[-1].is_installed)
 
+  def test_gh_subprocess_timeout_exits_cleanly_disarms_autopilot_and_caps_timeout(
+      self,
+  ):
+    """Subprocess TimeoutExpired exits 0 without hanging, caps timeout to --max-wait-seconds, and disarms autopilot (GH-603)."""
+    from lib.approval_state import ApprovalStateStore
+    from lib.ci_polling import WaitCiScript
+    from lib.signal_trap import SignalTrap
+
+    captured_traps = []
+    seen_timeouts = []
+    wait_calls = []
+
+    def trap_factory(**kwargs):
+      trap = SignalTrap(**kwargs)
+      captured_traps.append(trap)
+      return trap
+
+    def timeout_subprocess(cmd, **kwargs):
+      seen_timeouts.append(kwargs.get("timeout"))
+      raise subprocess.TimeoutExpired(cmd=cmd, timeout=kwargs.get("timeout"))
+
+    with (
+        tempfile.TemporaryDirectory() as ws_dir,
+        tempfile.TemporaryDirectory() as fake_home,
+    ):
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir)
+      ApprovalStateStore(state_dir).arm_autopilot(
+          ticket_id="GH-603",
+          human_turn_step_index=7,
+          transcript_path="/tmp/t.jsonl",
+      )
+      out_json = os.path.join(ws_dir, "out", "timeout_result.json")
+      stdout = io.StringIO()
+      stderr = io.StringIO()
+      with (
+          mock.patch.dict(os.environ, _clean_env(fake_home), clear=True),
+          mock.patch("lib.ci_polling.detect_hosting_mode", return_value="github"),
+          mock.patch("subprocess.run", side_effect=timeout_subprocess),
+          mock.patch("time.time", return_value=1700000000.0),
+      ):
+        script = WaitCiScript(
+            wait_fn=lambda sec: wait_calls.append(sec) or False,
+            signal_trap_factory=trap_factory,
+        )
+        rc = script.execute(
+            args=[
+                "--pr",
+                "603",
+                "--repo-root",
+                ws_dir,
+                "--expected-branch",
+                "feat/603-github-poll-timeout",
+                "--max-wait-seconds",
+                "12",
+                "--output-json",
+                out_json,
+            ],
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+      self.assertEqual(rc, 0, stderr.getvalue())
+      self.assertEqual(seen_timeouts, [12.0])
+      self.assertEqual(wait_calls, [])
+      self.assertFalse(captured_traps[-1].is_installed)
+
+      data = json.loads(stdout.getvalue())
+      self.assertEqual(data["mode"], "github_error")
+      self.assertEqual(data["ciStatus"], "ERROR")
+      self.assertEqual(data["sessionStatus"], "ERROR")
+      self.assertIs(data["readyToLand"], False)
+      self.assertIs(data["retryable"], True)
+      self.assertIs(data["autopilotDisarmed"], True)
+      self.assertEqual(
+          data["message"], "gh api graphql timed out after 12s."
+      )
+      self.assertFalse(
+          ApprovalStateStore(state_dir).load().has_armed_autopilot()
+      )
+      self.assertTrue(os.path.isfile(out_json))
+      with open(out_json, "r", encoding="utf-8") as fh:
+        self.assertEqual(json.load(fh), data)
+
   def test_cli_bounds_pr_zero_config_inheritance_tilde_output_and_legacy_forge(self):
     """Covers CLI negative bounds, --pr 0 Pure Git, config inheritance, ~ output path, and legacy forge kwargs."""
     from lib.ci_polling import WaitCiScript, poll_ci_status

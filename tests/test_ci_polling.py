@@ -2185,5 +2185,335 @@ class TestCiPollTimingMetadata(unittest.TestCase):
         self.assertEqual(recomplete_sleeps, [10, 10, 10])
 
 
+class TestGitHubSubprocessTimeout(unittest.TestCase):
+  """Hermetic unit tests for bounded gh subprocess timeouts and TimeoutExpired handling (GH-603)."""
+
+  def test_graphql_poll_passes_bounded_timeout_and_caps_to_remaining_budget(
+      self,
+  ):
+    """Passes 30s default in single-probe mode and caps timeout to remaining max_wait_sec budget."""
+    pending_payload = _make_graphql_pr_payload(
+        pr_number=603,
+        head_branch="feat/603-github-poll-timeout",
+        checks=[{
+            "__typename": "CheckRun",
+            "name": "ci",
+            "status": "IN_PROGRESS",
+            "conclusion": None,
+        }],
+    )
+    completed_payload = _make_graphql_pr_payload(
+        pr_number=603,
+        head_branch="feat/603-github-poll-timeout",
+        checks=[{
+            "__typename": "CheckRun",
+            "name": "ci",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "completedAt": "2026-12-22T12:00:00Z",
+        }],
+    )
+    base_ts = datetime.datetime(
+        2026, 12, 22, 12, 0, 0, tzinfo=datetime.timezone.utc
+    ).timestamp()
+
+    with tempfile.TemporaryDirectory() as ws_dir, tempfile.TemporaryDirectory() as fake_home:
+      with mock.patch.dict(os.environ, _clean_env(fake_home), clear=True):
+        # 1. Single-probe (max_wait_sec=1) uses 30.0s finite default
+        with mock.patch(
+            "subprocess.run",
+            return_value=mock.MagicMock(
+                stdout=json.dumps(pending_payload), stderr="", returncode=0
+            ),
+        ) as mock_run:
+          poll_ci_status(
+              pr_number=603,
+              ws=ws_dir,
+              max_wait_sec=1,
+              hosting_mode="github",
+              expected_branch="feat/603-github-poll-timeout",
+          )
+        self.assertEqual(mock_run.call_args.kwargs.get("timeout"), 30.0)
+
+        # 2. Multi-iteration with max_wait_sec=12 caps timeout to 12.0s
+        with mock.patch(
+            "subprocess.run",
+            return_value=mock.MagicMock(
+                stdout=json.dumps(completed_payload), stderr="", returncode=0
+            ),
+        ) as mock_run_short, mock.patch("time.time", return_value=base_ts):
+          poll_ci_status(
+              pr_number=603,
+              ws=ws_dir,
+              quiescence_sec=0,
+              max_wait_sec=12,
+              hosting_mode="github",
+              expected_branch="feat/603-github-poll-timeout",
+          )
+        self.assertEqual(mock_run_short.call_args.kwargs.get("timeout"), 12.0)
+
+        # 3. Multi-iteration caps later poll timeout to remaining budget (60 - 50 = 10s)
+        now = [base_ts]
+        seen_timeouts = []
+
+        def fake_sleep(sec):
+          now[0] += sec
+
+        def capture_graphql(cmd, **kwargs):
+          seen_timeouts.append(kwargs.get("timeout"))
+          payload = pending_payload if len(seen_timeouts) == 1 else completed_payload
+          return mock.MagicMock(
+              stdout=json.dumps(payload), stderr="", returncode=0
+          )
+
+        with mock.patch(
+            "subprocess.run", side_effect=capture_graphql
+        ), mock.patch("time.time", side_effect=lambda: now[0]), mock.patch(
+            "time.sleep", side_effect=fake_sleep
+        ):
+          res = poll_ci_status(
+              pr_number=603,
+              ws=ws_dir,
+              quiescence_sec=0,
+              poll_interval_sec=50,
+              max_wait_sec=60,
+              hosting_mode="github",
+              expected_branch="feat/603-github-poll-timeout",
+          )
+        self.assertEqual(res["ciStatus"], "SUCCESS")
+        self.assertEqual(seen_timeouts, [30.0, 10.0])
+
+        # 4. Exact boundary (elapsed == max_wait_sec) enforces 1.0s positive floor
+        boundary_clock = [base_ts, base_ts + 25.0]
+        with mock.patch(
+            "subprocess.run",
+            return_value=mock.MagicMock(
+                stdout=json.dumps(completed_payload), stderr="", returncode=0
+            ),
+        ) as mock_run_floor, mock.patch(
+            "time.time", side_effect=boundary_clock
+        ):
+          poll_ci_status(
+              pr_number=603,
+              ws=ws_dir,
+              quiescence_sec=0,
+              max_wait_sec=25,
+              hosting_mode="github",
+              expected_branch="feat/603-github-poll-timeout",
+          )
+        self.assertEqual(mock_run_floor.call_args.kwargs.get("timeout"), 1.0)
+
+  def test_graphql_timeout_expired_returns_structured_retryable_error_and_preserves_metadata(
+      self,
+  ):
+    """Handles subprocess.TimeoutExpired with retryable ERROR payload and preserved PR metadata."""
+    pending_payload = _make_graphql_pr_payload(
+        pr_number=603,
+        url="https://github.com/org/repo/pull/603",
+        head_branch="feat/603-github-poll-timeout",
+        checks=[{
+            "__typename": "CheckRun",
+            "name": "ci",
+            "status": "IN_PROGRESS",
+            "conclusion": None,
+        }],
+    )
+    base_ts = datetime.datetime(
+        2026, 12, 22, 12, 0, 0, tzinfo=datetime.timezone.utc
+    ).timestamp()
+
+    with tempfile.TemporaryDirectory() as ws_dir, tempfile.TemporaryDirectory() as fake_home:
+      _write_ci_config(
+          ws_dir, {"pollIntervalSeconds": 7, "quiescenceSeconds": 60}
+      )
+      with mock.patch.dict(os.environ, _clean_env(fake_home), clear=True):
+        # 1. Single-probe TimeoutExpired returns structured retryable error
+        with mock.patch(
+            "subprocess.run",
+            side_effect=subprocess.TimeoutExpired(
+                cmd=["gh", "api", "graphql"], timeout=30.0
+            ),
+        ):
+          res = poll_ci_status(
+              pr_number=603,
+              ws=ws_dir,
+              max_wait_sec=1,
+              hosting_mode="github",
+              expected_branch="feat/603-github-poll-timeout",
+          )
+        self.assertEqual(res["mode"], "github_error")
+        self.assertEqual(res["ciStatus"], "ERROR")
+        self.assertEqual(res["sessionStatus"], "ERROR")
+        self.assertIs(res["quiescenceSatisfied"], False)
+        self.assertIs(res["readyToLand"], False)
+        self.assertIs(res["parkingRecommended"], False)
+        self.assertIs(res["retryable"], True)
+        self.assertEqual(res["pollIntervalSeconds"], 7)
+        self.assertEqual(res["quiescenceSeconds"], 60)
+        self.assertNotIn("quiescenceRemainingSeconds", res)
+        self.assertNotIn("recommendedNextPollSeconds", res)
+        self.assertEqual(
+            res["message"], "gh api graphql timed out after 30s."
+        )
+
+        # 2. Multi-iteration TimeoutExpired preserves prior common_meta fields
+        now = [base_ts]
+
+        def advance_sleep(sec):
+          now[0] += sec
+
+        with mock.patch(
+            "subprocess.run",
+            side_effect=[
+                mock.MagicMock(
+                    stdout=json.dumps(pending_payload), stderr="", returncode=0
+                ),
+                subprocess.TimeoutExpired(
+                    cmd=["gh", "api", "graphql"], timeout=12.5
+                ),
+            ],
+        ), mock.patch("time.time", side_effect=lambda: now[0]), mock.patch(
+            "time.sleep", side_effect=advance_sleep
+        ):
+          res_mid = poll_ci_status(
+              pr_number=603,
+              ws=ws_dir,
+              poll_interval_sec=10,
+              max_wait_sec=60,
+              hosting_mode="github",
+              expected_branch="feat/603-github-poll-timeout",
+          )
+        self.assertEqual(res_mid["mode"], "github_error")
+        self.assertEqual(res_mid["ciStatus"], "ERROR")
+        self.assertEqual(res_mid["sessionStatus"], "ERROR")
+        self.assertIs(res_mid["readyToLand"], False)
+        self.assertIs(res_mid["retryable"], True)
+        self.assertEqual(
+            res_mid["prUrl"], "https://github.com/org/repo/pull/603"
+        )
+        self.assertEqual(
+            res_mid["headBranch"], "feat/603-github-poll-timeout"
+        )
+        self.assertEqual(
+            res_mid["message"], "gh api graphql timed out after 12.5s."
+        )
+
+  def test_rest_branch_protection_fallback_passes_bounded_timeout_and_degrades_on_timeout_expired(
+      self,
+  ):
+    """REST branch-protection fallback passes bounded timeout and degrades on TimeoutExpired."""
+    no_bp_payload = _make_graphql_pr_payload(
+        pr_number=603,
+        head_branch="feat/603-github-poll-timeout",
+        branch_protection=None,
+        review_decision="REVIEW_REQUIRED",
+        merge_state="BLOCKED",
+        latest_opinionated_reviews=[{
+            "author": {"login": "alice"},
+            "state": "APPROVED",
+            "body": "+1",
+            "submittedAt": "2026-12-22T12:00:00Z",
+            "commit": {"oid": "sha_head_001"},
+        }],
+    )
+    rest_ok = {
+        "required_pull_request_reviews": {
+            "required_approving_review_count": 2,
+            "dismiss_stale_reviews": True,
+            "require_code_owner_reviews": True,
+        }
+    }
+    base_ts = datetime.datetime(
+        2026, 12, 22, 12, 0, 0, tzinfo=datetime.timezone.utc
+    ).timestamp()
+
+    with tempfile.TemporaryDirectory() as ws_dir, tempfile.TemporaryDirectory() as fake_home:
+      _write_ci_config(
+          ws_dir,
+          {
+              "quiescenceSeconds": 0,
+              "enablePeerReviews": True,
+              "minApprovals": 2,
+              "enableSessionParking": True,
+          },
+      )
+      with mock.patch.dict(os.environ, _clean_env(fake_home), clear=True):
+        # 1. Single-probe REST fallback passes 15.0s default timeout
+        single_probe_rest_timeouts = []
+
+        def rest_success_single(cmd, **kwargs):
+          if cmd[:3] == ["gh", "api", "graphql"]:
+            return mock.MagicMock(
+                stdout=json.dumps(no_bp_payload), stderr="", returncode=0
+            )
+          single_probe_rest_timeouts.append(kwargs.get("timeout"))
+          return mock.MagicMock(
+              stdout=json.dumps(rest_ok), stderr="", returncode=0
+          )
+
+        with mock.patch("subprocess.run", side_effect=rest_success_single):
+          res_single = poll_ci_status(
+              pr_number=603,
+              ws=ws_dir,
+              max_wait_sec=1,
+              hosting_mode="github",
+              expected_branch="feat/603-github-poll-timeout",
+          )
+        self.assertEqual(res_single["policySource"], "rest")
+        self.assertEqual(single_probe_rest_timeouts, [15.0])
+
+        # 2. Multi-iteration tight max_wait_sec=10 caps REST timeout to 10.0s
+        capped_rest_timeouts = []
+
+        def rest_success_capped(cmd, **kwargs):
+          if cmd[:3] == ["gh", "api", "graphql"]:
+            return mock.MagicMock(
+                stdout=json.dumps(no_bp_payload), stderr="", returncode=0
+            )
+          capped_rest_timeouts.append(kwargs.get("timeout"))
+          return mock.MagicMock(
+              stdout=json.dumps(rest_ok), stderr="", returncode=0
+          )
+
+        with mock.patch(
+            "subprocess.run", side_effect=rest_success_capped
+        ), mock.patch("time.time", return_value=base_ts):
+          res_capped = poll_ci_status(
+              pr_number=603,
+              ws=ws_dir,
+              max_wait_sec=10,
+              hosting_mode="github",
+              expected_branch="feat/603-github-poll-timeout",
+          )
+        self.assertEqual(res_capped["policySource"], "rest")
+        self.assertEqual(capped_rest_timeouts, [10.0])
+
+        # 3. REST TimeoutExpired degrades cleanly to policySource='fallback'
+        rest_timeout_seen = []
+
+        def rest_times_out(cmd, **kwargs):
+          if cmd[:3] == ["gh", "api", "graphql"]:
+            return mock.MagicMock(
+                stdout=json.dumps(no_bp_payload), stderr="", returncode=0
+            )
+          rest_timeout_seen.append(kwargs.get("timeout"))
+          raise subprocess.TimeoutExpired(cmd=cmd, timeout=kwargs.get("timeout"))
+
+        with mock.patch("subprocess.run", side_effect=rest_times_out):
+          res_fb = poll_ci_status(
+              pr_number=603,
+              ws=ws_dir,
+              max_wait_sec=1,
+              hosting_mode="github",
+              expected_branch="feat/603-github-poll-timeout",
+          )
+        self.assertEqual(rest_timeout_seen, [15.0])
+        self.assertEqual(res_fb["ciStatus"], "SUCCESS")
+        self.assertEqual(res_fb["policySource"], "fallback")
+        self.assertEqual(res_fb["requiredApprovals"], 2)
+        self.assertIs(res_fb["readyToLand"], False)
+        self.assertIs(res_fb["parkingRecommended"], True)
+
+
 if __name__ == "__main__":
   unittest.main()

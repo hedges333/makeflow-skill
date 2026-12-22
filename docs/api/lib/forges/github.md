@@ -108,7 +108,10 @@ Returns:
   Normalized dictionary matching the ``poll_ci_status`` response schema,
   including ``pollIntervalSeconds``, ``quiescenceSeconds``, and (when
   pending) ``quiescenceRemainingSeconds`` and
-  ``recommendedNextPollSeconds``.
+  ``recommendedNextPollSeconds``. Bounded ``gh`` subprocess timeouts return
+  a structured retryable error payload (``mode="github_error"``,
+  ``ciStatus="ERROR"``, ``retryable=True``) without hanging past
+  ``max_wait_sec``.
 
 #### `GitHubForgeProvider.merge_change_request(self, pr_number: int = 0, branch: str = '', strategy: str = 'squash', delete_branch: bool = True) -> Dict[str, Any]`
 
