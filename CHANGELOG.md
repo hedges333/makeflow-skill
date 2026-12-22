@@ -219,6 +219,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-571: Key closeout scar exposures by (scar_id, source_tier) in lib/scars/closeout.py and resolve colliding tiers in lib/scars/telemetry.py with 10 hermetic tests.
 - GH-605: Isolate state_dir in Git guard test calls across test_provider_decoupling.py, test_git_safety.py, and test_mcp_server.py and add armed-autopilot isolation and AST invariant tests.
 - GH-603: Add bounded subprocess timeouts and TimeoutExpired handling to GitHubForgeProvider GraphQL polling and REST branch-protection fallback requests.
+- GH-611: Add stopword filtering, short-token prefix cutoff, tiered FTS5 quorum matching, and concise keyword guidance in workflow_query_scars to prevent AND-to-OR blowups.
 
 ### Removed
 
