@@ -559,7 +559,8 @@ def _parse_workflow_gates_cli_advance(exe, rem, cwd_dir, default_state_dir, ctx)
   if not _consume_workflow_gates_entry(exe, args):
     return None
   is_complete_sync = "complete-sync" in args
-  if "advance" not in args and not is_complete_sync:
+  is_nbo_relock = "relock-nbo-remediation" in args
+  if "advance" not in args and not is_complete_sync and not is_nbo_relock:
     return None
   prior, prefix_env = ctx if isinstance(ctx, tuple) else (str(ctx or ""), {})
 
@@ -626,6 +627,8 @@ def _parse_workflow_gates_cli_advance(exe, rem, cwd_dir, default_state_dir, ctx)
   )
   if is_complete_sync:
     next_t = _resolve_complete_sync_target(raw_return_to, st_dir)
+  elif is_nbo_relock:
+    next_t = "T45"
   else:
     next_t = _GOAL_OR_INIT_TO_TARGET.get(raw_to, raw_to)
     if raw_to == "finish":
@@ -633,9 +636,13 @@ def _parse_workflow_gates_cli_advance(exe, rem, cwd_dir, default_state_dir, ctx)
   if not next_t:
     return None
   curr_t = (
-      _GOAL_OR_INIT_TO_TARGET.get(raw_from, raw_from)
-      if raw_from
-      else _infer_shell_current_target(st_dir, prior, next_target=next_t)
+      "T40"
+      if is_nbo_relock
+      else (
+          _GOAL_OR_INIT_TO_TARGET.get(raw_from, raw_from)
+          if raw_from
+          else _infer_shell_current_target(st_dir, prior, next_target=next_t)
+      )
   )
   return _build_shell_adv_record(
       curr_t,
@@ -643,7 +650,9 @@ def _parse_workflow_gates_cli_advance(exe, rem, cwd_dir, default_state_dir, ctx)
       approved,
       complete,
       (eff_root, st_dir),
-      from_omitted=(False if is_complete_sync else not bool(raw_from)),
+      from_omitted=(
+          False if (is_complete_sync or is_nbo_relock) else not bool(raw_from)
+      ),
       autopilot_raw=autopilot_raw,
   )
 
@@ -714,6 +723,7 @@ def _extract_shell_advance_calls(cmd_str, default_state_dir=""):
         for goal in goals:
           complete = goal == "finish"
           is_complete_sync = goal == "complete-sync"
+          is_nbo_relock = goal == "relock-nbo-remediation"
           if goal in _MAKE_GOAL_TO_TARGET:
             next_t = _MAKE_GOAL_TO_TARGET[goal]
           elif goal == "advance":
@@ -724,16 +734,22 @@ def _extract_shell_advance_calls(cmd_str, default_state_dir=""):
             next_t = _resolve_complete_sync_target(
                 mvars.get("RETURN_TO", ""), st_dir
             )
+          elif is_nbo_relock:
+            next_t = "T45"
           else:
             continue
           if not next_t:
             continue
           raw_from = mvars.get("FROM", "")
           curr_t = (
-              _GOAL_OR_INIT_TO_TARGET.get(raw_from, raw_from)
-              if raw_from
-              else _infer_shell_current_target(
-                  st_dir, prior_target, next_target=next_t
+              "T40"
+              if is_nbo_relock
+              else (
+                  _GOAL_OR_INIT_TO_TARGET.get(raw_from, raw_from)
+                  if raw_from
+                  else _infer_shell_current_target(
+                      st_dir, prior_target, next_target=next_t
+                  )
               )
           )
           rec = _build_shell_adv_record(
@@ -742,7 +758,11 @@ def _extract_shell_advance_calls(cmd_str, default_state_dir=""):
               mvars.get("APPROVED"),
               complete,
               (ws_dir, st_dir),
-              from_omitted=(False if is_complete_sync else not bool(raw_from)),
+              from_omitted=(
+                  False
+                  if (is_complete_sync or is_nbo_relock)
+                  else not bool(raw_from)
+              ),
               autopilot_raw=mvars.get("AUTOPILOT", ""),
           )
           extracted.append(rec)
@@ -2486,6 +2506,101 @@ def evaluate_review_chat_template_boundary(
       ),
   )
   return False, buf.getvalue().strip()
+
+
+def is_autonomous_review_remediation_context(state_dir, transcript_path=""):
+  """Returns True when workflow is in an autonomous review or auto-remediation turn.
+
+  Enforces ``SCAR-PROC-0108`` by detecting Target 40, Target 42, Target 45, or
+  an active auto-remediation pass in Target 30 where no intervening human
+  ``USER_INPUT`` turn has occurred since entering Target 40, Target 42, or
+  Target 45, transitioning ``T40 -> T30``, or receiving a critic subagent
+  wakeup. Allows escalating to ``force_ask`` on compacted or rotated Target 42
+  and Target 45 transcripts once explicit human ``USER_INPUT`` follows any
+  same-transcript ``gate_entry.json`` anchor.
+
+  Args:
+    state_dir: Path to ``.workflow/state``.
+    transcript_path: Optional session transcript JSONL path.
+
+  Returns:
+    True when autonomous GitHub issue creation must be denied, otherwise False.
+  """
+  if not state_dir or not isinstance(state_dir, str) or not os.path.isdir(state_dir):
+    return False
+  active = ActiveStateStore(state_dir).load()
+  if active is None or active.is_complete():
+    return False
+  target = active.target
+  in_review_phase = target in ("T40", "T42", "T45")
+  in_auto_remediate_t30 = False
+  if target == "T30":
+    ar_path = os.path.join(state_dir, "40_auto_remediate_state.json")
+    if os.path.isfile(ar_path):
+      try:
+        with open(ar_path, "r", encoding="utf-8") as fh:
+          ar_data = json.load(fh)
+        raw_used = ar_data.get("roundsUsed", 0) if isinstance(ar_data, dict) else 0
+        if isinstance(raw_used, int) and not isinstance(raw_used, bool) and raw_used > 0:
+          in_auto_remediate_t30 = True
+      except (OSError, UnicodeDecodeError, ValueError, TypeError):
+        in_auto_remediate_t30 = False
+  if not (in_review_phase or in_auto_remediate_t30):
+    return False
+
+  entry = read_gate_entry(state_dir)
+  eff_transcript = str(transcript_path or "").strip() or (
+      str(entry.get("transcriptPath") or "").strip() if entry else ""
+  )
+  steps = load_transcript_steps(eff_transcript) if eff_transcript else []
+  if not steps:
+    return True
+
+  last_user_pos = -1
+  last_user_eff_idx = -1
+  last_autonomous_review_pos = -1
+  for pos, st in enumerate(steps):
+    if is_human_user_input_step(st):
+      last_user_pos = pos
+      last_user_eff_idx = _step_effective_index(st, pos)
+    if is_subagent_wakeup_step(st):
+      last_autonomous_review_pos = pos
+    if not isinstance(st, dict) or st.get("type") != "PLANNER_RESPONSE":
+      continue
+    for adv in _extract_effective_advance_calls(
+        st.get("tool_calls") or [], default_state_dir=state_dir
+    ):
+      next_t = adv.get("nextTarget")
+      curr_t = adv.get("currentTarget")
+      if next_t in ("T40", "T42", "T45") or (
+          curr_t == "T40" and next_t == "T30"
+      ):
+        last_autonomous_review_pos = pos
+
+  if last_autonomous_review_pos != -1:
+    return last_user_pos <= last_autonomous_review_pos
+
+  # Rotated or compacted transcript at T42/T45 without an in-transcript review entry:
+  # allow escalating to force_ask when explicit human USER_INPUT follows any
+  # same-transcript gate_entry.json anchor (SCAR-PROC-0108).
+  if target in ("T42", "T45") and last_user_pos != -1:
+    if entry and entry.get("gate") == target:
+      entry_tr = str(entry.get("transcriptPath") or "").strip()
+      same_transcript = (not entry_tr) or (
+          os.path.abspath(entry_tr) == os.path.abspath(eff_transcript)
+      )
+      if same_transcript:
+        if entry.get("humanTurnVerified"):
+          return False
+        raw_entry_idx = entry.get("entryStepIndex", -1)
+        if (
+            isinstance(raw_entry_idx, int)
+            and not isinstance(raw_entry_idx, bool)
+            and raw_entry_idx >= 0
+        ):
+          return last_user_eff_idx <= raw_entry_idx
+    return False
+  return True
 
 
 def evaluate_command_turn_boundary(cmd_gate, transcript_path, state_dir=None):

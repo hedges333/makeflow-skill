@@ -46,6 +46,7 @@ from lib.gates.autopilot_gates import (
     ArmAutopilotRequest, DisarmAutopilotRequest, disarm_autopilot_if_armed,
     disarm_autopilot_on_sync_conflict, dispatch_autopilot_gate,
 )
+from lib.gates.auto_remediate import dispatch_nbo_relock_gate
 from lib.gates.sync_gates import CompleteSyncRequest, PrepareSyncRequest, dispatch_sync_gate
 from lib.gates.plan_validation import build_plan_spec_failure, validate_plan_file
 from lib.gates.plugin_gates import (
@@ -777,7 +778,8 @@ class WorkflowGatesScript(BaseScript):
         "commit-msg": self._check_commit_msg, "post-commit": self._check_post_commit,
         "main-sync": self._check_main_sync, "prepare-sync": self._run_sync_gate,
         "complete-sync": self._run_sync_gate, "rebuild-artifacts": self._run_artifact_gate,
-        "relock-artifacts": self._run_artifact_gate, "arm-autopilot": self._run_autopilot_gate,
+        "relock-artifacts": self._run_artifact_gate, "relock-nbo-remediation": lambda: dispatch_nbo_relock_gate(self),
+        "arm-autopilot": self._run_autopilot_gate,
         "disarm-autopilot": self._run_autopilot_gate, "verify-regression": self._verify_regression,
         "check-regression": self._check_regression, "verify-trial-merge": self._verify_trial_merge,
         "repo-tree": self._repo_tree, "git-ancestry": self._git_ancestry,

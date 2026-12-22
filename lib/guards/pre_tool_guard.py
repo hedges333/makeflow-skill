@@ -125,6 +125,7 @@ from lib.guards.turn_boundary import (
     extract_advance_target_calls,
     extract_arm_autopilot_calls,
     format_missing_from_recovery_message,
+    is_autonomous_review_remediation_context,
     is_from_omitted_recovery_transition,
     is_verified_autopilot_armed,
     load_transcript_steps,
@@ -788,6 +789,25 @@ def _evaluate_git_tokens(
       )
   )
 
+  if verdict.rule == "gh_issue_create":
+    if effective_state_dir and is_autonomous_review_remediation_context(
+        effective_state_dir, transcript_path=transcript_path
+    ):
+      return (
+          "deny",
+          "BLOCKED: [SCAR-PROC-0108] AUTONOMOUS_ISSUE_CREATION_BLOCKED:"
+          " Automatic GitHub issue creation is prohibited during adversarial"
+          " review or auto-remediation turns. Present deferred or unrelated"
+          " NBOs in chat and obtain explicit human confirmation before running"
+          " 'gh issue create'.",
+      )
+    return (
+        "force_ask",
+        "SCAR-PROC-0108 Issue Creation Gate: 'gh issue create' requires"
+        " explicit human confirmation. Never auto-create GitHub issues for"
+        " deferred or unrelated NBOs.",
+    )
+
   if verdict.rule in ("gh_pr_merge", "forge_merge"):
     if transcript_path or state_dir:
       ok, reason = evaluate_command_turn_boundary(
@@ -1074,6 +1094,7 @@ STATE_GOVERNANCE_RELPATHS = frozenset({
     ".workflow/state/Makefile",
     ".workflow/state/30_tdd_receipt.json",
     ".workflow/state/30_regression_receipt.json",
+    ".workflow/state/40_auto_remediate_state.json",
     ".workflow/state/75_trial_merge_receipt.json",
     ".workflow/state/90_scar_mining_receipt.json",
     ".workflow/state/approvals.json",
@@ -1117,6 +1138,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "lib/forges/registry.py",
     "lib/gates/__init__.py",
     "lib/gates/artifact_relock.py",
+    "lib/gates/auto_remediate.py",
     "lib/gates/autopilot_gates.py",
     "lib/gates/commit_gates.py",
     "lib/gates/intake_gates.py",

@@ -17,6 +17,9 @@ from lib.config.defaults import (
     CI_STR_ENV_MAPPINGS,
     DEFAULT_GUARDS_OUTPUT_LIMIT_MODE,
     DEFAULT_GUARDS_SCHEDULE_POLL_MODE,
+    DEFAULT_REVIEW_AUTO_REMEDIATE,
+    DEFAULT_REVIEW_AUTO_REMEDIATE_MAX_ROUNDS,
+    DEFAULT_REVIEW_SKIP_CRITIC_REAUDIT_FOR_NBO_ONLY,
     DEFAULT_SCAR_AUTOMATION_EXPOSURE_THRESHOLD,
     DEFAULT_SCAR_DATABASES,
     DEFAULT_SCAR_INCLUDE_DORMANT,
@@ -27,7 +30,10 @@ from lib.config.defaults import (
     GUARDS_OUTPUT_LIMIT_MODE_ENV_VAR,
     GUARDS_SCHEDULE_POLL_MODE_ENV_VAR,
     RELEASE_PROMPT_ON_FINISH_ENV_VAR,
+    REVIEW_AUTO_REMEDIATE_ENV_VAR,
+    REVIEW_AUTO_REMEDIATE_MAX_ROUNDS_ENV_VAR,
     REVIEW_NBO_DISPLAY_FORMAT_ENV_VAR,
+    REVIEW_SKIP_CRITIC_REAUDIT_FOR_NBO_ONLY_ENV_VAR,
     SCARS_AUTOMATION_EXPOSURE_THRESHOLD_ENV_VAR,
     SCARS_INCLUDE_DORMANT_ENV_VAR,
     SCARS_QUERY_LIMIT_ENV_VAR,
@@ -39,6 +45,7 @@ from lib.config.defaults import (
     VALID_GUARDS_OUTPUT_LIMIT_MODES,
     VALID_GUARDS_SCHEDULE_POLL_MODES,
     VALID_PLANNING_BDD_MODES,
+    VALID_REVIEW_AUTO_REMEDIATE_MODES,
     VALID_REVIEW_NBO_DISPLAY_FORMATS,
     VALID_WORKER_MODES,
     WORKER_MODE_ENV_MAPPINGS,
@@ -317,8 +324,11 @@ def _normalize_review_config(raw_review):
   review_dict = (
       copy.deepcopy(raw_review) if isinstance(raw_review, dict) else {}
   )
-  if not isinstance(review_dict.get("maxReviewRounds"), int) or isinstance(
-      review_dict.get("maxReviewRounds"), bool
+  raw_max_rounds = review_dict.get("maxReviewRounds")
+  if (
+      not isinstance(raw_max_rounds, int)
+      or isinstance(raw_max_rounds, bool)
+      or raw_max_rounds < 1
   ):
     review_dict["maxReviewRounds"] = 3
   if not isinstance(review_dict.get("strictSixPillars"), bool):
@@ -331,6 +341,27 @@ def _normalize_review_config(raw_review):
   cleaned_fmt = raw_fmt.strip().lower() if isinstance(raw_fmt, str) else ""
   review_dict["nboDisplayFormat"] = (
       cleaned_fmt if cleaned_fmt in VALID_REVIEW_NBO_DISPLAY_FORMATS else "list"
+  )
+  raw_auto = review_dict.get("autoRemediate")
+  cleaned_auto = raw_auto.strip().lower() if isinstance(raw_auto, str) else ""
+  review_dict["autoRemediate"] = (
+      cleaned_auto
+      if cleaned_auto in VALID_REVIEW_AUTO_REMEDIATE_MODES
+      else DEFAULT_REVIEW_AUTO_REMEDIATE
+  )
+  max_rounds_cap = max(1, review_dict["maxReviewRounds"])
+  parsed_auto_rounds = _parse_positive_int(
+      review_dict.get("autoRemediateMaxRounds"),
+      DEFAULT_REVIEW_AUTO_REMEDIATE_MAX_ROUNDS,
+  )
+  review_dict["autoRemediateMaxRounds"] = min(
+      parsed_auto_rounds, max_rounds_cap
+  )
+  raw_skip = review_dict.get("skipCriticReauditForNboOnly")
+  review_dict["skipCriticReauditForNboOnly"] = (
+      raw_skip
+      if isinstance(raw_skip, bool)
+      else DEFAULT_REVIEW_SKIP_CRITIC_REAUDIT_FOR_NBO_ONLY
   )
   return review_dict
 
@@ -347,6 +378,37 @@ def _apply_review_env_overrides(
     if cleaned_fmt in VALID_REVIEW_NBO_DISPLAY_FORMATS:
       review_cfg["nboDisplayFormat"] = cleaned_fmt
       applied.append((REVIEW_NBO_DISPLAY_FORMAT_ENV_VAR, cleaned_fmt))
+  raw_auto = source.get(REVIEW_AUTO_REMEDIATE_ENV_VAR)
+  if raw_auto is not None:
+    cleaned_auto = raw_auto.strip().lower()
+    if cleaned_auto in VALID_REVIEW_AUTO_REMEDIATE_MODES:
+      review_cfg["autoRemediate"] = cleaned_auto
+      applied.append((REVIEW_AUTO_REMEDIATE_ENV_VAR, cleaned_auto))
+  raw_auto_rounds = _parse_positive_int(
+      source.get(REVIEW_AUTO_REMEDIATE_MAX_ROUNDS_ENV_VAR), None
+  )
+  if raw_auto_rounds is not None:
+    raw_cap = review_cfg.get("maxReviewRounds", 3)
+    max_rounds_cap = (
+        raw_cap
+        if isinstance(raw_cap, int)
+        and not isinstance(raw_cap, bool)
+        and raw_cap >= 1
+        else 3
+    )
+    clamped_rounds = min(raw_auto_rounds, max_rounds_cap)
+    review_cfg["autoRemediateMaxRounds"] = clamped_rounds
+    applied.append(
+        (REVIEW_AUTO_REMEDIATE_MAX_ROUNDS_ENV_VAR, clamped_rounds)
+    )
+  parsed_skip = _parse_bool_env(
+      source.get(REVIEW_SKIP_CRITIC_REAUDIT_FOR_NBO_ONLY_ENV_VAR)
+  )
+  if parsed_skip is not None:
+    review_cfg["skipCriticReauditForNboOnly"] = parsed_skip
+    applied.append(
+        (REVIEW_SKIP_CRITIC_REAUDIT_FOR_NBO_ONLY_ENV_VAR, parsed_skip)
+    )
   return applied
 
 

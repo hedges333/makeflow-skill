@@ -338,6 +338,25 @@ Returns:
   Tuple ``(allowed, deny_reason)`` with a formatted ``SCAR-HCI-0008``
   ``REVIEW_CHAT_TEMPLATE_VIOLATION`` Vector 4 Reflex when denied.
 
+### `is_autonomous_review_remediation_context(state_dir, transcript_path = '')`
+
+Returns True when workflow is in an autonomous review or auto-remediation turn.
+
+Enforces ``SCAR-PROC-0108`` by detecting Target 40, Target 42, Target 45, or
+an active auto-remediation pass in Target 30 where no intervening human
+``USER_INPUT`` turn has occurred since entering Target 40, Target 42, or
+Target 45, transitioning ``T40 -> T30``, or receiving a critic subagent
+wakeup. Allows escalating to ``force_ask`` on compacted or rotated Target 42
+and Target 45 transcripts once explicit human ``USER_INPUT`` follows any
+same-transcript ``gate_entry.json`` anchor.
+
+Args:
+  state_dir: Path to ``.workflow/state``.
+  transcript_path: Optional session transcript JSONL path.
+
+Returns:
+  True when autonomous GitHub issue creation must be denied, otherwise False.
+
 ### `evaluate_command_turn_boundary(cmd_gate, transcript_path, state_dir = None)`
 
 Verifies that a pause-gated command is not run in the same turn as gate entry.

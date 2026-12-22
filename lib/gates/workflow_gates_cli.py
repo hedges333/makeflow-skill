@@ -593,6 +593,51 @@ def _register_artifact_subparsers(subparsers: Any) -> None:
       help="Hydrate REGRESSION_CMD and SUBPROJECT from environment.",
   )
 
+  p_nbo = subparsers.add_parser(
+      "relock-nbo-remediation",
+      help="Verify NBO-only auto-remediation and re-lock approved_tree.txt directly into Target 45.",
+      description="Verify APPROVED critic review, regression, and static checks for opt-in NBO-only auto-remediation, re-lock approved_tree.txt, and enter Target 45 pause gate.",
+      epilog="Example:\n  python3 scripts/workflow_gates.py --repo-root . relock-nbo-remediation",
+      formatter_class=argparse.RawDescriptionHelpFormatter,
+  )
+  p_nbo.add_argument(
+      "--cmd",
+      dest="regression_cmd",
+      default="",
+      help="Optional explicit regression command override for verify-regression.",
+  )
+  p_nbo.add_argument(
+      "--subproject",
+      dest="subproject",
+      default="",
+      help="Optional relative subproject path for verify-regression.",
+  )
+  p_nbo.add_argument(
+      "--timeout",
+      dest="timeout",
+      type=float,
+      default=None,
+      help="Optional timeout in seconds for regression and static checks.",
+  )
+  p_nbo.add_argument(
+      "--transcript",
+      dest="adv_transcript",
+      default="",
+      help="Optional active transcript JSONL path recorded on Target 45 gate entry.",
+  )
+  p_nbo.add_argument(
+      "--json",
+      action="store_true",
+      dest="sub_json",
+      help="Emit output or Vector 4 Reflex errors as JSON.",
+  )
+  p_nbo.add_argument(
+      "--make-env",
+      action="store_true",
+      dest="sub_make_env",
+      help="Hydrate REGRESSION_CMD, SUBPROJECT, and TRANSCRIPT from environment.",
+  )
+
 
 def _register_autopilot_subparsers(subparsers: Any) -> None:
   """Registers arm-autopilot and disarm-autopilot subparsers (GH-590)."""
@@ -1238,7 +1283,7 @@ def parse_workflow_gates_args(
         "Specify a gate subcommand: init-makefile, plugin-files, skill-budget, "
         "agents-budget, intake, check-plan, check-report, approved-tree, commit-msg, post-commit, main-sync, "
         "prepare-sync, complete-sync, rebuild-artifacts, relock-artifacts, "
-        "arm-autopilot, disarm-autopilot, "
+        "relock-nbo-remediation, arm-autopilot, disarm-autopilot, "
         "verify-regression, check-regression, verify-trial-merge, repo-tree, git-ancestry, promote-review, "
         "park-session, resume-parked, terminal-title, release-intake, "
         "release-lock, read-init-d, or advance."
@@ -1283,11 +1328,16 @@ def parse_workflow_gates_args(
       "check-regression",
       "verify-trial-merge",
       "relock-artifacts",
+      "relock-nbo-remediation",
   ):
     target.regression_cmd = str(getattr(ns, "regression_cmd", "") or "").strip()
     raw_sub = getattr(ns, "subproject", None)
     target.subproject = str(raw_sub).strip() if raw_sub is not None else ""
     target.regression_timeout = getattr(ns, "timeout", None)
+    if ns.gate == "relock-nbo-remediation":
+      target.adv_transcript = str(
+          getattr(ns, "adv_transcript", "") or ""
+      ).strip()
   elif ns.gate == "repo-tree":
     if ns.tree_approved_limit is not None and ns.tree_approved_limit <= 0:
       parser.error("--approved-limit must be a positive integer.")
