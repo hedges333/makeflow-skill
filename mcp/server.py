@@ -479,10 +479,12 @@ def handle_tools_list(request_id):
                       "type": "string",
                       "description": (
                           "Optional keyword or scar ID search query when at"
-                          " least one filter is provided. Required"
-                          " unless 'diagnosticCode' is provided for T15, T20,"
-                          " T30, and T40 workflow phase queries (e.g. 'sqlite"
-                          " locking', 'SCAR-ARCH-0005')."
+                          " least one filter is provided. Required unless"
+                          " 'diagnosticCode' is provided for T15, T20, T30,"
+                          " and T40 workflow phase queries. Pass 2 to 4"
+                          " domain-specific keywords (e.g. 'sqlite locking',"
+                          " 'SCAR-ARCH-0005'), or run multiple narrow queries."
+                          " Avoid 8 to 10 word strings."
                       ),
                   },
                   "category": {

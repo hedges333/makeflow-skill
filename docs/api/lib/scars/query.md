@@ -187,7 +187,12 @@ lower-precedence rows without reading upstream ``ss_id`` values.
 
 Args:
   db_path: Single SQLite database file path or ordered sequence of paths.
-  query: Optional keyword or scar ID search string.
+  query: Optional keyword or scar ID search string. Free-text queries strip
+    common English stopwords. Fallback queries omit prefix wildcards on short
+    tokens (``len <= 3``). Queries run strict ``AND`` first. For 3 or more
+    content tokens, empty ``AND`` results use tiered quorum matching ordered
+    by matched-token count descending and BM25 rank ascending. Queries fall
+    back to 1-of-``K`` ``OR`` only when zero scars match 2 or more tokens.
   category: Optional category code or prose alias filter.
   language: Optional normalized language tag filter. Expands superset languages
     via ``expand_query_languages`` so ``typescript`` matches ``typescript``

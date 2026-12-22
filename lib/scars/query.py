@@ -6,10 +6,11 @@ migration, and namespace-safe cross-tier shadowing (``SCAR-LOCAL-DATA-0002``).
 """
 
 from dataclasses import dataclass
+import math
 import os
 import re
 import sqlite3
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple, Union
+from typing import Any, Dict, FrozenSet, Iterable, List, Mapping, Optional, Sequence, Set, Tuple, Union
 
 from lib.config.defaults import (
     DEFAULT_SCAR_INCLUDE_DORMANT,
@@ -429,21 +430,239 @@ def select_scar_row_by_id(
   return result
 
 
-def _sanitize_fts_query(query: str, *, operator: str = "AND") -> str:
+_FTS_TOKEN_RE = re.compile(r"[a-zA-Z0-9_\-]+")
+_MIN_FALLBACK_PREFIX_LEN = 4
+_QUERY_STOPWORDS: FrozenSet[str] = frozenset({
+    "a",
+    "about",
+    "across",
+    "after",
+    "all",
+    "also",
+    "an",
+    "and",
+    "any",
+    "are",
+    "as",
+    "at",
+    "be",
+    "been",
+    "before",
+    "between",
+    "but",
+    "by",
+    "can",
+    "could",
+    "did",
+    "do",
+    "does",
+    "during",
+    "each",
+    "every",
+    "for",
+    "from",
+    "had",
+    "has",
+    "have",
+    "how",
+    "if",
+    "in",
+    "into",
+    "is",
+    "it",
+    "its",
+    "just",
+    "may",
+    "more",
+    "most",
+    "must",
+    "my",
+    "no",
+    "not",
+    "of",
+    "on",
+    "only",
+    "onto",
+    "or",
+    "our",
+    "over",
+    "per",
+    "should",
+    "so",
+    "some",
+    "such",
+    "than",
+    "that",
+    "the",
+    "their",
+    "them",
+    "then",
+    "there",
+    "these",
+    "they",
+    "this",
+    "those",
+    "through",
+    "to",
+    "under",
+    "upon",
+    "use",
+    "used",
+    "using",
+    "very",
+    "via",
+    "was",
+    "we",
+    "were",
+    "what",
+    "when",
+    "where",
+    "which",
+    "while",
+    "who",
+    "why",
+    "will",
+    "with",
+    "within",
+    "without",
+    "would",
+    "you",
+    "your",
+})
+
+
+def _filter_query_stopwords(tokens: Sequence[str]) -> Tuple[str, ...]:
+  """Deduplicates tokens case-insensitively and strips common English stopwords.
+
+  Preserves scar IDs and technical identifiers. When every extracted token is a
+  stopword, returns the deduplicated raw tokens so explicit stopword queries do
+  not degrade to empty searches.
+  """
+  deduped: List[str] = []
+  seen: Set[str] = set()
+  for raw_tok in tokens:
+    cleaned = raw_tok.replace('"', "").strip()
+    if not cleaned:
+      continue
+    lowered = cleaned.lower()
+    if lowered not in seen:
+      seen.add(lowered)
+      deduped.append(cleaned)
+  if not deduped:
+    return ()
+  content = tuple(tok for tok in deduped if tok.lower() not in _QUERY_STOPWORDS)
+  return content if content else tuple(deduped)
+
+
+def _extract_fts_query_tokens(query: str) -> Tuple[str, ...]:
+  """Tokenizes a free-text FTS5 query and strips common English stopwords."""
+  return _filter_query_stopwords(_FTS_TOKEN_RE.findall(query))
+
+
+def _build_fts_token_clause(token: str, *, allow_prefix: bool = True) -> str:
+  """Builds a single FTS5 MATCH clause for one sanitized token."""
+  cleaned = token.replace('"', "").strip()
+  if not cleaned:
+    return ""
+  if allow_prefix:
+    return f'("{cleaned}" OR "{cleaned}"*)'
+  return f'"{cleaned}"'
+
+
+def _sanitize_fts_query(
+    query: str,
+    *,
+    operator: str = "AND",
+    allow_short_prefix: Optional[bool] = None,
+) -> str:
   """Sanitizes user search query for safe FTS5 MATCH evaluation."""
-  tokens = re.findall(r"[a-zA-Z0-9_\-]+", query)
+  tokens = _extract_fts_query_tokens(query)
   if not tokens:
     return ""
+  is_or = operator.upper() == "OR"
+  short_prefix = (not is_or) if allow_short_prefix is None else allow_short_prefix
   clauses = []
-  for t in tokens:
-    cleaned = t.replace('"', "")
-    if cleaned:
-      clauses.append(f'("{cleaned}" OR "{cleaned}"*)')
+  for tok in tokens:
+    clause = _build_fts_token_clause(
+        tok,
+        allow_prefix=(short_prefix or len(tok) >= _MIN_FALLBACK_PREFIX_LEN),
+    )
+    if clause:
+      clauses.append(clause)
   if not clauses:
     return ""
-  if operator.upper() == "OR":
+  if is_or:
     return " OR ".join(clauses)
   return " AND ".join(clauses)
+
+
+def _compute_quorum_threshold(token_count: int) -> int:
+  """Returns minimum distinct matched-token quorum for multi-term fallback."""
+  if token_count < 3:
+    return max(1, token_count)
+  return max(2, (token_count * 2 + 4) // 5)
+
+
+def _select_quorum_candidates(
+    scored_rows: Sequence[Tuple[int, float, Dict[str, Any]]],
+    token_count: int,
+    *,
+    limit: Optional[int] = None,
+) -> List[Dict[str, Any]]:
+  """Selects and orders candidate scars by tiered multi-term quorum and BM25 rank.
+
+  For ``K >= 3`` content tokens, prefers candidates reaching
+  ``quorum = max(2, ceil(K * 0.4))``. When zero candidates reach ``quorum``,
+  steps down to the highest non-empty match-count tier ``>= 2``. Falls back to
+  1-of-``K`` matches only when zero candidates match 2 or more content tokens.
+  Orders selected candidates by ``(matched_token_count DESC, bm25_rank ASC,
+  id ASC)`` and applies ``limit`` only after tier selection.
+  """
+  valid: List[Tuple[int, float, Dict[str, Any]]] = []
+  for match_count, raw_rank, row in scored_rows:
+    if match_count <= 0:
+      continue
+    rank_val = float(raw_rank) if math.isfinite(float(raw_rank)) else 0.0
+    valid.append((int(match_count), rank_val, row))
+  if not valid:
+    return []
+
+  quorum = _compute_quorum_threshold(token_count)
+  selected = [item for item in valid if item[0] >= quorum]
+  if not selected:
+    best_count = max(item[0] for item in valid)
+    if best_count >= 2:
+      selected = [item for item in valid if item[0] == best_count]
+    else:
+      selected = list(valid)
+
+  selected.sort(key=lambda item: (-item[0], item[1], str(item[2].get("id") or "")))
+  if limit is not None:
+    selected = selected[:limit]
+  return [item[2] for item in selected]
+
+
+def _count_like_token_matches(
+    row: Mapping[str, Any],
+    tokens: Sequence[str],
+) -> int:
+  """Counts distinct query tokens matching searchable text fields on a scar row."""
+  text_parts: List[str] = [
+      str(row.get("title") or ""),
+      str(row.get("wound") or ""),
+      str(row.get("trap") or ""),
+      str(row.get("reflex") or ""),
+      str(row.get("socratic_probe") or ""),
+      str(row.get("appliesWhen") or ""),
+      str(row.get("id") or ""),
+      str(row.get("original_id") or ""),
+  ]
+  for list_key in ("keywords", "languages", "frameworks", "diagnostic_codes"):
+    raw_items = row.get(list_key)
+    if isinstance(raw_items, (list, tuple)):
+      text_parts.extend(str(item) for item in raw_items)
+  haystack = " ".join(text_parts).lower()
+  return sum(1 for tok in tokens if tok in haystack)
 
 
 def _format_scar_row(row: Any) -> Dict[str, Any]:
@@ -1232,9 +1451,23 @@ def _query_scars_connection(
     select_fields = caps["select_fields"]
 
     cur.execute(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name='scars_fts'"
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name='scars_fts'"
     )
-    has_fts = cur.fetchone() is not None
+    fts_meta_row = cur.fetchone()
+    has_fts = fts_meta_row is not None
+    fts_populated = False
+    fts_id_unindexed = False
+    if has_fts:
+      fts_sql_norm = re.sub(r"\s+", " ", str(fts_meta_row[0] or "").lower())
+      fts_id_unindexed = (
+          "id unindexed" in fts_sql_norm
+          or "original_id unindexed" in fts_sql_norm
+      )
+      try:
+        cur.execute("SELECT 1 FROM scars_fts LIMIT 1")
+        fts_populated = cur.fetchone() is not None
+      except sqlite3.OperationalError:
+        fts_populated = False
 
     def _collect_rows() -> List[Dict[str, Any]]:
       matched: List[Dict[str, Any]] = []
@@ -1273,20 +1506,151 @@ def _query_scars_connection(
       except sqlite3.OperationalError:
         return []
 
-    if has_fts and qfilter.query.strip():
-      sanitized_and = _sanitize_fts_query(qfilter.query, operator="AND")
-      if sanitized_and:
-        results = _run_fts_query(sanitized_and)
-        if results:
-          return results
-        sanitized_or = _sanitize_fts_query(qfilter.query, operator="OR")
-        if sanitized_or and sanitized_or != sanitized_and:
-          results = _run_fts_query(sanitized_or)
+    def _run_fts_quorum_query(
+        content_tokens: Sequence[str],
+    ) -> List[Dict[str, Any]]:
+      token_clauses: List[str] = []
+      for tok in content_tokens:
+        clause = _build_fts_token_clause(
+            tok,
+            allow_prefix=(len(tok) >= _MIN_FALLBACK_PREFIX_LEN),
+        )
+        if clause:
+          token_clauses.append(clause)
+      if not token_clauses:
+        return []
+
+      combined_or = " OR ".join(token_clauses)
+      sql = (
+          f"SELECT fts.rank, {select_fields}"
+          "FROM scars s "
+          "JOIN scars_fts fts ON s.id = fts.id "
+          "WHERE scars_fts MATCH ? "
+      )
+      fts_params: List[Any] = [combined_or]
+      filtered_sql = _append_filter_clauses(
+          sql, fts_params, caps, qfilter, excluded_tokens
+      )
+      if filtered_sql is None:
+        return []
+      filtered_sql += "ORDER BY fts.rank"
+
+      try:
+        _execute_with_curation_migration(conn, cur, filtered_sql, fts_params)
+        raw_candidates = cur.fetchall()
+      except sqlite3.OperationalError:
+        return []
+
+      candidates: List[Tuple[float, Dict[str, Any]]] = []
+      seen_ids: Set[str] = set()
+      for r in raw_candidates:
+        formatted = _format_scar_row(r[1:])
+        scar_id = str(formatted.get("id") or "")
+        if not scar_id or scar_id in seen_ids:
+          continue
+        if has_shadow and _is_row_shadowed(
+            formatted, shadowed_primary, shadowed_orig
+        ):
+          continue
+        seen_ids.add(scar_id)
+        try:
+          raw_rank = float(r[0]) if r[0] is not None else 0.0
+        except (TypeError, ValueError):
+          raw_rank = 0.0
+        rank_val = raw_rank if math.isfinite(raw_rank) else 0.0
+        candidates.append((rank_val, formatted))
+
+      if not candidates:
+        return []
+
+      match_counts: Dict[str, int] = {
+          str(row["id"]): 0 for _, row in candidates
+      }
+      for tok_clause in token_clauses:
+        try:
+          cur.execute(
+              "SELECT id FROM scars_fts WHERE scars_fts MATCH ?",
+              (tok_clause,),
+          )
+          matched_ids = {
+              str(r[0]) for r in cur.fetchall() if r and r[0] is not None
+          }
+        except sqlite3.OperationalError:
+          continue
+        for scar_id in matched_ids:
+          if scar_id in match_counts:
+            match_counts[scar_id] += 1
+
+      scored = [
+          (match_counts.get(str(row["id"]), 0), rank_val, row)
+          for rank_val, row in candidates
+      ]
+      return _select_quorum_candidates(
+          scored,
+          len(token_clauses),
+          limit=eff_limit,
+      )
+
+    def _run_exact_id_lookup(
+        tokens: Sequence[str],
+    ) -> List[Dict[str, Any]]:
+      lowered = [tok.lower() for tok in tokens if tok]
+      if not lowered:
+        return []
+      placeholders = ", ".join(["?"] * len(lowered))
+      id_params: List[Any] = list(lowered)
+      if caps["has_orig_id"]:
+        sql = (
+            f"SELECT {select_fields}FROM scars s "
+            f"WHERE (LOWER(s.id) IN ({placeholders}) "
+            f"OR LOWER(COALESCE(s.original_id, '')) IN ({placeholders})) "
+        )
+        id_params.extend(lowered)
+      else:
+        sql = (
+            f"SELECT {select_fields}FROM scars s "
+            f"WHERE LOWER(s.id) IN ({placeholders}) "
+        )
+      filtered_sql = _append_filter_clauses(
+          sql, id_params, caps, qfilter, excluded_tokens
+      )
+      if filtered_sql is None:
+        return []
+      if has_shadow or eff_limit is None:
+        filtered_sql += "ORDER BY s.id ASC"
+      else:
+        filtered_sql += "ORDER BY s.id ASC LIMIT ?"
+        id_params.append(eff_limit)
+      _execute_with_curation_migration(conn, cur, filtered_sql, id_params)
+      return _collect_rows()
+
+    if has_fts and fts_populated and qfilter.query.strip():
+      content_tokens = _extract_fts_query_tokens(qfilter.query)
+      if content_tokens:
+        sanitized_and = _sanitize_fts_query(qfilter.query, operator="AND")
+        if sanitized_and:
+          results = _run_fts_query(sanitized_and)
           if results:
             return results
+        if len(content_tokens) >= 3:
+          results = _run_fts_quorum_query(content_tokens)
+          if results:
+            return results
+        elif len(content_tokens) == 2:
+          sanitized_or = _sanitize_fts_query(qfilter.query, operator="OR")
+          if sanitized_or and sanitized_or != sanitized_and:
+            results = _run_fts_query(sanitized_or)
+            if results:
+              return results
+        if fts_id_unindexed:
+          return _run_exact_id_lookup(content_tokens)
+        return []
 
-    query_tokens = [
+    raw_like_tokens = [
         tok.strip().lower() for tok in qfilter.query.split() if tok.strip()
+    ]
+    query_tokens = [
+        tok.lower() for tok in _filter_query_stopwords(raw_like_tokens)
     ]
     has_any_filter = (
         qfilter.mf_target is not None
@@ -1307,7 +1671,11 @@ def _query_scars_connection(
     if not query_tokens and not has_any_filter:
       return []
 
-    def _run_like_query(join_op: str) -> List[Dict[str, Any]]:
+    def _run_like_query(
+        join_op: str,
+        *,
+        apply_limit: bool = True,
+    ) -> List[Dict[str, Any]]:
       like_params: List[Any] = []
       if query_tokens:
         sql = f"SELECT {select_fields}FROM scars s WHERE ("
@@ -1341,17 +1709,39 @@ def _query_scars_connection(
       )
       if filtered_sql is None:
         return []
-      if has_shadow or eff_limit is None:
+      if not apply_limit or has_shadow or eff_limit is None:
         filtered_sql += "ORDER BY s.id ASC"
       else:
         filtered_sql += "ORDER BY s.id ASC LIMIT ?"
         like_params.append(eff_limit)
 
       _execute_with_curation_migration(conn, cur, filtered_sql, like_params)
-      return _collect_rows()
+      if apply_limit:
+        return _collect_rows()
+      matched: List[Dict[str, Any]] = []
+      for r in cur:
+        formatted = _format_scar_row(r)
+        if has_shadow and _is_row_shadowed(
+            formatted, shadowed_primary, shadowed_orig
+        ):
+          continue
+        matched.append(formatted)
+      return matched
 
     results = _run_like_query("AND")
-    if not results and len(query_tokens) > 1:
+    if not results and len(query_tokens) >= 3:
+      like_candidates = _run_like_query("OR", apply_limit=False)
+      if like_candidates:
+        scored_like = [
+            (_count_like_token_matches(row, query_tokens), 0.0, row)
+            for row in like_candidates
+        ]
+        results = _select_quorum_candidates(
+            scored_like,
+            len(query_tokens),
+            limit=eff_limit,
+        )
+    elif not results and len(query_tokens) == 2:
       results = _run_like_query("OR")
     return results
   except (sqlite3.Error, OSError, ValueError):
@@ -1487,7 +1877,12 @@ def query_scars(
 
   Args:
     db_path: Single SQLite database file path or ordered sequence of paths.
-    query: Optional keyword or scar ID search string.
+    query: Optional keyword or scar ID search string. Free-text queries strip
+      common English stopwords. Fallback queries omit prefix wildcards on short
+      tokens (``len <= 3``). Queries run strict ``AND`` first. For 3 or more
+      content tokens, empty ``AND`` results use tiered quorum matching ordered
+      by matched-token count descending and BM25 rank ascending. Queries fall
+      back to 1-of-``K`` ``OR`` only when zero scars match 2 or more tokens.
     category: Optional category code or prose alias filter.
     language: Optional normalized language tag filter. Expands superset languages
       via ``expand_query_languages`` so ``typescript`` matches ``typescript``
