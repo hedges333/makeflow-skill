@@ -20518,5 +20518,23 @@
     "closes_issue": true,
     "tests_added": 20,
     "scars_earned": []
+  },
+  {
+    "id": "GH-603",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/603",
+    "title": "Add explicit subprocess timeout to gh api graphql polling in GitHubForgeProvider",
+    "request": "Add bounded timeouts and TimeoutExpired handling for gh api graphql and REST branch-protection fallback calls in GitHubForgeProvider",
+    "branch": "feat/603-github-poll-timeout",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-22T20:40:00Z",
+    "completed_at": "2026-12-22T21:09:14Z",
+    "commit_sha": "1c80427820cb5384121e9038927d062e4ae7b1a0",
+    "pr_number": 613,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/613",
+    "closes_issue": true,
+    "tests_added": 4,
+    "scars_earned": []
   }
 ]
