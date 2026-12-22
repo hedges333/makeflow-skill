@@ -38,6 +38,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/forges/registry.py`](lib/forges/registry.md) | Registry and auto-detection factory for ``GitForgeProvider`` subclasses (GH-314). |
 | [`lib/gates/__init__.py`](lib/gates/__init__.md) | Workflow DAG state machine, Makefile synthesis, and milestone gate subpackage (GH-317). |
 | [`lib/gates/artifact_relock.py`](lib/gates/artifact_relock.md) | Deterministic generated-artifact conflict fast-path rebuild and re-lock gate (GH-506). |
+| [`lib/gates/auto_remediate.py`](lib/gates/auto_remediate.md) | Opt-in supervisor auto-remediation policy, state store, and NBO re-lock gate (GH-597). |
 | [`lib/gates/autopilot_gates.py`](lib/gates/autopilot_gates.md) | Per-ticket Target 50 Post-Commit Autopilot gate helpers (GH-590). |
 | [`lib/gates/commit_gates.py`](lib/gates/commit_gates.md) | Merkle tree lock, Conventional Commit message, and post-commit gates (GH-274). |
 | [`lib/gates/intake_gates.py`](lib/gates/intake_gates.md) | Target 10 intake hygiene, release lifecycle, and TDD receipt cleanup (GH-274). |

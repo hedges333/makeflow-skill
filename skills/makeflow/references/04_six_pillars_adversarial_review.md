@@ -368,3 +368,42 @@ Live cross-examination breaks cold pull-request habits and surfaces redundant co
 Answer each question from verified code evidence while keeping the turn airlock intact.
 If cross-examination reveals unnecessary code or a defect, return to Target 30 (`implementation-diff FROM=T45`) before committing.
 In Antigravity, demote `<brain>/critic_review.md` with `write_file` (`UserFacing: false`, `RequestFeedback: false`) and a tombstone body.
+
+---
+
+## 7. Opt-In Supervisor Auto-Remediation (GH-597)
+
+By default, `review.autoRemediate` is `"off"` to preserve standard Target 42 and Target 45 pause gates.
+Operators may opt in inside `.workflow/config.json` or user-global config so the supervisor fixes obvious review findings while its prompt cache stays hot.
+
+### 7.1 Configuration Keys and Defaults
+
+- `review.autoRemediate`: Controls opt-in supervisor auto-remediation (`"off"` default, `"blockers"`, or `"blockers_and_recommended_nbos"`).
+- `review.autoRemediateMaxRounds`: Caps supervisor auto-remediation passes per ticket (`1` default, bounded by `review.maxReviewRounds`).
+- `review.skipCriticReauditForNboOnly`: Boolean toggle (`false` default) permitting `relock-nbo-remediation` after an `APPROVED` verdict with recommended `Apply` NBOs.
+
+### 7.2 Strict Read-Only Critic Boundary
+
+Keep `agents/adversarial-critic.md` and `adapters/opencode/agents/adversarial-critic.md` strictly read-only with zero write or mutating tool permissions.
+Perform all code edits, targeted tests, `verify-regression`, `make test-static`, and `approved_tree.txt` re-locking inside Target 30 via the supervisor or `tdd-worker`.
+
+### 7.3 Blocker Auto-Remediation and Fail-Closed Target 42 Halts
+
+When `review.autoRemediate` is `"blockers"` or `"blockers_and_recommended_nbos"` and Target 40 returns `REJECTED` (`blockers > 0`):
+
+1. Promote the round report via `promote-review ROUND=<N>`.
+2. Transition `T40 -> T30` via `make -f .workflow/state/Makefile implementation-diff FROM=T40`.
+3. Apply fixes, run `verify-regression` and `make test-static`, and re-lock `approved_tree.txt`. Then advance `T30 -> T40` for a fresh critic round.
+4. Halt fail-closed at Target 42 (`triaged-blockers`) when `review.autoRemediateMaxRounds` expires or a blocker repeats. Also halt if remediation needs a Target 20 plan revision (`SCAR-PROC-0102`).
+
+### 7.4 Recommended NBO Auto-Remediation and Mandatory Target 45 Approval
+
+When `review.autoRemediate` is `"blockers_and_recommended_nbos"` and Target 40 returns `APPROVED` with critic-recommended `Apply` NBOs:
+
+1. Transition `T40 -> T30` via `make -f .workflow/state/Makefile implementation-diff FROM=T40`. Apply only the `Apply` NBOs.
+2. When `review.skipCriticReauditForNboOnly` is `false`, run `verify-regression` and re-lock `approved_tree.txt`. Then run a fresh Target 40 critic round.
+3. When `review.skipCriticReauditForNboOnly` is `true`, run `make -f .workflow/state/Makefile relock-nbo-remediation`.
+4. The gate verifies the `APPROVED` review, `verify-regression`, and static checks. It re-locks `approved_tree.txt` and enters Target 45 (`AWAITING_DECLARATION`).
+5. Present all applied remediations and remaining NBOs at Target 45. Stop tool calls for explicit human approval (`SCAR-PROC-0102`).
+6. Never auto-create GitHub issues for deferred or unrelated NBOs (`SCAR-PROC-0108`). `PreToolUse` denies autonomous `gh issue create` during review turns.
+

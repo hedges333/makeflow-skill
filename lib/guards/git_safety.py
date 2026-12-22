@@ -143,6 +143,10 @@ _MCP_GATE_REASONS = {
     "gh_pr_merge": (
         "Requires human operator approval at Target 75 Landing Gate"
     ),
+    "gh_issue_create": (
+        "Requires explicit human confirmation (SCAR-PROC-0108) before creating"
+        " a GitHub issue"
+    ),
     "forge_merge": (
         "Requires human operator approval at Target 75 Landing Gate"
     ),
@@ -188,6 +192,24 @@ def classify_git_tokens(tokens: Sequence[str]) -> GitTokenVerdict:
           rule=pattern.rule,
           detail=" ".join(pattern.tokens),
           positionals=tuple(cli_pos),
+      )
+
+  if exe_lower == "gh":
+    _, _, _, gh_pos, _ = _split_git_args(
+        rem,
+        short_value_chars="R",
+        long_value_flags=("--repo", "--hostname"),
+    )
+    if (
+        len(gh_pos) >= 2
+        and gh_pos[0].lower() == "issue"
+        and gh_pos[1].lower() == "create"
+    ):
+      return GitTokenVerdict(
+          decision="force_ask",
+          rule="gh_issue_create",
+          detail="gh issue create",
+          positionals=tuple(gh_pos),
       )
 
   if exe != "git":

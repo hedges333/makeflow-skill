@@ -234,6 +234,7 @@ CORE_GOVERNANCE_FILES = (
     "lib/forges/registry.py",
     "lib/gates/__init__.py",
     "lib/gates/artifact_relock.py",
+    "lib/gates/auto_remediate.py",
     "lib/gates/autopilot_gates.py",
     "lib/gates/commit_gates.py",
     "lib/gates/intake_gates.py",

@@ -42,6 +42,9 @@ When a session starts or `workflow_get_config` runs, Makeflow cascades configura
    - `MAKEFILE_WORKFLOW_TRACKER_PROVIDER`, `MAKEFILE_WORKFLOW_TRACKER_BASE_URL`, `MAKEFILE_WORKFLOW_TRACKER_PROJECT`, `MAKEFILE_WORKFLOW_TRACKER_TOKEN_ENV_VAR`, and `MAKEFILE_WORKFLOW_TRACKER_ENABLE_REMOTE_CLAIMS` for decoupled issue tracker selection, project metadata, and opt-in bare-repo claim refs.
    - `MAKEFILE_WORKFLOW_PLANNING_BDD_MODE` for Target 15/20 BDD planning mode. Concrete modes (`adaptive`, `full_gherkin`, `planning_only`) run directly without prompting, while `ask` or unset `""` prompts in Target 15.
    - `MAKEFILE_WORKFLOW_REVIEW_NBO_DISPLAY_FORMAT` for Target 42 and Target 45 NBO chat display (`list` default or `table`).
+   - `MAKEFILE_WORKFLOW_REVIEW_AUTO_REMEDIATE` for opt-in supervisor review auto-remediation (`off` default, `blockers`, or `blockers_and_recommended_nbos`).
+   - `MAKEFILE_WORKFLOW_REVIEW_AUTO_REMEDIATE_MAX_ROUNDS` for maximum supervisor auto-remediation passes (default `1`, bounded by `review.maxReviewRounds`).
+   - `MAKEFILE_WORKFLOW_REVIEW_SKIP_CRITIC_REAUDIT_FOR_NBO_ONLY` set to `true` or `1` to allow verified `relock-nbo-remediation` after an `APPROVED` review with `Apply` NBOs (default `false`).
    - `MAKEFLOW_AGENT` for selecting the active agent path profile (`gemini`, `claude`, `cursor`, `copilot`, `codex`, `chatgpt`, `opencode`).
    - `MAKEFLOW_DISABLE_TERMINAL_TITLE` set to `1` or `true` to disable automatic terminal tab title updates.
 
@@ -54,6 +57,9 @@ Canonical defaults in `./default_config.json`:
    - `workers.triage-worker`: `{"mode": "supervisor"}`
    - `review.allowCriticHermeticTests`: `false`. Set to `true` only to allow read-only critic hermetic tests when no automated `T30 -> T40` gate exists.
    - `review.nboDisplayFormat`: `"list"` (default). Renders Target 42 and Target 45 NBOs as numbered items, or set `"table"` for the six-column Markdown table. Invalid values fall back safely to `"list"`.
+   - `review.autoRemediate`: `"off"` (default). Preserves standard Target 42 and Target 45 pause gates. Set `"blockers"` or `"blockers_and_recommended_nbos"` for bounded supervisor remediation. `adversarial-critic` stays read-only and Target 45 human approval stays mandatory. Invalid values fall back safely to `"off"`.
+   - `review.autoRemediateMaxRounds`: `1` (default). Positive integer (`>= 1`) bounded by `review.maxReviewRounds`. Halts fail-closed at Target 42 when exhausted. Invalid values fall back safely to `1`.
+   - `review.skipCriticReauditForNboOnly`: `false` (default). Set to `true` with `review.autoRemediate: "blockers_and_recommended_nbos"` to enable `relock-nbo-remediation` after `APPROVED` reviews with `Apply` NBOs.
    - `planning.bddMode`: `""` (unset default). Concrete auto-run modes (`adaptive`, `full_gherkin`, `planning_only`) execute directly without prompting. Prompt-triggering values (`""` and `ask`) trigger the split two-question Target 15 prompt. Invalid values fall back safely to `""`.
    - `testing.regressionCommand`: `""`. Set an explicit full subproject regression command for `verify-regression` when no `Makefile` `test:` target exists.
    - `testing.regressionTimeoutSeconds`: `300`. Positive timeout in seconds for `verify-regression` execution.
@@ -118,7 +124,10 @@ Copy [`.workflow/config.json.example`](../../../.workflow/config.json.example) t
     "maxReviewRounds": 3,
     "strictSixPillars": true,
     "allowCriticHermeticTests": false,
-    "nboDisplayFormat": "list"
+    "nboDisplayFormat": "list",
+    "autoRemediate": "off",
+    "autoRemediateMaxRounds": 1,
+    "skipCriticReauditForNboOnly": false
   },
   "planning": {
     "bddMode": ""

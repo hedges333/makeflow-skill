@@ -98,6 +98,12 @@ from lib.gates.autopilot_gates import (
     disarm_autopilot_if_armed,
     resolve_active_ticket_id,
 )
+from lib.gates.auto_remediate import (
+    AUTO_REMEDIATE_STATE_FILENAME,
+    AutoRemediateStateStore,
+    evaluate_t40_auto_remediate_entry,
+    record_t40_auto_remediate_transition,
+)
 from lib.gates.main_sync import (
     _run_repo_git,
     classify_artifact_only_conflicts,
@@ -964,6 +970,12 @@ def _render_active_lines(
         "- Autopilot: DISARMED"
         f" ({_sanitize_active_text(autopilot_state.disarmed_reason)})"
     )
+  if spec.state_dir:
+    auto_rem_line = AutoRemediateStateStore(spec.state_dir).load().format_summary_line()
+    if auto_rem_line:
+      lines.append(
+          f"- Auto-Remediation: {_sanitize_active_text(auto_rem_line)}"
+      )
   if spec.active_target in PAUSE_GATE_TARGETS and not (
       autopilot_armed and spec.active_target in ("T60", "T75")
   ):
@@ -1637,6 +1649,50 @@ def _validate_approval_for_transition(
   return None
 
 
+_CRITIC_ROUND_JSON_RE = re.compile(r"^40_critic_review_round(\d+)\.json$")
+
+
+def _find_unpromoted_current_pass_critic_round(state_dir: str) -> Optional[int]:
+  """Returns the highest unpromoted current-pass critic round JSON number, if any.
+
+  Scans ``state_dir`` for ``40_critic_review_round<N>.json`` files where
+  ``N >= max(active_state.min_review_round, 1)`` so ``T40 -> T30`` cannot bypass
+  auto-remediation policy when ``40_critic_review.json`` has not been promoted
+  yet (GH-597).
+
+  Args:
+    state_dir: Path to ``.workflow/state``.
+
+  Returns:
+    Highest matching round number, or ``None`` when no current-pass round report
+    exists.
+  """
+  if not state_dir or not os.path.isdir(state_dir):
+    return None
+  active_state = ActiveStateStore(state_dir).load()
+  min_round = (
+      max(active_state.min_review_round, 1)
+      if active_state is not None and not active_state.is_complete()
+      else 1
+  )
+  highest: Optional[int] = None
+  try:
+    entries = os.listdir(state_dir)
+  except OSError:
+    return None
+  for name in entries:
+    match = _CRITIC_ROUND_JSON_RE.match(name)
+    if not match:
+      continue
+    round_num = int(match.group(1))
+    if round_num < min_round:
+      continue
+    if os.path.isfile(os.path.join(state_dir, name)):
+      if highest is None or round_num > highest:
+        highest = round_num
+  return highest
+
+
 def _validate_transition_inputs(
     current: str,
     next_t: str,
@@ -1806,6 +1862,71 @@ def _validate_transition_inputs(
     )
     if binding_outcome is not None:
       return binding_outcome
+  if (current, next_t) == ("T40", "T30") and state_dir and os.path.isdir(state_dir):
+    promoted_review_path = os.path.join(state_dir, CRITIC_REVIEW_JSON_FILENAME)
+    if os.path.isfile(promoted_review_path):
+      review_res = validate_stage_report_file(state_dir, "critic_review")
+      if not review_res.valid or review_res.normalized_payload is None:
+        details = "; ".join(review_res.errors)
+        msg = (
+            f"BLOCKED: [SCAR-PROC-0162] INVALID_STAGE_REPORT (critic_review) on"
+            f" transition {current} -> {next_t}: {details}"
+        )
+        return TransitionOutcome(
+            ok=False,
+            message=msg,
+            failure=replace(
+                build_report_spec_failure("critic_review", msg), target="T40"
+            ),
+        )
+      binding_t30 = _validate_active_review_binding(
+          current, next_t, state_dir, review_res.normalized_payload
+      )
+      if binding_t30 is not None:
+        return binding_t30
+      eff_ws_ar = _resolve_effective_workspace(
+          workspace_dir, state_dir, require_git=False
+      )
+      ar_decision = evaluate_t40_auto_remediate_entry(
+          state_dir, eff_ws_ar, review_res.normalized_payload
+      )
+      if not ar_decision.allowed and ar_decision.failure is not None:
+        return TransitionOutcome(
+            ok=False,
+            message=ar_decision.failure.trigger,
+            failure=ar_decision.failure,
+        )
+    else:
+      unpromoted_round = _find_unpromoted_current_pass_critic_round(state_dir)
+      if unpromoted_round is not None:
+        msg = (
+            "BLOCKED: [SCAR-PROC-0162] UNPROMOTED_CRITIC_REVIEW_ROUND on"
+            f" transition {current} -> {next_t}: unpromoted"
+            f" 40_critic_review_round{unpromoted_round}.json exists while"
+            f" canonical {CRITIC_REVIEW_JSON_FILENAME} is absent."
+        )
+        return TransitionOutcome(
+            ok=False,
+            message=msg,
+            failure=GateFailure(
+                scar_id="PROC-0162",
+                code="UNPROMOTED_CRITIC_REVIEW_ROUND",
+                trigger=msg,
+                rejected=(
+                    "Returning T40 -> T30 while an unpromoted current-pass"
+                    " critic round report exists on disk, bypassing"
+                    " review.autoRemediate policy and Target 42 pause gates."
+                ),
+                reflex=(
+                    "Run 'make -f .workflow/state/Makefile promote-review"
+                    f" ROUND={unpromoted_round}' to promote canonical"
+                    f" {CRITIC_REVIEW_JSON_FILENAME} before routing"
+                    " T40 -> T42, T40 -> T45, or opt-in T40 -> T30"
+                    " auto-remediation."
+                ),
+                target="T40",
+            ),
+        )
   if next_t == "T20" and state_dir and os.path.isdir(state_dir):
     plan_path = os.path.join(state_dir, "20_plan.md")
     plan_res = validate_plan_file(plan_path)
@@ -1943,6 +2064,7 @@ def _finalize_completed_ticket(
       "gate_entry.json",
       ACTIVE_SUBAGENT_FILENAME,
       ARTIFACT_SYNC_STATE_FILENAME,
+      AUTO_REMEDIATE_STATE_FILENAME,
       COMPACTION_CURSOR_FILENAME,
       PENDING_REVIEW_ACTIONS_FILENAME,
   ):
@@ -2317,6 +2439,33 @@ def _persist_active_transition(
       "T80",
   ):
     _clear_stale_promoted_critic_review(spec.state_dir)
+  if spec.state_dir:
+    ar_store = AutoRemediateStateStore(spec.state_dir)
+    if (
+        (spec.previous_target, spec.active_target) == ("T40", "T30")
+        and os.path.isfile(
+            os.path.join(spec.state_dir, CRITIC_REVIEW_JSON_FILENAME)
+        )
+    ):
+      ar_rev = validate_stage_report_file(spec.state_dir, "critic_review")
+      if ar_rev.valid and ar_rev.normalized_payload is not None:
+        eff_ws_ar = _resolve_effective_workspace(
+            spec.workspace_dir, spec.state_dir, require_git=False
+        )
+        ar_dec = evaluate_t40_auto_remediate_entry(
+            spec.state_dir, eff_ws_ar, ar_rev.normalized_payload
+        )
+        if ar_dec.allowed:
+          record_t40_auto_remediate_transition(
+              spec.state_dir,
+              eff_ws_ar,
+              ar_rev.normalized_payload,
+              ar_dec,
+          )
+    elif spec.active_target in ("T10", "T15", "T20"):
+      ar_store.clear()
+    elif spec.active_target in ("T40", "T42", "T45"):
+      ar_store.clear_pending_nbo_relock()
   if spec.active_target != "T70" and spec.state_dir:
     ParkingStateStore(spec.state_dir).clear()
   if spec.active_target in ("T15", "T20", "T30", "T40") and spec.state_dir:

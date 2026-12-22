@@ -284,6 +284,7 @@ class WorkflowConfigLoader:
     ci_cfg = _normalize_ci_config(merged_cfg.get("ci"))
     forge_cfg = _normalize_forge_config(merged_cfg.get("forge"))
     tracker_cfg = _normalize_tracker_config(merged_cfg.get("tracker"))
+    review_cfg = _normalize_review_config(merged_cfg.get("review"))
     planning_cfg = _normalize_planning_config(merged_cfg.get("planning"))
     guards_cfg = _normalize_guards_config(merged_cfg.get("guards"))
     release_cfg = _normalize_release_config(merged_cfg.get("release"))
@@ -306,6 +307,9 @@ class WorkflowConfigLoader:
       env_applied.append(env_var)
 
     for env_var, _ in _apply_release_env_overrides(release_cfg, env=env_map):
+      env_applied.append(env_var)
+
+    for env_var, _ in _apply_review_env_overrides(review_cfg, env=env_map):
       env_applied.append(env_var)
 
     for env_var, db_key in DB_ENV_MAPPINGS.items():
@@ -359,6 +363,7 @@ class WorkflowConfigLoader:
 
     return {
         "workers": workers,
+        "review": review_cfg,
         "planning": planning_cfg,
         "ci": ci_cfg,
         "forge": forge_cfg,
