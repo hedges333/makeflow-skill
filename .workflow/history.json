@@ -20500,5 +20500,23 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-597",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/597",
+    "title": "[FEAT][REVIEW] Add opt-in supervisor auto-remediation for adversarial-critic Blockers and recommended NBOs",
+    "request": "Add opt-in supervisor auto-remediation for adversarial-critic Blockers and recommended NBOs with default off and a commented feature-off line in .workflow/config.json.example.",
+    "branch": "feat/597-auto-remediate-review",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-21T21:00:00Z",
+    "completed_at": "2026-12-22T20:34:00Z",
+    "commit_sha": "38d13a6032acb1eb54ee0445c6fad2a256cbdef0",
+    "pr_number": 612,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/612",
+    "closes_issue": true,
+    "tests_added": 20,
+    "scars_earned": []
   }
 ]

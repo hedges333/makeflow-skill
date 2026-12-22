@@ -123,6 +123,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-590: Add per-ticket Post-Commit Autopilot mode from Target 50 through Target 90 with verified human opt-in and fail-closed disarm.
 - GH-593: Add background CI and bot quiescence watcher (scripts/wait_ci.py), PreToolUse schedule-polling guard (lib/guards/schedule_poll_guard.py, guards.schedulePollMode), and universal scar SCAR-TOOL-0024.
 - GH-594: Add lib/history_ledger.py, scripts/history_ledger.py, and changelog.py show-unreleased to avoid full-file Target 90 ledger reads.
+- GH-597: Add opt-in supervisor auto-remediation for adversarial-critic blockers and recommended NBOs with default off and JSON comment in .workflow/config.json.example.
 
 ### Changed
 
