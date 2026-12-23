@@ -125,6 +125,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-594: Add lib/history_ledger.py, scripts/history_ledger.py, and changelog.py show-unreleased to avoid full-file Target 90 ledger reads.
 - GH-597: Add opt-in supervisor auto-remediation for adversarial-critic blockers and recommended NBOs with default off and JSON comment in .workflow/config.json.example.
 - GH-601: Automate five Python and shell scars via offline MIT Semgrep rules and live git show guard.
+- GH-609: Add sync-plan Make target and CLI subcommand, boolean review.mirrorArtifact config (default true), turn-boundary sync-plan recognition, and refined Target 30 SCAR-PROC-0160 read guidance.
 
 ### Changed
 

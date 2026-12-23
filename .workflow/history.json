@@ -20576,5 +20576,23 @@
     "closes_issue": true,
     "tests_added": 28,
     "scars_earned": []
+  },
+  {
+    "id": "GH-609",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/609",
+    "title": "Write Target 20 plan once to <brain>/plan.md and copy via sync-plan, and add review.mirrorArtifact config",
+    "request": "Add sync-plan Make target and CLI subcommand to validate and copy Target 20 plans to .workflow/state/20_plan.md, and add boolean review.mirrorArtifact config (default true).",
+    "branch": "feat/609-sync-plan-and-mirror-artifact",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-22T20:48:35Z",
+    "completed_at": "2026-12-23T02:42:15Z",
+    "commit_sha": "6dbedcb63bce6ee1e1293eed388c74eaab074180",
+    "pr_number": 617,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/617",
+    "closes_issue": true,
+    "tests_added": 14,
+    "scars_earned": []
   }
 ]
