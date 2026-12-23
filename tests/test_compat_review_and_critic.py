@@ -1900,5 +1900,138 @@ class TestReviewAndCriticContracts(unittest.TestCase):
     self.assertEqual(errors, [], "\n".join(errors))
 
 
+REVIEW_MIRROR_ARTIFACT_CONTRACT_FILES = (
+    "rules/AGENTS.md",
+    "skills/makeflow/SKILL.md",
+    "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+    "skills/makeflow/references/13_configuration_and_user_preferences.md",
+    "docs/configuration.md",
+    "docs/usage.md",
+)
+
+
+def check_review_mirror_artifact_contract(
+    files_by_relpath: dict[str, str] | None = None,
+    repo_root: str | None = None,
+) -> list[str]:
+  """Validates GH-609 review.mirrorArtifact contract across rules, manuals, and docs.
+
+  Args:
+    files_by_relpath: Optional in-memory map of repo-relative paths to contents.
+    repo_root: Optional repository root directory override.
+
+  Returns:
+    List of diagnostic error strings (empty when all GH-609 review mirror
+    contracts hold).
+  """
+  errs: list[str] = []
+  base_dir = repo_root or REPO_ROOT
+  files_map: dict[str, str] = {}
+  if files_by_relpath is not None:
+    files_map = dict(files_by_relpath)
+  else:
+    for rel in REVIEW_MIRROR_ARTIFACT_CONTRACT_FILES:
+      fpath = os.path.normpath(os.path.join(base_dir, rel))
+      if not os.path.isfile(fpath):
+        errs.append(f"Missing {rel}")
+      else:
+        with open(fpath, "r", encoding="utf-8") as fh:
+          files_map[rel] = fh.read()
+  if errs:
+    return errs
+
+  agents_rel = "rules/AGENTS.md"
+  sec11 = _extract_markdown_h3_section(files_map[agents_rel], "### 1.1 ")
+  if "review.mirrorArtifact" not in sec11:
+    errs.append(f"{agents_rel} Section 1.1 must document 'review.mirrorArtifact'")
+  errs.extend(_check_section_simple_english(f"{agents_rel} [Section 1.1]", sec11))
+
+  skill_rel = "skills/makeflow/SKILL.md"
+  skill_text = files_map[skill_rel]
+  if "<brain>" in skill_text or "<brain/" in skill_text:
+    errs.append(f"{skill_rel} must remain platform-neutral without '<brain>'")
+  if "review.mirrorArtifact" not in skill_text:
+    errs.append(f"{skill_rel} must document 'review.mirrorArtifact'")
+
+  r04_rel = "skills/makeflow/references/04_six_pillars_adversarial_review.md"
+  r04_text = files_map[r04_rel]
+  sec51 = _extract_target_42_intro_and_airlock_section(r04_text)
+  sec6 = _extract_markdown_h2_section(r04_text, "## 6. Target 45:")
+  if "review.mirrorArtifact" not in sec51:
+    errs.append(f"{r04_rel} Section 5.1 must document 'review.mirrorArtifact'")
+  if "review.mirrorArtifact" not in sec6:
+    errs.append(f"{r04_rel} Section 6 must document 'review.mirrorArtifact'")
+
+  r13_rel = "skills/makeflow/references/13_configuration_and_user_preferences.md"
+  r13_text = files_map[r13_rel]
+  for tok in (
+      "review.mirrorArtifact",
+      "MAKEFILE_WORKFLOW_REVIEW_MIRROR_ARTIFACT",
+      '"mirrorArtifact": true',
+  ):
+    if tok not in r13_text:
+      errs.append(f"{r13_rel} missing '{tok}'")
+
+  cfg_doc_rel = "docs/configuration.md"
+  cfg_doc_text = files_map[cfg_doc_rel]
+  for tok in (
+      "review.mirrorArtifact",
+      "MAKEFILE_WORKFLOW_REVIEW_MIRROR_ARTIFACT",
+      '"mirrorArtifact": true',
+  ):
+    if tok not in cfg_doc_text:
+      errs.append(f"{cfg_doc_rel} missing '{tok}'")
+
+  usage_rel = "docs/usage.md"
+  if "review.mirrorArtifact" not in files_map[usage_rel]:
+    errs.append(f"{usage_rel} missing 'review.mirrorArtifact'")
+
+  return errs
+
+
+class TestReviewMirrorArtifactContract(unittest.TestCase):
+  """Contract and negative falsification tests for GH-609 review.mirrorArtifact docs."""
+
+  def test_live_repo_review_mirror_artifact_contract(self) -> None:
+    """Verifies live rules, SKILL.md, manuals, and docs satisfy GH-609."""
+    self.assertEqual(check_review_mirror_artifact_contract(), [])
+
+  def test_negative_falsification_rejects_missing_mirror_artifact_tokens(self) -> None:
+    """Mutating any required review.mirrorArtifact token fails contract validation."""
+    base = {}
+    for rel in REVIEW_MIRROR_ARTIFACT_CONTRACT_FILES:
+      with open(repo_path(rel), "r", encoding="utf-8") as fh:
+        base[rel] = fh.read()
+    self.assertEqual(check_review_mirror_artifact_contract(base), [])
+
+    mutations = (
+        ("rules/AGENTS.md", "review.mirrorArtifact", "REMOVED_MIRROR"),
+        ("skills/makeflow/SKILL.md", "review.mirrorArtifact", "REMOVED_MIRROR"),
+        (
+            "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+            "review.mirrorArtifact",
+            "REMOVED_MIRROR",
+        ),
+        (
+            "skills/makeflow/references/13_configuration_and_user_preferences.md",
+            "MAKEFILE_WORKFLOW_REVIEW_MIRROR_ARTIFACT",
+            "REMOVED_ENV",
+        ),
+        (
+            "docs/configuration.md",
+            '"mirrorArtifact": true',
+            '"mirrorArtifact": "removed"',
+        ),
+        ("docs/usage.md", "review.mirrorArtifact", "REMOVED_MIRROR"),
+    )
+    for rel, token, repl in mutations:
+      with self.subTest(file=rel, token=token):
+        mut = dict(base)
+        mut[rel] = mut[rel].replace(token, repl)
+        self.assertNotEqual(mut[rel], base[rel])
+        errs = check_review_mirror_artifact_contract(mut)
+        self.assertTrue(any(rel in e for e in errs), errs)
+
+
 if __name__ == "__main__":
   unittest.main()

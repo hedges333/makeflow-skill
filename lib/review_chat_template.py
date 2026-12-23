@@ -214,6 +214,7 @@ def render_t42_chat_template(
     round_num: Optional[int] = None,
     blockers_count: Optional[int] = None,
     has_nbos: Optional[bool] = None,
+    mirror_artifact: bool = True,
 ) -> str:
   """Renders the canonical Target 42 four-section Blocker Digest chat template.
 
@@ -223,6 +224,8 @@ def render_t42_chat_template(
     round_num: Optional positive integer review round number.
     blockers_count: Optional blocker count from canonical review JSON.
     has_nbos: Optional flag indicating whether NBOs exist in the review report.
+    mirror_artifact: Whether ``review.mirrorArtifact`` is enabled (default
+      ``True``) to mirror ``40_critic_review.md`` to ``<brain>/critic_review.md``.
 
   Returns:
     Markdown template string following Section 5.2 of
@@ -246,13 +249,27 @@ def render_t42_chat_template(
   else:
     verdict_tok = "VERDICT: REJECTED (<K> BLOCKERS)"
 
+  if mirror_artifact:
+    mirror_clause = "mirror .workflow/state/40_critic_review.md to <brain>/critic_review.md"
+    report_line = (
+        "Full review report: "
+        "[40_critic_review.md](file:///<repo>/.workflow/state/40_critic_review.md) "
+        "(run `/artifact` in Antigravity to view verbatim)."
+    )
+  else:
+    mirror_clause = "skip <brain>/critic_review.md mirroring (review.mirrorArtifact=false)"
+    report_line = (
+        "Full review report: "
+        "[40_critic_review.md](file:///<repo>/.workflow/state/40_critic_review.md)."
+    )
+
   lines = [
       f"Required Target 42 Chat Display Template (Section 5.2, review.nboDisplayFormat={fmt}):",
-      "Present all four sections below in plain chat, mirror .workflow/state/40_critic_review.md to <brain>/critic_review.md, never call ask_question, and stop tool calls.",
+      f"Present all four sections below in plain chat, {mirror_clause}, never call ask_question, and stop tool calls.",
       "",
       f"## Target 42: Blocker Digest (Round {round_tok} - {verdict_tok})",
       "",
-      "Full review report: [40_critic_review.md](file:///<repo>/.workflow/state/40_critic_review.md) (run `/artifact` in Antigravity to view verbatim).",
+      report_line,
       "",
       "### 1. Blocker Manifest",
       "",
@@ -280,6 +297,7 @@ def render_t45_chat_template(
     nbo_display_format: str = "list",
     *,
     has_nbos: Optional[bool] = None,
+    mirror_artifact: bool = True,
 ) -> str:
   """Renders the canonical Target 45 six-pillar review sign-off chat template.
 
@@ -287,17 +305,33 @@ def render_t45_chat_template(
     nbo_display_format: Configured ``review.nboDisplayFormat`` (``"list"`` or
       ``"table"``).
     has_nbos: Optional flag indicating whether NBOs exist in the review report.
+    mirror_artifact: Whether ``review.mirrorArtifact`` is enabled (default
+      ``True``) to mirror ``40_critic_review.md`` to ``<brain>/critic_review.md``.
 
   Returns:
     Markdown template string following Sections 6.2 and 6.3 of
     ``04_six_pillars_adversarial_review.md`` without uppercase ``COMPLETE``.
   """
   fmt = normalize_nbo_display_format(nbo_display_format)
+  if mirror_artifact:
+    mirror_clause = "mirror it to <brain>/critic_review.md"
+    report_line = (
+        "Full review report: "
+        "[40_critic_review.md](file:///<repo>/.workflow/state/40_critic_review.md) "
+        "(run `/artifact` in Antigravity to view verbatim)."
+    )
+  else:
+    mirror_clause = "skip <brain>/critic_review.md mirroring (review.mirrorArtifact=false)"
+    report_line = (
+        "Full review report: "
+        "[40_critic_review.md](file:///<repo>/.workflow/state/40_critic_review.md)."
+    )
+
   lines = [
       f"Required Target 45 Chat Display Template (Sections 6.2-6.3, review.nboDisplayFormat={fmt}):",
-      "Write 1 to 2 concise sentences under all six canonical headings (never a summary table), link .workflow/state/40_critic_review.md, mirror it to <brain>/critic_review.md, never call ask_question, and stop tool calls.",
+      f"Write 1 to 2 concise sentences under all six canonical headings (never a summary table), link .workflow/state/40_critic_review.md, {mirror_clause}, never call ask_question, and stop tool calls.",
       "",
-      "Full review report: [40_critic_review.md](file:///<repo>/.workflow/state/40_critic_review.md) (run `/artifact` in Antigravity to view verbatim).",
+      report_line,
       "",
   ]
   for heading in CANONICAL_SIX_PILLAR_HEADINGS:
@@ -321,6 +355,7 @@ def render_review_gate_template(
     nbo_display_format: str = "list",
     *,
     review_data: Optional[Mapping[str, Any]] = None,
+    mirror_artifact: bool = True,
 ) -> str:
   """Renders the chat display template for Target 42 or Target 45 from review JSON.
 
@@ -329,6 +364,8 @@ def render_review_gate_template(
     nbo_display_format: Configured ``review.nboDisplayFormat`` (``"list"`` or
       ``"table"``).
     review_data: Optional parsed canonical ``40_critic_review.json`` dictionary.
+    mirror_artifact: Whether ``review.mirrorArtifact`` is enabled (default
+      ``True``) to mirror ``40_critic_review.md`` to ``<brain>/critic_review.md``.
 
   Returns:
     Rendered template string for ``"T42"`` or ``"T45"``, or ``""`` for other
@@ -355,9 +392,14 @@ def render_review_gate_template(
         round_num=round_num,
         blockers_count=blockers_count,
         has_nbos=has_nbos,
+        mirror_artifact=mirror_artifact,
     )
   if norm_target == "T45":
-    return render_t45_chat_template(nbo_display_format, has_nbos=has_nbos)
+    return render_t45_chat_template(
+        nbo_display_format,
+        has_nbos=has_nbos,
+        mirror_artifact=mirror_artifact,
+    )
   return ""
 
 

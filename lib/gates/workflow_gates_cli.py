@@ -694,6 +694,35 @@ def _register_autopilot_subparsers(subparsers: Any) -> None:
   )
 
 
+def _register_sync_plan_subparser(subparsers: Any) -> None:
+  """Registers the sync-plan subparser for Target 20 plan copy and validation."""
+  p_sync_plan = subparsers.add_parser(
+      "sync-plan",
+      help="Validate a source plan file and copy it to .workflow/state/20_plan.md.",
+      description="Validate SRC against the canonical 8-section Target 20 spec and copy it to .workflow/state/20_plan.md via safe_copy_file.",
+      epilog="Example:\n  python3 scripts/workflow_gates.py --repo-root . sync-plan --src /path/to/plan.md",
+      formatter_class=argparse.RawDescriptionHelpFormatter,
+  )
+  p_sync_plan.add_argument(
+      "--src",
+      dest="plan_src",
+      default="",
+      help="Path to the source Target 20 plan Markdown file (for example <brain>/plan.md).",
+  )
+  p_sync_plan.add_argument(
+      "--json",
+      action="store_true",
+      dest="sub_json",
+      help="Emit output or Vector 4 Reflex errors as JSON.",
+  )
+  p_sync_plan.add_argument(
+      "--make-env",
+      action="store_true",
+      dest="sub_make_env",
+      help="Hydrate SRC from environment.",
+  )
+
+
 def _register_check_plan_subparser(subparsers: Any) -> None:
   """Registers the check-plan subparser for Target 20 canonical plan validation."""
   p_plan = subparsers.add_parser(
@@ -1108,6 +1137,7 @@ def build_workflow_gates_parser(
   _register_sync_subparsers(subparsers)
   _register_artifact_subparsers(subparsers)
   _register_autopilot_subparsers(subparsers)
+  _register_sync_plan_subparser(subparsers)
   _register_check_plan_subparser(subparsers)
   _register_check_report_subparser(subparsers)
   return parser
@@ -1175,6 +1205,8 @@ def hydrate_from_make_env(
     target.tree_count_only = True
   if not getattr(target, "report_type", "") and env.get("REPORT_TYPE", "").strip():
     target.report_type = env["REPORT_TYPE"].strip()
+  if not getattr(target, "plan_src", "") and env.get("SRC", "").strip():
+    target.plan_src = env["SRC"].strip()
   if not getattr(target, "sync_return_to", "") and env.get("RETURN_TO", "").strip():
     target.sync_return_to = env["RETURN_TO"].strip()
   if not getattr(target, "sync_actions_json", "") and env.get("ACTIONS_JSON", "").strip():
@@ -1281,7 +1313,7 @@ def parse_workflow_gates_args(
   if not ns.gate:
     parser.error(
         "Specify a gate subcommand: init-makefile, plugin-files, skill-budget, "
-        "agents-budget, intake, check-plan, check-report, approved-tree, commit-msg, post-commit, main-sync, "
+        "agents-budget, intake, sync-plan, check-plan, check-report, approved-tree, commit-msg, post-commit, main-sync, "
         "prepare-sync, complete-sync, rebuild-artifacts, relock-artifacts, "
         "relock-nbo-remediation, arm-autopilot, disarm-autopilot, "
         "verify-regression, check-regression, verify-trial-merge, repo-tree, git-ancestry, promote-review, "
@@ -1354,6 +1386,8 @@ def parse_workflow_gates_args(
     target.ancestry_timeout = ns.ancestry_timeout
   elif ns.gate == "promote-review":
     target.review_round = str(getattr(ns, "review_round", "") or "").strip()
+  elif ns.gate == "sync-plan":
+    target.plan_src = str(getattr(ns, "plan_src", "") or "").strip()
   elif ns.gate == "check-report":
     target.report_type = str(getattr(ns, "report_type", "") or "").strip()
   elif ns.gate in ("park-session", "resume-parked"):

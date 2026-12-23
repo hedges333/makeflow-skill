@@ -910,13 +910,17 @@ def _resolve_review_chat_template_block(
       if isinstance(review_cfg, dict)
       else "list"
   )
+  raw_mirror = (
+      review_cfg.get("mirrorArtifact") if isinstance(review_cfg, dict) else True
+  )
+  mirror_artifact = raw_mirror if isinstance(raw_mirror, bool) else True
   review_data = (
       load_critic_review(state_dir)
       if state_dir and os.path.isdir(state_dir)
       else None
   )
   rendered = render_review_gate_template(
-      target, nbo_fmt, review_data=review_data
+      target, nbo_fmt, review_data=review_data, mirror_artifact=mirror_artifact
   )
   return rendered.replace("COMPLETE", "Complete") if rendered else ""
 

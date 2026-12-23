@@ -39,6 +39,8 @@ class TestConfigSubpackageStructure(unittest.TestCase):
         "DEFAULT_SCAR_DATABASES": defaults.DEFAULT_SCAR_DATABASES,
         "DEFAULT_SCAR_QUERY_LIMIT": defaults.DEFAULT_SCAR_QUERY_LIMIT,
         "DEFAULT_SCAR_INCLUDE_DORMANT": defaults.DEFAULT_SCAR_INCLUDE_DORMANT,
+        "DEFAULT_REVIEW_MIRROR_ARTIFACT": defaults.DEFAULT_REVIEW_MIRROR_ARTIFACT,
+        "REVIEW_MIRROR_ARTIFACT_ENV_VAR": defaults.REVIEW_MIRROR_ARTIFACT_ENV_VAR,
         "SCARS_QUERY_LIMIT_ENV_VAR": defaults.SCARS_QUERY_LIMIT_ENV_VAR,
         "SCARS_INCLUDE_DORMANT_ENV_VAR": defaults.SCARS_INCLUDE_DORMANT_ENV_VAR,
         "sanitize_make_subprocess_env": defaults.sanitize_make_subprocess_env,

@@ -45,6 +45,7 @@ When a session starts or `workflow_get_config` runs, Makeflow cascades configura
    - `MAKEFILE_WORKFLOW_REVIEW_AUTO_REMEDIATE` for opt-in supervisor review auto-remediation (`off` default, `blockers`, or `blockers_and_recommended_nbos`).
    - `MAKEFILE_WORKFLOW_REVIEW_AUTO_REMEDIATE_MAX_ROUNDS` for maximum supervisor auto-remediation passes (default `1`, bounded by `review.maxReviewRounds`).
    - `MAKEFILE_WORKFLOW_REVIEW_SKIP_CRITIC_REAUDIT_FOR_NBO_ONLY` set to `true` or `1` to allow verified `relock-nbo-remediation` after an `APPROVED` review with `Apply` NBOs (default `false`).
+   - `MAKEFILE_WORKFLOW_REVIEW_MIRROR_ARTIFACT` set to `true` or `false` to control Target 42 and Target 45 `<brain>/critic_review.md` mirroring (default `true`).
    - `MAKEFLOW_AGENT` for selecting the active agent path profile (`gemini`, `claude`, `cursor`, `copilot`, `codex`, `chatgpt`, `opencode`).
    - `MAKEFLOW_DISABLE_TERMINAL_TITLE` set to `1` or `true` to disable automatic terminal tab title updates.
 
@@ -60,6 +61,7 @@ Canonical defaults in `./default_config.json`:
    - `review.autoRemediate`: `"off"` (default). Preserves standard Target 42 and Target 45 pause gates. Set `"blockers"` or `"blockers_and_recommended_nbos"` for bounded supervisor remediation. `adversarial-critic` stays read-only and Target 45 human approval stays mandatory. Invalid values fall back safely to `"off"`.
    - `review.autoRemediateMaxRounds`: `1` (default). Positive integer (`>= 1`) bounded by `review.maxReviewRounds`. Halts fail-closed at Target 42 when exhausted. Invalid values fall back safely to `1`.
    - `review.skipCriticReauditForNboOnly`: `false` (default). Set to `true` with `review.autoRemediate: "blockers_and_recommended_nbos"` to enable `relock-nbo-remediation` after `APPROVED` reviews with `Apply` NBOs.
+   - `review.mirrorArtifact`: `true` (default). Boolean toggle controlling whether Target 42 and Target 45 mirror `.workflow/state/40_critic_review.md` to `<brain>/critic_review.md` for `/artifact` review. Set to `false` to rely on the structured chat pillar summary. Invalid non-boolean values fall back safely to `true`.
    - `planning.bddMode`: `""` (unset default). Concrete auto-run modes (`adaptive`, `full_gherkin`, `planning_only`) execute directly without prompting. Prompt-triggering values (`""` and `ask`) trigger the split two-question Target 15 prompt. Invalid values fall back safely to `""`.
    - `testing.regressionCommand`: `""`. Set an explicit full subproject regression command for `verify-regression` when no `Makefile` `test:` target exists.
    - `testing.regressionTimeoutSeconds`: `300`. Positive timeout in seconds for `verify-regression` execution.
@@ -127,7 +129,8 @@ Copy [`.workflow/config.json.example`](../../../.workflow/config.json.example) t
     "nboDisplayFormat": "list",
     "autoRemediate": "off",
     "autoRemediateMaxRounds": 1,
-    "skipCriticReauditForNboOnly": false
+    "skipCriticReauditForNboOnly": false,
+    "mirrorArtifact": true
   },
   "planning": {
     "bddMode": ""

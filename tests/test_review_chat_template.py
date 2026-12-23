@@ -1772,5 +1772,68 @@ Full review report: [40_critic_review.md](file:///repo/.workflow/state/40_critic
       self.assertEqual(report.review_chat_templates.conforming, 2)
 
 
+class TestReviewMirrorArtifactTemplates(unittest.TestCase):
+  """Tests Target 42 and Target 45 review chat templates honoring review.mirrorArtifact (GH-609)."""
+
+  def test_render_t42_and_t45_templates_honor_mirror_artifact_toggle(self) -> None:
+    """mirror_artifact=True instructs mirroring; False instructs skipping while remaining valid."""
+    for target in ("T42", "T45"):
+      with self.subTest(target=target):
+        review_data = {
+            "round": 2,
+            "blockers": [{"id": "BLOCKER-1"}] if target == "T42" else [],
+            "non_blocking_observations": [],
+        }
+        default_tpl = render_review_gate_template(
+            target, "list", review_data=review_data
+        )
+        self.assertIn("<brain>/critic_review.md", default_tpl)
+        self.assertIn("/artifact", default_tpl)
+        self.assertNotIn("skip <brain>/critic_review.md mirroring", default_tpl)
+
+        no_mirror_tpl = render_review_gate_template(
+            target, "list", review_data=review_data, mirror_artifact=False
+        )
+        self.assertIn("skip <brain>/critic_review.md mirroring", no_mirror_tpl)
+        self.assertIn("review.mirrorArtifact=false", no_mirror_tpl)
+        self.assertIn("40_critic_review.md", no_mirror_tpl)
+        self.assertNotIn("/artifact", no_mirror_tpl)
+
+        res = validate_review_chat_response(
+            target, no_mirror_tpl, nbo_display_format="list", has_nbos=False
+        )
+        self.assertTrue(res.valid, f"{target} no-mirror template failed validation: {res.errors}")
+
+  def test_state_machine_template_block_respects_config_mirror_artifact(self) -> None:
+    """_resolve_review_chat_template_block reads review.mirrorArtifact from workspace config."""
+    from lib.gates.state_machine import _resolve_review_chat_template_block
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir, exist_ok=True)
+      _seed_critic_review(state_dir, verdict="APPROVED", blocker_count=0, nbo_count=0, round_num=1)
+
+      _write_json(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          {"review": {"mirrorArtifact": False}},
+      )
+      block_false = _resolve_review_chat_template_block(
+          "T45", state_dir=state_dir, workspace_dir=ws_dir
+      )
+      self.assertIn("skip <brain>/critic_review.md mirroring", block_false)
+      self.assertIn("review.mirrorArtifact=false", block_false)
+      self.assertNotIn("/artifact", block_false)
+
+      _write_json(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          {"review": {"mirrorArtifact": True}},
+      )
+      block_true = _resolve_review_chat_template_block(
+          "T45", state_dir=state_dir, workspace_dir=ws_dir
+      )
+      self.assertIn("mirror it to <brain>/critic_review.md", block_true)
+      self.assertIn("/artifact", block_true)
+
+
 if __name__ == "__main__":
   unittest.main()

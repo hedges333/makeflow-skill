@@ -62,8 +62,13 @@ Run `make -f .workflow/state/Makefile check-report REPORT_TYPE=archaeology` to c
 
 ## 2. Target 20: Plan File Creation (`20_plan.md`)
 
-Write the implementation plan to `.workflow/state/20_plan.md` using the canonical eight-section schema (`SCAR-PROC-0160`).
-Run `make -f .workflow/state/Makefile check-plan` (automatically enforced by `approved-plan`) to verify every required heading, subsection, Given-When-Then block, and audit table before pausing for approval.
+Write the implementation plan using the canonical eight-section schema (`SCAR-PROC-0160`).
+In Antigravity sessions, write the full plan once to `<brain>/plan.md` with `write_file` (`Overwrite: true`, `ArtifactMetadata: { UserFacing: true, RequestFeedback: true }`).
+Run `make -f .workflow/state/Makefile sync-plan SRC=<brain>/plan.md` to copy it to `.workflow/state/20_plan.md` via `safe_copy_file` (`SCAR-SYS-0005`) and validate it in one command.
+If `check-plan` reports schema defects, patch `<brain>/plan.md` with targeted `edit_file` edits and re-run `sync-plan`.
+Non-Antigravity and OpenCode runtimes continue authoring `.workflow/state/20_plan.md` directly and validating with `make -f .workflow/state/Makefile check-plan`.
+Keep Target 30 entry tombstone demotion of `<brain>/plan.md` unchanged (`SCAR-PROC-0103`).
+Run `make -f .workflow/state/Makefile approved-plan` (which enforces `check-plan`) before pausing for approval.
 
 ### 2.0 Canonical Eight-Section `20_plan.md` Schema (`SCAR-PROC-0160`)
 

@@ -8,16 +8,16 @@ The chat stream is the main presentation surface. The `ask_question` tool is an 
 
 ### 1.1 Target 20 Plan Artifact Lifecycle in Antigravity (SCAR-PROC-0103)
 
-1. Write `.workflow/state/20_plan.md` using the canonical eight-section schema (`SCAR-PROC-0160`) and validate with `make -f .workflow/state/Makefile check-plan`.
-2. Mirror it to `<brain>/plan.md` with `write_file` (`Overwrite: true`, `ArtifactMetadata: { UserFacing: true, RequestFeedback: true }`).
-3. Print a concise summary in chat with a `file://` link to `.workflow/state/20_plan.md`, then stop tool calls.
-4. Accept `/artifact` or verbal approval. On Target 30 entry, demote `<brain>/plan.md` with built-in `write_file` (`Overwrite: true`, `ArtifactMetadata: { UserFacing: false, RequestFeedback: false }`) and a tombstone body. Never use shell `rm` on artifacts.
-5. At Target 42 and Target 45, mirror `.workflow/state/40_critic_review.md` verbatim to `<brain>/critic_review.md` via `write_file` (`UserFacing: true`, `RequestFeedback: true`). On Target 30 or Target 50 entry, demote `<brain>/critic_review.md` (`UserFacing: false`, `RequestFeedback: false`) with a tombstone.
-6. Check `.workflow/state/approvals.json` via `workflow_get_state` to avoid re-running Target 30.
-7. Include Testing Strategy and Burden-Balance Analysis (`SCAR-TEST-0011`) and the Socratic Invariant Audit table (`SCAR-ARCH-0008`). Disclose each file layer role and offer a user choice when an existing layout is messy. Include OO patterns and cohesion (`14_design_patterns_and_architecture.md`) plus complexity-scaled Red-Green-Refactor TDD (`skills/makeflow/references/resources/tdd/00_index_and_tdd_synthesis.md`). Carry forward two-query `workflow_query_scars` results using focused `query` keywords (active stack plus `language: "universal"` with `excludeCategories: ["WORKFLOW"]`).
-8. Concrete `planning.bddMode` values (`adaptive`, `full_gherkin`, `planning_only`) run directly without prompting. If unset (`""`) or `ask`, run the split two-question Target 15 prompt. Ask which mode to run and whether to save it, save `ask`, or do not save.
-9. Finish all `ask_question` discovery in Target 15 before writing `20_plan.md` (`PreToolUse` enforces `SCAR-PROC-0161`).
-10. Follow matching `agents/<role>.md` checklists in `"supervisor"` mode. Submit canonical JSON via `workflow_submit_report` and validate with `check-report` (`SCAR-PROC-0162`, enforced by Make gates).
+1. In Antigravity, write the eight-section plan (`SCAR-PROC-0160`) once to `<brain>/plan.md` via `write_file` (`Overwrite: true`, `UserFacing: true`, `RequestFeedback: true`).
+2. Run `make -f .workflow/state/Makefile sync-plan SRC=<brain>/plan.md` to copy `.workflow/state/20_plan.md` and run `check-plan`. Patch schema errors with `edit_file` and re-run `sync-plan`. Other runtimes write `.workflow/state/20_plan.md` directly.
+3. Summarize in chat with a `file://` link to `.workflow/state/20_plan.md`, then stop tool calls.
+4. Accept `/artifact` or verbal approval. On Target 30 entry, demote `<brain>/plan.md` via built-in `write_file` (`Overwrite: true`, `UserFacing: false`, `RequestFeedback: false`) with tombstone body. Never use shell `rm` on artifacts.
+5. When `review.mirrorArtifact` is `true` (default), mirror `.workflow/state/40_critic_review.md` to `<brain>/critic_review.md` at Target 42 and Target 45 (`UserFacing: true`, `RequestFeedback: true`). When `false`, skip mirroring. On Target 30 or 50 entry, demote mirrored `<brain>/critic_review.md` (`UserFacing: false`, `RequestFeedback: false`) with a tombstone.
+6. Check `.workflow/state/approvals.json` via `workflow_get_state` before Target 30.
+7. Include Burden-Balance Analysis (`SCAR-TEST-0011`), Socratic Invariant Audit table (`SCAR-ARCH-0008`), and file layer roles. Include OO patterns and cohesion (`14_design_patterns_and_architecture.md`) plus Red-Green TDD (`skills/makeflow/references/resources/tdd/00_index_and_tdd_synthesis.md`). Carry forward two-query `workflow_query_scars` results (`query` keywords, active stack plus `language: "universal"`, `excludeCategories: ["WORKFLOW"]`).
+8. Concrete `planning.bddMode` values (`adaptive`, `full_gherkin`, `planning_only`) run directly without prompting. If unset (`""`) or `ask`, run the split two-question Target 15 prompt (mode plus save, save `ask`, or do not save).
+9. Finish `ask_question` discovery in Target 15 before writing `20_plan.md` (`SCAR-PROC-0161`).
+10. Follow `agents/<role>.md` in `"supervisor"` mode. Submit canonical JSON via `workflow_submit_report` and run `check-report` (`SCAR-PROC-0162`).
 
 ### 1.2 Pause Gates, Question Prompts, and Declaration Authority (SCAR-PROC-0102)
 
@@ -37,7 +37,7 @@ Anchor explicit manual paths across Targets 15, 30, and 40:
 1. Target 40 (`adversarial-critic`): Pass `skills/makeflow/references/04_six_pillars_adversarial_review.md` verbatim. Format findings under the six canonical headings.
 2. Target 15 (`archaeology-worker`): Anchor `02_archaeology_and_planning.md`, `11_polyglot_monorepos.md`, `14_design_patterns_and_architecture.md`, and `09_synthetic_scars_catalog.md`.
 3. Target 30 (`tdd-worker`): Anchor `.workflow/state/20_plan.md`, `03_tdd_and_code_quality.md`, `04_testing_isolation.md`, `14_design_patterns_and_architecture.md`, `09_synthetic_scars_catalog.md`, and `skills/makeflow/references/resources/tdd/00_index_and_tdd_synthesis.md`.
-4. Full Plan Reading (`SCAR-PROC-0160`): Read `.workflow/state/20_plan.md` in full from disk rather than a summary in both `"supervisor"` and `"subagent"` modes.
+4. Full Plan Reading (`SCAR-PROC-0160`): Read `.workflow/state/20_plan.md` in full from disk rather than a summary in fresh `tdd-worker` subagents, after `/compact`, or on resume. Uncompacted same-session supervisors may skip a duplicate `read_file`.
 
 ### 1.5 Predetermined Subagent Tool Mounting (GH-83, GH-108)
 

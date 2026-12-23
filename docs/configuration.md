@@ -66,7 +66,8 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
     "nboDisplayFormat": "list",
     "autoRemediate": "off",
     "autoRemediateMaxRounds": 1,
-    "skipCriticReauditForNboOnly": false
+    "skipCriticReauditForNboOnly": false,
+    "mirrorArtifact": true
   },
   "planning": {
     "bddMode": ""
@@ -162,6 +163,7 @@ export MAKEFILE_WORKFLOW_REVIEW_NBO_DISPLAY_FORMAT="list"
 export MAKEFILE_WORKFLOW_REVIEW_AUTO_REMEDIATE="off"
 export MAKEFILE_WORKFLOW_REVIEW_AUTO_REMEDIATE_MAX_ROUNDS="1"
 export MAKEFILE_WORKFLOW_REVIEW_SKIP_CRITIC_REAUDIT_FOR_NBO_ONLY="false"
+export MAKEFILE_WORKFLOW_REVIEW_MIRROR_ARTIFACT="true"
 export MAKEFILE_WORKFLOW_PROD_DBS="billing_live,core_main"
 export MAKEFILE_WORKFLOW_TEST_DBS="billing_sandbox,myapp_test"
 export MAKEFILE_WORKFLOW_PROD_HOSTS="db.company.internal"
@@ -207,6 +209,7 @@ Configure opt-in behavior under `review` in `.workflow/config.json`, user-global
 - `review.autoRemediate`: `"off"` (default), `"blockers"`, or `"blockers_and_recommended_nbos"`. Set `"blockers"` to remediate Target 40 blockers via `T40 -> T30`. Set `"blockers_and_recommended_nbos"` to also apply critic-recommended `Apply` NBOs.
 - `review.autoRemediateMaxRounds`: Positive integer (`1` default, bounded by `review.maxReviewRounds`). Exhausted rounds or repeated blockers halt fail-closed at Target 42.
 - `review.skipCriticReauditForNboOnly`: Boolean toggle (`false` default). Pair `true` with `blockers_and_recommended_nbos` to enable `make -f .workflow/state/Makefile relock-nbo-remediation`. That gate verifies the `APPROVED` review, `verify-regression`, and static checks. It then re-locks `approved_tree.txt` and enters Target 45 (`AWAITING_DECLARATION`) for mandatory human approval (`SCAR-PROC-0102`).
+- `review.mirrorArtifact`: Boolean toggle (`true` default). Controls whether Target 42 and Target 45 mirror `.workflow/state/40_critic_review.md` to `<brain>/critic_review.md` for `/artifact` viewing. Set to `false` (or `MAKEFILE_WORKFLOW_REVIEW_MIRROR_ARTIFACT=false`) to skip mirroring and rely on the structured chat summary. Invalid non-boolean values fall back safely to `true`.
 - `adversarial-critic` remains strictly read-only with zero write permissions. `PreToolUse` blocks autonomous `gh issue create` for NBOs (`SCAR-PROC-0108`).
 
 ---

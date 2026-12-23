@@ -7,6 +7,7 @@ Given-When-Then lines, or Markdown tables.
 """
 
 from dataclasses import dataclass
+import json
 import os
 import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -490,6 +491,205 @@ def build_plan_spec_failure(trigger: str) -> GateFailure:
           "02_archaeology_and_planning.md, then re-run check-plan."
       ),
   )
+
+
+@dataclass(frozen=True)
+class PlanSyncOutcome:
+  """Immutable outcome of syncing and validating a Target 20 plan file.
+
+  Attributes:
+    synced: True when ``source_path`` passed canonical eight-section validation
+      and is present at ``destination_path``.
+    source_path: Resolved absolute path to the source plan file.
+    destination_path: Resolved absolute path to ``.workflow/state/20_plan.md``.
+    validation: Structured ``PlanValidationResult`` for the synced plan.
+  """
+
+  synced: bool
+  source_path: str
+  destination_path: str
+  validation: PlanValidationResult
+
+  def to_dict(self) -> Dict[str, Any]:
+    """Serializes the plan sync outcome into a JSON-compatible dictionary.
+
+    Returns:
+      Dictionary combining ``synced``, ``source``, ``destination``, and all
+      fields from ``PlanValidationResult.to_dict()``.
+    """
+    return {
+        "synced": self.synced,
+        "source": self.source_path,
+        "destination": self.destination_path,
+        **self.validation.to_dict(),
+    }
+
+
+def sync_plan_file(
+    repo_root: str, raw_src: str
+) -> Tuple[Optional[GateFailure], Optional[PlanSyncOutcome]]:
+  """Validates ``raw_src`` and copies it to ``.workflow/state/20_plan.md``.
+
+  Reads and validates the source file against the canonical eight-section
+  Target 20 schema before copying via ``safe_copy_file`` (``SCAR-SYS-0005``) so
+  missing, unreadable, or schema-invalid sources never overwrite an existing
+  ``.workflow/state/20_plan.md``. Skips copying when ``raw_src`` already
+  resolves to ``.workflow/state/20_plan.md`` to remain idempotent.
+
+  Args:
+    repo_root: Workspace repository root directory.
+    raw_src: Source plan path (absolute, ``~``-prefixed, or relative to
+      ``repo_root``).
+
+  Returns:
+    Tuple ``(failure, outcome)`` where ``failure`` is a ``GateFailure`` on
+    error (with ``outcome`` set to ``None``) and ``outcome`` is a
+    ``PlanSyncOutcome`` on success (with ``failure`` set to ``None``).
+  """
+  cleaned = raw_src.strip() if isinstance(raw_src, str) else ""
+  if not cleaned:
+    return (
+        GateFailure(
+            scar_id="PROC-0160",
+            code="MISSING_PLAN_SOURCE",
+            trigger="Missing required plan source path (SRC or --src).",
+            rejected="Running sync-plan without a source plan file path.",
+            reflex=(
+                "Pass SRC=<path-to-plan.md> (for example <brain>/plan.md) and "
+                "re-run sync-plan."
+            ),
+            target="T20",
+        ),
+        None,
+    )
+
+  abs_repo = os.path.abspath(repo_root)
+  expanded = os.path.expanduser(cleaned)
+  src_path = (
+      os.path.abspath(expanded)
+      if os.path.isabs(expanded)
+      else os.path.abspath(os.path.join(abs_repo, expanded))
+  )
+  if not os.path.isfile(src_path):
+    return (
+        GateFailure(
+            scar_id="PROC-0160",
+            code="MISSING_PLAN_SOURCE",
+            trigger=f"Plan source file not found or not a regular file: {src_path}",
+            rejected="Syncing .workflow/state/20_plan.md from a nonexistent or directory path.",
+            reflex=(
+                "Write the Target 20 plan to SRC first and re-run "
+                "make -f .workflow/state/Makefile sync-plan SRC=<path>."
+            ),
+            target="T20",
+        ),
+        None,
+    )
+
+  try:
+    with open(src_path, "r", encoding="utf-8", errors="replace") as fh:
+      text = fh.read()
+  except OSError as exc:
+    return (
+        GateFailure(
+            scar_id="SYS-0005",
+            code="PLAN_SYNC_IO_ERROR",
+            trigger=f"Failed to read plan source '{src_path}': {exc}",
+            rejected="Syncing .workflow/state/20_plan.md from an unreadable source file.",
+            reflex="Check read permissions on the source plan file and re-run sync-plan.",
+            target="T20",
+        ),
+        None,
+    )
+
+  validation = validate_plan_markdown(text)
+  if not validation.valid:
+    return (
+        GateFailure(
+            scar_id="PROC-0160",
+            code="INVALID_PLAN_SPEC",
+            trigger="; ".join(validation.errors),
+            rejected=(
+                "Syncing an incomplete or non-canonical Target 20 plan from "
+                f"'{src_path}'."
+            ),
+            reflex=(
+                f"Patch '{src_path}' using edit_file with all 8 canonical "
+                "headings in order, the 3 Section 3 subheadings, Section 2 "
+                "Given-When-Then criteria, and the Section 7 Socratic "
+                "Invariant Audit Table per 02_archaeology_and_planning.md, "
+                "then re-run make -f .workflow/state/Makefile sync-plan "
+                f"SRC={src_path}."
+            ),
+            target="T20",
+        ),
+        None,
+    )
+
+  dst_path = os.path.join(abs_repo, ".workflow", "state", "20_plan.md")
+  same_target = os.path.realpath(src_path) == os.path.realpath(dst_path)
+  if not same_target and os.path.exists(dst_path):
+    try:
+      same_target = os.path.samefile(src_path, dst_path)
+    except OSError:
+      same_target = False
+  if not same_target:
+    from lib.safe_copy import safe_copy_file
+
+    try:
+      safe_copy_file(src_path, dst_path)
+    except OSError as exc:
+      return (
+          GateFailure(
+              scar_id="SYS-0005",
+              code="PLAN_SYNC_IO_ERROR",
+              trigger=f"Failed to copy plan '{src_path}' to '{dst_path}': {exc}",
+              rejected="Proceeding when safe_copy_file could not populate .workflow/state/20_plan.md.",
+              reflex="Check filesystem permissions on .workflow/state/ and re-run sync-plan.",
+              target="T20",
+          ),
+          None,
+      )
+
+  return (
+      None,
+      PlanSyncOutcome(
+          synced=True,
+          source_path=src_path,
+          destination_path=dst_path,
+          validation=validation,
+      ),
+  )
+
+
+def dispatch_sync_plan_gate(script: Any) -> int:
+  """Executes the ``sync-plan`` workflow gate subcommand on a script facade.
+
+  Args:
+    script: Active ``WorkflowGatesScript`` instance holding ``repo_root``,
+      ``plan_src``, ``as_json``, ``stdout``, and ``_fail_from``.
+
+  Returns:
+    Exit code ``0`` when ``SRC`` is valid and synced, or ``2`` on Vector 4
+    Reflex failure.
+  """
+  failure, outcome = sync_plan_file(script.repo_root, script.plan_src)
+  if failure is not None or outcome is None:
+    return script._fail_from(
+        failure
+        or build_plan_spec_failure("sync-plan failed without a structured error."),
+        default_target="T20",
+    )
+  if script.as_json:
+    script.stdout.write(json.dumps(outcome.to_dict()) + "\n")
+  else:
+    script.stdout.write(
+        f"Synced {outcome.source_path} -> {outcome.destination_path}\n"
+        f"Plan validated: {outcome.destination_path}\n"
+    )
+    for warning in outcome.validation.warnings:
+      script.stdout.write(f"WARNING: {warning}\n")
+  return 0
 
 
 def plan_mentions_relpath(

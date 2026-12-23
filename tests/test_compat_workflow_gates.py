@@ -1801,5 +1801,124 @@ class TestWorkflowGateContracts(unittest.TestCase):
     self.assertEqual(errors, [], "\n".join(errors))
 
 
+SYNC_PLAN_CONTRACT_FILES = (
+    "rules/AGENTS.md",
+    "skills/makeflow/SKILL.md",
+    "skills/makeflow/references/02_archaeology_and_planning.md",
+    "skills/makeflow/references/03_tdd_and_code_quality.md",
+    "docs/usage.md",
+)
+
+
+def check_sync_plan_and_write_once_contract(
+    files_by_relpath: dict[str, str] | None = None,
+    repo_root: str | None = None,
+) -> list[str]:
+  """Validates GH-609 write-once plan sync and SCAR-PROC-0160 supervisor read guidance.
+
+  Args:
+    files_by_relpath: Optional in-memory map of repo-relative paths to contents.
+    repo_root: Optional repository root directory override.
+
+  Returns:
+    List of diagnostic error strings (empty when all GH-609 plan contracts hold).
+  """
+  errs: list[str] = []
+  base_dir = repo_root or REPO_ROOT
+  files_map: dict[str, str] = {}
+  if files_by_relpath is not None:
+    files_map = dict(files_by_relpath)
+  else:
+    for rel in SYNC_PLAN_CONTRACT_FILES:
+      fpath = os.path.normpath(os.path.join(base_dir, rel))
+      if not os.path.isfile(fpath):
+        errs.append(f"Missing {rel}")
+      else:
+        with open(fpath, "r", encoding="utf-8") as fh:
+          files_map[rel] = fh.read()
+  if errs:
+    return errs
+
+  agents_rel = "rules/AGENTS.md"
+  sec11 = _extract_markdown_h3_section(files_map[agents_rel], "### 1.1 ")
+  sec14 = _extract_markdown_h3_section(files_map[agents_rel], "### 1.4 ")
+  for tok in ("sync-plan", "<brain>/plan.md", "edit_file", ".workflow/state/20_plan.md"):
+    if tok not in sec11:
+      errs.append(f"{agents_rel} Section 1.1 missing '{tok}'")
+  for tok in ("/compact", "resume"):
+    if tok not in sec14.lower():
+      errs.append(f"{agents_rel} Section 1.4 missing '{tok}' for SCAR-PROC-0160")
+  errs.extend(_check_section_simple_english(f"{agents_rel} [Section 1.1]", sec11))
+  errs.extend(_check_section_simple_english(f"{agents_rel} [Section 1.4]", sec14))
+
+  skill_rel = "skills/makeflow/SKILL.md"
+  skill_text = files_map[skill_rel]
+  if "<brain>" in skill_text or "<brain/" in skill_text:
+    errs.append(f"{skill_rel} must remain platform-neutral without '<brain>'")
+  if len(skill_text.encode("utf-8")) > 24576:
+    errs.append(f"{skill_rel} exceeds 24,576-byte budget")
+  if "sync-plan" not in skill_text:
+    errs.append(f"{skill_rel} must document 'sync-plan'")
+  if "/compact" not in skill_text:
+    errs.append(f"{skill_rel} Target 30 must document '/compact' full plan read rule")
+
+  r02_rel = "skills/makeflow/references/02_archaeology_and_planning.md"
+  r02_text = files_map[r02_rel]
+  for tok in ("sync-plan", "<brain>/plan.md", "edit_file", "OpenCode"):
+    if tok not in r02_text:
+      errs.append(f"{r02_rel} missing '{tok}'")
+
+  r03_rel = "skills/makeflow/references/03_tdd_and_code_quality.md"
+  r03_text = files_map[r03_rel]
+  for tok in ("/compact", "resume"):
+    if tok not in r03_text.lower():
+      errs.append(f"{r03_rel} missing '{tok}' for SCAR-PROC-0160")
+
+  usage_rel = "docs/usage.md"
+  if "sync-plan" not in files_map[usage_rel]:
+    errs.append(f"{usage_rel} missing 'sync-plan'")
+
+  return errs
+
+
+class TestSyncPlanWriteOnceContract(unittest.TestCase):
+  """Contract and negative falsification tests for GH-609 sync-plan docs."""
+
+  def test_live_repo_sync_plan_write_once_contract(self) -> None:
+    """Verifies live rules, SKILL.md, manuals, and docs satisfy GH-609."""
+    self.assertEqual(check_sync_plan_and_write_once_contract(), [])
+
+  def test_negative_falsification_rejects_missing_sync_plan_or_brain_in_skill(
+      self,
+  ) -> None:
+    """Mutating required sync-plan tokens or adding <brain> to SKILL.md fails."""
+    base = {}
+    for rel in SYNC_PLAN_CONTRACT_FILES:
+      with open(repo_path(rel), "r", encoding="utf-8") as fh:
+        base[rel] = fh.read()
+    self.assertEqual(check_sync_plan_and_write_once_contract(base), [])
+
+    mutations = (
+        ("rules/AGENTS.md", "sync-plan", "REMOVED_SYNC"),
+        ("skills/makeflow/SKILL.md", "sync-plan", "REMOVED_SYNC"),
+        ("skills/makeflow/references/02_archaeology_and_planning.md", "sync-plan", "REMOVED_SYNC"),
+        ("skills/makeflow/references/03_tdd_and_code_quality.md", "/compact", "/removed"),
+        ("docs/usage.md", "sync-plan", "REMOVED_SYNC"),
+    )
+    for rel, token, repl in mutations:
+      with self.subTest(file=rel, token=token):
+        mut = dict(base)
+        mut[rel] = mut[rel].replace(token, repl)
+        self.assertNotEqual(mut[rel], base[rel])
+        errs = check_sync_plan_and_write_once_contract(mut)
+        self.assertTrue(any(rel in e for e in errs), errs)
+
+    mut_brain = dict(base)
+    mut_brain["skills/makeflow/SKILL.md"] += "\nWrite <brain>/plan.md.\n"
+    self.assertTrue(
+        any("<brain>" in e for e in check_sync_plan_and_write_once_contract(mut_brain))
+    )
+
+
 if __name__ == "__main__":
   unittest.main()

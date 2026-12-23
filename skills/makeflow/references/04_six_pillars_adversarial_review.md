@@ -237,7 +237,7 @@ If Target 40 yields `VERDICT: REJECTED (<N> BLOCKERS)`, enter Target 42 (`T40` t
 During a critic blocker wakeup turn, the agent may execute only bounded Target 42 entry actions:
 1. Submit structured review JSON via MCP `workflow_submit_report` (`reportType: "critic_review"`) to write `.workflow/state/40_critic_review_round<N>.json` and `.workflow/state/40_critic_review_round<N>.md`. Run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to promote `.workflow/state/40_critic_review.json` and `.workflow/state/40_critic_review.md` (`SCAR-PROC-0162`).
 2. Run `make -f .workflow/state/Makefile triaged-blockers BLOCKERS=<N>` to enter Target 42 (`T40` to `T42`) and record `.workflow/state/gate_entry.json`.
-3. In Antigravity, mirror `.workflow/state/40_critic_review.md` verbatim to `<brain>/critic_review.md` with `write_file` (`Overwrite: true`, `UserFacing: true`, `RequestFeedback: true`).
+3. In Antigravity, check `review.mirrorArtifact` (`true` default). When `true`, mirror `.workflow/state/40_critic_review.md` verbatim to `<brain>/critic_review.md` with `write_file` (`Overwrite: true`, `UserFacing: true`, `RequestFeedback: true`). When `false`, skip `<brain>/critic_review.md` mirroring and present the Blocker Digest in chat.
 4. Present the Blocker Digest in chat and stop tool calls (`tool_calls: []`) until human triage arrives (`SCAR-PROC-0102`).
 
 Before explicit human triage arrives, the agent must never take any other action:
@@ -298,13 +298,13 @@ Halt and wait for explicit human steering:
 - *"Reject blocker as counterfeit per SCAR-INV-0003."*
 - Confirm or adjust proposed NBO dispositions (`Apply`, `Skip`, or `Defer to issue`).
 
-After human authorization, run `make -f .workflow/state/Makefile implementation-diff APPROVED=1` (or `humanBlockerTriageApproved: true`) to return from `T42` to `T30`. In Antigravity, demote `<brain>/critic_review.md` with `write_file` (`Overwrite: true`, `UserFacing: false`, `RequestFeedback: false`) and a tombstone body (`SCAR-PROC-0103`). Implement reproduction tests and fixes, then dispatch a fresh critic for Round $N+1$.
+After human authorization, run `make -f .workflow/state/Makefile implementation-diff APPROVED=1` (or `humanBlockerTriageApproved: true`) to return from `T42` to `T30`. In Antigravity, when `<brain>/critic_review.md` was mirrored, demote it with `write_file` (`Overwrite: true`, `UserFacing: false`, `RequestFeedback: false`) and a tombstone body (`SCAR-PROC-0103`). Implement reproduction tests and fixes, then dispatch a fresh critic for Round $N+1$.
 
 ---
 
 ## 6. Target 45: Review Sign-Off Gate (`0 BLOCKERS`)
 
-If Target 40 yields `VERDICT: APPROVED (0 BLOCKERS)`, submit structured review JSON via MCP `workflow_submit_report` (`reportType: "critic_review"`). Run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to promote `.workflow/state/40_critic_review.json` and `.workflow/state/40_critic_review.md` (`SCAR-PROC-0162`). Then run `make -f .workflow/state/Makefile approved-review BLOCKERS=0` (or `blockersCount: 0`) to route from `T40` to `T45`. In Antigravity, mirror `.workflow/state/40_critic_review.md` verbatim to `<brain>/critic_review.md` with `write_file` (`Overwrite: true`, `UserFacing: true`, `RequestFeedback: true`).
+If Target 40 yields `VERDICT: APPROVED (0 BLOCKERS)`, submit structured review JSON via MCP `workflow_submit_report` (`reportType: "critic_review"`). Run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to promote `.workflow/state/40_critic_review.json` and `.workflow/state/40_critic_review.md` (`SCAR-PROC-0162`). Then run `make -f .workflow/state/Makefile approved-review BLOCKERS=0` (or `blockersCount: 0`) to route from `T40` to `T45`. In Antigravity, when `review.mirrorArtifact` is `true` (default), mirror `.workflow/state/40_critic_review.md` verbatim to `<brain>/critic_review.md` with `write_file` (`Overwrite: true`, `UserFacing: true`, `RequestFeedback: true`). When `review.mirrorArtifact` is `false`, skip mirroring and present the structured pillar summary in chat.
 
 ### 6.1 Merkle Tree Verification
 Verify that the working tree still matches the recorded Merkle tree:
@@ -359,7 +359,7 @@ Target 45 is an absolute turn-ending airlock:
 1. Confirm that all accepted changes are tested and staged in the working tree.
 2. Prohibit looking ahead to commit messages or pull request drafting.
 3. Stop calling tools and wait for human review approval.
-4. After approval, prepare `.workflow/state/50_commit_msg.txt` and run `make -f .workflow/state/Makefile commit APPROVED=1` (or `humanReviewApproved: true`). In Antigravity, demote `<brain>/critic_review.md` with `write_file` (`Overwrite: true`, `UserFacing: false`, `RequestFeedback: false`) and a tombstone body (`SCAR-PROC-0103`). Makeflow validates canonical `40_critic_review.json` and `approved_tree.txt` and records review approval in `.workflow/state/approvals.json`.
+4. After approval, prepare `.workflow/state/50_commit_msg.txt` and run `make -f .workflow/state/Makefile commit APPROVED=1` (or `humanReviewApproved: true`). In Antigravity, if `<brain>/critic_review.md` was mirrored, demote it with `write_file` (`Overwrite: true`, `UserFacing: false`, `RequestFeedback: false`) and a tombstone body (`SCAR-PROC-0103`). Makeflow validates canonical `40_critic_review.json` and `approved_tree.txt` and records review approval in `.workflow/state/approvals.json`.
 
 ### 6.5 Live Socratic Cross-Examination
 Target 45 is an interactive pause gate where the author sits live in context before commit approval.
@@ -367,7 +367,7 @@ Operators may ask brief cross-examination questions, such as asking why a specif
 Live cross-examination breaks cold pull-request habits and surfaces redundant code or weak assumptions early.
 Answer each question from verified code evidence while keeping the turn airlock intact.
 If cross-examination reveals unnecessary code or a defect, return to Target 30 (`implementation-diff FROM=T45`) before committing.
-In Antigravity, demote `<brain>/critic_review.md` with `write_file` (`UserFacing: false`, `RequestFeedback: false`) and a tombstone body.
+In Antigravity, if `<brain>/critic_review.md` was mirrored, demote it with `write_file` (`UserFacing: false`, `RequestFeedback: false`) and a tombstone body.
 
 ---
 

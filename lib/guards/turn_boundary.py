@@ -1765,9 +1765,12 @@ def _shell_command_writes_entry_card(cmd, entry_cards):
   """Returns True if a shell command writes any pause-gate entry card.
 
   Detects ``commit_msg.py format --out <path>`` (and ``--out=<path>``),
+  ``make``/``gmake`` ``sync-plan`` on ``.workflow/state/Makefile`` and
+  ``workflow_gates.py sync-plan`` (Target 20 ``20_plan.md`` writers),
   explicit shell output redirections (``>``, ``>>``, ``>|``, ``&>``), and
   ``tee`` targeting an ``entry_cards`` basename while ignoring read-only
-  commands such as ``git commit -F``, ``commit_msg.py validate``, and ``cat``.
+  commands such as ``git commit -F``, ``commit_msg.py validate``,
+  ``check-plan``, and ``cat``.
 
   Args:
     cmd: Raw shell command string from a tool call.
@@ -1800,6 +1803,35 @@ def _shell_command_writes_entry_card(cmd, entry_cards):
           if _matches_entry_card_basename(arg, card_names):
             return True
         continue
+
+      if "20_plan.md" in card_names:
+        if base_exe in ("make", "gmake"):
+          mf_arg, dir_arg, _, goals = _parse_make_tokens(rem)
+          ws_dir, st_dir = _resolve_shell_state_dirs(
+              mf_arg, dir_arg, ".workflow/state"
+          )
+          if (ws_dir is not None or st_dir is not None) and "sync-plan" in goals:
+            return True
+          continue
+
+        gate_args = list(rem)
+        if _consume_workflow_gates_entry(exe, gate_args):
+          g_idx = 0
+          while g_idx < len(gate_args):
+            tok = gate_args[g_idx]
+            if tok in ("--repo-root", "--lock-dir") and g_idx + 1 < len(gate_args):
+              g_idx += 2
+              continue
+            if tok.startswith(("--repo-root=", "--lock-dir=")) or tok in (
+                "--json",
+                "--make-env",
+            ):
+              g_idx += 1
+              continue
+            break
+          if g_idx < len(gate_args) and gate_args[g_idx] == "sync-plan":
+            return True
+          continue
 
       cli_args = list(rem)
       if _consume_commit_msg_entry(exe, cli_args):
