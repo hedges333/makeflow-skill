@@ -2451,5 +2451,160 @@ class TestPathContextBoundary(unittest.TestCase):
         )
 
 
+  def test_review_mirror_artifact_defaults_strict_bool_cascade_and_env_override(
+      self,
+  ):
+    """GH-609: Verifies review.mirrorArtifact defaults to True, rejects non-booleans, cascades, and honors env."""
+    from lib.config import (
+        DEFAULT_REVIEW_MIRROR_ARTIFACT,
+        REVIEW_MIRROR_ARTIFACT_ENV_VAR,
+        WorkflowConfigLoader,
+        _normalize_review_config,
+    )
+
+    self.assertIs(DEFAULT_REVIEW_MIRROR_ARTIFACT, True)
+    self.assertEqual(
+        REVIEW_MIRROR_ARTIFACT_ENV_VAR,
+        "MAKEFILE_WORKFLOW_REVIEW_MIRROR_ARTIFACT",
+    )
+    self.assertIs(DEFAULT_WORKFLOW_CONFIG["review"]["mirrorArtifact"], True)
+    self.assertIs(load_default_config()["review"]["mirrorArtifact"], True)
+
+    for rel_path in (
+        "default_config.json",
+        os.path.join(".workflow", "config.json.example"),
+    ):
+      with open(os.path.join(REPO_ROOT, rel_path), "r", encoding="utf-8") as fh:
+        data = json.load(fh)
+      self.assertIs(
+          data["review"]["mirrorArtifact"],
+          True,
+          msg=f"Missing or non-true review.mirrorArtifact in {rel_path}",
+      )
+      comment = str(data["review"].get("$comment") or "")
+      self.assertIn("mirrorArtifact", comment)
+      self.assertIn("MAKEFILE_WORKFLOW_REVIEW_MIRROR_ARTIFACT", comment)
+
+    self.assertIs(_normalize_review_config({})["mirrorArtifact"], True)
+    self.assertIs(
+        _normalize_review_config({"mirrorArtifact": False})["mirrorArtifact"],
+        False,
+    )
+    self.assertIs(
+        _normalize_review_config({"mirrorArtifact": True})["mirrorArtifact"],
+        True,
+    )
+    for invalid_val in (0, 1, None, "", "false", "true", ["false"], {}):
+      with self.subTest(invalid_val=invalid_val):
+        norm = _normalize_review_config({"mirrorArtifact": invalid_val})
+        self.assertIs(norm["mirrorArtifact"], True)
+
+    with (
+        tempfile.TemporaryDirectory() as ws_dir,
+        tempfile.TemporaryDirectory() as fake_home,
+    ):
+      registry = AgentPathRegistry(home_dir=fake_home)
+      global_cfg = registry.get_profile("gemini").global_config_path
+      os.makedirs(os.path.dirname(global_cfg), exist_ok=True)
+      with open(global_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"review": {"mirrorArtifact": False}}, fh)
+
+      ctx = PathContext(
+          workspace_dir=ws_dir,
+          agent="gemini",
+          home_dir=fake_home,
+          plugin_root=REPO_ROOT,
+      )
+      mcp_global = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).resolve_workflow_config()
+      hook_global, _ = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).get_workflow_config([ws_dir])
+      self.assertIs(mcp_global["review"]["mirrorArtifact"], False)
+      self.assertIs(hook_global["review"]["mirrorArtifact"], False)
+
+      # Project-local overrides user-global
+      local_cfg = os.path.join(ws_dir, ".workflow", "config.json")
+      os.makedirs(os.path.dirname(local_cfg), exist_ok=True)
+      with open(local_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"review": {"mirrorArtifact": True}}, fh)
+
+      mcp_local = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).resolve_workflow_config()
+      hook_local, _ = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).get_workflow_config([ws_dir])
+      self.assertIs(mcp_local["review"]["mirrorArtifact"], True)
+      self.assertIs(hook_local["review"]["mirrorArtifact"], True)
+
+      # Env override false beats project-local true
+      for raw_false in ("false", "0", "no", " FALSE "):
+        with self.subTest(raw_false=raw_false):
+          env_false = _isolated_env(
+              fake_home, {REVIEW_MIRROR_ARTIFACT_ENV_VAR: raw_false}
+          )
+          mcp_env = WorkflowConfigLoader(
+              context=ctx, env=env_false
+          ).resolve_workflow_config()
+          hook_env, hook_src = WorkflowConfigLoader(
+              context=ctx, env=env_false
+          ).get_workflow_config([ws_dir])
+          self.assertIs(mcp_env["review"]["mirrorArtifact"], False)
+          self.assertIs(hook_env["review"]["mirrorArtifact"], False)
+          self.assertIn(
+              f"{REVIEW_MIRROR_ARTIFACT_ENV_VAR}=False",
+              mcp_env["envOverrides"],
+          )
+          self.assertIn(REVIEW_MIRROR_ARTIFACT_ENV_VAR, hook_src or "")
+
+      # Env override true beats project-local false
+      with open(local_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"review": {"mirrorArtifact": False}}, fh)
+      for raw_true in ("true", "1", "yes"):
+        with self.subTest(raw_true=raw_true):
+          env_true = _isolated_env(
+              fake_home, {REVIEW_MIRROR_ARTIFACT_ENV_VAR: raw_true}
+          )
+          mcp_env_t = WorkflowConfigLoader(
+              context=ctx, env=env_true
+          ).resolve_workflow_config()
+          hook_env_t, _ = WorkflowConfigLoader(
+              context=ctx, env=env_true
+          ).get_workflow_config([ws_dir])
+          self.assertIs(mcp_env_t["review"]["mirrorArtifact"], True)
+          self.assertIs(hook_env_t["review"]["mirrorArtifact"], True)
+          self.assertIn(
+              f"{REVIEW_MIRROR_ARTIFACT_ENV_VAR}=True",
+              mcp_env_t["envOverrides"],
+          )
+
+      # Invalid env value is safely ignored (preserves underlying file setting False)
+      for bad_env in ("maybe", "", "2"):
+        with self.subTest(bad_env=bad_env):
+          env_bad = _isolated_env(
+              fake_home, {REVIEW_MIRROR_ARTIFACT_ENV_VAR: bad_env}
+          )
+          mcp_bad_env = WorkflowConfigLoader(
+              context=ctx, env=env_bad
+          ).resolve_workflow_config()
+          self.assertIs(mcp_bad_env["review"]["mirrorArtifact"], False)
+          self.assertFalse(
+              any(
+                  item.startswith(f"{REVIEW_MIRROR_ARTIFACT_ENV_VAR}=")
+                  for item in mcp_bad_env["envOverrides"]
+              )
+          )
+
+      # Invalid file value falls back safely to True
+      with open(local_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"review": {"mirrorArtifact": "false"}}, fh)
+      mcp_bad_file = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).resolve_workflow_config()
+      self.assertIs(mcp_bad_file["review"]["mirrorArtifact"], True)
+
+
 if __name__ == "__main__":
   unittest.main()

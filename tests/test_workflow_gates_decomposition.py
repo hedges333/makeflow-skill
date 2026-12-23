@@ -243,6 +243,8 @@ class TestStateMakefileModule(unittest.TestCase):
       mk_text = generate_state_makefile(tmpdir)
       self.assertIn(".PHONY:", mk_text)
       self.assertIn("check-intake:", mk_text)
+      self.assertIn("sync-plan:", mk_text)
+      self.assertIn("SRC ?=", mk_text)
       self.assertIn("check-plan:", mk_text)
       self.assertIn("check-report:", mk_text)
       self.assertIn("approved-plan: check-plan", mk_text)
@@ -865,6 +867,7 @@ class TestWorkflowGatesCliModule(unittest.TestCase):
         "intake",
         "release-intake",
         "release-lock",
+        "sync-plan",
         "check-plan",
         "check-report",
         "approved-tree",
@@ -915,6 +918,7 @@ class TestWorkflowGatesCliModule(unittest.TestCase):
       tree_prefix = ""
       tree_approved_limit = None
       tree_count_only = False
+      plan_src = ""
 
     target = _Target()
     hydrate_from_make_env(
@@ -925,6 +929,7 @@ class TestWorkflowGatesCliModule(unittest.TestCase):
             "ALLOW_MAIN_CONFLICT": "true",
             "TREE_LIMIT": "25",
             "COUNT_ONLY": "yes",
+            "SRC": "/workspace/brain/plan.md",
         },
     )
     self.assertEqual(target.ticket, "GH-274")
@@ -933,6 +938,7 @@ class TestWorkflowGatesCliModule(unittest.TestCase):
     self.assertTrue(target.allow_conflict)
     self.assertEqual(target.tree_approved_limit, 25)
     self.assertTrue(target.tree_count_only)
+    self.assertEqual(target.plan_src, "/workspace/brain/plan.md")
 
     bad_target = _Target()
     with self.assertRaises(ReflexArgumentError):

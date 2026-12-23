@@ -19,6 +19,7 @@ from lib.config.defaults import (
     DEFAULT_GUARDS_SCHEDULE_POLL_MODE,
     DEFAULT_REVIEW_AUTO_REMEDIATE,
     DEFAULT_REVIEW_AUTO_REMEDIATE_MAX_ROUNDS,
+    DEFAULT_REVIEW_MIRROR_ARTIFACT,
     DEFAULT_REVIEW_SKIP_CRITIC_REAUDIT_FOR_NBO_ONLY,
     DEFAULT_SCAR_AUTOMATION_EXPOSURE_THRESHOLD,
     DEFAULT_SCAR_DATABASES,
@@ -32,6 +33,7 @@ from lib.config.defaults import (
     RELEASE_PROMPT_ON_FINISH_ENV_VAR,
     REVIEW_AUTO_REMEDIATE_ENV_VAR,
     REVIEW_AUTO_REMEDIATE_MAX_ROUNDS_ENV_VAR,
+    REVIEW_MIRROR_ARTIFACT_ENV_VAR,
     REVIEW_NBO_DISPLAY_FORMAT_ENV_VAR,
     REVIEW_SKIP_CRITIC_REAUDIT_FOR_NBO_ONLY_ENV_VAR,
     SCARS_AUTOMATION_EXPOSURE_THRESHOLD_ENV_VAR,
@@ -363,6 +365,12 @@ def _normalize_review_config(raw_review):
       if isinstance(raw_skip, bool)
       else DEFAULT_REVIEW_SKIP_CRITIC_REAUDIT_FOR_NBO_ONLY
   )
+  raw_mirror = review_dict.get("mirrorArtifact")
+  review_dict["mirrorArtifact"] = (
+      raw_mirror
+      if isinstance(raw_mirror, bool)
+      else DEFAULT_REVIEW_MIRROR_ARTIFACT
+  )
   return review_dict
 
 
@@ -409,6 +417,10 @@ def _apply_review_env_overrides(
     applied.append(
         (REVIEW_SKIP_CRITIC_REAUDIT_FOR_NBO_ONLY_ENV_VAR, parsed_skip)
     )
+  parsed_mirror = _parse_bool_env(source.get(REVIEW_MIRROR_ARTIFACT_ENV_VAR))
+  if parsed_mirror is not None:
+    review_cfg["mirrorArtifact"] = parsed_mirror
+    applied.append((REVIEW_MIRROR_ARTIFACT_ENV_VAR, parsed_mirror))
   return applied
 
 

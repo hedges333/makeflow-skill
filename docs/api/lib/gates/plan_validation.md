@@ -34,6 +34,25 @@ Returns:
   Dictionary containing ``valid``, ``errors``, ``headings_found``, and
   ``warnings``.
 
+### `class PlanSyncOutcome`
+
+Immutable outcome of syncing and validating a Target 20 plan file.
+
+Attributes:
+  synced: True when ``source_path`` passed canonical eight-section validation
+    and is present at ``destination_path``.
+  source_path: Resolved absolute path to the source plan file.
+  destination_path: Resolved absolute path to ``.workflow/state/20_plan.md``.
+  validation: Structured ``PlanValidationResult`` for the synced plan.
+
+#### `PlanSyncOutcome.to_dict(self) -> Dict[str, Any]`
+
+Serializes the plan sync outcome into a JSON-compatible dictionary.
+
+Returns:
+  Dictionary combining ``synced``, ``source``, ``destination``, and all
+  fields from ``PlanValidationResult.to_dict()``.
+
 ## Functions
 
 ### `validate_plan_markdown(text: str) -> PlanValidationResult`
@@ -67,6 +86,38 @@ Args:
 
 Returns:
   Immutable ``GateFailure`` carrying ``PROC-0160`` and ``INVALID_PLAN_SPEC``.
+
+### `sync_plan_file(repo_root: str, raw_src: str) -> Tuple[Optional[GateFailure], Optional[PlanSyncOutcome]]`
+
+Validates ``raw_src`` and copies it to ``.workflow/state/20_plan.md``.
+
+Reads and validates the source file against the canonical eight-section
+Target 20 schema before copying via ``safe_copy_file`` (``SCAR-SYS-0005``) so
+missing, unreadable, or schema-invalid sources never overwrite an existing
+``.workflow/state/20_plan.md``. Skips copying when ``raw_src`` already
+resolves to ``.workflow/state/20_plan.md`` to remain idempotent.
+
+Args:
+  repo_root: Workspace repository root directory.
+  raw_src: Source plan path (absolute, ``~``-prefixed, or relative to
+    ``repo_root``).
+
+Returns:
+  Tuple ``(failure, outcome)`` where ``failure`` is a ``GateFailure`` on
+  error (with ``outcome`` set to ``None``) and ``outcome`` is a
+  ``PlanSyncOutcome`` on success (with ``failure`` set to ``None``).
+
+### `dispatch_sync_plan_gate(script: Any) -> int`
+
+Executes the ``sync-plan`` workflow gate subcommand on a script facade.
+
+Args:
+  script: Active ``WorkflowGatesScript`` instance holding ``repo_root``,
+    ``plan_src``, ``as_json``, ``stdout``, and ``_fail_from``.
+
+Returns:
+  Exit code ``0`` when ``SRC`` is valid and synced, or ``2`` on Vector 4
+  Reflex failure.
 
 ### `plan_mentions_relpath(plan_text: str, rel_path: str, plugin_root: Optional[str] = None) -> bool`
 

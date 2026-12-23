@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
@@ -1091,6 +1092,230 @@ class TestScarPlanWarnings(unittest.TestCase):
         self.assertIn(token, plan_doc)
       with self.subTest(manual="09_synthetic_scars_catalog.md", token=token):
         self.assertIn(token, catalog_doc)
+
+
+class TestSyncPlanGate(unittest.TestCase):
+  """Hermetic unit tests for sync_plan_file, sync-plan CLI, and Makefile target (GH-609)."""
+
+  def test_sync_plan_file_copies_via_safe_copy_and_validates(self) -> None:
+    """Valid SRC copies to .workflow/state/20_plan.md via safe_copy_file without shutil.copy2."""
+    from lib.gates.plan_validation import PlanSyncOutcome, sync_plan_file
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      repo_root = os.path.join(tmpdir, "repo")
+      brain_dir = os.path.join(tmpdir, "brain dir's")
+      os.makedirs(repo_root)
+      os.makedirs(brain_dir)
+      src_path = os.path.join(brain_dir, "plan.md")
+      plan_text = make_canonical_plan_markdown()
+      with open(src_path, "w", encoding="utf-8") as fh:
+        fh.write(plan_text)
+
+      with mock.patch("shutil.copy2", side_effect=AssertionError("shutil.copy2 forbidden")):
+        failure, outcome = sync_plan_file(repo_root, src_path)
+
+      self.assertIsNone(failure)
+      self.assertIsInstance(outcome, PlanSyncOutcome)
+      assert outcome is not None
+      self.assertTrue(outcome.synced)
+      self.assertTrue(outcome.validation.valid)
+      self.assertEqual(outcome.source_path, os.path.abspath(src_path))
+      expected_dst = os.path.join(os.path.abspath(repo_root), ".workflow", "state", "20_plan.md")
+      self.assertEqual(outcome.destination_path, expected_dst)
+      self.assertTrue(os.path.isfile(expected_dst))
+      with open(expected_dst, "r", encoding="utf-8") as fh:
+        self.assertEqual(fh.read(), plan_text)
+      as_dict = outcome.to_dict()
+      self.assertTrue(as_dict["synced"])
+      self.assertTrue(as_dict["valid"])
+      self.assertEqual(as_dict["source"], outcome.source_path)
+      self.assertEqual(as_dict["destination"], expected_dst)
+
+  def test_sync_plan_file_idempotent_when_src_is_destination(self) -> None:
+    """Self-syncing .workflow/state/20_plan.md succeeds without raising SameFileError."""
+    from lib.gates.plan_validation import sync_plan_file
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      state_dir = os.path.join(tmpdir, ".workflow", "state")
+      os.makedirs(state_dir)
+      plan_path = os.path.join(state_dir, "20_plan.md")
+      plan_text = make_canonical_plan_markdown()
+      with open(plan_path, "w", encoding="utf-8") as fh:
+        fh.write(plan_text)
+
+      failure, outcome = sync_plan_file(tmpdir, ".workflow/state/20_plan.md")
+      self.assertIsNone(failure)
+      self.assertIsNotNone(outcome)
+      assert outcome is not None
+      self.assertTrue(outcome.synced)
+      self.assertTrue(outcome.validation.valid)
+      with open(plan_path, "r", encoding="utf-8") as fh:
+        self.assertEqual(fh.read(), plan_text)
+
+      # Hardlink to same inode stays idempotent without raising shutil.SameFileError (NBO-1)
+      hardlink_src = os.path.join(tmpdir, "plan_hardlink.md")
+      os.link(plan_path, hardlink_src)
+      hl_failure, hl_outcome = sync_plan_file(tmpdir, hardlink_src)
+      self.assertIsNone(hl_failure)
+      self.assertIsNotNone(hl_outcome)
+      assert hl_outcome is not None
+      self.assertTrue(hl_outcome.synced)
+      self.assertTrue(hl_outcome.validation.valid)
+
+  def test_sync_plan_file_rejects_missing_unreadable_and_invalid_src_without_overwriting(
+      self,
+  ) -> None:
+    """Missing, directory, unreadable, or invalid SRC fails closed preserving existing 20_plan.md."""
+    from lib.gates.plan_validation import sync_plan_file
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      state_dir = os.path.join(tmpdir, ".workflow", "state")
+      os.makedirs(state_dir)
+      existing_plan = os.path.join(state_dir, "20_plan.md")
+      existing_text = make_canonical_plan_markdown()
+      with open(existing_plan, "w", encoding="utf-8") as fh:
+        fh.write(existing_text)
+
+      # Empty / whitespace / nonexistent / directory SRC -> MISSING_PLAN_SOURCE
+      for bad_src in ("", "   ", os.path.join(tmpdir, "does_not_exist.md"), state_dir):
+        with self.subTest(bad_src=bad_src):
+          failure, outcome = sync_plan_file(tmpdir, bad_src)
+          self.assertIsNone(outcome)
+          self.assertIsNotNone(failure)
+          assert failure is not None
+          self.assertEqual(failure.scar_id, "PROC-0160")
+          self.assertEqual(failure.code, "MISSING_PLAN_SOURCE")
+
+      # Schema-invalid SRC -> INVALID_PLAN_SPEC with sync-plan reflex and preserves 20_plan.md
+      invalid_src = os.path.join(tmpdir, "bad_plan.md")
+      with open(invalid_src, "w", encoding="utf-8") as fh:
+        fh.write("# Stub Plan\n\nMissing canonical sections.\n")
+      failure_inv, outcome_inv = sync_plan_file(tmpdir, invalid_src)
+      self.assertIsNone(outcome_inv)
+      self.assertIsNotNone(failure_inv)
+      assert failure_inv is not None
+      self.assertEqual(failure_inv.scar_id, "PROC-0160")
+      self.assertEqual(failure_inv.code, "INVALID_PLAN_SPEC")
+      self.assertEqual(failure_inv.target, "T20")
+      self.assertIn(invalid_src, failure_inv.reflex)
+      self.assertIn("sync-plan", failure_inv.reflex)
+      self.assertNotIn("check-plan", failure_inv.reflex)
+      self.assertNotIn(".workflow/state/20_plan.md", failure_inv.reflex)
+      with open(existing_plan, "r", encoding="utf-8") as fh:
+        self.assertEqual(fh.read(), existing_text)
+
+      # Unreadable SRC -> PLAN_SYNC_IO_ERROR (SCAR-SYS-0005)
+      valid_src = os.path.join(tmpdir, "valid_plan.md")
+      with open(valid_src, "w", encoding="utf-8") as fh:
+        fh.write(existing_text)
+      with mock.patch("builtins.open", side_effect=PermissionError("denied")):
+        failure_io, outcome_io = sync_plan_file(tmpdir, valid_src)
+      self.assertIsNone(outcome_io)
+      self.assertIsNotNone(failure_io)
+      assert failure_io is not None
+      self.assertEqual(failure_io.scar_id, "SYS-0005")
+      self.assertEqual(failure_io.code, "PLAN_SYNC_IO_ERROR")
+
+      # Copy failure -> PLAN_SYNC_IO_ERROR (SCAR-SYS-0005)
+      with mock.patch("lib.safe_copy.safe_copy_file", side_effect=OSError("disk full")):
+        failure_cp, outcome_cp = sync_plan_file(tmpdir, valid_src)
+      self.assertIsNone(outcome_cp)
+      self.assertIsNotNone(failure_cp)
+      assert failure_cp is not None
+      self.assertEqual(failure_cp.scar_id, "SYS-0005")
+      self.assertEqual(failure_cp.code, "PLAN_SYNC_IO_ERROR")
+
+  def test_workflow_gates_sync_plan_cli_and_makefile_target(self) -> None:
+    """Verifies WorkflowGatesScript sync-plan CLI (--src, --json, --make-env) and make sync-plan SRC=..."""
+    from lib.gates.state_makefile import generate_state_makefile
+    from lib.gates.workflow_gates import WorkflowGatesScript
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      repo_root = os.path.join(tmpdir, "ws")
+      brain_dir = os.path.join(tmpdir, "brain dir's")
+      state_dir = os.path.join(repo_root, ".workflow", "state")
+      os.makedirs(state_dir)
+      os.makedirs(brain_dir)
+      src_path = os.path.join(brain_dir, "plan.md")
+      plan_text = make_canonical_plan_markdown().replace(
+          "| `lib/gates/state_machine.py` | Library module | Validate plan on T20. |",
+          "| `skills/makeflow/references/scars/process.md` | Tier 1 scar | Update scar. |",
+      )
+      with open(src_path, "w", encoding="utf-8") as fh:
+        fh.write(plan_text)
+
+      # CLI --src text mode (propagates non-blocking scar warning)
+      out_txt, err_txt = io.StringIO(), io.StringIO()
+      rc_txt = WorkflowGatesScript().execute(
+          args=["--repo-root", repo_root, "sync-plan", "--src", src_path],
+          stdout=out_txt,
+          stderr=err_txt,
+      )
+      self.assertEqual(rc_txt, 0, err_txt.getvalue())
+      self.assertIn("Synced ", out_txt.getvalue())
+      self.assertIn("Plan validated:", out_txt.getvalue())
+      self.assertIn("WARNING:", out_txt.getvalue())
+
+      # CLI --json + --make-env reads SRC
+      out_js, err_js = io.StringIO(), io.StringIO()
+      with mock.patch.dict(os.environ, {"SRC": src_path}, clear=False):
+        rc_js = WorkflowGatesScript().execute(
+            args=["--repo-root", repo_root, "sync-plan", "--make-env", "--json"],
+            stdout=out_js,
+            stderr=err_js,
+        )
+      self.assertEqual(rc_js, 0, err_js.getvalue())
+      payload = json.loads(out_js.getvalue())
+      self.assertTrue(payload["synced"])
+      self.assertTrue(payload["valid"])
+      self.assertEqual(len(payload["warnings"]), 1)
+
+      # CLI missing SRC -> exit 2 Vector 4 Reflex
+      out_miss, err_miss = io.StringIO(), io.StringIO()
+      rc_miss = WorkflowGatesScript().execute(
+          args=["--repo-root", repo_root, "sync-plan", "--json"],
+          stdout=out_miss,
+          stderr=err_miss,
+      )
+      self.assertEqual(rc_miss, 2)
+      miss_payload = json.loads(err_miss.getvalue())
+      self.assertEqual(miss_payload["violation_code"], "MISSING_PLAN_SOURCE")
+
+      # Real make -f .workflow/state/Makefile sync-plan SRC=... with spaces & single quote
+      mk_path = os.path.join(state_dir, "Makefile")
+      with open(mk_path, "w", encoding="utf-8") as fh:
+        fh.write(generate_state_makefile(repo_root))
+      plan_dst = os.path.join(state_dir, "20_plan.md")
+      os.unlink(plan_dst)
+      proc = subprocess.run(
+          ["make", "-f", mk_path, "sync-plan", f"SRC={src_path}"],
+          cwd=repo_root,
+          capture_output=True,
+          text=True,
+          check=False,
+          timeout=15,
+      )
+      self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+      self.assertTrue(os.path.isfile(plan_dst))
+      with open(plan_dst, "r", encoding="utf-8") as fh:
+        self.assertEqual(fh.read(), plan_text)
+
+      # Real make sync-plan with invalid SRC exits 2 and preserves 20_plan.md
+      bad_src = os.path.join(brain_dir, "bad.md")
+      with open(bad_src, "w", encoding="utf-8") as fh:
+        fh.write("# Bad Plan\n")
+      proc_bad = subprocess.run(
+          ["make", "-f", mk_path, "sync-plan", f"SRC={bad_src}"],
+          cwd=repo_root,
+          capture_output=True,
+          text=True,
+          check=False,
+          timeout=15,
+      )
+      self.assertEqual(proc_bad.returncode, 2)
+      self.assertIn("INVALID_PLAN_SPEC", proc_bad.stderr)
+      with open(plan_dst, "r", encoding="utf-8") as fh:
+        self.assertEqual(fh.read(), plan_text)
 
 
 if __name__ == "__main__":

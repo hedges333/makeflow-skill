@@ -8326,5 +8326,267 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
       self.assertFalse(os.path.exists(gate_entry_path))
 
 
+class TestSyncPlanTurnBoundaryAndMirrorArtifact(unittest.TestCase):
+  """Tests sync-plan entry-card turn-boundary guards and review.mirrorArtifact: false (GH-609)."""
+
+  def test_shell_command_writes_entry_card_detects_sync_plan_invocations(self):
+    """make sync-plan and workflow_gates.py sync-plan count as 20_plan.md writers."""
+    from lib.guards.turn_boundary import _shell_command_writes_entry_card
+
+    self.assertTrue(
+        _shell_command_writes_entry_card(
+            "make -f .workflow/state/Makefile sync-plan SRC=/home/user/.gemini/brain/abc/plan.md",
+            ("20_plan.md",),
+        )
+    )
+    self.assertTrue(
+        _shell_command_writes_entry_card(
+            "gmake -C .workflow/state sync-plan SRC=/brain/plan.md",
+            ("20_plan.md",),
+        )
+    )
+    self.assertTrue(
+        _shell_command_writes_entry_card(
+            "python3 scripts/workflow_gates.py --repo-root . sync-plan --src /brain/plan.md",
+            ("20_plan.md",),
+        )
+    )
+    # Non-sync-plan check-plan or unrelated Makefile does not spoof entry-card write
+    self.assertFalse(
+        _shell_command_writes_entry_card(
+            "make -f .workflow/state/Makefile check-plan",
+            ("20_plan.md",),
+        )
+    )
+    self.assertFalse(
+        _shell_command_writes_entry_card(
+            "make sync-plan SRC=/brain/plan.md",
+            ("20_plan.md",),
+        )
+    )
+    # Unrelated entry card list does not match sync-plan
+    self.assertFalse(
+        _shell_command_writes_entry_card(
+            "make -f .workflow/state/Makefile sync-plan SRC=/brain/plan.md",
+            ("50_commit_msg.txt",),
+        )
+    )
+
+  def test_sync_plan_allowed_and_enforces_same_turn_ask_question_and_t20_exit_guards(
+      self,
+  ):
+    """sync-plan passes PreToolUse, then blocks same-turn ask_question (SCAR-PROC-0161) and T20->T30 (SCAR-PROC-0102)."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      ws_dir = os.path.join(tmpdir, "ws")
+      brain_dir = os.path.join(tmpdir, "brain")
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir)
+      os.makedirs(brain_dir)
+      brain_plan = os.path.join(brain_dir, "plan.md")
+      transcript_path = os.path.join(brain_dir, "transcript.jsonl")
+
+      _write_transcript(
+          transcript_path,
+          [{"step_index": 1, "type": "USER_INPUT", "content": "Start GH-609"}],
+      )
+
+      # 1. write_file(<brain>/plan.md) and make sync-plan are allowed cleanly
+      write_res = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {
+              "name": "write_file",
+              "args": {"Path": brain_plan, "Content": "# Plan"},
+          },
+      })
+      self.assertEqual(write_res["decision"], "allow", write_res)
+
+      sync_cmd = (
+          f"make -f .workflow/state/Makefile sync-plan SRC={brain_plan}"
+      )
+      sync_res = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {
+              "name": "run_command",
+              "args": {"CommandLine": sync_cmd},
+          },
+      })
+      self.assertEqual(sync_res["decision"], "allow", sync_res)
+
+      # Baseline non-vacuity check (SCAR-TEST-0050): without sync-plan entry-card write,
+      # both ask_question (with fresh chat context) and T20 -> T30 exit evaluate to allow.
+      ask_payload = {
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {
+              "name": "ask_question",
+              "args": {
+                  "questions": [
+                      {"question": "Pick option", "options": ["Option A", "Option B"]}
+                  ]
+              },
+          },
+      }
+      t20_exit_payload = {
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {
+              "name": "run_command",
+              "args": {
+                  "CommandLine": (
+                      "make -f .workflow/state/Makefile implementation-diff FROM=T20 APPROVED=1"
+                  )
+              },
+          },
+      }
+      _write_transcript(
+          transcript_path,
+          [
+              {"step_index": 1, "type": "USER_INPUT", "content": "Start GH-609"},
+              {
+                  "step_index": 2,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "",
+                  "tool_calls": [{
+                      "name": "run_command",
+                      "args": {
+                          "CommandLine": "make -f .workflow/state/Makefile check-plan"
+                      },
+                  }],
+              },
+              {
+                  "step_index": 3,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Comparing Option A and Option B for Target 15 discovery.",
+                  "tool_calls": [ask_payload["toolCall"]],
+              },
+          ],
+      )
+      self.assertEqual(evaluate_tool_call(ask_payload)["decision"], "allow")
+      self.assertEqual(evaluate_tool_call(t20_exit_payload)["decision"], "allow")
+
+      # Record sync-plan in current turn transcript (without pre-seeding gate_entry.json)
+      _write_transcript(
+          transcript_path,
+          [
+              {"step_index": 1, "type": "USER_INPUT", "content": "Start GH-609"},
+              {
+                  "step_index": 2,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "",
+                  "tool_calls": [{
+                      "name": "run_command",
+                      "args": {"CommandLine": sync_cmd},
+                  }],
+              },
+              {
+                  "step_index": 3,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Comparing Option A and Option B while syncing plan.",
+                  "tool_calls": [ask_payload["toolCall"]],
+              },
+          ],
+      )
+
+      # 2. Same-turn ask_question after sync-plan is denied under SCAR-PROC-0161
+      ask_res = evaluate_tool_call(ask_payload)
+      self.assertEqual(ask_res["decision"], "deny", ask_res)
+      self.assertIn("SCAR-PROC-0161", ask_res["reason"])
+      self.assertIn("ASK_QUESTION_BUNDLED_WITH_PAUSE_GATE", ask_res["reason"])
+
+      # 3. Same-turn T20 -> T30 after sync-plan without gate_entry.json or human turn is denied
+      exit_res = evaluate_tool_call(t20_exit_payload)
+      self.assertEqual(exit_res["decision"], "deny", exit_res)
+      self.assertIn("SCAR-PROC-0102", exit_res["reason"])
+      self.assertIn("in the same autonomous turn that entered T20", exit_res["reason"])
+
+  def test_review_mirror_artifact_false_passes_t45_exit_without_critic_artifact_write(
+      self,
+  ):
+    """Target 45 -> Target 50 passes cleanly when review.mirrorArtifact is false and no critic_review.md mirror occurs."""
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir, exist_ok=True)
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"), "w", encoding="utf-8"
+      ) as fh:
+        json.dump({"review": {"mirrorArtifact": False}}, fh)
+      with open(
+          os.path.join(state_dir, "40_critic_review.json"), "w", encoding="utf-8"
+      ) as fh:
+        json.dump(
+            {
+                "round": 1,
+                "verdict": "APPROVED",
+                "pillars": {
+                    "intent": "Intent ok.",
+                    "verification": "Verification ok.",
+                    "architecture": "Architecture ok.",
+                    "blast_radius": "Blast radius ok.",
+                    "reviewer_defense": "Reviewer defense ok.",
+                    "immune_defenses": "Immune defenses ok.",
+                },
+                "blockers": [],
+                "non_blocking_observations": [],
+            },
+            fh,
+        )
+
+      t45_chat = (
+          "Full review report: [40_critic_review.md](file:///repo/.workflow/state/40_critic_review.md).\n\n"
+          "### 1. Intent\nAll ticket requirements met.\n\n"
+          "### 2. Verification\nHermetic tests pass.\n\n"
+          "### 3. Architecture\nClean separation.\n\n"
+          "### 4. Blast Radius\nMinimal scope.\n\n"
+          "### 5. Reviewer Defense\nClear Simple English.\n\n"
+          "### 6. Immune Defenses & Crash Antibodies\nGuards verified.\n\n"
+          "Non-Blocking Observations: None.\n"
+      )
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+      steps = [
+          {"step_index": 1, "type": "USER_INPUT", "content": "Run critic"},
+          {
+              "step_index": 2,
+              "type": "PLANNER_RESPONSE",
+              "content": "",
+              "tool_calls": [{
+                  "name": "run_command",
+                  "args": {
+                      "CommandLine": (
+                          "make -f .workflow/state/Makefile approved-review BLOCKERS=0"
+                      )
+                  },
+              }],
+          },
+          {
+              "step_index": 3,
+              "type": "PLANNER_RESPONSE",
+              "content": t45_chat,
+              "tool_calls": [],
+          },
+      ]
+      from lib.guards.turn_boundary import record_gate_entry
+
+      _write_transcript(transcript_path, steps)
+      record_gate_entry(state_dir, "T40", "T45", transcript_path=transcript_path)
+      steps.append({"step_index": 4, "type": "USER_INPUT", "content": "Approved."})
+      _write_transcript(transcript_path, steps)
+
+      res = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {
+              "name": "run_command",
+              "args": {
+                  "CommandLine": (
+                      "make -f .workflow/state/Makefile commit FROM=T45 APPROVED=1"
+                  )
+              },
+          },
+      })
+      self.assertEqual(res["decision"], "allow", res)
+
+
 if __name__ == "__main__":
   unittest.main()

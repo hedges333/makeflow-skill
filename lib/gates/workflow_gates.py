@@ -48,7 +48,7 @@ from lib.gates.autopilot_gates import (
 )
 from lib.gates.auto_remediate import dispatch_nbo_relock_gate
 from lib.gates.sync_gates import CompleteSyncRequest, PrepareSyncRequest, dispatch_sync_gate
-from lib.gates.plan_validation import build_plan_spec_failure, validate_plan_file
+from lib.gates.plan_validation import build_plan_spec_failure, dispatch_sync_plan_gate, validate_plan_file
 from lib.gates.plugin_gates import (
     DEFAULT_AGENTS_MAX_BYTES as DEFAULT_AGENTS_MAX_BYTES,
     DEFAULT_SKILL_MAX_BYTES as DEFAULT_SKILL_MAX_BYTES,
@@ -154,6 +154,7 @@ class WorkflowGatesScript(BaseScript):
     self.tree_count_only: bool = False
     self.ancestry_request: Optional[GitAncestryRequest] = None
     self.review_round: str = ""
+    self.plan_src: str = ""
     self.report_type: str = ""
     self.park_request: Optional[ParkSessionRequest] = None
     self.resume_request: Optional[ResumeParkedRequest] = None
@@ -784,7 +785,8 @@ class WorkflowGatesScript(BaseScript):
         "check-regression": self._check_regression, "verify-trial-merge": self._verify_trial_merge,
         "repo-tree": self._repo_tree, "git-ancestry": self._git_ancestry,
         "promote-review": self._promote_review, "park-session": self._park_session,
-        "resume-parked": self._resume_parked, "check-plan": self._check_plan,
+        "resume-parked": self._resume_parked, "sync-plan": lambda: dispatch_sync_plan_gate(self),
+        "check-plan": self._check_plan,
         "check-report": self._check_report, "terminal-title": self._gate_terminal_title,
         "release-intake": self._release_intake, "release-lock": self._release_intake,
         "read-init-d": self._read_init_d, "advance": self._advance,

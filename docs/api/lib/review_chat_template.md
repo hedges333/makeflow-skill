@@ -50,7 +50,7 @@ Returns:
   ``"table"`` when ``raw_format`` normalizes to ``"table"``, otherwise
   ``"list"``.
 
-### `render_t42_chat_template(nbo_display_format: str = 'list', *, round_num: Optional[int] = None, blockers_count: Optional[int] = None, has_nbos: Optional[bool] = None) -> str`
+### `render_t42_chat_template(nbo_display_format: str = 'list', *, round_num: Optional[int] = None, blockers_count: Optional[int] = None, has_nbos: Optional[bool] = None, mirror_artifact: bool = True) -> str`
 
 Renders the canonical Target 42 four-section Blocker Digest chat template.
 
@@ -60,12 +60,14 @@ Args:
   round_num: Optional positive integer review round number.
   blockers_count: Optional blocker count from canonical review JSON.
   has_nbos: Optional flag indicating whether NBOs exist in the review report.
+  mirror_artifact: Whether ``review.mirrorArtifact`` is enabled (default
+    ``True``) to mirror ``40_critic_review.md`` to ``<brain>/critic_review.md``.
 
 Returns:
   Markdown template string following Section 5.2 of
   ``04_six_pillars_adversarial_review.md`` without uppercase ``COMPLETE``.
 
-### `render_t45_chat_template(nbo_display_format: str = 'list', *, has_nbos: Optional[bool] = None) -> str`
+### `render_t45_chat_template(nbo_display_format: str = 'list', *, has_nbos: Optional[bool] = None, mirror_artifact: bool = True) -> str`
 
 Renders the canonical Target 45 six-pillar review sign-off chat template.
 
@@ -73,12 +75,14 @@ Args:
   nbo_display_format: Configured ``review.nboDisplayFormat`` (``"list"`` or
     ``"table"``).
   has_nbos: Optional flag indicating whether NBOs exist in the review report.
+  mirror_artifact: Whether ``review.mirrorArtifact`` is enabled (default
+    ``True``) to mirror ``40_critic_review.md`` to ``<brain>/critic_review.md``.
 
 Returns:
   Markdown template string following Sections 6.2 and 6.3 of
   ``04_six_pillars_adversarial_review.md`` without uppercase ``COMPLETE``.
 
-### `render_review_gate_template(target: str, nbo_display_format: str = 'list', *, review_data: Optional[Mapping[str, Any]] = None) -> str`
+### `render_review_gate_template(target: str, nbo_display_format: str = 'list', *, review_data: Optional[Mapping[str, Any]] = None, mirror_artifact: bool = True) -> str`
 
 Renders the chat display template for Target 42 or Target 45 from review JSON.
 
@@ -87,6 +91,8 @@ Args:
   nbo_display_format: Configured ``review.nboDisplayFormat`` (``"list"`` or
     ``"table"``).
   review_data: Optional parsed canonical ``40_critic_review.json`` dictionary.
+  mirror_artifact: Whether ``review.mirrorArtifact`` is enabled (default
+    ``True``) to mirror ``40_critic_review.md`` to ``<brain>/critic_review.md``.
 
 Returns:
   Rendered template string for ``"T42"`` or ``"T45"``, or ``""`` for other
