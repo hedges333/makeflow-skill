@@ -4150,7 +4150,11 @@ class TestMcpCiQuiescenceZeroAndValidation(unittest.TestCase):
         sleep_calls = []
 
         def fake_sleep(sec, clock=now, calls=sleep_calls):
-          if isinstance(sec, (int, float)) and sec < 0:
+          if (
+              isinstance(sec, (int, float))
+              and not isinstance(sec, bool)
+              and sec < 0
+          ):
             raise ValueError("sleep length must be non-negative")
           calls.append((type(sec), sec))
           clock[0] += max(sec, 1)

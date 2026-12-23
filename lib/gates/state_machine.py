@@ -2336,9 +2336,13 @@ def _sync_transition_approvals(
       store.record_plan_approval(plan_sha, authorized)
   elif (previous_target, active_target) == ("T45", "T50"):
     review_data = load_critic_review(state_dir)
+    raw_review_round = (
+        review_data.get("round") if isinstance(review_data, dict) else None
+    )
     review_round = (
-        int(review_data["round"])
-        if isinstance(review_data, dict) and isinstance(review_data.get("round"), int)
+        int(raw_review_round)
+        if isinstance(raw_review_round, int)
+        and not isinstance(raw_review_round, bool)
         else 1
     )
     tree_path = os.path.join(state_dir, "approved_tree.txt")

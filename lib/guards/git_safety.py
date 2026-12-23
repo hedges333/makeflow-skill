@@ -6,16 +6,22 @@ source of truth without circular dependencies on ``lib/guards/shell_safety.py``.
 """
 
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Sequence, Tuple
+import os
+import re
+from typing import Dict, Iterator, List, Optional, Sequence, Tuple
 
 from lib.forges.base import MergeCliPattern
 from lib.forges.github import GITHUB_MERGE_CLI_PATTERN
 from lib.forges.registry import iter_gated_merge_cli_commands
 from lib.guards.shell_safety import (
+    GIT_GLOBAL_VALUE_FLAGS,
+    _expand_shell_subcommands,
     _has_clean_force_config,
     _has_push_force_config,
     _parse_git_subcommand,
     _split_git_args,
+    _strip_line_continuations,
+    _tokenize_subcommand,
     _unwrap_command_tokens,
 )
 from lib.guards.target90_guard import (
@@ -47,6 +53,224 @@ _ALLOW_VERDICT = GitTokenVerdict(decision="allow", rule="ok")
 
 _AUTOSTASH_TRUTHY = frozenset({"true", "1", "yes", "on"})
 _AUTOSTASH_FALSY = frozenset({"false", "0", "no", "off"})
+_UNBRACED_GIT_SHOW_VAR_RE = re.compile(r"^\$([A-Za-z_][A-Za-z0-9_]*):.+$")
+
+
+def _iter_subcommand_tokens_with_segment(
+    cmd: str,
+    *,
+    is_t90_state: bool = False,
+) -> Iterator[Tuple[List[str], Optional[str], bool]]:
+  """Yields ``(tokens, subcmd_str, is_subcmd_t90)`` preserving Target 90 chain semantics."""
+  t90_entries = list(
+      iter_subcommand_tokens_with_target90(cmd, is_t90_state=is_t90_state)
+  )
+  expanded_segments = [
+      subcmd
+      for subcmd in _expand_shell_subcommands(cmd)
+      for _ in _tokenize_subcommand(subcmd)
+  ]
+  if len(t90_entries) == len(expanded_segments):
+    for (tokens, _, is_subcmd_t90), subcmd in zip(
+        t90_entries, expanded_segments, strict=True
+    ):
+      yield tokens, subcmd, is_subcmd_t90
+    return
+  for tokens, _, is_subcmd_t90 in t90_entries:
+    yield tokens, None, is_subcmd_t90
+
+
+def _scan_shell_words_with_active_masks(
+    raw_segment: str,
+) -> List[Tuple[str, List[bool]]]:
+  """Splits one shell subcommand into ``(word, active_mask)`` preserving quote state.
+
+  Each boolean in ``active_mask`` is True when the matching decoded character
+  occurred outside single quotes and ANSI-C quotes and was not backslash-escaped
+  (so ``$`` and ``:`` remain active for shell parameter expansion in ``zsh``).
+  """
+  cleaned = _strip_line_continuations(raw_segment)
+  words: List[Tuple[str, List[bool]]] = []
+  chars: List[str] = []
+  mask: List[bool] = []
+  in_word = False
+  quote: Optional[str] = None
+  i = 0
+  n = len(cleaned)
+
+  while i < n:
+    ch = cleaned[i]
+    if quote is None:
+      if ch in " \t\r\n":
+        if in_word:
+          words.append(("".join(chars), mask))
+          chars = []
+          mask = []
+          in_word = False
+        i += 1
+        continue
+      if ch == "\\":
+        in_word = True
+        if i + 1 < n:
+          chars.append(cleaned[i + 1])
+          mask.append(False)
+          i += 2
+        else:
+          chars.append("\\")
+          mask.append(False)
+          i += 1
+        continue
+      if cleaned[i : i + 2] == "$'":
+        in_word = True
+        i += 2
+        while i < n:
+          c2 = cleaned[i]
+          if c2 == "\\" and i + 1 < n:
+            chars.append(cleaned[i + 1])
+            mask.append(False)
+            i += 2
+            continue
+          if c2 == "'":
+            i += 1
+            break
+          chars.append(c2)
+          mask.append(False)
+          i += 1
+        continue
+      if ch in ("'", '"'):
+        in_word = True
+        quote = ch
+        i += 1
+        continue
+      in_word = True
+      chars.append(ch)
+      mask.append(True)
+      i += 1
+      continue
+
+    if quote == "'":
+      if ch == "'":
+        quote = None
+        i += 1
+        continue
+      chars.append(ch)
+      mask.append(False)
+      i += 1
+      continue
+
+    # Inside double quotes: backslash escapes $, `, ", \, and newline;
+    # otherwise characters remain active for shell variable expansion.
+    if ch == "\\":
+      if i + 1 < n:
+        nxt = cleaned[i + 1]
+        if nxt in ('$', '`', '"', '\\'):
+          chars.append(nxt)
+          mask.append(False)
+        else:
+          chars.append("\\")
+          mask.append(True)
+          chars.append(nxt)
+          mask.append(True)
+        i += 2
+      else:
+        chars.append("\\")
+        mask.append(False)
+        i += 1
+      continue
+    if ch == '"':
+      quote = None
+      i += 1
+      continue
+    chars.append(ch)
+    mask.append(True)
+    i += 1
+
+  if in_word:
+    words.append(("".join(chars), mask))
+  return words
+
+
+def _extract_git_show_arg_words(
+    words: Sequence[Tuple[str, List[bool]]],
+) -> Optional[List[Tuple[str, List[bool]]]]:
+  """Finds ``git show`` argument ``(word, active_mask)`` entries in one subcommand."""
+  git_idx = -1
+  for idx, (word, _mask) in enumerate(words):
+    if os.path.basename(word) == "git":
+      git_idx = idx
+      break
+  if git_idx == -1:
+    return None
+
+  i = git_idx + 1
+  n = len(words)
+  while i < n:
+    tok = words[i][0]
+    if tok == "--":
+      i += 1
+      break
+    if tok in GIT_GLOBAL_VALUE_FLAGS:
+      i += 2
+      continue
+    if tok.startswith("-") and "=" in tok:
+      i += 1
+      continue
+    if tok.startswith("-"):
+      i += 1
+      continue
+    if tok == "show":
+      return list(words[i + 1 :])
+    return None
+  return None
+
+
+def _is_active_unbraced_var_spec(
+    word: str,
+    active_mask: Optional[Sequence[bool]],
+) -> bool:
+  """Returns True when ``word`` has an active unbraced ``$VAR:path`` expansion."""
+  match = _UNBRACED_GIT_SHOW_VAR_RE.match(word)
+  if not match:
+    return False
+  if active_mask is None:
+    return True
+  colon_idx = match.end(1)
+  if colon_idx >= len(active_mask):
+    return False
+  return bool(active_mask[0] and active_mask[colon_idx])
+
+
+def _find_unbraced_git_show_var_spec(
+    sub_args: Sequence[str],
+    raw_segment: Optional[str] = None,
+) -> Optional[str]:
+  """Returns the first active unbraced ``$VAR:path`` arg in ``git show``."""
+  if isinstance(raw_segment, str):
+    arg_words = _extract_git_show_arg_words(
+        _scan_shell_words_with_active_masks(raw_segment)
+    )
+    if arg_words is not None:
+      after_dd = False
+      for word, active_mask in arg_words:
+        if not after_dd and word == "--":
+          after_dd = True
+          continue
+        if not after_dd and word.startswith("-"):
+          continue
+        if _is_active_unbraced_var_spec(word, active_mask):
+          return word
+      return None
+
+  after_dd = False
+  for arg in sub_args:
+    if not after_dd and arg == "--":
+      after_dd = True
+      continue
+    if not after_dd and arg.startswith("-"):
+      continue
+    if _is_active_unbraced_var_spec(arg, None):
+      return arg
+  return None
 
 
 def _has_autostash_config(git_configs: Sequence[str], subcmd: str) -> bool:
@@ -158,12 +382,18 @@ _MCP_GATE_REASONS = {
 }
 
 
-def classify_git_tokens(tokens: Sequence[str]) -> GitTokenVerdict:
+def classify_git_tokens(
+    tokens: Sequence[str],
+    *,
+    raw_segment: Optional[str] = None,
+) -> GitTokenVerdict:
   """Classifies one command token sequence against Git and gh safety and approval rules.
 
   Args:
     tokens: Tokenized single shell command (may include wrapper prefixes such
       as ``env`` or ``sudo``).
+    raw_segment: Optional raw un-tokenized shell subcommand segment preserving
+      single quotes so ``SCAR-SH-0024`` avoids blocking single-quoted literals.
 
   Returns:
     Immutable ``GitTokenVerdict`` describing whether the command is allowed,
@@ -449,6 +679,18 @@ def classify_git_tokens(tokens: Sequence[str]) -> GitTokenVerdict:
   if subcmd == "commit":
     return GitTokenVerdict(decision="force_ask", rule="git_commit")
 
+  if subcmd == "show":
+    bad_spec = _find_unbraced_git_show_var_spec(
+        sub_args, raw_segment=raw_segment
+    )
+    if bad_spec is not None:
+      return GitTokenVerdict(
+          decision="deny",
+          rule="git_show_unbraced_var",
+          detail=bad_spec,
+      )
+    return _ALLOW_VERDICT
+
   return _ALLOW_VERDICT
 
 
@@ -525,6 +767,7 @@ def _evaluate_git_tokens_safety(
     is_t90_commit: bool = False,
     autopilot_armed: bool = False,
     is_t90_state: bool = False,
+    raw_segment: Optional[str] = None,
 ) -> Tuple[bool, str]:
   """Evaluates one tokenized command for MCP ``workflow_safety_check``.
 
@@ -535,16 +778,23 @@ def _evaluate_git_tokens_safety(
     autopilot_armed: True when verified Target 50 post-commit autopilot is
       actively armed in ``.workflow/state/approvals.json``.
     is_t90_state: True when the repository is actively in Target 90 closeout.
+    raw_segment: Optional raw shell subcommand segment preserving quoting.
 
   Returns:
     Tuple of ``(safe, reason)`` where ``safe`` is False for blocked destructive
     commands and ``reason`` is ``"OK"`` or a human-readable block/gate message.
   """
-  verdict = classify_git_tokens(tokens)
+  verdict = classify_git_tokens(tokens, raw_segment=raw_segment)
   if verdict.decision == "allow":
     return True, "OK"
 
   if verdict.decision == "deny":
+    if verdict.rule == "git_show_unbraced_var":
+      return (
+          False,
+          f"Unbraced git show variable spec blocked (SCAR-SH-0024): '{verdict.detail}'. "
+          'Brace the shell variable before the colon as "${SHA}:path/to/file".',
+      )
     if verdict.rule == "git_reset":
       return False, f"Destructive Git command blocked: git reset {verdict.detail}"
     if verdict.rule == "git_stash":
@@ -622,7 +872,7 @@ def evaluate_git_safety(
     except ImportError:
       autopilot_armed = False
   last_reason = "OK"
-  for tokens, _, is_subcmd_t90 in iter_subcommand_tokens_with_target90(
+  for tokens, subcmd_str, is_subcmd_t90 in _iter_subcommand_tokens_with_segment(
       cmd, is_t90_state=is_t90_state
   ):
     is_safe, reason = _evaluate_git_tokens_safety(
@@ -630,6 +880,7 @@ def evaluate_git_safety(
         is_t90_commit=is_subcmd_t90,
         autopilot_armed=autopilot_armed,
         is_t90_state=is_t90_state,
+        raw_segment=subcmd_str,
     )
     if not is_safe:
       return False, reason

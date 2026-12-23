@@ -1,0 +1,11 @@
+rules:
+  - id: SCAR-SH-0024
+    languages: [bash]
+    severity: ERROR
+    message: 'SCAR-SH-0024: Unbraced $SHA:path in git show triggers zsh path modifiers such as :A and :p. Brace the variable as "${SHA}:path/to/file".'
+    pattern-regex: '(?m)^(?:[^\n#'']|''[^''\n]*'')*\bgit\b(?:[^\n;|&''#]|''[^''\n]*'')*\bshow\b(?:[^\n;|&''#]|''[^''\n]*'')*(?<!\\)\$[A-Za-z_][A-Za-z0-9_]*:[^\s;|&''"]+'
+    metadata:
+      scar_id: SCAR-SH-0024
+      license: MIT
+      author: makeflow
+      category: SH

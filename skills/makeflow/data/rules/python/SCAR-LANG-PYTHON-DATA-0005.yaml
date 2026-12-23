@@ -1,0 +1,37 @@
+rules:
+  - id: SCAR-LANG-PYTHON-DATA-0005
+    languages: [python]
+    severity: ERROR
+    message: "SCAR-LANG-PYTHON-DATA-0005: In Python, bool subclasses int, so isinstance(True, int) returns True. Guard with 'not isinstance(val, bool)' or check isinstance(val, bool) first."
+    patterns:
+      - pattern-either:
+          - pattern: isinstance($X, int)
+          - pattern: isinstance($X, (..., int, ...))
+          - pattern: isinstance($X, int | $Y)
+          - pattern: isinstance($X, $Y | int)
+      - pattern-not-inside: |
+          isinstance($X, bool) or ...
+      - pattern-not-inside: |
+          ... or isinstance($X, bool)
+      - pattern-not-inside: |
+          not isinstance($X, bool) and ...
+      - pattern-not-inside: |
+          ... and not isinstance($X, bool)
+      - pattern-not-inside: |
+          ... and not isinstance($X, bool) and ...
+      - pattern-not-inside: |
+          ... or isinstance($X, bool) or ...
+      - pattern-not-inside: |
+          if isinstance($X, bool):
+            ...
+          ...
+      - pattern-not-inside: |
+          if isinstance($X, bool):
+            ...
+          elif ...:
+            ...
+    metadata:
+      scar_id: SCAR-LANG-PYTHON-DATA-0005
+      license: MIT
+      author: makeflow
+      category: DATA

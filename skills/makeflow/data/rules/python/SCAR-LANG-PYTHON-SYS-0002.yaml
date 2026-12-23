@@ -1,0 +1,21 @@
+rules:
+  - id: SCAR-LANG-PYTHON-SYS-0002
+    languages: [python]
+    severity: ERROR
+    message: "SCAR-LANG-PYTHON-SYS-0002: Avoid shell=True, os.system, os.popen, subprocess.getoutput, subprocess.getstatusoutput, and asyncio.create_subprocess_shell. Pass explicit argv lists with shell=False and place '--' before dynamic positional operands."
+    pattern-either:
+      - pattern: subprocess.run(..., shell=True, ...)
+      - pattern: subprocess.Popen(..., shell=True, ...)
+      - pattern: subprocess.call(..., shell=True, ...)
+      - pattern: subprocess.check_call(..., shell=True, ...)
+      - pattern: subprocess.check_output(..., shell=True, ...)
+      - pattern: subprocess.getoutput(...)
+      - pattern: subprocess.getstatusoutput(...)
+      - pattern: asyncio.create_subprocess_shell(...)
+      - pattern: os.system(...)
+      - pattern: os.popen(...)
+    metadata:
+      scar_id: SCAR-LANG-PYTHON-SYS-0002
+      license: MIT
+      author: makeflow
+      category: SYS

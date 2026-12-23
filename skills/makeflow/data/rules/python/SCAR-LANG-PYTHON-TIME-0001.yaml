@@ -1,0 +1,20 @@
+rules:
+  - id: SCAR-LANG-PYTHON-TIME-0001
+    languages: [python]
+    severity: ERROR
+    message: "SCAR-LANG-PYTHON-TIME-0001: Avoid naive datetime.now(), today(), utcnow(), utcfromtimestamp(), and naive fromtimestamp(). Construct aware UTC timestamps with datetime.now(timezone.utc) or pass tz=timezone.utc."
+    pattern-either:
+      - pattern: datetime.datetime.now()
+      - pattern: datetime.datetime.now(None)
+      - pattern: datetime.datetime.now(tz=None)
+      - pattern: datetime.datetime.today()
+      - pattern: datetime.datetime.utcnow()
+      - pattern: datetime.datetime.utcfromtimestamp(...)
+      - pattern: datetime.datetime.fromtimestamp($TS)
+      - pattern: datetime.datetime.fromtimestamp($TS, None)
+      - pattern: datetime.datetime.fromtimestamp($TS, tz=None)
+    metadata:
+      scar_id: SCAR-LANG-PYTHON-TIME-0001
+      license: MIT
+      author: makeflow
+      category: TIME

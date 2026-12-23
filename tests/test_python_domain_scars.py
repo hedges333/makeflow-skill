@@ -228,6 +228,8 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
         PLAN_TARGETS,
         "PSF-2.0",
         ("python isinstance int validation", "python bool subclass int"),
+        expected_lifecycle="automated",
+        expected_enforced_by="semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-DATA-0005.yaml",
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-DATA-0006",
@@ -264,6 +266,8 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
         EXEC_TARGETS,
         "PSF-2.0",
         ("python broad exception handler", "BaseException vs Exception python"),
+        expected_lifecycle="automated",
+        expected_enforced_by="semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-ERR-0002.yaml",
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-ERR-0003",
@@ -442,6 +446,8 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
             "shlex.split command arguments python",
             "hyphen prefixed filename subprocess",
         ),
+        expected_lifecycle="hybrid",
+        expected_enforced_by="semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SYS-0002.yaml",
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-SYS-0003",
@@ -479,6 +485,8 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
             "datetime.utcnow deprecated replacement",
             "daylight saving time DST arithmetic",
         ),
+        expected_lifecycle="automated",
+        expected_enforced_by="semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-TIME-0001.yaml",
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-TIME-0002",
