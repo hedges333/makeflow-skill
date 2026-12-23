@@ -48,8 +48,8 @@
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (Built-in Exceptions)",
   "reference_url": "https://docs.python.org/3/library/exceptions.html#exception-hierarchy",
-  "lifecycle": "active",
-  "enforced_by": null,
+  "lifecycle": "automated",
+  "enforced_by": "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-ERR-0002.yaml",
   "active": 1,
   "vetted": 1
 }

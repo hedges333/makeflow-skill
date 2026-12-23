@@ -229,8 +229,18 @@ def render_t42_chat_template(
     ``04_six_pillars_adversarial_review.md`` without uppercase ``COMPLETE``.
   """
   fmt = normalize_nbo_display_format(nbo_display_format)
-  round_tok = str(round_num) if isinstance(round_num, int) and round_num >= 1 else "<N>"
-  if isinstance(blockers_count, int) and blockers_count >= 1:
+  round_tok = (
+      str(round_num)
+      if isinstance(round_num, int)
+      and not isinstance(round_num, bool)
+      and round_num >= 1
+      else "<N>"
+  )
+  if (
+      isinstance(blockers_count, int)
+      and not isinstance(blockers_count, bool)
+      and blockers_count >= 1
+  ):
     unit = "BLOCKER" if blockers_count == 1 else "BLOCKERS"
     verdict_tok = f"VERDICT: REJECTED ({blockers_count} {unit})"
   else:

@@ -36,13 +36,15 @@ every ``MergeCliPattern`` declared on registered ``GitForgeProvider`` classes.
 Returns:
   Deduplicated tuple of ``MergeCliPattern`` entries.
 
-### `classify_git_tokens(tokens: Sequence[str]) -> GitTokenVerdict`
+### `classify_git_tokens(tokens: Sequence[str], *, raw_segment: Optional[str] = None) -> GitTokenVerdict`
 
 Classifies one command token sequence against Git and gh safety and approval rules.
 
 Args:
   tokens: Tokenized single shell command (may include wrapper prefixes such
     as ``env`` or ``sudo``).
+  raw_segment: Optional raw un-tokenized shell subcommand segment preserving
+    single quotes so ``SCAR-SH-0024`` avoids blocking single-quoted literals.
 
 Returns:
   Immutable ``GitTokenVerdict`` describing whether the command is allowed,

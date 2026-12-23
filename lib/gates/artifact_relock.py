@@ -326,7 +326,9 @@ def _default_shell_runner(
   env = sanitize_make_subprocess_env(os.environ)
   env.setdefault("PYTHONDONTWRITEBYTECODE", "1")
   try:
-    return subprocess.run(
+    # Configured sync.deterministicArtifacts rebuildCmd/verifyCmd strings
+    # intentionally execute through the shell as operator-authored commands.
+    return subprocess.run(  # nosemgrep: SCAR-LANG-PYTHON-SYS-0002
         cmd,
         cwd=repo_root,
         env=env,

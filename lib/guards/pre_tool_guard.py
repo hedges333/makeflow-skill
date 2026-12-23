@@ -42,6 +42,7 @@ from lib.gates.main_sync import (
     load_configured_deterministic_artifacts,
 )
 from lib.guards.git_safety import (
+    _iter_subcommand_tokens_with_segment,
     classify_git_rebase_action,
     classify_git_tokens,
     has_wildcard_push_flags,
@@ -732,13 +733,22 @@ def _evaluate_git_tokens(
     state_dir=None,
     transcript_path="",
     read_only=False,
+    raw_segment=None,
 ):
   """Returns ('deny'|'force_ask'|'allow', reason) for a single command's tokens."""
-  verdict = classify_git_tokens(tokens)
+  verdict = classify_git_tokens(tokens, raw_segment=raw_segment)
   if verdict.decision == "allow":
     return "allow", ""
 
   if verdict.decision == "deny":
+    if verdict.rule == "git_show_unbraced_var":
+      return (
+          "deny",
+          "BLOCKED: [SCAR-SH-0024] GIT_SHOW_UNBRACED_VAR_BLOCKED: "
+          f"Blocked unbraced git show variable spec '{verdict.detail}'. "
+          "In zsh, $SHA:path triggers parameter modifiers such as :A and :p. "
+          'Always brace the variable before the colon as "${SHA}:path/to/file".',
+      )
     if verdict.rule == "git_reset":
       return (
           "deny",
@@ -1063,7 +1073,7 @@ def evaluate_git_command(
   effective_state_dir = _resolve_effective_state_dir(state_dir)
   is_t90_state = is_target_90_state_dir(effective_state_dir)
   first_ask_reason = None
-  for tokens, _, is_subcmd_t90 in iter_subcommand_tokens_with_target90(
+  for tokens, subcmd_str, is_subcmd_t90 in _iter_subcommand_tokens_with_segment(
       cmd, is_t90_state=is_t90_state
   ):
     decision, reason = _evaluate_git_tokens(
@@ -1074,6 +1084,7 @@ def evaluate_git_command(
         state_dir=state_dir,
         transcript_path=transcript_path,
         read_only=read_only,
+        raw_segment=subcmd_str,
     )
     if decision == "deny":
       return {"decision": "deny", "reason": reason}

@@ -351,6 +351,116 @@ class TestGitTokenClassification(unittest.TestCase):
     self.assertEqual(commit_verdict.decision, "force_ask")
     self.assertEqual(commit_verdict.rule, "git_commit")
 
+  def test_git_show_unbraced_var_spec_denied_and_braced_or_single_quoted_allowed(
+      self,
+  ):
+    """Verifies SCAR-SH-0024 blocks unbraced git show $VAR:path while allowing braced and single-quoted specs (GH-601)."""
+    from lib.guards.pre_tool_guard import evaluate_git_command
+
+    with tempfile.TemporaryDirectory() as tmp_state_dir:
+      for bad_cmd, bad_tokens in (
+          ("git show $H:ARCHITECTURE.md", ["git", "show", "$H:ARCHITECTURE.md"]),
+          ('git show "$SHA:pubspec.yaml"', ["git", "show", "$SHA:pubspec.yaml"]),
+          (
+              'git -C "$REPO" show --stat $COMMIT:path/to/file.py',
+              ["git", "-C", "$REPO", "show", "--stat", "$COMMIT:path/to/file.py"],
+          ),
+      ):
+        with self.subTest(bad_cmd=bad_cmd):
+          verdict = classify_git_tokens(bad_tokens, raw_segment=bad_cmd)
+          self.assertEqual(verdict.decision, "deny")
+          self.assertEqual(verdict.rule, "git_show_unbraced_var")
+
+          safe_mcp, reason_mcp = evaluate_git_safety(
+              bad_cmd, state_dir=tmp_state_dir
+          )
+          self.assertFalse(safe_mcp)
+          self.assertIn("SCAR-SH-0024", reason_mcp)
+
+          hook_res = evaluate_git_command(
+              bad_cmd, has_review=False, state_dir=tmp_state_dir
+          )
+          self.assertEqual(hook_res["decision"], "deny")
+          self.assertIn("SCAR-SH-0024", hook_res["reason"])
+
+      for safe_cmd, safe_tokens in (
+          ('git show "${H}:ARCHITECTURE.md"', ["git", "show", "${H}:ARCHITECTURE.md"]),
+          ('git show "${SHA}:path/to/file.py"', ["git", "show", "${SHA}:path/to/file.py"]),
+          ("git show HEAD:README.md", ["git", "show", "HEAD:README.md"]),
+          ("git show '$H:ARCHITECTURE.md'", ["git", "show", "$H:ARCHITECTURE.md"]),
+          ("git show --format=%H:%s HEAD", ["git", "show", "--format=%H:%s", "HEAD"]),
+      ):
+        with self.subTest(safe_cmd=safe_cmd):
+          verdict = classify_git_tokens(safe_tokens, raw_segment=safe_cmd)
+          self.assertEqual(verdict.decision, "allow")
+          self.assertEqual(verdict.rule, "ok")
+
+          safe_mcp, reason_mcp = evaluate_git_safety(
+              safe_cmd, state_dir=tmp_state_dir
+          )
+          self.assertTrue(safe_mcp, reason_mcp)
+
+          hook_res = evaluate_git_command(
+              safe_cmd, has_review=False, state_dir=tmp_state_dir
+          )
+          self.assertEqual(hook_res["decision"], "allow", hook_res)
+
+      # Round 1 BLOCKER-1 & BLOCKER-2 regressions: shell -c/eval wrappers, line
+      # continuations, escaped spaces, mixed quotes, and standalone git show flags.
+      for bypass_cmd in (
+          "zsh -c 'git show $H:ARCHITECTURE.md'",
+          "bash -c 'git show $H:ARCHITECTURE.md'",
+          "sh -c 'git show $H:ARCHITECTURE.md'",
+          "eval 'git show $H:ARCHITECTURE.md'",
+          "git show \\\n $H:ARCHITECTURE.md",
+          r"git show $H:foo\ bar.md",
+          'git show $H:"ARCHITECTURE.md"',
+          "git show -U $H:ARCHITECTURE.md",
+          "git show -C $H:ARCHITECTURE.md",
+          "git show --notes $H:ARCHITECTURE.md",
+          "git show --abbrev $H:ARCHITECTURE.md",
+          "git show --relative $H:ARCHITECTURE.md",
+          "git show --pretty $H:ARCHITECTURE.md",
+          "git show -- $H:ARCHITECTURE.md",
+      ):
+        with self.subTest(bypass_cmd=bypass_cmd):
+          safe_mcp, reason_mcp = evaluate_git_safety(
+              bypass_cmd, state_dir=tmp_state_dir
+          )
+          self.assertFalse(safe_mcp, f"MCP must deny: {bypass_cmd}")
+          self.assertIn("SCAR-SH-0024", reason_mcp)
+
+          hook_res = evaluate_git_command(
+              bypass_cmd, has_review=False, state_dir=tmp_state_dir
+          )
+          self.assertEqual(
+              hook_res["decision"], "deny", f"Hook must deny: {bypass_cmd}"
+          )
+          self.assertIn("SCAR-SH-0024", hook_res["reason"])
+
+      # Safe chained commands and escaped dollar signs must remain allowed.
+      for safe_chained in (
+          'echo "git show $H:ARCHITECTURE.md" && git show \'$H:ARCHITECTURE.md\'',
+          r"git show \$H:ARCHITECTURE.md",
+          r'git show "\$H:ARCHITECTURE.md"',
+          'zsh -c \'git show "${H}:ARCHITECTURE.md"\'',
+          "git show -U HEAD:README.md",
+      ):
+        with self.subTest(safe_chained=safe_chained):
+          safe_mcp, reason_mcp = evaluate_git_safety(
+              safe_chained, state_dir=tmp_state_dir
+          )
+          self.assertTrue(safe_mcp, f"MCP must allow {safe_chained}: {reason_mcp}")
+
+          hook_res = evaluate_git_command(
+              safe_chained, has_review=False, state_dir=tmp_state_dir
+          )
+          self.assertEqual(
+              hook_res["decision"],
+              "allow",
+              f"Hook must allow {safe_chained}: {hook_res}",
+          )
+
 
 class TestGitSafetyEvaluationAndReExports(unittest.TestCase):
   """Tests MCP safety evaluators, Target 90 routing, and mcp.server re-export identity (GH-213)."""

@@ -269,7 +269,12 @@ class TestSemgrepRuleDirectoryAndValidator(unittest.TestCase):
         for path in rule_files
     ]
     self.assertIn("python/SCAR-LANG-PYTHON-SEC-0001.yaml", rel_files)
+    self.assertIn("python/SCAR-LANG-PYTHON-DATA-0005.yaml", rel_files)
+    self.assertIn("python/SCAR-LANG-PYTHON-ERR-0002.yaml", rel_files)
+    self.assertIn("python/SCAR-LANG-PYTHON-SYS-0002.yaml", rel_files)
+    self.assertIn("python/SCAR-LANG-PYTHON-TIME-0001.yaml", rel_files)
     self.assertIn("bash/SCAR-LANG-BASH-SEC-0001.yaml", rel_files)
+    self.assertIn("bash/SCAR-SH-0024.yaml", rel_files)
 
     backend = detect_yaml_parser()
     if backend is None:
@@ -289,12 +294,19 @@ class TestSemgrepRuleDirectoryAndValidator(unittest.TestCase):
     self.assertFalse(result.skipped, result.skipped_reason)
     self.assertIn(result.parser_backend, ("ruamel.yaml", "pyyaml"))
     self.assertTrue(result.ok, result.errors)
-    self.assertGreaterEqual(len(result.rules), 2)
+    self.assertGreaterEqual(len(result.rules), 7)
     by_scar = {entry.scar_id: entry for entry in result.rules}
-    self.assertIn("SCAR-LANG-PYTHON-SEC-0001", by_scar)
-    self.assertIn("SCAR-LANG-BASH-SEC-0001", by_scar)
-    self.assertEqual(by_scar["SCAR-LANG-PYTHON-SEC-0001"].license, "MIT")
-    self.assertEqual(by_scar["SCAR-LANG-BASH-SEC-0001"].license, "MIT")
+    for expected_id in (
+        "SCAR-LANG-PYTHON-SEC-0001",
+        "SCAR-LANG-PYTHON-DATA-0005",
+        "SCAR-LANG-PYTHON-ERR-0002",
+        "SCAR-LANG-PYTHON-SYS-0002",
+        "SCAR-LANG-PYTHON-TIME-0001",
+        "SCAR-LANG-BASH-SEC-0001",
+        "SCAR-SH-0024",
+    ):
+      self.assertIn(expected_id, by_scar)
+      self.assertEqual(by_scar[expected_id].license, "MIT")
 
   def test_yaml_loader_handles_complex_semgrep_yaml_prefers_ruamel_and_degrades_when_absent(
       self,
@@ -1187,6 +1199,346 @@ class TestSemgrepRunnerAndCli(unittest.TestCase):
       self.assertEqual(neg_res.status, "PASSED", (neg_res.findings, neg_res.errors))
       self.assertEqual(neg_res.findings, ())
 
+  def test_offline_python_automated_scar_rules_positive_and_negative_fixtures(
+      self,
+  ) -> None:
+    """Verifies GH-601 Python MIT Semgrep rules offline against positive and negative fixtures."""
+    from lib.guards.semgrep_guard import (
+        run_semgrep_scan,
+        validate_rules_with_semgrep,
+    )
+    from lib.guards.semgrep_rules import (
+        DEFAULT_RULES_DIR,
+        discover_semgrep_rule_files,
+    )
+    from lib.optional_tools import find_optional_tool
+
+    expected_py_rules = (
+        "python/SCAR-LANG-PYTHON-DATA-0005.yaml",
+        "python/SCAR-LANG-PYTHON-ERR-0002.yaml",
+        "python/SCAR-LANG-PYTHON-SYS-0002.yaml",
+        "python/SCAR-LANG-PYTHON-TIME-0001.yaml",
+    )
+    rel_files = {
+        os.path.relpath(path, DEFAULT_RULES_DIR).replace(os.sep, "/")
+        for path in discover_semgrep_rule_files(DEFAULT_RULES_DIR)
+    }
+    for rel_rule in expected_py_rules:
+      self.assertIn(rel_rule, rel_files)
+
+    live_semgrep = find_optional_tool("semgrep", repo_root=REPO_ROOT)
+    if live_semgrep is None:
+      self.skipTest("semgrep not installed on host or in .venv/bin")
+
+    val_status, val_errors = validate_rules_with_semgrep(
+        rules_dir=DEFAULT_RULES_DIR,
+        repo_root=REPO_ROOT,
+        semgrep_path=live_semgrep,
+    )
+    self.assertEqual(val_status, "PASSED", val_errors)
+    self.assertEqual(val_errors, ())
+
+    with tempfile.TemporaryDirectory() as pos_dir:
+      _write_text(
+          os.path.join(pos_dir, "bad_data_0005.py"),
+          (
+              "def check_int(val):\n"
+              "  return isinstance(val, int)\n"
+              "def check_positive(count):\n"
+              "  if isinstance(count, int) and count > 0:\n"
+              "    return count\n"
+              "  return 0\n"
+              "def check_numeric(num):\n"
+              "  return isinstance(num, (int, float))\n"
+              "def check_port(port):\n"
+              "  if not isinstance(port, int) or port < 1:\n"
+              "    raise ValueError('bad port')\n"
+              "def check_union_left(val):\n"
+              "  return isinstance(val, int | float)\n"
+              "def check_union_right(val):\n"
+              "  return isinstance(val, str | int)\n"
+          ),
+      )
+      _write_text(
+          os.path.join(pos_dir, "bad_err_0002.py"),
+          (
+              "def f1():\n"
+              "  try:\n"
+              "    work()\n"
+              "  except BaseException:\n"
+              "    return None\n"
+              "def f2():\n"
+              "  try:\n"
+              "    work()\n"
+              "  except BaseException as exc:\n"
+              "    print(exc)\n"
+              "    return False\n"
+              "def f3():\n"
+              "  try:\n"
+              "    work()\n"
+              "  except (ValueError, BaseException):\n"
+              "    return 0\n"
+              "def f4():\n"
+              "  try:\n"
+              "    work()\n"
+              "  except:\n"
+              "    return 0\n"
+              "def f5(flag):\n"
+              "  try:\n"
+              "    work()\n"
+              "  except BaseException:\n"
+              "    if flag:\n"
+              "      return None\n"
+              "    raise\n"
+              "def f6():\n"
+              "  try:\n"
+              "    work()\n"
+              "  except ValueError:\n"
+              "    return 1\n"
+              "  except BaseException:\n"
+              "    return 2\n"
+              "  finally:\n"
+              "    done()\n"
+          ),
+      )
+      _write_text(
+          os.path.join(pos_dir, "bad_sys_0002.py"),
+          (
+              "import asyncio, os, subprocess\n"
+              "def r1(c): return subprocess.run(c, shell=True)\n"
+              "def r2(c): return subprocess.Popen(c, shell=True)\n"
+              "def r3(c): return subprocess.call(c, shell=True)\n"
+              "def r4(c): return subprocess.check_call(c, shell=True)\n"
+              "def r5(c): return subprocess.check_output(c, shell=True)\n"
+              "def r6(c): return os.system(c)\n"
+              "def r7(c): return os.popen(c)\n"
+              "def r8(c): return subprocess.getoutput(c)\n"
+              "def r9(c): return subprocess.getstatusoutput(c)\n"
+              "async def r10(c): return await asyncio.create_subprocess_shell(c)\n"
+          ),
+      )
+      _write_text(
+          os.path.join(pos_dir, "bad_time_0001.py"),
+          (
+              "import datetime\n"
+              "from datetime import datetime as dt\n"
+              "def t1(): return datetime.datetime.now()\n"
+              "def t2(): return dt.now()\n"
+              "def t3(): return datetime.datetime.utcnow()\n"
+              "def t4(): return dt.utcnow()\n"
+              "def t5(ts): return datetime.datetime.utcfromtimestamp(ts)\n"
+              "def t6(ts): return dt.utcfromtimestamp(ts)\n"
+              "def t7(ts): return datetime.datetime.fromtimestamp(ts)\n"
+              "def t8(ts): return dt.fromtimestamp(ts)\n"
+              "def t9(): return datetime.datetime.today()\n"
+              "def t10(): return dt.today()\n"
+              "def t11(): return dt.now(None)\n"
+              "def t12(): return dt.now(tz=None)\n"
+              "def t13(ts): return dt.fromtimestamp(ts, None)\n"
+              "def t14(ts): return dt.fromtimestamp(ts, tz=None)\n"
+          ),
+      )
+
+      pos_res = run_semgrep_scan(
+          pos_dir,
+          repo_root=pos_dir,
+          rules_dir=DEFAULT_RULES_DIR,
+          semgrep_path=live_semgrep,
+      )
+      self.assertEqual(pos_res.status, "VIOLATIONS", pos_res.errors)
+      by_scar: dict[str, list] = {}
+      for finding in pos_res.findings:
+        by_scar.setdefault(finding.scar_id, []).append(finding)
+      self.assertGreaterEqual(
+          len(by_scar.get("SCAR-LANG-PYTHON-DATA-0005", [])), 6, pos_res.findings
+      )
+      self.assertGreaterEqual(
+          len(by_scar.get("SCAR-LANG-PYTHON-ERR-0002", [])), 6, pos_res.findings
+      )
+      self.assertGreaterEqual(
+          len(by_scar.get("SCAR-LANG-PYTHON-SYS-0002", [])), 10, pos_res.findings
+      )
+      self.assertGreaterEqual(
+          len(by_scar.get("SCAR-LANG-PYTHON-TIME-0001", [])), 14, pos_res.findings
+      )
+
+    with tempfile.TemporaryDirectory() as neg_dir:
+      _write_text(
+          os.path.join(neg_dir, "clean_python.py"),
+          (
+              "import datetime\n"
+              "from datetime import datetime as dt, timezone\n"
+              "import subprocess\n"
+              "\n"
+              "def ok_data_1(v):\n"
+              "  return isinstance(v, int) and not isinstance(v, bool)\n"
+              "def ok_data_2(v):\n"
+              "  return not isinstance(v, bool) and isinstance(v, int)\n"
+              "def ok_data_3(v):\n"
+              "  return isinstance(v, int) and not isinstance(v, bool) and v >= 0\n"
+              "def ok_data_4(v):\n"
+              "  if isinstance(v, bool) or not isinstance(v, int) or v < 1:\n"
+              "    return 0\n"
+              "  return v\n"
+              "def ok_data_5(v):\n"
+              "  if not isinstance(v, int) or isinstance(v, bool):\n"
+              "    return 0\n"
+              "  return v\n"
+              "def ok_data_6(v):\n"
+              "  if isinstance(v, bool):\n"
+              "    return None\n"
+              "  if isinstance(v, int):\n"
+              "    return v\n"
+              "  return None\n"
+              "def ok_data_7(v):\n"
+              "  if isinstance(v, bool):\n"
+              "    return 1\n"
+              "  elif isinstance(v, int):\n"
+              "    return v\n"
+              "  return 0\n"
+              "def ok_data_8(v):\n"
+              "  if isinstance(v, bool):\n"
+              "    return False\n"
+              "  return isinstance(v, (int, str))\n"
+              "def ok_data_9(v):\n"
+              "  return isinstance(v, (int, float)) and not isinstance(v, bool)\n"
+              "def ok_data_10(v):\n"
+              "  return isinstance(v, int | float) and not isinstance(v, bool)\n"
+              "def ok_data_11(v):\n"
+              "  if isinstance(v, bool):\n"
+              "    return False\n"
+              "  return isinstance(v, str | int)\n"
+              "\n"
+              "def ok_err_1():\n"
+              "  try:\n"
+              "    work()\n"
+              "  except Exception as exc:\n"
+              "    return str(exc)\n"
+              "def ok_err_2():\n"
+              "  try:\n"
+              "    work()\n"
+              "  except BaseException:\n"
+              "    cleanup()\n"
+              "    raise\n"
+              "def ok_err_3():\n"
+              "  try:\n"
+              "    work()\n"
+              "  except BaseException as exc:\n"
+              "    cleanup(exc)\n"
+              "    raise\n"
+              "def ok_err_4():\n"
+              "  try:\n"
+              "    work()\n"
+              "  except ValueError:\n"
+              "    return 1\n"
+              "  except BaseException:\n"
+              "    cleanup()\n"
+              "    raise\n"
+              "  else:\n"
+              "    ok()\n"
+              "  finally:\n"
+              "    done()\n"
+              "\n"
+              "def ok_sys_1(path):\n"
+              "  return subprocess.run(['git', 'diff', '--', path], shell=False, check=False)\n"
+              "def ok_sys_2():\n"
+              "  return subprocess.Popen(['ls', '-la'])\n"
+              "\n"
+              "def ok_time_1():\n"
+              "  return datetime.datetime.now(datetime.timezone.utc)\n"
+              "def ok_time_2():\n"
+              "  return dt.now(timezone.utc)\n"
+              "def ok_time_3():\n"
+              "  return dt.now(tz=timezone.utc)\n"
+              "def ok_time_4(ts):\n"
+              "  return datetime.datetime.fromtimestamp(ts, timezone.utc)\n"
+              "def ok_time_5(ts):\n"
+              "  return dt.fromtimestamp(ts, tz=timezone.utc)\n"
+          ),
+      )
+      neg_res = run_semgrep_scan(
+          neg_dir,
+          repo_root=neg_dir,
+          rules_dir=DEFAULT_RULES_DIR,
+          semgrep_path=live_semgrep,
+      )
+      self.assertEqual(neg_res.status, "PASSED", (neg_res.findings, neg_res.errors))
+      self.assertEqual(neg_res.findings, ())
+
+  def test_offline_bash_scar_sh_0024_rule_positive_and_negative_fixtures(
+      self,
+  ) -> None:
+    """Verifies GH-601 Bash MIT Semgrep rule SCAR-SH-0024 offline against positive and negative fixtures."""
+    from lib.guards.semgrep_guard import (
+        run_semgrep_scan,
+        validate_rules_with_semgrep,
+    )
+    from lib.guards.semgrep_rules import (
+        DEFAULT_RULES_DIR,
+        discover_semgrep_rule_files,
+    )
+    from lib.optional_tools import find_optional_tool
+
+    rel_files = {
+        os.path.relpath(path, DEFAULT_RULES_DIR).replace(os.sep, "/")
+        for path in discover_semgrep_rule_files(DEFAULT_RULES_DIR)
+    }
+    self.assertIn("bash/SCAR-SH-0024.yaml", rel_files)
+
+    live_semgrep = find_optional_tool("semgrep", repo_root=REPO_ROOT)
+    if live_semgrep is None:
+      self.skipTest("semgrep not installed on host or in .venv/bin")
+
+    val_status, val_errors = validate_rules_with_semgrep(
+        rules_dir=DEFAULT_RULES_DIR,
+        repo_root=REPO_ROOT,
+        semgrep_path=live_semgrep,
+    )
+    self.assertEqual(val_status, "PASSED", val_errors)
+    self.assertEqual(val_errors, ())
+
+    with tempfile.TemporaryDirectory() as pos_dir:
+      _write_text(
+          os.path.join(pos_dir, "bad_git_show.sh"),
+          (
+              "#!/usr/bin/env bash\n"
+              "git show $H:ARCHITECTURE.md\n"
+              'git show "$SHA:pubspec.yaml"\n'
+              'git -C "$REPO" show --no-patch $COMMIT:path/to/file.py\n'
+          ),
+      )
+      pos_res = run_semgrep_scan(
+          pos_dir,
+          repo_root=pos_dir,
+          rules_dir=DEFAULT_RULES_DIR,
+          semgrep_path=live_semgrep,
+      )
+      self.assertEqual(pos_res.status, "VIOLATIONS", pos_res.errors)
+      hits = [f for f in pos_res.findings if f.scar_id == "SCAR-SH-0024"]
+      self.assertGreaterEqual(len(hits), 3, pos_res.findings)
+
+    with tempfile.TemporaryDirectory() as neg_dir:
+      _write_text(
+          os.path.join(neg_dir, "clean_git_show.sh"),
+          (
+              "#!/usr/bin/env bash\n"
+              "# git show $H:ARCHITECTURE.md\n"
+              'git show "${H}:ARCHITECTURE.md"\n'
+              'git show "${SHA}:path/to/file.py"\n'
+              "git show HEAD:README.md\n"
+              "git show '$H:ARCHITECTURE.md'\n"
+              "git show --format=%H:%s HEAD\n"
+          ),
+      )
+      neg_res = run_semgrep_scan(
+          neg_dir,
+          repo_root=neg_dir,
+          rules_dir=DEFAULT_RULES_DIR,
+          semgrep_path=live_semgrep,
+      )
+      self.assertEqual(neg_res.status, "PASSED", (neg_res.findings, neg_res.errors))
+      self.assertEqual(neg_res.findings, ())
+
   def test_thin_cli_wrapper_and_no_shebang_in_lib_modules(self) -> None:
     """Enforces SCAR-ARCH-0005 layer separation across new lib/ and scripts/ modules."""
     import ast
@@ -1434,6 +1786,144 @@ class TestScarQueryAndMcpSemgrepFallback(unittest.TestCase):
               payload_auto["scars"][0]["enforced_by"],
               "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SEC-0001.yaml",
           )
+
+  def test_mcp_workflow_query_scars_enforces_gh601_automated_and_hybrid_lifecycles(
+      self,
+  ) -> None:
+    """Verifies GH-601 automated fallback and hybrid visibility across bundled scars_registry.db."""
+    mcp_server = _load_makeflow_mcp_server()
+    bundled_db = os.path.join(
+        REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"
+    )
+    automated_cases = (
+        (
+            "SCAR-LANG-PYTHON-DATA-0005",
+            "python",
+            "python isinstance int validation",
+            "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-DATA-0005.yaml",
+        ),
+        (
+            "SCAR-LANG-PYTHON-ERR-0002",
+            "python",
+            "python broad exception handler",
+            "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-ERR-0002.yaml",
+        ),
+        (
+            "SCAR-LANG-PYTHON-TIME-0001",
+            "python",
+            "python datetime now utc",
+            "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-TIME-0001.yaml",
+        ),
+        (
+            "SCAR-SH-0024",
+            "universal",
+            "git show commit file path",
+            "semgrep:skills/makeflow/data/rules/bash/SCAR-SH-0024.yaml",
+        ),
+    )
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      # 1. Semgrep absent -> all four automated scars fall back to active prose with warning.
+      with mock.patch.dict(
+          os.environ,
+          {"PATH": "", "MAKEFLOW_FORCE_NO_SEMGREP": "1"},
+          clear=True,
+      ):
+        for idx, (scar_id, lang, q_text, _ref) in enumerate(automated_cases, start=100):
+          resp = mcp_server.handle_tools_call(
+              idx,
+              "workflow_query_scars",
+              {
+                  "workspaceDir": ws_dir,
+                  "dbPath": bundled_db,
+                  "query": q_text,
+                  "language": lang,
+                  "limit": 10,
+                  "refreshLoaded": True,
+              },
+          )
+          self.assertFalse(resp["result"].get("isError", False), resp)
+          payload = json.loads(resp["result"]["content"][0]["text"])
+          self.assertIn(
+              scar_id,
+              [item["id"] for item in payload["scars"]],
+              f"{scar_id} must stay visible as prose when semgrep is missing",
+          )
+          self.assertIn("warnings", payload)
+
+      # 2. Semgrep present -> automated scars stay excluded, hybrid SYS-0002 stays visible.
+      _write_executable(
+          os.path.join(ws_dir, ".venv", "bin", "semgrep"),
+          "#!/bin/sh\nexit 0\n",
+      )
+      with mock.patch.dict(os.environ, {"PATH": ""}, clear=True):
+        for idx, (scar_id, lang, _q_text, expected_ref) in enumerate(
+            automated_cases, start=200
+        ):
+          resp_hot = mcp_server.handle_tools_call(
+              idx,
+              "workflow_query_scars",
+              {
+                  "workspaceDir": ws_dir,
+                  "dbPath": bundled_db,
+                  "query": scar_id,
+                  "language": lang,
+                  "limit": 10,
+                  "refreshLoaded": True,
+              },
+          )
+          self.assertFalse(resp_hot["result"].get("isError", False), resp_hot)
+          payload_hot = json.loads(resp_hot["result"]["content"][0]["text"])
+          self.assertNotIn(
+              scar_id,
+              [item["id"] for item in payload_hot["scars"]],
+          )
+          self.assertNotIn("warnings", payload_hot)
+
+          resp_meta = mcp_server.handle_tools_call(
+              idx + 50,
+              "workflow_query_scars",
+              {
+                  "workspaceDir": ws_dir,
+                  "dbPath": bundled_db,
+                  "query": scar_id,
+                  "language": lang,
+                  "lifecycle": "automated",
+                  "includeMetadata": True,
+                  "limit": 10,
+                  "refreshLoaded": True,
+              },
+          )
+          self.assertFalse(resp_meta["result"].get("isError", False), resp_meta)
+          payload_meta = json.loads(resp_meta["result"]["content"][0]["text"])
+          self.assertEqual([item["id"] for item in payload_meta["scars"]], [scar_id])
+          self.assertEqual(payload_meta["scars"][0]["lifecycle"], "automated")
+          self.assertEqual(payload_meta["scars"][0]["enforced_by"], expected_ref)
+
+        resp_hybrid = mcp_server.handle_tools_call(
+            300,
+            "workflow_query_scars",
+            {
+                "workspaceDir": ws_dir,
+                "dbPath": bundled_db,
+                "query": "SCAR-LANG-PYTHON-SYS-0002",
+                "language": "python",
+                "includeMetadata": True,
+                "limit": 10,
+                "refreshLoaded": True,
+            },
+        )
+        self.assertFalse(resp_hybrid["result"].get("isError", False), resp_hybrid)
+        payload_hybrid = json.loads(resp_hybrid["result"]["content"][0]["text"])
+        self.assertEqual(
+            [item["id"] for item in payload_hybrid["scars"]],
+            ["SCAR-LANG-PYTHON-SYS-0002"],
+        )
+        self.assertEqual(payload_hybrid["scars"][0]["lifecycle"], "hybrid")
+        self.assertEqual(
+            payload_hybrid["scars"][0]["enforced_by"],
+            "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SYS-0002.yaml",
+        )
 
   def test_mcp_fallback_warning_omitted_when_graduated_scar_is_truncated_past_limit(
       self,

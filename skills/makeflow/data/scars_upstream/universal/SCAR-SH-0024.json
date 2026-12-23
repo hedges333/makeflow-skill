@@ -49,8 +49,8 @@
   "vetted": 1,
   "override": 0,
   "override_notes": null,
-  "lifecycle": "active",
-  "enforced_by": null,
+  "lifecycle": "automated",
+  "enforced_by": "semgrep:skills/makeflow/data/rules/bash/SCAR-SH-0024.yaml",
   "license": null,
   "reference_source": null,
   "reference_url": null

@@ -2029,7 +2029,11 @@ def record_gate_entry(state_dir, from_target, gate_target, transcript_path=""):
     user_count = 0
     for idx, st in enumerate(steps):
       s_idx = st.get("step_index")
-      last_step_idx = s_idx if isinstance(s_idx, int) else idx
+      last_step_idx = (
+          s_idx
+          if isinstance(s_idx, int) and not isinstance(s_idx, bool)
+          else idx
+      )
       if is_human_approval_step(st, gate_target):
         user_count += 1
 
@@ -2153,7 +2157,11 @@ def _has_user_turn_since_entry(steps, gate, entry, default_state_dir=""):
     True when an explicit human approval step occurred after entering ``gate``.
   """
   entry_step_idx = entry.get("entryStepIndex", -1)
-  if not isinstance(entry_step_idx, int) or entry_step_idx < 0:
+  if (
+      isinstance(entry_step_idx, bool)
+      or not isinstance(entry_step_idx, int)
+      or entry_step_idx < 0
+  ):
     last_entry_idx = -1
     last_user_idx = -1
     for idx, st in enumerate(steps):
@@ -2170,7 +2178,11 @@ def _has_user_turn_since_entry(steps, gate, entry, default_state_dir=""):
     if is_human_approval_step(st, gate):
       user_count += 1
       s_idx = st.get("step_index")
-      eff_idx = s_idx if isinstance(s_idx, int) else idx
+      eff_idx = (
+          s_idx
+          if isinstance(s_idx, int) and not isinstance(s_idx, bool)
+          else idx
+      )
       if eff_idx > entry_step_idx:
         has_after_idx = True
   return has_after_idx and user_count > entry_user_count
@@ -2458,7 +2470,11 @@ def evaluate_review_chat_template_boundary(
       if full_content_map is None:
         full_content_map = _load_full_planner_content_map(eff_transcript)
       s_idx = st.get("step_index")
-      if isinstance(s_idx, int) and s_idx in full_content_map:
+      if (
+          isinstance(s_idx, int)
+          and not isinstance(s_idx, bool)
+          and s_idx in full_content_map
+      ):
         text = full_content_map[s_idx]
     if not text.strip():
       continue
