@@ -20558,5 +20558,23 @@
       "citation_comparison": null,
       "flight_recorder": null
     }
+  },
+  {
+    "id": "GH-601",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/601",
+    "title": "Automate five Python and shell scars via offline MIT Semgrep rules",
+    "request": "Automate SCAR-LANG-PYTHON-DATA-0005, SCAR-LANG-PYTHON-ERR-0002, SCAR-LANG-PYTHON-SYS-0002, SCAR-LANG-PYTHON-TIME-0001, and SCAR-SH-0024 with offline MIT Semgrep rules and live git show guard.",
+    "branch": "feat/601-automate-python-shell-scars",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-22T20:00:00Z",
+    "completed_at": "2026-12-23T02:30:10Z",
+    "commit_sha": "63918746e650afb82fc89ba12fb08ae9cdc8443c",
+    "pr_number": 616,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/616",
+    "closes_issue": true,
+    "tests_added": 28,
+    "scars_earned": []
   }
 ]
