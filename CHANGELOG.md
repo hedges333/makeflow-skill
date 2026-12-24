@@ -126,6 +126,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-597: Add opt-in supervisor auto-remediation for adversarial-critic blockers and recommended NBOs with default off and JSON comment in .workflow/config.json.example.
 - GH-601: Automate five Python and shell scars via offline MIT Semgrep rules and live git show guard.
 - GH-609: Add sync-plan Make target and CLI subcommand, boolean review.mirrorArtifact config (default true), turn-boundary sync-plan recognition, and refined Target 30 SCAR-PROC-0160 read guidance.
+- GH-610: Add read-only workflow_repo_grep MCP tool backed by git grep with neutralized config, strict LF splitting, path guards, and Target 15 grep-first discipline.
 
 ### Changed
 

@@ -20612,5 +20612,23 @@
     "closes_issue": true,
     "tests_added": 1,
     "scars_earned": []
+  },
+  {
+    "id": "GH-610",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/610",
+    "title": "Add read-only workflow_repo_grep MCP tool and Target 15 grep-first discipline",
+    "request": "Add deterministic read-only workflow_repo_grep MCP tool backed by git grep and document grep-first large-file discipline for Target 15 archaeology",
+    "branch": "feat/gh-610-workflow-repo-grep",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-24T02:00:00Z",
+    "completed_at": "2026-12-24T21:34:53Z",
+    "commit_sha": "a4f57fa558d5c396e632a3f4938e4baf6b8c0071",
+    "pr_number": 619,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/619",
+    "closes_issue": true,
+    "tests_added": 28,
+    "scars_earned": []
   }
 ]
