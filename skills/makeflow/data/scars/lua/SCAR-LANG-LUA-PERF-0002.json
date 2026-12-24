@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-LUA-PERF-0002",
+  "original_id": null,
+  "title": "LuaJIT NYI Trace Aborts From pairs, string.gsub, or C-API Calls in Hot Loops",
+  "category": "PERF",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [
+    "luajit"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Optimizing tight inner loops, game frames, packet parsers, or OpenResty request paths on LuaJIT",
+  "wound": "Operations marked NYI in LuaJIT (`pairs`, `string.gsub`, classic C-API extensions, and `coroutine.yield`) abort trace recording in hot loops, dropping execution to interpreted speed.",
+  "trap": "Developers assume LuaJIT compiles every standard library call inside hot loops without checking `luajit -jv` trace diagnostics.",
+  "circuit_breaker": "If a LuaJIT hot loop calls `pairs`, `string.gsub`, or unprofiled C-API functions, stop and verify trace compilation with `luajit -jv`.",
+  "reflex": "Inspect hot loops with `luajit -jv`. Replace hot-loop `pairs` with dense numeric `for i = 1, n` loops, hoist NYI calls outside loops, or use FFI.",
+  "socratic_probe": "Do `pairs`, `string.gsub`, or C-API calls abort LuaJIT trace recording inside a hot loop? Should you stop and inspect traces with `luajit -jv`?",
+  "keywords": [
+    "luajit nyi trace abort",
+    "luajit -jv profile traces",
+    "luajit hot loop optimization",
+    "luajit numeric for vs pairs",
+    "luajit string.gsub hot path",
+    "luajit openresty performance",
+    "luajit trace compiler loop",
+    "luajit jit dump diagnostics",
+    "luajit avoid interpreter fallback"
+  ],
+  "license": "MIT",
+  "reference_source": "LuaJIT Official Documentation (Running LuaJIT - Trace Diagnostics)",
+  "reference_url": "https://luajit.org/running.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

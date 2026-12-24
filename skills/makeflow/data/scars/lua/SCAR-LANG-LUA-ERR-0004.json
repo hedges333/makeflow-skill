@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-LUA-ERR-0004",
+  "original_id": null,
+  "title": "Cross-Version xpcall Extra Argument Drop in PUC-Rio Lua 5.1",
+  "category": "ERR",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing portable Lua code targeting both PUC-Rio Lua 5.1 and Lua 5.2, 5.3, 5.4, or LuaJIT",
+  "wound": "PUC-Rio Lua 5.1 `xpcall(fn, msgh)` ignores all arguments passed after `msgh`, silently passing `nil` for every parameter in `fn`.",
+  "trap": "Developers pass `xpcall(fn, msgh, arg1, arg2)` after testing only on Lua 5.4 or LuaJIT, breaking Lua 5.1 callers silently.",
+  "circuit_breaker": "If code targeting Lua 5.1 passes extra arguments directly to `xpcall`, stop and wrap the call in a zero-argument closure.",
+  "reflex": "Call `xpcall(function() return fn(arg1, arg2) end, msgh)` in cross-version modules so arguments forward identically across Lua 5.1 through 5.4 and LuaJIT.",
+  "socratic_probe": "Does a cross-version `xpcall` pass trailing arguments that PUC-Rio Lua 5.1 silently drops? Should you stop and wrap the target in a zero-argument closure?",
+  "keywords": [
+    "lua 5.1 xpcall arguments",
+    "lua portable xpcall wrapper",
+    "lua cross version protected call",
+    "lua xpcall closure arguments",
+    "lua 5.1 vs 5.2 compatibility",
+    "lua luajit vs puc lua 5.1",
+    "lua forward args to xpcall",
+    "lua multi version library",
+    "lua xpcall portable invocation"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.1 Reference Manual (5.1 Basic Functions - xpcall)",
+  "reference_url": "https://www.lua.org/manual/5.1/manual.html#pdf-xpcall",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

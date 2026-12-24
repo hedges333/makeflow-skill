@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-LUA-ARCH-0005",
+  "original_id": null,
+  "title": "Shared Outer Upvalue Capture in while and repeat Loop Closures",
+  "category": "ARCH",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating callbacks, handlers, or deferred closures inside `while` or `repeat` loops",
+  "wound": "Closures inside a `while` or `repeat` loop that reference a `local` declared outside the loop share one upvalue slot. Every closure observes only the loop final value.",
+  "trap": "Developers assume `while` and `repeat` loops create fresh per-iteration upvalues like Lua's `for` loop control variable does.",
+  "circuit_breaker": "If a `while` or `repeat` closure captures an outer variable, stop and rebind a loop-local variable first.",
+  "reflex": "Declare a fresh `local item = current` inside the loop body before creating closures so each iteration allocates an independent upvalue.",
+  "socratic_probe": "Do closures created inside a `while` or `repeat` loop capture a shared outer local? Should you stop and bind a fresh per-iteration local?",
+  "keywords": [
+    "lua closure capture loop variable",
+    "lua upvalue while repeat loop",
+    "lua callback table inside loop",
+    "lua deferred handler closure",
+    "lua per iteration local binding",
+    "lua lexical scoping closure",
+    "lua event handler loop closure",
+    "lua upvalue snapshot value",
+    "lua anonymous function loop state"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (3.4.11 Function Definitions)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#3.4.11",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

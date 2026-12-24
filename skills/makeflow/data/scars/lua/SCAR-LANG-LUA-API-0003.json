@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-LUA-API-0003",
+  "original_id": null,
+  "title": "Default Luacheck std max Profile Hiding Target Lua Version Global Mismatches",
+  "category": "API",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [
+    "luacheck"
+  ],
+  "diagnostic_codes": [
+    "113"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring `luacheck` in `.luacheckrc` or CI pipelines for a specific Lua runtime version",
+  "wound": "Luacheck defaults `std` to `\"max\"`, the union of Lua 5.1, 5.2, 5.3, and LuaJIT globals. Calls to `unpack`, `setfenv`, or `bit` pass CI cleanly and then abort at runtime on Lua 5.4.",
+  "trap": "Developers run `luacheck .` without setting `std` in `.luacheckrc`, assuming Luacheck validates globals against the active project Lua version.",
+  "circuit_breaker": "If `.luacheckrc` omits `std` or leaves `std` at `\"max\"` for a single-runtime target, stop and pin the exact runtime standard.",
+  "reflex": "Set `std = \"lua54\"` (or `\"luajit\"`, `\"lua53\"`, `\"lua51\"`) explicitly in `.luacheckrc` and add `+busted` strictly inside `files[\"spec\"]` overrides.",
+  "socratic_probe": "Does `.luacheckrc` leave `std` at default `\"max\"` so incompatible Lua 5.1 or LuaJIT globals slip past CI? Should you stop and pin the target runtime `std` profile?",
+  "keywords": [
+    "luacheck std lua54 luajit",
+    "luacheckrc default std max",
+    "luacheck busted spec files override",
+    "lua target version static check",
+    "luacheck ci standard profile",
+    "lua verify runtime globals",
+    "luacheckrc version pinning",
+    "lua 5.4 global compatibility check",
+    "luacheck runtime stdlib option"
+  ],
+  "license": "MIT",
+  "reference_source": "Luacheck Official Documentation (Configuration File - std Option)",
+  "reference_url": "https://luacheck.readthedocs.io/en/stable/config.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

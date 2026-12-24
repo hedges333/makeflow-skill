@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-LUA-DATA-0006",
+  "original_id": null,
+  "title": "Non-Strict Weak Ordering Comparator in table.sort",
+  "category": "DATA",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Sorting Lua sequences with a custom comparison function passed to `table.sort`",
+  "wound": "Returning `true` when `a == b` (using `<=` or `>=`) or sorting `NaN` keys violates strict weak ordering. `table.sort` raises an invalid order exception or reads out of bounds.",
+  "trap": "Developers write `return a.score <= b.score` for tie handling or forget to filter `NaN` floats before sorting records.",
+  "circuit_breaker": "If a `table.sort` comparator uses `<=`, `>=`, or unguarded floats, stop and enforce strict `<` ordering.",
+  "reflex": "Ensure every `table.sort` comparator returns `false` for equal inputs (`a < b`). Add deterministic tie-breakers and reject `NaN` before sorting.",
+  "socratic_probe": "Can a `table.sort` comparator return `true` for equal inputs or compare `NaN` floats? Should you stop and enforce strict `<` ordering?",
+  "keywords": [
+    "lua table.sort custom comparator",
+    "lua strict weak ordering sort",
+    "lua sort structs by field",
+    "lua tie breaker sort comparator",
+    "lua sort descending comparator",
+    "lua sort floating point numbers",
+    "lua comparator less than",
+    "lua custom array sorting",
+    "lua multi key table sort",
+    "lua deterministic record sorting"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.6 Table Manipulation - table.sort)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#pdf-table.sort",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

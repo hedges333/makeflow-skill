@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-LUA-API-0001",
+  "original_id": null,
+  "title": "Cross-Version Removal of Lua 5.1 Globals unpack, loadstring, and setfenv",
+  "category": "API",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing portable Lua libraries targeting both LuaJIT / Lua 5.1 and PUC-Rio Lua 5.2, 5.3, or 5.4",
+  "wound": "Lua 5.2+ removed `unpack`, `loadstring`, `setfenv`, `getfenv`, `table.getn`, and `math.pow` (5.3+). Portable libraries calling these globals abort at runtime on Lua 5.4 with nil-call exceptions.",
+  "trap": "Developers write modules on LuaJIT or Lua 5.1 and assume legacy standard globals exist unchanged in Lua 5.3 and Lua 5.4.",
+  "circuit_breaker": "If a cross-version library calls `unpack`, `loadstring`, `setfenv`, or `table.getn` directly, stop and isolate a compatibility shim.",
+  "reflex": "Bind `local unpack = table.unpack or unpack` and `load` compatibility helpers inside one dedicated `compat.lua` module, and test across target Lua versions.",
+  "socratic_probe": "Does a cross-version module call removed Lua 5.1 globals like `unpack`, `loadstring`, or `setfenv`? Should you stop and isolate a `compat` shim?",
+  "keywords": [
+    "lua 5.1 vs 5.4 compatibility",
+    "lua table.unpack fallback unpack",
+    "lua loadstring vs load",
+    "lua setfenv vs _ENV",
+    "lua portable library luajit lua54",
+    "lua compat module shim",
+    "lua table.getn migration",
+    "lua multi version rockspec",
+    "lua deprecated 5.1 stdlib globals"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.2 Reference Manual (8 Incompatibilities with the Previous Version)",
+  "reference_url": "https://www.lua.org/manual/5.2/manual.html#8",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

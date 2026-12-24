@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-LUA-DATA-0002",
+  "original_id": null,
+  "title": "Inserting New Keys During Active pairs or next Table Iteration",
+  "category": "DATA",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Modifying a Lua table while iterating over its entries with `pairs()` or `next()`",
+  "wound": "Assigning a new non-existing key inside a `pairs()` or `next()` loop triggers internal table rehashing. Traversal skips entries, visits keys twice, or aborts.",
+  "trap": "Developers add derived or normalized keys into the same table during `pairs()` traversal because updating or clearing existing keys works safely.",
+  "circuit_breaker": "If a `pairs()` or `next()` loop inserts new keys into the iterated table, stop and stage additions separately.",
+  "reflex": "Collect new keys in a separate staging table during `pairs()` iteration. Merge staged entries into the target table after the loop finishes.",
+  "socratic_probe": "Does a `pairs()` or `next()` loop insert new keys into the iterated Lua table? Should you stop and stage new keys in a separate table?",
+  "keywords": [
+    "lua pairs loop mutate table",
+    "lua next iterator insert key",
+    "lua add keys during iteration",
+    "lua table traversal update entries",
+    "lua transform map in place",
+    "lua pairs rehash table",
+    "lua copy keys before update",
+    "lua staging table merge",
+    "lua iterate dictionary insert",
+    "lua normalize table keys loop"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.1 Basic Functions - next)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#pdf-next",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

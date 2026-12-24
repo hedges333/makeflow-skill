@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-LUA-INTEROP-0002",
+  "original_id": null,
+  "title": "Unanchored ffi.gc Finalizers and Double-Free Across Casted Aliases",
+  "category": "INTEROP",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [
+    "luajit"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Attaching C destructors to native handles using `ffi.gc()` in LuaJIT",
+  "wound": "Calling `ffi.gc(ptr, free_fn)` without keeping the original handle or calling `free_fn(ptr)` manually without disarming `ffi.gc(ptr, nil)` causes double-free corruption or unfreed handles.",
+  "trap": "Developers register `ffi.gc` on a handle and later expose a manual `:close()` method that frees the native pointer without clearing the GC finalizer.",
+  "circuit_breaker": "If a manual close method frees an `ffi.gc`-managed pointer without calling `ffi.gc(ptr, nil)` first, stop and disarm the finalizer.",
+  "reflex": "Attach `ffi.gc(ptr, destructor)` once right after allocation. In every manual close path, call `ffi.gc(ptr, nil)` before invoking the C destructor and nil the field.",
+  "socratic_probe": "Does manual teardown disarm `ffi.gc(ptr, nil)` before freeing the native C handle? Should you stop and prevent double-free finalization?",
+  "keywords": [
+    "luajit ffi.gc finalizer",
+    "luajit ffi destructor close method",
+    "luajit disarm ffi.gc nil",
+    "luajit native handle cleanup",
+    "luajit ffi.cast pointer ownership",
+    "luajit c resource management",
+    "luajit wrap malloc free",
+    "luajit manual release ffi handle",
+    "luajit cdata finalizer registration"
+  ],
+  "license": "MIT",
+  "reference_source": "LuaJIT Official Documentation (FFI Library API - ffi.gc)",
+  "reference_url": "https://luajit.org/ext_ffi_api.html#ffi_gc",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

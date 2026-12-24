@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-LUA-CONC-0002",
+  "original_id": null,
+  "title": "Yielding Across Non-Yieldable C-Call Boundaries in Lua 5.1 and Metamethods",
+  "category": "CONC",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Calling `coroutine.yield()` inside `pcall`, `xpcall`, `string.gsub`, `table.sort`, or C metamethods",
+  "wound": "Yielding inside `pcall`, `xpcall`, `string.gsub`, or metamethods aborts with a C-call boundary exception in Lua 5.1 and across non-yieldable C functions in Lua 5.4.",
+  "trap": "Developers wrap coroutine work in `pcall` or invoke async I/O inside `string.gsub` callbacks assuming every Lua frame supports yielding across all runtimes.",
+  "circuit_breaker": "If `coroutine.yield()` runs inside a C callback or Lua 5.1 `pcall`, stop and move it to a Lua frame.",
+  "reflex": "Keep `coroutine.yield()` inside pure Lua call frames. Check `coroutine.isyieldable()` in Lua 5.3+ or avoid yielding through C iterators and Lua 5.1 `pcall`.",
+  "socratic_probe": "Can `coroutine.yield()` run inside `pcall`, `string.gsub`, or a C metamethod boundary? Should you stop and move the yield into a pure Lua frame?",
+  "keywords": [
+    "lua coroutine.yield c boundary",
+    "lua yield inside pcall xpcall",
+    "lua coroutine.isyieldable check",
+    "lua yield metamethod iterator",
+    "lua 5.1 coroutine yield limit",
+    "lua async coroutine callback",
+    "lua string.gsub yield",
+    "lua pure lua coroutine frame",
+    "lua table.sort yield boundary"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.1 Reference Manual (2.11 Coroutines)",
+  "reference_url": "https://www.lua.org/manual/5.1/manual.html#2.11",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

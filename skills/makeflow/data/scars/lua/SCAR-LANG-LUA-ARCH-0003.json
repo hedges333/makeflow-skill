@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-LUA-ARCH-0003",
+  "original_id": null,
+  "title": "Module-Level Mutable State Aliasing via package.loaded Cache and Circular require",
+  "category": "ARCH",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Structuring Lua module dependencies, module-level caches, and test isolation across `require()` calls",
+  "wound": "`require()` caches one shared module table in `package.loaded`. Mutable module-level state spills across tests and requests, and circular `require()` graphs trigger stack overflows or incomplete imports.",
+  "trap": "Developers store per-request or test-mutable state in top-level module locals or allow two modules to `require()` each other at load time.",
+  "circuit_breaker": "If a module holds mutable shared state or forms a `require()` cycle, stop and inject instance state via factories.",
+  "reflex": "Keep loaded Lua modules stateless and construct state via `.new()` factories. Break circular dependencies by extracting a shared leaf module.",
+  "socratic_probe": "Does `package.loaded` share mutable module-level state across tests or create a circular `require()` cycle? Should you stop and move state into an explicit `.new()` factory?",
+  "keywords": [
+    "lua require package.loaded cache",
+    "lua circular require dependency",
+    "lua stateful module singleton",
+    "lua reset module state tests",
+    "lua factory constructor pattern",
+    "lua reload module package.loaded",
+    "lua module dependency graph",
+    "lua stateless module architecture",
+    "lua busted test isolation require"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.3 Modules - require)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#pdf-require",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

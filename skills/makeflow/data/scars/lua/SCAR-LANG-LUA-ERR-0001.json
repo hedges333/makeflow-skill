@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-LUA-ERR-0001",
+  "original_id": null,
+  "title": "Losing Stack Tracebacks With pcall Instead of xpcall and debug.traceback",
+  "category": "ERR",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Catching runtime exceptions at CLI runners, RPC handlers, or worker boundaries in Lua",
+  "wound": "`pcall()` unwinds the call stack before returning the exception value. Diagnostic handlers lose the call chain and line numbers required to locate root causes.",
+  "trap": "Developers use `pcall()` at top-level runner or server boundaries and log only the returned string message without stack frames.",
+  "circuit_breaker": "If a top-level boundary uses `pcall()` where stack diagnostics matter, stop and switch to `xpcall` with `debug.traceback`.",
+  "reflex": "Wrap top-level entrypoints and worker boundaries in `xpcall(fn, debug.traceback)` so the message handler captures live stack frames before unwinding.",
+  "socratic_probe": "Does a top-level `pcall()` discard stack tracebacks before logging? Should you stop and switch to `xpcall` with `debug.traceback`?",
+  "keywords": [
+    "lua xpcall stack traceback",
+    "lua pcall top level boundary",
+    "lua capture call stack frames",
+    "lua runner exception handler",
+    "lua protected call diagnostics",
+    "lua worker boundary wrapper",
+    "lua stack unwinding trace",
+    "lua message handler xpcall",
+    "lua preserve call stack"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.1 Basic Functions - xpcall)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#pdf-xpcall",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

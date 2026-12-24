@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-LUA-DATA-0004",
+  "original_id": null,
+  "title": "Zero-Based Index Entry Dropped by One-Based Lua Sequence Operations",
+  "category": "DATA",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Porting algorithms, parsing wire arrays, or bridging C buffers into Lua tables",
+  "wound": "Storing an element at index `0` places that entry in the hash part of the table. `#t`, `ipairs`, `table.concat`, `table.sort`, and `table.unpack` ignore `t[0]` silently.",
+  "trap": "Developers port zero-based loops from C, Python, or JavaScript and populate `t[0]` expecting standard Lua table utilities to include every element.",
+  "circuit_breaker": "If Lua sequence code writes or indexes `t[0]`, stop and convert indices to 1-based sequence positions.",
+  "reflex": "Store Lua sequences starting at index `1`. Convert zero-based external or FFI indices explicitly at the boundary adapter.",
+  "socratic_probe": "Does any Lua sequence write to index `0` where `ipairs`, `#t`, and `table.concat` skip that entry? Should you stop and normalize to 1-based indexing?",
+  "keywords": [
+    "lua 1-based indexing",
+    "lua table index zero",
+    "lua ipairs starting index",
+    "lua table.concat array",
+    "lua table.unpack sequence",
+    "lua port zero based loop",
+    "lua array offset conversion",
+    "lua first element index",
+    "lua sequence boundary indexing",
+    "lua one based array adapter"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.6 Table Manipulation)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#6.6",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

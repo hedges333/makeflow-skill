@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-LUA-REGEX-0003",
+  "original_id": null,
+  "title": "Non-PCRE Lua Pattern Syntax Silently Matching Literal Alternation and Backslashes",
+  "category": "REGEX",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing text validators, parsers, or extractors with Lua `string.match`, `string.gmatch`, or `string.find`",
+  "wound": "Lua patterns lack PCRE alternation `(a|b)`, `\\d` escapes, and quantified groups `(ab)+`. Those tokens silently match literal `|` or backslash characters instead of raising syntax exceptions.",
+  "trap": "Developers write standard regex syntax like `\"(true|false)\"`, `\"\\d+\"`, or `\"(foo)+\"` inside `string.match` expecting standard regex behavior.",
+  "circuit_breaker": "If a Lua pattern uses `|`, `\\d`, `\\s`, or `(ab)+`, stop and rewrite with Lua patterns or LPeg.",
+  "reflex": "Use Lua `%d`, `%s`, `%a` classes and separate pattern checks for alternation. Adopt `LPeg` or a real regex binding when grammar alternation is needed.",
+  "socratic_probe": "Does a Lua pattern contain PCRE tokens like `|`, `\\d`, or `(ab)+` that silently match literal characters? Should you stop and rewrite with Lua `%` classes or LPeg?",
+  "keywords": [
+    "lua pattern vs regex pcre",
+    "lua string.match alternation",
+    "lua pattern character classes %d %s",
+    "lua quantified group pattern",
+    "lua lpeg grammar parsing",
+    "lua string.gmatch parser",
+    "lua regex migration to patterns",
+    "lua match multiple alternatives",
+    "lua text validation pattern"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.4.1 Patterns)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#6.4.1",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

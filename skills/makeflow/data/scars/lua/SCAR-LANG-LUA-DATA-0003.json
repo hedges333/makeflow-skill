@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-LUA-DATA-0003",
+  "original_id": null,
+  "title": "Relying on Nondeterministic pairs Key Order for Output or Hashing",
+  "category": "DATA",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Serializing Lua tables, building deterministic output, computing digests, or asserting snapshots",
+  "wound": "Calling `pairs()` visits hash-table keys in arbitrary order that changes across processes, Lua versions, and rehashes. Deterministic serialization, signatures, and snapshot tests diverge randomly.",
+  "trap": "Developers observe stable key order on small tables during local testing and assume `pairs()` preserves insertion or alphabetical order.",
+  "circuit_breaker": "If serialized output, checksums, or tests depend on `pairs()` key order, stop and sort keys explicitly first.",
+  "reflex": "Extract table keys into a sequence, sort keys with `table.sort`, and iterate the sorted sequence before emitting output or hashes.",
+  "socratic_probe": "Does serialized output or hashing depend on `pairs()` key traversal order? Should you stop and iterate a `table.sort` key sequence instead?",
+  "keywords": [
+    "lua pairs traversal order",
+    "lua deterministic table serialization",
+    "lua sort table keys",
+    "lua canonical json encoding",
+    "lua stable hash table output",
+    "lua ordered map iteration",
+    "lua snapshot test table keys",
+    "lua alphabetical key iteration",
+    "lua pairs insertion order",
+    "lua canonical digest map keys"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.1 Basic Functions - pairs)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#pdf-pairs",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

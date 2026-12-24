@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-LUA-TYPE-0002",
+  "original_id": null,
+  "title": "Broken cond and a or b Ternary Idiom When True Branch Is False or Nil",
+  "category": "TYPE",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Using Lua's `cond and a or b` shorthand expression for conditional selection or boolean defaults",
+  "wound": "When `cond` is true and `a` evaluates to `false` or `nil`, `cond and a or b` falls through to `b`, silently returning the wrong branch value.",
+  "trap": "Developers treat `cond and a or b` as an exact ternary operator for boolean flags, config overrides, or nullable values.",
+  "circuit_breaker": "If the middle operand of `cond and a or b` can be `false` or `nil`, stop and write an explicit `if` statement.",
+  "reflex": "Restrict `cond and a or b` to guaranteed truthy middle literals. Use explicit `if cond then ... else ... end` whenever the true result may be `false` or `nil`.",
+  "socratic_probe": "Could the middle value of `cond and a or b` evaluate to `false` or `nil`? Should you stop and replace `and/or` with an explicit `if` branch?",
+  "keywords": [
+    "lua ternary operator and or",
+    "lua conditional expression boolean default",
+    "lua config flag default value",
+    "lua short circuit and or",
+    "lua fallback option boolean",
+    "lua cond and false or true",
+    "lua inline conditional selection",
+    "lua optional boolean override",
+    "lua ternary false branch"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (3.4.5 Logical Operators)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#3.4.5",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
