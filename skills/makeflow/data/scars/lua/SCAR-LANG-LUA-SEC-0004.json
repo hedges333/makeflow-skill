@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-LUA-SEC-0004",
+  "original_id": null,
+  "title": "Orphaned Temp Files and Non-POSIX Path Races From os.tmpname",
+  "category": "SEC",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating temporary files or scratch directories in Lua scripts or test helpers",
+  "wound": "On POSIX, `os.tmpname()` pre-creates an empty file that leaks unless explicitly removed with `os.remove()`. On non-POSIX systems like Windows, it returns an uncreated, often root-relative path exposing TOCTOU races.",
+  "trap": "Developers call `os.tmpname()` assuming automatic file cleanup or portable exclusive creation across both POSIX and Windows hosts.",
+  "circuit_breaker": "If code creates temporary files with `os.tmpname()`, stop and switch to `io.tmpfile()` or exclusive OS temp directory APIs.",
+  "reflex": "Use `io.tmpfile()` for anonymous auto-deleted scratch streams. Otherwise allocate isolated temp directories with `luaposix` or `luv` `mkdtemp` and guaranteed `os.remove` cleanup.",
+  "socratic_probe": "Can `os.tmpname()` leave orphaned POSIX files or expose Windows path races? Should you stop and use `io.tmpfile()` or an isolated `mkdtemp` directory?",
+  "keywords": [
+    "lua os.tmpname temporary file",
+    "lua io.tmpfile scratch file",
+    "lua temp directory cleanup",
+    "lua test temporary path fixture",
+    "lua mkdtemp mkstemp wrapper",
+    "lua create scratch file safely",
+    "lua cross platform temp file",
+    "lua ephemeral test directory",
+    "lua busted after_each temp cleanup"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.9 Operating System Facilities - os.tmpname)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#pdf-os.tmpname",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

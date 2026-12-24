@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-LUA-SEC-0002",
+  "original_id": null,
+  "title": "Shell Command Injection via os.execute and io.popen String Interpolation",
+  "category": "SEC",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running external CLI commands, subprocesses, or pipeline utilities from Lua scripts",
+  "wound": "Both `os.execute(cmd)` and `io.popen(cmd)` pass the command string directly to the OS shell (`/bin/sh`). Interpolating filenames or parameters enables arbitrary shell injection.",
+  "trap": "Developers build command strings with `string.format(\"grep %s %s\", term, path)` and pass the formatted string directly to `io.popen` or `os.execute`.",
+  "circuit_breaker": "If `os.execute` or `io.popen` interpolates dynamic arguments into a shell string, stop and switch to argv execution or strict escaping.",
+  "reflex": "Prefer argv-based subprocess APIs (`luv`, `luaposix`, or FFI `posix_spawn`) with zero shell. When shell calls are unavoidable, allowlist inputs and POSIX single-quote escape every argument.",
+  "socratic_probe": "Does `os.execute` or `io.popen` interpolate unescaped variables into a shell command string? Should you stop and use argv-based execution or strict POSIX single-quote escaping?",
+  "keywords": [
+    "lua os.execute subprocess",
+    "lua io.popen command output",
+    "lua shell argument escaping",
+    "lua run external cli tool",
+    "lua luaposix luv spawn process",
+    "lua command string formatting",
+    "lua subprocess argv array",
+    "lua quote shell arguments",
+    "lua spawn child process safely"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.9 Operating System Facilities - os.execute)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#pdf-os.execute",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

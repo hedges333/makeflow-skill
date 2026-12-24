@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-LUA-DATA-0001",
+  "original_id": null,
+  "title": "Undefined Length Operator on Sparse Tables With Nil Holes",
+  "category": "DATA",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing optional values in Lua array-like tables or computing sequence lengths with `#t`",
+  "wound": "Assigning `nil` inside a Lua array creates a hole. The length operator `#t` returns any border index, dropping trailing elements from `ipairs` and `table.unpack`.",
+  "trap": "Developers delete array items with `t[i] = nil` or insert nullable results directly into sequences while assuming `#t` tracks the highest index.",
+  "circuit_breaker": "If an array table can contain `nil` entries, stop relying on `#t` and track an explicit count.",
+  "reflex": "Keep array tables dense with `table.remove` or sentinel values. Store explicit counts with `table.pack` and `.n` whenever entries may be `nil`.",
+  "socratic_probe": "Can a Lua array table hold a `nil` hole where `#t` returns an arbitrary border? Should you stop and track length with `table.pack` and `.n`?",
+  "keywords": [
+    "lua length operator sparse table",
+    "lua table.pack explicit count",
+    "lua table.unpack nil entries",
+    "lua dense sequence array",
+    "lua table.remove shift elements",
+    "lua sequence border index",
+    "lua optional array elements",
+    "lua sentinel value table",
+    "lua array size tracking",
+    "lua list count hash operator",
+    "lua nullable sequence elements"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (3.4.7 The Length Operator)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#3.4.7",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

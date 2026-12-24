@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-LUA-ERR-0003",
+  "original_id": null,
+  "title": "Unclosed File or Lock Handles on Unwind Paths Without close Variables or Protected Cleanup",
+  "category": "ERR",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Managing open files, sockets, database cursors, or temporary locks in Lua functions",
+  "wound": "Calling `f:close()` only at function exit skips teardown whenever an early return or exception unwinds. Open file descriptors accumulate before garbage collection runs.",
+  "trap": "Developers open a file handle, process data that can raise exceptions, and rely on a trailing `f:close()` or eventual `__gc` finalization.",
+  "circuit_breaker": "If a resource handle closes only on the happy return path, stop and bind `<close>` (Lua 5.4) or protected cleanup.",
+  "reflex": "Declare Lua 5.4 handles with `local f <close> = io.open(...)`, or wrap resource usage in `pcall` or `xpcall` with guaranteed `close()` cleanup before re-raising.",
+  "socratic_probe": "Will an early return or raised exception skip `f:close()` on a resource handle? Should you stop and bind `<close>` or protected cleanup?",
+  "keywords": [
+    "lua to-be-closed variable close",
+    "lua guaranteed cleanup finally pattern",
+    "lua io.open file descriptor teardown",
+    "lua resource management unwind",
+    "lua scoped handle cleanup",
+    "lua __close metamethod",
+    "lua pcall cleanup wrapper",
+    "lua deterministic file closing",
+    "lua lock file release finally"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (3.3.8 To-be-closed Variables)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#3.3.8",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

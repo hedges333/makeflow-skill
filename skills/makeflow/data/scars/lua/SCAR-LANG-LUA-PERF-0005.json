@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-LUA-PERF-0005",
+  "original_id": null,
+  "title": "Unbounded Strong Table Caches Preventing Garbage Collection",
+  "category": "PERF",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building memoization caches, object registries, or per-instance side tables in long-lived Lua processes",
+  "wound": "Storing object references in plain module-level tables retains strong pointers indefinitely, preventing garbage collection and causing steady memory growth over process uptime.",
+  "trap": "Developers attach metadata or cache results in plain `{}` tables without setting `__mode` weak-reference metatables or bounded capacity eviction.",
+  "circuit_breaker": "If a module cache stores live objects without `__mode` or size bounds, stop and configure weak references or eviction.",
+  "reflex": "Use `setmetatable({}, { __mode = \"k\" })` for object side tables or enforce an explicit max-entry eviction policy on long-lived caches.",
+  "socratic_probe": "Will a module-level table retain strong references to dead objects indefinitely? Should you stop and apply `__mode` weak references or bounded eviction?",
+  "keywords": [
+    "lua weak table __mode",
+    "lua memoization cache memory",
+    "lua object metadata side table",
+    "lua ephemeron weak keys",
+    "lua garbage collection table",
+    "lua long lived cache eviction",
+    "lua setmetatable __mode k v",
+    "lua bounded cache module",
+    "lua weak value object registry"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (2.5.4 Weak Tables)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#2.5.4",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

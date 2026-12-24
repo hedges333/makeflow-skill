@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-LUA-STORAGE-0002",
+  "original_id": null,
+  "title": "Cross-Version os.execute and io.popen Close Return Divergence",
+  "category": "STORAGE",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Checking subprocess exit codes returned by `os.execute()` or `pipe:close()` across Lua versions",
+  "wound": "Lua 5.1 and LuaJIT return an integer exit code (`0` is truthy) from `os.execute()`, while Lua 5.2+ returns `ok_bool, reason, code`. Testing `if os.execute(cmd) then` passes on non-zero exits in Lua 5.1.",
+  "trap": "Developers check `if os.execute(cmd) then` or assume `pipe:close()` returns a single exit code across Lua 5.1, LuaJIT, and Lua 5.4.",
+  "circuit_breaker": "If subprocess checks inspect `os.execute()` or `pipe:close()` with bare truthiness, stop and normalize exit codes explicitly.",
+  "reflex": "Normalize `local ok, reason, code = os.execute(cmd)` by checking `type(ok) == \"number\"` (`ok == 0`) for Lua 5.1 and `ok == true and code == 0` for Lua 5.2+.",
+  "socratic_probe": "Will `if os.execute(cmd) then` evaluate true on a non-zero exit status in Lua 5.1 or LuaJIT? Should you stop and normalize both return shapes explicitly?",
+  "keywords": [
+    "lua os.execute exit code",
+    "lua io.popen close status",
+    "lua 5.1 vs 5.4 os.execute",
+    "lua check subprocess exit status",
+    "luajit os.execute return number",
+    "lua normalize process exit code",
+    "lua run shell command status",
+    "lua pipe close return values",
+    "lua portable command exit check"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.9 Operating System Facilities - os.execute)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#pdf-os.execute",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

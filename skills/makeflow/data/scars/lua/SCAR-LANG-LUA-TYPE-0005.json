@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-LUA-TYPE-0005",
+  "original_id": null,
+  "title": "Implicit String-to-Number Coercion Fragility and Unpinned tonumber Base",
+  "category": "TYPE",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Parsing numeric strings from CLI flags, environment variables, or external protocols in Lua",
+  "wound": "Arithmetic coercion on strings depends on string metamethods and raises runtime exceptions on unexpected text. `tonumber(s)` without a base accepts `\"0x\"` hex prefixes unexpectedly.",
+  "trap": "Developers rely on implicit `\"10\" + 1` coercion or call `tonumber(user_input)` without checking for `nil` or pinning base `10`.",
+  "circuit_breaker": "If arithmetic runs on raw strings or `tonumber` parses decimal user input without base `10`, stop and parse explicitly.",
+  "reflex": "Call `tonumber(str, 10)` for decimal input, check for `nil` immediately, and never perform arithmetic directly on unparsed string values.",
+  "socratic_probe": "Does arithmetic run on raw strings or call `tonumber` without base `10` on decimal input? Should you stop and validate `tonumber(str, 10)`?",
+  "keywords": [
+    "lua tonumber base 10",
+    "lua string to number conversion",
+    "lua parse decimal cli flag",
+    "lua implicit numeric coercion",
+    "lua validate integer input",
+    "lua tonumber hex prefix",
+    "lua arithmetic on string",
+    "lua parse environment number",
+    "lua explicit numeric parsing"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (3.4.3 Coercions and Conversions)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#3.4.3",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

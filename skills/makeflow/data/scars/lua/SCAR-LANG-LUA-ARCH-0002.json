@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-LUA-ARCH-0002",
+  "original_id": null,
+  "title": "Method Colon vs Dot Invocation Mismatch Shifting self Arguments",
+  "category": "ARCH",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining or calling Lua object methods and module functions with `:` or `.` syntax",
+  "wound": "Calling a colon-defined method (`obj:run(x)`) with a dot (`obj.run(x)`) binds `x` to `self` and drops the parameter to `nil`. Calling a dot function with `:` shifts all parameters right.",
+  "trap": "Developers mix stateless module dot functions and stateful colon methods on the same table or pass `obj.method` directly as a callback without binding `self`.",
+  "circuit_breaker": "If calls mix `:` and `.` syntax or pass `obj.method` unbound, stop and align the receiver contract.",
+  "reflex": "Use `.` strictly for stateless module functions and `:` strictly for receiver methods. Wrap bound callbacks explicitly in `function(...) return obj:method(...) end`.",
+  "socratic_probe": "Do every definition and call site agree on `:` versus `.` receiver passing for a Lua table? Should you stop and wrap unbound method callbacks?",
+  "keywords": [
+    "lua colon vs dot method call",
+    "lua self parameter binding",
+    "lua pass method as callback",
+    "lua stateless module function dot",
+    "lua object oriented method syntax",
+    "lua bound closure method wrapper",
+    "lua function M:method vs M.func",
+    "lua receiver argument shift",
+    "lua method dispatch convention"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (3.4.10 Function Calls)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#3.4.10",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

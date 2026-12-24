@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-LUA-MATH-0002",
+  "original_id": null,
+  "title": "Silent 64-Bit Integer Wraparound and Floor Division Semantics in Lua 5.3 Plus",
+  "category": "MATH",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Performing integer arithmetic, scaling counters, or dividing negative integers in Lua 5.3 and 5.4",
+  "wound": "Lua 5.3 and 5.4 integer arithmetic wraps silently modulo $2^{64}$ on overflow. Integer division `//` floors toward negative infinity instead of truncating toward zero (`-3 // 2 == -2`).",
+  "trap": "Developers expect overflow to promote to float like Lua 5.1 doubles, or assume `//` matches C and Java zero-truncating integer division on negative numbers.",
+  "circuit_breaker": "If integer scaling can approach `math.maxinteger` or `//` divides negative numbers, stop and guard bounds explicitly.",
+  "reflex": "Check `math.maxinteger`, `math.mininteger`, and `math.mininteger // -1` before integer scaling. For exact zero-truncating division, add `1` to `a // b` when `a % b ~= 0` and signs differ.",
+  "socratic_probe": "Can integer arithmetic wrap silently past `math.maxinteger` or floor negative quotients with `//`? Should you stop and guard bounds or adjust `a // b` toward zero?",
+  "keywords": [
+    "lua integer overflow wraparound",
+    "lua floor division operator",
+    "lua negative integer division",
+    "lua math.maxinteger math.mininteger",
+    "lua 5.3 5.4 integer arithmetic",
+    "lua truncate division toward zero",
+    "lua exact 64 bit integer truncation",
+    "lua slash vs double slash division",
+    "lua signed 64 bit bounds"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (3.4.1 Arithmetic Operators)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#3.4.1",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

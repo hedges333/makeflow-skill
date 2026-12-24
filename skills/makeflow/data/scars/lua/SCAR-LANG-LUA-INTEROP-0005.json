@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-LUA-INTEROP-0005",
+  "original_id": null,
+  "title": "LuaJIT FFI Zero-Based Array Bounds and Null-Terminated ffi.string Truncation",
+  "category": "INTEROP",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [
+    "luajit"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Indexing `ffi.new` C arrays or converting binary C buffers to Lua strings with `ffi.string`",
+  "wound": "Indexing `ffi.new(\"uint8_t[?]\", n)` from `1` to `n` writes one byte past the buffer end. Calling `ffi.string(ptr)` without length truncates binary payloads at the first zero byte.",
+  "trap": "Developers use Lua's 1-based loop bounds on FFI arrays or omit the explicit byte length argument when calling `ffi.string` on binary buffers.",
+  "circuit_breaker": "If code indexes FFI arrays from `1` or calls `ffi.string(ptr)` without `len` on binary data, stop and fix bounds.",
+  "reflex": "Loop FFI C arrays strictly from `0` to `n - 1`. Always pass explicit byte length to `ffi.string(ptr, len)` for binary buffers and non-terminated slices.",
+  "socratic_probe": "Does a loop index an FFI C array from `1` to `n` or call `ffi.string(ptr)` without explicit length? Should you stop and use `0` to `n - 1` and `ffi.string(ptr, len)`?",
+  "keywords": [
+    "luajit ffi array zero based",
+    "luajit ffi.string binary buffer",
+    "luajit ffi.new uint8_t indexing",
+    "luajit c buffer to lua string",
+    "luajit ffi.copy buffer length",
+    "luajit null byte string truncation",
+    "luajit pointer offset index",
+    "luajit binary payload ffi",
+    "luajit c array bounds loop"
+  ],
+  "license": "MIT",
+  "reference_source": "LuaJIT Official Documentation (FFI Library API - ffi.string)",
+  "reference_url": "https://luajit.org/ext_ffi_api.html#ffi_string",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

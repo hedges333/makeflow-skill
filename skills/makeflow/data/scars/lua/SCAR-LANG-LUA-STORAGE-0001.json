@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-LUA-STORAGE-0001",
+  "original_id": null,
+  "title": "Text-Mode io.open Binary Corruption and Unchecked Nil File Handles",
+  "category": "STORAGE",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading or writing files, binary formats, or serialized blobs with Lua `io.open()`",
+  "wound": "Opening binary files with `\"r\"` or `\"w\"` instead of `\"rb\"` or `\"wb\"` translates newlines and truncates at `0x1A` on Windows. Chaining `io.open(p):read(\"*a\")` hides the OS reason behind a nil-index exception.",
+  "trap": "Developers omit `\"b\"` on Linux where text and binary modes match, or chain `:read()` directly onto `io.open()` without checking `f, err`.",
+  "circuit_breaker": "If binary I/O omits `\"b\"` mode or chains methods directly on `io.open()`, stop and add binary mode and `nil, err` checks.",
+  "reflex": "Pass `\"rb\"` or `\"wb\"` for binary streams and always bind `local f, err = io.open(path, mode)` before invoking handle methods.",
+  "socratic_probe": "Does an `io.open()` call omit `\"b\"` for binary bytes or skip checking `local f, err`? Should you stop and handle `nil, err` with explicit binary mode?",
+  "keywords": [
+    "lua io.open binary mode rb wb",
+    "lua read entire file contents",
+    "lua check io.open nil return",
+    "lua write binary file stream",
+    "lua cross platform file io",
+    "lua file handle open mode",
+    "lua io.open read all",
+    "lua persist binary blob",
+    "lua file open return tuple"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.8 Input and Output Facilities - io.open)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#pdf-io.open",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -20630,5 +20630,23 @@
     "closes_issue": true,
     "tests_added": 28,
     "scars_earned": []
+  },
+  {
+    "id": "GH-470",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/470",
+    "title": "Add Lua synthetic scars, Runner pattern, and idiomatic defaults",
+    "request": "Add vetted MIT-sourced Lua synthetic scars, Runner pattern, idiomatic defaults, rebuilt scars_registry.db, and contract tests.",
+    "branch": "feat/470-lua-scars-idiomatic-defaults",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-24T21:40:00Z",
+    "completed_at": "2026-12-24T23:00:33Z",
+    "commit_sha": "c7bd7a986527c5ac37e971720596dac7492f350d",
+    "pr_number": 634,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/634",
+    "closes_issue": true,
+    "tests_added": 8,
+    "scars_earned": []
   }
 ]

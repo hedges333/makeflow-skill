@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-LUA-TYPE-0001",
+  "original_id": null,
+  "title": "Truthy Evaluation of Zero and Empty Strings in Lua Conditionals",
+  "category": "TYPE",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing conditional branches on counts, exit codes, strings, or empty tables in Lua",
+  "wound": "Only `false` and `nil` are falsy in Lua. `0`, `\"\"`, and `{}` evaluate to true, so `if count then` and `if text then` execute unexpectedly on zero or empty inputs.",
+  "trap": "Developers coming from Python, JavaScript, or C test numeric counts, empty strings, or empty tables directly in `if` conditions.",
+  "circuit_breaker": "If a conditional checks a number, string, or table for emptiness without an explicit comparison, stop and compare explicitly.",
+  "reflex": "Write `count ~= 0`, `text ~= \"\"`, `next(tbl) ~= nil`, and `value == nil` explicitly instead of relying on implicit truthiness.",
+  "socratic_probe": "Will `0`, `\"\"`, or `{}` take the true branch in a Lua conditional? Should you stop and compare explicitly against `0`, `\"\"`, or `nil`?",
+  "keywords": [
+    "lua truthiness zero empty string",
+    "lua conditional check empty string",
+    "lua check empty table next",
+    "lua falsy values false nil",
+    "lua if zero branch",
+    "lua optional boolean nil check",
+    "lua compare explicit nil",
+    "lua non empty string guard",
+    "lua count zero check",
+    "lua boolean condition semantics"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (3.3.4 Control Structures)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#3.3.4",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

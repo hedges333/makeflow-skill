@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-LUA-TYPE-0003",
+  "original_id": null,
+  "title": "Multiple Return Value Truncation in Parentheses and Non-Final List Positions",
+  "category": "TYPE",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing, storing, or returning results from multi-return Lua functions",
+  "wound": "Calling a multi-return function in a non-final argument, table constructor slot, or inside extra parentheses `(f())` silently truncates results to the first value only.",
+  "trap": "Developers write `return (f())`, `log(f(), tag)`, or `{ f(), extra }` expecting all return values from `f()` to propagate intact.",
+  "circuit_breaker": "If a multi-return call sits in parentheses or before trailing items, stop and bind every return explicitly.",
+  "reflex": "Keep multi-return calls in the final list position without extra parentheses. Otherwise capture all results into named locals before forwarding.",
+  "socratic_probe": "Does wrapping `f()` in parentheses or placing another argument after `f()` discard trailing return values? Should you stop and bind named locals first?",
+  "keywords": [
+    "lua multiple return values",
+    "lua adjust return list",
+    "lua parentheses single result",
+    "lua table constructor multi return",
+    "lua forward function arguments",
+    "lua return value truncation",
+    "lua multi return assignment",
+    "lua call arguments expansion",
+    "lua tuple return values"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (3.4.12 Lists of Expressions and Adjustment)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#3.4.12",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

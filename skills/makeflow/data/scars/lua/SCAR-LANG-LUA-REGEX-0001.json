@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-LUA-REGEX-0001",
+  "original_id": null,
+  "title": "Unescaped Magic Characters in Lua Pattern Matching Functions",
+  "category": "REGEX",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Searching or replacing literal substrings such as UUIDs, filenames, flags, or versions with `string.find` or `string.gsub`",
+  "wound": "Lua treats `-`, `.`, `%`, `+`, `*`, `?`, `[`, `]`, `^`, `$`, `(`, and `)` as pattern operators. Searching for `\"foo-bar\"` or `\"v1.0\"` matches wrong text or misses literal hyphens.",
+  "trap": "Developers pass dynamic strings, CLI flags, or hyphenated IDs into `string.find(s, needle)` without `plain = true` or pattern escaping.",
+  "circuit_breaker": "If `string.find` omits `plain = true` on literals or `string.gsub` uses unescaped dynamic patterns, stop and escape.",
+  "reflex": "Pass `string.find(s, needle, 1, true)` for literal searches. Bind `local esc = pat:gsub(\"([%^%$%(%)%%%.%[%]%*%+%-%?])\", \"%%%1\")` once to escape magic characters locale-independently.",
+  "socratic_probe": "Could a hyphen, dot, or percent sign in a search needle trigger Lua pattern syntax instead of literal matching? Should you stop and pass `plain = true` or escape magic characters?",
+  "keywords": [
+    "lua string.find plain true",
+    "lua escape magic pattern characters",
+    "lua hyphen uuid string.find",
+    "lua literal substring search",
+    "lua pattern escape helper",
+    "lua string.gsub literal pattern",
+    "lua filename dot pattern match",
+    "lua cli flag hyphen match",
+    "lua plain text substring search"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.4.1 Patterns)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#6.4.1",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

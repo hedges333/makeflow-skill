@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-LUA-INTEROP-0006",
+  "original_id": null,
+  "title": "Process-Wide LuaJIT ffi.cdef Namespace Collisions on Duplicate Declarations",
+  "category": "INTEROP",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [
+    "luajit"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Declaring C structs, typedefs, or standard library signatures with `ffi.cdef` in reusable LuaJIT libraries",
+  "wound": "`ffi.cdef` registers types in one process-wide namespace. Two libraries or module reloads declaring the same struct or enum collide and abort loading with a redefinition exception.",
+  "trap": "Libraries embed raw `ffi.cdef([[ struct timeval { ... }; ]])` directly at top level without checking whether another module already declared the symbol.",
+  "circuit_breaker": "If a library declares shared C structs or enums in `ffi.cdef` without an existence guard, stop and guard declarations idempotently.",
+  "reflex": "Check shared C types with `pcall(ffi.typeof, \"struct ...\")` before `ffi.cdef`, or isolate standard declarations inside one shared FFI header module.",
+  "socratic_probe": "Could another LuaJIT library or test reload declare the same C struct inside `ffi.cdef`? Should you stop and guard `ffi.cdef` with `pcall(ffi.typeof, ...)`?",
+  "keywords": [
+    "luajit ffi.cdef struct declaration",
+    "luajit ffi.typeof guard",
+    "luajit shared c types module",
+    "luajit ffi reload module",
+    "luajit cdef namespace collision",
+    "luajit idempotent ffi declarations",
+    "luajit ffi library wrapper",
+    "luajit c header binding",
+    "luajit typedef duplicate guard"
+  ],
+  "license": "MIT",
+  "reference_source": "LuaJIT Official Documentation (FFI Library API - ffi.cdef)",
+  "reference_url": "https://luajit.org/ext_ffi_api.html#ffi_cdef",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

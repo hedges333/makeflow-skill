@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-LUA-ARCH-0004",
+  "original_id": null,
+  "title": "Exceeding the 200-Local Variable Register Limit in Monolithic Functions or Modules",
+  "category": "ARCH",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing large Lua modules, generated lookup files, test suites, or long dispatch functions",
+  "wound": "Lua enforces a hard limit of 200 active local variables per function or file chunk (and 60 upvalues in Lua 5.1 and LuaJIT). Crossing the limit stops compilation with a syntax exception.",
+  "trap": "Developers declare dozens of top-level helper locals, constants, and cached imports inside one monolithic Lua file or generated script.",
+  "circuit_breaker": "If a Lua chunk or function approaches 150 active locals, stop and group constants into tables or split cohesive submodules.",
+  "reflex": "Group related constants and helpers inside local namespace tables, scope temporary variables inside `do ... end` blocks, and split large modules cleanly.",
+  "socratic_probe": "Could growing top-level locals in a Lua module approach the 200-local register ceiling? Should you stop and group constants into tables or split submodules?",
+  "keywords": [
+    "lua too many local variables",
+    "lua 200 local limit",
+    "lua 60 upvalue limit",
+    "lua large module decomposition",
+    "lua do end block scope",
+    "lua group constants in table",
+    "lua generated code chunk locals",
+    "lua monolithic file split",
+    "lua vm register ceiling"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (3.3.7 Local Declarations)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#3.3.7",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

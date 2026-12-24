@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-LUA-PERF-0004",
+  "original_id": null,
+  "title": "Repeated Global Environment Lookups Inside Tight PUC-Rio Lua Loops",
+  "category": "PERF",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Calling standard library functions like `math.floor`, `string.byte`, or `table.insert` inside hot PUC-Rio Lua loops",
+  "wound": "Accessing `math.floor` inside a loop performs two hash table lookups (`_ENV[\"math\"]` then `[\"floor\"]`) on every iteration in PUC-Rio Lua, adding measurable CPU overhead.",
+  "trap": "Developers invoke dotted global library paths directly inside tight numeric loops instead of binding functions as file-scope locals.",
+  "circuit_breaker": "If a tight PUC-Rio Lua loop resolves dotted global library functions every iteration, stop and cache functions as module locals.",
+  "reflex": "Bind frequently called standard library functions at module top level (`local floor = math.floor`, `local byte = string.byte`) before hot loops.",
+  "socratic_probe": "Does a tight PUC-Rio Lua loop resolve dotted global library functions on every iteration? Should you stop and cache library functions in module-level locals?",
+  "keywords": [
+    "lua local upvalue cache",
+    "lua cache math.floor local",
+    "lua hot loop global lookup",
+    "lua _ENV table lookup overhead",
+    "lua module local standard library",
+    "lua string.byte loop speed",
+    "lua tight loop micro optimization",
+    "lua file scope local alias",
+    "lua bind stdlib local"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (3.3.7 Local Declarations)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#3.3.7",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

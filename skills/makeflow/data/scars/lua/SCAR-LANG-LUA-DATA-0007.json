@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-LUA-DATA-0007",
+  "original_id": null,
+  "title": "Shared Mutable Prototype Tables Across Metatable Instances",
+  "category": "DATA",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing Lua object prototypes with `__index` metatables or copying tables",
+  "wound": "Defining mutable tables such as `Class.items = {}` on a prototype shares one table across every instance. Mutating `self.items` silently corrupts all other instances.",
+  "trap": "Developers declare default field tables directly on the class prototype table instead of allocating fresh tables inside the constructor.",
+  "circuit_breaker": "If a metatable prototype holds a mutable nested table as a default field, stop and allocate per-instance tables in `new()`.",
+  "reflex": "Keep only functions and immutable defaults on `__index` prototypes. Allocate every mutable table or nested collection fresh inside each constructor call.",
+  "socratic_probe": "Does an `__index` prototype table store mutable nested fields shared across instances? Should you stop and allocate fresh tables inside `new()`?",
+  "keywords": [
+    "lua metatable __index class prototype",
+    "lua constructor default fields",
+    "lua object instance state table",
+    "lua shallow table copy aliasing",
+    "lua clone nested table",
+    "lua OOP table prototype",
+    "lua shared default array",
+    "lua setmetatable new instance",
+    "lua per instance mutable state",
+    "lua deep copy table snapshot"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (2.1 Values and Types)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#2.1",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-LUA-SEC-0003",
+  "original_id": null,
+  "title": "Sandbox Escape via debug Library, String Metatable, and Unbounded Loops",
+  "category": "SEC",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building a Lua script sandbox for user plugins, rules, or game mods",
+  "wound": "Leaving `debug`, `getmetatable`, `setmetatable`, `loadfile`, `dofile`, `package`, or unprotected string metatables reachable lets sandboxed code inspect upvalues, mutate host string methods, or loop forever.",
+  "trap": "Developers strip only `os` and `io` from a sandbox environment while exposing `string`, `getmetatable`, `pcall`, or unlimited CPU execution.",
+  "circuit_breaker": "If a Lua sandbox omits stripping `debug` and `getmetatable` or lacks an instruction-count hook, stop and harden the boundary.",
+  "reflex": "Build sandboxes from an explicit pure-function allowlist and lock metatables with `__metatable = false`. Copy safe `string` functions and attach a `debug.sethook` instruction cap.",
+  "socratic_probe": "Can untrusted code inside a Lua sandbox reach `getmetatable(\"\")`, `debug`, or run an infinite loop? Should you stop and enforce a strict allowlist and instruction hook?",
+  "keywords": [
+    "lua sandbox untrusted scripts",
+    "lua plugin execution isolation",
+    "lua string metatable protection",
+    "lua sethook instruction limit",
+    "lua restrict getmetatable sandbox",
+    "lua safe environment allowlist",
+    "lua game mod scripting sandbox",
+    "lua prevent infinite loop script",
+    "lua lock __metatable field"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.10 The Debug Library)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#6.10",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

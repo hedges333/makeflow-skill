@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-LUA-INTEROP-0001",
+  "original_id": null,
+  "title": "LuaJIT FFI cdata Premature Garbage Collection While C Holds Raw Pointers",
+  "category": "INTEROP",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [
+    "luajit"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing `ffi.new` buffers, structs, or strings into C libraries that retain raw pointers across calls",
+  "wound": "LuaJIT garbage collects `cdata` objects once Lua drops references, even when a C struct or async handle still points to that buffer, causing use-after-free corruption.",
+  "trap": "Developers allocate a buffer with `ffi.new` and pass its pointer to a C API. The local Lua variable then goes out of scope.",
+  "circuit_breaker": "If a C API retains an `ffi.new` pointer after returning, stop and anchor the `cdata` in Lua state.",
+  "reflex": "Store every C-referenced `cdata` object in an owning Lua table or wrapper. Keep that reference alive until C releases the resource.",
+  "socratic_probe": "Can LuaJIT collect an `ffi.new` `cdata` buffer while C still holds a raw pointer? Should you stop and anchor the owning `cdata` in a Lua table?",
+  "keywords": [
+    "luajit ffi cdata lifetime",
+    "luajit ffi.new buffer gc",
+    "luajit pass pointer to c",
+    "luajit anchor cdata reference",
+    "luajit ffi async callback buffer",
+    "luajit c struct pointer ownership",
+    "luajit garbage collection cdata",
+    "luajit ffi memory management",
+    "luajit retain cdata pointer"
+  ],
+  "license": "MIT",
+  "reference_source": "LuaJIT Official Documentation (FFI Semantics - Garbage Collection)",
+  "reference_url": "https://luajit.org/ext_ffi_semantics.html#gc",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

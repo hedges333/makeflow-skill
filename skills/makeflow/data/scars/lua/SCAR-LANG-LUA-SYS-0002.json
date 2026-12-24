@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-LUA-SYS-0002",
+  "original_id": null,
+  "title": "Confusing Process CPU Time os.clock With Monotonic Wall-Clock Timeouts",
+  "category": "SYS",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Measuring elapsed durations, retry backoffs, cache TTLs, or network timeouts in Lua",
+  "wound": "`os.clock()` measures CPU time consumed by the process rather than wall time, freezing during blocking I/O and wrapping on 32-bit `clock_t`. `os.time()` has 1-second resolution and jumps on NTP adjustments.",
+  "trap": "Developers measure network timeouts or cache TTLs with `os.clock()` or compute short sub-second intervals with `os.time()`.",
+  "circuit_breaker": "If timeouts or TTLs use `os.clock()` across I/O waits or `os.time()` for sub-second deadlines, stop and use monotonic clocks.",
+  "reflex": "Use a monotonic wall-clock API (`luv.hrtime`, `luaposix` `clock_gettime`, `socket.gettime`, or FFI `CLOCK_MONOTONIC`) for deadlines and durations. Reserve `os.clock()` strictly for CPU benchmarks.",
+  "socratic_probe": "Does a timeout or cache TTL rely on `os.clock()` CPU time across I/O waits or coarse `os.time()`? Should you stop and use a monotonic host clock?",
+  "keywords": [
+    "lua os.clock vs os.time",
+    "lua monotonic clock timeout",
+    "lua measure elapsed duration",
+    "lua cache ttl expiration timer",
+    "lua subsecond wall clock",
+    "lua luv hrtime clock_gettime",
+    "lua retry backoff deadline",
+    "lua benchmark cpu time vs wall time",
+    "lua network latency measurement"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.9 Operating System Facilities - os.clock)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#pdf-os.clock",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-LUA-DATA-0005",
+  "original_id": null,
+  "title": "Skipping Adjacent Elements With table.remove Inside Forward Numeric Loops",
+  "category": "DATA",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Filtering or deleting elements from a Lua sequence in place",
+  "wound": "Calling `table.remove(t, i)` inside `for i = 1, #t` shifts subsequent elements left while `i` increments. Adjacent matches are skipped and `#t` is evaluated once.",
+  "trap": "Developers remove matching items during a forward numeric `for` or `ipairs` loop expecting the loop bound and indices to adjust automatically.",
+  "circuit_breaker": "If a forward loop calls `table.remove` on the iterated array, stop and iterate backwards or compact in place.",
+  "reflex": "Iterate backwards with `for i = #t, 1, -1` when calling `table.remove`, or compact kept elements with a write cursor in $O(n)$ time.",
+  "socratic_probe": "Will calling `table.remove` in a forward `for i = 1, #t` loop skip shifted neighbors? Should you stop and iterate backwards or compact with a write index?",
+  "keywords": [
+    "lua table.remove in loop",
+    "lua filter array in place",
+    "lua delete elements from sequence",
+    "lua reverse numeric for loop",
+    "lua compact array write index",
+    "lua remove matching items table",
+    "lua ipairs remove element",
+    "lua splice array elements",
+    "lua prune list entries",
+    "lua in place sequence filter"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.6 Table Manipulation - table.remove)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#pdf-table.remove",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
