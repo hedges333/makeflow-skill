@@ -17,14 +17,20 @@
   "review": {
     "maxReviewRounds": 3,
     "strictSixPillars": true,
-    "allowCriticHermeticTests": false
+    "allowCriticHermeticTests": false,
+    "nboDisplayFormat": "list",
+    "autoRemediate": "on",
+    "autoRemediateMaxRounds": 1,
+    "skipCriticReauditForNboOnly": false
   },
   "planning": {
     "bddMode": "adaptive"
   },
   "testing": {
     "regressionCommand": "",
-    "regressionTimeoutSeconds": 300
+    "regressionTimeoutSeconds": 300,
+    "trialMergeSymlinkPaths": [],
+    "trialMergeSetupCommand": ""
   },
   "sync": {
     "deterministicArtifacts": [
@@ -44,19 +50,48 @@
     "enableSessionParking": false,
     "parkingCronExpression": ""
   },
+  "forge": {
+    "provider": "auto",
+    "host": "",
+    "tokenEnvVar": ""
+  },
+  "tracker": {
+    "provider": "auto",
+    "baseUrl": "",
+    "project": "",
+    "tokenEnvVar": "",
+    "enableRemoteClaims": false
+  },
   "database": {
     "prodDatabases": [],
     "testDatabases": [],
     "prodHosts": []
   },
+  "guards": {
+    "$comment": "SCAR-TOOL-0016 outputLimitMode ('approve', 'reason', 'strict'; env MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE) and SCAR-TOOL-0024 schedulePollMode ('approve' default; deny timer polling without MAKEFLOW_TIMER_REASON, then force_ask; 'reason' unattended speed-bump; 'strict' always deny; 'allow' operator bypass; env MAKEFILE_WORKFLOW_GUARDS_SCHEDULE_POLL_MODE).",
+    "outputLimitMode": "approve",
+    "schedulePollMode": "approve"
+  },
   "state": {
     "completedCardAction": "unlink"
+  },
+  "release": {
+    "promptOnFinish": true
   },
   "scars": {
     "databases": [
       ".workflow/scars/scars_registry.db",
       "{agent_data}/scars_registry.db",
       "{plugin_root}/skills/makeflow/data/scars_registry.db"
-    ]
+    ],
+    "queryLimit": null,
+    "includeDormant": true,
+    "automationExposureThreshold": 3
+  },
+  "semgrep": {
+    "$comment": "Optional user Semgrep rule packs and Pro/Registry rulesets. Makeflow auto-discovers .workflow/rules/, {agent_data}/rules/, and bundled MIT rules offline. Add extraRuleDirs for Semgrep Community Edition rules, cloned semgrep-rules, cached Registry bundles (~/.semgrep/cache), or paid Semgrep Pro exports. You can also add third-party packs such as Trail of Bits, GitLab sast-rules, OWASP, or custom team repos. Both extraRuleDirs and extraConfigs union across user-global and project-local configs (like database.*). Add opt-in Registry packs (p/security-audit, r/...) to extraConfigs and set enablePro to true for --pro with SEMGREP_APP_TOKEN. Env overrides: MAKEFILE_WORKFLOW_SEMGREP_EXTRA_RULE_DIRS, MAKEFILE_WORKFLOW_SEMGREP_EXTRA_CONFIGS, MAKEFILE_WORKFLOW_SEMGREP_ENABLE_PRO.",
+    "extraRuleDirs": [],
+    "extraConfigs": [],
+    "enablePro": false
   }
 }
