@@ -53,7 +53,7 @@ Scalar and nested dictionary keys override earlier layers recursively. Setting `
 
 Canonical defaults in `./default_config.json`:
    - `workers.adversarial-critic`: `{"mode": "subagent", "model": "inherit"}`
-   - `workers.archaeology-worker`: `{"mode": "supervisor"}`
+   - `workers.archaeology-worker`: `{"mode": "supervisor"}`. Prefer `"mode": "subagent"` (or `MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODE=subagent`) on large cross-cutting tickets touching more than 5 large modules so exploratory reads stay outside the supervisor context window.
    - `workers.tdd-worker`: `{"mode": "supervisor"}`
    - `workers.triage-worker`: `{"mode": "supervisor"}`
    - `review.allowCriticHermeticTests`: `false`. Set to `true` only to allow read-only critic hermetic tests when no automated `T30 -> T40` gate exists.

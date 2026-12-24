@@ -31,7 +31,7 @@ Makeflow merges configuration from lowest to highest precedence:
 
 Each worker role declares `"mode"` (`"supervisor"` or `"subagent"`) and optional `"model"` under `"workers"`. Routine phases default to `"supervisor"` to preserve prompt cache warmth, while `adversarial-critic` defaults to `"subagent"` for independent review:
 
-- `archaeology-worker` (Target 15): Scans the repository for polyglot subprojects across all supported stacks. Discovers test runners, sibling API patterns, documentation standards, and database configurations. Default: `"mode": "supervisor"`.
+- `archaeology-worker` (Target 15): Scans the repository for polyglot subprojects across all supported stacks. Discovers test runners, sibling API patterns, documentation standards, and database configurations. Default: `"mode": "supervisor"`. Prefer `"mode": "subagent"` on large cross-cutting tickets touching more than 5 large modules to isolate exploratory reads from the supervisor context window.
 - `tdd-worker` (Target 30): Executes Red-Green-Refactor test-driven development. Writes failing tests first, writes minimal feature code, updates planned docs, and runs fast targeted test loops. Default: `"mode": "supervisor"`.
 - `adversarial-critic` (Target 40): Audits the staged Git Merkle tree diff against the Six Pillars in an isolated read-only context without authoring bias. Default: `"mode": "subagent", "model": "inherit"`.
 - `triage-worker` (Target 70): Polls remote CI workflows, enforces configured bot quiescence, and classifies automated review comments into the 4-part Triage Table (`Accept`, `Defend`, `Defer`, `Acknowledge`). Default: `"mode": "supervisor"`.

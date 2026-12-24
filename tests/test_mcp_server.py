@@ -128,12 +128,13 @@ class TestMcpServer(unittest.TestCase):
         "workflow_poll_ci",
         "workflow_query_scars",
         "workflow_repo_tree",
+        "workflow_repo_grep",
         "workflow_git_ancestry",
         "workflow_submit_report",
     ):
       with self.subTest(tool=expected):
         self.assertIn(expected, tool_names)
-    self.assertEqual(len(tool_names), 10)
+    self.assertEqual(len(tool_names), 11)
 
   def test_safety_check_prod_and_safe_commands(self):
     """Checks workflow_safety_check blocks prod DBs and allows safe test commands."""
@@ -5083,14 +5084,14 @@ class TestMcpServerMultiContributorParking(unittest.TestCase):
   """Tests MCP tool count, expectedBranch forwarding, ci.* defaults, and PARKED state summary (GH-47)."""
 
   def test_tools_list_count_and_expected_branch_and_parked_state(self):
-    """Keeps 10 MCP tools, forwards expectedBranch, returns ci.* defaults, and surfaces PARKED state."""
+    """Exposes 11 MCP tools, forwards expectedBranch, returns ci.* defaults, and surfaces PARKED state."""
     from lib.parking_state import ParkingState, ParkingStateStore
 
     mcp_server = _load_mcp_server_module()
 
     tools_resp = mcp_server.handle_tools_list(1)
     tools = tools_resp["result"]["tools"]
-    self.assertEqual(len(tools), 10)
+    self.assertEqual(len(tools), 11)
     poll_tool = next(t for t in tools if t["name"] == "workflow_poll_ci")
     self.assertIn("expectedBranch", poll_tool["inputSchema"]["properties"])
 
@@ -6711,6 +6712,306 @@ class TestWorkflowQueryScarsIncludeDormant(unittest.TestCase):
           ),
           ["SCAR-LOCAL-TEST-0701", "SCAR-LOCAL-TEST-0702", "SCAR-LOCAL-TEST-0704"],
       )
+
+
+class TestMcpRepoGrepTool(unittest.TestCase):
+  """Tests read-only workflow_repo_grep MCP tool schema, isolation, and stdio calls (GH-610)."""
+
+  @staticmethod
+  def _init_git_repo(repo_dir: str, files: dict) -> None:
+    env = dict(os.environ)
+    env.update({
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_AUTHOR_NAME": "Test User",
+        "GIT_AUTHOR_EMAIL": "test@example.com",
+        "GIT_COMMITTER_NAME": "Test User",
+        "GIT_COMMITTER_EMAIL": "test@example.com",
+    })
+    subprocess.run(
+        ["git", "init", "-q"],
+        cwd=repo_dir,
+        env=env,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    subprocess.run(
+        ["git", "config", "commit.gpgsign", "false"],
+        cwd=repo_dir,
+        env=env,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    for rel_path, content in files.items():
+      abs_path = os.path.join(repo_dir, rel_path)
+      os.makedirs(os.path.dirname(abs_path), exist_ok=True)
+      with open(abs_path, "w", encoding="utf-8") as fh:
+        fh.write(content)
+    subprocess.run(
+        ["git", "add", "."],
+        cwd=repo_dir,
+        env=env,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    subprocess.run(
+        ["git", "commit", "-q", "-m", "init"],
+        cwd=repo_dir,
+        env=env,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+  def test_workflow_repo_grep_schema_and_plugin_dir_isolation(self):
+    """Checks workflow_repo_grep inputSchema properties and workspaceDir isolation."""
+    mcp_server = _load_mcp_server_module()
+    tools_resp = mcp_server.handle_tools_list(1)
+    tools = {t["name"]: t for t in tools_resp["result"]["tools"]}
+    self.assertIn("workflow_repo_grep", tools)
+    schema = tools["workflow_repo_grep"]["inputSchema"]
+    self.assertEqual(schema.get("required"), ["pattern"])
+    props = schema["properties"]
+    for prop in (
+        "pattern",
+        "workspaceDir",
+        "pathPrefix",
+        "paths",
+        "fixedStrings",
+        "ignoreCase",
+        "filesOnly",
+        "countOnly",
+        "approvedLimit",
+        "timeoutSeconds",
+    ):
+      with self.subTest(prop=prop):
+        self.assertIn(prop, props)
+
+    with mock.patch.object(mcp_server, "resolve_workspace_dir", return_value=None):
+      blocked = mcp_server.handle_tools_call(
+          2, "workflow_repo_grep", {"pattern": "foo"}
+      )
+      self.assertIs(blocked["result"].get("isError"), True)
+      self.assertIn("workspaceDir", blocked["result"]["content"][0]["text"])
+
+  def test_workflow_repo_grep_stdio_filters_injection_and_approved_limit(self):
+    """Tests workflow_repo_grep over stdio JSON-RPC for all modes, injection safety, and SCAR-TOOL-0016."""
+    non_git_cwd = _make_temp_dir(self)
+    repo_dir = _make_temp_dir(self)
+    self._init_git_repo(
+        repo_dir,
+        {
+            "lib/one.py": (
+                "def TargetSymbol():\n"
+                "  flag = '--open-files-in-pager'\n"
+                "  val = 'alpha.beta'\n"
+            ),
+            "lib/two.py": (
+                "def target_symbol_two():\n"
+                "  val = 'alphaXbeta'\n"
+                "  other = 'target_line'\n"
+            ),
+            "tests/test_one.py": (
+                "def test_target():\n"
+                "  assert 'alpha.beta'\n"
+                "  assert 'target_line'\n"
+            ),
+        },
+    )
+    proc = _start_mcp_server(self, non_git_cwd)
+
+    # 1. Non-Git workspace returns isError=True with explicit reason
+    err_resp = send_rpc(
+        proc,
+        {
+            "jsonrpc": "2.0",
+            "id": 970,
+            "method": "tools/call",
+            "params": {
+                "name": "workflow_repo_grep",
+                "arguments": {"workspaceDir": non_git_cwd, "pattern": "target"},
+            },
+        },
+    )
+    self.assertIs(err_resp["result"].get("isError"), True)
+    self.assertIn("git grep failed", err_resp["result"]["content"][0]["text"].lower())
+
+    # 2. Unlimited ignoreCase search returns all matches with zero silent truncation
+    full_resp = send_rpc(
+        proc,
+        {
+            "jsonrpc": "2.0",
+            "id": 971,
+            "method": "tools/call",
+            "params": {
+                "name": "workflow_repo_grep",
+                "arguments": {
+                    "workspaceDir": repo_dir,
+                    "pattern": "target",
+                    "ignoreCase": True,
+                },
+            },
+        },
+    )
+    self.assertNotIn("isError", full_resp["result"])
+    full_data = json.loads(full_resp["result"]["content"][0]["text"])
+    self.assertEqual(full_data["totalMatches"], 5)
+    self.assertEqual(full_data["fileCount"], 3)
+    self.assertEqual(full_data["returnedCount"], 5)
+    self.assertIs(full_data["truncated"], False)
+    self.assertIsNone(full_data["approvedLimit"])
+    self.assertEqual(len(full_data["matches"]), 5)
+
+    # 3. countOnly returns total and per-file counts without match lines
+    count_resp = send_rpc(
+        proc,
+        {
+            "jsonrpc": "2.0",
+            "id": 972,
+            "method": "tools/call",
+            "params": {
+                "name": "workflow_repo_grep",
+                "arguments": {
+                    "workspaceDir": repo_dir,
+                    "pattern": "target",
+                    "ignoreCase": True,
+                    "countOnly": True,
+                },
+            },
+        },
+    )
+    count_data = json.loads(count_resp["result"]["content"][0]["text"])
+    self.assertIs(count_data["countOnly"], True)
+    self.assertEqual(count_data["totalMatches"], 5)
+    self.assertEqual(count_data["fileCount"], 3)
+    self.assertEqual(
+        count_data["fileCounts"],
+        {"lib/one.py": 1, "lib/two.py": 2, "tests/test_one.py": 2},
+    )
+    self.assertEqual(count_data["matches"], [])
+
+    # 4. filesOnly + pathPrefix returns only matching files under prefix
+    files_resp = send_rpc(
+        proc,
+        {
+            "jsonrpc": "2.0",
+            "id": 973,
+            "method": "tools/call",
+            "params": {
+                "name": "workflow_repo_grep",
+                "arguments": {
+                    "workspaceDir": repo_dir,
+                    "pattern": "target",
+                    "ignoreCase": True,
+                    "pathPrefix": "lib",
+                    "filesOnly": True,
+                },
+            },
+        },
+    )
+    files_data = json.loads(files_resp["result"]["content"][0]["text"])
+    self.assertIs(files_data["filesOnly"], True)
+    self.assertIsNone(files_data["totalMatches"])
+    self.assertEqual(files_data["files"], ["lib/one.py", "lib/two.py"])
+    self.assertEqual(files_data["matches"], [])
+
+    # 5. fixedStrings matches literal '.' instead of regex wildcard
+    fixed_resp = send_rpc(
+        proc,
+        {
+            "jsonrpc": "2.0",
+            "id": 974,
+            "method": "tools/call",
+            "params": {
+                "name": "workflow_repo_grep",
+                "arguments": {
+                    "workspaceDir": repo_dir,
+                    "pattern": "alpha.beta",
+                    "fixedStrings": True,
+                },
+            },
+        },
+    )
+    fixed_data = json.loads(fixed_resp["result"]["content"][0]["text"])
+    self.assertEqual(fixed_data["totalMatches"], 2)
+    self.assertEqual(fixed_data["files"], ["lib/one.py", "tests/test_one.py"])
+
+    # 6. Leading-dash pattern is isolated via -e without option injection
+    dash_resp = send_rpc(
+        proc,
+        {
+            "jsonrpc": "2.0",
+            "id": 975,
+            "method": "tools/call",
+            "params": {
+                "name": "workflow_repo_grep",
+                "arguments": {
+                    "workspaceDir": repo_dir,
+                    "pattern": "--open-files-in-pager",
+                    "fixedStrings": True,
+                },
+            },
+        },
+    )
+    dash_data = json.loads(dash_resp["result"]["content"][0]["text"])
+    self.assertEqual(dash_data["totalMatches"], 1)
+    self.assertEqual(dash_data["matches"][0]["path"], "lib/one.py")
+    self.assertEqual(dash_data["matches"][0]["line"], 2)
+
+    # 7. approvedLimit reports exact M of N coverage per SCAR-TOOL-0016
+    limit_resp = send_rpc(
+        proc,
+        {
+            "jsonrpc": "2.0",
+            "id": 976,
+            "method": "tools/call",
+            "params": {
+                "name": "workflow_repo_grep",
+                "arguments": {
+                    "workspaceDir": repo_dir,
+                    "pattern": "target",
+                    "ignoreCase": True,
+                    "approvedLimit": 2,
+                },
+            },
+        },
+    )
+    limit_data = json.loads(limit_resp["result"]["content"][0]["text"])
+    self.assertEqual(limit_data["totalMatches"], 5)
+    self.assertEqual(limit_data["returnedCount"], 2)
+    self.assertEqual(limit_data["approvedLimit"], 2)
+    self.assertIs(limit_data["truncated"], True)
+    self.assertEqual(limit_data["denominator"], "2 of 5 matches")
+    self.assertEqual(len(limit_data["matches"]), 2)
+
+    # 8. Invalid inputs and option-like/traversal paths fail closed with explicit reasons (SCAR-TEST-0050)
+    for idx, (bad_args, expected_token) in enumerate(
+        (
+            ({"workspaceDir": repo_dir}, "pattern"),
+            ({"workspaceDir": repo_dir, "pattern": "target", "pathPrefix": "/"}, "repository-relative"),
+            ({"workspaceDir": repo_dir, "pattern": "target", "pathPrefix": "--exec=sh"}, "option injection"),
+            ({"workspaceDir": repo_dir, "pattern": "target", "paths": ["../escape.py"]}, "traversal"),
+            ({"workspaceDir": repo_dir, "pattern": "target", "filesOnly": True, "countOnly": True}, "filesOnly"),
+            ({"workspaceDir": repo_dir, "pattern": "target", "countOnly": True, "approvedLimit": 1}, "countOnly"),
+            ({"workspaceDir": repo_dir, "pattern": "target", "approvedLimit": 0}, "approvedLimit"),
+        ),
+        start=980,
+    ):
+      with self.subTest(bad_args=bad_args):
+        bad_resp = send_rpc(
+            proc,
+            {
+                "jsonrpc": "2.0",
+                "id": idx,
+                "method": "tools/call",
+                "params": {"name": "workflow_repo_grep", "arguments": bad_args},
+            },
+        )
+        self.assertIs(bad_resp["result"].get("isError"), True)
+        err_text = bad_resp["result"]["content"][0]["text"]
+        self.assertIn(expected_token.lower(), err_text.lower())
 
 
 if __name__ == "__main__":

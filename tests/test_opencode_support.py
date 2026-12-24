@@ -837,6 +837,9 @@ class TestOpenCodeAdaptersAndInstaller(unittest.TestCase):
         if not can_write:
           self.assertIn("write: false", content)
           self.assertIn("edit: false", content)
+        if filename == "archaeology-worker.md":
+          self.assertIn("bash: false", content)
+          self.assertIn("workflow_repo_grep", content)
 
   def test_lib_opencode_installer_has_no_shebang_and_cli_is_thin_wrapper(
       self,

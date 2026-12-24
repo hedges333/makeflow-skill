@@ -150,14 +150,14 @@ class TestQueryTermNormalizationAndStageReports(unittest.TestCase):
   def test_mcp_schema_documents_scar_relevance_and_preserves_unlimited_query_limit(
       self,
   ) -> None:
-    """GH-520: MCP tools/list preserves 10 tools, documents scar_relevance, and keeps queryLimit unlimited."""
+    """GH-520: MCP tools/list exposes 11 tools, documents scar_relevance, and keeps queryLimit unlimited."""
     from mcp.server import handle_tools_list
     from lib.config.defaults import DEFAULT_SCAR_QUERY_LIMIT
 
     self.assertIsNone(DEFAULT_SCAR_QUERY_LIMIT)
     resp = handle_tools_list(1)
     tools = {t["name"]: t for t in resp["result"]["tools"]}
-    self.assertEqual(len(tools), 10)
+    self.assertEqual(len(tools), 11)
     submit_desc = tools["workflow_submit_report"]["inputSchema"]["properties"]["payload"]["description"]
     self.assertIn("scar_relevance", submit_desc)
 

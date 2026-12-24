@@ -152,6 +152,12 @@ from lib.git_ancestry import (
     VALID_ANCESTRY_MODES,
     run_git_ancestry_query,
 )
+from lib.repo_grep import (
+    DEFAULT_TIMEOUT_SECONDS as DEFAULT_GREP_TIMEOUT_SECONDS,
+    MAX_TIMEOUT_SECONDS as MAX_GREP_TIMEOUT_SECONDS,
+    RepoGrepError,
+    run_repo_grep_query,
+)
 from lib.repo_tree import (
     RepoTreeCollector,
     RepoTreeError,
@@ -607,6 +613,64 @@ def handle_tools_list(request_id):
           },
       },
       {
+          "name": "workflow_repo_grep",
+          "description": (
+              "Searches repository files read-only via git grep with -e and --"
+              " isolation, returning exact matches, matching files, or counts"
+              " without silent default truncation."
+          ),
+          "inputSchema": {
+              "type": "object",
+              "required": ["pattern"],
+              "properties": {
+                  "pattern": {
+                      "type": "string",
+                      "description": "Required non-empty regex or literal search pattern",
+                  },
+                  "workspaceDir": {
+                      "type": "string",
+                      "description": "Optional absolute path to the Git repository root",
+                  },
+                  "pathPrefix": {
+                      "type": "string",
+                      "description": "Optional single repository-relative path prefix filter",
+                  },
+                  "paths": {
+                      "type": "array",
+                      "items": {"type": "string"},
+                      "description": "Optional list of repository-relative file or directory path filters",
+                  },
+                  "fixedStrings": {
+                      "type": "boolean",
+                      "description": "Set true for literal string matching (git grep -F)",
+                  },
+                  "ignoreCase": {
+                      "type": "boolean",
+                      "description": "Set true for case-insensitive matching (git grep -i)",
+                  },
+                  "filesOnly": {
+                      "type": "boolean",
+                      "description": "Set true to return matching file paths only (git grep -l)",
+                  },
+                  "countOnly": {
+                      "type": "boolean",
+                      "description": "Set true to return total and per-file match counts without match lines (git grep -c)",
+                  },
+                  "approvedLimit": {
+                      "type": "integer",
+                      "description": "Optional user-approved maximum number of matches or files to return (>= 1, reports exact M of N coverage)",
+                  },
+                  "timeoutSeconds": {
+                      "type": "integer",
+                      "description": (
+                          f"Git command timeout in seconds (1 to {MAX_GREP_TIMEOUT_SECONDS},"
+                          f" default {DEFAULT_GREP_TIMEOUT_SECONDS})"
+                      ),
+                  },
+              },
+          },
+      },
+      {
           "name": "workflow_git_ancestry",
           "description": (
               "Inspects bounded read-only Git commit and patch ancestry for"
@@ -886,6 +950,112 @@ def _handle_workflow_repo_tree(request_id, arguments):
       approved_limit=approved_limit,
       count_only=count_only,
   )
+  return {
+      "jsonrpc": "2.0",
+      "id": request_id,
+      "result": {
+          "content": [{
+              "type": "text",
+              "text": json.dumps(payload, indent=2),
+          }]
+      },
+  }
+
+
+def _handle_workflow_repo_grep(request_id, arguments):
+  """Handles read-only workflow_repo_grep MCP calls for targeted search."""
+  ws = resolve_workspace_dir(arguments)
+  if ws is None:
+    return _error_result(
+        request_id,
+        "BLOCKED: Running inside plugin installation directory without a workspaceDir. "
+        "Pass 'workspaceDir' with the absolute path to the Git repository.",
+    )
+
+  pattern = arguments.get("pattern")
+  if not isinstance(pattern, str) or not pattern:
+    return _error_result(
+        request_id,
+        "Invalid 'pattern' argument. Provide a non-empty search pattern string.",
+    )
+
+  raw_prefix = arguments.get("pathPrefix")
+  if raw_prefix is None:
+    path_prefix = ""
+  elif isinstance(raw_prefix, str):
+    path_prefix = raw_prefix
+  else:
+    return _error_result(
+        request_id,
+        f"Invalid 'pathPrefix' argument '{raw_prefix}'. Provide a string.",
+    )
+
+  raw_paths = arguments.get("paths")
+  if raw_paths is None:
+    paths = []
+  elif isinstance(raw_paths, list) and all(isinstance(p, str) for p in raw_paths):
+    paths = raw_paths
+  else:
+    return _error_result(
+        request_id,
+        "Invalid 'paths' argument. Provide a list of repository-relative path strings.",
+    )
+
+  fixed_strings, err = _parse_optional_bool_arg(arguments, "fixedStrings")
+  if err is not None:
+    return _error_result(request_id, err)
+
+  ignore_case, err = _parse_optional_bool_arg(arguments, "ignoreCase")
+  if err is not None:
+    return _error_result(request_id, err)
+
+  files_only, err = _parse_optional_bool_arg(arguments, "filesOnly")
+  if err is not None:
+    return _error_result(request_id, err)
+
+  count_only, err = _parse_optional_bool_arg(arguments, "countOnly")
+  if err is not None:
+    return _error_result(request_id, err)
+
+  approved_limit, err = _parse_optional_positive_int_arg(
+      arguments, "approvedLimit", default=None
+  )
+  if err is not None:
+    return _error_result(request_id, err)
+
+  timeout_seconds, err = _parse_optional_positive_int_arg(
+      arguments, "timeoutSeconds", default=DEFAULT_GREP_TIMEOUT_SECONDS
+  )
+  if err is not None:
+    return _error_result(request_id, err)
+
+  if files_only and count_only:
+    return _error_result(
+        request_id,
+        "Invalid arguments: 'filesOnly' cannot be combined with 'countOnly'.",
+    )
+  if count_only and approved_limit is not None:
+    return _error_result(
+        request_id,
+        "Invalid arguments: 'countOnly' cannot be combined with 'approvedLimit'.",
+    )
+
+  try:
+    result = run_repo_grep_query(
+        ws,
+        pattern=pattern,
+        path_prefix=path_prefix,
+        paths=paths,
+        fixed_strings=fixed_strings,
+        ignore_case=ignore_case,
+        files_only=files_only,
+        count_only=count_only,
+        timeout_seconds=timeout_seconds,
+    )
+    payload = result.to_dict(approved_limit=approved_limit)
+  except (RepoGrepError, ValueError) as exc:
+    return _error_result(request_id, str(exc))
+
   return {
       "jsonrpc": "2.0",
       "id": request_id,
@@ -2114,6 +2284,9 @@ def handle_tools_call(request_id, tool_name, arguments):
 
   elif tool_name == "workflow_repo_tree":
     return _handle_workflow_repo_tree(request_id, arguments)
+
+  elif tool_name == "workflow_repo_grep":
+    return _handle_workflow_repo_grep(request_id, arguments)
 
   elif tool_name == "workflow_git_ancestry":
     return _handle_workflow_git_ancestry(request_id, arguments)

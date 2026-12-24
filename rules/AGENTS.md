@@ -86,9 +86,9 @@ Never unilaterally append arbitrary `--limit`, `-n`, `head -n`, or SQL `LIMIT` f
 
 ### 1.13 Immediate Supervisory Halt During Subagent Execution (SCAR-PROC-0095)
 
-1. Honor `workers.<role>.mode` (`"supervisor"` default for routine phases, `"subagent"` for `adversarial-critic`). In `"subagent"` mode, enforce Immediate Supervisory Halt (`tool_calls: []`) right after `invoke_subagent` (`PreToolUse` enforces the airlock per `08_subagent_orchestration.md`).
-2. Defer live bug-reproduction shell commands from Target 15 to `tdd-worker` at Target 30.
-3. In Target 15 `"supervisor"` mode, explore files on demand with `git ls-files --cached --others --exclude-standard` or `repo-tree` (`COUNT_ONLY=1`, `PATH_PREFIX=<dir>`). In `"subagent"` mode, direct read-only `archaeology-worker` to explore via MCP `workflow_repo_tree` (`countOnly`, `pathPrefix`). On wakeup, submit `.workflow/state/15_archaeology_receipt.json` via `workflow_submit_report` without re-reading scanned files.
+1. Honor `workers.<role>.mode` (`"supervisor"` default for routine phases, `"subagent"` for `adversarial-critic`). In `"subagent"` mode, enforce Immediate Supervisory Halt (`tool_calls: []`) right after `invoke_subagent` (`PreToolUse` airlock, `08_subagent_orchestration.md`).
+2. Defer live bug reproduction from Target 15 to Target 30 (`tdd-worker`).
+3. In Target 15 `"supervisor"` mode, explore on demand with `git ls-files --cached --others --exclude-standard` or `repo-tree` (`COUNT_ONLY=1`, `PATH_PREFIX=<dir>`). In `"subagent"` mode, direct `archaeology-worker` via MCP `workflow_repo_tree` (`countOnly`, `pathPrefix`). Use MCP `workflow_repo_grep` (or `git grep -n`) before targeted reads on >400-line files. Submit `15_archaeology_receipt.json` via `workflow_submit_report` without re-reading scanned files.
 
 ### 1.14 Black-Box Harness Boundary (SCAR-PROC-0124)
 
