@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-NIM-DATA-0001",
+  "original_id": null,
+  "title": "Implicit result Variable Partial Mutation on Early Return Paths",
+  "category": "DATA",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing Nim procedures that mutate the implicit result variable across multiple branches or guard clauses",
+  "wound": "Mutating implicit `result` fields before an early `return` or `except` recovery returns a half-populated object or stale partial state to callers.",
+  "trap": "Developers accumulate state directly into `result` across conditional branches and then execute a bare `return` expecting an empty default value.",
+  "circuit_breaker": "If a proc mutates `result` before all validation branches complete, stop and build a local variable first.",
+  "reflex": "Validate inputs and construct data in local variables, then return an explicit value or `Option[T]` once checks pass.",
+  "socratic_probe": "Could an early `return` expose partially mutated fields inside the implicit `result` variable? Should you halt and build a local variable?",
+  "keywords": [
+    "nim implicit result variable",
+    "nim early return result",
+    "nim procedure return value",
+    "nim guard clause return",
+    "nim explicit return statement",
+    "nim Option return type",
+    "nim result mutation branches",
+    "nim clean return design",
+    "nim multi branch proc",
+    "nim default result initialization",
+    "nim Result type design",
+    "nim proc return hygiene"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Manual (Procedures and Result Variable)",
+  "reference_url": "https://nim-lang.org/docs/manual.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

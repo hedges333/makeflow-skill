@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-NIM-SYNTAX-0002",
+  "original_id": null,
+  "title": "Unqualified enum Member Collisions Across Modules Without pure Pragma",
+  "category": "SYNTAX",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining public enum types in reusable Nim library modules",
+  "wound": "Unqualified enum members enter the global lookup namespace and collide with variables, procs, or enum values imported from unrelated modules.",
+  "trap": "Developers export short generic enum names like `None`, `Ok`, `Open`, or `Ready` without `{.pure.}` or a NEP 1 type prefix.",
+  "circuit_breaker": "If an exported `enum` uses short generic names without `{.pure.}` or a unique prefix, stop and qualify.",
+  "reflex": "Annotate exported enums with `{.pure.}` so callers write `Status.Ready`, or apply a consistent NEP 1 prefix such as `stReady`.",
+  "socratic_probe": "Can exported enum members collide with identifiers in downstream caller modules? Did you stop to add `{.pure.}` or a NEP 1 prefix?",
+  "keywords": [
+    "nim pure enum pragma",
+    "nim enum naming conventions",
+    "nim enum naming NEP 1",
+    "nim enum prefix NEP 1",
+    "nim exported enum library",
+    "nim qualified enum access",
+    "nim enum namespace design",
+    "nim state enum definition",
+    "nim distinct enum values",
+    "nim public API enum",
+    "nim scoped enum members",
+    "nim enum module export"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Manual (Enumeration Types and pure Pragma) and NEP 1",
+  "reference_url": "https://nim-lang.org/docs/nep1.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

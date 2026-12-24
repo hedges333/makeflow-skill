@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-NIM-SEC-0002",
+  "original_id": null,
+  "title": "Using Unseeded or Non-Cryptographic std/random for Security Tokens",
+  "category": "SEC",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Generating session tokens, API keys, nonces, salts, or randomized values in Nim",
+  "wound": "`std/random` uses a predictable `xoroshiro128+` generator with a fixed default seed unless `randomize()` runs, allowing attackers to predict generated tokens and keys.",
+  "trap": "Developers use `std/random.rand` for tokens or forget `randomize()` in non-security simulations where unique runs are expected.",
+  "circuit_breaker": "If `std/random` generates secrets, tokens, nonces, or keys, stop and replace via `std/sysrand.urandom`.",
+  "reflex": "Generate cryptographic tokens, nonces, and keys exclusively via `std/sysrand.urandom`. Call `randomize()` once at startup for non-security `std/random` simulations.",
+  "socratic_probe": "Does token or key generation call predictable `std/random` instead of OS entropy? Did you stop to switch to `std/sysrand.urandom`?",
+  "keywords": [
+    "nim std sysrand urandom",
+    "nim urandom cryptographic bytes",
+    "nim std random randomize",
+    "nim generate session token",
+    "nim generate API key",
+    "nim CSPRNG entropy nim",
+    "nim random seed xoroshiro",
+    "nim nonce salt generation",
+    "nim secure random bytes",
+    "nim uuid token generation",
+    "nim password reset token nim"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (std/sysrand and std/random)",
+  "reference_url": "https://nim-lang.org/docs/sysrand.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

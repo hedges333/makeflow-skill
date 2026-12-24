@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-NIM-ASYNC-0002",
+  "original_id": null,
+  "title": "Running Blocking I/O or os.sleep Inside asyncdispatch Event Loops",
+  "category": "ASYNC",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [
+    "asyncdispatch"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing network handlers, timers, or file tasks inside {.async.} procedures using std/asyncdispatch",
+  "wound": "Calling synchronous `os.sleep`, blocking `HttpClient`, or blocking file reads inside `{.async.}` freezes the single-threaded dispatcher and stalls every connection.",
+  "trap": "Developers import `std/os` or `std/httpclient` inside async handlers and call blocking primitives instead of `sleepAsync`, `AsyncHttpClient`, or `std/asyncfile`.",
+  "circuit_breaker": "If an `{.async.}` proc calls blocking `sleep`, `syncio`, or sync sockets, stop and switch to async APIs.",
+  "reflex": "Use `await sleepAsync(ms)`, `AsyncHttpClient`, `std/asyncnet`, and `std/asyncfile` inside `{.async.}` procs. Offload blocking FFI or CPU work to threads.",
+  "socratic_probe": "Does any call inside an `{.async.}` procedure block the single-threaded event loop? Did you halt to use `sleepAsync` or async I/O?",
+  "keywords": [
+    "nim asyncdispatch event loop",
+    "nim sleepAsync vs sleep",
+    "nim sleepAsync event loop",
+    "nim AsyncHttpClient asyncfile",
+    "nim std asyncfile",
+    "nim std asyncnet",
+    "nim async server handler",
+    "nim non blocking IO",
+    "nim async pragma concurrency",
+    "nim offload CPU async",
+    "nim asynchttpserver handler",
+    "nim cooperative multitasking nim",
+    "nim async socket server"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (std/asyncdispatch)",
+  "reference_url": "https://nim-lang.org/docs/asyncdispatch.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

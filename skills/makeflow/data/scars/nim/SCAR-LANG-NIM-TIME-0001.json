@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-NIM-TIME-0001",
+  "original_id": null,
+  "title": "Measuring Elapsed Durations With Wall-Clock getTime Instead of std/monotimes",
+  "category": "TIME",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Measuring latencies, retry deadlines, rate limits, or cache TTLs in Nim",
+  "wound": "Subtracting `std/times.getTime()` or `epochTime()` values can yield negative or skewed durations whenever NTP adjustments or system clock changes occur.",
+  "trap": "Developers call `getTime()` or `now()` for elapsed timing because `std/times` is already imported for calendar formatting.",
+  "circuit_breaker": "If elapsed duration, timeout, or TTL logic reads `getTime()` or `now()`, stop and use `std/monotimes.getMonoTime()`.",
+  "reflex": "Measure elapsed intervals and deadlines with `std/monotimes.getMonoTime()`. Reserve `std/times.getTime()` and `now()` for wall-clock timestamps and logs.",
+  "socratic_probe": "Can an NTP clock adjustment skew or invert an elapsed interval calculation? Did you halt to measure with `std/monotimes.getMonoTime()`?",
+  "keywords": [
+    "nim std monotimes getMonoTime",
+    "nim getMonoTime elapsed",
+    "nim std times getTime",
+    "nim measure latency duration",
+    "nim timeout deadline budget",
+    "nim cache TTL expiration",
+    "nim benchmark elapsed time",
+    "nim monotonic clock nim",
+    "nim retry backoff timer",
+    "nim rate limiter clock",
+    "nim stopwatch timing nim"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (std/monotimes)",
+  "reference_url": "https://nim-lang.org/docs/monotimes.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

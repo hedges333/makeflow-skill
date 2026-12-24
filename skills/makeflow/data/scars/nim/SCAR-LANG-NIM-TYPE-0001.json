@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-NIM-TYPE-0001",
+  "original_id": null,
+  "title": "Dereferencing Nullable ref, ptr, or proc Variables Without isNil Guards",
+  "category": "TYPE",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "NilAccessDefect"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Accessing ref object, ptr, or procedural callback proc variables in Nim",
+  "wound": "Dereferencing an uninitialized or nullable `ref`, `ptr`, or `proc` variable raises `NilAccessDefect` or causes a segmentation fault under `-d:danger`.",
+  "trap": "Developers assume Nim `ref object` or callback parameters are always non-nil without checking `isNil` or enabling `not nil` contracts.",
+  "circuit_breaker": "If a proc dereferences a `ref`, `ptr`, or callback `proc` without `isNil` or `Option[T]`, stop and guard.",
+  "reflex": "Guard nullable references and callbacks with `if x.isNil:` at module boundaries, or wrap optional presence in `std/options.Option[T]`.",
+  "socratic_probe": "Could a caller pass a default-initialized `nil` `ref` or callback `proc` before dereferencing? Did you stop to check `isNil`?",
+  "keywords": [
+    "nim isNil check",
+    "nim isNil nullable ref",
+    "nim nullable ref object",
+    "nim callback proc nil guard",
+    "nim ptr dereference guard",
+    "nim strictNotNil experimental",
+    "nim Option ref wrapper",
+    "nim default initialized ref",
+    "nim boundary null check",
+    "nim procedural field callback",
+    "nim safe pointer access"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Manual (Reference, Pointer, and Procedural Types)",
+  "reference_url": "https://nim-lang.org/docs/manual.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

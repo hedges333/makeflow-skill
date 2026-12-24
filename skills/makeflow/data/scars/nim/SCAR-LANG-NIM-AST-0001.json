@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-NIM-AST-0001",
+  "original_id": null,
+  "title": "Macro Symbol Hygiene Collisions Between bindSym and Unbound ident",
+  "category": "AST",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Constructing AST nodes inside std/macros macro definitions in Nim",
+  "wound": "Emitting helper calls or temporary names with `ident(\"foo\")` resolves in the caller's scope, breaking when callers omit imports or shadow that name.",
+  "trap": "Developers use `ident` for both library helper symbols and internal temporary variables inside macros instead of `bindSym` and `genSym`.",
+  "circuit_breaker": "If a `macro` references internal helpers or temporaries via `ident`, stop and switch to `bindSym` or `genSym`.",
+  "reflex": "Use `bindSym` to lock helper procs to the macro module, `genSym` for hygienic temporaries, and `ident` only for caller names.",
+  "socratic_probe": "Will `ident` inside a `macro` capture a shadowed caller symbol or break without caller imports? Did you stop to use `bindSym` or `genSym`?",
+  "keywords": [
+    "nim std macros",
+    "nim bindSym vs ident macro",
+    "nim genSym hygiene NimNode",
+    "nim macro symbol resolution",
+    "nim NimNode AST builder",
+    "nim quote do macro",
+    "nim hygienic macro nim",
+    "nim metaprogramming scope",
+    "nim nnkCall bindSym",
+    "nim macro library helper",
+    "nim macro symbol binding",
+    "nim AST identifier resolution",
+    "nim compile time code generation"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (std/macros: bindSym and genSym)",
+  "reference_url": "https://nim-lang.org/docs/macros.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

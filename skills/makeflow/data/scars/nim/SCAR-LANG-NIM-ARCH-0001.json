@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-NIM-ARCH-0001",
+  "original_id": null,
+  "title": "Defaulting to ref object Where Value object Ownership Suffices",
+  "category": "ARCH",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing domain data types, records, and service structs in Nim modules",
+  "wound": "Declaring every type as `ref object` adds heap allocations, nil-check overhead, shallow-copy aliasing, and cycle-collector pressure across hot paths.",
+  "trap": "Developers coming from Java, Python, or C# model every entity as a heap `ref object` instead of Nim stack-allocated value `object` types.",
+  "circuit_breaker": "If a new type has single ownership and no runtime inheritance, stop and declare a value `object`.",
+  "reflex": "Default to value `object` types passed by `var`, `sink`, or immutable reference. Reserve `ref object` for shared graphs or polymorphism.",
+  "socratic_probe": "Does a domain type truly require shared heap ownership or polymorphism? Should you stop and model a value `object`?",
+  "keywords": [
+    "nim object vs ref object",
+    "nim value type design",
+    "nim stack allocated struct",
+    "nim stack allocated value type",
+    "nim domain model type",
+    "nim polymorphic ref object",
+    "nim heap allocation reduction",
+    "nim struct ownership design",
+    "nim data oriented design",
+    "nim memory layout object",
+    "nim idiomatic type declaration",
+    "nim struct value semantics"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Manual (Object Types and Reference Types)",
+  "reference_url": "https://nim-lang.org/docs/manual.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

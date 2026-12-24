@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-NIM-ASYNC-0004",
+  "original_id": null,
+  "title": "Calling Nested waitFor Inside an Active asyncdispatch Callback",
+  "category": "ASYNC",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [
+    "asyncdispatch"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Invoking asynchronous helpers from synchronous callbacks or inside active std/asyncdispatch event loops",
+  "wound": "Calling `waitFor` inside an active `asyncdispatch` callback re-enters `poll()` recursively, reordering completions, corrupting dispatcher state, or stalling tasks indefinitely.",
+  "trap": "Developers call `waitFor` inside a helper invoked by an `{.async.}` proc to avoid propagating `{.async.}` up the call chain.",
+  "circuit_breaker": "If code calls `waitFor` inside an active `asyncdispatch` path, stop and convert the helper to `{.async.}` with `await`.",
+  "reflex": "Reserve `waitFor` and `runForever` strictly for top-level entrypoints and tests. Propagate `{.async.}` and `await` through internal async callers.",
+  "socratic_probe": "Can `waitFor` execute while the `asyncdispatch` event loop is already polling? Did you halt to propagate `{.async.}` and `await`?",
+  "keywords": [
+    "nim waitFor asyncdispatch",
+    "nim nested waitFor runForever",
+    "nim runForever entrypoint",
+    "nim async poll reentrancy",
+    "nim call async from sync",
+    "nim propagate async pragma",
+    "nim await inside async proc",
+    "nim event loop entrypoint",
+    "nim Future waitFor",
+    "nim async architecture boundary",
+    "nim asyncdispatch poll loop"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (std/asyncdispatch: waitFor)",
+  "reference_url": "https://nim-lang.org/docs/asyncdispatch.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

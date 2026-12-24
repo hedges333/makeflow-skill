@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-NIM-CONC-0001",
+  "original_id": null,
+  "title": "Bypassing gcsafe With cast(gcsafe) Around Unsynchronized Mutable Globals",
+  "category": "CONC",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Spawning threads (createThread, spawn) or writing {.async.} or {.gcsafe.} callbacks that access module-level state in Nim",
+  "wound": "Silencing compiler GC-safety diagnostics with `{.cast(gcsafe).}` around unsynchronized mutable globals causes data races, torn reads, and heap corruption across threads.",
+  "trap": "Developers wrap shared global `Table` or `seq` mutations inside `{.cast(gcsafe).}` to satisfy the compiler without adding locks or message passing.",
+  "circuit_breaker": "If code wraps mutable global access in `{.cast(gcsafe).}`, stop and pass explicit state, use `Channel`, or add a `Lock`.",
+  "reflex": "Keep spawned procs genuinely `{.gcsafe.}` via immutable arguments or `Isolated[T]`. Guard shared global state with `Lock` or `Atomic`.",
+  "socratic_probe": "Does `{.cast(gcsafe).}` hide unsynchronized access to a mutable global across threads? Did you halt to pass explicit state or guard with `Lock`?",
+  "keywords": [
+    "nim gcsafe pragma",
+    "nim gcsafe cast pragma",
+    "nim cast gcsafe",
+    "nim multithreading global state",
+    "nim createThread gcsafe",
+    "nim async callback gcsafe",
+    "nim thread safety globals",
+    "nim closure gcsafe",
+    "nim shared state lock",
+    "nim pass state to thread",
+    "nim threads compiler flag",
+    "nim concurrent global access"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Manual (GC Safety Effect)",
+  "reference_url": "https://nim-lang.org/docs/manual.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-NIM-DATA-0004",
+  "original_id": null,
+  "title": "Modifying a Table or HashSet While Iterating Over It",
+  "category": "DATA",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "AssertionDefect"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Inserting or deleting entries inside for k, v in table.pairs or for x in set.items loops in Nim",
+  "wound": "Adding or removing keys during `Table` or `HashSet` iteration triggers rehashes that skip entries, revisit items, or raise `AssertionDefect` in debug builds.",
+  "trap": "Developers filter or prune a `Table` or `HashSet` by calling `del` or `excl` directly inside its active `for` iterator.",
+  "circuit_breaker": "If a `for` loop inserts or removes keys from the iterated `Table` or `HashSet`, stop and stage keys first.",
+  "reflex": "Collect target keys in a `seq` during traversal and apply `del` or `excl` afterward. Alternatively, build a new filtered table.",
+  "socratic_probe": "Does a loop insert or delete keys on a `Table` or `HashSet` while iterating over that container? Should you halt and collect keys first?",
+  "keywords": [
+    "nim table iteration delete",
+    "nim hashset iteration",
+    "nim hashset loop prune",
+    "nim delete key in loop",
+    "nim filter table entries",
+    "nim pairs iterator",
+    "nim mpairs iterator",
+    "nim prune hash table",
+    "nim std tables del",
+    "nim std sets excl",
+    "nim table rehash during traversal"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (std/tables)",
+  "reference_url": "https://nim-lang.org/docs/tables.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-NIM-PERF-0004",
+  "original_id": null,
+  "title": "Omitting =trace Hook on Custom Containers Holding Managed Refs Under --mm:orc",
+  "category": "PERF",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing custom UncheckedArray or raw pointer containers storing generic T or ref payloads under --mm:orc",
+  "wound": "Without a custom `=trace` hook, the ORC cycle collector cannot traverse managed `ref` values hidden inside raw `ptr UncheckedArray[T]` buffers.",
+  "trap": "Developers build custom pools, rings, or arenas with `alloc0` and `=destroy` while assuming `--mm:orc` inspects untyped raw memory automatically.",
+  "circuit_breaker": "If a custom container stores generic or `ref` items behind raw pointers, stop and define `=trace`.",
+  "reflex": "Implement a custom `=trace` hook invoking `=trace` (quoted in backticks) on every live slot, or wrap `seq[T]` directly.",
+  "socratic_probe": "Can the ORC cycle collector traverse `ref` elements stored inside a raw pointer container? Should you stop and define `=trace`?",
+  "keywords": [
+    "nim trace hook custom container",
+    "nim custom container orc",
+    "nim UncheckedArray ref elements",
+    "nim custom allocator sequence",
+    "nim ring buffer generic type",
+    "nim cycle collector traversal",
+    "nim orc custom collection",
+    "nim ptr UncheckedArray lifecycle",
+    "nim custom pool implementation",
+    "nim destructors trace",
+    "nim manual buffer generic container"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Destructors and Move Semantics Guide (The =trace Hook)",
+  "reference_url": "https://nim-lang.org/docs/destructors.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

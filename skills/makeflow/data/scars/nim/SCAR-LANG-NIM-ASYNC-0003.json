@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-NIM-ASYNC-0003",
+  "original_id": null,
+  "title": "Capturing Loop Variables by Reference in Closures Without std/sugar.capture",
+  "category": "ASYNC",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating callbacks, event handlers, or async closures inside for or while loops in Nim",
+  "wound": "Closures created inside a loop capture the loop variable's shared slot by reference, so every callback executes later with the loop's final value.",
+  "trap": "Developers define anonymous `proc ()` callbacks inside a `for` loop assuming each iteration gets an independent copy of the loop counter.",
+  "circuit_breaker": "If a closure inside a `for` or `while` loop reads a loop variable, stop and wrap with `std/sugar.capture`.",
+  "reflex": "Import `std/sugar` and wrap loop closures in `capture i:` (or extract a factory proc) to bind each iteration's snapshot.",
+  "socratic_probe": "Does a closure inside a `for` loop capture the loop variable by reference? Did you stop to wrap the closure with `capture`?",
+  "keywords": [
+    "nim std sugar capture loop",
+    "nim closure in for loop",
+    "nim callback loop variable",
+    "nim async callback loop",
+    "nim anonymous proc capture",
+    "nim closure environment",
+    "nim lambda loop binding",
+    "nim register event callbacks loop",
+    "nim arrow lambda sugar",
+    "nim closure factory proc",
+    "nim iterate register handlers"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (std/sugar: capture)",
+  "reference_url": "https://nim-lang.org/docs/sugar.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

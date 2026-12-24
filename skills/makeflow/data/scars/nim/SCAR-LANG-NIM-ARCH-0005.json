@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-NIM-ARCH-0005",
+  "original_id": null,
+  "title": "Unannotated proc Hiding Global State Mutations Instead of func and noSideEffect",
+  "category": "ARCH",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring pure business logic, parsers, validators, and calculations in Nim",
+  "wound": "Declaring pure domain helpers with `proc` instead of `func` lets later edits silently read globals, log to stdout, or mutate shared state.",
+  "trap": "Developers default to `proc` everywhere and skip Nim's built-in `func` (`{.noSideEffect.}`) effect tracking.",
+  "circuit_breaker": "If a domain calculation needs no I/O or global state, stop and declare `func`.",
+  "reflex": "Use `func` for pure computations and `--experimental:strictFuncs` for strict heap purity. Isolate I/O inside explicit `proc` boundaries.",
+  "socratic_probe": "Does a pure Nim calculation enforce side-effect freedom through `func` instead of `proc`? Did you stop to separate I/O?",
+  "keywords": [
+    "nim func vs proc noSideEffect",
+    "nim noSideEffect pragma",
+    "nim strictFuncs experimental",
+    "nim strictFuncs pure function",
+    "nim effect system purity",
+    "nim pure function design",
+    "nim isolate IO side effects",
+    "nim compile time side effect tracking",
+    "nim deterministic domain logic",
+    "nim testable pure helper",
+    "nim functional style nim"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Manual (Effects System and Func)",
+  "reference_url": "https://nim-lang.org/docs/manual.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

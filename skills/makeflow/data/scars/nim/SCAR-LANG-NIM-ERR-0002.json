@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-NIM-ERR-0002",
+  "original_id": null,
+  "title": "Using assert for Runtime Input Validation Stripped Under -d:release",
+  "category": "ERR",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "AssertionDefect"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Enforcing security invariants, API preconditions, or state guards in Nim code compiled with -d:release",
+  "wound": "Compiler builds with `-d:release` strip `assert` statements completely, causing runtime validation and security preconditions to vanish silently in production.",
+  "trap": "Developers write `assert user.isAdmin` or `assert len > 0` for external input validation assuming `assert` remains active in release binaries.",
+  "circuit_breaker": "If `assert` validates untrusted input or security boundaries, stop and use explicit `if ... raise` or `doAssert`.",
+  "reflex": "Reserve `assert` for debug invariants. Use explicit `if` checks raising `ValueError` for external inputs and `doAssert` for mandatory runtime invariants.",
+  "socratic_probe": "Will compiling with `-d:release` strip an `assert` validation check in production? Did you stop to use `if ... raise` or `doAssert`?",
+  "keywords": [
+    "nim assert vs doAssert",
+    "nim release build checks",
+    "nim release build validation",
+    "nim compiler flag d release",
+    "nim runtime input validation",
+    "nim precondition guard",
+    "nim security invariant check",
+    "nim stripped assertions release",
+    "nim std assertions module",
+    "nim production build validation",
+    "nim defensive check release",
+    "nim invariant enforcement nim"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (std/assertions) and Compiler User Guide",
+  "reference_url": "https://nim-lang.org/docs/assertions.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

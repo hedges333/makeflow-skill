@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-NIM-SEC-0003",
+  "original_id": null,
+  "title": "Path Traversal From Unvalidated std/os.joinPath or normalizedPath Inputs",
+  "category": "SEC",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Combining a base directory with user-supplied filenames or archive entries using std/os or std/paths in Nim",
+  "wound": "Calling `joinPath(baseDir, userInput)` allows `../` segments or absolute `userInput` paths to escape `baseDir` and read or overwrite arbitrary host files.",
+  "trap": "Developers assume `joinPath` or `normalizedPath` confines resulting paths beneath the first argument directory.",
+  "circuit_breaker": "If `joinPath` combines a root directory with untrusted input without containment checks, stop and canonicalize both paths.",
+  "reflex": "Reject absolute inputs (`isAbsolute`), resolve canonical paths with `expandFilename` or `normalizedPath`, and verify containment with `isRelativeTo(candidate, baseRoot)`.",
+  "socratic_probe": "Can `../` segments or an absolute filename escape `baseDir` after `joinPath`? Did you halt to verify containment with `isRelativeTo`?",
+  "keywords": [
+    "nim std os joinPath",
+    "nim joinPath normalizedPath",
+    "nim normalizedPath",
+    "nim isRelativeTo path check",
+    "nim expandFilename canonical",
+    "nim std paths module",
+    "nim user filename upload",
+    "nim static file server path",
+    "nim extract archive file path",
+    "nim directory containment check",
+    "nim safe filesystem path",
+    "nim resolve relative path nim"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (std/os and std/paths)",
+  "reference_url": "https://nim-lang.org/docs/os.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

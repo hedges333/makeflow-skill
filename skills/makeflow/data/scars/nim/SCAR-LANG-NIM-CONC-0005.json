@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-NIM-CONC-0005",
+  "original_id": null,
+  "title": "Omitting deinitLock or close on Manual Lock and Channel Resources",
+  "category": "CONC",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating Lock, Cond, or Channel instances dynamically inside objects or scoped helpers in Nim",
+  "wound": "Dropping a `Lock`, `Cond`, or `Channel` without calling `deinitLock`, `deinitCond`, or `close` consumes underlying OS mutex handles and channel buffers.",
+  "trap": "Developers assume ARC/ORC destructors automatically deinitialize low-level `std/locks` primitives and `Channel` queues when enclosing objects leave scope.",
+  "circuit_breaker": "If an object owns a `Lock`, `Cond`, or `Channel` without teardown, stop and bind cleanup in `defer` or `=destroy`.",
+  "reflex": "Pair `initLock`/`deinitLock`, `initCond`/`deinitCond`, and `open`/`close` via `defer` or inside a custom `=destroy` hook on owning wrappers.",
+  "socratic_probe": "Does every `initLock`, `initCond`, or `Channel.open` have a guaranteed paired `deinitLock`, `deinitCond`, or `close`? Did you stop to bind teardown?",
+  "keywords": [
+    "nim initLock deinitLock",
+    "nim initCond deinitCond",
+    "nim Channel open close",
+    "nim lock lifecycle cleanup",
+    "nim channel teardown",
+    "nim custom destroy lock",
+    "nim OS synchronization handles",
+    "nim worker pool shutdown",
+    "nim scoped mutex cleanup",
+    "nim thread channel lifecycle",
+    "nim condition variable cleanup",
+    "nim resource release concurrency"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (std/locks and system.Channel)",
+  "reference_url": "https://nim-lang.org/docs/locks.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

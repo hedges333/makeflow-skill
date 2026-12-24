@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-NIM-ASYNC-0001",
+  "original_id": null,
+  "title": "Using discard Instead of asyncCheck or await on Future Values",
+  "category": "ASYNC",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [
+    "asyncdispatch"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Launching background {.async.} tasks with std/asyncdispatch in Nim",
+  "wound": "Writing `discard someAsyncProc()` silently swallows every exception raised inside the `Future`, hiding broken I/O, dropped writes, and silent state corruption.",
+  "trap": "Developers silence the unused-value warning on fire-and-forget `Future` calls with `discard` instead of observing completion or registering callbacks.",
+  "circuit_breaker": "If an `{.async.}` call uses `discard` on its returned `Future`, stop and switch to `await` or `asyncCheck`.",
+  "reflex": "Prefer `await` for structured concurrency. When launching detached background tasks, call `asyncCheck` or attach an explicit callback checking completion.",
+  "socratic_probe": "Will `discard` on a `Future` silently swallow asynchronous exceptions? Did you halt to replace `discard` with `await` or `asyncCheck`?",
+  "keywords": [
+    "nim asyncCheck Future",
+    "nim asyncdispatch Future",
+    "nim fire and forget async",
+    "nim background async task",
+    "nim await future",
+    "nim async proc return value",
+    "nim asyncfutures callback",
+    "nim spawn async job",
+    "nim structured concurrency async",
+    "nim discard async proc",
+    "nim detach async coroutine"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (std/asyncdispatch: asyncCheck)",
+  "reference_url": "https://nim-lang.org/docs/asyncdispatch.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

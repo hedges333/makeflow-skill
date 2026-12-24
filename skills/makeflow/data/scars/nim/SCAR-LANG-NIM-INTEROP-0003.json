@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-NIM-INTEROP-0003",
+  "original_id": null,
+  "title": "Mismatched Struct Layout or Calling Convention Across importc Boundaries",
+  "category": "INTEROP",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Declaring {.importc.} structs, unions, and foreign C function wrappers in Nim",
+  "wound": "Omitting `{.cdecl.}`, `{.bycopy.}`, or `{.header.}` lets Nim use its own calling convention or pass structs by hidden pointer, corrupting stack frames.",
+  "trap": "Developers declare bare Nim `object` types and `proc` wrappers for C functions without specifying exact C ABI pragmas and `cint`/`csize_t` types.",
+  "circuit_breaker": "If an `{.importc.}` type or proc omits C ABI pragmas or `c*` scalars, stop and verify the C header.",
+  "reflex": "Annotate C procs `{.importc, cdecl.}`, value structs `{.bycopy, header: \"...\".}`, and map C scalars strictly to `cint`, `clong`, and `csize_t`.",
+  "socratic_probe": "Do all `{.importc.}` declarations match the C header calling convention, `{.bycopy.}` layout, and `c*` scalar widths? Did you stop to audit the ABI?",
+  "keywords": [
+    "nim importc pragma",
+    "nim importc cdecl bycopy",
+    "nim cdecl calling convention",
+    "nim bycopy struct",
+    "nim packed pragma",
+    "nim header pragma FFI",
+    "nim cint csize_t types",
+    "nim C struct binding header",
+    "nim foreign function interface",
+    "nim C ABI compatibility",
+    "nim wrap C header"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Manual (Foreign Function Interface and Pragmas)",
+  "reference_url": "https://nim-lang.org/docs/manual.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

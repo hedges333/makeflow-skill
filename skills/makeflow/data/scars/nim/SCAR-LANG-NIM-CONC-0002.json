@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-NIM-CONC-0002",
+  "original_id": null,
+  "title": "Sharing Non-Isolated ref Graphs Across Threads Without Isolated or Channels",
+  "category": "CONC",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Sending ref object structures or closures across Nim threads under --mm:orc or --mm:arc",
+  "wound": "Sharing a mutable `ref object` graph across two threads simultaneously races on non-atomic ARC/ORC reference counts and mutates fields without synchronization.",
+  "trap": "Developers assume `--mm:orc` shared-heap support makes concurrent read-write access to aliased `ref object` instances automatically thread-safe.",
+  "circuit_breaker": "If two threads alias one mutable `ref object`, stop and transfer exclusive ownership via `Isolated[T]` or `Channel`.",
+  "reflex": "Transfer ownership via `std/isolation.isolate` (`Isolated[T]`) or `Channel` messages, or guard shared state with an explicit `Lock`.",
+  "socratic_probe": "Do two threads retain aliased references to one mutable `ref object`? Should you halt and transfer ownership via `Isolated[T]` or `Channel`?",
+  "keywords": [
+    "nim std isolation Isolated",
+    "nim Isolated type",
+    "nim isolate proc",
+    "nim share ref across threads",
+    "nim Channel send receive",
+    "nim orc multithreading",
+    "nim atomic refcount",
+    "nim thread ownership transfer",
+    "nim concurrent object graph",
+    "nim message passing threads",
+    "nim cross thread data transfer"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (std/isolation) and Memory Management Guide",
+  "reference_url": "https://nim-lang.org/docs/isolation.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

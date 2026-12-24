@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-NIM-PERF-0006",
+  "original_id": null,
+  "title": "Repeated string or seq Reallocations Inside Loops Without Capacity Preallocation",
+  "category": "PERF",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building large string outputs or seq collections incrementally inside Nim loops",
+  "wound": "Repeated `s = s & chunk` concatenation allocates a new string on every iteration, creating quadratic time and heavy allocator churn.",
+  "trap": "Developers use the `&` concatenation operator instead of in-place `add` and leave initial buffer capacity at zero when target size is known.",
+  "circuit_breaker": "If a loop appends chunks with `&` instead of `add`, stop and preallocate with `newStringOfCap` or `newSeqOfCap`.",
+  "reflex": "Preallocate known output buffers with `newStringOfCap` or `newSeqOfCap` and mutate in place using `add` instead of `&`.",
+  "socratic_probe": "Does a loop rebuild strings with `&` instead of in-place `add` on a preallocated buffer? Did you stop to use `newStringOfCap`?",
+  "keywords": [
+    "nim string concatenation loop",
+    "nim newStringOfCap loop",
+    "nim newSeqOfCap preallocate",
+    "nim add vs ampersand",
+    "nim preallocate sequence capacity",
+    "nim build large string",
+    "nim buffer growth performance",
+    "nim string builder pattern",
+    "nim seq add loop",
+    "nim high throughput serialization"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (system: newStringOfCap and newSeqOfCap)",
+  "reference_url": "https://nim-lang.org/docs/system.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

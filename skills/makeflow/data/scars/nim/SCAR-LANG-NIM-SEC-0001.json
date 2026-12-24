@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-NIM-SEC-0001",
+  "original_id": null,
+  "title": "Shell Injection via osproc.execCmd or poEvalCommand With Untrusted Strings",
+  "category": "SEC",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Invoking external binaries or subprocesses using std/osproc in Nim",
+  "wound": "Interpolating untrusted values into `execCmd`, `execCmdEx`, or `startProcess` with `poEvalCommand` passes metacharacters directly to `/bin/sh` for arbitrary command execution.",
+  "trap": "Developers assemble a single shell string for convenience instead of passing a discrete `args` array to `startProcess` or `execProcess`.",
+  "circuit_breaker": "If `osproc` runs untrusted arguments through `execCmd` or `poEvalCommand`, stop and switch to `startProcess` with an `args` array.",
+  "reflex": "Invoke external tools via `startProcess(cmd, args = @[...], options = {poUsePath})` without `poEvalCommand`, and close handles via `defer: p.close()`.",
+  "socratic_probe": "Does an `osproc` call invoke a shell with `execCmd` or `poEvalCommand` on runtime strings? Did you halt to pass an `args` array?",
+  "keywords": [
+    "nim std osproc startProcess",
+    "nim startProcess args",
+    "nim execProcess options",
+    "nim execCmd subprocess",
+    "nim poEvalCommand option",
+    "nim poEvalCommand execCmd",
+    "nim run external command",
+    "nim subprocess execution nim",
+    "nim quoteShell argument",
+    "nim spawn child process",
+    "nim capture command output",
+    "nim poUsePath process launch",
+    "nim cli child command wrapper"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (std/osproc: ProcessOption)",
+  "reference_url": "https://nim-lang.org/docs/osproc.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

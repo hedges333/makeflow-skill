@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-NIM-PERF-0003",
+  "original_id": null,
+  "title": "Misusing cursor Pragma on Owning References",
+  "category": "PERF",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Annotating local variables or ref object fields with {.cursor.} to skip reference counting in Nim",
+  "wound": "Marking a variable or field `{.cursor.}` skips reference counting and destructor calls, causing dangling reads after owner teardown or uncollected memory.",
+  "trap": "Developers add `{.cursor.}` broadly to remove ARC copies without verifying that another owning path strictly outlives the cursor.",
+  "circuit_breaker": "If a `{.cursor.}` variable or field can outlive its owning root, stop and remove `{.cursor.}`.",
+  "reflex": "Restrict `{.cursor.}` to short-lived traversal aliases strictly dominated by an owning container. Prefer `lent` views or arena handles over cursor fields.",
+  "socratic_probe": "Does an owning container strictly outlive every `{.cursor.}` alias across all branches? Should you halt and remove `{.cursor.}`?",
+  "keywords": [
+    "nim cursor pragma reference",
+    "nim cursor inference traversal",
+    "nim arc reference counting optimization",
+    "nim tree traversal alias",
+    "nim non owning reference",
+    "nim ref object field cursor",
+    "nim skip ref count increment",
+    "nim destructors cursor",
+    "nim lent view vs cursor",
+    "nim linked list traversal"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Destructors and Move Semantics Guide (Cursor Inference)",
+  "reference_url": "https://nim-lang.org/docs/destructors.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

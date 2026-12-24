@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-NIM-INTEROP-0001",
+  "original_id": null,
+  "title": "Dangling cstring Pointers From Temporary or Mutated Nim string Buffers",
+  "category": "INTEROP",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Converting Nim string values to cstring across C FFI calls or C structs",
+  "wound": "Storing a `cstring` from a temporary or mutated Nim `string` leaves C reading freed memory because `cstring` does not extend `string` lifetime.",
+  "trap": "Developers pass `cstring(a & b)` into a C struct or mutate the backing `string` after taking `.cstring`, assuming reference counting pins the pointer.",
+  "circuit_breaker": "If a `cstring` outlives the C call or its `string` mutates, stop and pin the `string` or copy to C.",
+  "reflex": "Bind Nim `string` owners in local variables outliving synchronous C calls. Copy retained strings into C-owned null-terminated buffers.",
+  "socratic_probe": "Can the backing Nim `string` reallocate or go out of scope while C holds the `cstring`? Did you halt to pin or copy the buffer?",
+  "keywords": [
+    "nim cstring conversion FFI",
+    "nim C FFI string",
+    "nim string to cstring",
+    "nim importc char pointer",
+    "nim C struct string field",
+    "nim cstring lifetime",
+    "nim temporary string FFI",
+    "nim char star interop",
+    "nim wrap C library string",
+    "nim pass string to C",
+    "nim null terminated string FFI",
+    "nim copy string C buffer",
+    "nim retain string across C call"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Manual (cstring Type and C Interop)",
+  "reference_url": "https://nim-lang.org/docs/manual.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

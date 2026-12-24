@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-NIM-CONC-0003",
+  "original_id": null,
+  "title": "Assuming Main-Thread threadvar Initialization Propagates to Spawned Threads",
+  "category": "CONC",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Using {.threadvar.} variables to hold per-thread caches, pools, or database handles in multithreaded Nim programs",
+  "wound": "Each newly spawned thread starts with zero-initialized `{.threadvar.}` storage (`nil`, `\"\"`, or `0`), so worker code expecting main-thread setup hits `nil` handles.",
+  "trap": "Developers populate a `{.threadvar.}` once at startup on the main thread and assume worker threads inherit that initialized value.",
+  "circuit_breaker": "If worker threads read a `{.threadvar.}` initialized only on main, stop and add per-thread lazy initialization.",
+  "reflex": "Initialize `{.threadvar.}` state lazily inside each worker thread on first access, or pass explicit per-worker context structs into entrypoints.",
+  "socratic_probe": "Will a newly spawned thread observe a zeroed `{.threadvar.}` instead of main-thread setup? Did you stop to initialize per worker thread?",
+  "keywords": [
+    "nim threadvar pragma",
+    "nim thread local storage worker",
+    "nim per thread cache",
+    "nim worker thread initialization",
+    "nim threadvar lazy init",
+    "nim multithreaded context",
+    "nim thread local database handle",
+    "nim createThread local state",
+    "nim TLS variable nim",
+    "nim thread startup state",
+    "nim per worker pool setup"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Manual (Thread-Local Variables)",
+  "reference_url": "https://nim-lang.org/docs/manual.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

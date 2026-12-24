@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-NIM-INTEROP-0004",
+  "original_id": null,
+  "title": "Mixing alloc, allocShared, and C free Across Allocator Domains",
+  "category": "INTEROP",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Manually allocating raw memory or freeing buffers returned by C libraries in Nim",
+  "wound": "Freeing a C `malloc` buffer with Nim `dealloc`, or freeing an `alloc` buffer on another thread, corrupts allocator metadata and aborts the process.",
+  "trap": "Developers treat `alloc`, `allocShared`, and C `malloc` as interchangeable heap allocators across FFI wrappers and worker threads.",
+  "circuit_breaker": "If raw memory crosses thread or C library boundaries, stop and pair each buffer with its exact domain deallocator.",
+  "reflex": "Pair `alloc`/`dealloc` on one thread and `allocShared`/`deallocShared` across threads. Free C buffers strictly via C's paired free function.",
+  "socratic_probe": "Does every raw pointer free through the exact allocator domain that allocated the buffer? Did you halt to verify `allocShared` or C `free`?",
+  "keywords": [
+    "nim alloc dealloc",
+    "nim allocShared deallocShared",
+    "nim C malloc free interop",
+    "nim manual memory management",
+    "nim cross thread raw buffer",
+    "nim FFI memory ownership",
+    "nim createShared freeShared",
+    "nim raw pointer lifecycle",
+    "nim paired deallocator FFI",
+    "nim custom C buffer wrapper",
+    "nim thread local allocator",
+    "nim free C allocated memory"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (system: alloc and allocShared)",
+  "reference_url": "https://nim-lang.org/docs/system.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

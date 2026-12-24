@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-NIM-DATA-0003",
+  "original_id": null,
+  "title": "Mutating a case Object Variant Discriminator In-Place",
+  "category": "DATA",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "FieldDefect"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Changing the active branch of a Nim case object variant (tagged union)",
+  "wound": "Assigning a new value directly to a variant discriminator field raises `FieldDefect` or skips destructors on managed fields from the previous branch.",
+  "trap": "Developers mutate `obj.kind = newKind` in place like a plain C enum tag instead of constructing a fresh variant instance.",
+  "circuit_breaker": "If code changes a `case` object variant discriminator in place, stop and replace via full object reassignment.",
+  "reflex": "Reassign the entire variant variable (`obj = Node(kind: nkLeaf, val: x)`) so ARC/ORC destroys prior branch fields cleanly.",
+  "socratic_probe": "Does changing a variant `kind` field use full object reassignment so prior branch fields destroy cleanly? Should you stop in-place mutation?",
+  "keywords": [
+    "nim object variant",
+    "nim case object variant",
+    "nim case object discriminator",
+    "nim variant kind discriminator",
+    "nim tagged union transition",
+    "nim variant kind field",
+    "nim algebraic data type",
+    "nim strictCaseObjects",
+    "nim reassign object variant",
+    "nim enum branch fields",
+    "nim AST node variant",
+    "nim variant state machine"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Manual (Object Variants)",
+  "reference_url": "https://nim-lang.org/docs/manual.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

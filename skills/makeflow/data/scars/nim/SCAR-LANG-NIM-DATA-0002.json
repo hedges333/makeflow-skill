@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-NIM-DATA-0002",
+  "original_id": null,
+  "title": "Aliasing var and lent Views Into a Mutated Container",
+  "category": "DATA",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Holding var references, lent views, or openArray slices while mutating the backing seq or Table in Nim",
+  "wound": "Resizing or clearing a `seq` or `Table` while another `var` parameter or `lent` view points into its buffer creates dangling memory access.",
+  "trap": "Developers pass the same container both by `var` and by element reference assuming Nim enforces borrow exclusivity across every call.",
+  "circuit_breaker": "If a call aliases a `var` container with an element view, stop and pass an index or copy.",
+  "reflex": "Avoid passing an element view alongside its owning mutable container. Pass integer indices, keys, or copied values across mutating boundaries.",
+  "socratic_probe": "Can a mutating `var` container resize its backing buffer while a `lent` or `var` element view remains active? Should you stop and pass indices?",
+  "keywords": [
+    "nim var parameter aliasing",
+    "nim lent view lifetime",
+    "nim mutable seq element reference",
+    "nim pass container and element",
+    "nim openArray mutation",
+    "nim experimental views",
+    "nim table mgetOrPut reference",
+    "nim borrow safety",
+    "nim index based access",
+    "nim ref aliasing proc",
+    "nim container element view",
+    "nim var sink lent parameters"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Destructors and Move Semantics Guide (Lent and Var Parameters)",
+  "reference_url": "https://nim-lang.org/docs/destructors.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

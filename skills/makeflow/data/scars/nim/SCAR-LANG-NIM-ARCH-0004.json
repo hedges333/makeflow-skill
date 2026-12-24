@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-NIM-ARCH-0004",
+  "original_id": null,
+  "title": "Top-Level Executable Side Effects Running on Module Import Without when isMainModule",
+  "category": "ARCH",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Structuring Nim executable modules that unit tests or sibling modules also import",
+  "wound": "Unguarded top-level CLI parsing, file writes, or network startup executes automatically whenever `tests/t_*.nim` imports the module for unit testing.",
+  "trap": "Developers place script execution statements at module root without guarding them behind `when isMainModule:`.",
+  "circuit_breaker": "If an importable `.nim` file runs I/O or CLI logic at top level, stop and guard with `when isMainModule:`.",
+  "reflex": "Keep library modules free of top-level side effects. Wrap executable startup inside `when isMainModule:` calling a testable `execute` proc.",
+  "socratic_probe": "Will importing a Nim module in `tests/t_*.nim` trigger top-level CLI or I/O side effects? Did you stop to add `when isMainModule:`?",
+  "keywords": [
+    "nim isMainModule entrypoint",
+    "nim module top level code",
+    "nim module top level import",
+    "nim import side effects",
+    "nim executable module testing",
+    "nim library entrypoint separation",
+    "nim src module structure",
+    "nim unittest import cli",
+    "nim main proc guard",
+    "nim nimble binary module",
+    "nim clean module boundary"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Manual (Modules and isMainModule)",
+  "reference_url": "https://nim-lang.org/docs/manual.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

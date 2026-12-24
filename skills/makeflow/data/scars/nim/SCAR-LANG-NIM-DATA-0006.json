@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-NIM-DATA-0006",
+  "original_id": null,
+  "title": "Shallow Copy Aliasing of Nested ref object Fields on Value Assignment",
+  "category": "DATA",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Copying a Nim value object or seq that embeds ref object, TableRef, or JsonNode fields",
+  "wound": "Assigning a value `object` copies embedded `ref` pointers by reference, so mutating a nested `TableRef` or `JsonNode` silently alters the original instance.",
+  "trap": "Developers rely on Nim value-type copy semantics and assume `let copyObj = origObj` isolates nested reference-typed fields automatically.",
+  "circuit_breaker": "If a copied `object` embeds mutable `ref` fields callers edit, stop and use value types or deep cloning.",
+  "reflex": "Store value types (`Table`, `seq`, `object`) inside copied structs, or implement explicit deep cloning for nested `ref` graphs.",
+  "socratic_probe": "Does a copied value `object` contain nested `ref` or `TableRef` fields sharing mutable state? Should you stop and clone or use value types?",
+  "keywords": [
+    "nim value object assignment copy",
+    "nim TableRef vs Table",
+    "nim TableRef value object copy",
+    "nim JsonNode copy",
+    "nim nested ref object clone",
+    "nim deepCopy nim",
+    "nim deepCopy nested ref",
+    "nim struct snapshot isolation",
+    "nim ref field aliasing",
+    "nim immutable config struct",
+    "nim copy object with refs",
+    "nim value semantics vs ref"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Manual (Object and Reference Types)",
+  "reference_url": "https://nim-lang.org/docs/manual.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

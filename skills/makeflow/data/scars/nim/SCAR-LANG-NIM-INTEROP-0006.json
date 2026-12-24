@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-NIM-INTEROP-0006",
+  "original_id": null,
+  "title": "Allowing Nim Exceptions to Unwind Across exportc C Callbacks",
+  "category": "INTEROP",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Exporting Nim procedures to C via {.exportc, cdecl.} or passing Nim procs as C function-pointer callbacks",
+  "wound": "Letting a Nim exception propagate out of an `{.exportc.}` or `{.cdecl.}` callback unwinds across C stack frames and causes undefined behavior or aborts.",
+  "trap": "Developers write standard throwing Nim code inside C callbacks without adding `{.raises: [].}` and a top-level `try ... except` boundary.",
+  "circuit_breaker": "If an `{.exportc.}` proc or C callback lacks `{.raises: [].}`, stop and add an exception barrier.",
+  "reflex": "Mark every C-callable Nim proc `{.cdecl, raises: [].}`, catch `CatchableError` at the boundary, and return a C status code.",
+  "socratic_probe": "Can any Nim exception escape an `{.exportc.}` or `{.cdecl.}` callback into C stack frames? Did you halt to enforce `{.raises: [].}`?",
+  "keywords": [
+    "nim exportc callback cdecl",
+    "nim cdecl raises empty",
+    "nim C function pointer callback",
+    "nim FFI exception boundary",
+    "nim shared library exportc",
+    "nim callback status code",
+    "nim raises pragma FFI",
+    "nim wrap nim proc for C",
+    "nim C ABI callback safety",
+    "nim catch exceptions at FFI",
+    "nim export C library symbol"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Manual (Exceptions, Raises Effect, and exportc)",
+  "reference_url": "https://nim-lang.org/docs/manual.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

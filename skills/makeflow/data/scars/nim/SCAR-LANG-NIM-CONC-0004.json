@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-NIM-CONC-0004",
+  "original_id": null,
+  "title": "Acquiring Lock Manually Without withLock or defer Across Exception Paths",
+  "category": "CONC",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Protecting critical sections with std/locks.Lock or std/rlocks.RLock in multithreaded Nim code",
+  "wound": "Calling `acquire(lock)` followed by a throwing call before `release(lock)` leaves the mutex permanently locked and freezes every waiting worker thread.",
+  "trap": "Developers write manual `acquire(L)` and `release(L)` pairs around multi-step logic containing early returns or raising calls.",
+  "circuit_breaker": "If code calls `acquire(lock)` without `withLock` or immediate `defer: release(lock)`, stop and wrap the section.",
+  "reflex": "Protect critical sections with `withLock(lock):` or pair `acquire(lock)` immediately with `defer: release(lock)`. Keep locked sections short.",
+  "socratic_probe": "Will an early return or exception skip `release(lock)` after `acquire(lock)`? Did you halt to wrap the critical section in `withLock`?",
+  "keywords": [
+    "nim std locks withLock",
+    "nim withLock template",
+    "nim acquire release lock",
+    "nim acquire release mutex",
+    "nim mutex critical section",
+    "nim std rlocks",
+    "nim thread synchronization lock",
+    "nim defer release lock",
+    "nim protect shared table",
+    "nim concurrent mutex nim",
+    "nim lock guard pattern"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (std/locks)",
+  "reference_url": "https://nim-lang.org/docs/locks.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-NIM-NET-0001",
+  "original_id": null,
+  "title": "Unbounded newHttpClient Default Infinite Timeout and Unclosed Sockets",
+  "category": "NET",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Performing outbound HTTP requests with std/httpclient (HttpClient or AsyncHttpClient) in Nim",
+  "wound": "`newHttpClient()` defaults to `timeout = -1` (no timeout), so unresponsive peers hang workers forever, while omitting `close()` leaves TCP descriptors open.",
+  "trap": "Developers instantiate `newHttpClient()` with default arguments and let clients leave scope without `defer: client.close()` or `withTimeout` on async requests.",
+  "circuit_breaker": "If `newHttpClient` omits a positive `timeout` or `defer: client.close()`, stop and add both bounds.",
+  "reflex": "Pass positive millisecond `timeout` to `newHttpClient(timeout = 5000)`, wrap `AsyncHttpClient` calls in `withTimeout`, and run `defer: client.close()`.",
+  "socratic_probe": "Does every `HttpClient` set a positive `timeout` and run `defer: client.close()`? Did you halt to bound `AsyncHttpClient` with `withTimeout`?",
+  "keywords": [
+    "nim newHttpClient timeout",
+    "nim httpclient close socket",
+    "nim AsyncHttpClient withTimeout",
+    "nim outbound HTTP request",
+    "nim REST API client nim",
+    "nim HTTP connection cleanup",
+    "nim defer client close",
+    "nim network deadline timeout",
+    "nim getContent httpclient",
+    "nim socket resource management",
+    "nim HTTP request deadline",
+    "nim pooled httpclient lifecycle"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (std/httpclient)",
+  "reference_url": "https://nim-lang.org/docs/httpclient.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

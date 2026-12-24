@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-NIM-ARCH-0003",
+  "original_id": null,
+  "title": "Confusing Static proc Dispatch With Dynamic method Multi-Dispatch",
+  "category": "ARCH",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing polymorphic dispatch across RootObj inheritance hierarchies in Nim",
+  "wound": "Calling a `proc` on a `seq[BaseRef]` dispatches statically to the base `BaseRef` implementation and silently ignores derived subtype overrides.",
+  "trap": "Developers define overloaded `proc` routines for child types assuming Nim performs virtual dispatch like C++ or Java methods.",
+  "circuit_breaker": "If polymorphic code calls a `proc` on a base `ref object`, stop and use variants, callbacks, or `method`.",
+  "reflex": "Use `case` object variants for closed type sets, procedural fields for composition, or `{.base.}` `method` for runtime dynamic dispatch.",
+  "socratic_probe": "Will calling a `proc` on a base `ref object` dispatch statically to the parent type? Should you halt and pick variants or `method`?",
+  "keywords": [
+    "nim proc vs method dispatch",
+    "nim dynamic dispatch",
+    "nim RootObj inheritance method",
+    "nim base pragma method",
+    "nim polymorphic collection seq",
+    "nim virtual method nim",
+    "nim object variant vs inheritance",
+    "nim multi method dispatch",
+    "nim static dispatch proc",
+    "nim subtype override",
+    "nim runtime polymorphism nim"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Manual (Methods and Multi-Methods)",
+  "reference_url": "https://nim-lang.org/docs/manual.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
