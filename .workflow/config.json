@@ -19,7 +19,8 @@
     "strictSixPillars": true,
     "allowCriticHermeticTests": false,
     "nboDisplayFormat": "list",
-    "autoRemediate": "on",
+    "$comment_autoRemediate": "'off', 'blockers', or 'blockers_and_recommended_nbos'",
+    "autoRemediate": "blockers_and_recommended_nbos",
     "autoRemediateMaxRounds": 1,
     "skipCriticReauditForNboOnly": false
   },

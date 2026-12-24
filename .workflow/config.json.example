@@ -21,6 +21,7 @@
     "strictSixPillars": true,
     "allowCriticHermeticTests": false,
     "nboDisplayFormat": "list",
+    "$comment_autoRemediate": "'off', 'blockers', or 'blockers_and_recommended_nbos'",
     "autoRemediate": "off",
     "autoRemediateMaxRounds": 1,
     "skipCriticReauditForNboOnly": false,
