@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-LUA-CONC-0003",
+  "original_id": null,
+  "title": "Resuming Dead or Running Coroutines Without coroutine.status Guards",
+  "category": "CONC",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Managing coroutine pools, event listeners, or re-entrant callbacks in Lua",
+  "wound": "Resuming a coroutine whose status is `\"dead\"`, `\"running\"`, or `\"normal\"` returns `false` and stalls event dispatchers or triggers re-entrant resume loops.",
+  "trap": "Developers retain coroutine handles in callback registries and resume handles whenever an event arrives without verifying `coroutine.status(co) == \"suspended\"`.",
+  "circuit_breaker": "If an event dispatcher resumes a stored coroutine without checking `coroutine.status(co) == \"suspended\"`, stop and guard the resume path.",
+  "reflex": "Verify `coroutine.status(co) == \"suspended\"` before resuming, and remove `\"dead\"` coroutines from scheduler queues immediately after completion.",
+  "socratic_probe": "Does the event dispatcher verify `coroutine.status(co) == \"suspended\"` before resuming stored coroutines? Should you stop and prune dead coroutines from registries?",
+  "keywords": [
+    "lua coroutine.status suspended dead",
+    "lua coroutine event dispatcher",
+    "lua reentrant coroutine callback",
+    "lua coroutine pool lifecycle",
+    "lua coroutine state machine",
+    "lua remove finished coroutine",
+    "lua check coroutine before resume",
+    "lua coroutine normal running state",
+    "lua coroutine listener registry"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.2 Coroutine Manipulation - coroutine.status)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#pdf-coroutine.status",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

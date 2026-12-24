@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-LUA-PERF-0001",
+  "original_id": null,
+  "title": "Quadratic String Concatenation Using Double-Dot Operator in Loops",
+  "category": "PERF",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building multi-line text, CSV, JSON, templates, or byte buffers iteratively in Lua",
+  "wound": "Lua strings are immutable and interned. Executing `out = out .. piece` inside a loop reallocates and copies the growing buffer on every iteration, scaling as $O(n^2)$ with heavy GC churn.",
+  "trap": "Developers accumulate output strings with `..` inside `for` loops because small test fixtures finish quickly.",
+  "circuit_breaker": "If a loop appends strings with `..` across dynamic or large input counts, stop and accumulate into a table buffer.",
+  "reflex": "Append string pieces into a local sequence (`buf[#buf + 1] = chunk`) and join chunks once at the end with `table.concat(buf)`.",
+  "socratic_probe": "Will `out = out .. chunk` reallocate the entire buffer on every loop iteration? Should you stop and collect pieces for a single `table.concat` call?",
+  "keywords": [
+    "lua string concatenation loop",
+    "lua table.concat buffer",
+    "lua string builder pattern",
+    "lua join string chunks",
+    "lua serialize large string",
+    "lua immutable string allocation",
+    "lua template rendering performance",
+    "lua append string array",
+    "lua csv json string assembly"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.6 Table Manipulation - table.concat)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#pdf-table.concat",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

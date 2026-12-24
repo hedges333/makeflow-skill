@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-LUA-PERF-0003",
+  "original_id": null,
+  "title": "Per-Frame Table Rehash Churn Without table.new Preallocation or table.clear Reuse",
+  "category": "PERF",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [
+    "luajit"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Allocating high-frequency temporary tables in LuaJIT game loops, parsers, or high-QPS servers",
+  "wound": "Growing empty `{}` tables repeatedly inside per-frame or per-request loops forces power-of-two array and hash reallocations and triggers GC latency spikes.",
+  "trap": "Developers construct empty `{}` literals inside hot loops even when the target array or record count is already known.",
+  "circuit_breaker": "If a hot LuaJIT loop allocates and grows large tables per frame or request, stop and pre-size or recycle tables.",
+  "reflex": "Pre-allocate known sizes with `table.new(narr, nrec)` and reset pooled LuaJIT scratch tables with `table.clear(t)` when object lifetimes are bounded.",
+  "socratic_probe": "Does a hot loop allocate and rehash fresh tables on every iteration? Should you stop and pre-size with `table.new` or reuse pooled tables via `table.clear`?",
+  "keywords": [
+    "luajit table.new preallocate",
+    "luajit table.clear reuse pool",
+    "lua hot loop table allocation",
+    "lua gc pause frame budget",
+    "lua array hash rehash sizing",
+    "luajit scratch table buffer",
+    "lua object pool table",
+    "lua high throughput request loop",
+    "luajit table preallocation"
+  ],
+  "license": "MIT",
+  "reference_source": "LuaJIT Official Documentation (Extensions - table.new and table.clear)",
+  "reference_url": "https://luajit.org/extensions.html#table_new",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

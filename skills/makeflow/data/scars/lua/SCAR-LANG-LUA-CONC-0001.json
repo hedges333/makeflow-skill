@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-LUA-CONC-0001",
+  "original_id": null,
+  "title": "Silent Coroutine Failures From Unchecked coroutine.resume Status",
+  "category": "CONC",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Driving Lua coroutines with `coroutine.resume()` in schedulers, generators, or async loops",
+  "wound": "`coroutine.resume()` runs in protected mode and returns `false, err` without raising. Ignoring its boolean status silently swallows exceptions and leaves the coroutine dead.",
+  "trap": "Developers call `coroutine.resume(co, val)` as a bare statement or inspect only the yielded value without checking the first boolean return.",
+  "circuit_breaker": "If `coroutine.resume()` ignores its first boolean return status, stop and check `ok` immediately on every call.",
+  "reflex": "Always capture `local ok, res = coroutine.resume(co, ...)`. When `not ok`, surface `debug.traceback(co, res)` or propagate the exception explicitly.",
+  "socratic_probe": "Does every `coroutine.resume()` call check the first boolean status before using results? Should you stop and handle `not ok` with `debug.traceback(co, res)`?",
+  "keywords": [
+    "lua coroutine.resume return value",
+    "lua coroutine scheduler loop",
+    "lua coroutine protected mode",
+    "lua coroutine traceback inspection",
+    "lua generator coroutine driver",
+    "lua cooperative multitasking coroutine",
+    "lua resume status boolean",
+    "lua coroutine exception propagation",
+    "lua check coroutine resume ok"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.2 Coroutine Manipulation - coroutine.resume)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#pdf-coroutine.resume",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

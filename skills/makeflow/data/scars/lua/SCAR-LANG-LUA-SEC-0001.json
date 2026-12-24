@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-LUA-SEC-0001",
+  "original_id": null,
+  "title": "Untrusted Bytecode Loading and Full Global Exposure in load and loadfile",
+  "category": "SEC",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Evaluating configuration files, DSL scripts, templates, or plugins via `load()` or `loadfile()`",
+  "wound": "Calling `load(src)` defaults to mode `\"bt\"`, executing crafted binary bytecode that bypasses VM safety. Omitting `env` also exposes full `_ENV` including `os` and `io`.",
+  "trap": "Developers call `load(config_text)` or `loadfile(path)` on user-supplied scripts without restricting `mode` to `\"t\"` or supplying a minimal environment table.",
+  "circuit_breaker": "If `load` or `loadfile` compiles untrusted input without mode `\"t\"` and an explicit sandbox `env`, stop immediately.",
+  "reflex": "Always pass mode `\"t\"` and a restricted allowlisted `env` table to `load(src, name, \"t\", env)`. Prefer structured data formats like JSON over executable scripts.",
+  "socratic_probe": "Does every `load` or `loadfile` call restrict mode to `\"t\"` and pass a minimal allowlisted `env` table? Should you stop and block binary bytecode and global `_ENV` exposure?",
+  "keywords": [
+    "lua load mode text bytecode",
+    "lua loadfile config script",
+    "lua sandboxed chunk evaluation",
+    "lua dsl script loader",
+    "lua custom _ENV environment table",
+    "lua restrict load bytecode",
+    "lua evaluate user script safely",
+    "lua plugin script loading",
+    "lua load text mode only"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.1 Basic Functions - load)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#pdf-load",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

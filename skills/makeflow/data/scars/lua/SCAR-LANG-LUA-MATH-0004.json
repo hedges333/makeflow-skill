@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-LUA-MATH-0004",
+  "original_id": null,
+  "title": "Predictable Global math.random State and Unsuitable Cryptographic Entropy",
+  "category": "MATH",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Generating tokens, session IDs, nonces, or randomized test data in Lua",
+  "wound": "`math.random` uses a global non-cryptographic PRNG. Seeding with `os.time()` repeats sequences within the same second, and third-party modules calling `math.randomseed` perturb global draws.",
+  "trap": "Developers generate API tokens, UUIDs, or jitter keys with `math.random()` seeded from `os.time()`.",
+  "circuit_breaker": "If `math.random` generates tokens, secrets, or security nonces, stop and read OS cryptographic randomness instead.",
+  "reflex": "Use `/dev/urandom`, OS CSPRNG bindings, or FFI cryptographic APIs for security tokens. Reserve `math.random` strictly for non-security simulations and deterministic seeds.",
+  "socratic_probe": "Does `math.random` generate security tokens or share global seed state across modules? Should you stop and switch to an OS cryptographic random source?",
+  "keywords": [
+    "lua math.randomseed os.time",
+    "lua generate random token uuid",
+    "lua secure random bytes",
+    "lua prng global state",
+    "lua deterministic simulation seed",
+    "lua nonce session id generation",
+    "lua random number generator",
+    "lua urandom cryptographic entropy",
+    "lua api key generation"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.7 Mathematical Functions - math.randomseed)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#pdf-math.randomseed",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

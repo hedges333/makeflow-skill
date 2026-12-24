@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-LUA-MATH-0003",
+  "original_id": null,
+  "title": "NaN Self-Inequality and Integer vs Float tostring Serialization Drift",
+  "category": "MATH",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Validating numeric inputs, formatting numbers with `tostring`, or passing computed numbers to integer APIs",
+  "wound": "`NaN` compares false against every value including itself, bypassing range checks. In Lua 5.3+, `tostring(10 / 2)` outputs `\"5.0\"` instead of `\"5\"`, breaking wire keys and string assertions.",
+  "trap": "Developers validate bounds with `if x < 0 or x > max` (which passes for `NaN`) or format float division results with `tostring()` expecting integer text.",
+  "circuit_breaker": "If numeric guards skip `x ~= x` checks or `tostring()` formats float-typed whole numbers as IDs, stop and normalize explicitly.",
+  "reflex": "Reject `NaN` and infinity with `x ~= x or x == math.huge or x == -math.huge`. Convert integer values via `math.tointeger` or `string.format(\"%d\", n)`.",
+  "socratic_probe": "Will `NaN` pass range checks or will `tostring(1.0)` emit `\"1.0\"` where integer text is expected? Should you stop and check `x ~= x` and `math.tointeger`?",
+  "keywords": [
+    "lua nan check math.huge",
+    "lua tostring float decimal zero",
+    "lua math.type integer float",
+    "lua math.tointeger conversion",
+    "lua string.format integer",
+    "lua validate finite number",
+    "lua division float subtype",
+    "lua numeric serialization format",
+    "lua infinity finite guard"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.7 Mathematical Functions - math.type)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#pdf-math.type",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

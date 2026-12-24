@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-LUA-INTEROP-0004",
+  "original_id": null,
+  "title": "LuaJIT FFI NULL Pointer Truthiness in Bare Boolean Conditionals",
+  "category": "INTEROP",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [
+    "luajit"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Checking C pointers returned by LuaJIT FFI functions for `NULL`",
+  "wound": "A `NULL` C pointer in LuaJIT is a `cdata` value, which is always truthy in `if ptr then`. Null checks written as `if not ptr then` never trigger, causing null pointer dereferences.",
+  "trap": "Developers write `if ptr then` or `assert(ptr)` on pointers returned by C functions assuming `NULL` maps to Lua `nil`.",
+  "circuit_breaker": "If LuaJIT FFI code tests a C pointer with `if ptr then` or `if not ptr then`, stop and compare with `== nil` or `~= nil`.",
+  "reflex": "Always test LuaJIT FFI pointers with explicit `ptr == nil` or `ptr ~= nil` comparisons, which LuaJIT overloads to check C `NULL` pointers accurately.",
+  "socratic_probe": "Does LuaJIT FFI code test a C pointer with `if ptr then` where a `NULL` `cdata` stays truthy? Should you stop and compare `ptr ~= nil` explicitly?",
+  "keywords": [
+    "luajit ffi null pointer check",
+    "luajit cdata nil comparison",
+    "luajit ffi return pointer guard",
+    "luajit null cdata truthy",
+    "luajit ffi.C malloc check",
+    "luajit pointer equals nil",
+    "luajit c pointer validation",
+    "luajit assert ptr not nil",
+    "luajit null pointer comparison"
+  ],
+  "license": "MIT",
+  "reference_source": "LuaJIT Official Documentation (FFI Semantics - Operations on cdata Objects)",
+  "reference_url": "https://luajit.org/ext_ffi_semantics.html#cdata_ops",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

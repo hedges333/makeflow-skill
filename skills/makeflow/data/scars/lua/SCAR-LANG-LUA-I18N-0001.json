@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-LUA-I18N-0001",
+  "original_id": null,
+  "title": "Byte-Level String Length and Substring Splitting Multi-Byte UTF-8 Characters",
+  "category": "I18N",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Counting characters, truncating previews, or slicing user-facing Unicode strings in Lua",
+  "wound": "`#s`, `string.len(s)`, and `string.sub(s, 1, n)` operate on raw bytes. Slicing UTF-8 text splits multi-byte code points mid-sequence, emitting invalid UTF-8 bytes.",
+  "trap": "Developers use `#s` for character limits or `string.sub(s, 1, max_chars)` to truncate Unicode names, logs, or UI labels.",
+  "circuit_breaker": "If code slices or counts human-readable UTF-8 text with `#s` or `string.sub`, stop and compute code-point offsets with `utf8`.",
+  "reflex": "Use `utf8.len(s)` and `utf8.offset(s, n)` in Lua 5.3+ for Unicode boundaries. Use a dedicated UTF-8 library on LuaJIT and Lua 5.1.",
+  "socratic_probe": "Will `string.sub` or `#s` slice through a multi-byte UTF-8 character on international text? Should you stop and compute boundaries with `utf8.len` and `utf8.offset`?",
+  "keywords": [
+    "lua utf8 string length",
+    "lua utf8.offset substring truncate",
+    "lua unicode character count",
+    "lua string.sub multibyte text",
+    "lua truncate display label",
+    "lua utf8.codes iterate characters",
+    "lua byte length vs codepoints",
+    "lua international text slicing",
+    "lua utf8 library string boundaries"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.5 UTF-8 Support)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#6.5",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

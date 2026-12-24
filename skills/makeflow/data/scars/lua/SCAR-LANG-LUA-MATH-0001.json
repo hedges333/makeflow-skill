@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-LUA-MATH-0001",
+  "original_id": null,
+  "title": "53-Bit Double Precision Loss on 64-Bit Integers in Lua 5.1 and LuaJIT",
+  "category": "MATH",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Handling 64-bit database IDs, Snowflake IDs, bitmasks, or nanosecond timestamps across Lua runtimes",
+  "wound": "Lua 5.1 and LuaJIT represent every Lua number as an IEEE-754 double with only 53 bits of exact integer precision. 64-bit IDs silently round and collide.",
+  "trap": "Developers assume Lua numbers hold exact 64-bit integers everywhere because Lua 5.3 and 5.4 default to 64-bit signed integers.",
+  "circuit_breaker": "If Lua 5.1 or LuaJIT stores 64-bit integers in numbers, stop and use strings or FFI `int64_t`.",
+  "reflex": "Keep 64-bit external IDs as strings across runtimes. Use LuaJIT FFI `int64_t` or `uint64_t` boxed types when 64-bit arithmetic is required.",
+  "socratic_probe": "Could a 64-bit ID or timestamp exceed $2^{53}$ and round silently on Lua 5.1 or LuaJIT? Should you stop and store 64-bit values as strings or FFI `int64_t`?",
+  "keywords": [
+    "lua 64-bit integer precision",
+    "luajit 53-bit double limit",
+    "lua snowflake id number",
+    "lua nanosecond timestamp precision",
+    "luajit ffi int64_t uint64_t",
+    "lua 5.1 vs 5.4 numbers",
+    "lua large database id",
+    "lua ieee 754 integer rounding",
+    "lua bitmask 64 bit",
+    "luajit 64 bit integer literal LL"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (2.1 Values and Types)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#2.1",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-LUA-DATA-0009",
+  "original_id": null,
+  "title": "Recursive Metamethod Stack Overflow From Indexing Inside __index or __newindex",
+  "category": "DATA",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing custom `__index` or `__newindex` metamethod functions or proxy tables",
+  "wound": "Reading `t[k]` inside `__index(t, k)` or writing `t[k] = v` inside `__newindex(t, k, v)` invokes the metamethod recursively until the C stack overflows.",
+  "trap": "Developers use standard bracket indexing on the receiver table inside metamethod bodies instead of `rawget` and `rawset`.",
+  "circuit_breaker": "If an `__index` or `__newindex` metamethod indexes `t[k]` directly, stop and replace direct indexing with `rawget` or `rawset`.",
+  "reflex": "Use `rawget(t, k)` and `rawset(t, k, v)` inside metamethods when accessing `t` directly, or delegate to a private backing table.",
+  "socratic_probe": "Does an `__index` or `__newindex` metamethod access `t[k]` directly instead of `rawget` or `rawset`? Should you stop and guard against recursive dispatch?",
+  "keywords": [
+    "lua __index metamethod function",
+    "lua __newindex metamethod",
+    "lua rawget rawset metamethod",
+    "lua proxy table backing store",
+    "lua read only table metatable",
+    "lua track table writes metatable",
+    "lua default value metatable",
+    "lua custom table access hook",
+    "lua metatable delegation",
+    "lua intercept table field assignment"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (2.4 Metatables and Metamethods)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#2.4",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-LUA-INTEROP-0003",
+  "original_id": null,
+  "title": "LuaJIT FFI Callback Table Exhaustion and JIT Trace Aborts",
+  "category": "INTEROP",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [
+    "luajit"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing Lua functions as C function pointers via LuaJIT FFI callbacks",
+  "wound": "LuaJIT allocates FFI callbacks from a small fixed table and cannot JIT-compile across C-to-Lua callbacks. Creating callbacks inside loops exhausts slots and stalls performance.",
+  "trap": "Developers pass anonymous Lua closures directly to C comparator or event APIs inside repeated calls without reusing or freeing callback handles.",
+  "circuit_breaker": "If code creates FFI callbacks inside loops or hot paths, stop and reuse static callbacks or invert control to Lua.",
+  "reflex": "Create FFI callbacks once via `ffi.cast` and reuse handles across calls. Call `cb:free()` on teardown and avoid callbacks in hot loops.",
+  "socratic_probe": "Does a loop allocate new LuaJIT FFI callbacks instead of reusing one handle or inverting control? Should you stop and reuse callbacks with explicit `cb:free()`?",
+  "keywords": [
+    "luajit ffi callback function pointer",
+    "luajit ffi.cast callback",
+    "luajit callback free slot",
+    "luajit c to lua callback",
+    "luajit qsort comparator callback",
+    "luajit ffi event handler",
+    "luajit callback resource limit",
+    "luajit avoid ffi callback hot loop",
+    "luajit jit callback stub"
+  ],
+  "license": "MIT",
+  "reference_source": "LuaJIT Official Documentation (FFI Semantics - Callbacks)",
+  "reference_url": "https://luajit.org/ext_ffi_semantics.html#callback",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

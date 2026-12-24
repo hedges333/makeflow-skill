@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-LUA-TYPE-0004",
+  "original_id": null,
+  "title": "Vararg Nil Truncation When Packing Arguments Into Table Literal",
+  "category": "TYPE",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Capturing, logging, or forwarding variadic `...` arguments in wrappers, hooks, or decorators",
+  "wound": "Storing varargs as `local args = {...}` and calling `table.unpack(args)` drops interior or trailing `nil` arguments because `#args` stops at sparse holes.",
+  "trap": "Developers pack varargs into `{...}` for closures, stubs, or retry wrappers without preserving the real argument count.",
+  "circuit_breaker": "If variadic wrapper code uses `{...}` and `unpack(args)` without `.n`, stop and switch to `table.pack` or `select(\"#\", ...)`.",
+  "reflex": "Capture varargs with `local args = table.pack(...)` (or `select(\"#\", ...)`) and forward with `table.unpack(args, 1, args.n)` so `nil` arguments survive intact.",
+  "socratic_probe": "Can callers pass `nil` arguments through a variadic wrapper where `{...}` drops trailing values? Should you stop and use `table.pack` with `args.n`?",
+  "keywords": [
+    "lua varargs forward arguments",
+    "lua table.pack table.unpack",
+    "lua select hash varargs",
+    "lua variadic wrapper function",
+    "lua decorator preserve nil arguments",
+    "lua capture dot dot dot",
+    "lua proxy function arguments",
+    "lua pcall return values pack",
+    "lua spy stub varargs"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.6 Table Manipulation - table.pack)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#pdf-table.pack",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-LANG-LUA-API-0002",
+  "original_id": null,
+  "title": "Broad Luacheck Global Allowlists and File-Wide Ignores Masking Real Global Writes",
+  "category": "API",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [
+    "luacheck"
+  ],
+  "diagnostic_codes": [
+    "111",
+    "112",
+    "113"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring `.luacheckrc` or adding inline `-- luacheck:` suppression comments in Lua projects",
+  "wound": "Adding mutable names to `globals = {...}` or placing unscoped `-- luacheck: ignore` comments disables `111`, `112`, and `113` checks, allowing silent global state corruption across modules.",
+  "trap": "Developers silence host-API warnings by listing symbols under writable `globals` instead of `read_globals`, or suppress entire files with bare `-- luacheck: ignore`.",
+  "circuit_breaker": "If `.luacheckrc` adds host APIs to writable `globals` or a file uses bare `-- luacheck: ignore`, stop and tighten the rule.",
+  "reflex": "Declare read-only host APIs under `read_globals` in `.luacheckrc`. Scope inline suppressions to single lines with explicit codes like `-- luacheck: ignore 212`.",
+  "socratic_probe": "Does `.luacheckrc` expose writable `globals` or use bare file-wide `-- luacheck: ignore` directives? Should you stop and narrow rules to `read_globals` and coded single-line ignores?",
+  "keywords": [
+    "luacheckrc read_globals vs globals",
+    "luacheck inline ignore directive",
+    "luacheck warning 111 112 113",
+    "luacheck configuration host apis",
+    "luacheck suppress single line warning",
+    "lua static analysis global checks",
+    "luacheck ci configuration",
+    "lua prevent undefined global writes",
+    "luacheck disable global mutation"
+  ],
+  "license": "MIT",
+  "reference_source": "Luacheck Official Documentation (List of Warnings)",
+  "reference_url": "https://luacheck.readthedocs.io/en/stable/warnings.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

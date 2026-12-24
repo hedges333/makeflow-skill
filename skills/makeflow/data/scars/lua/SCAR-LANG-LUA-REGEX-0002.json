@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-LUA-REGEX-0002",
+  "original_id": null,
+  "title": "Unescaped Percent Sign Capture Expansion in string.gsub Replacements",
+  "category": "REGEX",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Substituting dynamic text, URLs, templates, or user input via `string.gsub(s, pat, repl)`",
+  "wound": "In `string.gsub` replacement strings, `%0` through `%9` expand captures and lone `%` sequences raise invalid capture index exceptions when URL-encoded text like `%20` arrives.",
+  "trap": "Developers pass a dynamic variable directly as the replacement string to `string.gsub` assuming only the pattern argument interprets `%`.",
+  "circuit_breaker": "If `string.gsub` takes a dynamic replacement string without escaping `%`, stop and escape or wrap with a function.",
+  "reflex": "Escape percent signs with `repl:gsub(\"%%\", \"%%%%\")` or pass `function() return repl end` as the replacement argument to `string.gsub`.",
+  "socratic_probe": "Could a dynamic replacement string contain `%20` or `%1` inside `string.gsub`? Should you stop and escape `%%` or pass a replacement function?",
+  "keywords": [
+    "lua string.gsub replacement percent",
+    "lua escape percent in gsub",
+    "lua url encoded string replacement",
+    "lua template variable substitution",
+    "lua gsub function replacement",
+    "lua capture expansion replacement",
+    "lua dynamic string replace",
+    "lua double percent escape",
+    "lua safe placeholder substitution"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.4 String Manipulation - string.gsub)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#pdf-string.gsub",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

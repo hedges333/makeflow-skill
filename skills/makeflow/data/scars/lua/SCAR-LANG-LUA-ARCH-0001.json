@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-LUA-ARCH-0001",
+  "original_id": null,
+  "title": "Dynamic Global Environment Pollution via _G, _ENV, or Missing Module Return",
+  "category": "ARCH",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring Lua modules, plugins, helper scripts, or dynamically evaluated chunks",
+  "wound": "Omitting `local` in dynamic contexts, mutating `_G`, or relying on legacy `module()` exposes variables across unrelated modules and tests, causing silent cross-module state corruption.",
+  "trap": "Developers assign module helpers or shared state onto `_G` or forget to return a local module table `local M = {}`.",
+  "circuit_breaker": "If a module mutates `_G`, calls deprecated `module()`, or omits returning a local table, stop and encapsulate exports in `local M = {}`.",
+  "reflex": "Declare every variable and helper `local`, attach public exports to `local M = {}`, return `M`, and enforce `luacheck` global-write checks in CI.",
+  "socratic_probe": "Does the Lua module write to `_G` or expose globals instead of returning `local M = {}`? Should you stop and scope all helpers `local`?",
+  "keywords": [
+    "lua module pattern local M",
+    "lua global variable _G _ENV",
+    "lua avoid polluting global scope",
+    "lua return module table",
+    "lua export module functions",
+    "lua deprecated module function",
+    "lua strict global guard",
+    "lua file scope local variables",
+    "lua plugin module isolation",
+    "lua module namespace structure"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (2.2 Environments and the Global Environment)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#2.2",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

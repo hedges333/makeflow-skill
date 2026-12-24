@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-LUA-ERR-0002",
+  "original_id": null,
+  "title": "Eager Message Formatting Allocation Inside Hot-Path assert Calls",
+  "category": "ERR",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Guarding invariants inside hot loops or frequent helper calls using Lua `assert()`",
+  "wound": "Lua evaluates every argument to `assert(cond, string.format(...))` eagerly before checking `cond`. Hot loops allocate and discard formatted strings on every passing call.",
+  "trap": "Developers pass `string.format(...)` or string concatenation directly as the second argument to `assert()` inside inner loops.",
+  "circuit_breaker": "If `assert()` builds formatted or concatenated messages inside a hot loop, stop and guard with an explicit `if not cond` block.",
+  "reflex": "Replace hot-path `assert(cond, string.format(...))` with `if not cond then error(string.format(...), 2) end` so formatting runs only when the guard triggers.",
+  "socratic_probe": "Will `assert(cond, string.format(...))` allocate a formatted string on every passing iteration? Should you stop and guard formatting behind `if not cond`?",
+  "keywords": [
+    "lua assert string.format hot loop",
+    "lua eager argument evaluation",
+    "lua invariant guard performance",
+    "lua conditional formatting guard",
+    "lua level 2 caller stack",
+    "lua avoid allocation on success",
+    "lua hot path precondition check",
+    "lua lazy diagnostic message",
+    "lua assert concatenation overhead"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.1 Basic Functions - assert)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#pdf-assert",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

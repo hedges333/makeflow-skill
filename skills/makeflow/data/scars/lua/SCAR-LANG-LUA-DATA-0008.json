@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-LUA-DATA-0008",
+  "original_id": null,
+  "title": "Distinct String and Number Table Keys Causing Silent Nil Lookups",
+  "category": "DATA",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Looking up IDs parsed from JSON, CLI flags, environment variables, or HTTP params in Lua tables",
+  "wound": "Lua never coerces table keys between numbers and strings (`t[\"1\"] ~= t[1]`). Looking up a string ID against an integer-keyed table silently returns `nil`.",
+  "trap": "Developers assume Lua coerces `\"42\"` to `42` during table indexing because legacy arithmetic coerced numeric strings.",
+  "circuit_breaker": "If table keys cross JSON, CLI, or wire boundaries with numeric IDs, stop and normalize key types explicitly.",
+  "reflex": "Enforce one canonical key type per Lua table. Convert external keys with `tostring` or validated `tonumber` before both insertion and lookup.",
+  "socratic_probe": "Could external string keys such as `\"1\"` miss integer keys `1` in a Lua lookup table? Should you stop and normalize key types at the boundary?",
+  "keywords": [
+    "lua table key string vs number",
+    "lua json numeric object keys",
+    "lua lookup table by id",
+    "lua normalize table keys",
+    "lua mixed key types table",
+    "lua cli argument table lookup",
+    "lua tostring tonumber key",
+    "lua map integer key string key",
+    "lua dictionary key coercion",
+    "lua http parameter table lookup"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (3.4.4 Relational Operators)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#3.4.4",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

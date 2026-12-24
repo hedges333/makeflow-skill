@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-LUA-I18N-0002",
+  "original_id": null,
+  "title": "Locale-Dependent Decimal Formatting and Pattern Classes After os.setlocale",
+  "category": "I18N",
+  "languages": [
+    "lua"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Formatting floats, parsing numbers, or matching `%a`/`%w` patterns in applications that configure OS locales",
+  "wound": "Calling `os.setlocale(\"\")` switches `string.format(\"%f\", x)` and `tonumber()` to comma decimal separators in European locales and alters `%a`/`%w` classes, corrupting JSON, CSV, and wire data.",
+  "trap": "Developers enable system locale globally at startup without preserving the `\"C\"` numeric locale for serialization and wire protocols.",
+  "circuit_breaker": "If an app calls `os.setlocale(\"\")` while serializing floats or matching wire formats, stop and pin `\"C\"` numeric locale.",
+  "reflex": "Keep `os.setlocale(\"C\", \"numeric\")` for protocol and JSON serialization. Avoid locale-dependent `%a` or `string.lower` for Unicode text normalization.",
+  "socratic_probe": "Could `os.setlocale` change decimal points to commas in `string.format` or alter `%a` pattern matching? Should you stop and pin `\"C\"` numeric locale for serialization?",
+  "keywords": [
+    "lua os.setlocale numeric C",
+    "lua string.format decimal comma",
+    "lua locale pattern class %a",
+    "lua string.lower locale ascii",
+    "lua float serialization json csv",
+    "lua tonumber locale decimal",
+    "lua cross locale formatting",
+    "lua wire protocol number format",
+    "lua international locale setup"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Lua 5.4 Reference Manual (6.9 Operating System Facilities - os.setlocale)",
+  "reference_url": "https://www.lua.org/manual/5.4/manual.html#pdf-os.setlocale",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
