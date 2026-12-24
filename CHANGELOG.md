@@ -172,6 +172,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-522: Remove the default 25-row scars.queryLimit cap in favor of unlimited results. Require focused query keywords on T15 through T40 MCP scar calls.
 - GH-540: Standardize all 74 Tier 1a process scars, derived upstream scar prose, references, docs, and tests to 4-digit scar IDs and rebuild scars_registry.db.
 - GH-585: Default ScarContractSpec min_keywords to 1 and max_keywords to None in tests/scar_contract_helpers.py, update its docstring, and add unit tests for default and explicit keyword bounds.
+- GH-602: Transition bundled SCAR-GIT-0018 lifecycle to hybrid with enforced_by guard references, rebuild skills/makeflow/data/scars_registry.db, and extend unit tests.
 
 ### Fixed
 

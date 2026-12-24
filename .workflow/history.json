@@ -20594,5 +20594,23 @@
     "closes_issue": true,
     "tests_added": 14,
     "scars_earned": []
+  },
+  {
+    "id": "GH-602",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/602",
+    "title": "Transition bundled SCAR-GIT-0018 lifecycle to hybrid with existing guard references",
+    "request": "Transition bundled SCAR-GIT-0018 lifecycle from active to hybrid, set enforced_by to lib/guards/pre_tool_guard.py, lib/gates/main_sync.py, and lib/gates/trial_merge.py, rebuild skills/makeflow/data/scars_registry.db, and extend unit test coverage.",
+    "branch": "feat/602-scar-git-0018-lifecycle",
+    "subprojects": [
+      "root"
+    ],
+    "started_at": "2026-12-24T02:00:00Z",
+    "completed_at": "2026-12-24T03:03:01Z",
+    "commit_sha": "048db3acba8825faf091d8e1a98f7c3dca44009f",
+    "pr_number": 618,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/618",
+    "closes_issue": true,
+    "tests_added": 1,
+    "scars_earned": []
   }
 ]
