@@ -101,11 +101,11 @@ Memento state files (numbered markdown progress cards on disk) preserve progress
 
 ### Target 15: `archaeology-verified`
 
-Read `references/02`, `references/08`, `references/09`, `references/11`, and `references/14`.
+Read `references/02` and only Target 15 manuals needed for the ticket scope (`references/08`, `references/09`, `references/11`, `references/14`). Defer Target 30 and Target 40 manuals unless edited.
 
 1. Run `make -f .workflow/state/Makefile archaeology-verified`.
-2. Check `workers["archaeology-worker"].mode` (default `supervisor`). In `"supervisor"` mode, run archaeology directly without `invoke_subagent`. Explore paths on demand with `git ls-files --cached --others --exclude-standard` or `repo-tree` (`COUNT_ONLY=1`, `PATH_PREFIX=<dir>`).
-3. In `"subagent"` mode, anchor explicit reference paths (`SCAR-PROC-0105`), fork `archaeology-worker` using `agyModelTiers["archaeology-worker"]` (default `inherit`), and enforce Immediate Supervisory Halt (`tool_calls: []`) (`SCAR-PROC-0095`). Keep `archaeology-worker` read-only and direct on-demand exploration via MCP `workflow_repo_tree` (`countOnly`, `pathPrefix`).
+2. Check `workers["archaeology-worker"].mode` (default `supervisor`, or `subagent` on cross-cutting tickets touching >5 large modules). In `"supervisor"` mode, run archaeology directly without `invoke_subagent`. Explore paths on demand with `git ls-files --cached --others --exclude-standard` or `repo-tree` (`COUNT_ONLY=1`, `PATH_PREFIX=<dir>`). Locate symbols in files over 400 lines with MCP `workflow_repo_grep` (or `git grep -n`) and read targeted `StartLine`..`EndLine` windows.
+3. In `"subagent"` mode, anchor explicit reference paths (`SCAR-PROC-0105`), fork `archaeology-worker` using `agyModelTiers["archaeology-worker"]` (default `inherit`), and enforce Immediate Supervisory Halt (`tool_calls: []`) (`SCAR-PROC-0095`). Keep `archaeology-worker` read-only and direct on-demand exploration via MCP `workflow_repo_tree` (`countOnly`, `pathPrefix`) and MCP `workflow_repo_grep` (`countOnly`, `filesOnly`) for targeted line-range reads.
 4. Scan languages, test runners, OO patterns, cohesion boundaries, recent Git ancestry (`workflow_git_ancestry` or `git-ancestry`), doc standards and affected `README.md`/`docs/` targets (`SCAR-PROC-0159`), manuals, and DB setup.
 5. Do not run live bug-reproduction shell commands in the supervisor during Target 15. Defer to `tdd-worker` at Target 30.
 6. Discover hosting mode (`SCAR-GIT-0030`) via remote URL, `gh auth status`, and `gh repo view`. Set `HOSTING_MODE: PURE_GIT` if non-GitHub or unauthenticated.

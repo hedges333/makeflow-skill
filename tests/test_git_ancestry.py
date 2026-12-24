@@ -458,10 +458,10 @@ class TestTemporalArchaeologyDocsContract(unittest.TestCase):
     self.assertIn("Purpose Contract", aw)
     self.assertIn("historical_precedents", aw)
 
-  def test_reference_manuals_and_docs_document_git_ancestry_and_ten_mcp_tools(
+  def test_reference_manuals_and_docs_document_git_ancestry_and_eleven_mcp_tools(
       self,
   ) -> None:
-    """References, SKILL.md, and docs/architecture.md document temporal archaeology."""
+    """References, SKILL.md, and docs/architecture.md document temporal archaeology and 11 MCP tools."""
     from lib.gates.workflow_gates_cli import hydrate_from_make_env
 
     r02 = self._read("skills/makeflow/references/02_archaeology_and_planning.md")
@@ -480,8 +480,9 @@ class TestTemporalArchaeologyDocsContract(unittest.TestCase):
     self.assertLessEqual(len(skill_md.encode("utf-8")), 24576)
 
     arch_md = self._read("docs/architecture.md")
-    self.assertIn("10 deterministic tools", arch_md)
+    self.assertIn("11 deterministic tools", arch_md)
     self.assertIn("workflow_git_ancestry", arch_md)
+    self.assertIn("workflow_repo_grep", arch_md)
 
 
 if __name__ == "__main__":

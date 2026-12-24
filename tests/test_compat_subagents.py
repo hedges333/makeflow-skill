@@ -810,6 +810,61 @@ class TestSubagentContracts(unittest.TestCase):
     errors = validate_subagent_tool_mounting_permissions()
     self.assertEqual(errors, [], "\n".join(errors))
 
+  def test_archaeology_repo_grep_and_phase_scoped_manual_parity(self) -> None:
+    """Verifies GH-610 workflow_repo_grep, grep-first reads, phase-scoped manuals, and subagent isolation."""
+    def _read_rel(rel: str) -> str:
+      with open(repo_path(rel), "r", encoding="utf-8") as fh:
+        return fh.read()
+
+    aw = _read_rel("agents/archaeology-worker.md")
+    self.assertNotIn("run_command", aw)
+    for tok in ("workflow_repo_grep", "countOnly", "filesOnly", "400", "StartLine", "EndLine"):
+      self.assertIn(tok, aw, f"agents/archaeology-worker.md missing '{tok}'")
+    self.assertIn("03_tdd_and_code_quality.md", aw)
+    self.assertIn("04_six_pillars_adversarial_review.md", aw)
+
+    oc_aw = _read_rel("adapters/opencode/agents/archaeology-worker.md")
+    for tok in ("write: false", "edit: false", "bash: false", "workflow_repo_grep", "400"):
+      self.assertIn(tok, oc_aw, f"adapters/opencode/agents/archaeology-worker.md missing '{tok}'")
+
+    r02 = _read_rel("skills/makeflow/references/02_archaeology_and_planning.md")
+    for tok in (
+        "workflow_repo_grep",
+        "git grep -n",
+        "400",
+        "StartLine",
+        "EndLine",
+        "03_tdd_and_code_quality.md",
+        "04_six_pillars_adversarial_review.md",
+        "subagent",
+    ):
+      self.assertIn(tok, r02, f"02_archaeology_and_planning.md missing '{tok}'")
+
+    r08 = _read_rel("skills/makeflow/references/08_subagent_orchestration.md")
+    self.assertIn("workflow_repo_grep", r08)
+
+    r13 = _read_rel("skills/makeflow/references/13_configuration_and_user_preferences.md")
+    self.assertIn("archaeology-worker", r13)
+    self.assertIn("cross-cutting", r13.lower())
+
+    skill_md = _read_rel("skills/makeflow/SKILL.md")
+    self.assertIn("workflow_repo_grep", skill_md)
+    self.assertLessEqual(len(skill_md.encode("utf-8")), 24576)
+
+    agents_md = _read_rel("rules/AGENTS.md")
+    self.assertIn("workflow_repo_grep", agents_md)
+    self.assertLessEqual(len(agents_md.encode("utf-8")), 24000)
+
+    arch_md = _read_rel("docs/architecture.md")
+    self.assertIn("11 deterministic tools", arch_md)
+    self.assertIn("workflow_repo_grep", arch_md)
+
+    usage_md = _read_rel("docs/usage.md")
+    self.assertIn("workflow_repo_grep", usage_md)
+
+    cfg_md = _read_rel("docs/configuration.md")
+    self.assertIn("cross-cutting", cfg_md.lower())
+
 
 if __name__ == "__main__":
   unittest.main()

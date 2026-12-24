@@ -874,7 +874,7 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
     tools = handle_tools_list(1)["result"]["tools"]
     tool_map = {t["name"]: t for t in tools}
     self.assertIn("workflow_submit_report", tool_map)
-    self.assertEqual(len(tool_map), 10)
+    self.assertEqual(len(tool_map), 11)
     enum_vals = tool_map["workflow_submit_report"]["inputSchema"]["properties"][
         "reportType"
     ]["enum"]
