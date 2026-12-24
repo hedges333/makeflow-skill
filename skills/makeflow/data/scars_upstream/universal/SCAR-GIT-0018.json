@@ -71,8 +71,8 @@
   "vetted": 1,
   "override": 1,
   "override_notes": "GH-343 / GH-362: Keeps Makeflow Target 75/80 ephemeral trial-merge worktree verification, approved_tree.txt preservation, operator-approved forward git merge origin/main plus review rewind, and omits upstream trivial-staleness exemption while incorporating upstream circuit_breaker and Pre-Land Integration Verification Barrier formula.",
-  "lifecycle": "active",
-  "enforced_by": null,
+  "lifecycle": "hybrid",
+  "enforced_by": "lib/guards/pre_tool_guard.py, lib/gates/main_sync.py, lib/gates/trial_merge.py",
   "license": null,
   "reference_source": null,
   "reference_url": null

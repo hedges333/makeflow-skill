@@ -26,6 +26,7 @@ if _REPO_ROOT not in sys.path:
   sys.path.insert(0, _REPO_ROOT)
 
 from lib.base_script import BaseScript
+from lib.scars.automation import SessionAutomationEvaluator
 from lib.scars.candidate import ScarCandidateValidator, validate_socratic_probe
 from lib.scars.ontology import (
     DOMAIN_CATEGORY_ONTOLOGY,
@@ -1524,7 +1525,7 @@ class TestScarOntologyAndBundledDb(unittest.TestCase):
       self.assertIn("Total scars:", out.getvalue())
 
   def test_bundled_scar_git_0018_vetted_override_and_vetting_notes(self) -> None:
-    """Verify bundled SCAR-GIT-0018 override prose, flags, override_notes, FTS5, and notes/sync_scars.md (GH-343, GH-362)."""
+    """Verify bundled SCAR-GIT-0018 hybrid lifecycle, enforced_by, override prose, FTS5, and Target 90 exclusion (GH-343, GH-362, GH-602)."""
     bundled = os.path.join(
         _REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"
     )
@@ -1557,6 +1558,12 @@ class TestScarOntologyAndBundledDb(unittest.TestCase):
     self.assertEqual(row["active"], 1)
     self.assertEqual(row["vetted"], 1)
     self.assertEqual(row["override"], 1)
+    expected_enforced_by = (
+        "lib/guards/pre_tool_guard.py, lib/gates/main_sync.py,"
+        " lib/gates/trial_merge.py"
+    )
+    self.assertEqual(row["lifecycle"], "hybrid")
+    self.assertEqual(row["enforced_by"], expected_enforced_by)
     self.assertIn("override_notes", row)
     self.assertTrue((row["override_notes"] or "").strip())
     self.assertIn("trial-merge", (row["override_notes"] or "").lower())
@@ -1581,8 +1588,43 @@ class TestScarOntologyAndBundledDb(unittest.TestCase):
     self.assertIn("SCAR-GIT-0018", [r["id"] for r in by_canon])
     self.assertNotIn("ssId", by_canon[0])
     self.assertNotIn("ss_id", by_canon[0])
+    canon_match = next(
+        (r for r in by_canon if r["id"] == "SCAR-GIT-0018"), None
+    )
+    self.assertIsNotNone(canon_match)
+    self.assertEqual(canon_match["lifecycle"], "hybrid")
+    self.assertEqual(canon_match["enforced_by"], expected_enforced_by)
+    by_hybrid = query_scars(
+        bundled, query="SCAR-GIT-0018", lifecycle="hybrid", limit=5
+    )
+    self.assertIn("SCAR-GIT-0018", [r["id"] for r in by_hybrid])
     by_ssid = query_scars(bundled, query="SCAR-GIT-18", limit=5)
     self.assertNotIn("SCAR-GIT-0018", [r["id"] for r in by_ssid])
+
+    # Target 90 automation evaluation excludes hybrid SCAR-GIT-0018 as already enforced (GH-602)
+    auto_report = SessionAutomationEvaluator(
+        threshold=3,
+        db_paths=[bundled],
+        bundled_db=bundled,
+        telemetry_metrics={
+            ("SCAR-GIT-0018", "bundled"): {
+                "runIds": ["r1", "r2", "r3"],
+                "citedRunIds": ["r1"],
+                "triggeredRunIds": ["r1", "r2", "r3"],
+            }
+        },
+    ).evaluate(
+        [
+            {
+                "scarId": "SCAR-GIT-0018",
+                "sourceTier": "bundled",
+                "exposureKind": "triggered",
+            }
+        ],
+        current_run_id="r4",
+    )
+    self.assertEqual(auto_report.candidates, ())
+    self.assertEqual(auto_report.excluded_enforced_count, 1)
 
     # Retired project-local scar registry does not exist inside makeflow-skill (GH-303)
     local_db = os.path.join(_REPO_ROOT, ".workflow", "scars", "scars_registry.db")
