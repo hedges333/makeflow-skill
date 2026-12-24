@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-WIRE-0004",
+  "original_id": null,
+  "title": "`Export-Csv` Type Header Pollution on 5.1 and Silent Dropping of Extra Object Columns",
+  "category": "WIRE",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Exporting PowerShell object collections to CSV files with `Export-Csv` or `ConvertTo-Csv`",
+  "wound": "Windows PowerShell 5.1 writes a `#TYPE ...` comment on line 1 unless `-NoTypeInformation` is specified. Across all versions, `Export-Csv` fixes CSV headers from the first object and drops extra properties on later objects.",
+  "trap": "Authors pipe heterogeneous objects directly to `Export-Csv` expecting unioned headers and clean RFC 4180 output across PowerShell versions.",
+  "circuit_breaker": "If `Export-Csv` exports mixed objects or targets PowerShell 5.1, stop and project uniform columns first.",
+  "reflex": "Always pass `-NoTypeInformation` to `Export-Csv` and `ConvertTo-Csv`. Project an explicit union of required columns via `Select-Object -Property $columns` before exporting.",
+  "socratic_probe": "Could later objects have extra properties that `Export-Csv` silently drops? Did you stop to pass `-NoTypeInformation` and normalize columns with `Select-Object`?",
+  "keywords": [
+    "powershell export-csv notypeinformation",
+    "powershell export-csv heterogeneous objects",
+    "powershell csv missing columns export",
+    "powershell normalize properties before csv",
+    "powershell convertto-csv schema columns",
+    "powershell windows powershell 5.1 csv header",
+    "powershell select-object union columns csv",
+    "powershell write rfc 4180 csv",
+    "powershell export mixed pscustomobject csv",
+    "powershell csv report generation"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (Export-Csv)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/export-csv",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-DATA-0006",
+  "original_id": null,
+  "title": "Modifying a Hashtable or Generic List While Iterating Over Its Enumerator",
+  "category": "DATA",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "InvalidOperationException"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Removing or updating entries while looping over `$hashtable.Keys` or a `List[T]`",
+  "wound": "Calling `$hash.Remove($key)` or assigning a new key inside `foreach ($key in $hash.Keys)` throws `InvalidOperationException` because `.Keys` is a live view backed by the mutating hashtable.",
+  "trap": "Authors assume `$hash.Keys` returns a static snapshot array of keys before the `foreach` loop starts.",
+  "circuit_breaker": "If a loop adds or removes entries in the collection it iterates, stop and snapshot keys first.",
+  "reflex": "Materialize keys into an array snapshot via `foreach ($key in @($hash.Keys))` before calling `.Remove($key)` or mutating entries.",
+  "socratic_probe": "Does your `foreach` loop mutate a hashtable while enumerating its live `.Keys` view? Did you stop to snapshot `@($hash.Keys)` first?",
+  "keywords": [
+    "powershell remove keys while iterating hashtable",
+    "powershell modify hashtable in foreach",
+    "powershell clone keys array loop",
+    "powershell prune dictionary entries",
+    "powershell update hashtable keys snapshot",
+    "powershell iterate list remove items",
+    "powershell collection modified enumeration",
+    "powershell hashtable keys snapshot array",
+    "powershell delete matching hashtable keys",
+    "powershell filter hashtable in place"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (Everything you wanted to know about hashtables)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/scripting/learn/deep-dives/everything-about-hashtable",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

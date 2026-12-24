@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-STORAGE-0003",
+  "original_id": null,
+  "title": "`Get-Content` Splitting Files Into Line Arrays Without `-Raw` and Stripping Line Endings",
+  "category": "STORAGE",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading JSON, YAML, XML, SQL, or multi-line text files with `Get-Content`",
+  "wound": "Calling `Get-Content` without `-Raw` returns an array of line strings stripped of newline characters. Multiline regexes break, Windows PowerShell 5.1 `ConvertFrom-Json` rejects line arrays, and large files allocate excess wrapper objects.",
+  "trap": "Authors call `Get-Content $path` expecting one string containing the file contents.",
+  "circuit_breaker": "If code parses a whole file as one string or JSON document, stop and add `-Raw`.",
+  "reflex": "Pass `-Raw` (`Get-Content -LiteralPath $path -Raw -Encoding utf8`) when reading complete text documents. Use `[System.IO.File]::ReadLines()` or `-ReadCount` for streaming large files.",
+  "socratic_probe": "Does `Get-Content` without `-Raw` split this document into a line array and strip newlines? Did you stop to add `-Raw`?",
+  "keywords": [
+    "powershell get-content raw switch",
+    "powershell read json file text",
+    "powershell multiline regex file content",
+    "powershell read entire file string",
+    "powershell get-content performance large file",
+    "powershell preserve newlines reading file",
+    "powershell readlines streaming file",
+    "powershell load config file string",
+    "powershell xml yaml file read",
+    "powershell readcount large log file"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (Get-Content and PowerShell scripting performance considerations)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/scripting/dev-cross-plat/performance/script-authoring-considerations",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

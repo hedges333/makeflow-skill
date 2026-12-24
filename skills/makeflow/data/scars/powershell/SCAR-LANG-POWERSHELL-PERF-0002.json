@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-PERF-0002",
+  "original_id": null,
+  "title": "Progress-Bar Rendering Throttling `Invoke-WebRequest` and Legacy IE Parsing on 5.1",
+  "category": "PERF",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Downloading files or calling HTTP APIs with `Invoke-WebRequest` or `Invoke-RestMethod` in automation",
+  "wound": "Rendering console progress updates on every HTTP chunk slows `Invoke-WebRequest` dramatically in Windows PowerShell 5.1. Omitting `-UseBasicParsing` in 5.1 invokes the Internet Explorer engine, which aborts in headless servers and CI containers.",
+  "trap": "Authors call `Invoke-WebRequest` with default preferences in CI scripts and overlook Windows PowerShell 5.1 IE DOM dependencies.",
+  "circuit_breaker": "If automation downloads files via `Invoke-WebRequest` without suppressing progress or `-UseBasicParsing` on 5.1, stop and configure both.",
+  "reflex": "Scope `$ProgressPreference = 'SilentlyContinue'` locally around bulk HTTP downloads. Pass `-UseBasicParsing` whenever scripts support Windows PowerShell 5.1.",
+  "socratic_probe": "Could console progress updates or Windows PowerShell 5.1 IE DOM parsing throttle or halt this download? Did you stop to silence `$ProgressPreference` and add `-UseBasicParsing`?",
+  "keywords": [
+    "powershell invoke-webrequest download speed",
+    "powershell progresspreference silentlycontinue http",
+    "powershell usebasicparsing headless ci",
+    "powershell invoke-restmethod automation performance",
+    "powershell download file script fast",
+    "powershell windows powershell 5.1 web request",
+    "powershell ci container http client",
+    "powershell suppress progress bar download",
+    "powershell automated artifact download",
+    "powershell http client scripting speed"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (Invoke-WebRequest and about_Preference_Variables)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/invoke-webrequest",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

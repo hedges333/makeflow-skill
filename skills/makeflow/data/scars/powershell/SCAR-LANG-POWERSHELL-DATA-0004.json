@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-DATA-0004",
+  "original_id": null,
+  "title": "`AutomationNull` Versus `$null` Diverging Across Pipelines and `ForEach-Object`",
+  "category": "DATA",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Piping command results into `ForEach-Object`, `Where-Object`, or testing empty command outputs",
+  "wound": "An empty pipeline outputs `[AutomationNull]::Value` rather than literal `$null`. Piping `$null` into `ForEach-Object` runs the script block once with `$_` set to `$null`, while piping an empty command runs zero times.",
+  "trap": "Authors assume `$null` and an empty command result behave identically across pipelines and `foreach` loops.",
+  "circuit_breaker": "If downstream logic pipes a nullable variable into `ForEach-Object` or `foreach`, stop and guard empty state first.",
+  "reflex": "Check `$null -ne $items` before entering `foreach ($x in $items)` on PowerShell 5.1, or wrap pipeline results with `@(...)` and test `.Count -gt 0`. Guard `$null -eq $_` inside `process {}` blocks.",
+  "socratic_probe": "Does piping `$null` into `ForEach-Object` execute once when zero iterations were intended? Did you stop to guard `$null` before iterating?",
+  "keywords": [
+    "powershell automationnull versus null",
+    "powershell pipe null to foreach-object",
+    "powershell empty command pipeline output",
+    "powershell foreach loop null variable",
+    "powershell null check before iteration",
+    "powershell process block null input",
+    "powershell empty result count check",
+    "powershell nothing output from function",
+    "powershell pipeline zero elements",
+    "powershell nullable collection iteration guard",
+    "powershell where-object empty pipeline"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (Everything you wanted to know about $null)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/scripting/learn/deep-dives/everything-about-null",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

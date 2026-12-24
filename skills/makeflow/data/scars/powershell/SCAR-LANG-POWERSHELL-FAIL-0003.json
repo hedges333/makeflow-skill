@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-FAIL-0003",
+  "original_id": null,
+  "title": "`Set-StrictMode -Version Latest` Traps on `.Count`, Optional Properties, and Dynamic Scope",
+  "category": "FAIL",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "PropertyNotFoundException"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Enabling `Set-StrictMode` in cross-version scripts, JSON parsers, or reusable modules",
+  "wound": "`Set-StrictMode -Version Latest` changes rules across PowerShell versions and leaks dynamically into called script blocks. It throws `PropertyNotFoundException` on optional JSON properties and on scalar `.Count` in PowerShell 5.1.",
+  "trap": "Authors add `Set-StrictMode -Version Latest` globally expecting fixed, forward-compatible static checks without guarding optional properties or collection wrappers.",
+  "circuit_breaker": "If `Set-StrictMode -Version Latest` runs against dynamic JSON objects or PowerShell 5.1 code, stop and pin a concrete version.",
+  "reflex": "Pin a specific strict mode level (`Set-StrictMode -Version 3.0`), wrap collections with `@(...)` before reading `.Count`, and probe optional members via `$obj.PSObject.Properties['Key']`.",
+  "socratic_probe": "Could `Set-StrictMode -Version Latest` break on future PowerShell rules or missing JSON properties? Did you stop to pin an explicit version and guard optional properties?",
+  "keywords": [
+    "powershell set-strictmode version",
+    "powershell strict mode count property",
+    "powershell check optional json property",
+    "powershell psobject properties lookup",
+    "powershell cross version strict mode",
+    "powershell propertynotfoundexception guard",
+    "powershell strict mode module scope",
+    "powershell defensive property access",
+    "powershell strictmode version 3.0",
+    "powershell test property exists pscustomobject"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (Set-StrictMode)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/set-strictmode",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

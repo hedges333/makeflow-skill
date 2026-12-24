@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-ERR-0003",
+  "original_id": null,
+  "title": "Redirected Native Stderr (`2>&1`) Turning Informational Output Into Terminating Exceptions",
+  "category": "ERR",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "RemoteException"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Capturing native executable stderr with `2>&1` while `$ErrorActionPreference = 'Stop'` is active",
+  "wound": "In Windows PowerShell 5.1 and older PowerShell 7 releases, `2>&1` under `$ErrorActionPreference = 'Stop'` turns stderr lines into errors. Harmless native progress output such as `git` status triggers terminating `RemoteException` aborts.",
+  "trap": "Authors combine `$ErrorActionPreference = 'Stop'` with `git fetch 2>&1` expecting stderr text to merge cleanly into captured output lines.",
+  "circuit_breaker": "If a script captures native stderr via `2>&1` under `$ErrorActionPreference = 'Stop'`, stop and isolate preference scope.",
+  "reflex": "Temporarily set `$ErrorActionPreference = 'Continue'` inside a scoped block when capturing `2>&1` native output, then validate `$LASTEXITCODE -ne 0` explicitly afterward.",
+  "socratic_probe": "Could `git` or another native tool write informational lines to stderr under `2>&1`? Did you stop to scope preference and check `$LASTEXITCODE`?",
+  "keywords": [
+    "powershell redirect native stderr 2>&1",
+    "powershell capture git output stderr",
+    "powershell native executable merged streams",
+    "powershell combine stdout stderr external command",
+    "powershell windows powershell 5.1 native redirect",
+    "powershell remoteexception native stderr",
+    "powershell subprocess stderr capture",
+    "powershell external cli output logging",
+    "powershell git fetch stderr redirection",
+    "powershell stream 2 redirection native binary"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (about_Redirection and about_Preference_Variables)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_redirection",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

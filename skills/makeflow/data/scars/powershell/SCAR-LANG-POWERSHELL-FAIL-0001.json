@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-FAIL-0001",
+  "original_id": null,
+  "title": "Implicit Output-Stream Pollution From Uncaptured Expression and Method Return Values",
+  "category": "FAIL",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Calling .NET methods or cmdlets with return values inside PowerShell functions that return structured objects",
+  "wound": "Every uncaptured return value from helper calls (`$arrayList.Add($x)`, `New-Item`, `[System.IO.Directory]::CreateDirectory()`) flows into the Success output stream (`1`). The function silently returns a mixed array of integers, `DirectoryInfo` objects, and the intended result.",
+  "trap": "Developers expect only the final `return $value` statement to produce function output, as in C# or Python.",
+  "circuit_breaker": "If a function calls mutating cmdlets or non-void .NET methods without capturing output, stop and discard unwanted returns.",
+  "reflex": "Assign unwanted returns to `$null = ...` or cast `[void]...` on every helper call. Prefer `[System.Collections.Generic.List[T]]::Add()` (which returns void) over `[ArrayList]::Add()`.",
+  "socratic_probe": "Could any uncaptured cmdlet or .NET method return value pollute this function output stream? Did you stop to discard returns with `$null =`?",
+  "keywords": [
+    "powershell function return extra objects",
+    "powershell suppress method return value",
+    "powershell discard output null assignment",
+    "powershell void cast arraylist add",
+    "powershell new-item function output",
+    "powershell clean pipeline output stream",
+    "powershell return keyword behavior",
+    "powershell output stream 1 contamination",
+    "powershell generic list void add",
+    "powershell silent helper invocation",
+    "powershell out-null versus null assignment"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (about_Return and PowerShell scripting performance considerations)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_return",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

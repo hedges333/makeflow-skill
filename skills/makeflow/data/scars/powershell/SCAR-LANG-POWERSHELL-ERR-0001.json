@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-ERR-0001",
+  "original_id": null,
+  "title": "Non-Terminating Cmdlet Errors Bypassing `try`/`catch` Blocks",
+  "category": "ERR",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Wrapping PowerShell cmdlets like `Get-Item`, `Get-Content`, or `Remove-Item` in `try`/`catch`",
+  "wound": "Most PowerShell cmdlets emit non-terminating errors by default. Those errors bypass `catch` blocks completely, allowing subsequent statements in the `try` block to run on missing or partial state.",
+  "trap": "Developers coming from C#, Python, or JavaScript assume any cmdlet exception inside `try { ... }` jumps directly to `catch`.",
+  "circuit_breaker": "If a `try` block calls PowerShell cmdlets without `-ErrorAction Stop` or `$ErrorActionPreference = 'Stop'`, stop and enforce terminating mode.",
+  "reflex": "Pass `-ErrorAction Stop` on cmdlets inside `try` blocks, or set `$ErrorActionPreference = 'Stop'` at the script or function boundary.",
+  "socratic_probe": "Will non-terminating cmdlets inside this `try` block bypass your `catch` handler? Did you stop to pass `-ErrorAction Stop`?",
+  "keywords": [
+    "powershell try catch cmdlet",
+    "powershell terminating exception handling",
+    "powershell catch get-item missing file",
+    "powershell stop preference try block",
+    "powershell exception handling script",
+    "powershell cmdlet catch block behavior",
+    "powershell strict script exception flow",
+    "powershell reliable try catch finally",
+    "powershell handle cmdlet exceptions",
+    "powershell convert non terminating cmdlet stop",
+    "powershell catch remove-item get-content"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (about_Try_Catch_Finally and Everything you wanted to know about exceptions)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_try_catch_finally",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

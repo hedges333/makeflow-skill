@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-STORAGE-0001",
+  "original_id": null,
+  "title": "Provider `-Path` Interpreting Square Brackets `[` and `]` as Wildcards Instead of `-LiteralPath`",
+  "category": "STORAGE",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing user filenames, archive names, or discovered file paths to provider cmdlets (`Get-Item`, `Get-Content`, `Remove-Item`, `Test-Path`)",
+  "wound": "PowerShell provider cmdlets treat `-Path` as a wildcard pattern where `[...]` defines a character class. Concrete filenames such as `report[2026].txt` silently return nothing from `Test-Path -Path` or match wrong files during `Remove-Item -Path`.",
+  "trap": "Authors pass arbitrary filesystem paths to `-Path` (or positionally) assuming only `*` and `?` act as wildcards.",
+  "circuit_breaker": "If a path variable holds a concrete filename rather than an intentional glob, stop and use `-LiteralPath`.",
+  "reflex": "Pass `-LiteralPath $filePath` on `Get-Item`, `Get-Content`, `Set-Content`, `Remove-Item`, `Copy-Item`, `Move-Item`, and `Test-Path` for exact file paths.",
+  "socratic_probe": "Could a real filename contain `[` or `]` brackets that `-Path` parses as wildcards? Did you stop to pass `-LiteralPath`?",
+  "keywords": [
+    "powershell literalpath versus path",
+    "powershell filenames with square brackets",
+    "powershell test-path wildcard brackets",
+    "powershell remove-item exact file path",
+    "powershell get-content special characters filename",
+    "powershell provider path wildcard escaping",
+    "powershell move-item copy-item literalpath",
+    "powershell arbitrary filename handling",
+    "powershell filesystem cmdlet exact path",
+    "powershell wildcard character class filename"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (about_Wildcards and about_Providers)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_wildcards",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

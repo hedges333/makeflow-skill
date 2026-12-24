@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-ARCH-0001",
+  "original_id": null,
+  "title": "PowerShell `class` Type-Identity Stale Caching Across `Import-Module -Force` Reloads",
+  "category": "ARCH",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining PowerShell `class` types inside `.psm1` modules and reloading modules during development or Pester tests",
+  "wound": "PowerShell `class` types compile into dynamic .NET assemblies that persist in the session. Reloading via `Import-Module -Force` creates a distinct CLR type identity, causing `-is [MyClass]` and typed parameters to reject older instances.",
+  "trap": "Authors export PowerShell `class` models from `.psm1` modules expecting `Import-Module -Force` and `Export-ModuleMember` to behave like functions.",
+  "circuit_breaker": "If a module exposes public domain contracts as PowerShell `class` types, stop and evaluate `[pscustomobject]` or C# assemblies instead.",
+  "reflex": "Favor `[pscustomobject]` with `PSTypeName` and `[CmdletBinding()]` functions for reloadable script modules. Load required CLR classes via `using module` or compiled C# assemblies.",
+  "socratic_probe": "Will `Import-Module -Force` create stale CLR type identities for exported PowerShell `class` types? Did you stop to consider `[pscustomobject]` or `using module`?",
+  "keywords": [
+    "powershell class module reload",
+    "powershell import-module force class type",
+    "powershell using module export class",
+    "powershell pscustomobject pstypename contract",
+    "powershell script module domain types",
+    "powershell class versus advanced function",
+    "powershell pester reload module class",
+    "powershell custom type identity session",
+    "powershell class export-modulemember limitation",
+    "powershell module custom object design"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (about_Classes and about_Using)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_classes",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

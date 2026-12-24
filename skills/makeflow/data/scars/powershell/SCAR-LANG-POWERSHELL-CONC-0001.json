@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-CONC-0001",
+  "original_id": null,
+  "title": "Non-Thread-Safe Collections and Missing Scope Inside `ForEach-Object -Parallel` Runspaces",
+  "category": "CONC",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running parallel loops with `ForEach-Object -Parallel` or `Start-ThreadJob`",
+  "wound": "Parallel runspaces do not inherit caller functions or local variables unless referenced via `$using:`. Mutating a shared `$using:hashtable` or `List[T]` from concurrent threads corrupts internal buckets and drops items silently.",
+  "trap": "Developers share standard `@{}` hashtables or assume local helper functions exist inside `ForEach-Object -Parallel` script blocks.",
+  "circuit_breaker": "If parallel runspaces mutate a shared `@{}` or `List[T]`, halt and switch to concurrent collections or pipeline output.",
+  "reflex": "Emit results from `ForEach-Object -Parallel` to the pipeline for single-threaded aggregation. Use `ConcurrentDictionary` or `ConcurrentBag` for shared state, and import needed modules inside each runspace.",
+  "socratic_probe": "Does this `ForEach-Object -Parallel` block mutate a non-thread-safe hashtable or omit module imports? Did you halt to use concurrent collections or pipeline aggregation?",
+  "keywords": [
+    "powershell foreach-object parallel runspace",
+    "powershell using variable parallel loop",
+    "powershell concurrentdictionary concurrentbag threadsafe",
+    "powershell start-threadjob shared state",
+    "powershell parallel import module function",
+    "powershell multithreaded pipeline aggregation",
+    "powershell runspace isolation scope",
+    "powershell parallel hashtable synchronization",
+    "powershell parallel scriptblock helper function",
+    "powershell thread safe collection parallel"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (ForEach-Object and about_Thread_Jobs)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_thread_jobs",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

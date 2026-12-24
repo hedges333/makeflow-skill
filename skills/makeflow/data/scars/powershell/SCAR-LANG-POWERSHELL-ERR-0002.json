@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-ERR-0002",
+  "original_id": null,
+  "title": "Module Scope Boundary Blocking Caller `$ErrorActionPreference` Inheritance",
+  "category": "ERR",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Calling exported functions from an imported `.psm1` module while relying on the caller's `$ErrorActionPreference`",
+  "wound": "Script modules run in an isolated session state whose parent scope is the global scope, not the caller script scope. Setting `$ErrorActionPreference = 'Stop'` in the caller script does not stop non-terminating errors inside imported module functions.",
+  "trap": "Authors set `$ErrorActionPreference = 'Stop'` once at the top of a deployment script and assume every imported module function obeys it.",
+  "circuit_breaker": "If a script relies on top-level `$ErrorActionPreference = 'Stop'` for imported module calls, halt and pass `-ErrorAction Stop` explicitly.",
+  "reflex": "Pass `-ErrorAction Stop` explicitly on calls into imported module functions. Inside reusable module functions, set `$ErrorActionPreference = 'Stop'` locally or propagate `$PSCmdlet` common parameters.",
+  "socratic_probe": "Does an imported module function ignore your caller script `$ErrorActionPreference` setting? Did you halt to pass `-ErrorAction Stop` explicitly?",
+  "keywords": [
+    "powershell module preference variable scope",
+    "powershell imported module stop behavior",
+    "powershell psm1 session state scope",
+    "powershell caller preference inheritance",
+    "powershell advanced function module call",
+    "powershell propagate common parameters module",
+    "powershell script module isolation behavior",
+    "powershell module function strict stop",
+    "powershell import-module preference propagation",
+    "powershell global versus script scope preference"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (about_Preference_Variables and about_Scopes)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_preference_variables",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

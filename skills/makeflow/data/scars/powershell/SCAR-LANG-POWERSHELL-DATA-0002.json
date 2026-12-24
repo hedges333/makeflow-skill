@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-DATA-0002",
+  "original_id": null,
+  "title": "Collection Left-Hand Comparison Filtering Instead of Scalar Boolean Testing",
+  "category": "DATA",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Comparing a variable that may hold an array against a scalar with `-eq`, `-ne`, `-match`, or `-like`",
+  "wound": "Placing an array on the left of `-eq`, `-ne`, `-match`, or `-like` filters matching items instead of returning a boolean. Writing `if ($items -ne 'admin')` evaluates true whenever any non-matching item exists, even when `'admin'` is present.",
+  "trap": "Developers assume `-ne` or `-eq` returns a single boolean value when testing membership or equality on a variable that holds a collection.",
+  "circuit_breaker": "If an `if` condition compares a collection variable with `-eq`, `-ne`, `-like`, or `-match`, stop and switch to containment operators.",
+  "reflex": "Use `-contains`, `-notcontains`, `-in`, or `-notin` for collection membership checks. Place scalar literals on the left when testing exact scalar equality.",
+  "socratic_probe": "Could the left operand of `-ne` or `-eq` hold an array and act as a filter? Did you stop to use `-contains` or `-notin`?",
+  "keywords": [
+    "powershell array comparison operator",
+    "powershell filter collection -eq -ne",
+    "powershell check array membership",
+    "powershell contains notcontains operator",
+    "powershell in notin operator",
+    "powershell if condition array compare",
+    "powershell match operator array",
+    "powershell like operator collection",
+    "powershell boolean check list item",
+    "powershell scalar versus collection comparison",
+    "powershell verify item absent in array",
+    "powershell conditional check array elements"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (about_Comparison_Operators)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_comparison_operators",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

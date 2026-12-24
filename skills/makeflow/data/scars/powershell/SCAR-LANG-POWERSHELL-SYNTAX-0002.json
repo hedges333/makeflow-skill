@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-SYNTAX-0002",
+  "original_id": null,
+  "title": "Missing Subexpression `$()` Dropping Property Access Inside Double-Quoted Strings",
+  "category": "SYNTAX",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Interpolating object properties, hashtable entries, or array indices inside double-quoted strings",
+  "wound": "Writing `\"Hello $user.Name\"` expands only `$user` (calling `.ToString()`) and appends literal `\".Name\"` to the string. Paths, URLs, and log messages silently contain type names like `\"@{Name=Ada}.Name\"`.",
+  "trap": "Authors expect dot property access (`$obj.Prop`) and array indexing (`$arr[0]`) to evaluate directly inside double-quoted PowerShell strings.",
+  "circuit_breaker": "If a double-quoted string references `$var.Prop` or `$var[0]` without `$()`, stop and wrap the expression.",
+  "reflex": "Wrap property lookups, hashtable indices, and expressions in `$($user.Name)` inside double-quoted strings, or use the format operator (`'Hello {0}' -f $user.Name`).",
+  "socratic_probe": "Will `\"$user.Name\"` emit literal `.Name` instead of the property value? Did you stop to wrap it in `$($user.Name)` or use `-f`?",
+  "keywords": [
+    "powershell string interpolation object property",
+    "powershell subexpression inside double quotes",
+    "powershell format operator -f string",
+    "powershell expand variable property string",
+    "powershell hashtable value in string",
+    "powershell array index string interpolation",
+    "powershell double quoted string expansion",
+    "powershell quoting rules variable expansion",
+    "powershell interpolate pscustomobject field",
+    "powershell construct url path string"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (about_Quoting_Rules)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_quoting_rules",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

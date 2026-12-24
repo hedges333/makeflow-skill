@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-STORAGE-0004",
+  "original_id": null,
+  "title": "Cross-Version File Encoding BOM Drift and `Out-File` Width Wrapping Corrupting Output",
+  "category": "STORAGE",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing JSON, YAML, shell scripts, CSV, or cross-platform config files from PowerShell",
+  "wound": "In Windows PowerShell 5.1, `Out-File` and `>` default to UTF-16LE with BOM and wrap lines at host width. Passing `-Encoding UTF8` in 5.1 adds a BOM that breaks Linux parsers, while PowerShell 7 defaults to `utf8NoBOM`.",
+  "trap": "Developers use `>` or `Set-Content -Encoding UTF8` assuming portable UTF-8 without BOM and unwrapped lines across PowerShell 5.1 and 7+.",
+  "circuit_breaker": "If a script writes machine-readable or cross-platform files using `>` or `Out-File`, stop and specify UTF-8 no-BOM.",
+  "reflex": "Use `Set-Content -Encoding utf8NoBOM` on PowerShell 7+. For cross-version UTF-8 without BOM, call `[System.IO.File]::WriteAllText($resolvedPath, $text, [System.Text.UTF8Encoding]::new($false))`.",
+  "socratic_probe": "Could `Out-File` line wrapping or a UTF-8 BOM break downstream Linux parsers? Did you stop to write explicit UTF-8 without BOM?",
+  "keywords": [
+    "powershell write utf8 without bom",
+    "powershell out-file line wrapping width",
+    "powershell set-content encoding utf8nobom",
+    "powershell cross platform utf8 file write",
+    "powershell windows powershell 5.1 encoding",
+    "powershell utf8encoding false writealltext",
+    "powershell redirect file encoding drift",
+    "powershell write json yaml config encoding",
+    "powershell shell script shebang bom",
+    "powershell utf16 default redirection"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (about_Character_Encoding)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_character_encoding",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

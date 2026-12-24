@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-CONC-0002",
+  "original_id": null,
+  "title": "Unbounded Concurrency and Undisposed Jobs or `RunspacePool` Handles",
+  "category": "CONC",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Spawning background jobs (`Start-Job`, `Start-ThreadJob`) or custom `[RunspaceFactory]::CreateRunspacePool` workers",
+  "wound": "Spawning unbounded `Start-Job` child processes exhausts memory and OS handles. Omitting timeouts or skipping `Remove-Job -Force` and `$pool.Dispose()` leaves hung background workers running indefinitely.",
+  "trap": "Authors spawn one `Start-Job` per input item without throttling and skip `finally` cleanup when exceptions interrupt execution.",
+  "circuit_breaker": "If background jobs or runspace pools lack explicit throttle limits, timeouts, and `finally` teardown, stop and bound them.",
+  "reflex": "Prefer `ForEach-Object -Parallel -ThrottleLimit <N>` or `Start-ThreadJob -ThrottleLimit <N>`. Bound `Wait-Job -Timeout` and release jobs or call `.Dispose()` inside `finally {}`.",
+  "socratic_probe": "Do your background jobs or runspace pools enforce explicit `-ThrottleLimit` and `finally` disposal? Did you stop to add timeout and cleanup guards?",
+  "keywords": [
+    "powershell throttlelimit parallel workers",
+    "powershell wait-job timeout cleanup",
+    "powershell remove-job finally block",
+    "powershell runspacepool dispose close",
+    "powershell start-threadjob versus start-job",
+    "powershell bounded concurrency background tasks",
+    "powershell parallel batch worker lifecycle",
+    "powershell clean up background jobs",
+    "powershell runspacefactory pool teardown",
+    "powershell receive-job timeout handling"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (about_Thread_Jobs and about_Remote_Variables)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_thread_jobs",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

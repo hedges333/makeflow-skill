@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-WIRE-0002",
+  "original_id": null,
+  "title": "`ConvertTo-Json` Emitting a JSON Object Instead of an Array for Single-Item Collections",
+  "category": "WIRE",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Serializing arrays of zero, one, or many items into JSON arrays for APIs or config files",
+  "wound": "Piping a single-element array into `ConvertTo-Json` unrolls it into a scalar object, emitting `{...}` instead of `[{...}]`. Downstream strict APIs or JSON schemas reject the non-array payload.",
+  "trap": "Authors pipe `@($items) | ConvertTo-Json` assuming the `@(...)` wrapper guarantees a top-level JSON array `[...]`.",
+  "circuit_breaker": "If a JSON contract expects a top-level array, halt before piping directly into `ConvertTo-Json`.",
+  "reflex": "Use `ConvertTo-Json -AsArray -Depth <N>` on PowerShell 7+. For PowerShell 5.1, pass `ConvertTo-Json -InputObject @($items) -Depth <N>` or pipe `, @($items)`.",
+  "socratic_probe": "Will a one-item list piped to `ConvertTo-Json` emit a JSON object instead of an array? Did you halt to use `-AsArray` or `-InputObject @($items)`?",
+  "keywords": [
+    "powershell convertto-json single item array",
+    "powershell convertto-json asarray switch",
+    "powershell force json array output",
+    "powershell empty array convertto-json",
+    "powershell json array schema payload",
+    "powershell convertto-json inputobject array",
+    "powershell unary comma convertto-json",
+    "powershell serialize list to json array",
+    "powershell json top level array",
+    "powershell api array body serialization"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (ConvertTo-Json)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/convertto-json",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

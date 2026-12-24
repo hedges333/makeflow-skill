@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-WIRE-0003",
+  "original_id": null,
+  "title": "`ConvertFrom-Json` Colliding Case-Variant or Empty Keys Without `-AsHashtable`",
+  "category": "WIRE",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Parsing external JSON payloads containing arbitrary map keys, empty keys, or case-variant keys (`id` and `ID`)",
+  "wound": "`ConvertFrom-Json` creates case-insensitive `PSCustomObject` properties by default. External JSON objects with keys differing only in letter case (`id` and `ID`) or empty keys throw parse exceptions or lose data.",
+  "trap": "Developers parse dynamic third-party JSON maps into default `PSCustomObject` instances without realizing property names ignore letter case.",
+  "circuit_breaker": "If JSON payloads contain dynamic user-defined map keys or case-variant fields, stop and enable `-AsHashtable`.",
+  "reflex": "Pass `ConvertFrom-Json -AsHashtable` on PowerShell 6+ to preserve case-sensitive keys in an ordered hashtable. On PowerShell 5.1, use dictionary-based JSON deserializers.",
+  "socratic_probe": "Could external JSON keys differ only by casing and collide on a `PSCustomObject`? Did you stop to pass `-AsHashtable` to `ConvertFrom-Json`?",
+  "keywords": [
+    "powershell convertfrom-json ashashtable",
+    "powershell parse json case sensitive keys",
+    "powershell json dynamic map keys",
+    "powershell convertfrom-json duplicate casing",
+    "powershell parse api json dictionary",
+    "powershell ordered hashtable from json",
+    "powershell deserialize json map",
+    "powershell json empty key parsing",
+    "powershell read third party json payload",
+    "powershell pscustomobject json key collision"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (ConvertFrom-Json)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/convertfrom-json",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

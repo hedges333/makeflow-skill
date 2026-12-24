@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-STORAGE-0002",
+  "original_id": null,
+  "title": ".NET Relative Path Resolution Diverging From PowerShell `$PWD` Location Stack",
+  "category": "STORAGE",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Calling `[System.IO.File]`, `[System.IO.Path]::GetFullPath()`, `[System.IO.Directory]`, or other .NET APIs with relative paths",
+  "wound": "`Set-Location` (`cd`) and `Push-Location` update PowerShell provider location (`$PWD`) without changing `[System.Environment]::CurrentDirectory`. Passing a relative path to `[System.IO.File]::WriteAllText()` writes to the process startup folder instead of `$PWD`.",
+  "trap": "Developers assume .NET file APIs resolve relative paths against PowerShell's current directory (`$PWD`).",
+  "circuit_breaker": "If a .NET I/O method receives a relative path, halt and resolve it through PowerShell's provider path first.",
+  "reflex": "Resolve paths via `$PSCmdlet.GetUnresolvedProviderPathFromPSPath($path)` in advanced functions. In scripts, call `$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($path)` before calling .NET file APIs.",
+  "socratic_probe": "Will `[System.IO.File]` resolve this relative path against `[Environment]::CurrentDirectory` instead of `$PWD`? Did you halt to resolve via `GetUnresolvedProviderPathFromPSPath`?",
+  "keywords": [
+    "powershell net file relative path",
+    "powershell environment currentdirectory versus pwd",
+    "powershell system io file writealltext path",
+    "powershell getunresolvedproviderpathfrompspath",
+    "powershell set-location dotnet api",
+    "powershell resolve relative path dotnet",
+    "powershell providerpath join-path",
+    "powershell push-location net io",
+    "powershell system io path getfullpath",
+    "powershell working directory mismatch dotnet"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (about_Providers)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_providers",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
