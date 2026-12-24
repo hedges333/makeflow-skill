@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-R-TYPE-0005",
+  "original_id": null,
+  "title": "Column Type Drift From Unspecified readr CSV Type Guessing",
+  "category": "TYPE",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "readr"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Ingesting CSV, TSV, or delimited files in production R pipelines with readr::read_csv() or read_delim()",
+  "wound": "`readr::read_csv()` guesses column types from the first 1,000 rows by default. Sparse columns or IDs with leading zeros such as postal codes parse as numeric or `logical`, turning later string values into `NA`.",
+  "trap": "Developers rely on automatic column guessing during exploration and keep the same unpinned call in production pipelines.",
+  "circuit_breaker": "If an ingestion script calls `read_csv()` or `read_delim()` without `col_types`, stop and declare an explicit schema.",
+  "reflex": "Pass explicit `col_types = readr::cols(...)` on every production reader and assert zero rows in `readr::problems(df)`.",
+  "socratic_probe": "Could `readr::read_csv()` guess the wrong column type from the first 1,000 rows and turn late values into `NA`? Did you stop to declare explicit `col_types` and check `readr::problems()`?",
+  "keywords": [
+    "readr read_csv schema",
+    "readr read_delim col_types",
+    "csv column type specification r",
+    "leading zeros postal code csv r",
+    "sparse column csv ingestion r",
+    "readr::cols",
+    "readr::problems",
+    "guess_max csv parsing r",
+    "import delimited file r",
+    "typed csv reader r"
+  ],
+  "license": "MIT",
+  "reference_source": "readr read_delim() Reference",
+  "reference_url": "https://readr.tidyverse.org/reference/read_delim.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

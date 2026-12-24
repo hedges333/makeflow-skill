@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-R-TEST-0001",
+  "original_id": null,
+  "title": "Global RNG Stream Pollution From Bare set.seed() Calls",
+  "category": "TEST",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "withr",
+    "testthat"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Seeding random number generation inside R unit tests, simulations, or helper functions",
+  "wound": "Calling `set.seed(42)` directly overwrites `.Random.seed` globally across the entire R session. Later tests or user simulations silently lose independence and produce order-dependent or duplicated random draws.",
+  "trap": "Developers call bare `set.seed()` at the top of a test or helper function to make sampling deterministic.",
+  "circuit_breaker": "If a function or test calls bare `set.seed()` directly, stop and scope the RNG state.",
+  "reflex": "Scope deterministic random streams with `withr::local_seed(seed)` or `withr::with_seed(seed, expr)` so `.Random.seed` restores cleanly on exit.",
+  "socratic_probe": "Will calling bare `set.seed()` alter `.Random.seed` for subsequent tests or user simulations? Did you stop to scope deterministic randomness with `withr::local_seed()`?",
+  "keywords": [
+    "r deterministic random seed test",
+    "withr::local_seed",
+    "withr::with_seed",
+    "preserve .Random.seed r",
+    "testthat reproducible randomness",
+    "scoped rng state r",
+    "simulation helper seed r",
+    "avoid global set.seed r"
+  ],
+  "license": "MIT",
+  "reference_source": "withr local_seed() Reference",
+  "reference_url": "https://withr.r-lib.org/reference/with_seed.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

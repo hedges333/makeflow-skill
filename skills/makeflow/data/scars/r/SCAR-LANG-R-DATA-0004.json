@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-R-DATA-0004",
+  "original_id": null,
+  "title": "NA Rows Leaked by Base Data Frame Logical Subsetting",
+  "category": "DATA",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "dplyr",
+    "tibble"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Filtering rows of a base data.frame or vector using logical comparisons on columns that may contain NA",
+  "wound": "Subsetting `df[df$status == \"ok\", ]` keeps every row where `status` is `NA` and fills every column of those rows with `NA`. Downstream summaries then process fabricated all-`NA` rows.",
+  "trap": "Developers expect logical bracket indexing `df[cond, ]` to drop `NA` entries like SQL `WHERE` or `dplyr::filter()`.",
+  "circuit_breaker": "If code filters rows with base bracket logical indexing `df[cond, ]`, stop and check `NA` handling.",
+  "reflex": "Filter tables with `dplyr::filter()`, `%in%`, or `df[which(cond), , drop = FALSE]` so `NA` entries never produce phantom rows.",
+  "socratic_probe": "When a column holds `NA`, will `df[df$col == val, ]` insert phantom all-`NA` rows? Did you stop to use `dplyr::filter()`, `%in%`, or `which()`?",
+  "keywords": [
+    "r filter data frame rows",
+    "base r logical subsetting",
+    "subset rows with missing values",
+    "r conditional row selection",
+    "dplyr::filter missing values",
+    "which logical index r",
+    "in operator missing values r",
+    "handle NA in row filter",
+    "data frame row indexing",
+    "logical mask subsetting r",
+    "exclude NA rows r"
+  ],
+  "license": "MIT",
+  "reference_source": "tibble Subsetting Invariants Vignette",
+  "reference_url": "https://tibble.tidyverse.org/articles/invariants.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

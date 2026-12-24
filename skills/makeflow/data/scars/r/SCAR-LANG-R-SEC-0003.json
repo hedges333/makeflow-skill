@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-R-SEC-0003",
+  "original_id": null,
+  "title": "Unvalidated Relative Path Traversal in file.path() and fs::path()",
+  "category": "SEC",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "fs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Resolving user-supplied filenames or archive entries inside an R target directory",
+  "wound": "Joining untrusted filenames with `file.path(base_dir, name)` or `fs::path(base_dir, name)` accepts `../` traversal segments and absolute paths. Writes or reads then escape `base_dir` across the host filesystem.",
+  "trap": "Developers assume `file.path(root, name)` confines the resulting path beneath `root`.",
+  "circuit_breaker": "If code joins untrusted path input onto a base directory without canonical containment checks, stop immediately.",
+  "reflex": "Canonicalize existing base directories with `fs::path_real()`, normalize candidate targets with `fs::path_norm(fs::path_abs(...))`, and require `fs::path_has_parent(target, base_real)`.",
+  "socratic_probe": "Could `../` segments or an absolute filename escape `base_dir` after `file.path()`? Did you halt to verify containment with `fs::path_real()` and `fs::path_has_parent()`?",
+  "keywords": [
+    "r join user filename directory",
+    "fs::path_real canonical path",
+    "fs::path_has_parent containment",
+    "fs::path_norm path_abs",
+    "validate output file path r",
+    "safe upload directory path r",
+    "confine archive extraction path r",
+    "resolve relative path safely r",
+    "file.path directory boundary r"
+  ],
+  "license": "MIT",
+  "reference_source": "fs Path Math Reference",
+  "reference_url": "https://fs.r-lib.org/reference/path_math.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-R-DATA-0003",
+  "original_id": null,
+  "title": "Silent Base-R Vector Recycling on Mismatched Lengths",
+  "category": "DATA",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "vctrs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Combining or running elementwise arithmetic and logical operations on two or more R vectors",
+  "wound": "Base R silently repeats shorter vectors when the longer vector length is an exact multiple. Mismatched lengths such as 2 and 4 produce corrupted calculations with zero warnings.",
+  "trap": "Developers assume R signals a problem whenever two vectors have unequal lengths.",
+  "circuit_breaker": "If vectorized arithmetic combines two dynamic vectors of potentially different lengths, stop and assert equal sizes.",
+  "reflex": "Validate shared vector sizes with `vctrs::vec_recycle_common()` or explicit length checks allowing only matching sizes or length 1.",
+  "socratic_probe": "Could base R silently recycle a shorter vector when the longer vector length is a multiple? Did you stop to enforce `vctrs::vec_recycle_common()` or length assertions?",
+  "keywords": [
+    "r vector arithmetic",
+    "elementwise vector operations r",
+    "combine vectors r",
+    "vector length alignment",
+    "vctrs::vec_recycle_common",
+    "vctrs::vec_size_common",
+    "r vector broadcasting",
+    "strict vector recycling",
+    "columnwise calculation r",
+    "mismatched vector lengths",
+    "validate vector size r",
+    "mutate vector lengths"
+  ],
+  "license": "MIT",
+  "reference_source": "vctrs Developer FAQ Recycling Rules",
+  "reference_url": "https://vctrs.r-lib.org/reference/theory-faq-recycling.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

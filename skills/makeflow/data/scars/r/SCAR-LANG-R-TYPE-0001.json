@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-R-TYPE-0001",
+  "original_id": null,
+  "title": "Direct class(x) == \"foo\" Fails on Multi-Class S3 Objects",
+  "category": "TYPE",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "lintr",
+    "tibble"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Checking object class membership in R functions and control flow",
+  "wound": "S3 objects such as tibbles (`c(\"tbl_df\", \"tbl\", \"data.frame\")`) and `POSIXct` carry multi-element class vectors. Writing `if (class(x) == \"data.frame\")` returns a multi-element logical vector and aborts in R 4.2+.",
+  "trap": "Developers assume `class(x)` always returns a single string representing one concrete type.",
+  "circuit_breaker": "If code compares `class(x)` with `==`, `!=`, or `%in%`, stop and use `inherits()`.",
+  "reflex": "Check S3 and S4 inheritance with `inherits(x, \"data.frame\")` or dedicated predicates such as `is.data.frame(x)`.",
+  "socratic_probe": "What length does `class(x)` return for a `tibble` or `POSIXct` object? Did you stop to check membership with `inherits()`?",
+  "keywords": [
+    "r check object class",
+    "class equals data.frame r",
+    "inherits s3 class r",
+    "multi class vector r",
+    "posixct class check",
+    "tibble data.frame check",
+    "type dispatch check r",
+    "class_equals_linter",
+    "is.data.frame predicate",
+    "s3 inheritance check r"
+  ],
+  "license": "MIT",
+  "reference_source": "lintr class_equals_linter Documentation",
+  "reference_url": "https://lintr.r-lib.org/reference/class_equals_linter.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

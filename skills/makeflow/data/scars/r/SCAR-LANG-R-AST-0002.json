@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-R-AST-0002",
+  "original_id": null,
+  "title": "Unembraced Column Arguments Failing Inside Tidy-Eval Wrapper Functions",
+  "category": "AST",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "rlang",
+    "dplyr"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Forwarding bare column expressions or dynamic column names through wrapper functions into dplyr or tidyr",
+  "wound": "Writing `summarize_col <- function(df, col) dplyr::summarise(df, avg = mean(col))` searches for a literal column named `\"col\"` instead of evaluating the user column argument.",
+  "trap": "Developers pass bare column arguments directly into data-masking verbs as if tidy evaluation forwarded symbols automatically.",
+  "circuit_breaker": "If a wrapper function forwards a column parameter into a `dplyr` verb without `{{ }}` or `.data[[ ]]`, stop.",
+  "reflex": "Forward user expressions with the embracing operator `{{ col }}` or accept string column names via `.data[[col]]` and `tidyselect::all_of(cols)`.",
+  "socratic_probe": "Does the wrapper function forward the caller column expression with `{{ col }}` or look up a literal column name? Did you stop to embrace or use `.data[[col]]`?",
+  "keywords": [
+    "dplyr wrapper function column argument",
+    "rlang embrace operator curly curly",
+    "pass column name to dplyr function",
+    "tidy eval forwarding r",
+    "dynamic column selection all_of",
+    "character column name .data",
+    "indirection in dplyr",
+    "write reusable tidyverse helper"
+  ],
+  "license": "MIT",
+  "reference_source": "dplyr Programming Vignette",
+  "reference_url": "https://dplyr.tidyverse.org/articles/programming.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

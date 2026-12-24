@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-R-DATA-0005",
+  "original_id": null,
+  "title": "Direct as.numeric() on Factors Returns Internal Integer Level Codes",
+  "category": "DATA",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "forcats",
+    "readr"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Converting R factor vectors containing numeric labels into numeric values",
+  "wound": "Calling `as.numeric(factor(c(\"10\", \"20\")))` returns internal level indices `1` and `2` instead of `10` and `20`. Downstream models and totals then compute silently on wrong numbers.",
+  "trap": "Developers treat R factors like string vectors and expect `as.numeric(f)` to parse visible labels.",
+  "circuit_breaker": "If code calls `as.numeric()` or `as.double()` on an input that may be a `factor`, stop immediately.",
+  "reflex": "Convert numeric factor labels with `as.numeric(as.character(f))` or `readr::parse_number(as.character(f))`. Manage categorical levels explicitly with `forcats`.",
+  "socratic_probe": "Could an input column be a `factor` whose `as.numeric()` result returns internal integer codes? Did you halt to convert through `as.character()` first?",
+  "keywords": [
+    "r factor to numeric",
+    "convert factor labels to numbers",
+    "as.numeric factor r",
+    "as.double factor r",
+    "categorical column numeric conversion",
+    "forcats factor conversion",
+    "readr::parse_number factor",
+    "as.character before as.numeric",
+    "r factor levels parsing",
+    "numeric labels in factor"
+  ],
+  "license": "MIT",
+  "reference_source": "forcats Package Reference",
+  "reference_url": "https://forcats.tidyverse.org/reference/index.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

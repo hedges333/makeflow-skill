@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-R-MATH-0002",
+  "original_id": null,
+  "title": "min() and max() Return Inf or -Inf on Empty or All-NA Vectors",
+  "category": "MATH",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "vctrs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Computing min(), max(), or range() with na.rm = TRUE over grouped or filtered numeric slices in R",
+  "wound": "Calling `min(x, na.rm = TRUE)` on an empty or all-`NA` group emits a warning and returns `Inf`, while `max()` returns `-Inf`. Those sentinel infinities silently poison ratios, thresholds, and plots.",
+  "trap": "Developers expect `min(x, na.rm = TRUE)` to return `NA_real_` when no finite observations remain.",
+  "circuit_breaker": "If grouped summaries call `min()`, `max()`, or `range()` with `na.rm = TRUE`, stop and handle empty groups.",
+  "reflex": "Filter non-missing values first and return explicit `NA_real_` when zero observations remain, or guard outputs with `is.finite()`.",
+  "socratic_probe": "What value will `min(x, na.rm = TRUE)` or `max(x, na.rm = TRUE)` return for an all-`NA` group? Did you stop to return explicit `NA_real_` on empty slices?",
+  "keywords": [
+    "r min max na.rm TRUE",
+    "grouped summary empty vector r",
+    "range function all NA r",
+    "infinite result min max r",
+    "safe group extremum r",
+    "summarise min max missing group",
+    "is.finite guard r",
+    "return NA_real_ empty vector"
+  ],
+  "license": "MIT",
+  "reference_source": "vctrs Type and Size Stability Vignette",
+  "reference_url": "https://vctrs.r-lib.org/articles/stability.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

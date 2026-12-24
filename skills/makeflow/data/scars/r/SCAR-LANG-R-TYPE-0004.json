@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-R-TYPE-0004",
+  "original_id": null,
+  "title": "Implicit Coercion Loss When Combining Heterogeneous Vectors via c()",
+  "category": "TYPE",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "vctrs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Concatenating vectors or binding rows from heterogeneous sources (Date, POSIXct, factor, numeric, character) in R",
+  "wound": "Calling base `c()` across mixed types silently downgrades numbers to strings, strips `POSIXct` timezones, or converts dates into epoch integers when `c(numeric, Date)` puts numeric first.",
+  "trap": "Developers assume `c()` validates type compatibility or preserves attributes regardless of argument order.",
+  "circuit_breaker": "If code combines dynamic vectors or data-frame rows from separate inputs, stop and enforce prototype checks.",
+  "reflex": "Combine vectors with `vctrs::vec_c()` and row-bind tables with `vctrs::vec_rbind()` or `dplyr::bind_rows()` so incompatible types abort immediately.",
+  "socratic_probe": "Could base `c()` silently coerce mixed types or drop `POSIXct` timezone attributes depending on argument order? Did you stop to use `vctrs::vec_c()` or `vctrs::vec_rbind()`?",
+  "keywords": [
+    "r concatenate vectors",
+    "combine heterogeneous vectors r",
+    "vctrs::vec_c",
+    "vctrs::vec_rbind",
+    "dplyr::bind_rows",
+    "combine dates and timestamps r",
+    "preserve vector prototype r",
+    "strict type coercion r",
+    "row bind data frames r",
+    "merge factor vectors r"
+  ],
+  "license": "MIT",
+  "reference_source": "vctrs Prototypes and Sizes Vignette",
+  "reference_url": "https://vctrs.r-lib.org/articles/type-size.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

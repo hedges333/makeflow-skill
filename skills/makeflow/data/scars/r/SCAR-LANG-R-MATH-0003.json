@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-R-MATH-0003",
+  "original_id": null,
+  "title": "Blanket na.rm = TRUE Masking Unexpected Missingness in Summaries",
+  "category": "MATH",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "dplyr"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Aggregating financial, scientific, or quality metrics with sum(), mean(), or sd() in R",
+  "wound": "Setting `na.rm = TRUE` reflexively drops missing values produced by broken joins, parse problems, or missing sensor rows. Reports ship biased averages and understated totals without raising any signal.",
+  "trap": "Developers add `na.rm = TRUE` to every summary function to silence `NA` outputs instead of checking why missing values appeared.",
+  "circuit_breaker": "If a required metric pipeline adds `na.rm = TRUE` without a missingness policy, stop and validate `anyNA()` first.",
+  "reflex": "Let `NA` propagate by default on required fields, or record missing counts (`sum(is.na(x))`) alongside every intentional `na.rm = TRUE` aggregate.",
+  "socratic_probe": "Could blanket `na.rm = TRUE` hide missing values caused by an upstream join or parse mismatch? Did you stop to audit `anyNA()` or log missing counts?",
+  "keywords": [
+    "r mean sum sd na.rm",
+    "missing value policy r",
+    "aggregate numeric metrics r",
+    "dplyr summarise missingness",
+    "propagate NA in calculations",
+    "audit missing count r",
+    "anyNA validation before aggregate",
+    "statistical summary missing values r"
+  ],
+  "license": "MIT",
+  "reference_source": "dplyr summarise() Reference",
+  "reference_url": "https://dplyr.tidyverse.org/reference/summarise.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-R-SEC-0002",
+  "original_id": null,
+  "title": "Untrusted readRDS() and load() Deserialization and Workspace Pollution",
+  "category": "SEC",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "lintr",
+    "readr"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Loading serialized data files across trust boundaries or sharing artifacts between R pipelines",
+  "wound": "`load()` injects arbitrary symbol names directly into the caller environment and overwrites existing variables silently. Both `load()` and `readRDS()` deserialize live R environments, active bindings, and promises from untrusted files.",
+  "trap": "Developers exchange `.RData` or `.rds` files from external uploads as if binary R formats held passive data only.",
+  "circuit_breaker": "If code calls `load()` or `readRDS()` on untrusted or external files, stop immediately.",
+  "reflex": "Exchange untrusted data using passive schemas such as JSON, CSV (`readr`), or Parquet. Never call `load()` in reusable libraries. Isolate trusted `.rds` loads explicitly.",
+  "socratic_probe": "Could an untrusted `.RData` or `.rds` file overwrite local symbols or execute active bindings on load? Did you halt to switch to JSON, CSV, or Parquet?",
+  "keywords": [
+    "r load rdata file",
+    "readRDS saveRDS serialization r",
+    "deserialize external data r",
+    "safe data exchange format r",
+    "avoid workspace overwrite load r",
+    "json csv parquet import r",
+    "undesirable_function_linter",
+    "trusted artifact loading r",
+    "passive data serialization r"
+  ],
+  "license": "MIT",
+  "reference_source": "lintr undesirable_function_linter Documentation",
+  "reference_url": "https://lintr.r-lib.org/reference/undesirable_function_linter.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

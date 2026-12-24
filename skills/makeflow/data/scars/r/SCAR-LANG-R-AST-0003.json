@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-R-AST-0003",
+  "original_id": null,
+  "title": "Silent Typo Swallowing in Unused ... Ellipsis Arguments",
+  "category": "AST",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "rlang"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining R functions or S3 methods that accept ... dots parameters",
+  "wound": "Functions accepting `...` without consuming or checking extra arguments silently ignore misspelled named options such as `na.mr = TRUE` instead of signaling a problem. Callers receive wrong defaults silently.",
+  "trap": "Developers add `...` for S3 generic compatibility or future extensibility and forget that R never validates unused dots by default.",
+  "circuit_breaker": "If a function signature includes `...`, stop and verify whether dots are checked or strictly forwarded.",
+  "reflex": "Call `rlang::check_dots_empty()` when `...` must stay unused and `rlang::check_dots_used()` when forwarding `...` to downstream helpers.",
+  "socratic_probe": "If a caller misspells an optional argument passed into `...`, will the function reject the unknown argument? Did you stop to add `rlang::check_dots_used()` or `rlang::check_dots_empty()`?",
+  "keywords": [
+    "r ellipsis dots arguments",
+    "rlang::check_dots_used",
+    "rlang::check_dots_empty",
+    "rlang::check_dots_unnamed",
+    "s3 method dots validation",
+    "forward dynamic dots r",
+    "validate optional named arguments r",
+    "strict function arguments r",
+    "dots checking rlang"
+  ],
+  "license": "MIT",
+  "reference_source": "rlang check_dots_used() Reference",
+  "reference_url": "https://rlang.r-lib.org/reference/check_dots_used.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

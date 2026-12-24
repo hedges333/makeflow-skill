@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-R-PERF-0004",
+  "original_id": null,
+  "title": "Full-Vector Allocation With any(is.na(x)) and any(duplicated(x))",
+  "category": "PERF",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "lintr"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Checking large R vectors or columns for the presence of missing or duplicate entries",
+  "wound": "Writing `any(is.na(x))` or `any(duplicated(x))` materializes a full-length logical vector over millions of elements before scanning. Memory spikes and latency grows linearly even when index 1 already matches.",
+  "trap": "Developers compose `any()` with `is.na()` or `duplicated()` instead of calling base R short-circuiting C primitives.",
+  "circuit_breaker": "If code checks vector missingness or duplicates via `any(is.na(x))` or `any(duplicated(x))`, stop and switch primitives.",
+  "reflex": "Call `anyNA(x)` for missing-value presence checks and `anyDuplicated(x) > 0L` for duplicate detection so scanning halts at the first hit.",
+  "socratic_probe": "Does `any(is.na(x))` or `any(duplicated(x))` allocate an unnecessary full-length logical vector? Did you stop to use short-circuiting `anyNA()` and `anyDuplicated()`?",
+  "keywords": [
+    "r check missing values in vector",
+    "anyNA fast check r",
+    "anyDuplicated duplicate check r",
+    "short circuit vector scan r",
+    "any_is_na_linter",
+    "any_duplicated_linter",
+    "large vector NA detection r",
+    "check duplicate keys r",
+    "avoid intermediate logical vector r"
+  ],
+  "license": "MIT",
+  "reference_source": "lintr any_is_na_linter Documentation",
+  "reference_url": "https://lintr.r-lib.org/reference/any_is_na_linter.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

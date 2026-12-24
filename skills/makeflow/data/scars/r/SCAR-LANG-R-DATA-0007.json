@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-R-DATA-0007",
+  "original_id": null,
+  "title": "Dynamic Count 1:n Reverses to c(1, 0) When n Is Zero",
+  "category": "DATA",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "lintr"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building loop sequences from computed counts or parameter variables (1:n) in R",
+  "wound": "While default `seq_linter` flags inline `1:length(x)`, a computed variable `n <- nrow(df); for (i in 1:n)` silently generates `c(1, 0)` when `n` equals `0`. The loop executes twice on invalid indices.",
+  "trap": "Developers store `n <- nrow(df)` in a variable and assume `1:n` produces an empty sequence when `n` is `0`.",
+  "circuit_breaker": "If a loop or sequence expression writes `1:n` for any runtime count `n`, stop immediately.",
+  "reflex": "Generate index sequences with `seq_len(n)` for counts and `seq_along(x)` for objects so zero-length inputs yield zero iterations.",
+  "socratic_probe": "What sequence will `1:n` generate when the computed count `n` equals zero? Did you stop to replace `1:n` with `seq_len(n)` or `seq_along(x)`?",
+  "keywords": [
+    "r for loop index sequence",
+    "colon operator sequence r",
+    "seq_len count loop",
+    "seq_along vector loop",
+    "iterate zero rows r",
+    "empty data frame loop r",
+    "dynamic loop bounds r",
+    "r integer sequence generation",
+    "loop over nrow r",
+    "safe range generation r"
+  ],
+  "license": "MIT",
+  "reference_source": "lintr seq_linter Documentation",
+  "reference_url": "https://lintr.r-lib.org/reference/seq_linter.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-R-SEC-0004",
+  "original_id": null,
+  "title": "Credential Exposure in Printed httr2 Requests and Source Scripts",
+  "category": "SEC",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "httr2"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Attaching API tokens, authorization headers, or secrets to outbound HTTP requests in R",
+  "wound": "Passing custom secret headers like `X-API-Key` to plain `httr2::req_headers()` prints raw credentials in logs, tracebacks, and `testthat` snapshots. Only `Authorization` redacts automatically by default in `httr2`.",
+  "trap": "Developers pass custom secret headers through standard `req_headers()` and assume `httr2` redacts every sensitive header automatically.",
+  "circuit_breaker": "If an HTTP request sets secret headers without redaction or reads hardcoded keys, stop immediately.",
+  "reflex": "Load credentials from `Sys.getenv()` and attach secret headers via `httr2::req_headers_redacted()` or `httr2::req_auth_bearer_token()` so printed requests stay redacted.",
+  "socratic_probe": "Could printing an `httr2` request object or traceback expose custom secret headers like `X-API-Key` in CI logs? Did you halt to use `Sys.getenv()` and `httr2::req_headers_redacted()`?",
+  "keywords": [
+    "httr2 authorization header",
+    "httr2::req_headers_redacted",
+    "httr2::req_auth_bearer_token",
+    "r api key environment variable",
+    "Sys.getenv secret token r",
+    "redact http headers r",
+    "http client credentials r",
+    "print httr2 request safely",
+    "oauth bearer token httr2"
+  ],
+  "license": "MIT",
+  "reference_source": "httr2 req_headers() Reference",
+  "reference_url": "https://httr2.r-lib.org/reference/req_headers.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

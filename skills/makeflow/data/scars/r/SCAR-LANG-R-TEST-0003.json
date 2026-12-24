@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-R-TEST-0003",
+  "original_id": null,
+  "title": "Loose expect_equal() Masking Integer-vs-Double Type Drift",
+  "category": "TEST",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "testthat"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing assertions for exact return types, integer IDs, or strict value contracts in testthat edition 3",
+  "wound": "`testthat::expect_equal(1L, 1.0)` passes despite integer-to-double type drift because numeric tolerance ignores integer vs double storage differences. Type regressions in counts, keys, or API contracts slip past unit suites undetected.",
+  "trap": "Developers default to `expect_equal()` for every assertion, even when exact type and attribute identity is the contract.",
+  "circuit_breaker": "If a test verifies exact return types, integer values, or S3 attributes with `expect_equal()`, stop and switch to `expect_identical()`.",
+  "reflex": "Default to `testthat::expect_identical()` for exact type and value contracts. Reserve `testthat::expect_equal(tolerance = ...)` strictly for floating-point numerical approximations.",
+  "socratic_probe": "Could `testthat::expect_equal()` mask an integer-to-double type regression through default numeric tolerance? Did you stop to assert exact contracts with `testthat::expect_identical()`?",
+  "keywords": [
+    "testthat expect_identical vs expect_equal",
+    "strict type assertion testthat",
+    "integer vs double test r",
+    "floating point tolerance testthat",
+    "testthat edition 3 waldo",
+    "exact value contract test r",
+    "assert s3 attributes testthat",
+    "unit test assertions r"
+  ],
+  "license": "MIT",
+  "reference_source": "testthat Equality Expectations Reference",
+  "reference_url": "https://testthat.r-lib.org/reference/equality-expectations.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

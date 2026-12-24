@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-R-STORAGE-0002",
+  "original_id": null,
+  "title": "Orphaned tempfile() Artifacts and Shared tempdir() Collisions",
+  "category": "STORAGE",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "withr"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating scratch files or temporary working directories in R functions and testthat suites",
+  "wound": "Writing fixed filenames inside `tempdir()` causes collisions across sequential tests. Creating bare `tempfile()` paths without cleanup leaves scratch artifacts on disk for the entire R process lifetime.",
+  "trap": "Developers write `file.path(tempdir(), \"out.csv\")` assuming `tempdir()` resets between tests or function calls.",
+  "circuit_breaker": "If code writes fixed filenames into `tempdir()` or creates bare `tempfile()` paths without cleanup, stop.",
+  "reflex": "Allocate unique per-frame scratch paths with `withr::local_tempdir()` or `withr::local_tempfile()` so files delete automatically when the scope exits.",
+  "socratic_probe": "Could fixed filenames inside `tempdir()` collide across tests or leave orphaned scratch files on disk? Did you stop to allocate unique paths with `withr::local_tempdir()`?",
+  "keywords": [
+    "r temporary directory test",
+    "withr::local_tempdir",
+    "withr::local_tempfile",
+    "isolated scratch directory r",
+    "automatic temp file cleanup r",
+    "avoid tempdir filename collision r",
+    "ephemeral test fixture path r",
+    "scoped temp folder r"
+  ],
+  "license": "MIT",
+  "reference_source": "withr local_tempfile() Reference",
+  "reference_url": "https://withr.r-lib.org/reference/with_tempfile.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

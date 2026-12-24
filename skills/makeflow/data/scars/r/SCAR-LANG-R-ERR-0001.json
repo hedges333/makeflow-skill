@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-R-ERR-0001",
+  "original_id": null,
+  "title": "Bare on.exit() Overwriting Earlier Cleanup Handlers",
+  "category": "ERR",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "withr"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Registering multiple cleanup handlers for file connections, options, or temp directories inside one R function",
+  "wound": "Calling `on.exit(expr2)` without `add = TRUE` overwrites every previously registered `on.exit()` expression in the same frame. Earlier file connections, locks, or directory restorations never run.",
+  "trap": "Developers expect repeated `on.exit()` calls to stack cleanup handlers automatically like `defer` in Go.",
+  "circuit_breaker": "If a function calls `on.exit()` without `add = TRUE`, stop and fix registration immediately.",
+  "reflex": "Pass `on.exit(expr, add = TRUE, after = FALSE)` for LIFO cleanup, or use `withr::defer()` and `withr::local_*()` helpers.",
+  "socratic_probe": "Could a second `on.exit()` call erase an earlier teardown handler in the same function? Did you stop to pass `add = TRUE, after = FALSE` or use `withr::defer()`?",
+  "keywords": [
+    "r on.exit cleanup handler",
+    "multiple on.exit calls r",
+    "on.exit add TRUE after FALSE",
+    "withr::defer cleanup",
+    "close file connection on exit r",
+    "lifo teardown handler r",
+    "resource cleanup function r",
+    "scoped teardown r"
+  ],
+  "license": "MIT",
+  "reference_source": "withr Changing and Restoring State Vignette",
+  "reference_url": "https://withr.r-lib.org/articles/changing-and-restoring-state.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

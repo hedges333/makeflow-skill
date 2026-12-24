@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-R-ARCH-0004",
+  "original_id": null,
+  "title": "Unsafe Side Effects in Package .onLoad() and .onAttach() Hooks",
+  "category": "ARCH",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "lintr"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing package lifecycle hooks .onLoad(), .onAttach(), or .onUnload() in R/zzz.R",
+  "wound": "Printing text with `cat()` or `message()` inside `.onLoad()`, attaching packages with `library()`, or clobbering user `options()` breaks non-interactive pipes and violates `R CMD check` policies.",
+  "trap": "Developers place startup banners or unconditional `options()` overrides inside `.onLoad()` when initializing package defaults.",
+  "circuit_breaker": "If `.onLoad()` emits console output or overwrites existing user `options()`, stop and clean up the hook.",
+  "reflex": "Keep `.onLoad()` silent, set only unset default package options (`!(names(defaults) %in% names(op))`), and reserve `packageStartupMessage()` strictly for `.onAttach()`.",
+  "socratic_probe": "Does `.onLoad()` emit console output or overwrite user-configured options on namespace load? Did you stop to keep `.onLoad()` silent and guard existing options?",
+  "keywords": [
+    "r package onLoad onAttach",
+    "R zzz.R initialization hooks",
+    "packageStartupMessage onAttach",
+    "default package options r",
+    "package_hooks_linter",
+    "namespace load hook r",
+    "quiet package startup r",
+    "R CMD check hook policy"
+  ],
+  "license": "MIT",
+  "reference_source": "lintr package_hooks_linter Documentation",
+  "reference_url": "https://lintr.r-lib.org/reference/package_hooks_linter.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

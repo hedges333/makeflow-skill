@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-R-ARCH-0001",
+  "original_id": null,
+  "title": "Calling library() or require() Inside Package R/*.R Source Files",
+  "category": "ARCH",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "roxygen2"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Referencing dependency functions inside reusable R package modules under R/",
+  "wound": "Calling `library(pkg)` or `require(pkg)` inside `R/*.R` mutates the caller global search path, silently masks unrelated functions across the session, and triggers `R CMD check` warnings.",
+  "trap": "Developers port interactive analysis scripts into `R/` package files while leaving `library()` calls inside functions.",
+  "circuit_breaker": "If any file under `R/` calls `library()` or `require()`, stop and switch to namespace qualification.",
+  "reflex": "Declare dependencies in `DESCRIPTION` (`Imports` or `Suggests`), qualify calls with `pkg::fn()`, and guard optional packages with `rlang::check_installed()`.",
+  "socratic_probe": "Does any `R/*.R` package file call `library()` or `require()` and mutate the caller search path? Did you halt to qualify calls with `pkg::fn()` and `DESCRIPTION` imports?",
+  "keywords": [
+    "r package dependencies DESCRIPTION",
+    "pkg double colon namespace r",
+    "roxygen2 importFrom NAMESPACE",
+    "rlang::check_installed suggests",
+    "port analysis script to r package",
+    "avoid library in R directory",
+    "package namespace qualification r",
+    "reusable r library imports"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Tidyverse Style Guide Package Files",
+  "reference_url": "https://style.tidyverse.org/package-files.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

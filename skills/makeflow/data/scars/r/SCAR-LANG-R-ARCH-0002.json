@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-R-ARCH-0002",
+  "original_id": null,
+  "title": "Hidden Global State Mutation via <<-, attach(), or .GlobalEnv Writes",
+  "category": "ARCH",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "lintr"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Managing shared state, caches, or data frames across R functions and scripts",
+  "wound": "Using super-assignment `<<-`, `attach()`, or `assign(..., envir = .GlobalEnv)` silently mutates caller or global environments. Order-dependent state corrupts parallel workers and breaks repeated unit tests.",
+  "trap": "Developers use `<<-` or `attach()` as shortcuts to update caches or shorten column typing inside functions.",
+  "circuit_breaker": "If R code uses `<<-`, `attach()`, or writes to `.GlobalEnv`, stop and encapsulate state explicitly.",
+  "reflex": "Return updated values explicitly from pure functions, or isolate unavoidable package-local caches inside a private `new.env(parent = emptyenv())`.",
+  "socratic_probe": "Could `<<-`, `attach()`, or `.GlobalEnv` mutation create hidden cross-test coupling across function calls? Did you halt to return values explicitly or use a private `new.env(parent = emptyenv())`?",
+  "keywords": [
+    "r package local cache environment",
+    "new.env parent emptyenv r",
+    "avoid super assignment r",
+    "avoid attach data frame r",
+    "pure function state passing r",
+    "undesirable_operator_linter",
+    "global workspace hygiene r",
+    "encapsulate mutable state r",
+    "reentrant r functions"
+  ],
+  "license": "MIT",
+  "reference_source": "lintr undesirable_operator_linter Documentation",
+  "reference_url": "https://lintr.r-lib.org/reference/undesirable_operator_linter.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

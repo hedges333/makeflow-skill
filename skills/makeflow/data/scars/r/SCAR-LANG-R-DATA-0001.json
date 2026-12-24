@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-R-DATA-0001",
+  "original_id": null,
+  "title": "Matrix and Base Data Frame Dimension Dropping (drop = TRUE)",
+  "category": "DATA",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "tibble"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Subsetting rows or columns from base R matrices or data.frame objects dynamically",
+  "wound": "Subsetting a base `matrix` or `data.frame` with a dynamic index collapses a single row or column into a 1D vector. Downstream code calling `nrow()`, `ncol()`, or column names then fails or returns `NULL`.",
+  "trap": "Developers test indexing with multi-column slices and forget that `[` defaults to `drop = TRUE` in base R.",
+  "circuit_breaker": "If code subsets a base matrix or `data.frame` with dynamic indices, stop and check `drop = FALSE`.",
+  "reflex": "Pass `drop = FALSE` on every base matrix or `data.frame` bracket subset, or convert tables to `tibble::tibble()`.",
+  "socratic_probe": "Could a single-row or single-column subset collapse a matrix or `data.frame` into a vector? Did you stop to set `drop = FALSE` or use `tibble`?",
+  "keywords": [
+    "r matrix subsetting",
+    "r data.frame column selection",
+    "subset single row matrix",
+    "select dynamic columns data frame",
+    "drop equals FALSE",
+    "tibble subsetting invariants",
+    "preserve two dimensional matrix",
+    "preserve data frame dimensions",
+    "nrow ncol after subset",
+    "r bracket indexing",
+    "extract column subset",
+    "tibble::as_tibble"
+  ],
+  "license": "MIT",
+  "reference_source": "tibble Subsetting Invariants Vignette",
+  "reference_url": "https://tibble.tidyverse.org/articles/invariants.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

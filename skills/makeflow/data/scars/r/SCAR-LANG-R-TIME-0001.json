@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-R-TIME-0001",
+  "original_id": null,
+  "title": "Confusing lubridate::with_tz() Display Conversion With force_tz() Instant Rewrite",
+  "category": "TIME",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "lubridate"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Converting or normalizing POSIXct timestamps across time zones in R",
+  "wound": "`lubridate::force_tz()` rewrites the underlying UTC instant while keeping clock digits, whereas `lubridate::with_tz()` preserves the UTC instant and changes display zone. Swapping them shifts timestamps by hours and breaks time joins.",
+  "trap": "Developers call `force_tz()` when converting an existing UTC timestamp for display, or call `with_tz()` when fixing mislabeled naive clock times.",
+  "circuit_breaker": "If timestamp code calls `force_tz()` or `with_tz()`, stop and verify whether the UTC instant should change.",
+  "reflex": "Use `lubridate::with_tz()` to display the same instant in another timezone. Use `lubridate::force_tz()` strictly to attach a timezone to mislabeled clock readings.",
+  "socratic_probe": "Should the timezone operation preserve the UTC instant (`with_tz()`) or reinterpret clock digits (`force_tz()`)? Did you stop to confirm the exact UTC instant contract?",
+  "keywords": [
+    "lubridate with_tz vs force_tz",
+    "r posixct timezone conversion",
+    "convert utc timestamp to local r",
+    "attach timezone naive timestamp r",
+    "normalize timestamp timezone r",
+    "posixct tzone attribute r",
+    "time series timezone alignment r",
+    "lubridate timezone handling"
+  ],
+  "license": "MIT",
+  "reference_source": "lubridate force_tz() Reference",
+  "reference_url": "https://lubridate.tidyverse.org/reference/force_tz.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
