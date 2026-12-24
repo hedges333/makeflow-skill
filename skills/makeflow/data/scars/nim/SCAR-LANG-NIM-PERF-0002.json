@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-NIM-PERF-0002",
+  "original_id": null,
+  "title": "Missing =wasMoved or Resource Reset in Custom Destructor Hooks",
+  "category": "PERF",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing custom =destroy, =sink, =copy, or =dup lifetime hooks on Nim objects owning native handles",
+  "wound": "A custom `=sink` or move sequence leaving raw pointers intact in the source causes `=destroy` to double-free memory or close live handles.",
+  "trap": "Developers write custom `=destroy` hooks for C handles without defining matching `=copy`, `=sink`, and `=wasMoved` hooks or guarding nil handles.",
+  "circuit_breaker": "If a custom type defines `=destroy` for raw handles, stop and implement `=wasMoved` and `=copy` rules.",
+  "reflex": "Guard `=destroy` against nil handles and zero fields in `=wasMoved`. Disable copying or deep-copy inside `=copy` and `=dup`.",
+  "socratic_probe": "Does a custom `=destroy` hook guard against nil handles after `=wasMoved` resets a moved source? Did you stop to verify `=copy`?",
+  "keywords": [
+    "nim custom destructor destroy hook",
+    "nim sink hook ownership",
+    "nim copy hook deep clone",
+    "nim dup hook optimization",
+    "nim wasMoved sink hook",
+    "nim move semantics",
+    "nim lifetime tracking hooks",
+    "nim resource wrapper object",
+    "nim RAII file handle",
+    "nim non copyable object",
+    "nim expandArc inspection",
+    "nim native handle teardown",
+    "nim manual C pointer wrapper",
+    "nim rule of five nim",
+    "nim disable object copy"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Destructors and Move Semantics Guide (Lifetime-Tracking Hooks)",
+  "reference_url": "https://nim-lang.org/docs/destructors.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

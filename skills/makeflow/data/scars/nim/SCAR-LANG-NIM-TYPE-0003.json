@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-NIM-TYPE-0003",
+  "original_id": null,
+  "title": "Indexing JsonNode Keys Directly With Brackets Instead of hasKey or getOrDefault",
+  "category": "TYPE",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "KeyError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Parsing external or optional JSON payloads with std/json in Nim",
+  "wound": "Reading `node[\"field\"]` on a `JsonNode` raises `KeyError` when the key is absent or `AssertionDefect` when `node` is not a `JObject`.",
+  "trap": "Developers chain `payload[\"user\"][\"email\"].getStr()` directly on external API responses without verifying `node.kind == JObject` and key presence.",
+  "circuit_breaker": "If external `JsonNode` parsing indexes keys directly with `[]`, stop and validate `kind`, `hasKey`, or `getOrDefault`.",
+  "reflex": "Validate `node.kind == JObject`, read optional keys with `getOrDefault(\"key\").getStr(\"\")` or `std/jsonutils.jsonTo`, and check `hasKey` for required keys.",
+  "socratic_probe": "What happens when external JSON omits a key or sends a non-object node to `node[\"key\"]`? Did you stop to check `kind` and `getOrDefault`?",
+  "keywords": [
+    "nim std json parseJson",
+    "nim JsonNode getOrDefault",
+    "nim JsonNode hasKey",
+    "nim parseJson hasKey JObject",
+    "nim std jsonutils jsonTo",
+    "nim JObject kind check",
+    "nim optional JSON field",
+    "nim deserialize API payload",
+    "nim safe JSON access",
+    "nim getStr getInt json",
+    "nim untrusted JSON parsing",
+    "nim JSON schema validation nim"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (std/json)",
+  "reference_url": "https://nim-lang.org/docs/json.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

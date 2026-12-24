@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-NIM-AST-0003",
+  "original_id": null,
+  "title": "Using dirty Templates That Leak Internal Identifiers Into Caller Scope",
+  "category": "AST",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing Nim templates with {.dirty.} pragma or injecting symbols into caller blocks",
+  "wound": "Marking a template `{.dirty.}` disables hygiene completely, so internal loop counters or temporary variables silently shadow or overwrite caller variables of the same name.",
+  "trap": "Developers add `{.dirty.}` to expose one convenience variable instead of keeping the template hygienic and marking only that variable `{.inject.}`.",
+  "circuit_breaker": "If a template uses `{.dirty.}` to expose one variable, stop and switch to default hygiene plus `{.inject.}`.",
+  "reflex": "Keep templates hygienic by default. Mark only intentional caller-visible bindings with `{.inject.}` and lock helper lookups with `bind`.",
+  "socratic_probe": "Will `{.dirty.}` expose internal template temporaries to collide with caller identifiers? Did you halt to use default hygiene plus `{.inject.}`?",
+  "keywords": [
+    "nim dirty pragma template",
+    "nim inject pragma template",
+    "nim inject hygienic template",
+    "nim gensym pragma template",
+    "nim hygienic template",
+    "nim DSL template block",
+    "nim template variable scope",
+    "nim bind pragma template",
+    "nim custom loop template",
+    "nim withResource template",
+    "nim macro hygiene",
+    "nim template symbol visibility"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Manual (Hygienic Templates and Inject)",
+  "reference_url": "https://nim-lang.org/docs/manual.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

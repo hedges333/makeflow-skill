@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-NIM-DB-0001",
+  "original_id": null,
+  "title": "Interpolating Runtime Strings Into db_connector sql Queries Instead of Placeholders",
+  "category": "DB",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [
+    "db_connector"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Executing SQL queries using db_connector/db_sqlite, db_postgres, or db_mysql in Nim",
+  "wound": "Formatting runtime input into `sql(fmt\"SELECT ... {user}\")` or `sql(\"... \" & val)` permits SQL injection and bypasses driver parameter escaping.",
+  "trap": "Developers concatenate strings inside `sql(...)` literals instead of passing variadic bind arguments for `?` placeholders.",
+  "circuit_breaker": "If a `sql(...)` query interpolates runtime values with `fmt` or `&`, stop and switch to `?` placeholders.",
+  "reflex": "Pass static `sql\"SELECT ... WHERE id = ?\"` templates with variadic arguments (`db.getRow(sql\"...\", id)`), and close via `defer: db.close()`.",
+  "socratic_probe": "Does any `sql(...)` call interpolate runtime strings instead of binding `?` placeholders? Did you halt to parameterize the query?",
+  "keywords": [
+    "nim db_connector db_sqlite",
+    "nim db_postgres parameterized query",
+    "nim sql placeholder question mark",
+    "nim db exec getRow fastRows",
+    "nim sqlite database nim",
+    "nim relational query binding",
+    "nim Nim 2 db_connector",
+    "nim prepared SQL parameters",
+    "nim database wrapper nim",
+    "nim sqlite defer close",
+    "nim db_mysql query args",
+    "nim safe SQL query nim"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim db_connector Package Documentation (db_sqlite)",
+  "reference_url": "https://github.com/nim-lang/db_connector",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

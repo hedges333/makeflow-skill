@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-NIM-DATA-0005",
+  "original_id": null,
+  "title": "Pointer Invalidation Across seq add or setLen Buffer Resizing",
+  "category": "DATA",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing ptr T (addr s[i]) addresses pointing into a growable Nim seq[T]",
+  "wound": "Calling `add` or `setLen` on a `seq[T]` can reallocate its backing buffer to a new address, turning every stored `ptr T` element pointer dangling.",
+  "trap": "Developers cache `addr items[i]` in parent structs, lookup tables, or caches while continuing to append new items to `items`.",
+  "circuit_breaker": "If code stores `ptr T` into a growable `seq[T]` calling `add` or `setLen`, stop and use integer indices.",
+  "reflex": "Reference elements inside growable `seq[T]` arenas by integer index or generational handle instead of raw `ptr T` addresses.",
+  "socratic_probe": "Can `seq.add` or `setLen` relocate the backing buffer while stored `ptr T` addresses remain live? Did you stop to use integer indices?",
+  "keywords": [
+    "nim seq addr pointer",
+    "nim ptr element inside seq",
+    "nim seq add reallocation",
+    "nim seq setLen capacity",
+    "nim arena index handle",
+    "nim cache pointer to seq item",
+    "nim stable references in seq",
+    "nim entity storage seq",
+    "nim lookup table ptr into seq",
+    "nim memory address stability",
+    "nim generational handle index",
+    "nim dynamic array pointer lifetime"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Manual (Sequences and Pointers)",
+  "reference_url": "https://nim-lang.org/docs/manual.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

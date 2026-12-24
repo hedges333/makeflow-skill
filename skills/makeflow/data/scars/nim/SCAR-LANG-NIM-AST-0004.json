@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-NIM-AST-0004",
+  "original_id": null,
+  "title": "Assuming Compile-Time static VM Execution Matches Target C Runtime Behavior",
+  "category": "AST",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running const, static:, or macro computations using Nim compile-time VM (nimvm)",
+  "wound": "Code executing inside Nim's compile-time VM runs on host endianness and pointer sizes without C FFI, diverging from cross-compiled target runtime results.",
+  "trap": "Developers call FFI-backed routines or inspect platform-dependent byte layouts inside `const` or `static` blocks assuming identical host and target behavior.",
+  "circuit_breaker": "If `const` or `static` logic relies on C FFI or pointer width, stop and guard with `when nimvm:`.",
+  "reflex": "Keep `const` and `static` computations pure Nim independent of host FFI or pointer width. Branch via `when nimvm:` when VM code differs.",
+  "socratic_probe": "Does a `const` or `static` block depend on C FFI or target pointer width absent in the VM? Should you stop and guard `when nimvm:`?",
+  "keywords": [
+    "nim nimvm branch",
+    "nim nimvm static block",
+    "nim static block compile time",
+    "nim const evaluation VM",
+    "nim compile time execution VM",
+    "nim cross compilation static",
+    "nim CTFE limitations",
+    "nim staticExec compile time",
+    "nim macro VM behavior",
+    "nim pure compile time proc",
+    "nim compile time lookup table"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Manual (Compile-Time Function Execution and nimvm)",
+  "reference_url": "https://nim-lang.org/docs/manual.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

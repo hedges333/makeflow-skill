@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-NIM-SYNTAX-0001",
+  "original_id": null,
+  "title": "Identifier Collisions From Case and Underscore Style Insensitivity",
+  "category": "SYNTAX",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Naming variables, fields, modules, or FFI bindings in Nim codebases",
+  "wound": "Nim treats identifiers matching on the first character as identical regardless of case or underscores (`user_id` equals `userId`), causing silent shadowing or collision.",
+  "trap": "Developers create distinct local variables or struct fields differing only by underscores or internal casing, such as `max_len` and `maxLen`.",
+  "circuit_breaker": "If two identifiers differ only by underscores or non-initial letter case, stop and pick distinct semantic names.",
+  "reflex": "Follow NEP 1 (`camelCase` values and procs, `PascalCase` types). Use distinct root words and explicit `{.importc: \"c_name\".}` strings for C bindings.",
+  "socratic_probe": "Do any identifiers in scope differ only by underscores or non-initial casing? Did you halt to assign distinct NEP 1 names?",
+  "keywords": [
+    "nim style insensitivity NEP 1",
+    "nim identifier naming NEP 1",
+    "nim snake case vs camel case",
+    "nim snake case camel case",
+    "nim underscore identifier equivalence",
+    "nim field naming style",
+    "nim importc exact name",
+    "nim case insensitive identifiers",
+    "nim style guide conventions",
+    "nim styleCheck compiler flag",
+    "nim partial case insensitivity"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Manual (Identifier Equality) and NEP 1 Style Guide",
+  "reference_url": "https://nim-lang.org/docs/nep1.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

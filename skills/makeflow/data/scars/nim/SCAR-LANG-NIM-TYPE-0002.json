@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-NIM-TYPE-0002",
+  "original_id": null,
+  "title": "Unsigned uint Subtraction Wraparound and Platform-Sized int Assumptions",
+  "category": "TYPE",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "OverflowDefect"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Performing arithmetic on uint values or serializing int across 32-bit and 64-bit targets in Nim",
+  "wound": "Subtracting a larger `uint` from a smaller `uint` wraps silently to a huge positive value because Nim unsigned integers use modular arithmetic.",
+  "trap": "Developers pick `uint` for counts or sizes expecting negative-value protection, or serialize platform-width `int` directly into wire formats.",
+  "circuit_breaker": "If unsigned subtraction or wire serialization uses `uint` or platform `int`, stop and use `Natural`, `int64`, or bounds checks.",
+  "reflex": "Use signed `int` or `Natural` for counts and indices. Use fixed-width `int64` or `uint32` for wire formats and check `a >= b` before `uint` subtraction.",
+  "socratic_probe": "Can unsigned `uint` subtraction wrap silently or platform `int` change size across 32-bit targets? Did you halt to use `Natural` or `int64`?",
+  "keywords": [
+    "nim uint arithmetic",
+    "nim uint Natural int64",
+    "nim Natural range type",
+    "nim int vs int64",
+    "nim fixed width integers",
+    "nim binary protocol serialization",
+    "nim unsigned subtraction",
+    "nim cross platform integer size",
+    "nim subrange bounds type",
+    "nim loop index type",
+    "nim numeric type selection",
+    "nim modular unsigned math"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Manual (Ordinal, Integer, and Unsigned Types)",
+  "reference_url": "https://nim-lang.org/docs/manual.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

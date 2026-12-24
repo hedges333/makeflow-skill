@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-NIM-ARCH-0002",
+  "original_id": null,
+  "title": "Calling quit Inside Library or CLI Business Logic Instead of Runner Exit Codes",
+  "category": "ARCH",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing Nim CLI tools, automation scripts, or library helper procedures",
+  "wound": "Calling `quit(1)` inside command handlers terminates the `std/unittest` process immediately and skips pending `defer` cleanup blocks across callers.",
+  "trap": "Developers call `quit()` directly on argument parsing or runtime failures inside reusable modules instead of returning an integer exit code.",
+  "circuit_breaker": "If non-entrypoint Nim code calls `quit()`, stop and return an integer exit code through a `Runner` proc.",
+  "reflex": "Return `int` exit codes and write to injected `Stream` parameters. Invoke `quit(exitCode)` strictly inside `when isMainModule:`.",
+  "socratic_probe": "Will calling `quit()` inside business logic abort `std/unittest` and bypass `defer` cleanup? Should you halt and return an `int` exit code?",
+  "keywords": [
+    "nim quit proc",
+    "nim cli exit code",
+    "nim quit cli exit code",
+    "nim testable cli script",
+    "nim testable cli runner",
+    "nim runner pattern",
+    "nim isMainModule entrypoint",
+    "nim parseopt cli tool",
+    "nim injectable streams",
+    "nim StringStream test cli",
+    "nim command line runner",
+    "nim unit test cli handler"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (system.quit and std/streams)",
+  "reference_url": "https://nim-lang.org/docs/system.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

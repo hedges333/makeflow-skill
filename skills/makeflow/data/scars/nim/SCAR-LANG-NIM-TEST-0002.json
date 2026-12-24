@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-NIM-TEST-0002",
+  "original_id": null,
+  "title": "Using std/os.sleep for Async or Thread Test Synchronization Instead of Signals",
+  "category": "TEST",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [
+    "unittest",
+    "asyncdispatch"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Testing asynchronous Future workflows or multithreaded workers in Nim test suites",
+  "wound": "Waiting on concurrent work with fixed `os.sleep(100)` calls slows unit test suites and causes intermittent timing issues under CI load spikes.",
+  "trap": "Developers insert arbitrary `sleep` delays hoping background threads or async handlers finish before `check` assertions execute.",
+  "circuit_breaker": "If a unit test synchronizes async or threaded work using `os.sleep`, stop and synchronize with deterministic signals.",
+  "reflex": "Synchronize async tests with `waitFor withTimeout(fut, ms)` and thread tests with `Channel.recv` or `Cond.wait` barriers instead of sleeps.",
+  "socratic_probe": "Will CI load spikes make an `os.sleep` timing window unreliable? Did you halt to synchronize via `waitFor withTimeout` or `Channel`?",
+  "keywords": [
+    "nim test async waitFor",
+    "nim withTimeout unittest",
+    "nim Channel test synchronization",
+    "nim Cond barrier test",
+    "nim deterministic concurrency test",
+    "nim fast unittest async",
+    "nim test worker thread completion",
+    "nim Future test harness",
+    "nim testament concurrency test",
+    "nim event driven unittest timing",
+    "nim async unittest coordination",
+    "nim thread signal barrier test"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (std/asyncdispatch and std/unittest)",
+  "reference_url": "https://nim-lang.org/docs/asyncdispatch.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

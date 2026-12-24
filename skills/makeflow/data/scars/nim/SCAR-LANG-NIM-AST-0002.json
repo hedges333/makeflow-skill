@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-NIM-AST-0002",
+  "original_id": null,
+  "title": "Multiple Evaluation of Side-Effecting Expressions Passed to template Parameters",
+  "category": "AST",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring template abstractions that reference a parameter expression more than once in Nim",
+  "wound": "Because Nim templates perform AST substitution, referencing a parameter twice executes side-effecting expressions like `pop()`, `inc()`, or I/O calls multiple times.",
+  "trap": "Developers treat `template` parameters like call-by-value `proc` arguments and repeat parameter names across checks and return expressions.",
+  "circuit_breaker": "If a `template` evaluates any parameter more than once, stop and bind a local `let` or use `{.inline.}` `proc`.",
+  "reflex": "Bind multi-use template arguments once with `let tmp = param` inside the template body, or replace simple templates with `{.inline.}` procs.",
+  "socratic_probe": "Does a `template` expand any parameter expression more than once? Should you halt and bind a `let` or `{.inline.}` `proc`?",
+  "keywords": [
+    "nim template parameter evaluation",
+    "nim template vs inline proc",
+    "nim AST substitution template",
+    "nim hygienic template local",
+    "nim generic helper template",
+    "nim logging template",
+    "nim check assertion template",
+    "nim macro vs template",
+    "nim single evaluation template",
+    "nim metaprogramming template",
+    "nim untyped typed template",
+    "nim inline proc performance"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Manual (Templates and Hygienic Templates)",
+  "reference_url": "https://nim-lang.org/docs/manual.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

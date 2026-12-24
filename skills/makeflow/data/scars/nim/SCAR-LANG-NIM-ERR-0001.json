@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-NIM-ERR-0001",
+  "original_id": null,
+  "title": "Catching Defect or Bare except Instead of CatchableError",
+  "category": "ERR",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "Defect"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing try except blocks in Nim 2.x applications and libraries",
+  "wound": "A bare `except:` or `except Exception:` catches unrecoverable `Defect` conditions like `IndexDefect` or `NilAccessDefect` and lets a corrupted process keep running.",
+  "trap": "Developers write bare `except:` blocks as catch-all handlers without separating recoverable `CatchableError` paths from fatal `Defect` panics.",
+  "circuit_breaker": "If a handler uses bare `except:` or catches `Defect`, stop and narrow to `CatchableError` or specific subclasses.",
+  "reflex": "Catch specific subtypes (`IOError`, `ValueError`) or `CatchableError as e`. Never swallow `Defect` in production logic.",
+  "socratic_probe": "Does an `except` clause catch unrecoverable `Defect` types instead of `CatchableError`? Did you halt to narrow the exception handler?",
+  "keywords": [
+    "nim try except handler",
+    "nim try except hierarchy",
+    "nim exception hierarchy",
+    "nim specific exception handling",
+    "nim recover IO exception",
+    "nim defect vs recoverable exception",
+    "nim nim 2 exception handling",
+    "nim raises tracking",
+    "nim safe exception boundary",
+    "nim wrap fallible operation",
+    "nim exception best practices",
+    "nim structured exception design",
+    "nim explicit except branches"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Manual (Exception Hierarchy: CatchableError and Defect)",
+  "reference_url": "https://nim-lang.org/docs/manual.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

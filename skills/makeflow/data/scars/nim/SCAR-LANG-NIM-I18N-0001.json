@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-NIM-I18N-0001",
+  "original_id": null,
+  "title": "Indexing or Slicing UTF-8 Strings by Byte Offset Instead of std/unicode Runes",
+  "category": "I18N",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Counting characters, reversing, truncating, or inspecting user-facing UTF-8 text in Nim",
+  "wound": "Slicing `s[0 ..< n]` or checking `s.len` counts UTF-8 bytes rather than code points, splitting multibyte characters mid-sequence into invalid UTF-8.",
+  "trap": "Developers index Nim `string` values directly assuming `s.len` and `s[i]` represent Unicode characters.",
+  "circuit_breaker": "If user-facing text slices or counts characters via byte `s.len` or `s[i]`, stop and switch to `std/unicode`.",
+  "reflex": "Use `std/unicode` (`runeLen`, `runes`, `toRunes`, `runeSubStr`, `validateUtf8`) for character operations. Reserve byte indexing for ASCII or binary protocols.",
+  "socratic_probe": "Will slicing `s[0 ..< n]` split a multibyte UTF-8 sequence mid-character? Did you stop to use `std/unicode` `Rune` helpers?",
+  "keywords": [
+    "nim std unicode runeLen",
+    "nim runeLen runes",
+    "nim UTF-8 string slicing",
+    "nim toRunes runeSubStr",
+    "nim multibyte character truncation",
+    "nim validateUtf8",
+    "nim character count vs byte len",
+    "nim internationalized text nim",
+    "nim unicode string iteration",
+    "nim safe text truncation",
+    "nim utf8 code point handling"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (std/unicode)",
+  "reference_url": "https://nim-lang.org/docs/unicode.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-NIM-SEC-0004",
+  "original_id": null,
+  "title": "Disabling TLS Certificate Verification With CVerifyNone or Compile Flags",
+  "category": "SEC",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring HTTPS clients or TLS sockets with std/httpclient and std/net (-d:ssl) in Nim",
+  "wound": "Passing `newContext(verifyMode = CVerifyNone)` or `-d:nimDisableCertificateValidation` accepts arbitrary forged certificates and exposes credentials to active network interception.",
+  "trap": "Developers disable certificate validation to work around local self-signed certs and leave `CVerifyNone` enabled in production builds.",
+  "circuit_breaker": "If production TLS setup uses `CVerifyNone` or disables validation, stop and restore `CVerifyPeer` or `CVerifyPeerUseEnvVars`.",
+  "reflex": "Build with `-d:ssl` and enforce `CVerifyPeer` or `CVerifyPeerUseEnvVars` in `newContext`. Supply custom CAs via `caFile` or `caDir`.",
+  "socratic_probe": "Does a TLS client configure `CVerifyNone` or disable certificate validation globally? Did you stop to enforce `CVerifyPeer` with trusted CAs?",
+  "keywords": [
+    "nim std net newContext",
+    "nim httpclient sslContext",
+    "nim verifyMode CVerifyPeer",
+    "nim CVerifyPeerUseEnvVars",
+    "nim d ssl compiler flag",
+    "nim HTTPS client configuration",
+    "nim TLS certificate verification",
+    "nim custom CA bundle nim",
+    "nim secure socket connection",
+    "nim AsyncHttpClient TLS",
+    "nim ssl caFile caDir",
+    "nim openssl context nim"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (std/httpclient and std/net)",
+  "reference_url": "https://nim-lang.org/docs/httpclient.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

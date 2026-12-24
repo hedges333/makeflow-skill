@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-NIM-PERF-0001",
+  "original_id": null,
+  "title": "Cyclic ref object Leaks Under --mm:arc Without Cycle Breaking",
+  "category": "PERF",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Compiling Nim graphs, trees, or parent-child ref object structures under --mm:arc",
+  "wound": "Reference cycles between `ref object` nodes under `--mm:arc` keep reference counts above zero forever and consume memory until process exit.",
+  "trap": "Developers enable `--mm:arc` for lower latency without noticing parent-child back-references, closure cycles, or graph edges that need cycle collection.",
+  "circuit_breaker": "If `--mm:arc` builds cyclic `ref object` graphs, stop and switch to `--mm:orc` or break cycles explicitly.",
+  "reflex": "Default to `--mm:orc` for general graphs. Under `--mm:arc`, store arena indices or break back-references explicitly before dropping nodes.",
+  "socratic_probe": "Can `ref object` nodes form a reference cycle under `--mm:arc`? Should you halt and switch to `--mm:orc` or indexed arenas?",
+  "keywords": [
+    "nim mm arc ref object",
+    "nim mm orc cycle collector",
+    "nim ref object graph",
+    "nim tree parent child reference",
+    "nim acyclic pragma",
+    "nim memory management mode",
+    "nim cyclic data structure",
+    "nim arena index storage",
+    "nim doubly linked list",
+    "nim closure reference cycle",
+    "nim deterministic memory management",
+    "nim compiler mm flag",
+    "nim graph node ownership",
+    "nim parent back pointer",
+    "nim realtime arc tuning"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Memory Management Guide (ARC and ORC)",
+  "reference_url": "https://nim-lang.org/docs/gc.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

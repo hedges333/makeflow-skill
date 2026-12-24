@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-NIM-TEST-0001",
+  "original_id": null,
+  "title": "Shared Mutable Fixture State Across std/unittest Tests Without setup and teardown",
+  "category": "TEST",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [
+    "unittest"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring std/unittest suite blocks with mutable caches, globals, or temporary directories in Nim",
+  "wound": "Declaring mutable `var` state or fixed `/tmp` paths outside `setup:`/`teardown:` carries mutations across `test` blocks and makes suites order-dependent.",
+  "trap": "Developers initialize one shared `var` fixture at the top of a `suite` block expecting each `test` block to start from clean state.",
+  "circuit_breaker": "If a `suite` shares mutable fixtures or fixed temp paths across tests, stop and isolate with `setup:` and `createTempDir`.",
+  "reflex": "Create fresh state inside `setup:` or each `test` block. Allocate scratch dirs via `std/tempfiles.createTempDir` and remove them in `defer:`.",
+  "socratic_probe": "Can mutations from one `test` block affect sibling tests inside a `suite`? Did you halt to isolate fixtures with `setup:` and `createTempDir`?",
+  "keywords": [
+    "nim std unittest suite",
+    "nim std unittest setup teardown",
+    "nim unittest setup teardown",
+    "nim std tempfiles createTempDir",
+    "nim createTempDir fixture",
+    "nim hermetic unit test",
+    "nim test fixture isolation",
+    "nim testament test suite",
+    "nim nimble test isolation",
+    "nim defer removeDir test",
+    "nim independent test cases",
+    "nim unit testing best practices"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (std/unittest and std/tempfiles)",
+  "reference_url": "https://nim-lang.org/docs/unittest.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

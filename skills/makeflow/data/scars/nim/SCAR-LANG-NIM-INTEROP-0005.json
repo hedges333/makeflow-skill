@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-NIM-INTEROP-0005",
+  "original_id": null,
+  "title": "Taking addr s[0] on Potentially Empty seq or openArray Buffers for C Calls",
+  "category": "INTEROP",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "IndexDefect"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing Nim seq[byte], string, or openArray[T] data pointers and lengths into C FFI APIs",
+  "wound": "Evaluating `addr buf[0]` on an empty `seq` or `openArray` raises `IndexDefect` in release builds or reads out-of-bounds memory under `-d:danger`.",
+  "trap": "Developers pass `addr data[0]` and `csize_t(data.len)` directly into C APIs assuming zero length skips evaluating `data[0]`.",
+  "circuit_breaker": "If FFI code evaluates `addr buf[0]` without checking `buf.len > 0`, stop and guard the empty case.",
+  "reflex": "Check `if buf.len > 0: addr buf[0] else: nil` inside a thin FFI wrapper before calling C routines expecting pointer-length pairs.",
+  "socratic_probe": "What happens when a caller passes an empty `seq` or `openArray` to `addr buf[0]`? Did you stop to guard `buf.len > 0`?",
+  "keywords": [
+    "nim addr s 0",
+    "nim pass seq to C buffer",
+    "nim openArray pointer length",
+    "nim byte buffer FFI",
+    "nim empty slice C interop",
+    "nim unsafeAddr buffer",
+    "nim C API pointer len",
+    "nim seq byte data pointer",
+    "nim thin FFI wrapper",
+    "nim zero length buffer",
+    "nim slice pointer C interop"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Manual (Sequences, OpenArrays, and Pointers)",
+  "reference_url": "https://nim-lang.org/docs/manual.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

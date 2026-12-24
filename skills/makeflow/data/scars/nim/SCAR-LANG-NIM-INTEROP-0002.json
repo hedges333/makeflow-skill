@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-NIM-INTEROP-0002",
+  "original_id": null,
+  "title": "Passing Managed ref Pointers to Asynchronous C Callbacks Without Pinning Lifetime",
+  "category": "INTEROP",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Registering Nim ref object user-data pointers with C libraries, GUI loops, or asynchronous C callbacks",
+  "wound": "Casting a `ref object` to `pointer` for C user-data lets ARC/ORC destroy the Nim object once the local `ref` leaves scope, causing use-after-free.",
+  "trap": "Developers pass `cast[pointer](ctx)` to a C registration API assuming C holding the raw address keeps the ARC/ORC reference count positive.",
+  "circuit_breaker": "If a `ref object` casts to `pointer` for a C callback, stop and pin ownership until C unregisters.",
+  "reflex": "Pin managed objects with `GC_ref` and release via `GC_unref` on teardown, or allocate context with `createShared` and `freeShared`.",
+  "socratic_probe": "Will ARC/ORC destroy the `ref object` before the C library invokes the callback? Did you stop to pin ownership with `GC_ref` or `createShared`?",
+  "keywords": [
+    "nim C callback user data",
+    "nim cast pointer ref object",
+    "nim GC_ref GC_unref pointer",
+    "nim createShared C context",
+    "nim FFI callback lifetime",
+    "nim register C event handler",
+    "nim void pointer nim ref",
+    "nim pin managed object FFI",
+    "nim C library userdata",
+    "nim async C callback wrapper",
+    "nim FFI context ownership"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Manual (Memory Management and C Interop)",
+  "reference_url": "https://nim-lang.org/docs/manual.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

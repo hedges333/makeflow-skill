@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-NIM-BUILD-0001",
+  "original_id": null,
+  "title": "Shipping Production Binaries With -d:danger Disabling Safety Checks",
+  "category": "BUILD",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring nim.cfg, config.nims, or CI build flags for production Nim binaries",
+  "wound": "Compiling production services with `-d:danger` removes bounds, overflow, range, and nil checks, turning out-of-bounds inputs into silent memory corruption.",
+  "trap": "Developers copy `-d:danger` from microbenchmark snippets into production build scripts chasing extra speed over `-d:release`.",
+  "circuit_breaker": "If a production build configuration passes `-d:danger`, stop and revert to `-d:release`.",
+  "reflex": "Build production services with `-d:release --mm:orc` to keep bounds, nil, and overflow checks active. Restrict `-d:danger` to audited numeric kernels.",
+  "socratic_probe": "Does a production build flag disable bounds and overflow checks via `-d:danger`? Did you halt to use `-d:release` instead?",
+  "keywords": [
+    "nim d release vs d danger",
+    "nim release vs danger flag",
+    "nim production compiler flags",
+    "nim nim.cfg build profile",
+    "nim config.nims optimization",
+    "nim bounds checking production",
+    "nim overflow checking release",
+    "nim CI build flags",
+    "nim safe optimization flags",
+    "nim compiler user guide",
+    "nim nimble release build",
+    "nim compiler checks profile"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Compiler User Guide (Release and Danger Modes)",
+  "reference_url": "https://nim-lang.org/docs/nimc.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

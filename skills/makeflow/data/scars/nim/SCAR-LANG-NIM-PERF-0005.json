@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-NIM-PERF-0005",
+  "original_id": null,
+  "title": "Unintended Deep Copies Passing Large Sequences or Objects Without sink, lent, or openArray",
+  "category": "PERF",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing large seq, string, Table, or value object parameters across Nim procedure boundaries",
+  "wound": "Assigning or storing non-`sink` parameters inside builders and containers duplicates entire `seq` or `object` buffers on every call and spikes memory use.",
+  "trap": "Developers accept `seq[T]` instead of `openArray[T]` for read-only slices, or omit `sink` when transferring ownership into a container.",
+  "circuit_breaker": "If a proc accepts `seq[T]` solely to read or store ownership, stop and select `openArray[T]` or `sink T`.",
+  "reflex": "Accept `openArray[T]` for read-only sequences, `sink T` for ownership transfer, and return `lent T` for read-only container views.",
+  "socratic_probe": "Will accepting plain `seq[T]` instead of `openArray[T]` or `sink T` trigger avoidable copies? Did you stop to tune parameter passing?",
+  "keywords": [
+    "nim sink parameter",
+    "nim lent return type",
+    "nim openArray parameter",
+    "nim sink lent openArray",
+    "nim pass seq by reference",
+    "nim move ownership into seq",
+    "nim zero copy large object",
+    "nim zero copy slice",
+    "nim container accessor lent",
+    "nim procedure parameter passing",
+    "nim move semantics sink",
+    "nim performance parameter modes",
+    "nim builder ownership transfer"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Destructors and Move Semantics Guide (Sink Parameters and Lent)",
+  "reference_url": "https://nim-lang.org/docs/destructors.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

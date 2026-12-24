@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-NIM-ERR-0003",
+  "original_id": null,
+  "title": "Unwrapping Option With bare get Without Presence Check or Default Fallback",
+  "category": "ERR",
+  "languages": [
+    "nim"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "UnpackDefect"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Consuming std/options.Option[T] values in Nim application and library code",
+  "wound": "Calling `opt.get()` on a `none(T)` value raises an unrecoverable `UnpackDefect` and aborts the task instead of handling absence gracefully.",
+  "trap": "Developers treat `opt.get()` like a safe unwrap or expect a zero default value when the option holds `none(T)`.",
+  "circuit_breaker": "If code calls `opt.get()` without a dominating `opt.isSome` check, stop and handle the `none` branch explicitly.",
+  "reflex": "Check `if opt.isSome:` before `opt.get()`, or supply a fallback with `opt.get(defaultValue)` or `opt.map(...)`.",
+  "socratic_probe": "Can `opt` hold `none(T)` when `opt.get()` executes? Did you halt to guard with `isSome` or provide `opt.get(defaultValue)`?",
+  "keywords": [
+    "nim std options Option get",
+    "nim Option get default",
+    "nim isSome isNone check",
+    "nim isSome default fallback",
+    "nim optional value handling",
+    "nim unwrap Option safely",
+    "nim Option map flatMap",
+    "nim nullable return Option",
+    "nim explicit presence Option",
+    "nim option pattern nim",
+    "nim missing value fallback"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Nim Standard Library Documentation (std/options)",
+  "reference_url": "https://nim-lang.org/docs/options.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
