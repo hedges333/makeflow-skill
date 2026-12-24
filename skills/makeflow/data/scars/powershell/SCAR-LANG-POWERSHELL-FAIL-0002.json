@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-FAIL-0002",
+  "original_id": null,
+  "title": "Unlabeled `break` or `continue` Inside `ForEach-Object` Terminating Outer Callers",
+  "category": "FAIL",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Skipping or stopping iteration inside `ForEach-Object`, `Where-Object`, or helper functions",
+  "wound": "`ForEach-Object` is a cmdlet, not a loop statement. Executing `break` or `continue` inside `ForEach-Object` walks up the call stack and aborts the nearest enclosing loop or terminates the entire script silently.",
+  "trap": "Authors confuse the `ForEach-Object` pipeline cmdlet with the `foreach (...)` language keyword and use `continue` or `break` to control item iteration.",
+  "circuit_breaker": "If `break` or `continue` appears inside a `ForEach-Object` script block or helper function, stop and replace it with `return`.",
+  "reflex": "Use `return` inside `ForEach-Object` script blocks to skip the current item. Use a `foreach` statement with explicit labels when early loop exit is required.",
+  "socratic_probe": "Does `break` or `continue` inside `ForEach-Object` walk up the call stack and abort the outer script? Did you stop to use `return`?",
+  "keywords": [
+    "powershell foreach-object skip item",
+    "powershell break inside pipeline scriptblock",
+    "powershell continue inside foreach-object",
+    "powershell stop pipeline early",
+    "powershell foreach statement versus foreach-object",
+    "powershell scriptblock return current item",
+    "powershell select-object first early exit",
+    "powershell pipeline item skip control flow",
+    "powershell labeled loop exit break",
+    "powershell where-object control flow"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (about_Break and about_Continue)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_break",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

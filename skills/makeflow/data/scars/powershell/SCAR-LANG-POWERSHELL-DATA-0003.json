@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-DATA-0003",
+  "original_id": null,
+  "title": "Case-Insensitive Hashtable Key Collisions and Comparison Defaults",
+  "category": "DATA",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing or comparing case-sensitive tokens, Linux paths, Base64 IDs, or external JSON keys in PowerShell",
+  "wound": "PowerShell `@{}` hashtables and `-eq`, `-in`, and `-contains` operators ignore letter case by default. Keys such as `id` and `ID` overwrite each other, and case-sensitive tokens or Linux paths collide silently.",
+  "trap": "Developers assume dictionary lookups and equality operators match exact string casing as in Python, Go, or C#.",
+  "circuit_breaker": "If keys represent Linux paths, Base64 IDs, or case-sensitive API fields, halt and use an ordinal comparer.",
+  "reflex": "Construct `[System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)` or `Dictionary[string, object]` with `Ordinal` comparer for case-sensitive keys. Use `-ceq`, `-cne`, `-cmatch`, `-cin`, and `-ccontains` for exact comparisons.",
+  "socratic_probe": "Could case-insensitive `@{}` keys or `-eq` collide on Linux paths or API tokens? Did you halt to use `StringComparer::Ordinal` and `-ceq`?",
+  "keywords": [
+    "powershell case sensitive hashtable",
+    "powershell stringcomparer ordinal dictionary",
+    "powershell exact string comparison ceq",
+    "powershell case sensitive match cmatch",
+    "powershell case sensitive contains in",
+    "powershell linux path dictionary keys",
+    "powershell base64 token comparison",
+    "powershell ordered case sensitive map",
+    "powershell hashtable duplicate key casing",
+    "powershell case sensitivity rules",
+    "powershell cne clike ccontains operators",
+    "powershell dictionary ordinal string comparer"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (Everything you wanted to know about hashtables and about_Comparison_Operators)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/scripting/learn/deep-dives/everything-about-hashtable",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

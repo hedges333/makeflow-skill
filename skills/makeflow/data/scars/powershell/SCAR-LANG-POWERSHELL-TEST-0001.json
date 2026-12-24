@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-TEST-0001",
+  "original_id": null,
+  "title": "Pester v5 Discovery-Phase vs Run-Phase Placement Losing Setup Variables",
+  "category": "TEST",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [
+    "pester"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing Pester v5 `Describe`, `Context`, and `It` test suites with shared setup or data-driven `-ForEach` cases",
+  "wound": "Pester v5 executes bare code inside `Describe` or `Context` during Discovery before `BeforeAll` runs. Variables defined at top level or in `BeforeDiscovery` vanish during Run unless passed via `-ForEach`, leaving `It` tests seeing `$null`.",
+  "trap": "Authors migrate Pester v4 habits into v5 by placing `Import-Module`, mocks, or fixture assignments directly inside `Describe`.",
+  "circuit_breaker": "If setup code, `Import-Module`, or `Mock` sits directly inside `Describe` outside `BeforeAll`, stop and move it into `BeforeAll`.",
+  "reflex": "Put dynamic test-generation inputs in `BeforeDiscovery` and pass them via `-ForEach`. Place all `Import-Module`, fixture setup, and `Mock` calls strictly inside `BeforeAll` or `BeforeEach`.",
+  "socratic_probe": "Is setup or `Mock` code placed directly inside `Describe` where Pester v5 Discovery runs? Did you stop to separate `BeforeDiscovery` and `BeforeAll`?",
+  "keywords": [
+    "pester v5 beforediscovery beforeall",
+    "pester discovery phase run phase",
+    "pester describe context variable scope",
+    "pester foreach data driven tests",
+    "pester import-module in beforeall",
+    "pester unit test setup lifecycle",
+    "powershell pester v5 migration",
+    "pester testcases fixture initialization",
+    "pester beforeeach afterall teardown",
+    "powershell pester test structure"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Pester Documentation (Discovery and Run)",
+  "reference_url": "https://pester.dev/docs/usage/discovery-and-run",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

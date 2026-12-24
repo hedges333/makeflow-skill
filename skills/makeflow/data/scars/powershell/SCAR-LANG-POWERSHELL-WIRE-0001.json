@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-WIRE-0001",
+  "original_id": null,
+  "title": "`ConvertTo-Json` Default `-Depth 2` Silently Truncating Nested Objects to Type Names",
+  "category": "WIRE",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Serializing nested hashtables, API request payloads, or configuration objects with `ConvertTo-Json`",
+  "wound": "`ConvertTo-Json` defaults to `-Depth 2`. Any nested object deeper than two levels silently serializes as its `.ToString()` type string such as `\"System.Collections.Hashtable\"`, corrupting JSON payloads.",
+  "trap": "Developers assume `ConvertTo-Json` serializes the entire object graph automatically like `json.dumps` or `JSON.stringify`.",
+  "circuit_breaker": "If `ConvertTo-Json` omits `-Depth`, stop immediately and specify an explicit depth ceiling.",
+  "reflex": "Always pass an explicit `-Depth` (such as `-Depth 10` or higher) on every `ConvertTo-Json` call. Verify serialized JSON structure in unit tests.",
+  "socratic_probe": "Could nested properties exceed depth 2 and silently serialize as `\"System.Collections.Hashtable\"`? Did you halt to set an explicit `-Depth` on `ConvertTo-Json`?",
+  "keywords": [
+    "powershell convertto-json depth parameter",
+    "powershell serialize nested object json",
+    "powershell rest api json payload",
+    "powershell write json config file",
+    "powershell nested hashtable to json",
+    "powershell invoke-restmethod json body",
+    "powershell deep json serialization",
+    "powershell convertto-json nested array",
+    "powershell json payload structure",
+    "powershell export nested json document"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (ConvertTo-Json)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/convertto-json",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

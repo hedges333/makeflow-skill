@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-SYNTAX-0001",
+  "original_id": null,
+  "title": "Calling PowerShell Functions With Parentheses and Commas Passing One Array Argument",
+  "category": "SYNTAX",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Invoking multi-parameter PowerShell functions or cmdlets",
+  "wound": "Calling `Copy-Record($source, $dest)` parses `($source, $dest)` as one two-element array expression passed to the first positional parameter. The second parameter stays empty or defaults silently.",
+  "trap": "Engineers accustomed to C-family languages call PowerShell functions with `Func($a, $b)` syntax instead of space-separated command arguments.",
+  "circuit_breaker": "If a PowerShell function call uses parentheses and commas around arguments, stop and rewrite it with named parameters.",
+  "reflex": "Invoke PowerShell functions and cmdlets in argument mode with explicit named parameters (`Copy-Record -Source $source -Destination $dest`) or hashtable splatting (`@params`). Reserve `Method($a, $b)` strictly for .NET methods.",
+  "socratic_probe": "Does calling this PowerShell function with `($a, $b)` pass a single array into the first parameter? Did you stop to use named parameters or splatting?",
+  "keywords": [
+    "powershell call function multiple arguments",
+    "powershell function invocation syntax",
+    "powershell parentheses comma arguments",
+    "powershell argument mode versus expression mode",
+    "powershell pass parameters to function",
+    "powershell named parameter invocation",
+    "powershell hashtable splatting call",
+    "powershell net method versus function syntax",
+    "powershell invoke function positional arguments",
+    "powershell parameter binding syntax"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (about_Parsing)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_parsing",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

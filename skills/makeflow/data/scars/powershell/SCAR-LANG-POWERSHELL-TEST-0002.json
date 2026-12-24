@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-TEST-0002",
+  "original_id": null,
+  "title": "Pester `Mock` Without `-ModuleName` Silently Calling Real Commands Inside Modules",
+  "category": "TEST",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [
+    "pester"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Mocking external cmdlets or internal helpers called by functions inside an imported `.psm1` module in Pester",
+  "wound": "Calling `Mock Invoke-RestMethod { ... }` without `-ModuleName` registers the mock only in test script scope. Functions inside the imported module bypass the mock and execute live network, disk, or system commands during unit tests.",
+  "trap": "Authors define `Mock` at test scope and assume it intercepts cmdlet calls made inside imported module functions.",
+  "circuit_breaker": "If a Pester test mocks a command invoked inside a `.psm1` module without `-ModuleName`, halt and bind `-ModuleName` explicitly.",
+  "reflex": "Pass `-ModuleName <ModuleName>` on both `Mock` and `Should -Invoke` whenever stubbing calls made inside an imported PowerShell module.",
+  "socratic_probe": "Does your `Mock` omit `-ModuleName` and let the imported module invoke the live external cmdlet? Did you halt to add `-ModuleName` on `Mock` and `Should -Invoke`?",
+  "keywords": [
+    "pester mock modulename internal calls",
+    "pester should invoke modulename",
+    "pester stub external cmdlet module",
+    "powershell unit test mock module function",
+    "pester mock invoke-restmethod module",
+    "pester hermetic module testing",
+    "pester inmodulescope mock behavior",
+    "powershell isolate module dependencies pester",
+    "pester verify mock invocation module",
+    "pester mock private helper function"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Pester Documentation (Mocking)",
+  "reference_url": "https://pester.dev/docs/usage/mocking",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

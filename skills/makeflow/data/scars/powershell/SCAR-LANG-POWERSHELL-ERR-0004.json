@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-ERR-0004",
+  "original_id": null,
+  "title": "Native Command Non-Zero Exit Codes Ignored by `try`/`catch` and Default Preferences",
+  "category": "ERR",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "NativeCommandExitException"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Invoking external binaries such as `git`, `dotnet`, `docker`, `az`, or `kubectl` from PowerShell scripts",
+  "wound": "Native commands returning non-zero exit codes set `$LASTEXITCODE` without raising a PowerShell exception by default. Deployment and build scripts continue silently after a broken external command.",
+  "trap": "Developers assume `$ErrorActionPreference = 'Stop'` or a `try`/`catch` block automatically halts on non-zero native process exit codes.",
+  "circuit_breaker": "If a script runs native binaries without checking `$LASTEXITCODE` or enabling `$PSNativeCommandUseErrorActionPreference`, halt and add exit checks.",
+  "reflex": "Check `if ($LASTEXITCODE -ne 0)` immediately after every native executable call, or set `$PSNativeCommandUseErrorActionPreference = $true` when targeting PowerShell 7.4 and newer.",
+  "socratic_probe": "Does this script verify `$LASTEXITCODE` immediately after calling external binaries? Did you halt to enforce exit-code checks or PowerShell 7.4 native preference?",
+  "keywords": [
+    "powershell check native command exit code",
+    "powershell lastexitcode check",
+    "powershell invoke git dotnet docker cli",
+    "powershell external executable status check",
+    "powershell native command stop mode",
+    "powershell 7.4 native exit exception",
+    "powershell build script external tool",
+    "powershell subprocess exit status verification",
+    "powershell native binary automation wrapper",
+    "powershell ci script native command",
+    "powershell detect nonzero exit code binary"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (about_Preference_Variables and about_Native_Commands)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_preference_variables",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

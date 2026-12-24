@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-SEC-0002",
+  "original_id": null,
+  "title": "Unquoted `Start-Process -ArgumentList` Array Joining and Native Argument Quoting Drift",
+  "category": "SEC",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Launching external executables with dynamic file paths, spaces, or embedded quotes",
+  "wound": "`Start-Process -ArgumentList @($arg1, $arg2)` joins elements with spaces without quoting embedded spaces or quotes, causing argument splitting and injection. In PowerShell 5.1 and `Legacy` mode, native calls also drop empty strings.",
+  "trap": "Developers assume passing a string array to `Start-Process -ArgumentList` safely quotes each argument like `execve` `argv`.",
+  "circuit_breaker": "If external commands receive dynamic paths via `Start-Process -ArgumentList`, halt and use direct invocation or explicit escaping.",
+  "reflex": "Invoke synchronous native binaries with `& $exe @argArray` under `$PSNativeCommandArgumentPassing = 'Standard'` on PowerShell 7.3+. Validate and quote arguments explicitly when `Start-Process` is unavoidable.",
+  "socratic_probe": "Will `Start-Process -ArgumentList` join spaces without quoting and split dynamic paths? Did you halt to invoke `& $exe @argArray` or explicitly quote arguments?",
+  "keywords": [
+    "powershell start-process argumentlist spaces",
+    "powershell pass arguments native executable",
+    "powershell psnativecommandargumentpassing standard",
+    "powershell call operator native binary array",
+    "powershell launch external process quoting",
+    "powershell native command empty string argument",
+    "powershell subprocess argument escaping",
+    "powershell start-process versus call operator",
+    "powershell run binary with path spaces",
+    "powershell argument array quoting windows"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (about_Preference_Variables and Start-Process)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/start-process",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

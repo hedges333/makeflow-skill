@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-SYNTAX-0003",
+  "original_id": null,
+  "title": "`switch` Matching Multiple Branches Without `break` and Iterating Collections Automatically",
+  "category": "SYNTAX",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Dispatching values with `switch`, `switch -Regex`, or `switch -Wildcard`",
+  "wound": "PowerShell `switch` continues testing every remaining branch after a match unless the branch executes `break`. Passing an array into `switch ($val)` also loops over each element automatically.",
+  "trap": "Developers assume `switch` stops after the first matching branch like C# or Rust `match` and treats its input as a single scalar.",
+  "circuit_breaker": "If a `switch` statement has overlapping patterns or mutually exclusive branches without `break`, stop and add `break`.",
+  "reflex": "End every mutually exclusive `switch` branch with `break` (or `continue` when intentionally iterating a collection). Validate scalar input types before passing values into `switch`.",
+  "socratic_probe": "Could multiple `switch` branches execute for one value when `break` is omitted? Did you stop to terminate mutually exclusive branches with `break`?",
+  "keywords": [
+    "powershell switch statement break",
+    "powershell switch regex multiple matches",
+    "powershell switch wildcard branch",
+    "powershell switch array iteration",
+    "powershell switch default branch",
+    "powershell switch exact case dispatch",
+    "powershell multi branch dispatch switch",
+    "powershell switch continue next element",
+    "powershell switch casesensitive option",
+    "powershell pattern matching switch block"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (about_Switch)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_switch",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

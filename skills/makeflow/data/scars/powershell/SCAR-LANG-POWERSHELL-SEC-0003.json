@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-SEC-0003",
+  "original_id": null,
+  "title": "Cross-Platform `SecureString` Portability Limits and Plaintext Token Exposure",
+  "category": "SEC",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing secrets, passing API bearer tokens, or decrypting `SecureString` values across Windows and Linux",
+  "wound": "`ConvertFrom-SecureString` without `-Key` relies on Windows DPAPI and cannot decrypt across machines, users, or Linux hosts. Converting secrets into plaintext strings inside logs or verbose output exposes credentials in transcripts.",
+  "trap": "Authors treat `SecureString` as a cross-platform encrypted vault or unpack tokens into plaintext strings for manual HTTP headers.",
+  "circuit_breaker": "If a script persists `SecureString` across hosts or logs plaintext tokens, stop and use secret vaults.",
+  "reflex": "Store secrets in OS vaults via `Microsoft.PowerShell.SecretManagement` or CI secret providers. Pass bearer tokens with `Invoke-RestMethod -Authentication Bearer -Token $secureToken` on PowerShell 7+.",
+  "socratic_probe": "Does this script rely on Windows-only DPAPI `SecureString` files or plaintext HTTP headers? Did you stop to use `SecretManagement` or `-Authentication Bearer`?",
+  "keywords": [
+    "powershell secretmanagement vault credentials",
+    "powershell invoke-restmethod authentication bearer token",
+    "powershell securestring cross platform linux",
+    "powershell pscredential parameter handling",
+    "powershell convertfrom-securestring dpapi portability",
+    "powershell api token rest header",
+    "powershell transcript credential hygiene",
+    "powershell secrets automation storage",
+    "powershell cross platform secret vault",
+    "powershell rest api bearer authentication"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (PowerShell Security Features and Invoke-RestMethod)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/invoke-restmethod",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

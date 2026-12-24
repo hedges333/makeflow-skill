@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-PERF-0001",
+  "original_id": null,
+  "title": "Quadratic Array Reallocation via `+=` Inside Loops Prior to PowerShell 7.5",
+  "category": "PERF",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Accumulating hundreds or thousands of items inside loops in PowerShell scripts",
+  "wound": "PowerShell arrays have fixed size prior to PowerShell 7.5 optimizations. Running `$results += $item` inside a loop allocates and copies the entire array on every iteration, causing quadratic slowdown and high GC pressure.",
+  "trap": "Authors build result lists with `$results = @()` and `$results += $item` because the syntax looks concise in small examples.",
+  "circuit_breaker": "If a loop accumulates items with `+=` over unbounded input, stop and replace it with loop capture or `List[T]`.",
+  "reflex": "Capture loop output directly via `$results = foreach ($x in $src) { ... }`. Use `[System.Collections.Generic.List[object]]::new()` with `.Add($item)` when imperative appending is required.",
+  "socratic_probe": "Will `$results += $item` trigger quadratic array copies on large datasets in PowerShell 5.1 through 7.4? Did you stop to use loop capture or `List[T]`?",
+  "keywords": [
+    "powershell array addition loop performance",
+    "powershell accumulate items foreach loop",
+    "powershell generic list add collection",
+    "powershell build array from loop",
+    "powershell avoid array reallocation",
+    "powershell fast collection building",
+    "powershell foreach output capture array",
+    "powershell large dataset loop optimization",
+    "powershell system collections generic list",
+    "powershell batch transform array speed"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (PowerShell scripting performance considerations)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/scripting/dev-cross-plat/performance/script-authoring-considerations",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

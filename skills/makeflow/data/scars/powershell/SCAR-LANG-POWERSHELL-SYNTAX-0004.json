@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-SYNTAX-0004",
+  "original_id": null,
+  "title": "`-split` Operator Interpreting Delimiters as Regular Expressions by Default",
+  "category": "SYNTAX",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Splitting version strings, hostnames, Windows paths, or delimited text with `-split`",
+  "wound": "PowerShell `-split` parses its delimiter as a regular expression by default. Splitting on `.`, `|`, `\\`, or `+` matches regex metacharacters (`'1.2.3' -split '.'` returns empty strings) or throws regex parse exceptions.",
+  "trap": "Authors treat `-split '.'` like .NET `String.Split('.')` and forget that `.` matches every character in regex mode.",
+  "circuit_breaker": "If `-split` receives a delimiter containing `.`, `\\`, `|`, `$`, or dynamic user text, stop and enforce literal matching.",
+  "reflex": "Pass `'SimpleMatch'` (`$text -split '.', 0, 'SimpleMatch'`), escape dynamic delimiters with `[regex]::Escape($delim)`, or call `$text.Split('.')` for literal string splitting.",
+  "socratic_probe": "Does `-split` interpret `.`, `\\`, or a dynamic delimiter as a regex metacharacter? Did you stop to use `SimpleMatch`, `[regex]::Escape`, or `.Split()`?",
+  "keywords": [
+    "powershell split string on dot",
+    "powershell split operator literal delimiter",
+    "powershell split simplematch option",
+    "powershell string split versus -split",
+    "powershell split windows path backslash",
+    "powershell split pipe delimiter",
+    "powershell regex escape split delimiter",
+    "powershell parse version string split",
+    "powershell split hostname fqdn",
+    "powershell delimit text safely"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (about_Split)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_split",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

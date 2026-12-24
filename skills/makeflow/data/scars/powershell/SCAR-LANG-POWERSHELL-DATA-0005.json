@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-DATA-0005",
+  "original_id": null,
+  "title": "Shallow `.Clone()` Aliasing Nested Hashtables and Arrays",
+  "category": "DATA",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Copying configuration hashtables, default templates, or nested arrays before mutating them",
+  "wound": "Calling `$config.Clone()` on a hashtable or array copies only top-level references. Mutating a nested hashtable or array inside the clone silently mutates the original template across subsequent calls.",
+  "trap": "Developers assume `.Clone()` creates an independent deep copy of nested PowerShell hashtables and arrays.",
+  "circuit_breaker": "If a cloned hashtable or array contains nested mutable containers, stop and deep-copy every nested level.",
+  "reflex": "Write a recursive deep-copy helper for nested hashtables and arrays. Construct fresh instances per call instead of mutating cloned templates.",
+  "socratic_probe": "Do nested hashtables inside a `.Clone()` snapshot still alias the source template? Did you stop to build a deep copy?",
+  "keywords": [
+    "powershell clone hashtable deep copy",
+    "powershell copy nested hashtable",
+    "powershell copy array reference semantics",
+    "powershell template config mutation",
+    "powershell duplicate dictionary recursive",
+    "powershell shallow copy hashtable",
+    "powershell isolate default settings object",
+    "powershell copy pscustomobject nested",
+    "powershell independent hashtable snapshot",
+    "powershell merge default configuration map"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (Everything you wanted to know about hashtables)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/scripting/learn/deep-dives/everything-about-hashtable",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

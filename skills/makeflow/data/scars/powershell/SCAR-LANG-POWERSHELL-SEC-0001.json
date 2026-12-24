@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-SEC-0001",
+  "original_id": null,
+  "title": "Dynamic Code Execution via `[scriptblock]::Create()`, `ExpandString()`, and Dot-Sourced Data Files",
+  "category": "SEC",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Loading `.psd1` data files, expanding templates, or dispatching dynamic commands with external input",
+  "wound": "Calling `[scriptblock]::Create($input)`, `$ExecutionContext.InvokeCommand.ExpandString($input)`, or dot-sourcing untrusted `.psd1` files executes embedded PowerShell code. Those dynamic sinks bypass default `Invoke-Expression` linter rules.",
+  "trap": "Authors bypass `Invoke-Expression` warnings by switching to `[scriptblock]::Create()` or dot-sourcing `.psd1` configuration files directly.",
+  "circuit_breaker": "If untrusted strings reach `[scriptblock]::Create()`, `ExpandString()`, or `.` dot-sourcing, halt immediately and switch to data-only parsing.",
+  "reflex": "Parse `.psd1` data files strictly with `Import-PowerShellDataFile`. Invoke dynamic commands safely via `& $allowedCmd @args` against an explicit command allowlist.",
+  "socratic_probe": "Could untrusted input reach `[scriptblock]::Create()`, `ExpandString()`, or a dot-sourced `.psd1` file? Did you halt to use `Import-PowerShellDataFile` or an allowlist with `&`?",
+  "keywords": [
+    "powershell import-powershelldatafile psd1",
+    "powershell dynamic command execution call operator",
+    "powershell scriptblock create untrusted input",
+    "powershell expandstring template injection",
+    "powershell parse psd1 config safely",
+    "powershell dynamic cmdlet allowlist",
+    "powershell dot source config file",
+    "powershell safe template substitution",
+    "powershell load hashtable data file",
+    "powershell constrained data file parsing"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (PowerShell Security Features and Import-PowerShellDataFile)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/import-powershelldatafile",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

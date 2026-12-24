@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-ERR-0005",
+  "original_id": null,
+  "title": "`Write-Error` Continuing Function Execution Instead of `$PSCmdlet.ThrowTerminatingError`",
+  "category": "ERR",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reporting invalid state or fatal conditions inside `[CmdletBinding()]` advanced functions",
+  "wound": "Calling `Write-Error` emits a non-terminating record and resumes executing the next line in the function body. Downstream writes or deletions still run unless the function exits or throws.",
+  "trap": "Authors treat `Write-Error` like `throw` and omit `return` or `$PSCmdlet.ThrowTerminatingError()` after reporting a fatal condition.",
+  "circuit_breaker": "If an advanced function calls `Write-Error` on a fatal condition without exiting, stop and terminate explicitly.",
+  "reflex": "Call `$PSCmdlet.ThrowTerminatingError($record)` for fatal invariants in `[CmdletBinding()]` functions. Follow intentional non-terminating `Write-Error` calls with `return` to skip remaining per-item work.",
+  "socratic_probe": "Do remaining statements still run after your `Write-Error` call inside this advanced function? Did you stop to call `$PSCmdlet.ThrowTerminatingError` or `return`?",
+  "keywords": [
+    "powershell advanced function terminating exception",
+    "powershell pscmdlet stop pipeline",
+    "powershell cmdletbinding report problem",
+    "powershell custom cmdlet stop pipeline",
+    "powershell record handling advanced function",
+    "powershell abort function execution safely",
+    "powershell structured exception cmdlet",
+    "powershell validation abort cmdletbinding",
+    "powershell return after non terminating record",
+    "powershell cmdletbinding fatal invariant"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (about_Functions_Advanced_Methods)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_functions_advanced_methods",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

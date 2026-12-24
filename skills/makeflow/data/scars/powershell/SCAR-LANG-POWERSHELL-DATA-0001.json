@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-DATA-0001",
+  "original_id": null,
+  "title": "Pipeline Unrolling Collapsing Single-Item Arrays and Empty Collections",
+  "category": "DATA",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Returning arrays from PowerShell functions or piping collections through cmdlets",
+  "wound": "Returning a one-element array from a PowerShell function unrolls it into a scalar object. Returning an empty array unrolls it into `$null`. Callers indexing `$result[0]` or checking `.Count` break when cardinality drops to one or zero.",
+  "trap": "Authors assume `return @($item)` or `return @()` preserves the array container across PowerShell pipeline output.",
+  "circuit_breaker": "If a function must return an array regardless of item count, halt and preserve enumeration boundaries.",
+  "reflex": "Wrap caller captures with `@(Get-Items)` when an array is required. Inside functions, emit `, $list` or call `Write-Output -NoEnumerate $list` to preserve array wrappers.",
+  "socratic_probe": "When a function returns zero or one items, does pipeline unrolling break caller indexing? Did you halt to use `@(...)` or `Write-Output -NoEnumerate`?",
+  "keywords": [
+    "powershell return array from function",
+    "powershell single element array scalar",
+    "powershell empty array return",
+    "powershell write-output noenumerate",
+    "powershell unary comma operator array",
+    "powershell array subexpression wrapper",
+    "powershell preserve collection pipeline",
+    "powershell function list return type",
+    "powershell count property single item",
+    "powershell pipeline enumeration behavior",
+    "powershell force array output function",
+    "powershell collect command output array"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (about_Pipelines and Everything you wanted to know about arrays)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/scripting/learn/deep-dives/everything-about-arrays",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

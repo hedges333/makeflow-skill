@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-POWERSHELL-ARCH-0002",
+  "original_id": null,
+  "title": "Dynamic Variable Scoping Silently Reading Ancestor Caller Variables Inside Functions",
+  "category": "ARCH",
+  "languages": [
+    "powershell"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing helper functions that reference variables without declaring them in `param()` or initializing them locally",
+  "wound": "PowerShell resolves uninitialized variable reads dynamically up the call stack. A typo or omitted local initialization silently reads an unrelated variable with the same name from a caller script, causing non-deterministic behavior.",
+  "trap": "Developers assume variables inside functions are lexically scoped to the function body and default to `$null` when unassigned.",
+  "circuit_breaker": "If a function reads a variable absent from `param()` and local assignments, stop and pass it explicitly.",
+  "reflex": "Declare every input explicitly in `param(...)` and initialize local variables before reading them. Never rely on implicit parent-scope variables inside reusable functions.",
+  "socratic_probe": "Could an unassigned variable inside this function silently read an identically named caller variable? Did you stop to declare it in `param()` or initialize it locally?",
+  "keywords": [
+    "powershell dynamic variable scoping",
+    "powershell function parent scope variable",
+    "powershell local variable initialization",
+    "powershell explicit param block inputs",
+    "powershell variable shadowing scope",
+    "powershell reusable function state isolation",
+    "powershell script scope versus local scope",
+    "powershell function purity parameter binding",
+    "powershell accumulator initialization function",
+    "powershell caller scope lookup rules"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Microsoft PowerShell Documentation (about_Scopes)",
+  "reference_url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_scopes",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
