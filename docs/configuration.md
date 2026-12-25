@@ -92,7 +92,8 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
     "minApprovals": 0,
     "requireCodeOwnerReviews": false,
     "enableSessionParking": false,
-    "parkingCronExpression": ""
+    "parkingCronExpression": "",
+    "humanCommentPolicy": "triage"
   },
   "database": {
     "prodDatabases": [],
@@ -381,6 +382,11 @@ When a team enables branch protection or `.github/CODEOWNERS`, opt in inside `<w
 - `ci.minApprovals` and `ci.requireCodeOwnerReviews`: Provide local policy floors when tokens cannot query GitHub branch protection settings.
 - `ci.enableSessionParking`: Parks Target 70 in `.workflow/state/70_parking_state.json`. Run `make -f .workflow/state/Makefile resume-parked` at Target 00 to re-check and advance to Target 75.
 - `ci.parkingCronExpression`: Optional background polling cron schedule while parked.
+- `ci.humanCommentPolicy`: Controls how Target 70 and Target 80 handle non-author human PR comments, review bodies, and unresolved inline threads.
+  - `"triage"` (default): Surfaces comments in `humanComments`, requires triage in `70_bot_triage.json`, disarms Autopilot, and blocks Target 80 `land` on unseen comments.
+  - `"advisory"`: Surfaces comments and emits `PRE_MERGE_COMMENTS_NOTICE` without blocking or disarming Autopilot.
+  - `"ignore"`: Keeps legacy bot-only filtering.
+  - Override with `MAKEFILE_WORKFLOW_CI_HUMAN_COMMENT_POLICY`.
 
 ---
 

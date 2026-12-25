@@ -10,10 +10,14 @@ to preserve zero-allowlist AST import closure (SCAR-ARCH-0008).
 from dataclasses import dataclass, field
 import json
 import os
-from typing import Any, Dict, Mapping, Optional, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from lib.active_state import ActiveStateStore
 from lib.approval_state import ApprovalStateStore
+from lib.config.defaults import (
+    DEFAULT_CI_HUMAN_COMMENT_POLICY,
+    VALID_CI_HUMAN_COMMENT_POLICIES,
+)
 from lib.reflex import GateFailure
 from lib.ticket_state import TicketStateStore, canonicalize_ticket_id
 
@@ -233,7 +237,8 @@ def check_poll_ci_autopilot_halt(
 
   Disarms autopilot fail-closed when CI fails, GitHub API polling errors,
   ``sessionStatus`` is ``REMEDIATION_REQUIRED``, ``PR_CLOSED``, or ``ERROR``,
-  or reviewers request changes.
+  reviewers request changes, or unreviewed human PR comments exist under
+  ``humanCommentPolicy="triage"`` (including unrecognized policy values).
 
   Args:
     state_dir: Path to ``.workflow/state``.
@@ -271,6 +276,34 @@ def check_poll_ci_autopilot_halt(
     reason = (
         f"Reviewer requested changes at Target 70: {list(changes_by) or 'CHANGES_REQUESTED'}."
     )
+  else:
+    raw_human_policy = (
+        str(poll_result.get("humanCommentPolicy") or "").strip().lower()
+    )
+    human_policy = (
+        raw_human_policy
+        if raw_human_policy in VALID_CI_HUMAN_COMMENT_POLICIES
+        else DEFAULT_CI_HUMAN_COMMENT_POLICY
+    )
+    if human_policy == "triage":
+      raw_human = poll_result.get("humanComments") or ()
+      human_list = [c for c in raw_human if isinstance(c, Mapping)]
+      raw_count = poll_result.get("humanCommentsCount")
+      human_count = (
+          raw_count
+          if isinstance(raw_count, int) and not isinstance(raw_count, bool)
+          else len(human_list)
+      )
+      if human_count > 0 or bool(human_list):
+        authors: List[str] = []
+        for item in human_list:
+          login = str(item.get("author") or "").strip()
+          if login and login not in authors:
+            authors.append(login)
+        author_desc = ", ".join(authors) if authors else f"{human_count} comment(s)"
+        reason = (
+            f"Human PR comment(s) require triage at Target 70 ({author_desc})."
+        )
 
   if reason is not None and state_dir and persist_disarm:
     disarm_autopilot_if_armed(state_dir, reason)

@@ -88,7 +88,9 @@
     "$comment_enableSessionParking": "Park Target 70 while awaiting reviews or CI",
     "enableSessionParking": false,
     "$comment_parkingCronExpression": "Optional cron schedule while session is parked",
-    "parkingCronExpression": ""
+    "parkingCronExpression": "",
+    "$comment_humanCommentPolicy": "Human PR comments: 'triage', 'advisory', 'ignore'",
+    "humanCommentPolicy": "triage"
   },
   "forge": {
     "$comment": "Git hosting forge provider settings",

@@ -320,6 +320,7 @@ class GitForgeProvider(abc.ABC):
       min_approvals: int = 0,
       require_code_owner_reviews: bool = False,
       enable_session_parking: bool = False,
+      human_comment_policy: str = "triage",
       *,
       wait_fn: Optional[Callable[[float], Any]] = None,
       progress_fn: Optional[Callable[[Dict[str, Any]], None]] = None,
@@ -337,6 +338,8 @@ class GitForgeProvider(abc.ABC):
       min_approvals: Minimum human approvals floor (>= 0).
       require_code_owner_reviews: True to require pending CODEOWNERS reviews.
       enable_session_parking: True to recommend session parking while pending.
+      human_comment_policy: Policy for non-author human PR comments
+        (``"triage"``, ``"advisory"``, or ``"ignore"``).
       wait_fn: Optional injectable wait callback receiving wait seconds and
         returning truthy when interrupted by a signal or cancellation event.
       progress_fn: Optional callback receiving a compact status dict before

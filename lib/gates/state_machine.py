@@ -124,6 +124,7 @@ from lib.gates.main_sync import (
     inspect_main_sync,
     load_configured_deterministic_artifacts,
 )
+from lib.gates.pr_comments import evaluate_pre_merge_pr_comments
 from lib.gates.trial_merge import ensure_trial_merge_verified
 from lib.workspace_mutex import WorkspaceMutex
 
@@ -3101,6 +3102,24 @@ def advance_workflow_target_outcome(
     if isinstance(triage_data, dict):
       check_bot_triage_autopilot_halt(state_dir, triage_data)
 
+  pre_merge_comment_notice = ""
+  if (
+      (current, next_t) == ("T75", "T80")
+      and state_dir
+      and os.path.isdir(state_dir)
+  ):
+    comment_decision = evaluate_pre_merge_pr_comments(
+        state_dir, eff_ws, evidence=ev
+    )
+    if not comment_decision.allowed and comment_decision.failure is not None:
+      cf = comment_decision.failure
+      msg = (
+          f"BLOCKED: [SCAR-{cf.scar_id}] {cf.code} on transition"
+          f" {current} -> {next_t}: {cf.trigger} {cf.reflex}"
+      )
+      return TransitionOutcome(ok=False, message=msg, failure=cf)
+    pre_merge_comment_notice = comment_decision.notice
+
   stash_notice = ""
   audit_notice = ""
   incremental_notice = ""
@@ -3151,6 +3170,7 @@ def advance_workflow_target_outcome(
       message=(
           f"SUCCESS: Target transition {current} -> {next_t} passed."
           f" {breadcrumbs.format_inline()}{sync_msg}{wip_squash_notice}"
+          f"{pre_merge_comment_notice}"
           f"{audit_notice}{stash_notice}{telemetry_hint}{incremental_notice}{template_suffix}"
       ),
   )

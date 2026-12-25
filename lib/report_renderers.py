@@ -459,6 +459,9 @@ def render_bot_triage_markdown(payload: Mapping[str, Any]) -> str:
     lines.append(f"- **Session Status**: `{session_status}`")
   if summary:
     lines.append(f"- **Summary**: {_single_line_cell(summary)}")
+  reviewed_ids = payload.get("reviewed_comment_ids")
+  if isinstance(reviewed_ids, list):
+    lines.append(f"- **Reviewed Comment IDs**: {len(reviewed_ids)} recorded")
 
   if parking:
     status_label = str(parking.get("status_label") or "").strip()

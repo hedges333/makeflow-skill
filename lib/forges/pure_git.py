@@ -84,6 +84,7 @@ class PureGitForgeProvider(GitForgeProvider):
       min_approvals: int = 0,
       require_code_owner_reviews: bool = False,
       enable_session_parking: bool = False,
+      human_comment_policy: str = "triage",
       *,
       wait_fn: Optional[Callable[[float], Any]] = None,
       progress_fn: Optional[Callable[[Dict[str, Any]], None]] = None,
@@ -101,6 +102,7 @@ class PureGitForgeProvider(GitForgeProvider):
       min_approvals: Unused approval threshold.
       require_code_owner_reviews: Unused CODEOWNERS toggle.
       enable_session_parking: Unused parking toggle.
+      human_comment_policy: Active human PR comment policy echoed in output.
       wait_fn: Unused wait callback.
       progress_fn: Unused progress callback.
 
@@ -115,8 +117,12 @@ class PureGitForgeProvider(GitForgeProvider):
         "readyToLand": True,
         "sessionStatus": "READY",
         "parkingRecommended": False,
+        "prAuthor": "",
+        "humanCommentPolicy": human_comment_policy,
         "unresolvedBotCommentsCount": 0,
         "botComments": [],
+        "humanCommentsCount": 0,
+        "humanComments": [],
         "message": (
             "Pure Git Mode: Repository is not GitHub-hosted, GitHub CLI is not"
             " available, or PR number is 0. Run local tests (make all) for"

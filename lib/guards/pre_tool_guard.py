@@ -1165,6 +1165,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "lib/gates/parking_gates.py",
     "lib/gates/plan_validation.py",
     "lib/gates/plugin_gates.py",
+    "lib/gates/pr_comments.py",
     "lib/gates/state_machine.py",
     "lib/gates/state_makefile.py",
     "lib/gates/sync_gates.py",

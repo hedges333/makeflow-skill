@@ -40,7 +40,7 @@ Args:
 Returns:
   Dictionary with ``created: False`` and ``mode: "pure_git"``.
 
-#### `PureGitForgeProvider.poll_change_request(self, pr_number: int = 0, ws: str = '', quiescence_sec: int = 180, poll_interval_sec: int = 30, max_wait_sec: int = 600, expected_branch: Optional[str] = None, enable_peer_reviews: bool = False, min_approvals: int = 0, require_code_owner_reviews: bool = False, enable_session_parking: bool = False, *, wait_fn: Optional[Callable[[float], Any]] = None, progress_fn: Optional[Callable[[Dict[str, Any]], None]] = None) -> Dict[str, Any]`
+#### `PureGitForgeProvider.poll_change_request(self, pr_number: int = 0, ws: str = '', quiescence_sec: int = 180, poll_interval_sec: int = 30, max_wait_sec: int = 600, expected_branch: Optional[str] = None, enable_peer_reviews: bool = False, min_approvals: int = 0, require_code_owner_reviews: bool = False, enable_session_parking: bool = False, human_comment_policy: str = 'triage', *, wait_fn: Optional[Callable[[float], Any]] = None, progress_fn: Optional[Callable[[Dict[str, Any]], None]] = None) -> Dict[str, Any]`
 
 Returns immediate ``SKIPPED`` / ``READY`` verification status with zero API calls.
 
@@ -55,6 +55,7 @@ Args:
   min_approvals: Unused approval threshold.
   require_code_owner_reviews: Unused CODEOWNERS toggle.
   enable_session_parking: Unused parking toggle.
+  human_comment_policy: Active human PR comment policy echoed in output.
   wait_fn: Unused wait callback.
   progress_fn: Unused progress callback.
 

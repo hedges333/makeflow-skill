@@ -15,7 +15,9 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 from lib.approval_state import ApprovalStateStore
 from lib.base_script import BaseScript, ScriptArgumentParser
 from lib.config import (
+    DEFAULT_CI_HUMAN_COMMENT_POLICY,
     PLUGIN_ROOT,
+    VALID_CI_HUMAN_COMMENT_POLICIES,
     _parse_non_negative_int,
     _parse_positive_int,
     resolve_workflow_config,
@@ -91,10 +93,11 @@ def _build_optional_poll_callbacks(
     poll_method: Callable[..., Dict[str, Any]],
     wait_fn: Optional[Callable[[float], Any]],
     progress_fn: Optional[Callable[[Dict[str, Any]], None]],
+    human_comment_policy: Optional[str] = None,
 ) -> Dict[str, Any]:
-  """Filters optional wait/progress callbacks to kwargs supported by ``poll_method``."""
+  """Filters optional kwargs to those supported by ``poll_method``."""
   extra: Dict[str, Any] = {}
-  if wait_fn is None and progress_fn is None:
+  if wait_fn is None and progress_fn is None and human_comment_policy is None:
     return extra
   try:
     params = inspect.signature(poll_method).parameters
@@ -107,6 +110,10 @@ def _build_optional_poll_callbacks(
     extra["wait_fn"] = wait_fn
   if progress_fn is not None and (has_var_kw or "progress_fn" in params):
     extra["progress_fn"] = progress_fn
+  if human_comment_policy is not None and (
+      has_var_kw or "human_comment_policy" in params
+  ):
+    extra["human_comment_policy"] = human_comment_policy
   return extra
 
 
@@ -122,6 +129,7 @@ def poll_ci_status(
     min_approvals: Optional[int] = None,
     require_code_owner_reviews: Optional[bool] = None,
     enable_session_parking: Optional[bool] = None,
+    human_comment_policy: Optional[str] = None,
     *,
     context: Optional[PathContext] = None,
     wait_fn: Optional[Callable[[float], Any]] = None,
@@ -146,6 +154,8 @@ def poll_ci_status(
     min_approvals: Optional override for ``ci.minApprovals``.
     require_code_owner_reviews: Optional override for ``ci.requireCodeOwnerReviews``.
     enable_session_parking: Optional override for ``ci.enableSessionParking``.
+    human_comment_policy: Optional override for ``ci.humanCommentPolicy``
+      (``"triage"``, ``"advisory"``, or ``"ignore"``).
     context: Optional immutable ``PathContext`` threaded into
       ``resolve_workflow_config``. When ``context.workspace_dir`` is ``None``,
       ``ws`` is bound as the effective workspace directory.
@@ -155,11 +165,11 @@ def poll_ci_status(
       ``poll_change_request``.
 
   Returns:
-    Dictionary describing CI completion, bot comments, peer review status,
-    branch firewalling, session parking recommendation, landing readiness,
-    polling timing metadata (``pollIntervalSeconds``, ``quiescenceSeconds``,
-    and when pending ``quiescenceRemainingSeconds`` and
-    ``recommendedNextPollSeconds``), and decoupled ``forgeMode`` /
+    Dictionary describing CI completion, bot comments, human PR comments,
+    peer review status, branch firewalling, session parking recommendation,
+    landing readiness, polling timing metadata (``pollIntervalSeconds``,
+    ``quiescenceSeconds``, and when pending ``quiescenceRemainingSeconds``
+    and ``recommendedNextPollSeconds``), and decoupled ``forgeMode`` /
     ``trackerMode`` identifiers.
 
   Raises:
@@ -212,6 +222,17 @@ def poll_ci_status(
       if enable_session_parking is not None
       else bool(ci_cfg.get("enableSessionParking", False))
   )
+  raw_policy = (
+      human_comment_policy
+      if human_comment_policy is not None
+      else ci_cfg.get("humanCommentPolicy", DEFAULT_CI_HUMAN_COMMENT_POLICY)
+  )
+  cleaned_policy = str(raw_policy or "").strip().lower()
+  eff_human_policy = (
+      cleaned_policy
+      if cleaned_policy in VALID_CI_HUMAN_COMMENT_POLICIES
+      else DEFAULT_CI_HUMAN_COMMENT_POLICY
+  )
 
   configured_forge = str(
       (cfg.get("forge") or {}).get("provider") or "auto"
@@ -237,7 +258,10 @@ def poll_ci_status(
         else PureGitForgeProvider(repo_root=ws, config=cfg.get("forge"))
     )
     callback_kwargs = _build_optional_poll_callbacks(
-        fallback_forge.poll_change_request, wait_fn, progress_fn
+        fallback_forge.poll_change_request,
+        wait_fn,
+        progress_fn,
+        human_comment_policy=eff_human_policy,
     )
     result = fallback_forge.poll_change_request(
         pr_number=pr_number,
@@ -254,7 +278,10 @@ def poll_ci_status(
     )
   else:
     callback_kwargs = _build_optional_poll_callbacks(
-        forge.poll_change_request, wait_fn, progress_fn
+        forge.poll_change_request,
+        wait_fn,
+        progress_fn,
+        human_comment_policy=eff_human_policy,
     )
     result = forge.poll_change_request(
         pr_number=pr_number,
@@ -274,6 +301,9 @@ def poll_ci_status(
   result.setdefault("trackerMode", tracker_mode)
   result.setdefault("pollIntervalSeconds", p_sec)
   result.setdefault("quiescenceSeconds", q_sec)
+  result.setdefault("humanCommentPolicy", eff_human_policy)
+  result.setdefault("humanCommentsCount", 0)
+  result.setdefault("humanComments", [])
   session_status = str(result.get("sessionStatus") or "").upper()
   ci_status = str(result.get("ciStatus") or "").upper()
   is_pending = (

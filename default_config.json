@@ -43,13 +43,16 @@
     "deterministicArtifacts": []
   },
   "ci": {
+    "$comment": "Target 70 CI polling, human PR comment policy, peer review, and parking. Set humanCommentPolicy to 'triage' (default), 'advisory', or 'ignore'. Env override: MAKEFILE_WORKFLOW_CI_HUMAN_COMMENT_POLICY.",
     "pollIntervalSeconds": 30,
     "quiescenceSeconds": 180,
     "enablePeerReviews": false,
     "minApprovals": 0,
     "requireCodeOwnerReviews": false,
     "enableSessionParking": false,
-    "parkingCronExpression": ""
+    "parkingCronExpression": "",
+    "$comment_humanCommentPolicy": "Human PR comments: 'triage', 'advisory', 'ignore'",
+    "humanCommentPolicy": "triage"
   },
   "forge": {
     "provider": "auto",
