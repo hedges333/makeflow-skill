@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-R-TYPE-0003",
+  "original_id": null,
+  "title": "Scalar if Condition Aborts on NA, NULL, or Empty Logical Vectors",
+  "category": "TYPE",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "rlang"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Branching with if (...) on expressions that may evaluate to NA, NULL, or logical(0)",
+  "wound": "Passing `NA` into `if (flag)` aborts with missing value where TRUE/FALSE needed, while `NULL` or `logical(0)` aborts with argument is of length zero. Optional metadata checks then halt production pipelines.",
+  "trap": "Developers assume `if (x == y)` or `if (opt$enabled)` treats `NA` or `NULL` as falsy like Python or JavaScript.",
+  "circuit_breaker": "If an `if` condition reads nullable fields or expressions that can produce `NA`, stop and guard scalar truthiness.",
+  "reflex": "Guard uncertain scalar predicates with `isTRUE(expr)` or `isFALSE(expr)`, and validate boolean arguments with `rlang::is_bool()`.",
+  "socratic_probe": "Could the `if` condition evaluate to `NA`, `NULL`, or `logical(0)` at runtime? Did you stop to guard scalar truthiness with `isTRUE()` or `rlang::is_bool()`?",
+  "keywords": [
+    "r if statement condition",
+    "scalar logical guard r",
+    "isTRUE isFALSE r",
+    "rlang::is_bool",
+    "nullable option check r",
+    "missing value in if condition",
+    "empty logical vector if",
+    "defensive boolean check r",
+    "optional config flag r",
+    "scalar predicate validation r"
+  ],
+  "license": "MIT",
+  "reference_source": "rlang Scalar Type Predicates Reference",
+  "reference_url": "https://rlang.r-lib.org/reference/scalar-type-predicates.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

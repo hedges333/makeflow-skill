@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-R-DATA-0002",
+  "original_id": null,
+  "title": "Silent Partial Name Matching on $, attr(), and Named Arguments",
+  "category": "DATA",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "tibble"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Extracting named fields from lists, data frames, attributes, or passing named arguments in R",
+  "wound": "Base R `$` extraction and `attr()` silently match prefix names such as `df$id` resolving to `df$id_legacy` when `id` is missing. Named function arguments also match prefixes silently.",
+  "trap": "Developers assume `x$field` performs exact key lookup like dictionary access in other languages.",
+  "circuit_breaker": "If code reads optional keys with `$` or `attr()` on base lists, stop and enforce exact matching.",
+  "reflex": "Use `x[[\"field\", exact = TRUE]]`, `attr(x, \"name\", exact = TRUE)`, or `tibble` tables. Enable `warnPartialMatchDollar`, `warnPartialMatchArgs`, and `warnPartialMatchAttr` in tests.",
+  "socratic_probe": "Could `$` extraction or `attr()` silently match a longer sibling column or attribute name? Did you stop to enforce exact matching or use `tibble`?",
+  "keywords": [
+    "r dollar operator extraction",
+    "r list element lookup",
+    "data frame column extraction",
+    "exact key matching r",
+    "double bracket exact TRUE",
+    "attr exact matching",
+    "warnPartialMatchDollar",
+    "warnPartialMatchArgs",
+    "warnPartialMatchAttr",
+    "named function arguments r",
+    "tibble column access",
+    "check named list field"
+  ],
+  "license": "MIT",
+  "reference_source": "tibble Subsetting Invariants Vignette",
+  "reference_url": "https://tibble.tidyverse.org/articles/invariants.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

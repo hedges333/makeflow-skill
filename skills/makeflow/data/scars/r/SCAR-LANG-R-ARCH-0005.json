@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-R-ARCH-0005",
+  "original_id": null,
+  "title": "Triple-Colon pkg:::internal() Coupling to Unexported Package Internals",
+  "category": "ARCH",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "lintr"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Calling functions from upstream R packages inside package or production code",
+  "wound": "Accessing unexported functions with `pkg:::helper()` couples your code to private upstream internals that change without notice in patch releases and trigger `R CMD check` NOTEs.",
+  "trap": "Developers reach into a dependency namespace via `:::` to reuse a convenient internal helper instead of using public APIs.",
+  "circuit_breaker": "If production code contains `:::` referencing an external package, stop and switch to an exported API.",
+  "reflex": "Call strictly exported `pkg::fn()` interfaces or implement small self-contained helpers inside your own package namespace.",
+  "socratic_probe": "Does production code call an unexported external symbol via `:::` that upstream patch upgrades can remove? Did you stop to replace `:::` with an exported `pkg::fn()` API?",
+  "keywords": [
+    "r triple colon operator",
+    "unexported package function r",
+    "exported namespace API pkg::fn",
+    "undesirable_operator_linter",
+    "R CMD check internal call note",
+    "upstream dependency stability r",
+    "avoid private package internals r",
+    "public package contract r"
+  ],
+  "license": "MIT",
+  "reference_source": "lintr undesirable_operator_linter Documentation",
+  "reference_url": "https://lintr.r-lib.org/reference/undesirable_operator_linter.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

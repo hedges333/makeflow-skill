@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-R-STORAGE-0001",
+  "original_id": null,
+  "title": "Non-Portable Path Separators and Unchecked Empty system.file() Returns",
+  "category": "STORAGE",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "fs",
+    "lintr"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building filesystem paths or locating bundled inst/ assets via system.file() in R packages",
+  "wound": "Hardcoded backslash separators break cross-platform path resolution. Calling `system.file(\"extdata\", \"missing.csv\", package = \"pkg\")` without `mustWork = TRUE` silently returns `\"\"` instead of signaling a missing asset.",
+  "trap": "Developers assume `system.file()` stops when a packaged resource path is misspelled or absent.",
+  "circuit_breaker": "If code calls `system.file()` without `mustWork = TRUE` or concatenates raw path slashes, stop and switch to portable helpers.",
+  "reflex": "Build portable paths with `fs::path()` or `file.path()`, and always pass `mustWork = TRUE` to `system.file()` when the asset is required.",
+  "socratic_probe": "What does `system.file()` return when a packaged `inst/extdata` filename is misspelled without `mustWork = TRUE`? Did you stop to pass `mustWork = TRUE` and use `fs::path()`?",
+  "keywords": [
+    "r system.file mustWork TRUE",
+    "load inst extdata package asset r",
+    "cross platform file path r",
+    "fs::path portable paths",
+    "file.path construction r",
+    "system_file_linter",
+    "nonportable_path_linter",
+    "locate bundled fixture r",
+    "package data file path r"
+  ],
+  "license": "MIT",
+  "reference_source": "lintr nonportable_path_linter Documentation",
+  "reference_url": "https://lintr.r-lib.org/reference/nonportable_path_linter.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-R-ARCH-0003",
+  "original_id": null,
+  "title": "Bare quit() or q() Inside Reusable R CLI Business Logic",
+  "category": "ARCH",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "testthat",
+    "withr"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring command-line Rscript entrypoints and automation scripts in R",
+  "wound": "Calling `quit(status = 1)` or `q()` inside CLI helper functions kills the entire `testthat` runner process immediately and bypasses `on.exit()` or `withr` cleanup frames.",
+  "trap": "Developers call `quit()` directly on argument or I/O problems inside scripts instead of returning an integer status code.",
+  "circuit_breaker": "If business logic or argument parsers call `quit()` or `q()`, stop and return an integer exit code.",
+  "reflex": "Structure scripts with the six-stage `Runner` pattern returning integer exit codes. Call `quit(save = \"no\", status = code)` strictly at the outermost `Rscript` entrypoint.",
+  "socratic_probe": "Would calling `quit()` inside CLI helper logic kill the `testthat` runner and skip cleanup? Did you halt to return integer exit codes from a `Runner` function?",
+  "keywords": [
+    "r Rscript cli entrypoint",
+    "testable r cli runner",
+    "r script exit status code",
+    "quit save no status r",
+    "commandArgs trailingOnly TRUE",
+    "injectable stdout stderr connections r",
+    "unit test Rscript in process",
+    "six stage script lifecycle r",
+    "SCAR-ARCH-0005 r runner"
+  ],
+  "license": "MIT",
+  "reference_source": "withr State Management and testthat Testing Patterns",
+  "reference_url": "https://withr.r-lib.org/articles/changing-and-restoring-state.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

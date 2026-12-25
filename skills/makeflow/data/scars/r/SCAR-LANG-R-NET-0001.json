@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-R-NET-0001",
+  "original_id": null,
+  "title": "Unbounded HTTP Requests Without httr2::req_timeout() and Transient Retry Policy",
+  "category": "NET",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "httr2"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Performing outbound HTTP API requests in R scripts, jobs, or packages with httr2",
+  "wound": "Calling `httr2::req_perform()` without `req_timeout()` hangs batch workers indefinitely on stalled sockets, while omitting `req_retry()` aborts whole pipelines on transient HTTP `429` or `503` responses.",
+  "trap": "Developers build minimal `request(url) |> req_perform()` calls during interactive prototyping and promote them to production unchanged.",
+  "circuit_breaker": "If an `httr2` request pipeline omits `req_timeout()` or retry bounds, stop and configure both before shipping.",
+  "reflex": "Configure explicit `httr2::req_timeout()` and bounded `httr2::req_retry(max_tries = ..., max_seconds = ...)` on every production outbound request.",
+  "socratic_probe": "Could a stalled upstream server hang `httr2::req_perform()` indefinitely without `req_timeout()`? Did you stop to configure explicit timeout and `req_retry()` bounds?",
+  "keywords": [
+    "httr2 req_perform timeout",
+    "httr2::req_timeout",
+    "httr2::req_retry backoff",
+    "r http client rate limit 429",
+    "transient 503 retry r",
+    "outbound api call r",
+    "bounded http request r",
+    "httr2 production client config",
+    "http request resilience r"
+  ],
+  "license": "MIT",
+  "reference_source": "httr2 req_retry() Reference",
+  "reference_url": "https://httr2.r-lib.org/reference/req_retry.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

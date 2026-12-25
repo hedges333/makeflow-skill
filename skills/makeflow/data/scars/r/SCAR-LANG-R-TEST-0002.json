@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-R-TEST-0002",
+  "original_id": null,
+  "title": "Unmocked External Boundaries and Missing Namespace Bindings in testthat",
+  "category": "TEST",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "testthat"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Unit testing R functions that call external HTTP APIs, system commands, or databases",
+  "wound": "Calling live external endpoints in `testthat` suites makes tests flaky in offline CI and risks real side effects. Calling `local_mocked_bindings()` on a binding absent from the package namespace also aborts under locked `R CMD check` namespaces.",
+  "trap": "Developers test external adapters against live hosts or try to mock foreign namespace functions without an internal package wrapper binding.",
+  "circuit_breaker": "If a unit test hits live network services or mocks an absent namespace binding, stop and isolate the boundary.",
+  "reflex": "Wrap external boundary calls in small internal package bindings stubbed via `testthat::local_mocked_bindings()`. Guard opt-in live tests with `testthat::skip_if_offline()`.",
+  "socratic_probe": "Does the unit test isolate external I/O through an internal binding stubbed by `testthat::local_mocked_bindings()`? Did you stop to guard any live integration check with `skip_if_offline()`?",
+  "keywords": [
+    "testthat mock external api",
+    "testthat::local_mocked_bindings",
+    "testthat::with_mocked_bindings",
+    "testthat::skip_if_offline",
+    "hermetic unit tests r",
+    "stub http request testthat",
+    "locked namespace mocking r",
+    "isolate database test r",
+    "R CMD check offline tests"
+  ],
+  "license": "MIT",
+  "reference_source": "testthat local_mocked_bindings() Reference",
+  "reference_url": "https://testthat.r-lib.org/reference/local_mocked_bindings.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

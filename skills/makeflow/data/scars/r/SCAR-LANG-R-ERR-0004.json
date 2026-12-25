@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-R-ERR-0004",
+  "original_id": null,
+  "title": "Unscoped Global Session Mutation via options(), setwd(), Sys.setenv(), or par()",
+  "category": "ERR",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "withr"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Temporarily changing working directories, R options, environment variables, locale, or graphics parameters",
+  "wound": "Calling `setwd()`, `options()`, `Sys.setenv()`, or `par()` directly mutates process-wide session state. If an exception interrupts execution before manual restoration, all subsequent user code and tests run under corrupted settings.",
+  "trap": "Developers store `old <- options(...)` and restore at the end of the function body without guaranteed frame exit cleanup.",
+  "circuit_breaker": "If a function calls `setwd()`, `options()`, `Sys.setenv()`, or `par()` directly, stop and replace with `withr`.",
+  "reflex": "Scope all session state changes with `withr::local_dir()`, `withr::local_options()`, `withr::local_envvar()`, and `withr::local_par()` so teardown runs automatically on exit.",
+  "socratic_probe": "If an exception aborts mid-function, will global `options()`, `setwd()`, or `Sys.setenv()` changes persist in the R session? Did you stop to use `withr::local_*()` helpers?",
+  "keywords": [
+    "r change working directory temporarily",
+    "withr::local_dir",
+    "withr::local_options",
+    "withr::local_envvar",
+    "withr::local_par",
+    "restore global options r",
+    "scoped environment variables r",
+    "avoid setwd side effects r",
+    "session state isolation r",
+    "temporary graphics parameters r"
+  ],
+  "license": "MIT",
+  "reference_source": "withr Changing and Restoring State Vignette",
+  "reference_url": "https://withr.r-lib.org/articles/changing-and-restoring-state.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-R-DATA-0009",
+  "original_id": null,
+  "title": "Persisted dplyr::group_by() State Distorting Downstream Verbs",
+  "category": "DATA",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "dplyr"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Aggregating or transforming grouped tibbles with dplyr::group_by(), summarise(), and mutate()",
+  "wound": "`dplyr::summarise()` peels off only the last grouping variable by default (`\"drop_last\"`). Remaining grouping attributes persist invisibly into later `mutate()`, `filter()`, and `slice()` calls, distorting totals and row selections.",
+  "trap": "Developers assume `summarise()` always returns an ungrouped data frame ready for global operations.",
+  "circuit_breaker": "If a pipeline calls `group_by()`, stop and check whether per-operation `.by` or explicit ungrouping applies.",
+  "reflex": "Prefer per-operation `.by = ...` in `mutate()`, `summarise()`, and `filter()`. When using `group_by()`, pass `.groups = \"drop\"` or call `dplyr::ungroup()`.",
+  "socratic_probe": "Could residual `group_by()` attributes alter downstream `mutate()` or `filter()` verbs after `summarise()`? Did you stop to use `.by` or `.groups = \"drop\"`?",
+  "keywords": [
+    "dplyr group_by summarise",
+    "dplyr per operation by",
+    "dplyr groups drop",
+    "dplyr ungroup pipeline",
+    "grouped tibble mutate",
+    "grouped filter slice r",
+    "multi column aggregation dplyr",
+    "grouping state persistence",
+    "summarise drop_last",
+    "grouped data frame transform"
+  ],
+  "license": "MIT",
+  "reference_source": "dplyr summarise() Reference",
+  "reference_url": "https://dplyr.tidyverse.org/reference/summarise.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

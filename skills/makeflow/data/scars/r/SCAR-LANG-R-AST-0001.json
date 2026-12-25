@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-R-AST-0001",
+  "original_id": null,
+  "title": "Data-Masking Name Collision Between Columns and Environment Variables",
+  "category": "AST",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "rlang",
+    "dplyr"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing reusable package functions that call dplyr or rlang data-masking verbs",
+  "wound": "Data-masking verbs resolve bare names against data frame columns before enclosing function variables. If a caller passes a table containing a column named `threshold`, `filter(df, score > threshold)` compares columns instead of using parameter `threshold`.",
+  "trap": "Developers test tidyverse helper functions only on sample tables whose column names happen not to match parameter names.",
+  "circuit_breaker": "If a package function uses data-masking verbs with local variables or column names, stop and qualify pronouns.",
+  "reflex": "Reference columns via `.data$col` or `.data[[col]]` and enclosing function variables via `.env$var` inside reusable tidy-eval code.",
+  "socratic_probe": "If an input table contains a column matching a parameter name, which binding wins inside `dplyr::filter()`? Did you stop to qualify `.data` and `.env` pronouns?",
+  "keywords": [
+    "rlang data masking pronouns",
+    "dplyr programming .data .env",
+    "column name shadows parameter r",
+    "reusable dplyr package function",
+    "tidy eval scoping r",
+    "data variable vs env variable",
+    "rlang::.data",
+    "rlang::.env",
+    "avoid R CMD check global variable note"
+  ],
+  "license": "MIT",
+  "reference_source": "rlang Data Masking Programming Topic",
+  "reference_url": "https://rlang.r-lib.org/reference/topic-data-mask.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-R-ERR-0002",
+  "original_id": null,
+  "title": "Swallowing Interrupts or Logic Conditions in Overbroad tryCatch()",
+  "category": "ERR",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "rlang"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Catching and recovering from conditions in R pipelines or I/O wrappers",
+  "wound": "Writing `tryCatch(expr, condition = function(c) NULL)` or broad `error = function(e) NULL` catches user interrupts, swallows unexpected programming defects, and discards original stack traces.",
+  "trap": "Developers wrap I/O blocks in generic `tryCatch()` returning `NULL` to keep batch scripts moving.",
+  "circuit_breaker": "If a handler catches generic `condition` or returns bare `NULL` without logging or rethrowing, stop immediately.",
+  "reflex": "Match specific typed condition classes with `rlang::try_fetch()` and chain context via `rlang::abort(..., parent = cnd)` instead of discarding causes.",
+  "socratic_probe": "Could a broad `tryCatch()` handler swallow interrupts or unrelated defects and hide stack traces? Did you stop to catch typed classes with `rlang::try_fetch()`?",
+  "keywords": [
+    "r tryCatch condition handling",
+    "rlang::try_fetch",
+    "typed condition handler r",
+    "chain parent condition rlang",
+    "handle io exception r",
+    "preserve stack trace r",
+    "recover from specific condition r",
+    "rlang::abort parent",
+    "custom condition class r"
+  ],
+  "license": "MIT",
+  "reference_source": "rlang try_fetch() Reference",
+  "reference_url": "https://rlang.r-lib.org/reference/try_fetch.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

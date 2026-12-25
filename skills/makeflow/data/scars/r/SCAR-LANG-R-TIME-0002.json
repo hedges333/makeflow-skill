@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-R-TIME-0002",
+  "original_id": null,
+  "title": "Month-End Overflow and DST Ambiguity Yielding NA in Calendar Arithmetic",
+  "category": "TIME",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "lubridate"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Adding calendar months, years, or wall-clock hours to Date or POSIXct values in R",
+  "wound": "Adding `months(1)` to January 31 yields `NA` in `lubridate`. Shifting clock times onto a Daylight Saving Time spring-forward gap with `force_tz()` also yields `NA` unless `roll_dst` is configured.",
+  "trap": "Developers test calendar arithmetic on mid-month dates or UTC timestamps and miss month-end and DST transitions.",
+  "circuit_breaker": "If date arithmetic adds `months()` or shifts local `POSIXct` wall-clock times, stop and declare rollback rules.",
+  "reflex": "Use `lubridate::add_with_rollback()` (`%m+%` or `%m-%`) for month-end math, pass explicit `roll_dst` to `force_tz()`, and run duration math in UTC.",
+  "socratic_probe": "What does adding `months(1)` to January 31 or landing on a DST gap produce? Did you stop to use `lubridate::add_with_rollback()` and explicit `roll_dst`?",
+  "keywords": [
+    "lubridate add_with_rollback",
+    "r add months january 31",
+    "daylight saving time gap r",
+    "lubridate roll_dst force_tz",
+    "calendar period vs duration r",
+    "month end date arithmetic r",
+    "mplus operator lubridate",
+    "utc timestamp arithmetic r",
+    "posixct dst transition r"
+  ],
+  "license": "MIT",
+  "reference_source": "lubridate add_with_rollback() Reference",
+  "reference_url": "https://lubridate.tidyverse.org/reference/mplus.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

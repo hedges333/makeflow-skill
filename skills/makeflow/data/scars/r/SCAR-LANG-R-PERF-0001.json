@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-R-PERF-0001",
+  "original_id": null,
+  "title": "Quadratic Copy-on-Modify Reallocation From Growing Vectors or Data Frames in Loops",
+  "category": "PERF",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "purrr",
+    "vctrs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Accumulating rows, records, or elements iteratively inside an R for loop",
+  "wound": "Growing objects with `out <- c(out, item)` or `df <- rbind(df, row)` inside a loop copies the entire accumulated buffer on every iteration. Runtime and memory allocation explode quadratically ($O(n^2)$) on realistic datasets.",
+  "trap": "Developers initialize `out <- NULL` and append iteratively as in languages with amortized mutable dynamic arrays.",
+  "circuit_breaker": "If a loop repeatedly calls `c(acc, x)` or `rbind(df, row)` on an accumulator, stop and pre-allocate.",
+  "reflex": "Pre-allocate `out <- vector(\"list\", length(xs))`, assign by index `out[[i]]`, and combine once with `vctrs::vec_rbind()` or `purrr::list_rbind()`.",
+  "socratic_probe": "Does growing an accumulator with `c()` or `rbind()` inside a loop copy the full object on every iteration? Did you stop to pre-allocate `vector(\"list\", n)` and combine once?",
+  "keywords": [
+    "r accumulate loop results",
+    "preallocate vector list r",
+    "purrr::list_rbind",
+    "purrr::list_c",
+    "vctrs::vec_rbind list of data frames",
+    "build data frame in for loop r",
+    "rbind loop performance r",
+    "copy on modify r loop",
+    "collect iteration outputs r",
+    "vector list n preallocation"
+  ],
+  "license": "MIT",
+  "reference_source": "purrr list_c() and list_rbind() Reference",
+  "reference_url": "https://purrr.tidyverse.org/reference/list_c.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

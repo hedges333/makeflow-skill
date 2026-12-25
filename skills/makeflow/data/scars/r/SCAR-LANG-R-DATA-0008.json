@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-R-DATA-0008",
+  "original_id": null,
+  "title": "Base sample(x) Length-1 Numeric Misinterpretation",
+  "category": "DATA",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "lintr"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Sampling elements randomly from a dynamic numeric vector in R",
+  "wound": "Calling `sample(ids, 1)` when `ids` has length 1 (such as `c(42)`) treats `42` as `1:42` and returns a random integer not in `ids`. Code then accesses nonexistent identifiers.",
+  "trap": "Developers assume `sample(x, size)` always draws from the elements of `x` regardless of `length(x)`.",
+  "circuit_breaker": "If code calls `sample(x, ...)` on a dynamic vector `x`, stop and replace the call.",
+  "reflex": "Index with `x[sample.int(length(x), size, replace = ...)]` so length-1 vectors sample strictly from `x`.",
+  "socratic_probe": "When a dynamic candidate vector contains one integer `42`, what pool does `sample(x, 1)` draw from? Did you stop to index via `sample.int(length(x), size)`?",
+  "keywords": [
+    "r random sampling vector",
+    "sample function length one",
+    "sample.int indexing r",
+    "draw random element from vector",
+    "bootstrap sampling r",
+    "random choice dynamic vector",
+    "subset random indices r",
+    "permutation vector r",
+    "sample_int_linter"
+  ],
+  "license": "MIT",
+  "reference_source": "lintr sample_int_linter Documentation",
+  "reference_url": "https://lintr.r-lib.org/reference/sample_int_linter.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

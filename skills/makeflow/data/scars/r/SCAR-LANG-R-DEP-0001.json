@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-R-DEP-0001",
+  "original_id": null,
+  "title": "Unpinned CRAN Dependencies Drifting Across Machines Without renv.lock",
+  "category": "DEP",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "renv"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Managing R project package dependencies, CI builds, and reproducible analytical environments",
+  "wound": "Running unpinned `install.packages()` installs whatever CRAN version is newest that day. Subtle package upgrades silently break model outputs, column names, and CI runs across developer machines.",
+  "trap": "Developers rely on a shared global user library and list unversioned `library()` calls instead of committing a lockfile.",
+  "circuit_breaker": "If a deployable R project lacks `renv.lock` or modifies packages without updating the lockfile, stop and pin dependencies.",
+  "reflex": "Initialize isolated project libraries with `renv::init()`, commit `renv.lock` after `renv::snapshot()`, and recreate environments deterministically with `renv::restore()`.",
+  "socratic_probe": "Could unpinned `install.packages()` pull breaking CRAN versions across machines or CI runners? Did you stop to commit `renv.lock` and restore via `renv::restore()`?",
+  "keywords": [
+    "r reproducible package environment",
+    "renv.lock dependency pinning",
+    "renv::snapshot",
+    "renv::restore",
+    "renv::init project library",
+    "cran package version lock r",
+    "ci reproducible r builds",
+    "isolate r package library",
+    "pin r dependencies"
+  ],
+  "license": "MIT",
+  "reference_source": "renv Introduction Vignette",
+  "reference_url": "https://rstudio.github.io/renv/articles/renv.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

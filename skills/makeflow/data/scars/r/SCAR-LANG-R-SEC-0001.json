@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-R-SEC-0001",
+  "original_id": null,
+  "title": "Shell Command Injection via system() or shell() String Interpolation",
+  "category": "SEC",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "processx"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Launching external CLI tools or subprocesses from R scripts or packages",
+  "wound": "Building a command string with `paste(\"git\", user_arg)` and passing the string to `system()` or `shell()` invokes `/bin/sh` or `cmd.exe`. Shell metacharacters such as `;`, `$(...)`, or backticks execute arbitrary commands.",
+  "trap": "Developers invoke external binaries with `system(paste(...))` because `system()` accepts a single string cleanly.",
+  "circuit_breaker": "If R code calls `system()` or `shell()` with interpolated variables, stop immediately.",
+  "reflex": "Invoke external binaries with `processx::run(command, args = c(...), timeout = ...)` or `system2()` using discrete character argument vectors without a shell.",
+  "socratic_probe": "Does the subprocess call interpolate arguments into a `system()` shell string? Did you halt to pass a discrete argument vector via `processx::run()`?",
+  "keywords": [
+    "r run external command",
+    "processx::run subprocess",
+    "system2 discrete arguments r",
+    "invoke cli tool from r",
+    "subprocess timeout capture stdout r",
+    "safe external binary call r",
+    "avoid system paste r",
+    "argument vector process launch r",
+    "spawn child process r"
+  ],
+  "license": "MIT",
+  "reference_source": "processx run() Reference",
+  "reference_url": "https://processx.r-lib.org/reference/run.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

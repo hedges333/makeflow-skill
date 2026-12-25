@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-R-PERF-0002",
+  "original_id": null,
+  "title": "apply() on Data Frames Forces Homogeneous Character Matrix Coercion",
+  "category": "PERF",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "lintr",
+    "dplyr"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Computing row-wise or column-wise summaries over a data.frame or tibble in R",
+  "wound": "Calling `apply(df, 1, fn)` or `apply(df, 2, fn)` first runs `as.matrix(df)`. If even one column is character, every numeric column converts to strings, causing slow copies, precision loss, or type aborts.",
+  "trap": "Developers use `apply()` interchangeably on matrices and mixed-type data frames.",
+  "circuit_breaker": "If code calls `apply()` on a `data.frame` or `tibble`, stop and use typed table operations.",
+  "reflex": "Use `vapply()` or `dplyr::across()` for columns, and `rowSums()`, `rowMeans()`, or `dplyr::c_across()` on selected numeric columns for rows.",
+  "socratic_probe": "When a `data.frame` mixes numeric and character columns, what does `apply(df, 1, ...)` coerce the table into? Did you stop to use `vapply()`, `rowSums()`, or `dplyr::across()`?",
+  "keywords": [
+    "r apply on data frame",
+    "row wise calculation data frame r",
+    "column wise summary data frame r",
+    "rowSums rowMeans colSums r",
+    "dplyr::across columns",
+    "vapply over data frame columns",
+    "matrix_apply_linter",
+    "as.matrix character coercion r",
+    "numeric matrix vs data frame r"
+  ],
+  "license": "MIT",
+  "reference_source": "lintr matrix_apply_linter Documentation",
+  "reference_url": "https://lintr.r-lib.org/reference/matrix_apply_linter.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

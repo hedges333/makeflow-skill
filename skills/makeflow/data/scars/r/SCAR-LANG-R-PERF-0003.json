@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-R-PERF-0003",
+  "original_id": null,
+  "title": "Unintended Regex Parsing and Overhead on Literal String Patterns (fixed = TRUE)",
+  "category": "PERF",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "lintr",
+    "stringr"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Searching, splitting, or replacing literal substrings with grepl(), gsub(), strsplit(), or stringr in R",
+  "wound": "Calling `grepl(\".\", x)` or `strsplit(path, \".\")` without `fixed = TRUE` compiles a regular expression engine where `.` matches every character. Literal dots, brackets, or plus signs return wrong matches and waste CPU.",
+  "trap": "Developers pass plain literal delimiters or filenames to `grep()`, `gsub()`, or `strsplit()` assuming literal substring matching.",
+  "circuit_breaker": "If a pattern argument represents a literal substring without regex metacharacters, stop and pass `fixed = TRUE`.",
+  "reflex": "Pass `fixed = TRUE` to base `grepl()`, `gsub()`, and `strsplit()`, or wrap literal patterns with `stringr::fixed()`.",
+  "socratic_probe": "Will `grepl()` or `strsplit()` treat literal dots or brackets as regex metacharacters without `fixed = TRUE`? Did you stop to set `fixed = TRUE` or `stringr::fixed()`?",
+  "keywords": [
+    "r literal string match",
+    "grepl fixed TRUE",
+    "gsub literal replacement r",
+    "strsplit dot delimiter r",
+    "stringr::fixed",
+    "fixed_regex_linter",
+    "substring search performance r",
+    "escape regex metacharacters r",
+    "literal pattern matching r"
+  ],
+  "license": "MIT",
+  "reference_source": "lintr fixed_regex_linter Documentation",
+  "reference_url": "https://lintr.r-lib.org/reference/fixed_regex_linter.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

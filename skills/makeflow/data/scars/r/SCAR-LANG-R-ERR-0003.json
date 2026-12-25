@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-R-ERR-0003",
+  "original_id": null,
+  "title": "Internal Validation Helper Blamed Instead of User-Facing Caller",
+  "category": "ERR",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "rlang",
+    "cli"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Factoring argument validation or condition signaling into internal helper functions in R packages",
+  "wound": "Calling `stop()` or `rlang::abort()` inside an internal helper reports the helper function name to users instead of the public function callers invoked. Diagnostics become confusing and brittle in snapshot tests.",
+  "trap": "Developers extract shared input validation into `check_input()` without forwarding the caller execution environment.",
+  "circuit_breaker": "If an internal validator signals with `rlang::abort()` without a `call` parameter, stop and forward `caller_env()`.",
+  "reflex": "Add `call = rlang::caller_env()` to internal validator helpers and pass `call = call` into `rlang::abort()` or `cli::cli_abort()`.",
+  "socratic_probe": "When an internal validator aborts on invalid input, which function name appears in the diagnostic header? Did you stop to forward `call = rlang::caller_env()`?",
+  "keywords": [
+    "rlang abort call argument",
+    "rlang::caller_env",
+    "cli::cli_abort helper",
+    "input validation helper r",
+    "user facing function attribution r",
+    "argument check helper package r",
+    "informative diagnostics rlang",
+    "caller environment attribution r",
+    "pass call to abort"
+  ],
+  "license": "MIT",
+  "reference_source": "rlang Error Call Topic Reference",
+  "reference_url": "https://rlang.r-lib.org/reference/topic-error-call.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-R-TYPE-0002",
+  "original_id": null,
+  "title": "Base ifelse() Strips Classes, Dates, Timezones, and Factors",
+  "category": "TYPE",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "dplyr",
+    "vctrs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Performing vectorized conditional replacement on Date, POSIXct, factor, or custom S3 vectors in R",
+  "wound": "Base `ifelse(cond, date_a, date_b)` strips `Date`, `POSIXct`, and `factor` attributes and returns raw numeric epoch integers or level numbers. Downstream formatting and date math then produce corrupted values.",
+  "trap": "Developers assume `ifelse()` preserves the S3 class and timezone of its `yes` and `no` branches.",
+  "circuit_breaker": "If vectorized branching touches `Date`, `POSIXct`, `factor`, or S3 vectors, stop and avoid base `ifelse()`.",
+  "reflex": "Use `dplyr::if_else()`, `dplyr::case_when()`, or `vctrs::vec_assign()` to preserve vector prototypes and reject mismatched branch types.",
+  "socratic_probe": "Will base `ifelse()` strip the `Date`, `POSIXct`, or `factor` class from branch outputs? Did you stop to use `dplyr::if_else()` or `dplyr::case_when()`?",
+  "keywords": [
+    "r vectorized if else",
+    "conditional column assignment r",
+    "ifelse Date POSIXct r",
+    "dplyr::if_else",
+    "dplyr::case_when",
+    "preserve vector attributes r",
+    "conditional replacement factor r",
+    "vctrs::vec_assign",
+    "type stable conditional r",
+    "mutate conditional values r"
+  ],
+  "license": "MIT",
+  "reference_source": "vctrs Type and Size Stability Vignette",
+  "reference_url": "https://vctrs.r-lib.org/articles/stability.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-R-DATA-0010",
+  "original_id": null,
+  "title": "Unchecked Many-to-Many Row Explosion and NA Key Matching in Joins",
+  "category": "DATA",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "dplyr"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Joining two tables with dplyr::left_join(), inner_join(), full_join(), or base merge()",
+  "wound": "Joins default to `na_matches = \"na\"`, matching every `NA` key to every `NA` key across both tables. Unexpected duplicate keys multiply rows silently in base `merge()` and one-to-many joins, while `dplyr` warns only on `many-to-many`.",
+  "trap": "Developers assume R joins ignore `NA` keys like SQL equality joins and enforce unique lookup keys automatically.",
+  "circuit_breaker": "If a join merges tables on keys that may hold duplicates or `NA`, stop and declare cardinality.",
+  "reflex": "Specify `join_by(...)`, explicit `relationship = \"many-to-one\"` or `\"one-to-one\"`, and `na_matches = \"never\"` when missing keys must never join.",
+  "socratic_probe": "Could duplicate or `NA` join keys multiply rows during `left_join()` or `merge()`? Did you stop to declare `relationship` and `na_matches = \"never\"`?",
+  "keywords": [
+    "dplyr left_join inner_join",
+    "dplyr join_by keys",
+    "join relationship many-to-one",
+    "join relationship one-to-one",
+    "na_matches never dplyr",
+    "base r merge data frames",
+    "relational table join r",
+    "lookup table merge r",
+    "duplicate join keys r",
+    "missing join keys r",
+    "cardinality validation join"
+  ],
+  "license": "MIT",
+  "reference_source": "dplyr Mutating Joins Reference",
+  "reference_url": "https://dplyr.tidyverse.org/reference/mutate-joins.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

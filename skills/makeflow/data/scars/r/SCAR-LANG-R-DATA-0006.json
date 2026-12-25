@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-R-DATA-0006",
+  "original_id": null,
+  "title": "Unstable Return Shapes From sapply() and unlist()",
+  "category": "DATA",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "purrr"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Iterating over lists or vectors to collect typed scalar or vector outputs in R",
+  "wound": "`sapply()` simplifies results into a vector, matrix, or list depending on runtime input length and callback output lengths. Empty inputs return `list()`, breaking downstream atomic vector operations.",
+  "trap": "Developers test `sapply()` on non-empty uniform inputs where simplification returns an atomic vector.",
+  "circuit_breaker": "If reusable R code calls `sapply()`, stop and replace `sapply()` with a type-stable iterator.",
+  "reflex": "Use `vapply(x, fn, FUN.VALUE = ...)` with an explicit prototype or typed `purrr::map_dbl()`, `purrr::map_chr()`, and `purrr::map_lgl()`.",
+  "socratic_probe": "What return type will `sapply()` produce when the input list is empty or elements vary in length? Did you stop to use `vapply()` or typed `purrr::map_*()`?",
+  "keywords": [
+    "r sapply iteration",
+    "r loop over list",
+    "vapply FUN.VALUE",
+    "purrr::map_dbl",
+    "purrr::map_chr",
+    "purrr::map_lgl",
+    "purrr::map_int",
+    "type stable iteration r",
+    "simplify list to vector r",
+    "unlist list elements r",
+    "apply function over vector r",
+    "empty list map r"
+  ],
+  "license": "MIT",
+  "reference_source": "purrr map() Family Reference",
+  "reference_url": "https://purrr.tidyverse.org/reference/map.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

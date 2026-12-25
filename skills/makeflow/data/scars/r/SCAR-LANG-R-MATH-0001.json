@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-R-MATH-0001",
+  "original_id": null,
+  "title": "Bare if (all.equal(a, b)) Aborts When Floating-Point Values Differ",
+  "category": "MATH",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [
+    "lintr"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Comparing floating-point numbers with tolerance in R conditionals or assertions",
+  "wound": "Exact `==` fails on IEEE-754 sums like `0.1 + 0.2 == 0.3`, while `all.equal(a, b)` returns a character description string on mismatch instead of `FALSE`. Writing `if (all.equal(a, b))` then throws a non-logical condition abort.",
+  "trap": "Developers replace `==` with `all.equal(a, b)` and assume `all.equal()` returns `FALSE` when inputs differ.",
+  "circuit_breaker": "If an `if` or `while` condition calls `all.equal()` directly without `isTRUE()`, stop immediately.",
+  "reflex": "Wrap every tolerance check in `isTRUE(all.equal(a, b, tolerance = ...))` for scalar branching, or use `dplyr::near()` for vectorized numeric comparisons.",
+  "socratic_probe": "What does `all.equal(a, b)` return when two floating-point values differ? Did you stop to wrap `all.equal()` in `isTRUE()` or use `dplyr::near()`?",
+  "keywords": [
+    "r floating point comparison",
+    "isTRUE all.equal r",
+    "numeric tolerance comparison r",
+    "dplyr::near vectorized",
+    "ieee 754 equality r",
+    "compare doubles r",
+    "all_equal_linter",
+    "approximate numeric equality r",
+    "check float equality in if"
+  ],
+  "license": "MIT",
+  "reference_source": "lintr all_equal_linter Documentation",
+  "reference_url": "https://lintr.r-lib.org/reference/all_equal_linter.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
