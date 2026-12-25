@@ -761,10 +761,11 @@ def extract_review_chat_template_checks(
 
   Scans ``transcript_path`` chronologically for succeeded, non-denied
   transitions into ``T42`` (``triaged-blockers``) or ``T45``
-  (``approved-review``), correlating gate-entry tool calls with paired
-  ``GENERIC`` or ``TOOL_RESULT`` outcomes so denied or failed entry attempts
-  are discarded before validating the pause-gate ``PLANNER_RESPONSE`` chat
-  presentation emitted before the next human ``USER_INPUT`` turn (GH-410).
+  (``approved-review`` and ``relock-nbo-remediation``), correlating gate-entry
+  tool calls with paired ``GENERIC`` or ``TOOL_RESULT`` outcomes so denied or
+  failed entry attempts are discarded before validating the pause-gate
+  ``PLANNER_RESPONSE`` chat presentation emitted before the next human
+  ``USER_INPUT`` turn (GH-410, GH-637).
 
   Args:
     transcript_path: Path to a ``transcript.jsonl`` file on disk.

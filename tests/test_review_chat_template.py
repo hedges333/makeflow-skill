@@ -1835,5 +1835,197 @@ class TestReviewMirrorArtifactTemplates(unittest.TestCase):
       self.assertIn("/artifact", block_true)
 
 
+class TestAutoRemediateChatTemplates(unittest.TestCase):
+  """Slice 1 (GH-637): Target 45 auto-remediation additive template and T40 -> T30 guidance."""
+
+  def test_t45_template_matches_off_mode_when_no_auto_remediate_records(self) -> None:
+    """GH-637: Omitting or passing empty auto_remediate_records preserves exact off-mode output."""
+    base = render_t45_chat_template("list", has_nbos=True, mirror_artifact=True)
+    with_none = render_t45_chat_template(
+        "list", has_nbos=True, mirror_artifact=True, auto_remediate_records=None
+    )
+    with_empty = render_t45_chat_template(
+        "list", has_nbos=True, mirror_artifact=True, auto_remediate_records=[]
+    )
+    self.assertEqual(with_none, base)
+    self.assertEqual(with_empty, base)
+    self.assertNotIn("Auto-Remediation Applied", base)
+
+  def test_t45_template_with_auto_remediate_records_appends_section_and_stays_valid(
+      self,
+  ) -> None:
+    """GH-637: Auto-remediation records keep Six Pillars, NBO format, mirror flag, and add Auto-Remediation Applied."""
+    nbo_record = {
+        "roundNumber": 1,
+        "kind": "recommended_nbos",
+        "itemIds": ["NBO-1"],
+        "remediatedTreeSha": "a1b2c3d4e5f67890" + "0" * 24,
+        "skipReauditApplied": True,
+    }
+    blocker_record = {
+        "roundNumber": 1,
+        "kind": "blockers",
+        "itemIds": ["BLOCKER-1"],
+        "remediatedTreeSha": "",
+        "skipReauditApplied": False,
+    }
+
+    for nbo_fmt in ("list", "table"):
+      for mirror in (True, False):
+        with self.subTest(nbo_fmt=nbo_fmt, mirror=mirror, case="nbo_relock"):
+          rendered = render_review_gate_template(
+              "T45",
+              nbo_fmt,
+              review_data={
+                  "round": 1,
+                  "blockers": [],
+                  "non_blocking_observations": [{"id": "NBO-1"}],
+              },
+              mirror_artifact=mirror,
+              auto_remediate_records=[nbo_record],
+          )
+          self.assertIn("### 1. Intent", rendered)
+          self.assertIn("### 6. Immune Defenses & Crash Antibodies", rendered)
+          self.assertIn("40_critic_review.md", rendered)
+          self.assertIn("### Non-Blocking Observations", rendered)
+          self.assertIn("### Auto-Remediation Applied", rendered)
+          self.assertIn("Round 1 recommended_nbos [NBO-1]", rendered)
+          self.assertNotIn("Round ?", rendered)
+          self.assertIn("NBO-1", rendered)
+          self.assertIn("auto-applied", rendered.lower())
+          self.assertIn("a1b2c3d4e5f6", rendered)
+          self.assertNotIn("COMPLETE", rendered)
+          if mirror:
+            self.assertIn("mirror it to <brain>/critic_review.md", rendered)
+          else:
+            self.assertIn("skip <brain>/critic_review.md mirroring", rendered)
+          val = validate_t45_chat_response(
+              rendered, nbo_display_format=nbo_fmt, has_nbos=True
+          )
+          self.assertTrue(val.valid, msg=f"Invalid T45 template: {val.errors}")
+
+    # Post-remediation APPROVED review with 0 NBOs after blocker pass
+    zero_nbo_tpl = render_review_gate_template(
+        "T45",
+        "list",
+        review_data={"round": 2, "blockers": [], "non_blocking_observations": []},
+        mirror_artifact=True,
+        auto_remediate_records=[blocker_record],
+    )
+    self.assertIn("Non-Blocking Observations: None", zero_nbo_tpl)
+    self.assertIn("### Auto-Remediation Applied", zero_nbo_tpl)
+    self.assertIn("Round 1 blockers [BLOCKER-1]", zero_nbo_tpl)
+    self.assertNotIn("Round ?", zero_nbo_tpl)
+    val_zero = validate_t45_chat_response(
+        zero_nbo_tpl, nbo_display_format="list", has_nbos=False
+    )
+    self.assertTrue(val_zero.valid, msg=f"Invalid zero-NBO T45 template: {val_zero.errors}")
+
+    # BLOCKER-2: Round 1 NBO pass (skipReauditApplied=False) must NOT mark Round 2's fresh NBO-1 as auto-applied
+    round2_reaudit_tpl = render_review_gate_template(
+        "T45",
+        "list",
+        review_data={
+            "round": 2,
+            "blockers": [],
+            "non_blocking_observations": [{"id": "NBO-1"}],
+        },
+        mirror_artifact=True,
+        auto_remediate_records=[
+            {
+                "roundNumber": 1,
+                "kind": "recommended_nbos",
+                "itemIds": ["NBO-1"],
+                "remediatedTreeSha": "",
+                "skipReauditApplied": False,
+            }
+        ],
+    )
+    self.assertIn("### Auto-Remediation Applied", round2_reaudit_tpl)
+    self.assertIn("Round 1 recommended_nbos [NBO-1]", round2_reaudit_tpl)
+    self.assertNotIn("Round ?", round2_reaudit_tpl)
+    nbo_part = round2_reaudit_tpl.split("### Auto-Remediation Applied", 1)[0]
+    self.assertNotIn("auto-applied", nbo_part.lower())
+
+  def test_t40_auto_remediate_chat_guidance_matches_off_structure_without_pausing(
+      self,
+  ) -> None:
+    """GH-637: T40 -> T30 guidance prints off-format Round N summary and continues without pausing."""
+    from lib.review_chat_template import render_t40_auto_remediate_chat_guidance
+
+    # 1. REJECTED review with blockers -> four-section Blocker Digest structure, non-pausing
+    rej_guidance = render_t40_auto_remediate_chat_guidance(
+        "table",
+        review_data={
+            "round": 1,
+            "verdict": "REJECTED",
+            "blockers": [{"id": "BLOCKER-1"}],
+            "non_blocking_observations": [{"id": "NBO-1"}],
+        },
+        remediation_record={
+            "roundNumber": 1,
+            "kind": "blockers",
+            "itemIds": ["BLOCKER-1"],
+        },
+    )
+    self.assertIn("Round 1", rej_guidance)
+    self.assertIn("BLOCKER-1", rej_guidance)
+    self.assertIn("without pausing", rej_guidance.lower())
+    self.assertNotIn("stop tool calls", rej_guidance.lower())
+    self.assertNotIn("/artifact", rej_guidance)
+    self.assertNotIn("COMPLETE", rej_guidance)
+    self.assertIn("### 1. Blocker Manifest", rej_guidance)
+    self.assertIn("### 4. Non-Blocking Observations (NBO) Summary", rej_guidance)
+    self.assertIn("| # | Observation |", rej_guidance)
+    val_t42 = validate_t42_chat_response(
+        rej_guidance, nbo_display_format="table", has_nbos=True
+    )
+    self.assertTrue(val_t42.valid, msg=f"REJECTED T40->T30 guidance not T42-shaped: {val_t42.errors}")
+
+    # 2. APPROVED review with Apply NBOs -> Six Pillars + NBO summary structure, non-pausing, no /artifact hint
+    app_guidance = render_t40_auto_remediate_chat_guidance(
+        "list",
+        review_data={
+            "round": 2,
+            "verdict": "APPROVED",
+            "blockers": [],
+            "non_blocking_observations": [{"id": "NBO-1"}, {"id": "NBO-2"}],
+        },
+        remediation_record={
+            "roundNumber": 2,
+            "kind": "recommended_nbos",
+            "itemIds": ["NBO-1"],
+        },
+    )
+    self.assertIn("Round 2", app_guidance)
+    self.assertIn("NBO-1", app_guidance)
+    self.assertIn("without pausing", app_guidance.lower())
+    self.assertNotIn("stop tool calls", app_guidance.lower())
+    self.assertNotIn("/artifact", app_guidance)
+    self.assertNotIn("COMPLETE", app_guidance)
+    self.assertIn("### 1. Intent", app_guidance)
+    self.assertIn("### 6. Immune Defenses & Crash Antibodies", app_guidance)
+    self.assertIn("40_critic_review.md", app_guidance)
+    val_t45 = validate_t45_chat_response(
+        app_guidance, nbo_display_format="list", has_nbos=True
+    )
+    self.assertTrue(val_t45.valid, msg=f"APPROVED T40->T30 guidance not T45-shaped: {val_t45.errors}")
+
+    # 3. BLOCKER-1: review_data=None derives round from canonical AutoRemediateRoundRecord roundNumber
+    rec_only = render_t40_auto_remediate_chat_guidance(
+        "list",
+        review_data=None,
+        remediation_record={
+            "roundNumber": 3,
+            "kind": "blockers",
+            "itemIds": ["BLOCKER-2"],
+        },
+    )
+    self.assertIn("Round 3", rec_only)
+    self.assertNotIn("Round <N>", rec_only)
+    self.assertNotIn("Round ?", rec_only)
+    self.assertNotIn("/artifact", rec_only)
+
+
 if __name__ == "__main__":
   unittest.main()

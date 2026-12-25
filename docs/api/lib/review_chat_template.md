@@ -67,9 +67,13 @@ Returns:
   Markdown template string following Section 5.2 of
   ``04_six_pillars_adversarial_review.md`` without uppercase ``COMPLETE``.
 
-### `render_t45_chat_template(nbo_display_format: str = 'list', *, has_nbos: Optional[bool] = None, mirror_artifact: bool = True) -> str`
+### `render_t45_chat_template(nbo_display_format: str = 'list', *, has_nbos: Optional[bool] = None, mirror_artifact: bool = True, round_num: Optional[int] = None, auto_remediate_records: Optional[Sequence[Mapping[str, Any]]] = None) -> str`
 
 Renders the canonical Target 45 six-pillar review sign-off chat template.
+
+Preserves exact ``review.autoRemediate: "off"`` formatting when
+``auto_remediate_records`` is omitted or empty, and appends an additive
+``### Auto-Remediation Applied`` block when auto-remediation passes exist.
 
 Args:
   nbo_display_format: Configured ``review.nboDisplayFormat`` (``"list"`` or
@@ -77,12 +81,16 @@ Args:
   has_nbos: Optional flag indicating whether NBOs exist in the review report.
   mirror_artifact: Whether ``review.mirrorArtifact`` is enabled (default
     ``True``) to mirror ``40_critic_review.md`` to ``<brain>/critic_review.md``.
+  round_num: Optional active critic review round number used to scope
+    auto-applied NBO annotations to the current round.
+  auto_remediate_records: Optional sequence of applied remediation record
+    mappings from ``.workflow/state/40_auto_remediate_state.json``.
 
 Returns:
   Markdown template string following Sections 6.2 and 6.3 of
   ``04_six_pillars_adversarial_review.md`` without uppercase ``COMPLETE``.
 
-### `render_review_gate_template(target: str, nbo_display_format: str = 'list', *, review_data: Optional[Mapping[str, Any]] = None, mirror_artifact: bool = True) -> str`
+### `render_review_gate_template(target: str, nbo_display_format: str = 'list', *, review_data: Optional[Mapping[str, Any]] = None, mirror_artifact: bool = True, auto_remediate_records: Optional[Sequence[Mapping[str, Any]]] = None) -> str`
 
 Renders the chat display template for Target 42 or Target 45 from review JSON.
 
@@ -93,10 +101,34 @@ Args:
   review_data: Optional parsed canonical ``40_critic_review.json`` dictionary.
   mirror_artifact: Whether ``review.mirrorArtifact`` is enabled (default
     ``True``) to mirror ``40_critic_review.md`` to ``<brain>/critic_review.md``.
+  auto_remediate_records: Optional sequence of applied remediation record
+    mappings from ``.workflow/state/40_auto_remediate_state.json``.
 
 Returns:
   Rendered template string for ``"T42"`` or ``"T45"``, or ``""`` for other
   targets.
+
+### `render_t40_auto_remediate_chat_guidance(nbo_display_format: str = 'list', *, review_data: Optional[Mapping[str, Any]] = None, remediation_record: Optional[Mapping[str, Any]] = None) -> str`
+
+Renders non-pausing Round N review summary guidance for ``T40 -> T30`` auto-remediation.
+
+Instructs the supervisor to print the Round N review summary in chat using
+the same structure as ``review.autoRemediate: "off"`` (four-section Blocker
+Digest for ``REJECTED`` or Six Pillars plus NBO summary for ``APPROVED``)
+while continuing directly into Target 30 without pausing. Omits pause-gate
+``/artifact`` mirroring hints because ``<brain>/critic_review.md`` mirroring
+applies only at Target 42 and Target 45 pause gates.
+
+Args:
+  nbo_display_format: Configured ``review.nboDisplayFormat`` (``"list"`` or
+    ``"table"``).
+  review_data: Optional parsed canonical ``40_critic_review.json`` dictionary.
+  remediation_record: Optional latest applied record mapping from
+    ``.workflow/state/40_auto_remediate_state.json``.
+
+Returns:
+  Formatted non-pausing Markdown guidance string without uppercase
+  ``COMPLETE``.
 
 ### `validate_t42_chat_response(text: str, *, nbo_display_format: str = 'list', has_nbos: Optional[bool] = None) -> ReviewChatValidationResult`
 
