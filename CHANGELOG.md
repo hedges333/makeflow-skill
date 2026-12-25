@@ -138,6 +138,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-640: Shard GitHub Actions CI across 4 parallel matrix runners using scripts/run_tests.py --shard, add Makefile test-shard, and scrub GNU Make variables in TEST_ENV.
 - GH-579: Backfill Testable Script Pattern in five CLI polyglot guides, link all 27 CLI guides from Reference 14, and enforce exhaustive partition checks.
 - GH-668: Add .github/dependabot.yml for grouped daily pip updates and weekly GitHub Actions updates, contract tests in tests/test_setup_venv.py, and a local upgrade note in README.md.
+- GH-661: Add incremental tree-SHA delta auditing for Round 2+ reviews, ephemeral review ref cleanup, incremental config keys, and auditScope metadata.
 
 ### Changed
 
