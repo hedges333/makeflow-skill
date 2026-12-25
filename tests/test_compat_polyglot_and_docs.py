@@ -4,6 +4,8 @@
 import glob
 import os
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -15,6 +17,7 @@ if _REPO_ROOT not in sys.path:
 from lib.scars.candidate import ScarCandidateValidator, split_into_sentences  # noqa: E402
 from tests.cross_agent_helpers import (  # noqa: E402
     CROSS_AGENT_ADAPTER_FILES,
+    EXCLUDED_NON_CLI_POLYGLOT_GUIDES,
     POLYGLOT_SCRIPT_PATTERN_GUIDES,
     REPO_ROOT,
     _POLYGLOT_CONTRACTION_RE,
@@ -1369,7 +1372,7 @@ class TestPolyglotAndDocsContracts(unittest.TestCase):
     self.assertEqual(errors, [], "\n".join(errors))
 
   def test_polyglot_python_basescript_ast_lint_note_and_ref14_pointers(self):
-    """Verifies relocated polyglot BaseScript/Runner examples, Reference 14 pointers, Simple English, and negative falsifications (GH-245, GH-447)."""
+    """Verifies relocated polyglot BaseScript/Runner examples, Reference 14 pointers, exclusions, Simple English, and negative falsifications (GH-245, GH-447, GH-579)."""
     py_guide_path = repo_path("skills/makeflow/references/polyglot/python.md")
     with open(py_guide_path, "r", encoding="utf-8") as f:
       py_guide_text = f.read()
@@ -1404,7 +1407,12 @@ class TestPolyglotAndDocsContracts(unittest.TestCase):
           f"Expected Simple English rejection for: {bad_note!r}",
       )
 
-    # Verify live Reference 14 Section 4 pointers and all 5 polyglot script pattern sections
+    # Verify live Reference 14 Section 4 pointers and all 27 qualifying plus 4 excluded polyglot guides
+    self.assertEqual(len(POLYGLOT_SCRIPT_PATTERN_GUIDES), 27)
+    self.assertEqual(
+        EXCLUDED_NON_CLI_POLYGLOT_GUIDES,
+        ("gdscript_godot.md", "postgresql.md", "sql.md", "sqlite.md"),
+    )
     ref14_path = repo_path("skills/makeflow/references/14_design_patterns_and_architecture.md")
     with open(ref14_path, "r", encoding="utf-8") as f:
       ref14_text = f.read()
@@ -1416,10 +1424,18 @@ class TestPolyglotAndDocsContracts(unittest.TestCase):
           encoding="utf-8",
       ) as f:
         guides_map[fname] = f.read()
+    for excluded_fname in EXCLUDED_NON_CLI_POLYGLOT_GUIDES:
+      with open(
+          repo_path(f"skills/makeflow/references/polyglot/{excluded_fname}"),
+          "r",
+          encoding="utf-8",
+      ) as f:
+        guides_map[excluded_fname] = f.read()
 
     self.assertEqual(
         check_ref14_section4_polyglot_pointers(ref14_text, guides_map), []
     )
+    self.assertEqual(check_ref14_section4_polyglot_pointers(ref14_text), [])
 
     # Positive preservation: ordinary prose immediately following the untagged ASCII lifecycle diagram must pass
     mut_diagram_prose = ref14_text.replace(
@@ -1513,6 +1529,179 @@ class TestPolyglotAndDocsContracts(unittest.TestCase):
         check_ref14_section4_polyglot_pointers(mut_ref14_se, guides_map),
         "Expected Simple English rejection in Reference 14 Section 4 Polyglot Implementations",
     )
+
+    # Negative falsification: omitting SCAR-ARCH-0005 or Reference 14 back-link in a qualifying guide must fail
+    mut_no_scar = dict(guides_map)
+    mut_no_scar["julia.md"] = mut_no_scar["julia.md"].replace("SCAR-ARCH-0005", "REMOVED")
+    self.assertTrue(
+        any(
+            "polyglot/julia.md" in e and "SCAR-ARCH-0005" in e
+            for e in check_ref14_section4_polyglot_pointers(ref14_text, mut_no_scar)
+        ),
+        "Expected rejection when polyglot/julia.md omits SCAR-ARCH-0005",
+    )
+
+    mut_no_backlink = dict(guides_map)
+    mut_no_backlink["kotlin.md"] = mut_no_backlink["kotlin.md"].replace(
+        "../14_design_patterns_and_architecture.md", "../other.md"
+    )
+    self.assertTrue(
+        any(
+            "polyglot/kotlin.md" in e and "../14_design_patterns_and_architecture.md" in e
+            for e in check_ref14_section4_polyglot_pointers(ref14_text, mut_no_backlink)
+        ),
+        "Expected rejection when polyglot/kotlin.md omits Reference 14 back-link",
+    )
+
+    # Negative falsification: linking an excluded non-CLI guide (including relative or anchored forms) must fail
+    for bad_link in (
+        "./polyglot/sql.md",
+        "polyglot/sql.md",
+        "./polyglot/sql.md#section",
+        "polyglot/sql.md#section",
+    ):
+      mut_excluded_link = ref14_text.replace(
+          "### Polyglot Implementations\n",
+          f"### Polyglot Implementations\n\n- **SQL**: Read [`polyglot/sql.md`]({bad_link}).\n",
+          1,
+      )
+      self.assertTrue(
+          any(
+              "./polyglot/sql.md" in e and "excluded non-CLI guide" in e
+              for e in check_ref14_section4_polyglot_pointers(mut_excluded_link, guides_map)
+          ),
+          f"Expected rejection when excluded non-CLI guide link '{bad_link}' is in Reference 14",
+      )
+
+    # Positive preservation (SCAR-TEST-0007): prose mentioning sql.md without a Markdown link must pass
+    mut_excluded_prose = ref14_text.replace(
+        "### Polyglot Implementations\n",
+        "### Polyglot Implementations\n\nNon-CLI guides such as `sql.md` are excluded.\n",
+        1,
+    )
+    self.assertEqual(
+        check_ref14_section4_polyglot_pointers(mut_excluded_prose, guides_map), []
+    )
+
+    # Negative falsification: excluded non-CLI guide defining Testable Script Pattern must fail
+    mut_excluded_sec = dict(guides_map)
+    mut_excluded_sec["sql.md"] = (
+        mut_excluded_sec["sql.md"] + "\n## Testable Script Pattern (Runner)\n\nUnexpected.\n"
+    )
+    self.assertTrue(
+        any(
+            "polyglot/sql.md" in e and "must not define" in e
+            for e in check_ref14_section4_polyglot_pointers(ref14_text, mut_excluded_sec)
+        ),
+        "Expected rejection when excluded non-CLI guide defines Testable Script Pattern",
+    )
+
+    # Negative falsification: unclassified polyglot guide on disk must fail (SCAR-TEST-0045)
+    with tempfile.TemporaryDirectory() as tmp_root:
+      tmp_polyglot = os.path.join(
+          tmp_root, "skills", "makeflow", "references", "polyglot"
+      )
+      os.makedirs(tmp_polyglot, exist_ok=True)
+      for fname, content in guides_map.items():
+        with open(os.path.join(tmp_polyglot, fname), "w", encoding="utf-8") as fh:
+          fh.write(content)
+      with open(
+          os.path.join(tmp_polyglot, "unclassified.md"), "w", encoding="utf-8"
+      ) as fh:
+        fh.write("# Unclassified Guide\n")
+      self.assertTrue(
+          any(
+              "Unclassified polyglot guide on disk" in e and "unclassified.md" in e
+              for e in check_ref14_section4_polyglot_pointers(
+                  ref14_text, repo_root=tmp_root
+              )
+          ),
+          "Expected rejection when an unclassified polyglot/*.md file exists on disk",
+      )
+
+  def test_backfilled_bash_c_and_julia_runner_invariants(self) -> None:
+    """Verifies Bash exit-code preservation, C struct tag parity, and Julia setup fallback (GH-579)."""
+    with open(
+        repo_path("skills/makeflow/references/polyglot/c.md"),
+        "r",
+        encoding="utf-8",
+    ) as fh:
+      c_sec = _extract_markdown_h2_section(fh.read(), "## Testable Script Pattern (Runner)")
+    self.assertIn("typedef struct script_runner {", c_sec)
+
+    with open(
+        repo_path("skills/makeflow/references/polyglot/julia.md"),
+        "r",
+        encoding="utf-8",
+    ) as fh:
+      julia_sec = _extract_markdown_h2_section(fh.read(), "## Testable Script Pattern (Runner)")
+    self.assertIn("setup(::AbstractScript, parsed) = parsed", julia_sec)
+
+    bash_bin = shutil.which("bash")
+    if bash_bin is None:
+      self.skipTest("bash not available on PATH")
+
+    with open(
+        repo_path("skills/makeflow/references/polyglot/bash_shell.md"),
+        "r",
+        encoding="utf-8",
+    ) as fh:
+      bash_sec = _extract_markdown_h2_section(fh.read(), "## Testable Script Pattern (Runner)")
+    code_match = re.search(r"```bash\n(.*?)\n```", bash_sec, re.DOTALL)
+    self.assertIsNotNone(code_match, "Missing bash code fence in bash_shell.md")
+    snippet = code_match.group(1)
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      lib_path = os.path.join(tmpdir, "script_runner.sh")
+      out_path = os.path.join(tmpdir, "out.txt")
+      err_path = os.path.join(tmpdir, "err.txt")
+      cleanup_rc_path = os.path.join(tmpdir, "cleanup_rc.txt")
+      with open(lib_path, "w", encoding="utf-8") as fh:
+        fh.write(snippet + "\n")
+
+      harness = (
+          "set -euo pipefail\n"
+          f"source {lib_path!r}\n"
+          "fail_task_parse_args() { return 0; }\n"
+          "fail_task_setup() { return 0; }\n"
+          "fail_task_run() { return 42; }\n"
+          f"fail_task_cleanup() {{ printf '%s' \"$1\" > {cleanup_rc_path!r}; }}\n"
+          f"exec 3>{out_path!r} 4>{err_path!r}\n"
+          "rc=0\n"
+          "script_runner_execute fail_task 3 4 || rc=$?\n"
+          "exec 3>&- 4>&-\n"
+          "exit \"$rc\"\n"
+      )
+      proc = subprocess.run(
+          [bash_bin, "-c", harness],
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(
+          proc.returncode,
+          42,
+          f"script_runner_execute must preserve non-zero hook exit code 42 (stderr={proc.stderr!r})",
+      )
+      with open(cleanup_rc_path, "r", encoding="utf-8") as fh:
+        self.assertEqual(fh.read(), "42")
+
+      ok_harness = (
+          "set -euo pipefail\n"
+          f"source {lib_path!r}\n"
+          f"exec 3>{out_path!r} 4>{err_path!r}\n"
+          "script_runner_execute sync_task 3 4 --dry-run\n"
+          "exec 3>&- 4>&-\n"
+      )
+      ok_proc = subprocess.run(
+          [bash_bin, "-c", ok_harness],
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(ok_proc.returncode, 0, ok_proc.stderr)
+      with open(out_path, "r", encoding="utf-8") as fh:
+        self.assertIn("Sync complete (dry_run=1).", fh.read())
 
 
 if __name__ == "__main__":

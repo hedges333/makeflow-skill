@@ -62,7 +62,8 @@ Follow three database safety rules in PHP tests:
 
 ## Testable Script Pattern (BaseScript)
 
-Encapsulate PHP CLI scripts in a `BaseScript` class so PHPUnit tests run in-process without spawning subprocesses or calling `exit()` inside business logic (`SCAR-ARCH-0005`).
+Implement the six-stage `SCAR-ARCH-0005` Template Method lifecycle from [`14_design_patterns_and_architecture.md`](../14_design_patterns_and_architecture.md) in a PHP `BaseScript` class.
+Keep `exit()` strictly inside the thin CLI wrapper so PHPUnit tests run in-process without spawning subprocesses.
 
 ```php
 <?php

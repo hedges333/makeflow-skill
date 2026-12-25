@@ -51,6 +51,105 @@ Follow three safety rules in C tests:
 - **Documentation Tree Assembly Command**: Run `doxygen Doxyfile` with `WARN_AS_ERROR = YES` so missing parameter docs fail the build.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag `@param` tags that mismatch function signatures, undocumented public headers, or broken `Doxygen` references.
 
+## Testable Script Pattern (Runner)
+
+Implement the six-stage `SCAR-ARCH-0005` lifecycle from [`14_design_patterns_and_architecture.md`](../14_design_patterns_and_architecture.md) using a `struct script_runner` table and `script_runner_execute()`.
+Inject `FILE *` streams (such as `tmpfile()` or `fmemopen()`) in unit tests.
+Return integer exit codes without calling `exit()` inside business functions.
+
+```c
+#include <stdio.h>
+#include <string.h>
+
+typedef struct {
+    FILE *in;
+    FILE *out;
+    FILE *err;
+} script_streams_t;
+
+typedef struct script_runner {
+    int (*parse_args)(void *ctx, int argc, char *const argv[], const script_streams_t *io);
+    int (*setup)(void *ctx, const script_streams_t *io);
+    int (*run)(void *ctx, const script_streams_t *io);
+    void (*cleanup)(void *ctx, int exit_code);
+} script_runner_t;
+
+int script_runner_execute(
+    const script_runner_t *runner,
+    void *ctx,
+    int argc,
+    char *const argv[],
+    const script_streams_t *io) {
+    script_streams_t streams = {
+        .in = (io && io->in) ? io->in : stdin,
+        .out = (io && io->out) ? io->out : stdout,
+        .err = (io && io->err) ? io->err : stderr,
+    };
+    int exit_code = 0;
+
+    if (runner == NULL || runner->run == NULL) {
+        fprintf(streams.err, "%s\n", "Error: invalid script runner");
+        return 1;
+    }
+    if (runner->parse_args != NULL) {
+        exit_code = runner->parse_args(ctx, argc, argv, &streams);
+        if (exit_code != 0) {
+            goto cleanup;
+        }
+    }
+    if (runner->setup != NULL) {
+        exit_code = runner->setup(ctx, &streams);
+        if (exit_code != 0) {
+            goto cleanup;
+        }
+    }
+    exit_code = runner->run(ctx, &streams);
+
+cleanup:
+    if (runner->cleanup != NULL) {
+        runner->cleanup(ctx, exit_code);
+    }
+    return exit_code;
+}
+
+typedef struct {
+    int dry_run;
+} sync_ctx_t;
+
+static int sync_parse_args(void *raw, int argc, char *const argv[], const script_streams_t *io) {
+    sync_ctx_t *ctx = (sync_ctx_t *)raw;
+    ctx->dry_run = 0;
+    for (int i = 1; i < argc; ++i) {
+        if (strcmp(argv[i], "--dry-run") == 0) {
+            ctx->dry_run = 1;
+        } else {
+            fprintf(io->err, "Error: unknown flag %s\n", argv[i]);
+            return 2;
+        }
+    }
+    return 0;
+}
+
+static int sync_run(void *raw, const script_streams_t *io) {
+    const sync_ctx_t *ctx = (const sync_ctx_t *)raw;
+    fprintf(io->out, "Sync complete (dry_run=%d).\n", ctx->dry_run);
+    return 0;
+}
+
+/* Outermost apps/sync_cli.c entrypoint:
+int main(int argc, char *argv[]) {
+    sync_ctx_t ctx = {0};
+    script_runner_t runner = {
+        .parse_args = sync_parse_args,
+        .setup = NULL,
+        .run = sync_run,
+        .cleanup = NULL,
+    };
+    return script_runner_execute(&runner, &ctx, argc, argv, NULL);
+}
+*/
+```
+
 ## Idiomatic Design Defaults
 
 Apply these practical defaults alongside `-Wall -Wextra -Werror`, `clang-tidy`, `cppcheck`, and sanitizers when writing C code.

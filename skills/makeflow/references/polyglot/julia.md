@@ -51,6 +51,90 @@ Follow three isolation rules in Julia tests:
 - **Documentation Tree Assembly Command**: Run `julia --project=docs docs/make.jl` to build and verify the `Documenter.jl` documentation tree.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag missing `@docs` blocks in `Documenter.jl`, stale method signatures, or undocumented exported symbols.
 
+## Testable Script Pattern (Runner)
+
+Implement the six-stage `SCAR-ARCH-0005` lifecycle from [`14_design_patterns_and_architecture.md`](../14_design_patterns_and_architecture.md) using multiple dispatch over an `AbstractScript` type and an `execute()` runner.
+Pass `IOBuffer` streams in `Test` suites and return integer exit codes instead of calling `exit()` inside business logic.
+
+```julia
+module ScriptRunner
+
+export AbstractScript, ScriptExitError, parse_args, setup, run_script, cleanup, execute
+
+abstract type AbstractScript end
+
+struct ScriptExitError <: Exception
+    exit_code::Int
+    message::String
+end
+
+parse_args(::AbstractScript, ::AbstractVector{<:AbstractString}) = nothing
+setup(::AbstractScript) = nothing
+cleanup(::AbstractScript, ::Int) = nothing
+
+function execute(
+    script::AbstractScript,
+    args::AbstractVector{<:AbstractString};
+    stdin_io::IO = stdin,
+    stdout_io::IO = stdout,
+    stderr_io::IO = stderr,
+)::Int
+    exit_code = 0
+    try
+        parsed = parse_args(script, args)
+        state = setup(script, parsed)
+        exit_code = Int(run_script(script, state, stdin_io, stdout_io, stderr_io))
+    catch err
+        if err isa ScriptExitError
+            exit_code = err.exit_code
+            println(stderr_io, err.message)
+        else
+            exit_code = 1
+            println(stderr_io, "Error: ", sprint(showerror, err))
+        end
+    finally
+        cleanup(script, exit_code)
+    end
+    return exit_code
+end
+
+setup(script::AbstractScript, ::Nothing) = setup(script)
+setup(::AbstractScript, parsed) = parsed
+
+struct SyncTaskScript <: AbstractScript end
+
+function parse_args(::SyncTaskScript, args::AbstractVector{<:AbstractString})
+    dry_run = false
+    for arg in args
+        if arg == "--dry-run"
+            dry_run = true
+        else
+            throw(ScriptExitError(2, "Error: unknown flag $arg"))
+        end
+    end
+    return (dry_run = dry_run,)
+end
+
+setup(::SyncTaskScript, parsed::NamedTuple) = parsed
+
+function run_script(
+    ::SyncTaskScript,
+    state::NamedTuple,
+    ::IO,
+    stdout_io::IO,
+    ::IO,
+)::Int
+    println(stdout_io, "Sync complete (dry_run=", state.dry_run, ").")
+    return 0
+end
+
+end
+
+# Thin bin/sync_task.jl entrypoint:
+# using MyPkg.ScriptRunner
+# exit(execute(ScriptRunner.SyncTaskScript(), ARGS))
+```
+
 ## Idiomatic Design Defaults
 
 Apply these practical defaults alongside strict static tooling (`JET.jl`, `Aqua.jl`, `JuliaFormatter.jl`, `Pkg.test()`) when writing Julia code.

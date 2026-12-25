@@ -470,22 +470,52 @@ def _unfenced_section_lines(section_text: str) -> list[str]:
 
 POLYGLOT_SCRIPT_PATTERN_GUIDES = (
     (
-        "python.md",
-        "## Testable Script Pattern (BaseScript)",
-        "python",
-        "class BaseScript:",
+        "bash_shell.md",
+        "## Testable Script Pattern (Runner)",
+        "bash",
+        "script_runner_execute()",
     ),
     (
-        "typescript.md",
+        "c.md",
+        "## Testable Script Pattern (Runner)",
+        "c",
+        "script_runner_execute(",
+    ),
+    (
+        "cpp.md",
         "## Testable Script Pattern (BaseScript)",
-        "typescript",
+        "cpp",
         "class BaseScript",
     ),
     (
-        "javascript.md",
+        "csharp.md",
         "## Testable Script Pattern (BaseScript)",
-        "javascript",
-        "class BaseScript",
+        "csharp",
+        "public abstract class BaseScript",
+    ),
+    (
+        "dart_flutter.md",
+        "## Testable Script Pattern (BaseScript)",
+        "dart",
+        "abstract class BaseScript",
+    ),
+    (
+        "dlang.md",
+        "## Testable Script Pattern (BaseScript)",
+        "d",
+        "abstract class BaseScript",
+    ),
+    (
+        "dotnet.md",
+        "## Testable Script Pattern (BaseScript)",
+        "csharp",
+        "public abstract class BaseScript",
+    ),
+    (
+        "elixir.md",
+        "## Testable Script Pattern (Runner)",
+        "elixir",
+        "defmodule MyApp.CLI.Runner",
     ),
     (
         "go.md",
@@ -494,17 +524,120 @@ POLYGLOT_SCRIPT_PATTERN_GUIDES = (
         "type Script interface",
     ),
     (
+        "haxe.md",
+        "## Testable Script Pattern (BaseScript)",
+        "haxe",
+        "abstract class BaseScript",
+    ),
+    (
+        "java.md",
+        "## Testable Script Pattern (BaseScript)",
+        "java",
+        "public abstract class BaseScript",
+    ),
+    (
+        "javascript.md",
+        "## Testable Script Pattern (BaseScript)",
+        "javascript",
+        "class BaseScript",
+    ),
+    (
+        "julia.md",
+        "## Testable Script Pattern (Runner)",
+        "julia",
+        "abstract type AbstractScript end",
+    ),
+    (
+        "kotlin.md",
+        "## Testable Script Pattern (BaseScript)",
+        "kotlin",
+        "abstract class BaseScript",
+    ),
+    (
+        "lua.md",
+        "## Testable Script Pattern (Runner)",
+        "lua",
+        "function Runner.execute(",
+    ),
+    (
+        "nim.md",
+        "## Testable Script Pattern (Runner)",
+        "nim",
+        "ScriptRunner*[Cfg, State] = object",
+    ),
+    (
+        "odin.md",
+        "## Testable Script Pattern (Runner)",
+        "odin",
+        "Runner :: struct",
+    ),
+    (
+        "perl.md",
+        "## Testable Script Pattern (BaseScript)",
+        "perl",
+        "package BaseScript;",
+    ),
+    (
+        "php.md",
+        "## Testable Script Pattern (BaseScript)",
+        "php",
+        "abstract class BaseScript",
+    ),
+    (
+        "powershell.md",
+        "## Testable Script Pattern (Runner)",
+        "powershell",
+        "function Invoke-ScriptRunner",
+    ),
+    (
+        "python.md",
+        "## Testable Script Pattern (BaseScript)",
+        "python",
+        "class BaseScript:",
+    ),
+    (
+        "r.md",
+        "## Testable Script Pattern (Runner)",
+        "R",
+        "cli_runner <- function(",
+    ),
+    (
+        "ruby.md",
+        "## Testable Script Pattern (BaseScript)",
+        "ruby",
+        "class BaseScript",
+    ),
+    (
         "rust.md",
         "## Testable Script Pattern (Runner)",
         "rust",
         "pub trait Script",
     ),
     (
-        "dart_flutter.md",
+        "scala.md",
         "## Testable Script Pattern (BaseScript)",
-        "dart",
-        "abstract class BaseScript",
+        "scala",
+        "trait BaseScript[Config]",
     ),
+    (
+        "swift.md",
+        "## Testable Script Pattern (Runner)",
+        "swift",
+        "public protocol ScriptRunner",
+    ),
+    (
+        "typescript.md",
+        "## Testable Script Pattern (BaseScript)",
+        "typescript",
+        "class BaseScript",
+    ),
+)
+
+EXCLUDED_NON_CLI_POLYGLOT_GUIDES = (
+    "gdscript_godot.md",
+    "postgresql.md",
+    "sql.md",
+    "sqlite.md",
 )
 
 
@@ -541,10 +674,18 @@ def check_ref14_section4_polyglot_pointers(
     polyglot_guides: dict[str, str] | None = None,
     repo_root: str | None = None,
 ) -> list[str]:
-  """Verifies Reference 14 Section 4 delegates inline polyglot code to polyglot/*.md guides (GH-447)."""
+  """Verifies Reference 14 Section 4 delegates inline polyglot code to all qualifying polyglot/*.md guides (GH-447, GH-579)."""
   base_dir = repo_root or REPO_ROOT
   ref14_rel = "skills/makeflow/references/14_design_patterns_and_architecture.md"
   errs: list[str] = []
+
+  qualifying_names = {fname for fname, _, _, _ in POLYGLOT_SCRIPT_PATTERN_GUIDES}
+  excluded_names = set(EXCLUDED_NON_CLI_POLYGLOT_GUIDES)
+  overlap = sorted(qualifying_names & excluded_names)
+  if overlap:
+    errs.append(
+        f"POLYGLOT_SCRIPT_PATTERN_GUIDES and EXCLUDED_NON_CLI_POLYGLOT_GUIDES overlap: {overlap}"
+    )
 
   sec4 = _extract_markdown_h2_section(
       ref14_text, "## 4. Testable Object-Oriented Script Pattern"
@@ -574,28 +715,53 @@ def check_ref14_section4_polyglot_pointers(
             max_words=25,
         )
     )
+    linked_targets = set(
+        re.findall(r"\[[^\]]+\]\((\./polyglot/[^)\s#]+)\)", poly_h3)
+    )
+    linked_basenames = set(
+        re.findall(
+            r"\[[^\]]+\]\((?:\./)?polyglot/([^)\s#]+)(?:#[^)\s]*)?\)", poly_h3
+        )
+    )
     for fname, _, _, _ in POLYGLOT_SCRIPT_PATTERN_GUIDES:
       rel_link = f"./polyglot/{fname}"
-      if rel_link not in poly_h3:
+      if rel_link not in linked_targets:
         errs.append(
             f"{ref14_rel} Section 4 must link to '{rel_link}'"
         )
       target_abs = os.path.normpath(
           os.path.join(base_dir, "skills", "makeflow", "references", "polyglot", fname)
       )
-      if not os.path.isfile(target_abs):
+      if polyglot_guides is None and not os.path.isfile(target_abs):
         errs.append(
             f"{ref14_rel} Section 4 pointer target missing on disk: skills/makeflow/references/polyglot/{fname}"
         )
+    for excluded_fname in EXCLUDED_NON_CLI_POLYGLOT_GUIDES:
+      if excluded_fname in linked_basenames:
+        excluded_link = f"./polyglot/{excluded_fname}"
+        errs.append(
+            f"{ref14_rel} Section 4 must not link excluded non-CLI guide '{excluded_link}'"
+        )
+
+  polyglot_dir = os.path.normpath(
+      os.path.join(base_dir, "skills", "makeflow", "references", "polyglot")
+  )
+  if os.path.isdir(polyglot_dir):
+    disk_guides = sorted(
+        name for name in os.listdir(polyglot_dir) if name.endswith(".md")
+    )
+    unclassified = sorted(set(disk_guides) - qualifying_names - excluded_names)
+    for extra in unclassified:
+      errs.append(
+          f"Unclassified polyglot guide on disk: skills/makeflow/references/polyglot/{extra}"
+      )
 
   guides_map: dict[str, str] = {}
   if polyglot_guides is not None:
     guides_map = dict(polyglot_guides)
   else:
-    for fname, _, _, _ in POLYGLOT_SCRIPT_PATTERN_GUIDES:
-      fpath = os.path.normpath(
-          os.path.join(base_dir, "skills", "makeflow", "references", "polyglot", fname)
-      )
+    for fname in sorted(qualifying_names | excluded_names):
+      fpath = os.path.join(polyglot_dir, fname)
       if os.path.isfile(fpath):
         with open(fpath, "r", encoding="utf-8") as f:
           guides_map[fname] = f.read()
@@ -609,6 +775,10 @@ def check_ref14_section4_polyglot_pointers(
     if not sec:
       errs.append(f"{guide_rel} missing required section '{heading}'")
       continue
+    if "SCAR-ARCH-0005" not in sec:
+      errs.append(
+          f"{guide_rel} '{heading}' must reference 'SCAR-ARCH-0005'"
+      )
     if "../14_design_patterns_and_architecture.md" not in sec:
       errs.append(
           f"{guide_rel} '{heading}' must link back to '../14_design_patterns_and_architecture.md'"
@@ -629,5 +799,15 @@ def check_ref14_section4_polyglot_pointers(
             f"{guide_rel} [{heading}]", sec, max_words=25
         )
     )
+
+  for excluded_fname in EXCLUDED_NON_CLI_POLYGLOT_GUIDES:
+    guide_rel = f"skills/makeflow/references/polyglot/{excluded_fname}"
+    if excluded_fname in guides_map:
+      if re.search(r"(?m)^##\s+Testable Script Pattern\b", guides_map[excluded_fname]):
+        errs.append(
+            f"Excluded non-CLI guide {guide_rel} must not define '## Testable Script Pattern'"
+        )
+    elif polyglot_guides is None:
+      errs.append(f"Missing excluded non-CLI guide {guide_rel}")
 
   return errs
