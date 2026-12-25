@@ -566,14 +566,14 @@ class WorkflowGatesScript(BaseScript):
       rc_tree = self._check_approved_tree(default_target=next_t)
       if rc_tree != 0:
         return rc_tree
-    if next_t == "T40":
-      rc_reg = self._check_regression(emit_stdout=False, default_target=next_t)
-      if rc_reg != 0:
-        return rc_reg
     if next_t == "T50":
       rc_msg = self._check_commit_msg(default_target=next_t)
       if rc_msg != 0:
         return rc_msg
+    if next_t in ("T40", "T50"):
+      rc_reg = self._check_regression(emit_stdout=False, default_target=next_t)
+      if rc_reg != 0:
+        return rc_reg
 
     ev = self._build_advance_evidence(current, next_t, complete)
     outcome = advance_workflow_target_outcome(

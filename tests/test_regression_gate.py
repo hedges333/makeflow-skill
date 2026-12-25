@@ -1604,6 +1604,268 @@ class TestNativeGitIndexPlumbing(unittest.TestCase):
         self.assertFalse(ok_tamper)
         self.assertEqual(tamper_payload["code"], "REGRESSION_RECEIPT_TAMPERED")
 
+  def test_static_checks_included_detection_sealing_and_tamper_rejection(self) -> None:
+    """GH-686: verify-regression seals static_checks_included fail-closed and rejects tampering."""
+    from lib.gates.state_makefile import generate_state_makefile
+    from lib.guards.regression_gate import (
+        DEFAULT_REGRESSION_RECEIPT_REL,
+        compute_regression_seal,
+        run_verify_regression,
+        verify_regression_receipt,
+    )
+
+    with tempfile.TemporaryDirectory() as repo:
+      _init_git_repo(repo)
+      _write_file(os.path.join(repo, ".git", "info", "exclude"), ".workflow/state/\n")
+      _write_file(
+          os.path.join(repo, ".workflow", "state", "Makefile"),
+          generate_state_makefile(repo),
+      )
+      _write_file(
+          os.path.join(repo, "Makefile"),
+          (
+              ".PHONY: all test test-static ast-lint semgrep-check\n"
+              "all: test\n"
+              "ast-lint:\n\t@true\n"
+              "semgrep-check:\n\t@true\n"
+              "test-static: ast-lint semgrep-check\n\t@true\n"
+              "test: test-static\n\t@true\n"
+          ),
+      )
+      _git(repo, "add", "-A")
+      _git(repo, "commit", "-q", "-m", "chore: seed static-aware Makefile")
+
+      # 1. Default `make test` depends on test-static -> ast-lint + semgrep-check => True
+      ok, receipt = run_verify_regression(repo)
+      self.assertTrue(ok, receipt)
+      self.assertIs(receipt.get("static_checks_included"), True)
+      ok_v, verified = verify_regression_receipt(repo)
+      self.assertTrue(ok_v, verified)
+      self.assertIs(verified.get("static_checks_included"), True)
+
+      # 2. `make all` reaches test -> test-static -> ast-lint + semgrep-check => True
+      ok_all, receipt_all = run_verify_regression(repo, explicit_cmd="make all")
+      self.assertTrue(ok_all, receipt_all)
+      self.assertIs(receipt_all.get("static_checks_included"), True)
+
+      # 3. Tampering static_checks_included (flip, strip, or non-bool) fails seal verification
+      receipt_path = os.path.join(repo, DEFAULT_REGRESSION_RECEIPT_REL)
+      for mutation_name, mutator in (
+          ("flip_to_false", lambda d: d.update({"static_checks_included": False})),
+          ("strip_key", lambda d: d.pop("static_checks_included", None)),
+          ("non_bool", lambda d: d.update({"static_checks_included": "true"})),
+      ):
+        with self.subTest(mutation=mutation_name):
+          mut = dict(receipt_all)
+          mutator(mut)
+          _write_file(receipt_path, json.dumps(mut, indent=2) + "\n")
+          ok_bad, bad_payload = verify_regression_receipt(repo)
+          self.assertFalse(ok_bad, f"Expected tamper failure for {mutation_name}")
+          self.assertEqual(bad_payload["code"], "REGRESSION_RECEIPT_TAMPERED")
+
+      # 4. Fail-closed False cases: non-make, skip/dry-run flags, shell metacharacters, dot-targets, repeated/escaping -f, target-specific vars, lowercase makefile shadowing
+      for label, cmd in (
+          ("plain_true", "true"),
+          ("make_skip_old_file", "make -o test-static test"),
+          ("make_dry_run", "make -n test"),
+          ("shell_chain", "make test; true"),
+          ("dot_target_phony", "make .PHONY"),
+          ("repeated_f_flag", "make -f Makefile -f Makefile test"),
+      ):
+        with self.subTest(cmd_case=label):
+          ok_c, rec_c = run_verify_regression(repo, explicit_cmd=cmd)
+          self.assertTrue(ok_c, rec_c)
+          self.assertIs(rec_c.get("static_checks_included"), False)
+
+      # Direct helper fail-closed boundary checks for escaping -f, repeated -f with outside path,
+      # .PHONY prerequisite lines, target-specific variable assignments, and lowercase makefile precedence.
+      from lib.guards.regression_gate import _command_includes_static_checks
+
+      self.assertFalse(
+          _command_includes_static_checks(repo, "make -f ../outside.mk test")
+      )
+      self.assertFalse(
+          _command_includes_static_checks(repo, "make -f /etc/hosts -f Makefile test")
+      )
+      _write_file(
+          os.path.join(repo, "Makefile"),
+          (
+              ".PHONY: test test-static ast-lint semgrep-check\n"
+              "test: EXTRA_VAR = test-static\n"
+              "test:\n\t@true\n"
+              "test-static: ast-lint semgrep-check\n\t@true\n"
+              "ast-lint:\n\t@true\n"
+              "semgrep-check:\n\t@true\n"
+          ),
+      )
+      self.assertFalse(_command_includes_static_checks(repo, "make .PHONY"))
+      self.assertFalse(_command_includes_static_checks(repo, "make test"))
+
+      # Lowercase 'makefile' takes precedence over 'Makefile' in GNU Make; fail closed if it lacks test-static.
+      _write_file(
+          os.path.join(repo, "Makefile"),
+          (
+              "ast-lint:\n\t@true\n"
+              "semgrep-check:\n\t@true\n"
+              "test-static: ast-lint semgrep-check\n\t@true\n"
+              "test: test-static\n\t@true\n"
+          ),
+      )
+      _write_file(os.path.join(repo, "makefile"), "test:\n\t@true\n")
+      self.assertFalse(_command_includes_static_checks(repo, "make test"))
+      os.remove(os.path.join(repo, "makefile"))
+
+      # Flipping False -> True fails seal verification
+      mut_true = dict(rec_c)
+      mut_true["static_checks_included"] = True
+      _write_file(receipt_path, json.dumps(mut_true, indent=2) + "\n")
+      ok_flip, flip_payload = verify_regression_receipt(repo)
+      self.assertFalse(ok_flip)
+      self.assertEqual(flip_payload["code"], "REGRESSION_RECEIPT_TAMPERED")
+
+      # Incomplete test-static (missing semgrep-check) seals False
+      _write_file(
+          os.path.join(repo, "Makefile"),
+          "ast-lint:\n\t@true\ntest-static: ast-lint\n\t@true\ntest: test-static\n\t@true\n",
+      )
+      ok_inc, rec_inc = run_verify_regression(repo)
+      self.assertTrue(ok_inc, rec_inc)
+      self.assertIs(rec_inc.get("static_checks_included"), False)
+
+      # 5. Legacy schema_version=1 receipt without static_checks_included still verifies
+      legacy = dict(rec_inc)
+      legacy.pop("static_checks_included", None)
+      legacy["receipt_seal"] = compute_regression_seal(
+          schema_version=legacy["schema_version"],
+          subproject=legacy["subproject"],
+          regression_cmd=legacy["regression_cmd"],
+          exit_code=legacy["exit_code"],
+          verified=legacy["verified"],
+          tree_hash=legacy["tree_hash"],
+          head_sha=legacy["head_sha"],
+          toolchain_hash=legacy["toolchain_hash"],
+          makefile_sha256=legacy["makefile_sha256"],
+      )
+      _write_file(receipt_path, json.dumps(legacy, indent=2) + "\n")
+      ok_leg, leg_payload = verify_regression_receipt(repo)
+      self.assertTrue(ok_leg, leg_payload)
+      self.assertNotIn("static_checks_included", leg_payload)
+
+  def test_target_50_commit_enforces_check_regression_without_rerunning_tests(
+      self,
+  ) -> None:
+    """GH-686: Target 50 commit verifies 30_regression_receipt.json without re-running tests."""
+    from lib.gates.state_makefile import generate_state_makefile
+    from lib.gates.workflow_gates import WorkflowGatesScript
+    from lib.guards.regression_gate import DEFAULT_REGRESSION_RECEIPT_REL
+    from lib.state_reports import StateReportStore
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      repo = os.path.join(tmpdir, "repo")
+      os.makedirs(repo)
+      run_log = os.path.join(tmpdir, "regression_runs.log")
+      _init_git_repo(repo, branch="feat/local-1-test")
+      _write_file(os.path.join(repo, ".git", "info", "exclude"), ".workflow/state/\n")
+      state_dir = os.path.join(repo, ".workflow", "state")
+      mk_text = generate_state_makefile(repo)
+      self.assertIn(
+          "commit: check-approved-tree check-commit-msg check-regression",
+          mk_text,
+      )
+      _write_file(os.path.join(state_dir, "Makefile"), mk_text)
+      _write_file(os.path.join(repo, "app.py"), "VALUE = 1\n")
+
+      reg_cmd = (
+          f"{shlex.quote(sys.executable)} -c "
+          f"\"open({run_log!r}, 'a', encoding='utf-8').write('ran\\\\n')\""
+      )
+      res_reg = _run_make(repo, "verify-regression", f"REGRESSION_CMD={reg_cmd}")
+      self.assertEqual(res_reg.returncode, 0, res_reg.stderr)
+      _lock_approved_tree(repo)
+
+      review_res = StateReportStore(state_dir).submit(
+          "critic_review",
+          {
+              "round": 1,
+              "verdict": "APPROVED",
+              "pillars": {
+                  "intent": "ok",
+                  "verification": "ok",
+                  "architecture": "ok",
+                  "blast_radius": "ok",
+                  "reviewer_defense": "ok",
+                  "immune_defenses": "ok",
+              },
+              "blockers": [],
+              "non_blocking_observations": [],
+          },
+      )
+      self.assertTrue(review_res.ok, review_res.errors)
+      res_promote = _run_make(repo, "promote-review", "ROUND=1")
+      self.assertEqual(res_promote.returncode, 0, res_promote.stderr)
+      _write_file(
+          os.path.join(state_dir, "50_commit_msg.txt"),
+          "feat(gates): reuse regression receipt at target 50\n\n"
+          "Reuse verified regression receipts without running full tests.\n\n"
+          "Ticket: LOCAL-1\n"
+          "Reviewed-by: adversarial-critic\n",
+      )
+      t45_state = json.dumps({
+          "ticketId": "LOCAL-1",
+          "branch": "feat/local-1-test",
+          "previousTarget": "T40",
+          "target": "T45",
+          "targetName": "approved-review",
+      })
+      _write_file(os.path.join(state_dir, "active_target.json"), t45_state)
+
+      # 1. Passing commit reuses 30_regression_receipt.json without re-running reg_cmd
+      res_commit = _run_make(repo, "commit", "APPROVED=1", "NO_FETCH=1")
+      self.assertEqual(res_commit.returncode, 0, res_commit.stderr)
+      with open(run_log, "r", encoding="utf-8") as fh:
+        runs = [ln for ln in fh.read().splitlines() if ln.strip()]
+      self.assertEqual(
+          len(runs),
+          1,
+          f"Target 50 commit must reuse 30_regression_receipt.json without re-running tests, got {len(runs)} run(s)",
+      )
+
+      # 2. Missing receipt fails closed on both make commit and direct WorkflowGatesScript advance --to T50
+      receipt_path = os.path.join(repo, DEFAULT_REGRESSION_RECEIPT_REL)
+      os.remove(receipt_path)
+      _write_file(os.path.join(state_dir, "active_target.json"), t45_state)
+      res_missing = _run_make(repo, "commit", "APPROVED=1", "NO_FETCH=1")
+      self.assertEqual(res_missing.returncode, 2)
+      self.assertIn("MISSING_REGRESSION_RECEIPT", res_missing.stderr)
+
+      out_buf, err_buf = io.StringIO(), io.StringIO()
+      rc_adv = WorkflowGatesScript().execute(
+          args=[
+              "--repo-root",
+              repo,
+              "advance",
+              "--from",
+              "T45",
+              "--to",
+              "T50",
+              "--approved",
+              "--no-fetch",
+          ],
+          stdout=out_buf,
+          stderr=err_buf,
+      )
+      self.assertEqual(rc_adv, 2)
+      self.assertIn("MISSING_REGRESSION_RECEIPT", err_buf.getvalue())
+
+      # 3. Stale receipt (re-locked approved_tree after edit without verify-regression) fails closed
+      res_reg2 = _run_make(repo, "verify-regression", f"REGRESSION_CMD={reg_cmd}")
+      self.assertEqual(res_reg2.returncode, 0, res_reg2.stderr)
+      _write_file(os.path.join(repo, "app.py"), "VALUE = 2\n")
+      _lock_approved_tree(repo)
+      res_stale = _run_make(repo, "commit", "APPROVED=1", "NO_FETCH=1")
+      self.assertEqual(res_stale.returncode, 2)
+      self.assertIn("REGRESSION_TREE_DRIFT", res_stale.stderr)
+
 
 if __name__ == "__main__":
   unittest.main()

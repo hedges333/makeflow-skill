@@ -35,7 +35,7 @@ Apply the same conflict inspection, complexity analysis, planning prompt, verifi
     ```bash
     git add -A && git write-tree > .workflow/state/approved_tree.txt
     ```
-11. Run pre-flight static checks:
+11. Run pre-flight static checks (skip when `30_regression_receipt.json` already seals `static_checks_included: true` on the same verified tree hash):
     ```bash
     make test-static
     ```
@@ -49,7 +49,7 @@ Both `.workflow/state/Makefile` targets and the `workflow_advance_target` MCP to
 1. From Target 10 through Target 40, if `origin/main` advances without conflicts, offer an operator-approved `git rebase origin/main` (`SCAR-GIT-0025`).
 2. At Target 45 and Target 50, preserve `.workflow/state/approved_tree.txt` (`SCAR-GIT-0023`) when `origin/main` has zero conflicts.
 3. If `origin/main` introduces merge conflicts at any transition (`Target 30`, `Target 40`, `Target 45`, `Target 50`, `Target 60`, `Target 70`, `Target 75`, or `Target 80`), stop tool calls immediately without altering Git state (`SCAR-GIT-0025`).
-4. Follow Steps 4 through 13 in Section 1 consistently at every target. Inspect upstream commits and conflicting hunks, classify trivial/mechanical versus complex/semantic complexity, and report trade-offs. For complex conflicts, prompt for a conflict-resolution plan or Target 20 `20_plan.md` revision. Obtain explicit operator direction and resolve conflicts. Run `verify-regression`, re-lock `.workflow/state/approved_tree.txt` (`SCAR-GIT-0023`), run `make test-static`, and re-run Target 40 `adversarial-critic` (`SCAR-PROC-0105`).
+4. Follow Steps 4 through 13 in Section 1 consistently at every target. Inspect upstream commits and conflicting hunks, classify trivial/mechanical versus complex/semantic complexity, and report trade-offs. For complex conflicts, prompt for a conflict-resolution plan or Target 20 `20_plan.md` revision. Obtain explicit operator direction and resolve conflicts. Run `verify-regression`, re-lock `.workflow/state/approved_tree.txt` (`SCAR-GIT-0023`), run `make test-static` (skip when `static_checks_included` is `true` on that tree hash), and re-run Target 40 `adversarial-critic` (`SCAR-PROC-0105`).
 5. At Target 70, Target 75, and Target 80, never rebase an open pull request (`SCAR-GIT-0018`, `SCAR-GIT-0025`). Use operator-approved forward `git merge origin/main` and run the same inspection, complexity-gating, planning-prompt, `verify-regression`, Merkle tree re-lock, and Target 40 critic re-audit sequence.
 6. If the open pull request is `BEHIND_CLEAN`, a clean merge does not prove the combined code works (`SCAR-GIT-0018`). Target 75 and Target 80 run an ephemeral trial-merge. The gate merges `origin/main` into a temporary detached `git worktree` and runs the regression command there. It never changes your branch, workspace, or `approved_tree.txt`. Read the `git log --oneline --stat HEAD..origin/main` summary that the gate prints.
 7. If the trial-merge fails with textual or semantic conflicts, follow Steps 4 through 12 in Section 1. Use operator-approved `git merge origin/main` and fix the break at Target 30 (revising `20_plan.md` at Target 20 if complex). Then run `verify-regression`, re-lock `approved_tree.txt`, and return to Target 40 for critic re-audit.
@@ -79,7 +79,7 @@ When verified human-armed Post-Commit Autopilot is active in `.workflow/state/ap
 
 1. Mechanical conflicts cover only `CHANGELOG.md`, `.workflow/history.json`, `.workflow/history.md`, and declared `sync.deterministicArtifacts`.
 2. At Target 50 and Target 60, `PreToolUse` allows `git rebase origin/main` and `git rebase --continue` only for strictly mechanical conflicts.
-3. After resolving a mechanical conflict, run `verify-regression`, re-lock `.workflow/state/approved_tree.txt`, and run `make -f .workflow/state/Makefile test-static`. Then run `make -f .workflow/state/Makefile adversarial-review FROM=T60` (or `relock-artifacts` for artifact-only conflicts).
+3. After resolving a mechanical conflict, run `verify-regression`, re-lock `.workflow/state/approved_tree.txt`, and run `make -f .workflow/state/Makefile test-static` (skip when `static_checks_included` is `true` on that tree hash). Then run `make -f .workflow/state/Makefile adversarial-review FROM=T60` (or `relock-artifacts` for artifact-only conflicts).
 4. Autopilot stays armed across `T60 -> T40`. It continues through `T40 -> T45 -> T50 -> T60` when the critic returns `APPROVED` with `0` blockers.
 5. Any complex conflict, regression failure, static failure, or failed `relock-artifacts` disarms autopilot immediately. Open-PR rebase attempts (`SCAR-GIT-0018`) and post-rebase critic blockers (`T40 -> T42`) also disarm and halt for human direction.
 

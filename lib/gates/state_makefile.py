@@ -111,7 +111,7 @@ def _workflow_target_recipes(gates_script: str, quoted_root: str) -> str:
       ("adversarial-review", " check-approved-tree check-regression", "--to T40"),
       ("triaged-blockers", "", "--to T42"),
       ("approved-review", " check-approved-tree", "--to T45"),
-      ("commit", " check-approved-tree check-commit-msg", "--to T50"),
+      ("commit", " check-approved-tree check-commit-msg check-regression", "--to T50"),
       ("push", " check-main-sync", "--to T60"),
       ("bot-quiescence", "", "--to T70"),
       ("ready-to-land", "", "--to T75"),

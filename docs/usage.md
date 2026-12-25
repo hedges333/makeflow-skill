@@ -84,12 +84,12 @@ flowchart TD
 - **Target 40 (`adversarial-review`)**: Locks `.workflow/state/approved_tree.txt`, runs the Six-Pillar audit, and promotes canonical `40_critic_review.json` (`promote-review`, `check-report`). Supports Round 2+ tree-SHA delta auditing (`review.incrementalReaudit`) and opt-in bounded supervisor remediation (`review.autoRemediate`).
 - **Target 42 (`triaged-blockers`)**: Human Pause Gate when review reports blockers. Injects the four-section Blocker Digest template into gate output and `.workflow/state/99_next_action.md` using `review.nboDisplayFormat` (`"list"` default or `"table"`). Mirrors `.workflow/state/40_critic_review.md` for `/artifact` viewing when `review.mirrorArtifact` is `true` (default) and verifies chat conformance via `PreToolUse` and transcript audits.
 - **Target 45 (`approved-review`)**: Human Pause Gate for sign-off when zero blockers remain. Injects the six-pillar summary and NBO template into gate output and `.workflow/state/99_next_action.md` using `review.nboDisplayFormat`. Mirrors `.workflow/state/40_critic_review.md` for `/artifact` viewing when `review.mirrorArtifact` is `true` (default) and verifies chat conformance via `PreToolUse` and transcript audits.
-- **Target 50 (`commit`)**: Human Pause Gate. Runs formatters, linters, offline `semgrep-check`, doc checks, and full repository tests, then validates `.workflow/state/50_commit_msg.txt`.
+- **Target 50 (`commit`)**: Human Pause Gate. Runs formatters, linters, doc checks, and `check-regression` (reusing verified `30_regression_receipt.json` on an unchanged approved tree instead of re-running full tests), then validates `.workflow/state/50_commit_msg.txt`.
 - **Target 60 (`push`)**: Human Pause Gate. Checks mergeability with `git merge-tree`, pushes the branch, and opens a pull request. Skips via `T50 -> T70` in Pure Git Mode when zero remotes exist. If upstream conflicts occur at any target (`Target 30` through `Target 80`), stop without altering Git state (`SCAR-GIT-0025`). Inspect upstream commits and conflicting hunks, then classify trivial/mechanical versus complex/semantic complexity. For complex conflicts, prompt the operator for a conflict-resolution plan or `20_plan.md` revision. For uncommitted pre-Target-50 conflicts, use `prepare-sync`, an operator-approved `wip(sync):` checkpoint commit, `git rebase origin/main`, and `complete-sync` (squashing checkpoint commits before push). After resolution, run `verify-regression`, re-lock `approved_tree.txt` (`SCAR-GIT-0023`), and re-run Target 40 `adversarial-critic`.
 - **Target 70 (`bot-quiescence`)**: Watches remote CI checks and review bots via bounded background `scripts/wait_ci.py` in supervisor mode (`SCAR-TOOL-0024`). Enforces `ci.pollIntervalSeconds` (default `30`) and `ci.quiescenceSeconds` (default `180`, or `0` to disable). Submits canonical `70_bot_triage.json` (`check-report`, `SCAR-PROC-0162`) and supports optional session parking (`ci.enableSessionParking`).
 - **Target 75 (`ready-to-land`)**: Human Pause Gate. Presents CI status and the 7-criteria merge policy table.
 - **Target 80 (`land`)**: Squash-merges the PR (or runs local `git merge --squash` in Pure Git Mode), deletes the ticket branch, and updates `main`.
-- **Target 90 (`finish`)**: Runs `scripts/scar_miner.py` and updates `.workflow/history.json` and `.workflow/history.md` via `scripts/history_ledger.py add`, plus `CHANGELOG.md` (`## [Unreleased]`) via `scripts/changelog.py add` and `show-unreleased`. Runs `make test`, closes local tickets or comments on GitHub issues, and prompts to release.
+- **Target 90 (`finish`)**: Runs `scripts/scar_miner.py` and updates `.workflow/history.json` and `.workflow/history.md` via `scripts/history_ledger.py add`, plus `CHANGELOG.md` (`## [Unreleased]`) via `scripts/changelog.py add` and `show-unreleased`. Validates ledger-only commits with `history_ledger.py validate`, `changelog.py validate`, and `make docs-check`, closes local tickets or comments on GitHub issues, and prompts to release.
 
 ---
 
@@ -117,7 +117,7 @@ It then records autopilot state in `.workflow/state/approvals.json` via `make -f
 - Skips interactive lesson-triage and SemVer release pickers at Target 90.
 - Keeps `CHANGELOG.md` entries under `## [Unreleased]`.
 - Resolves strictly mechanical `git rebase origin/main` conflicts (`CHANGELOG.md`, `.workflow/history.*`, or `sync.deterministicArtifacts`).
-- After mechanical rebase, runs `verify-regression`, `make test-static`, and mandatory `T60 -> T40` critic re-audit.
+- After mechanical rebase, runs `verify-regression`, `make test-static` (skipping redundant static checks when `static_checks_included` is `true` on that tree hash), and mandatory `T60 -> T40` critic re-audit.
 - Disarms fail-closed on complex conflicts, test failures, static failures, or post-rebase critic blockers.
 - Also disarms on CI failures, actionable bot findings, `CHANGES_REQUESTED`, `PR_CLOSED`, or guard failures.
 - Agents never self-arm autopilot (`SCAR-PROC-0102`), and `make finish` clears state automatically.
@@ -135,7 +135,7 @@ Automated test suites and agent commands must never touch live production system
 
 ## Request History Ledger
 
-At Target 90, the agent updates `.workflow/history.json` and `.workflow/history.md` via `scripts/history_ledger.py add` without reading either file into context. It inspects `CHANGELOG.md` via `scripts/changelog.py show-unreleased` and appends `- GH-<N>:` or `- LOCAL-<N>:` bullets via `scripts/changelog.py add`. It then runs `make test` and asks whether to cut a release. See [`12_request_history_ledger.md`](../skills/makeflow/references/12_request_history_ledger.md) for full release mechanics.
+At Target 90, the agent updates `.workflow/history.json` and `.workflow/history.md` via `scripts/history_ledger.py add` without reading either file into context. It inspects `CHANGELOG.md` via `scripts/changelog.py show-unreleased` and appends `- GH-<N>:` or `- LOCAL-<N>:` bullets via `scripts/changelog.py add`. It validates ledger-only commits with `history_ledger.py validate`, `changelog.py validate`, and `make docs-check` (running `make test` only for release cuts), then asks whether to cut a release. See [`12_request_history_ledger.md`](../skills/makeflow/references/12_request_history_ledger.md) for full release mechanics.
 
 ## Managing User-Local and Project-Local Scar Databases
 

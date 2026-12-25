@@ -426,7 +426,7 @@ When `review.autoRemediate` is `"blockers"` or `"blockers_and_recommended_nbos"`
 1. Promote the round report via `promote-review ROUND=<N>`.
 2. Transition `T40 -> T30` via `make -f .workflow/state/Makefile implementation-diff FROM=T40`.
 3. Print the Round N four-section Blocker Digest in chat matching `review.autoRemediate: "off"` (Section 5.2 and `review.nboDisplayFormat`). Name the auto-remediated blockers and continue into Target 30 without pausing.
-4. Apply fixes, run `verify-regression` and `make test-static`, and re-lock `approved_tree.txt`. Then advance `T30 -> T40` for a fresh critic round.
+4. Apply fixes, run `verify-regression`, run `make test-static` (skip when `30_regression_receipt.json` seals `static_checks_included: true` on the same tree hash), and re-lock `approved_tree.txt`. Then advance `T30 -> T40` for a fresh critic round.
 5. Halt fail-closed at Target 42 (`triaged-blockers`) when `review.autoRemediateMaxRounds` expires or a blocker repeats. Also halt if remediation needs a Target 20 plan revision (`SCAR-PROC-0102`).
 6. When a later round enters Target 45 via `approved-review`, print the full Six Pillars and NBO summary. Link `.workflow/state/40_critic_review.md` and honor `review.mirrorArtifact` and `review.nboDisplayFormat`. Append a concise `### Auto-Remediation Applied` section listing fixes, verification checks, and the updated tree hash.
 
@@ -437,7 +437,7 @@ When `review.autoRemediate` is `"blockers_and_recommended_nbos"` and Target 40 r
 1. Transition `T40 -> T30` via `make -f .workflow/state/Makefile implementation-diff FROM=T40`. Print the Round N Six Pillars and NBO summary matching `review.autoRemediate: "off"` (Sections 6.2 and 6.3). Name the `Apply` NBOs and continue into Target 30 without pausing. Apply only the `Apply` NBOs.
 2. When `review.skipCriticReauditForNboOnly` is `false`, run `verify-regression` and re-lock `approved_tree.txt`. Then run a fresh Target 40 critic round.
 3. When `review.skipCriticReauditForNboOnly` is `true`, run `make -f .workflow/state/Makefile relock-nbo-remediation`.
-4. The gate verifies the `APPROVED` review, `verify-regression`, and static checks. It re-locks `approved_tree.txt` and enters Target 45 (`AWAITING_DECLARATION`).
+4. The gate verifies the `APPROVED` review, `verify-regression`, and static checks (skipping duplicate static execution when `30_regression_receipt.json` seals `static_checks_included: true` on that tree hash). It re-locks `approved_tree.txt` and enters Target 45 (`AWAITING_DECLARATION`).
 5. At Target 45, present the full review summary matching `review.autoRemediate: "off"` (Sections 6.2 and 6.3). Write 1 to 2 concise sentences under all six canonical pillar headings. Link `.workflow/state/40_critic_review.md` and mirror `<brain>/critic_review.md` when `review.mirrorArtifact` is `true` (skip mirroring when `false`). Format the NBO section per `review.nboDisplayFormat` (`list` or `table`) and keep observations separate from dispositions. Annotate which NBOs were auto-applied versus which remain for human decision. Append a concise `### Auto-Remediation Applied` section listing applied fixes, checks, and the updated tree hash. Stop tool calls for explicit human approval (`SCAR-PROC-0102`).
 6. Never auto-create GitHub issues for deferred or unrelated NBOs (`SCAR-PROC-0108`). `PreToolUse` denies autonomous `gh issue create` during review turns.
 

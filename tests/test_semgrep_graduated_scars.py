@@ -2140,36 +2140,39 @@ class TestMakefileAndStateMakefileWiring(unittest.TestCase):
   def test_make_test_skips_duplicate_test_semgrep_when_python_matches_venv(
       self,
   ) -> None:
-    """make test runs test_semgrep_graduated_scars.py once when PYTHON matches VENV_PYTHON (GH-549)."""
+    """make test runs Semgrep test modules once whether PYTHON matches VENV_PYTHON or differs (GH-549, GH-686)."""
     import subprocess
 
     with tempfile.TemporaryDirectory() as tmp_dir:
       tmp_tests = os.path.join(tmp_dir, "tests")
       run_log = os.path.join(tmp_dir, "semgrep_runs.log")
+      user_run_log = os.path.join(tmp_dir, "user_rules_runs.log")
+      other_run_log = os.path.join(tmp_dir, "other_runs.log")
       _write_text(
           os.path.join(tmp_tests, "test_semgrep_graduated_scars.py"),
           (
-              "import unittest\n"
+              "import os, unittest\n"
               "class TestStubSemgrep(unittest.TestCase):\n"
               "  def test_record_run(self):\n"
               f"    with open({run_log!r}, 'a', encoding='utf-8') as fh:\n"
-              "      fh.write('ran\\n')\n"
+              "      fh.write(os.environ.get('STUB_VENV_MARKER', 'sys') + '\\n')\n"
           ),
       )
       _write_text(
           os.path.join(tmp_tests, "test_semgrep_user_rules.py"),
           (
-              "import unittest\n"
+              "import os, unittest\n"
               "class TestStubUserRules(unittest.TestCase):\n"
               "  def test_ok(self):\n"
-              "    self.assertTrue(True)\n"
+              f"    with open({user_run_log!r}, 'a', encoding='utf-8') as fh:\n"
+              "      fh.write(os.environ.get('STUB_VENV_MARKER', 'sys') + '\\n')\n"
           ),
       )
       stub_venv = os.path.join(tmp_dir, "stub_venv")
       stub_venv_python = os.path.join(stub_venv, "bin", "python")
       _write_executable(
           stub_venv_python,
-          f"#!/bin/sh\nexec {sys.executable!r} \"$@\"\n",
+          f"#!/bin/sh\nSTUB_VENV_MARKER=venv exec {sys.executable!r} \"$@\"\n",
       )
       _write_executable(
           os.path.join(stub_venv, "bin", "semgrep"),
@@ -2183,13 +2186,14 @@ class TestMakefileAndStateMakefileWiring(unittest.TestCase):
 
       rel_venv_python = os.path.relpath(stub_venv_python, REPO_ROOT)
       cases = (
-          ("absolute_match", stub_venv_python, 1),
-          ("relative_match", rel_venv_python, 1),
-          ("different_python", sys.executable, 2),
+          ("absolute_match", stub_venv_python, 1, "venv"),
+          ("relative_match", rel_venv_python, 1, "venv"),
+          ("different_python_semgrep_only", sys.executable, 1, "venv"),
       )
-      for label, python_arg, expected_runs in cases:
-        if os.path.exists(run_log):
-          os.remove(run_log)
+      for label, python_arg, expected_runs, expected_marker in cases:
+        for log_file in (run_log, user_run_log, other_run_log):
+          if os.path.exists(log_file):
+            os.remove(log_file)
         proc = subprocess.run(
             [
                 "make",
@@ -2213,11 +2217,60 @@ class TestMakefileAndStateMakefileWiring(unittest.TestCase):
         )
         with open(run_log, "r", encoding="utf-8") as fh:
           runs = [line for line in fh.read().splitlines() if line.strip()]
+        with open(user_run_log, "r", encoding="utf-8") as fh:
+          user_runs = [line for line in fh.read().splitlines() if line.strip()]
         self.assertEqual(
-            len(runs),
-            expected_runs,
-            f"{label}: expected {expected_runs} run(s) of test_semgrep_graduated_scars.py, got {len(runs)}",
+            runs,
+            [expected_marker] * expected_runs,
+            f"{label}: expected {expected_runs} {expected_marker} run(s) of test_semgrep_graduated_scars.py, got {runs}",
         )
+        self.assertEqual(
+            user_runs,
+            [expected_marker] * expected_runs,
+            f"{label}: expected {expected_runs} {expected_marker} run(s) of test_semgrep_user_rules.py, got {user_runs}",
+        )
+
+      # Mixed TESTS_DIR: non-Semgrep tests run once under PYTHON, Semgrep suites once under VENV_PYTHON (GH-686).
+      _write_text(
+          os.path.join(tmp_tests, "test_other_unit.py"),
+          (
+              "import os, unittest\n"
+              "class TestOther(unittest.TestCase):\n"
+              "  def test_ok(self):\n"
+              f"    with open({other_run_log!r}, 'a', encoding='utf-8') as fh:\n"
+              "      fh.write(os.environ.get('STUB_VENV_MARKER', 'sys') + '\\n')\n"
+          ),
+      )
+      for log_file in (run_log, user_run_log, other_run_log):
+        if os.path.exists(log_file):
+          os.remove(log_file)
+      proc_mix = subprocess.run(
+          [
+              "make",
+              "-s",
+              "-f",
+              os.path.join(REPO_ROOT, "Makefile"),
+              "test",
+              f"TESTS_DIR={tmp_tests}",
+              f"VENV_DIR={stub_venv}",
+              f"PYTHON={sys.executable}",
+          ],
+          cwd=REPO_ROOT,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(
+          proc_mix.returncode,
+          0,
+          f"different_python_mixed failed:\nSTDOUT:\n{proc_mix.stdout}\nSTDERR:\n{proc_mix.stderr}",
+      )
+      with open(run_log, "r", encoding="utf-8") as fh:
+        self.assertEqual([ln for ln in fh.read().splitlines() if ln.strip()], ["venv"])
+      with open(user_run_log, "r", encoding="utf-8") as fh:
+        self.assertEqual([ln for ln in fh.read().splitlines() if ln.strip()], ["venv"])
+      with open(other_run_log, "r", encoding="utf-8") as fh:
+        self.assertEqual([ln for ln in fh.read().splitlines() if ln.strip()], ["sys"])
 
   def test_make_test_semgrep_fails_closed_when_suite_file_missing(self) -> None:
     """make test-semgrep exits 2 when either expected Semgrep test file is absent (GH-549 NBO-2)."""
@@ -3104,6 +3157,99 @@ class TestSemgrepConcurrencyBudgetAndMakefileDedup(unittest.TestCase):
       self.assertEqual(os.path.basename(val_calls[0][0]), "semgrep_check.py")
       self.assertIn("--validate-rules", val_calls[0])
       self.assertIn("--strict", val_calls[0])
+
+  def test_makefile_all_runs_agy_validate_and_semgrep_rule_validate_once(
+      self,
+  ) -> None:
+    """make all runs agy plugin validate --strict and semgrep --validate-rules once each (GH-686)."""
+    import subprocess
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      tmp_tests = os.path.join(tmp_dir, "tests")
+      _write_text(
+          os.path.join(tmp_tests, "test_dummy.py"),
+          (
+              "import unittest\n"
+              "class TestDummy(unittest.TestCase):\n"
+              "  def test_ok(self):\n"
+              "    self.assertTrue(True)\n"
+          ),
+      )
+      semgrep_log = os.path.join(tmp_dir, "semgrep_all_calls.jsonl")
+      agy_log = os.path.join(tmp_dir, "agy_all_calls.jsonl")
+      stub_venv = os.path.join(tmp_dir, "stub_venv")
+      stub_bin = os.path.join(tmp_dir, "stub_bin")
+      _write_executable(
+          os.path.join(stub_venv, "bin", "python"),
+          (
+              f"#!{sys.executable}\n"
+              "import json, sys\n"
+              f"with open({semgrep_log!r}, 'a', encoding='utf-8') as fh:\n"
+              "  fh.write(json.dumps(sys.argv[1:]) + '\\n')\n"
+          ),
+      )
+      _write_executable(
+          os.path.join(stub_venv, "bin", "semgrep"),
+          "#!/bin/sh\nexit 0\n",
+      )
+      _write_executable(
+          os.path.join(stub_bin, "agy"),
+          (
+              f"#!{sys.executable}\n"
+              "import json, sys\n"
+              f"with open({agy_log!r}, 'a', encoding='utf-8') as fh:\n"
+              "  fh.write(json.dumps(sys.argv[1:]) + '\\n')\n"
+          ),
+      )
+      env = dict(os.environ)
+      env["WORKFLOW_LOCK_DIR"] = os.path.join(tmp_dir, "locks")
+      env["PATH"] = f"{stub_bin}{os.pathsep}{env.get('PATH', '')}"
+
+      proc_all = subprocess.run(
+          [
+              "make",
+              "-s",
+              "-f",
+              os.path.join(REPO_ROOT, "Makefile"),
+              "all",
+              f"TESTS_DIR={tmp_tests}",
+              f"VENV_DIR={stub_venv}",
+              f"PYTHON={sys.executable}",
+          ],
+          cwd=REPO_ROOT,
+          env=env,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(
+          proc_all.returncode,
+          0,
+          f"make all failed:\nSTDOUT:\n{proc_all.stdout}\nSTDERR:\n{proc_all.stderr}",
+      )
+      with open(semgrep_log, "r", encoding="utf-8") as fh:
+        semgrep_calls = [json.loads(line) for line in fh if line.strip()]
+      validate_calls = [c for c in semgrep_calls if "--validate-rules" in c]
+      scan_calls = [c for c in semgrep_calls if "--validate-rules" not in c]
+      self.assertEqual(
+          len(validate_calls),
+          1,
+          f"Expected make all to invoke --validate-rules once, got {validate_calls}",
+      )
+      self.assertEqual(
+          len(scan_calls),
+          1,
+          f"Expected make all to invoke repo scan once, got {scan_calls}",
+      )
+      with open(agy_log, "r", encoding="utf-8") as fh:
+        agy_calls = [json.loads(line) for line in fh if line.strip()]
+      self.assertEqual(
+          len(agy_calls),
+          1,
+          f"Expected make all to invoke agy plugin validate once, got {agy_calls}",
+      )
+      self.assertEqual(agy_calls[0][:2], ["plugin", "validate"])
+      self.assertIn("--strict", agy_calls[0])
 
 
 class TestSemgrepPopenAndScopedSignalTrap(unittest.TestCase):

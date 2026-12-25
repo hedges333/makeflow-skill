@@ -43,7 +43,7 @@ land:
 ready-to-land:
 bot-quiescence:
 push: check-main-sync
-commit: check-approved-tree check-commit-msg
+commit: check-approved-tree check-commit-msg check-regression
 approved-review: check-approved-tree
 triaged-blockers:
 adversarial-review: check-approved-tree check-regression
@@ -78,7 +78,7 @@ At turn start or after context compaction (automatic chat compression), evaluate
 | `40` | Diff lacks `40_critic_review.json` | `adversarial-review` | Seal `30_regression_receipt.json`, lock `approved_tree.txt`, run `adversarial-review`, run `adversarial-critic`. |
 | `42` | Review has `BLOCKERS > 0` | `triaged-blockers` | Run `triaged-blockers BLOCKERS=<n>`, pause for `human-blocker-triage-approval`, return to T30. |
 | `45` | Review has `0 BLOCKERS` | `approved-review` | Run `approved-review BLOCKERS=0`, pause for `human-review-approval`. |
-| `50` | Approved review, uncommitted | `commit` | Run full tests, write `50_commit_msg.txt`, run `commit APPROVED=1`, pause for `human-commit-approval`. |
+| `50` | Approved review, uncommitted | `commit` | Verify `check-regression` parity, write `50_commit_msg.txt`, run `commit APPROVED=1`, pause for `human-commit-approval`. |
 | `60` | Committed, unpushed | `push` | Commit, run `push APPROVED=1` (or `T50 -> T70` if no remote), pause, push, open PR. |
 | `70` | PR open, CI or bots active | `bot-quiescence` | Run `bot-quiescence APPROVED=1`, poll CI/bots, submit `70_bot_triage.json`, triage comments. |
 | `75` | CI green, zero open comments | `ready-to-land` | Run `ready-to-land`, print CI summary and 7-criteria table, pause for `human-landing-approval`. |
@@ -148,11 +148,11 @@ Read `references/04_six_pillars_adversarial_review.md` and `references/13`.
 
 Read `references/05` and `references/06`.
 
-1. At Target 50, run formatters, linters, full repository tests, write `.workflow/state/50_commit_msg.txt` (`Ticket: LOCAL-<N>` for local tasks), and run `commit APPROVED=1` (`check-approved-tree`, `check-commit-msg`, `closes #<N>` trap on `LOCAL-<N>` tasks).
+1. At Target 50, run formatters, linters, and `check-regression`. Reuse `30_regression_receipt.json` when `tree_hash` matches `approved_tree.txt` and `git write-tree`, re-running full tests only when stale, missing, or covering unverified subprojects. Write `.workflow/state/50_commit_msg.txt` (`Ticket: LOCAL-<N>`, never `closes #<N>` on local tasks), and run `commit APPROVED=1` (`check-approved-tree`, `check-commit-msg`, `check-regression`).
 2. Print the commit proposal, pause for `human-commit-approval`, then run `git commit -F .workflow/state/50_commit_msg.txt`.
-3. Per-ticket Post-Commit Autopilot (`T50 -> T90`): Activates only after explicit human opt-in at Target 50. Run `make -f .workflow/state/Makefile arm-autopilot` (or pass `AUTOPILOT=1` on `T50 -> T60`/`T50 -> T70`). Autopilot automates `T50` commit, `T60` push/PR, `T70 -> T80` landing, and `T90` `make finish` (`scripts/scar_miner.py closeout --autopilot`). On mechanical `git rebase origin/main` conflicts, run `verify-regression`, `make test-static`, and `T60 -> T40` critic re-audit. Autopilot disarms fail-closed on complex conflicts, failures, blockers, or actionable bot findings.
+3. Per-ticket Post-Commit Autopilot (`T50 -> T90`): Activates only after explicit human opt-in at Target 50. Run `make -f .workflow/state/Makefile arm-autopilot` (or pass `AUTOPILOT=1` on `T50 -> T60`/`T50 -> T70`). Autopilot automates `T50` commit, `T60` push/PR, `T70 -> T80` landing, and `T90` `make finish` (`scripts/scar_miner.py closeout --autopilot`). On mechanical `git rebase origin/main` conflicts, run `verify-regression`, `make test-static` (skip when `static_checks_included` is `true` on that tree), and `T60 -> T40` critic re-audit. Autopilot disarms fail-closed on complex conflicts, failures, blockers, or actionable bot findings.
 4. At Target 60, run `push APPROVED=1` (`git merge-tree`, revalidating `HEAD` against `50_commit_msg.txt` and `approved_tree.txt`). Pause for `human-push-approval` unless autopilot is armed, then push and run `gh pr create`.
-5. Workflow-wide conflict protocol (`SCAR-GIT-0020`, `references/06`): If upstream conflicts appear at any workflow target (Target 30 through Target 80), stop without altering Git state (`SCAR-GIT-0025`). Inspect upstream commits and conflicting hunks before dispatching `tdd-worker`. Classify conflicts as trivial/mechanical or complex/semantic, and report trade-offs. For complex conflicts, prompt for a conflict-resolution plan or a Target 20 `20_plan.md` revision. After operator-approved rebase (pre-PR) or forward merge (open PR, `SCAR-GIT-0018`), run `verify-regression` and re-lock `approved_tree.txt` (`SCAR-GIT-0023`). Run `make test-static`, then re-run Target 40 `adversarial-critic` (`adversarial-review FROM=T60` at Target 60).
+5. Workflow-wide conflict protocol (`SCAR-GIT-0020`, `references/06`): If upstream conflicts appear at any workflow target (Target 30 through Target 80), stop without altering Git state (`SCAR-GIT-0025`). Inspect upstream commits and conflicting hunks before dispatching `tdd-worker`. Classify conflicts as trivial/mechanical or complex/semantic, and report trade-offs. For complex conflicts, prompt for a conflict-resolution plan or a Target 20 `20_plan.md` revision. After operator-approved rebase (pre-PR) or forward merge (open PR, `SCAR-GIT-0018`), run `verify-regression` and re-lock `approved_tree.txt` (`SCAR-GIT-0023`). Run `make test-static` (skip when `static_checks_included` is `true` on that tree), then re-run Target 40 `adversarial-critic` (`adversarial-review FROM=T60` at Target 60).
 6. In Pure Git Mode (`SCAR-GIT-0030`, `HOSTING_MODE: PURE_GIT`), skip Target 60 via `T50 -> T70` (`bot-quiescence APPROVED=1`) if zero remotes exist. Otherwise push at Target 60 and skip `gh pr create`.
 
 ### Target 70, Target 75, Target 80, and Target 90: CI, Landing, and Ledger
@@ -164,7 +164,7 @@ Read `references/07`, `references/09`, and `references/12`.
 3. Triage CI failures and bot findings using `workflow_query_scars` (`workflowPhase: "Target 70: ci-triage"`). Submit `70_bot_triage.json` via `workflow_submit_report` (`reportType: "bot_triage"`) with `ready_to_land: true` and at least one check, and verify with `check-report REPORT_TYPE=bot_triage` before `ready-to-land` (`SCAR-PROC-0162`). Return to `implementation-diff FROM=T70` if edits are needed. If `ci.enableSessionParking` is `true`, run `park-session PR=<n>` and halt until `resume-parked`.
 4. At Target 75, run `ready-to-land`, print CI status and the 7-criteria table, and pause for `human-landing-approval`.
 5. At Target 80, run `land APPROVED=1`, `gh pr merge <PR> --squash --delete-branch`, and fast-forward `main` (or `git merge --squash` + `git branch -D` in Pure Git Mode under `SCAR-GIT-0025`).
-6. At Target 90, run `codified-scars-consolidated`. Run `scripts/scar_miner.py` (`--id`, `scars.databases`, optional `upstream-submit --approved`). Never edit core catalog files on `main`. Update `.workflow/history.json` and `.workflow/history.md` via `scripts/history_ledger.py add`. Update `CHANGELOG.md` `## [Unreleased]` (`- GH-1234:` or `- LOCAL-1234:`) via `scripts/changelog.py add` (`show-unreleased` to inspect). Never read full ledger files. Run `make test` before committing/pushing. Comment `"Target 90: Workflow Complete"` via `gh issue comment --body-file` or `scripts/local_tickets.py close`, prompt via `ask_question` for release, then run `make -f .workflow/state/Makefile finish`.
+6. At Target 90, run `codified-scars-consolidated`. Run `scripts/scar_miner.py` (`--id`, `scars.databases`, optional `upstream-submit --approved`). Never edit core catalog files on `main`. Update `.workflow/history.json` and `.workflow/history.md` via `scripts/history_ledger.py add`. Update `CHANGELOG.md` `## [Unreleased]` (`- GH-1234:` or `- LOCAL-1234:`) via `scripts/changelog.py add` (`show-unreleased` to inspect). Never read full ledger files. For ledger-only commits, run `history_ledger.py validate`, `changelog.py validate --file CHANGELOG.md`, and `make docs-check` before committing/pushing. Comment `"Target 90: Workflow Complete"` via `gh issue comment --body-file` or `scripts/local_tickets.py close`, prompt via `ask_question` for release, then run `make -f .workflow/state/Makefile finish`.
 
 ---
 

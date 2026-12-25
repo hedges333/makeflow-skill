@@ -139,7 +139,7 @@ If direct pushes to `main` are permitted for automated workflows, follow this li
 1. Complete the pull request squash merge and branch deletion at Target 80.
 2. Switch to `main` and pull the latest commits with `git checkout main && git pull --ff-only`.
 3. Update `.workflow/history.json`, `.workflow/history.md`, and `CHANGELOG.md` `## [Unreleased]` with a ticket-prefixed bullet at Target 90.
-4. Run the full repository test suite (`make test` or project equivalent) and confirm zero failures.
+4. For ledger-only commits, validate changed files with `python3 scripts/history_ledger.py validate`, `python3 scripts/changelog.py validate --file CHANGELOG.md`, and `make docs-check` and confirm zero failures.
 5. Commit the updates with `git commit -m "docs(history): record <id>"` or `git commit -m "docs(changelog): add <id>"`.
 6. Push the commits directly to `main` with `git push origin main`.
 
@@ -148,7 +148,7 @@ If direct pushes to `main` are permitted for automated workflows, follow this li
 If the repository runs without pull requests, follow this lifecycle:
 1. At Target 80, squash-merge the feature branch into `main` and delete the feature branch.
 2. At Target 90, update `.workflow/history.json`, `.workflow/history.md`, and `CHANGELOG.md` `## [Unreleased]` with a ticket-prefixed bullet.
-3. Run the full repository test suite (`make test` or project equivalent) and confirm zero failures.
+3. For ledger-only commits, validate changed files with `python3 scripts/history_ledger.py validate`, `python3 scripts/changelog.py validate --file CHANGELOG.md`, and `make docs-check` and confirm zero failures.
 4. Commit the updates with `git commit -m "docs(history): record <id>"` or `git commit -m "docs(changelog): add <id>"`.
 5. Push `main` to the remote repository with `git push origin main`.
 
@@ -177,7 +177,7 @@ Run these steps during Target 90 after a pull request merges:
 5. Check `## [Unreleased]` with `python3 scripts/changelog.py show-unreleased --file CHANGELOG.md`. If a ticket bullet is missing, add a ticket-prefixed bullet under `## [Unreleased]` in `CHANGELOG.md` using `python3 scripts/changelog.py add`. Start each bullet with the normalized ticket ID, such as `- GH-1234: Added feature` or `- LOCAL-1234: Added task`. In external projects, update `CHANGELOG.md` when it exists or when the user asks to create it.
 6. Verify ledger parity with `python3 scripts/history_ledger.py validate` if needed.
 7. If the ticket is a local ticket, run `python3 scripts/local_tickets.py close --ticket <id> --comment-file <file>` with the resolution summary.
-8. Run the full repository test suite (`make test` or project equivalent) and confirm zero failures before committing.
+8. For ledger-only commits, validate changed files with `python3 scripts/history_ledger.py validate`, `python3 scripts/changelog.py validate --file CHANGELOG.md`, and `make docs-check` before committing.
 9. Commit the ledger and changelog updates when tracked in Git: `git commit -m "docs(history): record <id>"` or `git commit -m "docs(changelog): add <id>"`.
 10. If direct push to `main` is permitted, push the updates with `git push origin main`.
 11. If the ticket is a GitHub issue, post the "Target 90: Workflow Complete" summary with `gh issue comment <number> --body-file <file>`. If `planning.bddMode` is `full_gherkin`, include the executed BDD/Gherkin scenario names in the resolution comment. Use the same "Target 90: Workflow Complete" chat message to give a brief, high-level overview of delivered changes.
@@ -198,7 +198,7 @@ When verified human-armed Post-Commit Autopilot is active in `.workflow/state/ap
 
 1. Update `.workflow/history.json` and `.workflow/history.md` via `python3 scripts/history_ledger.py add` and update `CHANGELOG.md` via `python3 scripts/changelog.py add` (using `show-unreleased` to inspect `## [Unreleased]`). Never read full ledger or changelog files into context.
 2. Run `python3 scripts/scar_miner.py closeout --workspace . --autopilot --update-history` without interactive pickers. This seals `.workflow/state/90_scar_mining_receipt.json` and attaches path-free `session_audit` metrics to `.workflow/history.json`. Autopilot stamps earlier-round regret signals as `autopilot_deferred` instead of human `axis2`. Running `--autopilot` without verified human-armed autopilot fails closed with exit code `2` (`SCAR-PROC-0102`).
-3. Run `make test`, commit, and push `main` without interactive pauses. `PreToolUse` honors verified Target 90 autopilot while keeping destructive Git commands blocked.
+3. Validate ledger-only changes with `python3 scripts/history_ledger.py validate`, `python3 scripts/changelog.py validate --file CHANGELOG.md`, and `make docs-check`, then commit and push `main` without interactive pauses. `PreToolUse` honors verified Target 90 autopilot while keeping destructive Git commands blocked.
 4. Skip the interactive SemVer release picker (`Unreleased`, `patch`, `minor`, `major`). Leave entries under `## [Unreleased]`, then run `make -f .workflow/state/Makefile finish`.
 5. Running `make finish` prints a concise 2 to 4 line non-blocking summary when automation candidates crossed threshold or regret items were deferred. It never calls GitHub automatically (`SCAR-PROC-0108`). It then clears `.workflow/state/approvals.json` so autopilot never carries over to the next ticket.
 6. Run offline batch reviews at your convenience without blocking tickets:

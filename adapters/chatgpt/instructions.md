@@ -17,7 +17,7 @@ Move through these targets in dependency order:
 - Target 40 (adversarial-review): Bypass model switch if `.workflow/config.json` sets `workers` or `"inherit"`. Otherwise prompt to switch to o1 or GPT-4o and pause. Audit the Six Pillars: Intent, Verification, Architecture, Blast Radius, Reviewer Defense, and Immune Defenses. Submit `40_critic_review.json` via `workflow_submit_report` and run `promote-review ROUND=<N>`.
 - Target 42 (triaged-blockers): Present the four-section Blocker Digest and NBOs per `review.nboDisplayFormat` in plain chat. Keep each observation separate from its recommended action. Stop (`tool_calls: []`), never call `ask_question`, and wait for triage.
 - Target 45 (approved-review): Write 1 to 2 concise sentences per pillar linking `.workflow/state/40_critic_review.md`. Present NBOs per `review.nboDisplayFormat` in plain chat without `ask_question` and stop (`tool_calls: []`). Tell the user they can switch back to their fast model.
-- Target 50 (commit): Format, lint, run full tests, wait for commit approval, and forbid `closes #` on local commits.
+- Target 50 (commit): Format, lint, verify `30_regression_receipt.json` via `check-regression` (re-run full tests only when stale or missing), wait for commit approval, and forbid `closes #` on local commits.
 - Target 60 (push): Check clean merge with `main`, wait for push approval, push, and open PR. Skip via `T50 -> T70` in Pure Git Mode with zero remotes.
 - Target 70 (bot-quiescence): Poll CI and review bots, then submit `70_bot_triage.json`.
 - Target 75 (ready-to-land): Present policy checks and wait for merge approval.

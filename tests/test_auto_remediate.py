@@ -827,6 +827,91 @@ class TestNboRelockAndPreToolGuards(unittest.TestCase):
       self.assertIsNone(ar_state.pending_nbo_relock)
       self.assertTrue(ar_state.applied_records[-1].skip_reaudit_applied)
 
+  def test_relock_nbo_remediation_skips_duplicate_static_checks_when_receipt_includes_static(
+      self,
+  ):
+    """GH-686: relock-nbo-remediation skips static runner only when static_checks_included=True with tree_hash."""
+    from lib.gates.auto_remediate import (
+        NboRelockRequest,
+        run_relock_nbo_remediation_gate,
+    )
+    from lib.gates.state_machine import advance_workflow_target_outcome
+    from lib.guards.regression_gate import compute_working_tree_hash
+
+    nbo_apply = {
+        "id": "NBO-1",
+        "pillar": "Architecture",
+        "location": "app.py:1",
+        "relationship": "Somewhat related",
+        "disposition": "Apply",
+        "summary": "Clarify constant name.",
+        "recommended_action": "Rename x to value.",
+    }
+    cases = (
+        ("skip_when_included_and_tree_hash", ".", ".", True, True, 0),
+        ("run_when_not_included", ".", ".", False, True, 1),
+        ("run_when_tree_hash_missing", ".", ".", True, False, 1),
+        ("run_when_req_subproject_non_root", "backend", ".", True, True, 1),
+        ("run_when_receipt_subproject_non_root", ".", "backend", True, True, 1),
+    )
+    for (
+        label,
+        req_subproject,
+        receipt_subproject,
+        static_included,
+        include_tree_hash,
+        expected_static_calls,
+    ) in cases:
+      with self.subTest(case=label):
+        with tempfile.TemporaryDirectory() as repo_dir:
+          tree1 = _init_git_repo_with_file(repo_dir)
+          state_dir = _setup_t40_workspace(
+              repo_dir,
+              {
+                  "autoRemediate": "blockers_and_recommended_nbos",
+                  "autoRemediateMaxRounds": 1,
+                  "skipCriticReauditForNboOnly": True,
+              },
+              review_payload=_sample_critic_review(
+                  round_num=1, verdict="APPROVED", nbos=[nbo_apply]
+              ),
+              tree_sha=tree1,
+          )
+          t30_res = advance_workflow_target_outcome(
+              "T40", "T30", workspace_dir=repo_dir, state_dir=state_dir
+          )
+          self.assertTrue(t30_res.ok, msg=t30_res.message)
+
+          with open(os.path.join(repo_dir, "app.py"), "w", encoding="utf-8") as fh:
+            fh.write("value = 2\n")
+          live_tree = compute_working_tree_hash(repo_dir)
+
+          reg_payload = {
+              "ok": True,
+              "static_checks_included": static_included,
+              "subproject": receipt_subproject,
+          }
+          if include_tree_hash:
+            reg_payload["tree_hash"] = live_tree
+
+          static_calls = []
+
+          def _track_static(*args, **kwargs):
+            static_calls.append((args, kwargs))
+            return True, "ok"
+
+          res = run_relock_nbo_remediation_gate(
+              NboRelockRequest(repo_root=repo_dir, subproject=req_subproject),
+              regression_runner=lambda *a, **kw: (True, reg_payload),
+              static_check_runner=_track_static,
+          )
+          self.assertTrue(res.ok, msg=f"{label}: {res.failure}")
+          self.assertEqual(
+              len(static_calls),
+              expected_static_calls,
+              f"{label}: expected {expected_static_calls} static call(s), got {len(static_calls)}",
+          )
+
   def test_relock_nbo_remediation_output_and_next_action_preserve_t45_summary_parity(
       self,
   ):
