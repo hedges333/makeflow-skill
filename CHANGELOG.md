@@ -141,6 +141,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-661: Add incremental tree-SHA delta auditing for Round 2+ reviews, ephemeral review ref cleanup, incremental config keys, and auditScope metadata.
 - GH-663: Separate autopilot_deferred regrets from human axis2, isolate unscoped scar_id=None rollups, add automation-candidates and deferred-regrets commands, and emit make finish telemetry hints.
 - GH-679: Add duration-weighted LPT test sharding, optional JSON timing manifests (--timings-file and --write-timings), Makefile TIMINGS_FILE and update-test-timings wiring, and baseline tests/test_timings.json.
+- GH-191: Add scripts/manage_scars.py and lib/scars/manager.py for editor-based CRUD, strict validation, atomic deletion, and weighted FTS5 search on local SQLite scar databases.
 
 ### Changed
 
