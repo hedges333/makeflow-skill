@@ -245,10 +245,17 @@ def validate_three_layer_python_architecture():
       ci_text = f.read()
     if "scripts/test_" in ci_text:
       errors.append(f"{ci_rel} must not reference relocated scripts/test_*.py paths")
-    if 'make test PYTHON="$PWD/.venv/bin/python"' not in ci_text:
+    if 'make test-static PYTHON="$PWD/.venv/bin/python"' not in ci_text:
       errors.append(
-          f'{ci_rel} must invoke make test PYTHON="$PWD/.venv/bin/python"'
+          f'{ci_rel} must invoke make test-static PYTHON="$PWD/.venv/bin/python" in static-and-validate'
       )
+    if 'make test-shard PYTHON="$PWD/.venv/bin/python"' not in ci_text:
+      errors.append(
+          f'{ci_rel} must invoke make test-shard PYTHON="$PWD/.venv/bin/python" in test-shard matrix'
+      )
+    for required_job in ("static-and-validate:", "test-shard:", "validate:"):
+      if required_job not in ci_text:
+        errors.append(f"{ci_rel} must define {required_job} job")
     for covered_suite in (
         "tests/test_cross_agent_compatibility.py",
         "tests/test_compat_cwd.py",

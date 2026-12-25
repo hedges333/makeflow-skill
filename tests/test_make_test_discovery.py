@@ -13,6 +13,7 @@ Verifies:
 import ast
 import importlib
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -33,6 +34,28 @@ def _list_test_files(tests_dir: str) -> list[str]:
       and fname.endswith(".py")
       and os.path.isfile(os.path.join(tests_dir, fname))
   )
+
+
+def _create_stub_semgrep_venv(base_dir: str) -> str:
+  """Creates a stub VENV_DIR intercepting semgrep_check.py in nested make test runs (GH-640)."""
+  stub_venv = os.path.join(base_dir, "stub_venv")
+  bin_dir = os.path.join(stub_venv, "bin")
+  os.makedirs(bin_dir, exist_ok=True)
+  python_stub = os.path.join(bin_dir, "python")
+  semgrep_stub = os.path.join(bin_dir, "semgrep")
+  with open(python_stub, "w", encoding="utf-8") as fh:
+    fh.write(
+        "#!/bin/sh\n"
+        'case "$1" in\n'
+        "  *semgrep_check.py) exit 0 ;;\n"
+        f'  *) exec {shlex.quote(sys.executable)} "$@" ;;\n'
+        "esac\n"
+    )
+  with open(semgrep_stub, "w", encoding="utf-8") as fh:
+    fh.write("#!/bin/sh\nexit 0\n")
+  os.chmod(python_stub, 0o755)
+  os.chmod(semgrep_stub, 0o755)
+  return stub_venv
 
 
 def _collect_discovered_module_counts(suite: unittest.TestSuite) -> dict[str, int]:
@@ -260,7 +283,10 @@ class TestMakeTestDiscovery(unittest.TestCase):
   def test_makefile_discovers_unregistered_passing_test_without_makefile_edits(self):
     """Hermetic make test TESTS_DIR=<tmp> runs an unregistered passing suite after test-static and before budget gates."""
     makefile_path = os.path.join(REPO_ROOT, "Makefile")
-    with tempfile.TemporaryDirectory() as tmp_tests:
+    with tempfile.TemporaryDirectory() as tmp_root:
+      tmp_tests = os.path.join(tmp_root, "tests")
+      os.makedirs(tmp_tests, exist_ok=True)
+      stub_venv = _create_stub_semgrep_venv(tmp_root)
       marker_path = os.path.join(tmp_tests, "pass_marker.txt")
       test_file = os.path.join(tmp_tests, "test_unregistered_pass.py")
       with open(test_file, "w", encoding="utf-8") as f:
@@ -284,6 +310,7 @@ class TestMakeTestDiscovery(unittest.TestCase):
               makefile_path,
               "test",
               f"TESTS_DIR={tmp_tests}",
+              f"VENV_DIR={stub_venv}",
               f"PYTHON={sys.executable}",
           ],
           cwd=REPO_ROOT,
@@ -327,7 +354,10 @@ class TestMakeTestDiscovery(unittest.TestCase):
   def test_makefile_fails_with_scar_test_09_on_unregistered_failing_test(self):
     """Hermetic make test TESTS_DIR=<tmp> fails with Vector 4 Reflex exit 2 ([SCAR-ID: TEST-0009]) on an unregistered failing suite."""
     makefile_path = os.path.join(REPO_ROOT, "Makefile")
-    with tempfile.TemporaryDirectory() as tmp_tests:
+    with tempfile.TemporaryDirectory() as tmp_root:
+      tmp_tests = os.path.join(tmp_root, "tests")
+      os.makedirs(tmp_tests, exist_ok=True)
+      stub_venv = _create_stub_semgrep_venv(tmp_root)
       marker_path = os.path.join(tmp_tests, "fail_marker.txt")
       test_file = os.path.join(tmp_tests, "test_unregistered_fail.py")
       with open(test_file, "w", encoding="utf-8") as f:
@@ -350,6 +380,7 @@ class TestMakeTestDiscovery(unittest.TestCase):
               makefile_path,
               "test",
               f"TESTS_DIR={tmp_tests}",
+              f"VENV_DIR={stub_venv}",
               f"PYTHON={sys.executable}",
           ],
           cwd=REPO_ROOT,
@@ -474,20 +505,39 @@ class TestMakeTestDiscovery(unittest.TestCase):
       self.assertIn("-m unittest -v -f", proc.stderr)
 
   def test_ci_workflow_runs_mcp_tests_via_unittest_runner(self):
-    """Verifies .github/workflows/ci.yml delegates tests/test_mcp_server.py to make test without duplication (GH-216, GH-549)."""
+    """Verifies .github/workflows/ci.yml delegates tests/test_mcp_server.py to sharded make test-shard with full 1/N..N/N coverage (GH-216, GH-549, GH-640)."""
+    from pathlib import Path
+    from lib.test_runner import ShardSpec, discover_test_modules, select_shard_modules
+
     ci_path = os.path.join(REPO_ROOT, ".github", "workflows", "ci.yml")
     with open(ci_path, "r", encoding="utf-8") as f:
       ci_text = f.read()
     self.assertIn(
-        'make test PYTHON="$PWD/.venv/bin/python"',
+        'make test-shard PYTHON="$PWD/.venv/bin/python" SHARD="${{ matrix.shard }}/4" TIMINGS=10',
         ci_text,
     )
+    self.assertRegex(ci_text, r"(?m)^\s*shard:\s*\[1,\s*2,\s*3,\s*4\]\s*$")
     self.assertNotIn(
         "tests/test_mcp_server.py",
         ci_text,
     )
-    self.assertTrue(
-        os.path.isfile(os.path.join(TESTS_DIR, "test_mcp_server.py"))
+    mcp_path = Path(TESTS_DIR, "test_mcp_server.py").resolve()
+    self.assertTrue(mcp_path.is_file())
+
+    discovered = discover_test_modules(
+        TESTS_DIR, excludes=("test_static_analysis.py",)
+    )
+    shard_assignments = [
+        select_shard_modules(discovered, ShardSpec(index=idx, total=4))
+        for idx in range(1, 5)
+    ]
+    mcp_hits = sum(
+        1 for shard in shard_assignments if mcp_path in shard
+    )
+    self.assertEqual(
+        mcp_hits,
+        1,
+        "tests/test_mcp_server.py must be executed by exactly one shard across 1/4..4/4",
     )
 
   def test_mcp_server_module_has_discrete_testcase_methods_without_premature_banner(self):
@@ -584,7 +634,10 @@ class TestMakeTestDiscovery(unittest.TestCase):
   ):
     """Hermetic make test sets MAKEFLOW_DISABLE_TERMINAL_TITLE=1 and blocks ancestor PTY writes (GH-411)."""
     makefile_path = os.path.join(REPO_ROOT, "Makefile")
-    with tempfile.TemporaryDirectory() as tmp_tests:
+    with tempfile.TemporaryDirectory() as tmp_root:
+      tmp_tests = os.path.join(tmp_root, "tests")
+      os.makedirs(tmp_tests, exist_ok=True)
+      stub_venv = _create_stub_semgrep_venv(tmp_root)
       test_file = os.path.join(tmp_tests, "test_custom_prefix_title_guard.py")
       with open(test_file, "w", encoding="utf-8") as f:
         f.write(
@@ -619,6 +672,7 @@ class TestMakeTestDiscovery(unittest.TestCase):
               makefile_path,
               "test",
               f"TESTS_DIR={tmp_tests}",
+              f"VENV_DIR={stub_venv}",
               f"PYTHON={sys.executable}",
           ],
           cwd=REPO_ROOT,
@@ -803,6 +857,7 @@ class TestMakeTestDiscovery(unittest.TestCase):
       # Case 2: make test overrides caller GIT_CONFIG_GLOBAL, GIT_CONFIG_SYSTEM, and GIT_CONFIG_NOSYSTEM.
       tmp_tests_all = os.path.join(tmp_root, "tests_all")
       os.makedirs(tmp_tests_all, exist_ok=True)
+      stub_venv = _create_stub_semgrep_venv(tmp_root)
       with open(
           os.path.join(tmp_tests_all, "test_git_config_isolation.py"),
           "w",
@@ -823,6 +878,7 @@ class TestMakeTestDiscovery(unittest.TestCase):
               makefile_path,
               "test",
               f"TESTS_DIR={tmp_tests_all}",
+              f"VENV_DIR={stub_venv}",
               f"PYTHON={sys.executable}",
           ],
           cwd=REPO_ROOT,
@@ -904,6 +960,230 @@ class TestMakeTestDiscovery(unittest.TestCase):
         [],
         f"Test suites configuring temporary Git identity must disable commit.gpgsign or isolate GIT_CONFIG_GLOBAL: {missing_isolation}",
     )
+
+
+class TestMakefileTestShardTarget(unittest.TestCase):
+  """Hermetic tests for Makefile test-shard target and SHARD/TIMINGS wiring (GH-640)."""
+
+  def test_makefile_test_shard_runs_partition_with_timings_and_test_env(self):
+    """make test-shard executes only the requested shard with TEST_ENV and --timings without static gates (GH-640)."""
+    makefile_path = os.path.join(REPO_ROOT, "Makefile")
+    with tempfile.TemporaryDirectory() as tmp_tests:
+      alpha_marker = os.path.join(tmp_tests, "alpha.txt")
+      beta_marker = os.path.join(tmp_tests, "beta.txt")
+      alpha_file = os.path.join(tmp_tests, "test_shard_alpha.py")
+      beta_file = os.path.join(tmp_tests, "test_shard_beta.py")
+
+      with open(alpha_file, "w", encoding="utf-8") as fh:
+        fh.write(
+            '"""Larger shard fixture (GH-640)."""\n'
+            + ("# padding line to ensure deterministic size ordering\n" * 10)
+            + "import os\nimport unittest\n\n\n"
+            + "class TestShardAlpha(unittest.TestCase):\n"
+            + '  """Verifies TEST_ENV and writes marker."""\n\n'
+            + "  def test_alpha(self):\n"
+            + '    self.assertEqual(os.environ.get("MAKEFLOW_DISABLE_TERMINAL_TITLE"), "1")\n'
+            + '    self.assertEqual(os.environ.get("GIT_CONFIG_GLOBAL"), "/dev/null")\n'
+            + '    self.assertEqual(os.environ.get("GIT_CONFIG_NOSYSTEM"), "1")\n'
+            + f"    with open({alpha_marker!r}, 'w', encoding='utf-8') as out:\n"
+            + "      out.write('alpha\\n')\n"
+        )
+      with open(beta_file, "w", encoding="utf-8") as fh:
+        fh.write(
+            '"""Smaller shard fixture (GH-640)."""\n'
+            "import os\nimport unittest\n\n\n"
+            "class TestShardBeta(unittest.TestCase):\n"
+            '  """Verifies TEST_ENV and writes marker."""\n\n'
+            "  def test_beta(self):\n"
+            '    self.assertEqual(os.environ.get("MAKEFLOW_DISABLE_TERMINAL_TITLE"), "1")\n'
+            '    self.assertEqual(os.environ.get("GIT_CONFIG_GLOBAL"), "/dev/null")\n'
+            '    self.assertEqual(os.environ.get("GIT_CONFIG_NOSYSTEM"), "1")\n'
+            f"    with open({beta_marker!r}, 'w', encoding='utf-8') as out:\n"
+            "      out.write('beta\\n')\n"
+        )
+
+      clean_env = dict(os.environ)
+      clean_env.pop("MAKEFLOW_DISABLE_TERMINAL_TITLE", None)
+      clean_env.pop("GIT_CONFIG_GLOBAL", None)
+      clean_env.pop("GIT_CONFIG_NOSYSTEM", None)
+
+      proc1 = subprocess.run(
+          [
+              "make",
+              "-s",
+              "-f",
+              makefile_path,
+              "test-shard",
+              f"TESTS_DIR={tmp_tests}",
+              f"PYTHON={sys.executable}",
+              "JOBS=1",
+              "SHARD=1/2",
+              "TIMINGS=5",
+          ],
+          cwd=REPO_ROOT,
+          env=clean_env,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(
+          proc1.returncode,
+          0,
+          f"Expected make test-shard 1/2 exit 0, got {proc1.returncode}\nSTDOUT:\n{proc1.stdout}\nSTDERR:\n{proc1.stderr}",
+      )
+      self.assertTrue(os.path.isfile(alpha_marker))
+      self.assertFalse(os.path.isfile(beta_marker))
+      self.assertIn("Slowest 1 module(s):", proc1.stdout)
+      self.assertNotIn("Running structural AST scrubber...", proc1.stdout)
+      self.assertNotIn("Checking generated API docs parity", proc1.stdout)
+      os.remove(alpha_marker)
+
+      proc2 = subprocess.run(
+          [
+              "make",
+              "-s",
+              "-f",
+              makefile_path,
+              "test-shard",
+              f"TESTS_DIR={tmp_tests}",
+              f"PYTHON={sys.executable}",
+              "JOBS=1",
+              "SHARD=2/2",
+              "TIMINGS=5",
+          ],
+          cwd=REPO_ROOT,
+          env=clean_env,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(
+          proc2.returncode,
+          0,
+          f"Expected make test-shard 2/2 exit 0, got {proc2.returncode}\nSTDOUT:\n{proc2.stdout}\nSTDERR:\n{proc2.stderr}",
+      )
+      self.assertFalse(os.path.isfile(alpha_marker))
+      self.assertTrue(os.path.isfile(beta_marker))
+      self.assertIn("Slowest 1 module(s):", proc2.stdout)
+
+  def test_makefile_test_shard_emits_scar_test_09_on_failure(self):
+    """make test-shard exits with code 2 and [SCAR-ID: TEST-0009] when a shard test fails (GH-640)."""
+    makefile_path = os.path.join(REPO_ROOT, "Makefile")
+    with tempfile.TemporaryDirectory() as tmp_tests:
+      fail_file = os.path.join(tmp_tests, "test_shard_fail.py")
+      with open(fail_file, "w", encoding="utf-8") as fh:
+        fh.write(
+            '"""Failing shard fixture (GH-640)."""\n'
+            "import unittest\n\n\n"
+            "class TestShardFail(unittest.TestCase):\n"
+            '  """Fails deliberately."""\n\n'
+            "  def test_fail(self):\n"
+            "    self.fail('intentional shard failure for GH-640')\n"
+        )
+
+      proc = subprocess.run(
+          [
+              "make",
+              "-s",
+              "-f",
+              makefile_path,
+              "test-shard",
+              f"TESTS_DIR={tmp_tests}",
+              f"PYTHON={sys.executable}",
+              "JOBS=1",
+              "SHARD=1/1",
+              "TIMINGS=5",
+          ],
+          cwd=REPO_ROOT,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(
+          proc.returncode,
+          2,
+          f"Expected make test-shard exit 2, got {proc.returncode}\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
+      )
+      self.assertIn("[SCAR-ID: TEST-0009]", proc.stderr)
+      self.assertIn("TEST_DISCOVERY_SUITE_FAILED", proc.stderr)
+
+  def test_makefile_test_shard_scrubs_makeflags_for_nested_make(self):
+    """make test-shard clears MAKEFLAGS so nested make calls do not inherit SHARD (GH-640)."""
+    makefile_path = os.path.join(REPO_ROOT, "Makefile")
+    with tempfile.TemporaryDirectory() as tmp_tests:
+      outer_alpha = os.path.join(tmp_tests, "test_outer_alpha.py")
+      outer_beta = os.path.join(tmp_tests, "test_outer_beta.py")
+      nested_dir = os.path.join(tmp_tests, "nested")
+      os.makedirs(nested_dir)
+      nested_marker = os.path.join(nested_dir, "nested_ran.txt")
+      nested_test = os.path.join(nested_dir, "test_nested_single.py")
+
+      with open(nested_test, "w", encoding="utf-8") as fh:
+        fh.write(
+            '"""Single-module nested suite fixture (GH-640)."""\n'
+            "import unittest\n\n\n"
+            "class TestNestedSingle(unittest.TestCase):\n"
+            '  """Writes a marker when executed."""\n\n'
+            "  def test_writes_marker(self):\n"
+            f"    with open({nested_marker!r}, 'w', encoding='utf-8') as out:\n"
+            "      out.write('ran\\n')\n"
+        )
+      with open(outer_alpha, "w", encoding="utf-8") as fh:
+        fh.write(
+            '"""Padding module so nested test runs on SHARD=2/2 (GH-640)."""\n'
+            + ("# padding line to ensure deterministic size ordering\n" * 40)
+            + "import unittest\n\n\n"
+            + "class TestOuterAlpha(unittest.TestCase):\n"
+            '  """No-op shard 1 module."""\n\n'
+            "  def test_noop(self):\n"
+            "    self.assertTrue(True)\n"
+        )
+      with open(outer_beta, "w", encoding="utf-8") as fh:
+        fh.write(
+            '"""Spawns nested make test-shard without SHARD (GH-640)."""\n'
+            "import os\nimport subprocess\nimport sys\nimport unittest\n\n\n"
+            "class TestOuterBeta(unittest.TestCase):\n"
+            '  """Verifies MAKEFLAGS are scrubbed and nested single-module make runs."""\n\n'
+            "  def test_nested_make_runs_all_modules(self):\n"
+            '    self.assertFalse(os.environ.get("MAKEFLAGS"))\n'
+            '    self.assertFalse(os.environ.get("MFLAGS"))\n'
+            '    self.assertFalse(os.environ.get("GNUMAKEFLAGS"))\n'
+            "    proc = subprocess.run(\n"
+            f"        ['make', '-s', '-f', {makefile_path!r}, 'test-shard',\n"
+            f"         'TESTS_DIR=' + {nested_dir!r}, 'PYTHON=' + sys.executable, 'JOBS=1'],\n"
+            f"        cwd={REPO_ROOT!r},\n"
+            "        capture_output=True,\n"
+            "        text=True,\n"
+            "        check=False,\n"
+            "    )\n"
+            "    self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)\n"
+            f"    self.assertTrue(os.path.isfile({nested_marker!r}), proc.stdout + proc.stderr)\n"
+        )
+
+      proc = subprocess.run(
+          [
+              "make",
+              "-s",
+              "-f",
+              makefile_path,
+              "test-shard",
+              f"TESTS_DIR={tmp_tests}",
+              f"PYTHON={sys.executable}",
+              "JOBS=1",
+              "SHARD=2/2",
+              "TIMINGS=5",
+          ],
+          cwd=REPO_ROOT,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(
+          proc.returncode,
+          0,
+          f"Expected make test-shard 2/2 exit 0, got {proc.returncode}\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
+      )
+      self.assertTrue(os.path.isfile(nested_marker))
 
 
 if __name__ == "__main__":

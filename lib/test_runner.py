@@ -1,8 +1,8 @@
 """Zero-dependency stdlib parallel unittest runner and CLI controller (GH-548).
 
 Provides pure test discovery, file-size-descending scheduling (LPT proxy),
-round-robin sharding, exclusion filtering, command generation, and timing
-summaries without third-party dependencies (SCAR-DEP-0001).
+serpentine round-robin sharding, exclusion filtering, command generation, and
+timing summaries without third-party dependencies (SCAR-DEP-0001).
 """
 
 from concurrent import futures
@@ -342,22 +342,28 @@ def discover_test_modules(
 def select_shard_modules(
     modules: Sequence[Path], shard: ShardSpec
 ) -> List[Path]:
-  """Selects a round-robin shard slice over ordered test modules.
+  """Selects a serpentine round-robin shard slice over ordered test modules.
+
+  Alternates assignment direction across consecutive ``shard.total``-sized
+  blocks (``0..N-1``, then ``N-1..0``) so size-sorted modules balance across
+  shards without front-shard bias or heavy-suite stacking (GH-640).
 
   Args:
     modules: Ordered sequence of discovered test module paths.
     shard: Validated ``ShardSpec`` specifying 1-based index and shard total.
 
   Returns:
-    List of module paths assigned to ``shard``.
+    List of module paths assigned to ``shard`` preserving input order.
   """
   materialized = tuple(modules)
-  target_remainder = shard.index - 1
-  return [
-      module_path
-      for idx, module_path in enumerate(materialized)
-      if idx % shard.total == target_remainder
-  ]
+  target_slot = shard.index - 1
+  selected: List[Path] = []
+  for idx, module_path in enumerate(materialized):
+    block, offset = divmod(idx, shard.total)
+    assigned_slot = offset if block % 2 == 0 else (shard.total - 1 - offset)
+    if assigned_slot == target_slot:
+      selected.append(module_path)
+  return selected
 
 
 def _escape_fnmatch_literal(filename: str) -> str:
@@ -964,7 +970,7 @@ class RunTestsScript(BaseScript):
     parser.add_argument(
         "--shard",
         default=None,
-        help="Optional 1-based shard specifier i/N using round-robin over size-sorted modules.",
+        help="Optional 1-based shard specifier i/N using serpentine round-robin over size-sorted modules.",
     )
     parser.add_argument(
         "--timings",

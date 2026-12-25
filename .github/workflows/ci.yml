@@ -7,7 +7,7 @@ on:
     branches: [ main ]
 
 jobs:
-  validate:
+  static-and-validate:
     runs-on: ubuntu-latest
 
     steps:
@@ -31,8 +31,65 @@ jobs:
       if: steps.cache-venv.outputs.cache-hit != 'true'
       run: make setup-venv
 
-    - name: Run Makefile test suite
-      run: make test PYTHON="$PWD/.venv/bin/python"
+    - name: Run static analysis checks
+      run: make test-static PYTHON="$PWD/.venv/bin/python"
+
+    - name: Run plugin file and context budget checks
+      run: make check-plugin-files check-skill-budget check-agents-budget PYTHON="$PWD/.venv/bin/python"
+
+    - name: Run documentation checks
+      run: make docs-check PYTHON="$PWD/.venv/bin/python"
+
+    - name: Validate plugin manifest
+      run: make validate PYTHON="$PWD/.venv/bin/python" SKIP_SEMGREP_RULE_VALIDATE=1
 
     - name: Check installer script syntax
       run: bash -n install.sh
+
+  test-shard:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      id: setup-python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Cache static-analysis virtual environment
+      id: cache-venv
+      uses: actions/cache@v4
+      with:
+        path: .venv
+        key: venv-${{ runner.os }}-py${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('requirements-dev.txt') }}
+
+    - name: Set up static-analysis virtual environment
+      if: steps.cache-venv.outputs.cache-hit != 'true'
+      run: make setup-venv
+
+    - name: Run test shard ${{ matrix.shard }}/4
+      run: make test-shard PYTHON="$PWD/.venv/bin/python" SHARD="${{ matrix.shard }}/4" TIMINGS=10
+
+  validate:
+    needs: [static-and-validate, test-shard]
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Verify required CI jobs succeeded
+      env:
+        STATIC_RESULT: ${{ needs.static-and-validate.result }}
+        SHARD_RESULT: ${{ needs.test-shard.result }}
+      run: |
+        if [ "$STATIC_RESULT" != "success" ] || [ "$SHARD_RESULT" != "success" ]; then
+          echo "CI failed: static-and-validate=$STATIC_RESULT test-shard=$SHARD_RESULT" >&2
+          exit 1
+        fi
+        echo "All static checks and test shards passed."

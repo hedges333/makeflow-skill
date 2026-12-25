@@ -284,7 +284,7 @@ class TestSetupVenvMakefile(unittest.TestCase):
     with open(MAKEFILE_PATH, "r", encoding="utf-8") as handle:
       makefile_text = handle.read()
 
-    for target_name in ("test", "test-static", "install"):
+    for target_name in ("test", "test-shard", "test-static", "install"):
       match = re.search(
           rf"^{re.escape(target_name)}:(.*)$", makefile_text, re.MULTILINE
       )
@@ -298,14 +298,34 @@ class TestSetupVenvMakefile(unittest.TestCase):
           f"Target {target_name} must not depend on setup-venv",
       )
 
+  def test_test_shard_in_phony_and_help(self):
+    """Lists test-shard in .PHONY and documents it in `make help` (GH-640)."""
+    with open(MAKEFILE_PATH, "r", encoding="utf-8") as handle:
+      makefile_text = handle.read()
+
+    phony_match = re.search(r"^\.PHONY:(.*)$", makefile_text, re.MULTILINE)
+    self.assertIsNotNone(phony_match, "Makefile missing .PHONY declaration")
+    phony_targets = phony_match.group(1).split()
+    self.assertIn("test-shard", phony_targets)
+
+    proc = subprocess.run(
+        ["make", "-s", "-f", MAKEFILE_PATH, "help"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    self.assertEqual(proc.returncode, 0, proc.stderr)
+    self.assertIn("make test-shard", proc.stdout)
+
 
 class TestCiRuffWorkflow(unittest.TestCase):
-  """Contract tests for cached CI venv and deduplicated test steps in ci.yml (GH-353, GH-549)."""
+  """Contract tests for sharded CI workflow, cached venv, and static gates in ci.yml (GH-353, GH-549, GH-640)."""
 
-  def test_ci_caches_venv_and_runs_setup_venv_on_cache_miss_before_make_test(
+  def test_ci_shards_tests_with_cached_venv_static_gates_and_validate_aggregator(
       self,
   ):
-    """Caches .venv with deterministic key, gates make setup-venv on miss, and runs make test with venv Python."""
+    """ci.yml defines static-and-validate, 4-way test-shard matrix with zero gaps, and validate aggregator (GH-640)."""
     from lib.guards.semgrep_rules import (
         YamlParserUnavailableError,
         load_yaml_document,
@@ -337,116 +357,215 @@ class TestCiRuffWorkflow(unittest.TestCase):
       doc = None
 
     if doc is not None:
-      steps = doc["jobs"]["validate"]["steps"]
-      setup_py_idx = next(
-          (
-              i
-              for i, step in enumerate(steps)
-              if step.get("id") == "setup-python"
-              and step.get("uses") == "actions/setup-python@v5"
-          ),
-          None,
-      )
-      cache_idx = next(
-          (
-              i
-              for i, step in enumerate(steps)
-              if step.get("id") == "cache-venv"
-              and step.get("uses") == "actions/cache@v4"
-          ),
-          None,
-      )
-      setup_venv_idx = next(
-          (
-              i
-              for i, step in enumerate(steps)
-              if (step.get("run") or "").strip() == "make setup-venv"
-          ),
-          None,
-      )
-      make_test_idx = next(
-          (
-              i
-              for i, step in enumerate(steps)
-              if (step.get("run") or "").strip()
-              == 'make test PYTHON="$PWD/.venv/bin/python"'
-          ),
-          None,
-      )
-      bash_idx = next(
-          (
-              i
-              for i, step in enumerate(steps)
-              if (step.get("run") or "").strip() == "bash -n install.sh"
-          ),
-          None,
-      )
+      triggers = doc.get("on") if "on" in doc else doc.get(True, {})
+      self.assertIsInstance(triggers, dict)
+      self.assertIn("main", triggers.get("push", {}).get("branches", []))
+      self.assertIn("main", triggers.get("pull_request", {}).get("branches", []))
 
-      self.assertIsNotNone(setup_py_idx, "Missing setup-python@v5 step with id")
-      self.assertIsNotNone(cache_idx, "Missing cache-venv actions/cache@v4 step")
-      self.assertIsNotNone(setup_venv_idx, "Missing make setup-venv step")
-      self.assertIsNotNone(make_test_idx, "Missing make test venv PYTHON step")
-      self.assertIsNotNone(bash_idx, "Missing bash -n install.sh step")
-      self.assertLess(setup_py_idx, cache_idx)
-      self.assertLess(cache_idx, setup_venv_idx)
-      self.assertLess(setup_venv_idx, make_test_idx)
-      self.assertLess(make_test_idx, bash_idx)
+      jobs = doc.get("jobs", {})
+      self.assertIn("static-and-validate", jobs)
+      self.assertIn("test-shard", jobs)
+      self.assertIn("validate", jobs)
 
-      cache_with = steps[cache_idx].get("with", {})
-      self.assertEqual(cache_with.get("path"), ".venv")
-      self.assertNotIn("restore-keys", cache_with)
-      cache_key = str(cache_with.get("key", ""))
-      for token in expected_key_tokens:
-        self.assertIn(token, cache_key)
+      def _assert_venv_setup_steps(job_steps: list) -> int:
+        setup_py_idx = next(
+            (
+                i
+                for i, step in enumerate(job_steps)
+                if step.get("id") == "setup-python"
+                and step.get("uses") == "actions/setup-python@v5"
+            ),
+            None,
+        )
+        cache_idx = next(
+            (
+                i
+                for i, step in enumerate(job_steps)
+                if step.get("id") == "cache-venv"
+                and step.get("uses") == "actions/cache@v4"
+            ),
+            None,
+        )
+        setup_venv_idx = next(
+            (
+                i
+                for i, step in enumerate(job_steps)
+                if (step.get("run") or "").strip() == "make setup-venv"
+            ),
+            None,
+        )
+        self.assertIsNotNone(setup_py_idx, "Missing setup-python@v5 step with id")
+        self.assertIsNotNone(cache_idx, "Missing cache-venv actions/cache@v4 step")
+        self.assertIsNotNone(setup_venv_idx, "Missing make setup-venv step")
+        self.assertLess(setup_py_idx, cache_idx)
+        self.assertLess(cache_idx, setup_venv_idx)
+
+        cache_with = job_steps[cache_idx].get("with", {})
+        self.assertEqual(cache_with.get("path"), ".venv")
+        self.assertNotIn("restore-keys", cache_with)
+        cache_key = str(cache_with.get("key", ""))
+        for token in expected_key_tokens:
+          self.assertIn(token, cache_key)
+        self.assertEqual(
+            job_steps[setup_venv_idx].get("if"),
+            "steps.cache-venv.outputs.cache-hit != 'true'",
+        )
+        return setup_venv_idx
+
+      # 1. static-and-validate job
+      static_steps = jobs["static-and-validate"]["steps"]
+      static_venv_idx = _assert_venv_setup_steps(static_steps)
+      static_runs = [
+          (i, (step.get("run") or "").strip())
+          for i, step in enumerate(static_steps)
+          if step.get("run")
+      ]
+      static_joined = "\n".join(cmd for _, cmd in static_runs)
+      for required_cmd in (
+          'make test-static PYTHON="$PWD/.venv/bin/python"',
+          "check-plugin-files",
+          "check-skill-budget",
+          "check-agents-budget",
+          'make docs-check PYTHON="$PWD/.venv/bin/python"',
+          'make validate PYTHON="$PWD/.venv/bin/python" SKIP_SEMGREP_RULE_VALIDATE=1',
+          "bash -n install.sh",
+      ):
+        self.assertIn(required_cmd, static_joined)
+
+      test_static_idx = next(
+          i
+          for i, cmd in static_runs
+          if 'make test-static PYTHON="$PWD/.venv/bin/python"' in cmd
+      )
+      bash_idx = next(i for i, cmd in static_runs if "bash -n install.sh" in cmd)
+      self.assertLess(static_venv_idx, test_static_idx)
+      self.assertLess(test_static_idx, bash_idx)
+
+      # 2. test-shard matrix job
+      shard_job = jobs["test-shard"]
+      strategy = shard_job.get("strategy", {})
+      self.assertIs(strategy.get("fail-fast"), False)
+      shard_values = strategy.get("matrix", {}).get("shard", [])
       self.assertEqual(
-          steps[setup_venv_idx].get("if"),
-          "steps.cache-venv.outputs.cache-hit != 'true'",
+          shard_values,
+          [1, 2, 3, 4],
+          "test-shard matrix must cover exact contiguous shards [1, 2, 3, 4]",
       )
+      shard_steps = shard_job["steps"]
+      shard_venv_idx = _assert_venv_setup_steps(shard_steps)
+      shard_run_idx = next(
+          (
+              i
+              for i, step in enumerate(shard_steps)
+              if (step.get("run") or "").strip()
+              == 'make test-shard PYTHON="$PWD/.venv/bin/python" SHARD="${{ matrix.shard }}/4" TIMINGS=10'
+          ),
+          None,
+      )
+      self.assertIsNotNone(
+          shard_run_idx,
+          "test-shard must run make test-shard with venv PYTHON, SHARD=matrix.shard/4, and TIMINGS=10",
+      )
+      self.assertLess(shard_venv_idx, shard_run_idx)
 
-    # Step-scoped fallback checks always run, including under stdlib-only Python.
-    step_blocks = re.split(r"(?m)^(?=\s*-\s+name:\s*)", ci_text)
-    cache_block = next(
-        (block for block in step_blocks if "id: cache-venv" in block),
-        None,
-    )
-    self.assertIsNotNone(cache_block, "Missing cache-venv step block in ci.yml")
-    self.assertIn("uses: actions/cache@v4", cache_block)
-    self.assertRegex(cache_block, r"(?m)^\s*path:\s*\.venv\s*$")
-    key_match = re.search(r"(?m)^\s*key:\s*(.+)$", cache_block)
-    self.assertIsNotNone(key_match, "Missing key: inside cache-venv step block")
-    for token in expected_key_tokens:
-      self.assertIn(token, key_match.group(1))
+      # Ensure cache keys match verbatim across static-and-validate and test-shard.
+      static_cache_key = next(
+          s["with"]["key"] for s in static_steps if s.get("id") == "cache-venv"
+      )
+      shard_cache_key = next(
+          s["with"]["key"] for s in shard_steps if s.get("id") == "cache-venv"
+      )
+      self.assertEqual(static_cache_key, shard_cache_key)
 
-    setup_py_match = re.search(
-        r"id:\s*setup-python\s*\n\s*uses:\s*actions/setup-python@v5",
-        ci_text,
+      # 3. validate aggregator job
+      agg_job = jobs["validate"]
+      needs = agg_job.get("needs", [])
+      if isinstance(needs, str):
+        needs = [needs]
+      self.assertEqual(set(needs), {"static-and-validate", "test-shard"})
+      self.assertEqual(agg_job.get("if"), "always()")
+      agg_steps = agg_job.get("steps", [])
+      self.assertTrue(agg_steps, "validate aggregator must define verification step")
+      agg_text = "\n".join(str(step) for step in agg_steps)
+      self.assertIn("needs.static-and-validate.result", agg_text)
+      self.assertIn("needs.test-shard.result", agg_text)
+      self.assertIn("exit 1", agg_text)
+
+    # Stdlib-only fallback checks always run even when PyYAML is absent.
+    for required_job in ("static-and-validate:", "test-shard:", "validate:"):
+      self.assertRegex(ci_text, rf"(?m)^  {re.escape(required_job)}\s*$")
+
+    cache_blocks = [
+        block
+        for block in re.split(r"(?m)^(?=\s*-\s+name:\s*)", ci_text)
+        if "id: cache-venv" in block
+    ]
+    self.assertEqual(
+        len(cache_blocks),
+        2,
+        "Expected cache-venv step in both static-and-validate and test-shard jobs",
     )
-    cache_step_match = re.search(
-        r"id:\s*cache-venv\s*\n\s*uses:\s*actions/cache@v4",
-        ci_text,
+    keys_seen = []
+    for block in cache_blocks:
+      self.assertIn("uses: actions/cache@v4", block)
+      self.assertRegex(block, r"(?m)^\s*path:\s*\.venv\s*$")
+      key_match = re.search(r"(?m)^\s*key:\s*(.+)$", block)
+      self.assertIsNotNone(key_match)
+      key_val = key_match.group(1).strip()
+      for token in expected_key_tokens:
+        self.assertIn(token, key_val)
+      keys_seen.append(key_val)
+    self.assertEqual(keys_seen[0], keys_seen[1])
+
+    matrix_match = re.search(r"(?m)^\s*shard:\s*\[([0-9,\s]+)\]\s*$", ci_text)
+    self.assertIsNotNone(matrix_match, "Missing shard matrix list in ci.yml")
+    matrix_ints = [int(tok.strip()) for tok in matrix_match.group(1).split(",")]
+    shard_total = len(matrix_ints)
+    self.assertGreaterEqual(shard_total, 2)
+    self.assertEqual(
+        matrix_ints,
+        list(range(1, shard_total + 1)),
+        "Shard matrix must cover 1..N with zero gaps",
     )
-    setup_venv_match = re.search(
+    self.assertRegex(
+        ci_text,
+        rf'(?m)^\s*run:\s*make test-shard PYTHON="\$PWD/\.venv/bin/python" SHARD="\$\{{\{{\s*matrix\.shard\s*\}}\}}/{shard_total}" TIMINGS=10\s*$',
+    )
+    self.assertRegex(ci_text, r"(?m)^\s*fail-fast:\s*false\s*$")
+    self.assertRegex(
+        ci_text,
+        r'(?m)^\s*run:\s*make test-static PYTHON="\$PWD/\.venv/bin/python"\s*$',
+    )
+    self.assertRegex(
+        ci_text,
+        r'(?m)^\s*run:\s*make docs-check PYTHON="\$PWD/\.venv/bin/python"\s*$',
+    )
+    self.assertRegex(
+        ci_text,
+        r'(?m)^\s*run:\s*make validate PYTHON="\$PWD/\.venv/bin/python" SKIP_SEMGREP_RULE_VALIDATE=1\s*$',
+    )
+    self.assertIn("check-plugin-files", ci_text)
+    self.assertIn("check-skill-budget", ci_text)
+    self.assertIn("check-agents-budget", ci_text)
+    self.assertRegex(ci_text, r"(?m)^\s*run:\s*bash -n install\.sh\s*$")
+    setup_venv_guarded = re.findall(
         r"if:\s*steps\.cache-venv\.outputs\.cache-hit\s*!=\s*'true'\s*\n\s*run:\s*make setup-venv\s*$",
         ci_text,
         re.MULTILINE,
     )
-    make_test_match = re.search(
-        r'^\s*run:\s*make test PYTHON="\$PWD/\.venv/bin/python"\s*$',
+    self.assertEqual(
+        len(setup_venv_guarded),
+        2,
+        "Expected cache-miss guarded make setup-venv step in both static-and-validate and test-shard jobs",
+    )
+    self.assertRegex(
         ci_text,
-        re.MULTILINE,
+        r"(?m)^\s*needs:\s*\[\s*static-and-validate\s*,\s*test-shard\s*\]\s*$",
     )
-    bash_check_match = re.search(
-        r"^\s*run:\s*bash -n install\.sh\s*$", ci_text, re.MULTILINE
-    )
-    self.assertIsNotNone(setup_py_match)
-    self.assertIsNotNone(cache_step_match)
-    self.assertIsNotNone(setup_venv_match)
-    self.assertIsNotNone(make_test_match)
-    self.assertIsNotNone(bash_check_match)
-    self.assertLess(setup_py_match.start(), cache_step_match.start())
-    self.assertLess(cache_step_match.start(), setup_venv_match.start())
-    self.assertLess(setup_venv_match.start(), make_test_match.start())
-    self.assertLess(make_test_match.start(), bash_check_match.start())
+    self.assertRegex(ci_text, r"(?m)^\s*if:\s*always\(\)\s*$")
+    self.assertIn("needs.static-and-validate.result", ci_text)
+    self.assertIn("needs.test-shard.result", ci_text)
+    self.assertIn("exit 1", ci_text)
 
   def test_ci_omits_duplicate_standalone_prestep_tests(self):
     """Removes redundant standalone pre-steps already discovered by make test (GH-549)."""
