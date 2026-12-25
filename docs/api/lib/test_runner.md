@@ -32,8 +32,9 @@ Immutable configuration for one parallel test runner execution.
 Validates numeric bounds on construction (SCAR-ARCH-0024).
 
 Raises:
-  ValueError: If ``jobs``, ``terminate_timeout``, or ``timings_limit`` is
-    a boolean, non-finite, or outside its valid numeric envelope.
+  ValueError: If ``jobs``, ``terminate_timeout``, ``timings_limit``,
+    ``host_max_workers``, or ``host_lock_wait_seconds`` is a boolean,
+    non-finite, or outside its valid numeric envelope.
 
 ### `class ModuleResult`
 
@@ -101,18 +102,38 @@ Raises:
 
 ## Functions
 
-### `resolve_jobs(raw: Union[str, int]) -> int`
+### `resolve_jobs(raw: Union[str, int], *, available_cpus: Optional[int] = None) -> int`
 
 Resolves a worker count specification (``auto`` or positive integer).
 
 Args:
   raw: Worker count string (``"auto"`` or positive integer digits) or integer.
+  available_cpus: Optional CPU count override for deterministic testing.
 
 Returns:
-  Positive integer worker count. ``"auto"`` resolves to ``min(os.cpu_count() or 1, 8)``.
+  Positive integer worker count. ``"auto"`` resolves to
+  ``min(detect_available_cpus(), 8)``.
 
 Raises:
   ValueError: If ``raw`` is a boolean, zero, negative, or non-integer string.
+
+### `resolve_host_max_workers(raw: Union[str, int] = 'auto', *, available_cpus: Optional[int] = None) -> int`
+
+Resolves host-wide ``pools/test-workers`` token capacity (``auto`` or positive int).
+
+When ``raw`` is ``"auto"``, computes ``max(1, C - 2)`` from
+``detect_available_cpus()`` so 16-core hosts share 14 active workers, 8-core
+hosts share 6, and 4-core hosts share 2.
+
+Args:
+  raw: ``"auto"`` or positive integer worker cap.
+  available_cpus: Optional CPU count override for deterministic testing.
+
+Returns:
+  Positive integer host-wide worker pool capacity.
+
+Raises:
+  ValueError: If ``raw`` or ``available_cpus`` is invalid.
 
 ### `parse_shard(raw: str) -> ShardSpec`
 

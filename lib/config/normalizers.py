@@ -25,6 +25,12 @@ from lib.config.defaults import (
     DEFAULT_SCAR_DATABASES,
     DEFAULT_SCAR_INCLUDE_DORMANT,
     DEFAULT_SCAR_QUERY_LIMIT,
+    DEFAULT_SEMGREP_JOBS,
+    DEFAULT_SEMGREP_LOCK_WAIT_SECONDS,
+    DEFAULT_SEMGREP_MAX_CONCURRENT_RUNS,
+    DEFAULT_SEMGREP_RULE_TIMEOUT_SECONDS,
+    DEFAULT_TESTING_HOST_MAX_WORKERS,
+    DEFAULT_TESTING_JOBS,
     DEFAULT_WORKFLOW_CONFIG,
     ENV_MAPPINGS,
     FORGE_STR_ENV_MAPPINGS,
@@ -42,6 +48,12 @@ from lib.config.defaults import (
     SEMGREP_ENABLE_PRO_ENV_VAR,
     SEMGREP_EXTRA_CONFIGS_ENV_VAR,
     SEMGREP_EXTRA_RULE_DIRS_ENV_VAR,
+    SEMGREP_JOBS_ENV_VAR,
+    SEMGREP_LOCK_WAIT_ENV_VAR,
+    SEMGREP_MAX_CONCURRENT_ENV_VAR,
+    SEMGREP_RULE_TIMEOUT_ENV_VAR,
+    TESTING_HOST_MAX_WORKERS_ENV_VAR,
+    TESTING_JOBS_ENV_VAR,
     TRACKER_BOOL_ENV_MAPPINGS,
     TRACKER_STR_ENV_MAPPINGS,
     VALID_GUARDS_OUTPUT_LIMIT_MODES,
@@ -78,6 +90,36 @@ def _parse_non_negative_int(val, default):
 def _parse_positive_int(val, default):
   """Parses an integer >= 1 while rejecting booleans and non-ASCII digits."""
   return _parse_int_min(val, default, 1)
+
+
+def _parse_auto_or_positive_int(val, default):
+  """Parses ``"auto"`` (case-insensitive) or a positive integer ``>= 1``."""
+  if isinstance(val, str) and val.strip().lower() == "auto":
+    return "auto"
+  parsed = _parse_positive_int(val, None)
+  if parsed is not None:
+    return parsed
+  return default
+
+
+def _parse_finite_float(val, default, *, min_val=0.0, strict_gt=False):
+  """Parses a finite numeric value or float string satisfying bounds while rejecting bools."""
+  if isinstance(val, bool) or val is None:
+    return default
+  try:
+    if not isinstance(val, bool) and isinstance(val, (int, float)):
+      numeric = float(val)
+    elif isinstance(val, str) and val.strip():
+      numeric = float(val.strip())
+    else:
+      return default
+  except ValueError:
+    return default
+  if not math.isfinite(numeric):
+    return default
+  if strict_gt:
+    return numeric if numeric > min_val else default
+  return numeric if numeric >= min_val else default
 
 
 _UNLIMITED_SCAR_QUERY_LIMIT_TOKENS = frozenset({"none", "null", "unlimited"})
@@ -444,13 +486,42 @@ def _normalize_testing_config(raw_testing):
   symlink_paths = _union_str_lists(testing_dict.get("trialMergeSymlinkPaths"))
   raw_setup_cmd = testing_dict.get("trialMergeSetupCommand")
   setup_cmd = raw_setup_cmd.strip() if isinstance(raw_setup_cmd, str) else ""
+  jobs = _parse_auto_or_positive_int(
+      testing_dict.get("jobs"), DEFAULT_TESTING_JOBS
+  )
+  host_max_workers = _parse_auto_or_positive_int(
+      testing_dict.get("hostMaxWorkers"), DEFAULT_TESTING_HOST_MAX_WORKERS
+  )
 
   return {
       "regressionCommand": reg_cmd,
       "regressionTimeoutSeconds": reg_timeout,
       "trialMergeSymlinkPaths": symlink_paths,
       "trialMergeSetupCommand": setup_cmd,
+      "jobs": jobs,
+      "hostMaxWorkers": host_max_workers,
   }
+
+
+def _apply_testing_env_overrides(
+    testing_cfg, env: Optional[Mapping[str, str]] = None
+):
+  """Applies validated ``testing`` concurrency environment overrides onto ``testing_cfg``."""
+  source = os.environ if env is None else env
+  applied = []
+  raw_jobs = source.get(TESTING_JOBS_ENV_VAR)
+  if raw_jobs is not None:
+    parsed_jobs = _parse_auto_or_positive_int(raw_jobs, None)
+    if parsed_jobs is not None:
+      testing_cfg["jobs"] = parsed_jobs
+      applied.append((TESTING_JOBS_ENV_VAR, parsed_jobs))
+  raw_host_workers = source.get(TESTING_HOST_MAX_WORKERS_ENV_VAR)
+  if raw_host_workers is not None:
+    parsed_host = _parse_auto_or_positive_int(raw_host_workers, None)
+    if parsed_host is not None:
+      testing_cfg["hostMaxWorkers"] = parsed_host
+      applied.append((TESTING_HOST_MAX_WORKERS_ENV_VAR, parsed_host))
+  return applied
 
 
 _RESERVED_ARTIFACT_PREFIXES = (".git", ".workflow/state")
@@ -748,7 +819,7 @@ def _apply_guards_env_overrides(
 
 
 def _normalize_semgrep_config(raw_semgrep, home_dir=None):
-  """Normalizes ``semgrep`` configuration block to validated rule lists and Pro toggle."""
+  """Normalizes ``semgrep`` configuration block to validated rule lists, Pro toggle, and concurrency settings."""
   semgrep_dict = raw_semgrep if isinstance(raw_semgrep, dict) else {}
   extra_rule_dirs = _union_path_lists(
       semgrep_dict.get("extraRuleDirs"), home_dir=home_dir
@@ -756,10 +827,32 @@ def _normalize_semgrep_config(raw_semgrep, home_dir=None):
   extra_configs = _union_str_lists(semgrep_dict.get("extraConfigs"))
   raw_pro = semgrep_dict.get("enablePro")
   enable_pro = raw_pro if isinstance(raw_pro, bool) else False
+  jobs = _parse_auto_or_positive_int(
+      semgrep_dict.get("jobs"), DEFAULT_SEMGREP_JOBS
+  )
+  max_concurrent = _parse_auto_or_positive_int(
+      semgrep_dict.get("maxConcurrentRuns"), DEFAULT_SEMGREP_MAX_CONCURRENT_RUNS
+  )
+  rule_timeout = _parse_finite_float(
+      semgrep_dict.get("ruleTimeoutSeconds"),
+      DEFAULT_SEMGREP_RULE_TIMEOUT_SECONDS,
+      min_val=0.0,
+      strict_gt=True,
+  )
+  lock_wait = _parse_finite_float(
+      semgrep_dict.get("lockWaitSeconds"),
+      DEFAULT_SEMGREP_LOCK_WAIT_SECONDS,
+      min_val=0.0,
+      strict_gt=False,
+  )
   return {
       "extraRuleDirs": extra_rule_dirs,
       "extraConfigs": extra_configs,
       "enablePro": enable_pro,
+      "jobs": jobs,
+      "maxConcurrentRuns": max_concurrent,
+      "ruleTimeoutSeconds": rule_timeout,
+      "lockWaitSeconds": lock_wait,
   }
 
 
@@ -785,4 +878,32 @@ def _apply_semgrep_env_overrides(
   if parsed_pro is not None:
     semgrep_cfg["enablePro"] = parsed_pro
     applied.append((SEMGREP_ENABLE_PRO_ENV_VAR, parsed_pro))
+  raw_jobs = source.get(SEMGREP_JOBS_ENV_VAR)
+  if raw_jobs is not None:
+    parsed_jobs = _parse_auto_or_positive_int(raw_jobs, None)
+    if parsed_jobs is not None:
+      semgrep_cfg["jobs"] = parsed_jobs
+      applied.append((SEMGREP_JOBS_ENV_VAR, parsed_jobs))
+  raw_max_conc = source.get(SEMGREP_MAX_CONCURRENT_ENV_VAR)
+  if raw_max_conc is not None:
+    parsed_max_conc = _parse_auto_or_positive_int(raw_max_conc, None)
+    if parsed_max_conc is not None:
+      semgrep_cfg["maxConcurrentRuns"] = parsed_max_conc
+      applied.append((SEMGREP_MAX_CONCURRENT_ENV_VAR, parsed_max_conc))
+  raw_rule_timeout = source.get(SEMGREP_RULE_TIMEOUT_ENV_VAR)
+  if raw_rule_timeout is not None:
+    parsed_timeout = _parse_finite_float(
+        raw_rule_timeout, None, min_val=0.0, strict_gt=True
+    )
+    if parsed_timeout is not None:
+      semgrep_cfg["ruleTimeoutSeconds"] = parsed_timeout
+      applied.append((SEMGREP_RULE_TIMEOUT_ENV_VAR, parsed_timeout))
+  raw_lock_wait = source.get(SEMGREP_LOCK_WAIT_ENV_VAR)
+  if raw_lock_wait is not None:
+    parsed_wait = _parse_finite_float(
+        raw_lock_wait, None, min_val=0.0, strict_gt=False
+    )
+    if parsed_wait is not None:
+      semgrep_cfg["lockWaitSeconds"] = parsed_wait
+      applied.append((SEMGREP_LOCK_WAIT_ENV_VAR, parsed_wait))
   return applied

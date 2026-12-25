@@ -35,6 +35,7 @@ from lib.config.normalizers import (
     _apply_review_env_overrides,
     _apply_scars_env_overrides,
     _apply_semgrep_env_overrides,
+    _apply_testing_env_overrides,
     _apply_tracker_env_overrides,
     _apply_worker_env_overrides,
     _normalize_ci_config,
@@ -288,6 +289,7 @@ class WorkflowConfigLoader:
     planning_cfg = _normalize_planning_config(merged_cfg.get("planning"))
     guards_cfg = _normalize_guards_config(merged_cfg.get("guards"))
     release_cfg = _normalize_release_config(merged_cfg.get("release"))
+    testing_cfg = _normalize_testing_config(merged_cfg.get("testing"))
     sync_cfg = _normalize_sync_config(merged_cfg.get("sync"))
 
     env_applied = []
@@ -338,6 +340,9 @@ class WorkflowConfigLoader:
     ):
       env_applied.append(env_var)
 
+    for env_var, _ in _apply_testing_env_overrides(testing_cfg, env=env_map):
+      env_applied.append(env_var)
+
     state_cfg = {"completedCardAction": "unlink"}
     raw_state = merged_cfg.get("state")
     if isinstance(raw_state, dict):
@@ -373,6 +378,7 @@ class WorkflowConfigLoader:
         "state": state_cfg,
         "sync": sync_cfg,
         "release": release_cfg,
+        "testing": testing_cfg,
         "scars": scars_cfg,
         "semgrep": semgrep_cfg,
         "configSources": [path for path, _ in loaded_sources],
@@ -491,6 +497,10 @@ class WorkflowConfigLoader:
             default_semgrep["extraConfigs"],
         ),
         "enablePro": default_semgrep["enablePro"],
+        "jobs": default_semgrep["jobs"],
+        "maxConcurrentRuns": default_semgrep["maxConcurrentRuns"],
+        "ruleTimeoutSeconds": default_semgrep["ruleTimeoutSeconds"],
+        "lockWaitSeconds": default_semgrep["lockWaitSeconds"],
     }
     config["configSources"] = [path for path, _ in loaded_sources]
     config["configSource"] = (
@@ -541,6 +551,11 @@ class WorkflowConfigLoader:
 
     for env_var, val in _apply_semgrep_env_overrides(
         config["semgrep"], env=env_map, home_dir=ctx.home_dir
+    ):
+      config["envOverrides"].append(f"{env_var}={val}")
+
+    for env_var, val in _apply_testing_env_overrides(
+        config["testing"], env=env_map
     ):
       config["envOverrides"].append(f"{env_var}={val}")
 

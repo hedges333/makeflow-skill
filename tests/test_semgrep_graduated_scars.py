@@ -713,8 +713,11 @@ class TestSemgrepRunnerAndCli(unittest.TestCase):
       )
       self.assertTrue(os.path.isfile(stub_semgrep))
 
+      from lib.signal_trap import SignalTrap
+      self.addCleanup(SignalTrap.reset_instance)
       secret_env = dict(os.environ)
       secret_env["SUPER_SECRET_API_TOKEN"] = "do-not-leak-me"
+      secret_env["WORKFLOW_LOCK_DIR"] = os.path.join(tmp_dir, "locks")
       secret_env.pop("MAKEFLOW_FORCE_NO_SEMGREP", None)
 
       with mock.patch.dict(os.environ, secret_env, clear=True):
@@ -808,9 +811,11 @@ class TestSemgrepRunnerAndCli(unittest.TestCase):
     """--validate-rules --strict reports VALID on bundled rules when ruamel.yaml or PyYAML is installed."""
     from lib.guards.semgrep_guard import SemgrepCheckScript
     from lib.guards.semgrep_rules import detect_yaml_parser
+    from lib.signal_trap import SignalTrap
 
     if detect_yaml_parser() is None:
       self.skipTest("Neither ruamel.yaml nor PyYAML is installed")
+    self.addCleanup(SignalTrap.reset_instance)
 
     out_val = io.StringIO()
     err_val = io.StringIO()
@@ -1041,8 +1046,15 @@ class TestSemgrepRunnerAndCli(unittest.TestCase):
       )
       self.assertTrue(os.path.isfile(failing_compile_stub))
 
+      from lib.signal_trap import SignalTrap
+      self.addCleanup(SignalTrap.reset_instance)
+      isolated_lock_dir = os.path.join(tmp_dir, "locks")
       if detect_yaml_parser() is not None:
-        with mock.patch.dict(os.environ, {"PATH": ""}, clear=True):
+        with mock.patch.dict(
+            os.environ,
+            {"PATH": "", "WORKFLOW_LOCK_DIR": isolated_lock_dir},
+            clear=True,
+        ):
           err_compile = io.StringIO()
           code_compile = SemgrepCheckScript().execute(
               [
@@ -1061,8 +1073,14 @@ class TestSemgrepRunnerAndCli(unittest.TestCase):
           self.assertNotIn("No such option: --dry-run", err_compile.getvalue())
 
       # Malformed JSON from semgrep scan returns ERROR and exit 2 under --strict.
-      with mock.patch.dict(os.environ, {"PATH": ""}, clear=True):
-        bad_json_res = run_semgrep_scan(tmp_dir, repo_root=tmp_dir)
+      with mock.patch.dict(
+          os.environ,
+          {"PATH": "", "WORKFLOW_LOCK_DIR": isolated_lock_dir},
+          clear=True,
+      ):
+        bad_json_res = run_semgrep_scan(
+            tmp_dir, repo_root=tmp_dir, use_host_pool=False
+        )
         self.assertEqual(bad_json_res.status, "ERROR")
         self.assertTrue(
             any("json" in e.lower() for e in bad_json_res.errors),
@@ -1087,8 +1105,17 @@ class TestSemgrepRunnerAndCli(unittest.TestCase):
               "sys.exit(2)\n"
           ),
       )
-      with mock.patch.dict(os.environ, {"PATH": ""}, clear=True):
-        eng_res = run_semgrep_scan(tmp_dir, repo_root=tmp_dir, semgrep_path=err_stub)
+      with mock.patch.dict(
+          os.environ,
+          {"PATH": "", "WORKFLOW_LOCK_DIR": isolated_lock_dir},
+          clear=True,
+      ):
+        eng_res = run_semgrep_scan(
+            tmp_dir,
+            repo_root=tmp_dir,
+            semgrep_path=err_stub,
+            use_host_pool=False,
+        )
         self.assertEqual(eng_res.status, "ERROR")
         self.assertIn("engine crash", " ".join(eng_res.errors))
 
@@ -1096,7 +1123,12 @@ class TestSemgrepRunnerAndCli(unittest.TestCase):
           "subprocess.run",
           side_effect=subprocess.TimeoutExpired(cmd=["semgrep"], timeout=1),
       ):
-        timeout_res = run_semgrep_scan(tmp_dir, repo_root=tmp_dir, semgrep_path=err_stub)
+        timeout_res = run_semgrep_scan(
+            tmp_dir,
+            repo_root=tmp_dir,
+            semgrep_path=err_stub,
+            use_host_pool=False,
+        )
         self.assertEqual(timeout_res.status, "ERROR")
         self.assertTrue(
             any("failed to execute semgrep" in e.lower() for e in timeout_res.errors),
@@ -2580,6 +2612,7 @@ class TestSingleFileSemgrepRuleValidation(unittest.TestCase):
           rule_file,
           repo_root=tmp_dir,
           semgrep_path=fake_ok,
+          use_host_pool=False,
       )
       self.assertEqual(status, "PASSED")
       self.assertEqual(errors, ())
@@ -2602,6 +2635,7 @@ class TestSingleFileSemgrepRuleValidation(unittest.TestCase):
           rule_file,
           repo_root=tmp_dir,
           semgrep_path=fake_err,
+          use_host_pool=False,
       )
       self.assertEqual(status_err, "ERROR")
       self.assertTrue(
@@ -2614,6 +2648,7 @@ class TestSingleFileSemgrepRuleValidation(unittest.TestCase):
           rule_file,
           repo_root=tmp_dir,
           env={"PATH": "", "MAKEFLOW_FORCE_NO_SEMGREP": "1"},
+          use_host_pool=False,
       )
       self.assertEqual(status_skip, "SKIPPED_MISSING_SEMGREP")
       self.assertEqual(skip_errs, ())
@@ -2624,6 +2659,7 @@ class TestSingleFileSemgrepRuleValidation(unittest.TestCase):
           txt_file,
           repo_root=tmp_dir,
           semgrep_path=fake_ok,
+          use_host_pool=False,
       )
       self.assertEqual(status_txt, "ERROR")
       self.assertTrue(
@@ -2668,24 +2704,31 @@ class TestAuthoredRuleEndToEndFallback(unittest.TestCase):
       )
       scar_id = saved["scarId"]
 
+      from lib.signal_trap import SignalTrap
+      self.addCleanup(SignalTrap.reset_instance)
       fake_semgrep = _write_executable(
           os.path.join(tmp_dir, "bin", "semgrep"),
           "#!/usr/bin/env python3\n"
           "import json\n"
           "print(json.dumps({'results': [], 'errors': []}))\n",
       )
-      result = SemgrepRuleAuthor().author_and_automate(
-          db_path=proj_db,
-          scar_id=scar_id,
-          scar_tier="project",
-          rule_tier="project",
-          language="python",
-          pattern="eval(...)",
-          lifecycle="automated",
-          workspace_dir=ws_dir,
-          home_dir=fake_home,
-          semgrep_path=fake_semgrep,
-      )
+      with mock.patch.dict(
+          os.environ,
+          {"WORKFLOW_LOCK_DIR": os.path.join(tmp_dir, "locks")},
+          clear=False,
+      ):
+        result = SemgrepRuleAuthor().author_and_automate(
+            db_path=proj_db,
+            scar_id=scar_id,
+            scar_tier="project",
+            rule_tier="project",
+            language="python",
+            pattern="eval(...)",
+            lifecycle="automated",
+            workspace_dir=ws_dir,
+            home_dir=fake_home,
+            semgrep_path=fake_semgrep,
+        )
       self.assertEqual(result.lifecycle, "automated")
       self.assertEqual(
           result.enforced_by,
@@ -2718,6 +2761,340 @@ class TestAuthoredRuleEndToEndFallback(unittest.TestCase):
           missing_enforcers=("semgrep",),
       )
       self.assertEqual([h["id"] for h in hits_missing_semgrep], [scar_id])
+
+
+class TestSemgrepConcurrencyBudgetAndMakefileDedup(unittest.TestCase):
+  """Tests hardware-scaled Semgrep -j/--timeout budgeting, host slot pool, and Makefile dedup (GH-633)."""
+
+  def test_resolve_semgrep_jobs_and_max_concurrent_scale_with_cpus(self) -> None:
+    """resolve_semgrep_jobs and resolve_semgrep_max_concurrent scale cleanly from C and reject invalid values."""
+    from lib.guards.semgrep_guard import (
+        resolve_semgrep_jobs,
+        resolve_semgrep_max_concurrent,
+    )
+
+    for cpus, exp_jobs, exp_conc in (
+        (1, 1, 1),
+        (2, 1, 1),
+        (4, 2, 1),
+        (8, 4, 1),
+        (16, 4, 2),
+        (32, 4, 2),
+    ):
+      with self.subTest(cpus=cpus):
+        self.assertEqual(resolve_semgrep_jobs("auto", available_cpus=cpus), exp_jobs)
+        self.assertEqual(
+            resolve_semgrep_max_concurrent("auto", available_cpus=cpus),
+            exp_conc,
+        )
+
+    self.assertEqual(resolve_semgrep_jobs(3, available_cpus=16), 3)
+    self.assertEqual(resolve_semgrep_jobs("2", available_cpus=16), 2)
+    self.assertEqual(resolve_semgrep_max_concurrent(4, available_cpus=16), 4)
+
+    for bad in (0, -1, True, False, "fast", "0"):
+      with self.subTest(bad=bad):
+        with self.assertRaises(ValueError):
+          resolve_semgrep_jobs(bad, available_cpus=16)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+          resolve_semgrep_max_concurrent(bad, available_cpus=16)  # type: ignore[arg-type]
+
+  def test_validate_rules_and_small_scans_force_j1_while_repo_scans_scale_and_set_timeout(
+      self,
+  ) -> None:
+    """validate_rules_with_semgrep and <=4 file scans force -j 1; >4 file scans use scaled -j and --timeout."""
+    from lib.guards.semgrep_guard import (
+        run_semgrep_scan,
+        validate_rules_with_semgrep,
+    )
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      argv_log = os.path.join(tmp_dir, "argv.jsonl")
+      stub_semgrep = _write_executable(
+          os.path.join(tmp_dir, "bin", "semgrep"),
+          (
+              f"#!{sys.executable}\n"
+              "import json, sys\n"
+              f"with open({argv_log!r}, 'a', encoding='utf-8') as fh:\n"
+              "  fh.write(json.dumps(sys.argv[1:]) + '\\n')\n"
+              "print(json.dumps({'results': [], 'errors': []}))\n"
+          ),
+      )
+      rules_dir = os.path.join(tmp_dir, "rules")
+      _write_text(
+          os.path.join(rules_dir, "python", "SCAR-TEST-9999.yaml"),
+          "rules:\n  - id: test\n    languages: [python]\n    message: m\n    severity: ERROR\n    pattern: eval(...)\n",
+      )
+
+      from lib.signal_trap import SignalTrap
+      self.addCleanup(SignalTrap.reset_instance)
+      lock_dir = os.path.join(tmp_dir, "locks")
+      with mock.patch("lib.guards.semgrep_guard.detect_available_cpus", return_value=16):
+        # 1. validate_rules_with_semgrep -> -j 1 and --timeout 30
+        val_status, val_errs = validate_rules_with_semgrep(
+            rules_dir,
+            repo_root=tmp_dir,
+            semgrep_path=stub_semgrep,
+            lock_dir=lock_dir,
+        )
+        self.assertEqual(val_status, "PASSED", val_errs)
+
+        # 2. Exact upper boundary of small scan (4 files <= 4) -> forces -j 1 even on 16 cores.
+        small_dir = os.path.join(tmp_dir, "small_repo")
+        for idx in range(4):
+          _write_text(os.path.join(small_dir, f"mod_{idx}.py"), "x = 1\n")
+        small_res = run_semgrep_scan(
+            small_dir,
+            repo_root=small_dir,
+            rules_dir=rules_dir,
+            semgrep_path=stub_semgrep,
+            include_default_tiers=False,
+            lock_dir=lock_dir,
+        )
+        self.assertEqual(small_res.status, "PASSED", small_res.errors)
+
+        # 3. Exact lower boundary of repo scan (5 files > 4) -> -j 4 and --timeout 30 on 16 cores.
+        big_dir = os.path.join(tmp_dir, "big_repo")
+        for idx in range(5):
+          _write_text(os.path.join(big_dir, f"mod_{idx}.py"), "x = 1\n")
+        big_res = run_semgrep_scan(
+            big_dir,
+            repo_root=big_dir,
+            rules_dir=rules_dir,
+            semgrep_path=stub_semgrep,
+            include_default_tiers=False,
+            lock_dir=lock_dir,
+        )
+        self.assertEqual(big_res.status, "PASSED", big_res.errors)
+
+        # 4. Env overrides MAKEFLOW_SEMGREP_JOBS and MAKEFLOW_SEMGREP_RULE_TIMEOUT apply to repo scans.
+        env_res = run_semgrep_scan(
+            big_dir,
+            repo_root=big_dir,
+            rules_dir=rules_dir,
+            semgrep_path=stub_semgrep,
+            include_default_tiers=False,
+            lock_dir=lock_dir,
+            env={
+                "PATH": os.environ.get("PATH", ""),
+                "MAKEFLOW_SEMGREP_JOBS": "2",
+                "MAKEFLOW_SEMGREP_RULE_TIMEOUT": "45.5",
+            },
+        )
+        self.assertEqual(env_res.status, "PASSED", env_res.errors)
+
+      with open(argv_log, "r", encoding="utf-8") as fh:
+        invocations = [json.loads(line) for line in fh if line.strip()]
+      self.assertEqual(len(invocations), 4)
+
+      def _flag_val(argv: list[str], flag: str) -> str:
+        idx = argv.index(flag)
+        return argv[idx + 1]
+
+      self.assertEqual(_flag_val(invocations[0], "-j"), "1")
+      self.assertEqual(_flag_val(invocations[0], "--timeout"), "30")
+      self.assertEqual(_flag_val(invocations[1], "-j"), "1")
+      self.assertEqual(_flag_val(invocations[1], "--timeout"), "30")
+      self.assertEqual(_flag_val(invocations[2], "-j"), "4")
+      self.assertEqual(_flag_val(invocations[2], "--timeout"), "30")
+      self.assertEqual(_flag_val(invocations[3], "-j"), "2")
+      self.assertEqual(_flag_val(invocations[3], "--timeout"), "46")
+
+  def test_run_semgrep_scan_gates_with_host_pool_and_fails_closed_on_timeout(
+      self,
+  ) -> None:
+    """run_semgrep_scan acquires pools/semgrep slot and reports active holder diagnostics on timeout."""
+    from lib.concurrency_gate import AtomicSlotPool
+    from lib.guards.semgrep_guard import run_semgrep_scan
+    from lib.signal_trap import SignalTrap
+
+    self.addCleanup(SignalTrap.reset_instance)
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      rules_dir = os.path.join(tmp_dir, "rules")
+      _write_text(
+          os.path.join(rules_dir, "python", "SCAR-TEST-9998.yaml"),
+          "rules:\n  - id: test\n    languages: [python]\n    message: m\n    severity: ERROR\n    pattern: eval(...)\n",
+      )
+      target_dir = os.path.join(tmp_dir, "src")
+      _write_text(os.path.join(target_dir, "a.py"), "x = 1\n")
+      lock_dir = os.path.join(tmp_dir, "locks")
+      slot_seen_file = os.path.join(tmp_dir, "slot_seen.txt")
+      stub_semgrep = _write_executable(
+          os.path.join(tmp_dir, "bin", "semgrep"),
+          (
+              f"#!{sys.executable}\n"
+              "import json, os\n"
+              f"pool_dir = os.path.join({lock_dir!r}, 'pools', 'semgrep')\n"
+              "entries = sorted(os.listdir(pool_dir)) if os.path.isdir(pool_dir) else []\n"
+              f"with open({slot_seen_file!r}, 'w', encoding='utf-8') as fh:\n"
+              "  fh.write('\\n'.join(entries))\n"
+              "print(json.dumps({'results': [], 'errors': []}))\n"
+          ),
+      )
+
+      # Verify slot is actively held while semgrep executes and released afterward.
+      res_ok = run_semgrep_scan(
+          target_dir,
+          repo_root=target_dir,
+          rules_dir=rules_dir,
+          semgrep_path=stub_semgrep,
+          include_default_tiers=False,
+          max_concurrent_runs=1,
+          lock_dir=lock_dir,
+      )
+      self.assertEqual(res_ok.status, "PASSED", res_ok.errors)
+      with open(slot_seen_file, "r", encoding="utf-8") as fh:
+        self.assertIn("slot-0.lock", fh.read())
+      self.assertEqual(os.listdir(os.path.join(lock_dir, "pools", "semgrep")), [])
+
+      # Holding the sole slot causes a short-timeout scan to fail closed with holder diagnostics.
+      holder_pool = AtomicSlotPool(
+          "semgrep",
+          max_slots=1,
+          lock_dir=lock_dir,
+          workspace_path="/ws/busy-holder",
+          register_signal_trap=False,
+      )
+      with holder_pool.acquire():
+        res_timeout = run_semgrep_scan(
+            target_dir,
+            repo_root=target_dir,
+            rules_dir=rules_dir,
+            semgrep_path=stub_semgrep,
+            include_default_tiers=False,
+            max_concurrent_runs=1,
+            lock_wait_seconds=0.02,
+            lock_dir=lock_dir,
+        )
+      self.assertEqual(res_timeout.status, "ERROR")
+      self.assertTrue(
+          any("busy-holder" in err and str(os.getpid()) in err for err in res_timeout.errors),
+          f"Expected active holder diagnostic, got {res_timeout.errors}",
+      )
+
+  def test_makefile_test_runs_validate_rules_once_while_standalone_validate_runs_it(
+      self,
+  ) -> None:
+    """make test invokes semgrep --validate-rules once (via test-static); standalone make validate still invokes it."""
+    import subprocess
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      tmp_tests = os.path.join(tmp_dir, "tests")
+      _write_text(
+          os.path.join(tmp_tests, "test_dummy.py"),
+          (
+              "import unittest\n"
+              "class TestDummy(unittest.TestCase):\n"
+              "  def test_ok(self):\n"
+              "    self.assertTrue(True)\n"
+          ),
+      )
+      validate_log = os.path.join(tmp_dir, "semgrep_check_calls.jsonl")
+      stub_venv = os.path.join(tmp_dir, "stub_venv")
+      # Intercept Makefile's $(VENV_PYTHON) calls to scripts/semgrep_check.py directly
+      # so the test stays hermetic even when REPO_ROOT/.venv/bin/semgrep exists (for example in CI).
+      _write_executable(
+          os.path.join(stub_venv, "bin", "python"),
+          (
+              f"#!{sys.executable}\n"
+              "import json, sys\n"
+              f"with open({validate_log!r}, 'a', encoding='utf-8') as fh:\n"
+              "  fh.write(json.dumps(sys.argv[1:]) + '\\n')\n"
+          ),
+      )
+      # Makefile sets VENV_PYTHON=$(VENV_DIR)/bin/python only when both bin/python and bin/semgrep exist.
+      _write_executable(
+          os.path.join(stub_venv, "bin", "semgrep"),
+          "#!/bin/sh\nexit 0\n",
+      )
+      env = dict(os.environ)
+      env["WORKFLOW_LOCK_DIR"] = os.path.join(tmp_dir, "locks")
+
+      # 1. make test should invoke semgrep_check.py exactly twice: 1x --validate-rules + 1x repo scan.
+      proc_test = subprocess.run(
+          [
+              "make",
+              "-s",
+              "-f",
+              os.path.join(REPO_ROOT, "Makefile"),
+              "test",
+              f"TESTS_DIR={tmp_tests}",
+              f"VENV_DIR={stub_venv}",
+              f"PYTHON={sys.executable}",
+          ],
+          cwd=REPO_ROOT,
+          env=env,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(
+          proc_test.returncode,
+          0,
+          f"make test failed:\nSTDOUT:\n{proc_test.stdout}\nSTDERR:\n{proc_test.stderr}",
+      )
+      with open(validate_log, "r", encoding="utf-8") as fh:
+        test_calls = [json.loads(line) for line in fh if line.strip()]
+      self.assertEqual(
+          len(test_calls),
+          2,
+          f"Expected exactly 2 semgrep_check.py calls during make test (1 rule validation + 1 repo scan), got {len(test_calls)}: {test_calls}",
+      )
+      for call_argv in test_calls:
+        self.assertTrue(call_argv, f"Unexpected empty argv in {test_calls}")
+        self.assertEqual(os.path.basename(call_argv[0]), "semgrep_check.py")
+        self.assertIn("--strict", call_argv)
+      validate_calls_in_test = [
+          call_argv for call_argv in test_calls if "--validate-rules" in call_argv
+      ]
+      scan_calls_in_test = [
+          call_argv for call_argv in test_calls if "--validate-rules" not in call_argv
+      ]
+      self.assertEqual(
+          len(validate_calls_in_test),
+          1,
+          f"Expected make test to invoke --validate-rules once, got {validate_calls_in_test}",
+      )
+      self.assertEqual(
+          len(scan_calls_in_test),
+          1,
+          f"Expected make test to invoke repo scan once, got {scan_calls_in_test}",
+      )
+
+      # 2. Standalone make validate still runs semgrep rule validation once.
+      os.remove(validate_log)
+      proc_val = subprocess.run(
+          [
+              "make",
+              "-s",
+              "-f",
+              os.path.join(REPO_ROOT, "Makefile"),
+              "validate",
+              f"VENV_DIR={stub_venv}",
+              f"PYTHON={sys.executable}",
+          ],
+          cwd=REPO_ROOT,
+          env=env,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(
+          proc_val.returncode,
+          0,
+          f"make validate failed:\nSTDOUT:\n{proc_val.stdout}\nSTDERR:\n{proc_val.stderr}",
+      )
+      with open(validate_log, "r", encoding="utf-8") as fh:
+        val_calls = [json.loads(line) for line in fh if line.strip()]
+      self.assertEqual(
+          len(val_calls),
+          1,
+          f"Expected standalone make validate to run 1 semgrep rule validation, got {len(val_calls)}",
+      )
+      self.assertEqual(os.path.basename(val_calls[0][0]), "semgrep_check.py")
+      self.assertIn("--validate-rules", val_calls[0])
+      self.assertIn("--strict", val_calls[0])
 
 
 if __name__ == "__main__":

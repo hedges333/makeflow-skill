@@ -118,16 +118,33 @@ Paths support `{workspace}`, `{agent_data}`, `{plugin_root}`, `~`, and workspace
     "extraConfigs": [
       "p/security-audit"
     ],
-    "enablePro": false
+    "enablePro": false,
+    "jobs": "auto",
+    "maxConcurrentRuns": "auto",
+    "ruleTimeoutSeconds": 30.0,
+    "lockWaitSeconds": 180.0
   }
 }
 ```
+
+### Host-Wide Concurrency Budgeting (`pools/semgrep`)
+
+Makeflow bounds Semgrep CPU usage across concurrent sessions using `detect_available_cpus()` (`C`) and an atomic `os.mkdir` pool under `~/.workflow/locks/pools/semgrep/` (honoring `WORKFLOW_LOCK_DIR`):
+
+- `semgrep.jobs`: Sets `-j` for repository scans (`"auto"` default computes `min(4, max(1, C // 2))`). Rule validation and small scans (`<= 4` files) always force `-j 1`.
+- `semgrep.maxConcurrentRuns`: Sizes the `pools/semgrep` host semaphore (`"auto"` default computes `max(1, min(2, C // 8))`). Total host Semgrep threads stay capped at `max(1, min(8, C // 2))`.
+- `semgrep.ruleTimeoutSeconds`: Passes `--timeout` explicitly (default `30.0` seconds instead of Semgrep's 5-second default).
+- `semgrep.lockWaitSeconds`: Bounds slot wait time (default `180.0` seconds) and reports active holder PIDs and workspaces on timeout.
 
 Environment variable overrides:
 
 - `MAKEFILE_WORKFLOW_SEMGREP_EXTRA_RULE_DIRS`: Comma-separated local rule directories or YAML files (unioned with config files).
 - `MAKEFILE_WORKFLOW_SEMGREP_EXTRA_CONFIGS`: Comma-separated Registry packs or local config paths (unioned with config files).
 - `MAKEFILE_WORKFLOW_SEMGREP_ENABLE_PRO`: Set to `true` or `1` to enable `--pro` (overrides scalar config value).
+- `MAKEFLOW_SEMGREP_JOBS`: Overrides `semgrep.jobs` (`"auto"` or positive integer).
+- `MAKEFLOW_SEMGREP_MAX_CONCURRENT`: Overrides `semgrep.maxConcurrentRuns` (`"auto"` or positive integer).
+- `MAKEFLOW_SEMGREP_RULE_TIMEOUT`: Overrides `semgrep.ruleTimeoutSeconds` (positive number of seconds).
+- `MAKEFLOW_SEMGREP_LOCK_WAIT`: Overrides `semgrep.lockWaitSeconds` (non-negative number of seconds).
 
 ---
 

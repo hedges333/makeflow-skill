@@ -9,6 +9,7 @@ PLUGIN_NAME = makeflow
 INSTALL_DIR = $(HOME)/.gemini/config/plugins/$(PLUGIN_NAME)
 PYTHON ?= python3
 JOBS ?= auto
+SKIP_SEMGREP_RULE_VALIDATE ?= 0
 TEST_ENV := MAKEFLOW_DISABLE_TERMINAL_TITLE=1 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 VENV_DIR ?= $(MKFILE_DIR)/.venv
 VENV_REQUIREMENTS ?= $(MKFILE_DIR)/requirements-dev.txt
@@ -92,7 +93,9 @@ validate:
 	else \
 		echo "agy CLI not found in PATH. Skipping CLI check."; \
 	fi
-	@$(VENV_PYTHON) "$(SCRIPTS_DIR)/semgrep_check.py" --validate-rules --strict --repo-root "$(MKFILE_DIR)"
+	@if [ "$(SKIP_SEMGREP_RULE_VALIDATE)" != "1" ]; then \
+		$(VENV_PYTHON) "$(SCRIPTS_DIR)/semgrep_check.py" --validate-rules --strict --repo-root "$(MKFILE_DIR)"; \
+	fi
 
 check-plugin-files:
 	@$(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" plugin-files
@@ -393,7 +396,7 @@ test: test-static
 	@$(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" skill-budget
 	@$(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" agents-budget
 	@$(MAKE) -f "$(firstword $(MAKEFILE_LIST))" docs-check
-	@$(MAKE) -f "$(firstword $(MAKEFILE_LIST))" validate
+	@$(MAKE) -f "$(firstword $(MAKEFILE_LIST))" validate SKIP_SEMGREP_RULE_VALIDATE=1
 	@echo "All tests passed."
 
 setup-venv:

@@ -21,6 +21,15 @@ import time
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Set, TextIO, Tuple, Union
 
 from lib.base_script import BaseScript, ScriptArgumentError, ScriptArgumentParser
+from lib.concurrency_gate import (
+    AtomicSlotPool,
+    ConcurrencyGateCancelledError,
+    SlotLease,
+    detect_available_cpus,
+    resolve_default_lock_dir,
+)
+from lib.config.agent_paths import PathContext, safe_getcwd
+from lib.config.loader import WorkflowConfigLoader
 from lib.signal_trap import SignalTrap
 
 logger = logging.getLogger(__name__)
@@ -28,6 +37,9 @@ logger.addHandler(logging.NullHandler())
 
 DEFAULT_AUTO_JOBS_CAP: int = 8
 DEFAULT_TIMINGS_COUNT: int = 10
+TEST_WORKERS_POOL_NAME: str = "test-workers"
+NESTED_HOST_POOL_ENV_VAR: str = "MAKEFLOW_TEST_RUNNER_IN_HOST_POOL"
+DEFAULT_HOST_LOCK_WAIT_SECONDS: float = 900.0
 _POSITIVE_INT_RE = re.compile(r"\A[0-9]+\Z")
 _SHARD_SPEC_RE = re.compile(r"\A([0-9]+)/([0-9]+)\Z")
 
@@ -69,13 +81,17 @@ class RunnerConfig:
   python_executable: str = ""
   cwd: Optional[Path] = None
   terminate_timeout: float = 2.0
+  host_lock_dir: Optional[Path] = None
+  host_max_workers: Optional[int] = None
+  host_lock_wait_seconds: float = DEFAULT_HOST_LOCK_WAIT_SECONDS
 
   def __post_init__(self) -> None:
     """Validates numeric bounds on construction (SCAR-ARCH-0024).
 
     Raises:
-      ValueError: If ``jobs``, ``terminate_timeout``, or ``timings_limit`` is
-        a boolean, non-finite, or outside its valid numeric envelope.
+      ValueError: If ``jobs``, ``terminate_timeout``, ``timings_limit``,
+        ``host_max_workers``, or ``host_lock_wait_seconds`` is a boolean,
+        non-finite, or outside its valid numeric envelope.
     """
     if isinstance(self.jobs, bool) or not isinstance(self.jobs, int) or self.jobs < 1:
       raise ValueError(f"RunnerConfig.jobs must be a positive integer, got {self.jobs!r}")
@@ -95,6 +111,24 @@ class RunnerConfig:
     ):
       raise ValueError(
           f"RunnerConfig.timings_limit must be a positive integer, got {self.timings_limit!r}"
+      )
+    if self.host_max_workers is not None and (
+        isinstance(self.host_max_workers, bool)
+        or not isinstance(self.host_max_workers, int)
+        or self.host_max_workers < 1
+    ):
+      raise ValueError(
+          f"RunnerConfig.host_max_workers must be a positive integer, got {self.host_max_workers!r}"
+      )
+    if (
+        isinstance(self.host_lock_wait_seconds, bool)
+        or not isinstance(self.host_lock_wait_seconds, (int, float))
+        or not math.isfinite(self.host_lock_wait_seconds)
+        or self.host_lock_wait_seconds < 0.0
+    ):
+      raise ValueError(
+          "RunnerConfig.host_lock_wait_seconds must be a finite non-negative "
+          f"number, got {self.host_lock_wait_seconds!r}"
       )
 
 
@@ -127,28 +161,37 @@ class RunSummary:
   interrupted_signal: Optional[int] = None
 
 
-def resolve_jobs(raw: Union[str, int]) -> int:
+def resolve_jobs(
+    raw: Union[str, int],
+    *,
+    available_cpus: Optional[int] = None,
+) -> int:
   """Resolves a worker count specification (``auto`` or positive integer).
 
   Args:
     raw: Worker count string (``"auto"`` or positive integer digits) or integer.
+    available_cpus: Optional CPU count override for deterministic testing.
 
   Returns:
-    Positive integer worker count. ``"auto"`` resolves to ``min(os.cpu_count() or 1, 8)``.
+    Positive integer worker count. ``"auto"`` resolves to
+    ``min(detect_available_cpus(), 8)``.
 
   Raises:
     ValueError: If ``raw`` is a boolean, zero, negative, or non-integer string.
   """
   if isinstance(raw, bool):
     raise ValueError(f"Invalid --jobs value: {raw!r} (booleans are not allowed)")
-  if isinstance(raw, int):
+  if not isinstance(raw, bool) and isinstance(raw, int):
     if raw < 1:
       raise ValueError(f"Invalid --jobs value: {raw} (must be >= 1)")
     return raw
   if not isinstance(raw, str):
     raise ValueError(f"Invalid --jobs value: {raw!r}")
   if raw.lower() == "auto":
-    return min(os.cpu_count() or 1, DEFAULT_AUTO_JOBS_CAP)
+    cpus = detect_available_cpus() if available_cpus is None else available_cpus
+    if isinstance(cpus, bool) or not isinstance(cpus, int) or cpus < 1:
+      raise ValueError(f"available_cpus must be a positive integer, got {cpus!r}")
+    return min(cpus, DEFAULT_AUTO_JOBS_CAP)
   if not _POSITIVE_INT_RE.fullmatch(raw):
     raise ValueError(
         f"Invalid --jobs value: {raw!r} (expected 'auto' or positive integer)"
@@ -156,6 +199,52 @@ def resolve_jobs(raw: Union[str, int]) -> int:
   parsed = int(raw)
   if parsed < 1:
     raise ValueError(f"Invalid --jobs value: {raw!r} (must be >= 1)")
+  return parsed
+
+
+def resolve_host_max_workers(
+    raw: Union[str, int] = "auto",
+    *,
+    available_cpus: Optional[int] = None,
+) -> int:
+  """Resolves host-wide ``pools/test-workers`` token capacity (``auto`` or positive int).
+
+  When ``raw`` is ``"auto"``, computes ``max(1, C - 2)`` from
+  ``detect_available_cpus()`` so 16-core hosts share 14 active workers, 8-core
+  hosts share 6, and 4-core hosts share 2.
+
+  Args:
+    raw: ``"auto"`` or positive integer worker cap.
+    available_cpus: Optional CPU count override for deterministic testing.
+
+  Returns:
+    Positive integer host-wide worker pool capacity.
+
+  Raises:
+    ValueError: If ``raw`` or ``available_cpus`` is invalid.
+  """
+  if isinstance(raw, bool):
+    raise ValueError(
+        f"Invalid host_max_workers value: {raw!r} (booleans are not allowed)"
+    )
+  if not isinstance(raw, bool) and isinstance(raw, int):
+    if raw < 1:
+      raise ValueError(f"Invalid host_max_workers value: {raw} (must be >= 1)")
+    return raw
+  if not isinstance(raw, str):
+    raise ValueError(f"Invalid host_max_workers value: {raw!r}")
+  if raw.lower() == "auto":
+    cpus = detect_available_cpus() if available_cpus is None else available_cpus
+    if isinstance(cpus, bool) or not isinstance(cpus, int) or cpus < 1:
+      raise ValueError(f"available_cpus must be a positive integer, got {cpus!r}")
+    return max(1, cpus - 2)
+  if not _POSITIVE_INT_RE.fullmatch(raw):
+    raise ValueError(
+        f"Invalid host_max_workers value: {raw!r} (expected 'auto' or positive integer)"
+    )
+  parsed = int(raw)
+  if parsed < 1:
+    raise ValueError(f"Invalid host_max_workers value: {raw!r} (must be >= 1)")
   return parsed
 
 
@@ -416,13 +505,17 @@ class ParallelTestRunner:
     self._io_lock = threading.Lock()
     self._cancel_event = threading.Event()
     self._active_procs: Set[subprocess.Popen] = set()
+    self._active_leases: Set[SlotLease] = set()
     self._active_futures: List[futures.Future] = []
     self._interrupted_signal: Optional[int] = None
+    self._host_pool: Optional[AtomicSlotPool] = None
 
   def _build_child_env(self) -> Dict[str, str]:
     """Builds the child process environment with bytecode writing disabled."""
     child_env = dict(self._base_env)
     child_env["PYTHONDONTWRITEBYTECODE"] = "1"
+    if self.config.host_lock_dir is not None:
+      child_env[NESTED_HOST_POOL_ENV_VAR] = "1"
     return child_env
 
   def _cancel_pending_futures(self) -> None:
@@ -484,6 +577,17 @@ class ParallelTestRunner:
         except OSError as exc:
           logger.debug("Error killing stubborn child process: %s", exc)
 
+  def _release_active_leases(self) -> None:
+    """Releases all active host worker-token leases owned by this runner outside locks."""
+    with self._state_lock:
+      leases = list(self._active_leases)
+      self._active_leases.clear()
+    for lease in leases:
+      try:
+        lease.release()
+      except Exception as exc:  # pylint: disable=broad-except
+        logger.debug("Error releasing host worker lease %s: %s", lease.slot_path, exc)
+
   def _on_signal_cleanup(self, trap: SignalTrap) -> None:
     """SignalTrap cleanup callback recording the signal and aborting workers outside locks."""
     if trap.last_signal is None:
@@ -494,6 +598,7 @@ class ParallelTestRunner:
       self._cancel_event.set()
     self._cancel_pending_futures()
     self._terminate_active_subprocesses(wait_for_exit=True)
+    self._release_active_leases()
 
   def _run_single_module(
       self,
@@ -515,66 +620,104 @@ class ParallelTestRunner:
           cancelled=True,
       )
 
-    argv = build_module_command(
-        module_path=module_path,
-        tests_dir=resolved_tests_dir,
-        python_executable=python_executable,
-        failfast=self.config.failfast,
-    )
-    started = time.perf_counter()
-    cwd_arg = str(self.config.cwd) if self.config.cwd is not None else None
+    lease: Optional[SlotLease] = None
+    if self._host_pool is not None:
+      try:
+        lease = self._host_pool.acquire(cancel_event=self._cancel_event)
+      except ConcurrencyGateCancelledError:
+        return ModuleResult(
+            module_path=module_path,
+            module_label=module_label,
+            returncode=0,
+            duration_seconds=0.0,
+            stdout="",
+            stderr="",
+            cancelled=True,
+        )
+      with self._state_lock:
+        if self._cancel_event.is_set():
+          cancelled_after_acquire = True
+        else:
+          self._active_leases.add(lease)
+          cancelled_after_acquire = False
+      if cancelled_after_acquire:
+        lease.release()
+        return ModuleResult(
+            module_path=module_path,
+            module_label=module_label,
+            returncode=0,
+            duration_seconds=0.0,
+            stdout="",
+            stderr="",
+            cancelled=True,
+        )
+
     try:
-      proc = self._popen_factory(
-          argv,
-          cwd=cwd_arg,
-          env=dict(child_env),
-          stdout=subprocess.PIPE,
-          stderr=subprocess.PIPE,
-          text=True,
+      argv = build_module_command(
+          module_path=module_path,
+          tests_dir=resolved_tests_dir,
+          python_executable=python_executable,
+          failfast=self.config.failfast,
       )
-    except BaseException:
-      self._cancel_event.set()
-      raise
+      started = time.perf_counter()
+      cwd_arg = str(self.config.cwd) if self.config.cwd is not None else None
+      try:
+        proc = self._popen_factory(
+            argv,
+            cwd=cwd_arg,
+            env=dict(child_env),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+      except BaseException:
+        self._cancel_event.set()
+        raise
 
-    terminate_now = False
-    with self._state_lock:
-      if self._cancel_event.is_set():
-        terminate_now = True
-      else:
-        self._active_procs.add(proc)
+      terminate_now = False
+      with self._state_lock:
+        if self._cancel_event.is_set():
+          terminate_now = True
+        else:
+          self._active_procs.add(proc)
 
-    if terminate_now:
-      self._terminate_late_subprocess(proc)
+      if terminate_now:
+        self._terminate_late_subprocess(proc)
+        return ModuleResult(
+            module_path=module_path,
+            module_label=module_label,
+            returncode=proc.returncode if proc.returncode is not None else -15,
+            duration_seconds=time.perf_counter() - started,
+            stdout="",
+            stderr="",
+            cancelled=True,
+        )
+
+      try:
+        stdout_text, stderr_text = proc.communicate()
+      finally:
+        with self._state_lock:
+          self._active_procs.discard(proc)
+
+      duration = time.perf_counter() - started
+      returncode = proc.returncode if proc.returncode is not None else 1
+      was_cancelled = self._cancel_event.is_set() and returncode != 0
+      if self.config.failfast and returncode != 0 and not was_cancelled:
+        self._cancel_event.set()
       return ModuleResult(
           module_path=module_path,
           module_label=module_label,
-          returncode=proc.returncode if proc.returncode is not None else -15,
-          duration_seconds=time.perf_counter() - started,
-          stdout="",
-          stderr="",
-          cancelled=True,
+          returncode=returncode,
+          duration_seconds=duration,
+          stdout=stdout_text or "",
+          stderr=stderr_text or "",
+          cancelled=was_cancelled,
       )
-
-    try:
-      stdout_text, stderr_text = proc.communicate()
     finally:
-      with self._state_lock:
-        self._active_procs.discard(proc)
-
-    duration = time.perf_counter() - started
-    returncode = proc.returncode if proc.returncode is not None else 1
-    was_cancelled = self._cancel_event.is_set() and returncode != 0
-    if self.config.failfast and returncode != 0 and not was_cancelled:
-      self._cancel_event.set()
-    return ModuleResult(
-        module_path=module_path,
-        module_label=module_label,
-        returncode=returncode,
-        duration_seconds=duration,
-        stdout=stdout_text or "",
-        stderr=stderr_text or "",
-        cancelled=was_cancelled,
-    )
+      if lease is not None:
+        with self._state_lock:
+          self._active_leases.discard(lease)
+        lease.release()
 
   def _emit_module_output(self, result: ModuleResult) -> None:
     """Writes one completed module's buffered stdout and stderr atomically."""
@@ -602,10 +745,27 @@ class ParallelTestRunner:
       self._cancel_event.clear()
       self._interrupted_signal = None
       self._active_procs.clear()
+      self._active_leases.clear()
       self._active_futures = []
 
     run_started = time.perf_counter()
     resolved_tests_dir = Path(self.config.tests_dir).resolve()
+    if self.config.host_lock_dir is not None:
+      effective_host_max = (
+          self.config.host_max_workers
+          if self.config.host_max_workers is not None
+          else resolve_host_max_workers("auto")
+      )
+      self._host_pool = AtomicSlotPool(
+          TEST_WORKERS_POOL_NAME,
+          max_slots=effective_host_max,
+          lock_dir=self.config.host_lock_dir,
+          workspace_path=str(self.config.cwd or resolved_tests_dir),
+          wait_seconds=self.config.host_lock_wait_seconds,
+          register_signal_trap=False,
+      )
+    else:
+      self._host_pool = None
     discovered = discover_test_modules(
         resolved_tests_dir,
         pattern=self.config.pattern,
@@ -709,10 +869,12 @@ class ParallelTestRunner:
         except BaseException:
           self._cancel_pending_futures()
           self._terminate_active_subprocesses(wait_for_exit=True)
+          self._release_active_leases()
           raise
         finally:
           with self._state_lock:
             self._active_futures = []
+          self._release_active_leases()
 
     total_duration = time.perf_counter() - run_started
     if self.config.timings_limit is not None:
@@ -786,7 +948,7 @@ class RunTestsScript(BaseScript):
     parser.add_argument(
         "--jobs",
         default="auto",
-        help="Worker count: 'auto' (min(cpu_count, 8)) or positive integer N.",
+        help="Worker count: 'auto' (min(detect_available_cpus(), 8)) or positive integer N.",
     )
     parser.add_argument(
         "--failfast",
@@ -812,13 +974,62 @@ class RunTestsScript(BaseScript):
         metavar="N",
         help="Print top N slowest completed modules (default 10 when flag is bare).",
     )
+    parser.add_argument(
+        "--host-max-workers",
+        default=None,
+        help="Host-wide worker token pool cap: 'auto' (max(1, C - 2)) or positive integer.",
+    )
+    parser.add_argument(
+        "--host-lock-dir",
+        default=None,
+        help="Optional root lock directory for pools/test-workers (defaults to WORKFLOW_LOCK_DIR or ~/.workflow/locks).",
+    )
+    parser.add_argument(
+        "--no-host-pool",
+        action="store_true",
+        help="Disable host-wide pools/test-workers token coordination for isolated hermetic tests.",
+    )
 
     parsed = parser.parse_args(self.raw_args)
 
+    workspace_dir = safe_getcwd()
+    loaded_cfg = WorkflowConfigLoader(
+        context=PathContext(workspace_dir=workspace_dir)
+    ).resolve_workflow_config()
+    testing_cfg = loaded_cfg.get("testing") if isinstance(loaded_cfg, dict) else {}
+    if not isinstance(testing_cfg, dict):
+      testing_cfg = {}
+
+    raw_jobs: Union[str, int] = parsed.jobs
+    if isinstance(raw_jobs, str) and raw_jobs.lower() == "auto":
+      cfg_jobs = testing_cfg.get("jobs", "auto")
+      if cfg_jobs != "auto":
+        raw_jobs = cfg_jobs
+
     try:
-      jobs = resolve_jobs(parsed.jobs)
+      jobs = resolve_jobs(raw_jobs)
     except ValueError as exc:
       raise ScriptArgumentError(str(exc), exit_code=2) from exc
+
+    raw_host_workers: Union[str, int] = (
+        parsed.host_max_workers
+        if parsed.host_max_workers is not None
+        else testing_cfg.get("hostMaxWorkers", "auto")
+    )
+    try:
+      host_max_workers = resolve_host_max_workers(raw_host_workers)
+    except ValueError as exc:
+      raise ScriptArgumentError(str(exc), exit_code=2) from exc
+
+    nested_in_host_pool = (
+        parsed.host_lock_dir is None
+        and os.environ.get(NESTED_HOST_POOL_ENV_VAR) == "1"
+    )
+    host_lock_dir: Optional[Path] = (
+        None
+        if (parsed.no_host_pool or nested_in_host_pool)
+        else Path(resolve_default_lock_dir(parsed.host_lock_dir))
+    )
 
     shard: Optional[ShardSpec] = None
     if parsed.shard is not None:
@@ -840,6 +1051,8 @@ class RunTestsScript(BaseScript):
         shard=shard,
         timings_limit=timings_limit,
         python_executable=sys.executable,
+        host_lock_dir=host_lock_dir,
+        host_max_workers=host_max_workers,
     )
 
   def run(self) -> int:
