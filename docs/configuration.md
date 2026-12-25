@@ -146,6 +146,13 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
     "maxConcurrentRuns": "auto",
     "ruleTimeoutSeconds": 30.0,
     "lockWaitSeconds": 180.0
+  },
+  "packs": {
+    "enabled": [],
+    "disabled": [],
+    "paths": [],
+    "enforcement": "advisory",
+    "overrides": {}
   }
 }
 ```
@@ -197,6 +204,10 @@ export MAKEFLOW_SEMGREP_JOBS="auto"
 export MAKEFLOW_SEMGREP_MAX_CONCURRENT="auto"
 export MAKEFLOW_SEMGREP_RULE_TIMEOUT="30.0"
 export MAKEFLOW_SEMGREP_LOCK_WAIT="180.0"
+export MAKEFILE_WORKFLOW_PACKS_ENABLED=""
+export MAKEFILE_WORKFLOW_PACKS_DISABLED=""
+export MAKEFILE_WORKFLOW_PACKS_PATHS=""
+export MAKEFILE_WORKFLOW_PACKS_ENFORCEMENT="advisory"
 export MAKEFLOW_TEST_JOBS="auto"
 export MAKEFLOW_TEST_HOST_MAX_WORKERS="auto"
 export MAKEFLOW_SCARS_DB="/path/to/custom_scars.db"
@@ -309,6 +320,25 @@ Use the `semgrep` block to add extra local packs (Semgrep Community Edition, thi
 
 Say `"Please add my semgrep libraries to makeflow-skill config"` to run `scripts/discover_semgrep_rules.py` and interactively add detected system packs.
 Read [Semgrep Rules and User Rulesets](semgrep.md) for all supported layouts, sources, language-safe scoping, and licensing boundaries.
+
+---
+
+## Opt-In Scar Packs (`packs`)
+
+Scar Packs are strictly opt-in and never activate silently by file extension alone.
+Configure packs under `packs` in user-global config, project-local `.workflow/config.json`, or `MAKEFILE_WORKFLOW_PACKS_*` environment variables:
+
+- `packs.enabled`: Ordered list of opt-in pack IDs resolved across `.workflow/packs/`, `<agent_plugin_data>/packs/`, and `<plugin_root>/packs/`. Unions across layers with higher-precedence entries first. Override with `MAKEFILE_WORKFLOW_PACKS_ENABLED`.
+- `packs.disabled`: Optional list of pack IDs suppressed in a repository when inherited from user-global config. Unions across layers. Override with `MAKEFILE_WORKFLOW_PACKS_DISABLED`.
+- `packs.paths`: Optional ordered list of explicit pack directories supporting `{project_root}`, `{workspace}`, `{agent_data}`, `{plugin_root}`, `~`, relative, and absolute paths. Unions across layers. Override with `MAKEFILE_WORKFLOW_PACKS_PATHS`.
+- `packs.enforcement`: Default enforcement mode (`"advisory"` default or `"strict"`). Override with `MAKEFILE_WORKFLOW_PACKS_ENFORCEMENT`.
+- `packs.overrides`: Optional per-pack map setting per-pack `enforcement` (`"strict"` or `"advisory"`) and `includePaths` globs (for example `["firmware/**"]`). Merges recursively across config layers.
+
+Packs stack in deterministic precedence order (`ticket_packs.json` > `packs.paths` > `packs.enabled`), subtracting `packs.disabled`.
+Activation evaluates planned files at Target 15 and Target 20.
+At Target 30, Target 40, and Target 50, activation evaluates changed Git diff files intersected with `includePaths` globs.
+Untouched repository languages never activate packs.
+When zero packs are configured, resolution takes a fast no-op path with zero directory scans.
 
 ---
 

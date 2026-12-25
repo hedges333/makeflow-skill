@@ -182,5 +182,20 @@
     "ruleTimeoutSeconds": 30.0,
     "$comment_lockWaitSeconds": "Max seconds waiting for a Semgrep pool slot",
     "lockWaitSeconds": 180.0
+  },
+  "packs": {
+    "$comment": "Opt-in Scar Pack standards and enforcement",
+    "$comment_enabled": "Ordered opt-in pack IDs from discovery roots",
+    "enabled": [],
+    "$comment_disabled": "Pack IDs suppressed in this repository",
+    "disabled": [],
+    "$comment_paths": "Explicit pack directories or submodules",
+    "paths": [],
+    "$comment_enforcement": "Default mode: 'strict' or 'advisory'",
+    "enforcement": "advisory",
+    "$comment_overrides": "Per-pack enforcement and includePaths overrides",
+    "overrides": {
+      "$comment": "Per-pack enforcement and includePaths overrides"
+    }
   }
 }

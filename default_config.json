@@ -107,6 +107,14 @@
     "ruleTimeoutSeconds": 30.0,
     "lockWaitSeconds": 180.0
   },
+  "packs": {
+    "$comment": "Optional opt-in Scar Pack framework (GH-680). Cascades default -> user-global -> .workflow/config.json -> MAKEFILE_WORKFLOW_PACKS_* env overrides. enabled, disabled, and paths union across layers (env > project > global). overrides merges per-pack enforcement ('strict' or 'advisory') and includePaths globs.",
+    "enabled": [],
+    "disabled": [],
+    "paths": [],
+    "enforcement": "advisory",
+    "overrides": {}
+  },
   "targets": {
     "T00": {
       "next": ["T10", "T15", "T20", "T30", "T40", "T42", "T45", "T50", "T60", "T70", "T75", "T80", "T90"],

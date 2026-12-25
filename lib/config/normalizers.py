@@ -18,6 +18,7 @@ from lib.config.defaults import (
     DEFAULT_GUARDS_OUTPUT_LIMIT_MODE,
     DEFAULT_GUARDS_SCHEDULE_POLL_MODE,
     DEFAULT_NOTIFICATIONS_SOUND_FILE,
+    DEFAULT_PACKS_ENFORCEMENT,
     DEFAULT_REVIEW_AUTO_REMEDIATE,
     DEFAULT_REVIEW_AUTO_REMEDIATE_MAX_ROUNDS,
     DEFAULT_REVIEW_INCREMENTAL_MAX_DELTA_RATIO,
@@ -41,6 +42,10 @@ from lib.config.defaults import (
     GUARDS_SCHEDULE_POLL_MODE_ENV_VAR,
     NOTIFICATIONS_BOOL_ENV_MAPPINGS,
     NOTIFICATIONS_SOUND_FILE_ENV_VAR,
+    PACKS_DISABLED_ENV_VAR,
+    PACKS_ENABLED_ENV_VAR,
+    PACKS_ENFORCEMENT_ENV_VAR,
+    PACKS_PATHS_ENV_VAR,
     RELEASE_PROMPT_ON_FINISH_ENV_VAR,
     REVIEW_AUTO_REMEDIATE_ENV_VAR,
     REVIEW_AUTO_REMEDIATE_MAX_ROUNDS_ENV_VAR,
@@ -65,6 +70,7 @@ from lib.config.defaults import (
     TRACKER_STR_ENV_MAPPINGS,
     VALID_GUARDS_OUTPUT_LIMIT_MODES,
     VALID_GUARDS_SCHEDULE_POLL_MODES,
+    VALID_PACKS_ENFORCEMENT_MODES,
     VALID_PLANNING_BDD_MODES,
     VALID_REVIEW_AUTO_REMEDIATE_MODES,
     VALID_REVIEW_NBO_DISPLAY_FORMATS,
@@ -989,4 +995,87 @@ def _apply_notifications_env_overrides(
     if parsed is not None:
       notifications_cfg[key] = parsed
       applied.append((env_var, parsed))
+  return applied
+
+
+def _normalize_packs_overrides(raw_overrides):
+  """Normalizes per-pack ``packs.overrides`` mapping without mutating inputs."""
+  if not isinstance(raw_overrides, dict):
+    return {}
+  normalized = {}
+  for pack_id, raw_entry in raw_overrides.items():
+    if not isinstance(pack_id, str):
+      continue
+    cleaned_id = pack_id.strip()
+    if not cleaned_id or cleaned_id.startswith("$comment"):
+      continue
+    if not isinstance(raw_entry, dict):
+      continue
+    entry = {}
+    raw_enf = raw_entry.get("enforcement")
+    if isinstance(raw_enf, str):
+      cleaned_enf = raw_enf.strip().lower()
+      if cleaned_enf in VALID_PACKS_ENFORCEMENT_MODES:
+        entry["enforcement"] = cleaned_enf
+    if "includePaths" in raw_entry:
+      inc_paths = _union_str_lists(raw_entry.get("includePaths"))
+      if inc_paths:
+        entry["includePaths"] = inc_paths
+    if entry:
+      normalized[cleaned_id] = copy.deepcopy(entry)
+  return normalized
+
+
+def _normalize_packs_config(raw_packs, home_dir=None):
+  """Normalizes ``packs`` configuration block to validated opt-in pack settings."""
+  packs_dict = raw_packs if isinstance(raw_packs, dict) else {}
+  enabled = _union_str_lists(packs_dict.get("enabled"))
+  disabled = _union_str_lists(packs_dict.get("disabled"))
+  paths = _union_path_lists(packs_dict.get("paths"), home_dir=home_dir)
+  raw_enf = packs_dict.get("enforcement")
+  enforcement = DEFAULT_PACKS_ENFORCEMENT
+  if isinstance(raw_enf, str):
+    cleaned_enf = raw_enf.strip().lower()
+    if cleaned_enf in VALID_PACKS_ENFORCEMENT_MODES:
+      enforcement = cleaned_enf
+  overrides = _normalize_packs_overrides(packs_dict.get("overrides"))
+  return {
+      "enabled": enabled,
+      "disabled": disabled,
+      "paths": paths,
+      "enforcement": enforcement,
+      "overrides": overrides,
+  }
+
+
+def _apply_packs_env_overrides(
+    packs_cfg, env: Optional[Mapping[str, str]] = None, home_dir=None
+):
+  """Applies validated ``packs`` environment overrides onto ``packs_cfg``."""
+  source = os.environ if env is None else env
+  applied = []
+  env_enabled = _parse_csv_env(PACKS_ENABLED_ENV_VAR, env=source)
+  if env_enabled:
+    packs_cfg["enabled"] = _union_str_lists(
+        env_enabled, packs_cfg.get("enabled")
+    )
+    applied.append((PACKS_ENABLED_ENV_VAR, ",".join(env_enabled)))
+  env_disabled = _parse_csv_env(PACKS_DISABLED_ENV_VAR, env=source)
+  if env_disabled:
+    packs_cfg["disabled"] = _union_str_lists(
+        env_disabled, packs_cfg.get("disabled")
+    )
+    applied.append((PACKS_DISABLED_ENV_VAR, ",".join(env_disabled)))
+  env_paths = _parse_csv_env(PACKS_PATHS_ENV_VAR, env=source)
+  if env_paths:
+    packs_cfg["paths"] = _union_path_lists(
+        env_paths, packs_cfg.get("paths"), home_dir=home_dir
+    )
+    applied.append((PACKS_PATHS_ENV_VAR, ",".join(env_paths)))
+  raw_enf = source.get(PACKS_ENFORCEMENT_ENV_VAR)
+  if raw_enf is not None:
+    cleaned_enf = raw_enf.strip().lower()
+    if cleaned_enf in VALID_PACKS_ENFORCEMENT_MODES:
+      packs_cfg["enforcement"] = cleaned_enf
+      applied.append((PACKS_ENFORCEMENT_ENV_VAR, cleaned_enf))
   return applied

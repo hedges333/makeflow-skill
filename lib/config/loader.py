@@ -33,6 +33,7 @@ from lib.config.normalizers import (
     _apply_forge_env_overrides,
     _apply_guards_env_overrides,
     _apply_notifications_env_overrides,
+    _apply_packs_env_overrides,
     _apply_release_env_overrides,
     _apply_review_env_overrides,
     _apply_scars_env_overrides,
@@ -44,6 +45,7 @@ from lib.config.normalizers import (
     _normalize_forge_config,
     _normalize_guards_config,
     _normalize_notifications_config,
+    _normalize_packs_config,
     _normalize_planning_config,
     _normalize_release_config,
     _normalize_review_config,
@@ -159,6 +161,27 @@ def _load_cascaded_config_layers(
       "extraConfigs": _union_str_lists(*semgrep_lists_by_key["extraConfigs"]),
   }
   return loaded_layers, loaded_sources, union_db_cfg, union_semgrep_cfg
+
+
+def _collect_cascaded_packs_lists(loaded_layers, home_dir=None):
+  """Unions ``packs`` list fields across config layers with higher precedence first."""
+  enabled_lists = []
+  disabled_lists = []
+  path_lists = []
+  for _, layer_data in reversed(loaded_layers):
+    raw_packs = layer_data.get("packs")
+    if isinstance(raw_packs, dict):
+      if "enabled" in raw_packs:
+        enabled_lists.append(raw_packs["enabled"])
+      if "disabled" in raw_packs:
+        disabled_lists.append(raw_packs["disabled"])
+      if "paths" in raw_packs:
+        path_lists.append(raw_packs["paths"])
+  return {
+      "enabled": _union_str_lists(*enabled_lists),
+      "disabled": _union_str_lists(*disabled_lists),
+      "paths": _union_path_lists(*path_lists, home_dir=home_dir),
+  }
 
 
 def load_default_config(plugin_root=None):
@@ -285,6 +308,21 @@ class WorkflowConfigLoader:
         union_semgrep_cfg["extraConfigs"],
         semgrep_cfg["extraConfigs"],
     )
+    packs_cfg = _normalize_packs_config(
+        merged_cfg.get("packs"), home_dir=ctx.home_dir
+    )
+    union_packs_cfg = _collect_cascaded_packs_lists(
+        loaded_layers, home_dir=ctx.home_dir
+    )
+    packs_cfg["enabled"] = _union_str_lists(
+        union_packs_cfg["enabled"], packs_cfg["enabled"]
+    )
+    packs_cfg["disabled"] = _union_str_lists(
+        union_packs_cfg["disabled"], packs_cfg["disabled"]
+    )
+    packs_cfg["paths"] = _union_path_lists(
+        union_packs_cfg["paths"], packs_cfg["paths"], home_dir=ctx.home_dir
+    )
     ci_cfg = _normalize_ci_config(merged_cfg.get("ci"))
     forge_cfg = _normalize_forge_config(merged_cfg.get("forge"))
     tracker_cfg = _normalize_tracker_config(merged_cfg.get("tracker"))
@@ -351,6 +389,11 @@ class WorkflowConfigLoader:
     ):
       env_applied.append(env_var)
 
+    for env_var, _ in _apply_packs_env_overrides(
+        packs_cfg, env=env_map, home_dir=ctx.home_dir
+    ):
+      env_applied.append(env_var)
+
     for env_var, _ in _apply_testing_env_overrides(testing_cfg, env=env_map):
       env_applied.append(env_var)
 
@@ -393,6 +436,7 @@ class WorkflowConfigLoader:
         "testing": testing_cfg,
         "scars": scars_cfg,
         "semgrep": semgrep_cfg,
+        "packs": packs_cfg,
         "configSources": [path for path, _ in loaded_sources],
     }, source
 
@@ -594,6 +638,27 @@ class WorkflowConfigLoader:
         "ruleTimeoutSeconds": default_semgrep["ruleTimeoutSeconds"],
         "lockWaitSeconds": default_semgrep["lockWaitSeconds"],
     }
+    default_packs = _normalize_packs_config(
+        config.get("packs"), home_dir=ctx.home_dir
+    )
+    union_packs_cfg = _collect_cascaded_packs_lists(
+        loaded_layers, home_dir=ctx.home_dir
+    )
+    config["packs"] = {
+        "enabled": _union_str_lists(
+            union_packs_cfg["enabled"], default_packs["enabled"]
+        ),
+        "disabled": _union_str_lists(
+            union_packs_cfg["disabled"], default_packs["disabled"]
+        ),
+        "paths": _union_path_lists(
+            union_packs_cfg["paths"],
+            default_packs["paths"],
+            home_dir=ctx.home_dir,
+        ),
+        "enforcement": default_packs["enforcement"],
+        "overrides": default_packs["overrides"],
+    }
     config["configSources"] = [path for path, _ in loaded_sources]
     config["configSource"] = (
         loaded_sources[-1][0] if loaded_sources else "defaults"
@@ -646,6 +711,11 @@ class WorkflowConfigLoader:
 
     for env_var, val in _apply_semgrep_env_overrides(
         config["semgrep"], env=env_map, home_dir=ctx.home_dir
+    ):
+      config["envOverrides"].append(f"{env_var}={val}")
+
+    for env_var, val in _apply_packs_env_overrides(
+        config["packs"], env=env_map, home_dir=ctx.home_dir
     ):
       config["envOverrides"].append(f"{env_var}={val}")
 
