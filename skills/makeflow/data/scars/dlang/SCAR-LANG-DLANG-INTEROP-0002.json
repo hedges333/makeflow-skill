@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DLANG-INTEROP-0002",
+  "original_id": null,
+  "title": "Match Platform C ABI Types via `core.stdc.config` and Mark `extern(C)` Callbacks `nothrow`",
+  "category": "INTEROP",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SIGSEGV",
+    "SIGABRT"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Declaring `extern(C)` function signatures, C structs, or callbacks invoked from C libraries in D",
+  "wound": "D `long` is always 64-bit while C `long` is 32-bit on Windows x64 and 32-bit platforms, causing ABI struct misalignment and stack corruption. Throwing D exceptions across `extern(C)` boundaries unwinds through C frames unsafely.",
+  "trap": "Developers translate C `long` directly to D `long` and omit `nothrow` on D callbacks registered with C libraries.",
+  "circuit_breaker": "If an `extern(C)` binding maps C `long` to D `long` or allows throwing callbacks, stop and fix ABI.",
+  "reflex": "Import `c_long` and `c_ulong` from `core.stdc.config` and fixed widths from `core.stdc.stdint`. Mark every `extern(C)` callback `nothrow` and trap `Exception` inside it.",
+  "socratic_probe": "Do all `extern(C)` bindings use `c_long` and `core.stdc.stdint` widths across LP64 and LLP64? Should you halt to mark every C callback `nothrow` and trap exceptions internally?",
+  "keywords": [
+    "dlang core.stdc.config c_long c_ulong",
+    "dlang extern(C) callback nothrow",
+    "dlang C ABI struct layout",
+    "dlang core.stdc.stdint C types",
+    "dlang Windows x64 LLP64 C long",
+    "dlang C function pointer callback",
+    "dlang exception across extern(C)",
+    "dlang ImportC C header binding",
+    "dlang interfaceToC integer widths",
+    "dlang extern(C) struct alignment",
+    "dlang FFI callback exception boundary"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Language Specification (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/spec/interfaceToC.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

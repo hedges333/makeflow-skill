@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-DLANG-TYPE-0003",
+  "original_id": null,
+  "title": "Never Cast Away Transitive `const` or `immutable` to Mutate Data",
+  "category": "TYPE",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Working with `const`, `immutable`, `inout`, or `std.exception.assumeUnique` in D",
+  "wound": "Casting away `const` or `immutable` and writing through the result triggers undefined behavior in D. Compilers cache `immutable` reads across calls and may place immutable globals in read-only memory pages.",
+  "trap": "Developers apply C++ `const_cast` habits via `cast()` to implement lazy caching, reference counts, or in-place fixes on `const` data.",
+  "circuit_breaker": "If code uses `cast()` to strip `const` or `immutable` before mutating, stop and redesign ownership.",
+  "reflex": "Keep mutable state separate from `const` and `immutable` graphs. Build mutable buffers inside `pure` factory functions, or verify sole ownership before `assumeUnique`.",
+  "socratic_probe": "Does this `cast()` strip `const` or `immutable` to mutate memory? Should you stop and use a `pure` constructor or separate mutable state instead?",
+  "keywords": [
+    "dlang cast immutable const",
+    "dlang transitive const immutable",
+    "dlang std.exception.assumeUnique",
+    "dlang pure function immutable conversion",
+    "dlang inout qualifier method",
+    "dlang logical const caching dlang",
+    "dlang remove const cast()",
+    "dlang immutable data mutation",
+    "dlang read only memory segment dlang",
+    "dlang qualifier cast safety",
+    "dlang head mutable tail const"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Language Specification (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/spec/const3.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

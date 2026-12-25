@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-DLANG-SYS-0001",
+  "original_id": null,
+  "title": "Never Allocate GC Memory or Dereference GC References Inside Class Destructors",
+  "category": "SYS",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "InvalidMemoryOperationError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing `~this()` destructors on GC-allocated D `class` types or releasing OS handles during teardown",
+  "wound": "The D GC runs class destructors in arbitrary order during collection cycles. Allocating GC memory inside `~this()` aborts with `InvalidMemoryOperationError`, and dereferencing member objects accesses already-finalized memory.",
+  "trap": "Developers log formatted strings, append to slices, or call methods on GC-managed child objects inside class `~this()`.",
+  "circuit_breaker": "If a class `~this()` allocates GC memory or dereferences GC-managed fields, stop and move teardown to deterministic cleanup.",
+  "reflex": "Free only non-GC OS handles inside class `~this()`. Use stack `struct` RAII, `scope(exit)`, or explicit `close()` methods for deterministic resource teardown.",
+  "socratic_probe": "Can this class `~this()` allocate on the GC heap or touch already-collected member references? Should you halt and move teardown into `scope(exit)`, `close()`, or a `struct`?",
+  "keywords": [
+    "dlang class destructor ~this",
+    "dlang GC finalizer cleanup",
+    "dlang deterministic resource teardown",
+    "dlang scope(exit) close handle",
+    "dlang struct RAII destructor",
+    "dlang destroy class instance",
+    "dlang file descriptor cleanup class",
+    "dlang nogc destructor class",
+    "dlang class finalization order",
+    "dlang GC sweep destructor rules",
+    "dlang explicit close method dlang"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Language Specification (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/spec/class.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

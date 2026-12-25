@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-DLANG-TYPE-0004",
+  "original_id": null,
+  "title": "Pair Custom `opEquals` with Matching `toHash` and Guard Null Class References with `is null`",
+  "category": "TYPE",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing custom equality or hashing on D structs and classes, or comparing class references against `null`",
+  "wound": "Overriding `opEquals` without a matching `toHash` breaks associative array lookups. Comparing class variables with `a == b` invokes `object.opEquals` instead of checking reference identity.",
+  "trap": "Developers define `opEquals` alone on key types and compare class references with `==` instead of `is`.",
+  "circuit_breaker": "",
+  "reflex": "Define `toHash` whenever defining `opEquals` so equal instances return identical hashes. Check class reference identity strictly with `obj is null` and `obj !is null`.",
+  "socratic_probe": "If two instances compare equal via `opEquals`, does `toHash` return the exact same `size_t` value? Do all class null checks use `is null` or `!is null`?",
+  "keywords": [
+    "dlang opEquals toHash",
+    "dlang custom associative array key",
+    "dlang class is null identity",
+    "dlang struct hash key",
+    "dlang Object opEquals override",
+    "dlang size_t toHash const nothrow",
+    "dlang hashOf struct fields",
+    "dlang class reference comparison",
+    "dlang null reference check dlang",
+    "dlang struct equality operator",
+    "dlang associative array custom key type"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Language Specification (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/spec/hash-map.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

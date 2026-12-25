@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DLANG-DATA-0001",
+  "original_id": null,
+  "title": "Guard Dynamic Array Slice Stomping and Reallocation Detachment on `~=` Appends",
+  "category": "DATA",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Slicing, appending with `~=`, or calling `assumeSafeAppend` on D dynamic arrays (`T[]`)",
+  "wound": "Appending with `~=` to a slice silently reallocates when `.capacity` is zero and detaches shared views. Calling `assumeSafeAppend` while another slice still references trailing elements overwrites live sibling data.",
+  "trap": "Developers assume slices own exclusive backing buffers or that `~=` always mutates shared arrays in place.",
+  "circuit_breaker": "If code calls `assumeSafeAppend` or relies on `~=` mutating a shared slice in place, stop and audit slice ownership.",
+  "reflex": "Copy shared slices with `.dup` or `.idup` before mutating. Pass slices by `ref` when callers expect appends to remain visible.",
+  "socratic_probe": "Can another live slice reference elements past this buffer before calling `assumeSafeAppend`? Should you stop and audit slice ownership or detach with `.dup`?",
+  "keywords": [
+    "dlang dynamic array slice",
+    "dlang slice append ~=",
+    "dlang array capacity reallocation",
+    "dlang assumeSafeAppend buffer reuse",
+    "dlang slice dup idup copy",
+    "dlang shared slice view",
+    "dlang ref slice parameter",
+    "dlang array stomping protection",
+    "dlang subslice length shrink",
+    "dlang T[] fat pointer",
+    "dlang slice ownership detachment",
+    "dlang runtime array append"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Language Articles (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/articles/d-array-article.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

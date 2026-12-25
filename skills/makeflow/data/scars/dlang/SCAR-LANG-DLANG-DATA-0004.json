@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DLANG-DATA-0004",
+  "original_id": null,
+  "title": "Avoid Shared Mutable Reference Initializers in Struct `.init` Defaults",
+  "category": "DATA",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Declaring default field values on D `struct` types containing classes, dynamic arrays, or associative arrays",
+  "wound": "Evaluating `Foo f = new Foo()` or `int[] items = [1, 2]` as a struct field default embeds one shared object in `T.init`. Every struct instance then mutates the same backing object across unrelated callers.",
+  "trap": "Developers assume field initializers on a D `struct` run fresh per instance like class constructors in Java or C#.",
+  "circuit_breaker": "If a struct field default allocates a mutable class, slice, or associative array, stop and move it.",
+  "reflex": "Keep struct field defaults immutable or `null`. Allocate per-instance mutable fields inside a constructor or factory, or mark defaults `immutable`.",
+  "socratic_probe": "Does any D `struct` field initializer allocate a mutable reference shared inside `T.init`? Should you halt and move allocation to a constructor or factory?",
+  "keywords": [
+    "dlang struct field default initializer",
+    "dlang struct T.init shared state",
+    "dlang struct mutable array member",
+    "dlang struct class field default",
+    "dlang struct associative array default",
+    "dlang struct factory constructor",
+    "dlang compile time struct init",
+    "dlang CTFE struct default value",
+    "dlang struct default construction",
+    "dlang disable this struct factory",
+    "dlang immutable struct field default",
+    "dlang struct member initialization"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Language Specification (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/spec/struct.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

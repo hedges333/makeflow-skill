@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-DLANG-PERF-0002",
+  "original_id": null,
+  "title": "Preallocate with `reserve` or `std.array.appender` Instead of Loop `~=` Concatenation",
+  "category": "PERF",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building dynamic arrays or strings iteratively inside loops in D",
+  "wound": "Repeated `~=` appends inside hot loops query GC block capacity metadata on every step and trigger repeated reallocations and copies.",
+  "trap": "Developers write `result ~= item` or `str ~= part` inside large loops without reserving capacity or using an `Appender`.",
+  "circuit_breaker": "",
+  "reflex": "Use `std.array.appender!(T[])` with `.reserve(n)` for iterative building, or call `arr.reserve(expectedLen)` before looping.",
+  "socratic_probe": "Does this hot loop append with `~=` repeatedly without `reserve` or `std.array.appender`? Would preallocating capacity cut repeated GC lookups and copies?",
+  "keywords": [
+    "dlang std.array.appender",
+    "dlang array reserve preallocate",
+    "dlang string building loop",
+    "dlang ~= append performance",
+    "dlang Appender put data",
+    "dlang dynamic array growth loop",
+    "dlang GC capacity metadata lookup",
+    "dlang formattedWrite appender",
+    "dlang OutputRange string builder",
+    "dlang preallocate slice capacity",
+    "dlang efficient string concatenation dlang"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Language Articles (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/articles/d-array-article.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

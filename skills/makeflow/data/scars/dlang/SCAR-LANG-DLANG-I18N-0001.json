@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-DLANG-I18N-0001",
+  "original_id": null,
+  "title": "Opt Out of Implicit UTF-8 Auto-Decoding Explicitly with `byCodeUnit`, `byDchar`, or `byGrapheme`",
+  "category": "I18N",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "UTFException"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Processing `string` values with `std.algorithm`, `std.range`, or Unicode indexing in D",
+  "wound": "D `string` indexes UTF-8 bytes via `.length` and `s[i]`, while Phobos range algorithms auto-decode elements into `dchar` code points. Mixing byte offsets with decoded ranges corrupts slices, adds decoding cost, and throws `UTFException` on invalid bytes.",
+  "trap": "Developers assume `s.length` matches `s.walkLength` or pass raw `string` directly into byte-oriented range algorithms.",
+  "circuit_breaker": "",
+  "reflex": "Wrap strings with `std.utf.byCodeUnit` for bytes, `byDchar` for code points, and `std.uni.byGrapheme` for graphemes. Validate untrusted UTF-8 explicitly.",
+  "socratic_probe": "Does this string pipeline rely on implicit Phobos `dchar` auto-decoding or mix byte lengths with code points? Should you explicitly select `byCodeUnit`, `byDchar`, or `byGrapheme`?",
+  "keywords": [
+    "dlang string auto decoding",
+    "dlang std.utf byCodeUnit",
+    "dlang std.utf byDchar",
+    "dlang std.uni byGrapheme",
+    "dlang UTF-8 string length walkLength",
+    "dlang string range algorithm",
+    "dlang immutable char[] indexing",
+    "dlang Unicode string slicing dlang",
+    "dlang ASCII text processing phobos",
+    "dlang UTF-8 validation std.utf",
+    "dlang string code unit vs code point"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Phobos Documentation (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/phobos/std_utf.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

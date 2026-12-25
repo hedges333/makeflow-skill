@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-DLANG-TYPE-0001",
+  "original_id": null,
+  "title": "Avoid Self-Referential Interior Pointers in Movable D Structs",
+  "category": "TYPE",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing D `struct` types containing pointers, slices into inline static arrays, or intrusive nodes",
+  "wound": "The D language allows compilers and `std.algorithm.mutation.move` to relocate structs via bitwise copy without running user hooks. Any pointer or slice targeting an inline struct field dangles immediately after relocation.",
+  "trap": "Developers store `char* cur = &buf[0]` or a slice of an internal `T[N]` member inside a `struct` as in pinned C++ classes.",
+  "circuit_breaker": "If a D `struct` stores a pointer or slice targeting its own inline fields, stop and use an index.",
+  "reflex": "Store integer offsets (`size_t`) instead of interior pointers, or allocate referenced storage separately on the heap or inside a `class`.",
+  "socratic_probe": "Does this `struct` store any pointer or slice into its own inline fields? Should you halt and replace interior pointers with `size_t` offsets or heap storage?",
+  "keywords": [
+    "dlang struct interior pointer",
+    "dlang struct self referential pointer",
+    "dlang std.algorithm.mutation.move struct",
+    "dlang struct bitwise relocation",
+    "dlang inline buffer struct offset",
+    "dlang small buffer optimization struct",
+    "dlang struct move semantics",
+    "dlang intrusive list struct dlang",
+    "dlang struct slice member own buffer",
+    "dlang struct NRVO return relocation",
+    "dlang movable value type struct"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Language Specification (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/spec/struct.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

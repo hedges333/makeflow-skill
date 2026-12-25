@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DLANG-SEC-0002",
+  "original_id": null,
+  "title": "Prevent Stack Static Array Slice Escapes with `scope`, `return`, and `-preview=dip1000`",
+  "category": "SEC",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Slicing stack-allocated static arrays (`T[N]`) or passing stack buffer views into functions in D",
+  "wound": "Taking `buf[]` from a local static array `ubyte[256] buf` creates a dynamic slice pointing to the current stack frame. Returning or storing that slice without `-preview=dip1000` leaves a dangling pointer after the function exits.",
+  "trap": "Developers pass `buf[]` to APIs expecting `T[]` assuming dynamic slices always point to GC-managed heap memory.",
+  "circuit_breaker": "If code slices a local static array `T[N]` and lets it escape, stop and copy or enforce `scope`.",
+  "reflex": "Compile with `-preview=dip1000` and mark non-escaping slice parameters `scope`. Call `.dup` or `.idup` whenever a static array slice must outlive its stack frame.",
+  "socratic_probe": "Can a slice of a stack static array `T[N]` escape its declaring frame? Should you halt to add `scope`, `-preview=dip1000`, or `.dup`?",
+  "keywords": [
+    "dlang static array slice",
+    "dlang stack buffer slice",
+    "dlang dip1000 scope return",
+    "dlang preview dip1000 flag",
+    "dlang T[N] dynamic slice conversion",
+    "dlang scope parameter lifetime",
+    "dlang return ref return scope",
+    "dlang local array slicing",
+    "dlang fixed size stack buffer",
+    "dlang slice lifetime escape",
+    "dlang safe stack allocation",
+    "dlang dub dflags dip1000"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Language Specification (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/spec/arrays.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

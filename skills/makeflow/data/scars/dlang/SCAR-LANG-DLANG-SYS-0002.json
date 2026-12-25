@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-DLANG-SYS-0002",
+  "original_id": null,
+  "title": "Register Non-GC Heap Allocations Containing GC Pointers with `GC.addRange`",
+  "category": "SYS",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing D GC-managed pointers, slices, or class references inside `malloc`, `calloc`, or custom-allocator buffers",
+  "wound": "The D garbage collector scans stacks, globals, and GC blocks, not raw `malloc` or custom-allocator memory. Any GC object referenced only from manual heap memory gets collected while still in use.",
+  "trap": "Developers place D `string`, slice, or `class` fields inside `core.stdc.stdlib.malloc` containers without registering roots.",
+  "circuit_breaker": "If manual `malloc` or custom-allocator memory stores GC-managed references without `GC.addRange`, stop and register the range.",
+  "reflex": "Call `GC.addRange(ptr, size)` after allocating non-GC memory that holds GC pointers. Pair every call with `GC.removeRange(ptr)` before calling `free(ptr)`.",
+  "socratic_probe": "Does this `malloc` or custom-allocator buffer store any GC-managed pointer or slice? Should you halt to pair `GC.addRange` with `GC.removeRange` before `free`?",
+  "keywords": [
+    "dlang GC.addRange GC.removeRange",
+    "dlang core.memory GC roots",
+    "dlang malloc storing GC pointers",
+    "dlang custom allocator GC scanning",
+    "dlang emplace manual memory",
+    "dlang calloc GC reference",
+    "dlang GC.addRoot GC.removeRoot",
+    "dlang manual heap container dlang",
+    "dlang std.experimental.allocator GC",
+    "dlang non GC memory root registration",
+    "dlang hybrid GC manual memory"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Language Specification (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/spec/garbage.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

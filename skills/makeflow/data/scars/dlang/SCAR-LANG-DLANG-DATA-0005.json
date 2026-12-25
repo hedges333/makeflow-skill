@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-DLANG-DATA-0005",
+  "original_id": null,
+  "title": "Use `ref` Iteration in `foreach` When Mutating Struct Elements In Place",
+  "category": "DATA",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Iterating over arrays or ranges of D `struct` values with `foreach` to update fields in place",
+  "wound": "Writing `foreach (item; records)` copies each `struct` element by value on every iteration. Field assignments like `item.count += 1` modify only the temporary local copy and silently leave the source array unchanged.",
+  "trap": "Developers treat D `struct` elements like reference-typed classes when mutating fields inside a `foreach` loop.",
+  "circuit_breaker": "",
+  "reflex": "Qualify the loop variable with `foreach (ref item; records)` for in-place struct mutation. Use `foreach (ref const item; records)` to avoid copying large read-only structs.",
+  "socratic_probe": "Does this `foreach` loop mutate fields on value-typed `struct` elements without `ref`? Would `foreach (ref item; records)` or `foreach (ref const item; records)` match the intent?",
+  "keywords": [
+    "dlang foreach ref struct",
+    "dlang foreach value copy struct",
+    "dlang mutate struct array in place",
+    "dlang foreach ref const large struct",
+    "dlang struct array iteration",
+    "dlang foreach loop variable reference",
+    "dlang struct element update loop",
+    "dlang slice of structs foreach",
+    "dlang value type iteration dlang",
+    "dlang avoid struct copy foreach",
+    "dlang range ref front foreach"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Language Specification (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/spec/statement.html#ForeachStatement",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

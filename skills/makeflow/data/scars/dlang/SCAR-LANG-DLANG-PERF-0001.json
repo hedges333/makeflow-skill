@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-DLANG-PERF-0001",
+  "original_id": null,
+  "title": "Eliminate Hidden GC Allocations in `@nogc` and Real-Time Paths",
+  "category": "PERF",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing low-latency, real-time, audio, game-loop, or `@nogc` D functions",
+  "wound": "Array literals `[a, b]`, delegate closures capturing stack variables, `~` concatenation, associative array literals, and `new Exception(...)` silently allocate on the GC heap and trigger stop-the-world pauses.",
+  "trap": "Developers assume only explicit `new` calls allocate GC memory and overlook implicit heap closures and dynamic array literals.",
+  "circuit_breaker": "If a real-time path uses array literals, closures, or `~` without `@nogc`, stop and audit allocations.",
+  "reflex": "Annotate latency-critical functions `@nogc` and compile with `-vgc` to inspect allocations. Use `static immutable` or fixed `T[N]` arrays, `scope` delegates, and stack buffers.",
+  "socratic_probe": "Have you checked this hot path with `@nogc` and `-vgc` for closures or array literals? Should you halt and replace heap allocations with `T[N]` or `scope` delegates?",
+  "keywords": [
+    "dlang @nogc real time path",
+    "dlang -vgc compiler flag",
+    "dlang hidden GC allocation",
+    "dlang delegate closure heap allocation",
+    "dlang scope delegate parameter",
+    "dlang array literal static array",
+    "dlang nogc exception alternative",
+    "dlang game loop zero allocation",
+    "dlang audio thread nogc",
+    "dlang static immutable array literal",
+    "dlang GC pause avoidance",
+    "dlang ldc2 dmd vgc profile"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Language Specification (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/spec/function.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

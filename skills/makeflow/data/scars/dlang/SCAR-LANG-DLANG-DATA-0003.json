@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DLANG-DATA-0003",
+  "original_id": null,
+  "title": "Avoid Mutating Associative Arrays During `foreach` or Across Cached Value Pointers",
+  "category": "DATA",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Iterating, inserting, removing, or caching `in` lookup pointers on D built-in associative arrays (`V[K]`)",
+  "wound": "Adding or removing keys during `foreach` over a D associative array skips entries or corrupts iteration. Calling `.rehash` or inserting keys invalidates `V*` pointers returned by `key in aa`.",
+  "trap": "Developers call `aa.remove(k)` inside `foreach (k, v; aa)` or keep `auto p = k in aa` across subsequent insertions.",
+  "circuit_breaker": "If code mutates or rehashes an associative array during `foreach` or with an `in` pointer, stop.",
+  "reflex": "Snapshot keys with `aa.keys` before mutating an associative array. Re-query `key in aa` after any insertion, deletion, or `.rehash`.",
+  "socratic_probe": "Can any insertion, removal, or `.rehash` run while iterating `aa` or holding an `in` pointer? Should you stop and snapshot `aa.keys` first?",
+  "keywords": [
+    "dlang associative array foreach",
+    "dlang hash map key in aa",
+    "dlang aa.remove during iteration",
+    "dlang associative array rehash",
+    "dlang V[K] value pointer",
+    "dlang aa.keys snapshot",
+    "dlang associative array mutation",
+    "dlang byKeyValue iteration",
+    "dlang hash table bucket reallocation",
+    "dlang associative array update",
+    "dlang built-in dictionary lookup",
+    "dlang aa.require aa.update"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Language Specification (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/spec/hash-map.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
