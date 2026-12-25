@@ -142,6 +142,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-663: Separate autopilot_deferred regrets from human axis2, isolate unscoped scar_id=None rollups, add automation-candidates and deferred-regrets commands, and emit make finish telemetry hints.
 - GH-679: Add duration-weighted LPT test sharding, optional JSON timing manifests (--timings-file and --write-timings), Makefile TIMINGS_FILE and update-test-timings wiring, and baseline tests/test_timings.json.
 - GH-191: Add scripts/manage_scars.py and lib/scars/manager.py for editor-based CRUD, strict validation, atomic deletion, and weighted FTS5 search on local SQLite scar databases.
+- GH-680: Add core Scar Pack manifest schema, packs configuration cascade, opt-in discovery, precedence stacking, polyglot ticket-scoped activation, and Target 15 validation in lib/packs/ and lib/config/.
 
 ### Changed
 
