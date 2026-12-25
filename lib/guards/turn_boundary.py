@@ -2388,8 +2388,10 @@ def evaluate_review_chat_template_boundary(
 
   Enforces Section 5.2 (four-section Blocker Digest) on ``T42 -> T30`` and
   Sections 6.2-6.3 (six canonical headings, ``40_critic_review.md`` link, and
-  ``review.nboDisplayFormat``) on ``T45 -> T50``. Inspects all
-  ``PLANNER_RESPONSE`` steps at or after gate entry so a compliant recovery
+  ``review.nboDisplayFormat``) on ``T45 -> T50``, whether Target 45 was entered
+  via ``approved-review`` or ``relock-nbo-remediation`` (including when all
+  ``Apply`` NBOs were auto-applied and zero unapplied NBOs remain). Inspects
+  all ``PLANNER_RESPONSE`` steps at or after gate entry so a compliant recovery
   presentation unlocks exit without deadlocking the operator. Fails open when
   no readable transcript exists.
 

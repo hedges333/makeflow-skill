@@ -1466,6 +1466,26 @@ def run_relock_nbo_remediation_gate(
       "T45", state_dir=state_dir, workspace_dir=repo_root
   )
   template_suffix = f"\n\n{template_block}" if template_block else ""
+  cfg = resolve_workflow_config(
+      workspace_dir=repo_root if os.path.isdir(repo_root) else None
+  )
+  review_cfg = cfg.get("review") if isinstance(cfg, dict) else {}
+  nbo_fmt = (
+      str(review_cfg.get("nboDisplayFormat") or "list").strip().lower()
+      if isinstance(review_cfg, dict)
+      else "list"
+  )
+  if nbo_fmt not in ("list", "table"):
+    nbo_fmt = "list"
+  raw_mirror = (
+      review_cfg.get("mirrorArtifact") if isinstance(review_cfg, dict) else True
+  )
+  mirror_artifact = raw_mirror if isinstance(raw_mirror, bool) else True
+  mirror_note = (
+      "mirror .workflow/state/40_critic_review.md to <brain>/critic_review.md"
+      if mirror_artifact
+      else "skip <brain>/critic_review.md mirroring (review.mirrorArtifact=false)"
+  )
   payload = {
       "ok": True,
       "target": "T45",
@@ -1476,11 +1496,18 @@ def run_relock_nbo_remediation_gate(
       "skipCriticReauditApplied": True,
   }
   applied_str = ", ".join(pending.applied_nbo_ids)
+  remaining_str = (
+      ", ".join(pending.remaining_nbo_ids) if pending.remaining_nbo_ids else "none"
+  )
   text_output = (
       f"SUCCESS: Verified NBO-only auto-remediation [{applied_str}] (regression"
       f" and static checks passed), re-locked approved_tree.txt ({new_tree_sha[:12]}),"
-      " and entered Target 45 (AWAITING_DECLARATION). Present applied"
-      " remediations and remaining NBOs in chat and stop tool calls for explicit"
+      " and entered Target 45 (AWAITING_DECLARATION). Present the full Target 45"
+      " Six Pillars summary in chat, link .workflow/state/40_critic_review.md,"
+      f" {mirror_note}, format the Non-Blocking Observations section per"
+      f" review.nboDisplayFormat={nbo_fmt} annotating auto-applied NBOs"
+      f" [{applied_str}] versus remaining NBOs [{remaining_str}], append the"
+      " Auto-Remediation Applied summary below, and stop tool calls for explicit"
       f" human approval (SCAR-PROC-0102).{template_suffix}\n"
   )
   return NboRelockOutcome(

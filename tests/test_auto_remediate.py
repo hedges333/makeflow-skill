@@ -804,6 +804,267 @@ class TestNboRelockAndPreToolGuards(unittest.TestCase):
       self.assertIsNone(ar_state.pending_nbo_relock)
       self.assertTrue(ar_state.applied_records[-1].skip_reaudit_applied)
 
+  def test_relock_nbo_remediation_output_and_next_action_preserve_t45_summary_parity(
+      self,
+  ):
+    """GH-637: relock-nbo-remediation stdout and 99_next_action.md enforce full T45 parity across mirror/format modes."""
+    from lib.gates.auto_remediate import (
+        NboRelockRequest,
+        run_relock_nbo_remediation_gate,
+    )
+    from lib.gates.state_machine import advance_workflow_target_outcome
+    from lib.review_chat_template import validate_t45_chat_response
+
+    nbo_apply = {
+        "id": "NBO-1",
+        "pillar": "Architecture",
+        "location": "app.py:1",
+        "relationship": "Somewhat related",
+        "disposition": "Apply",
+        "summary": "Clarify constant name.",
+        "recommended_action": "Rename x to value.",
+    }
+    nbo_skip = {
+        "id": "NBO-2",
+        "pillar": "Reviewer Defense",
+        "location": "app.py:1",
+        "relationship": "Totally unrelated",
+        "disposition": "Skip",
+        "summary": "Optional docstring phrasing.",
+        "recommended_action": "Leave as is.",
+    }
+
+    cases = [
+        ("list", True, [nbo_apply], "all_applied_list_mirror"),
+        ("table", False, [nbo_apply, nbo_skip], "mixed_table_no_mirror"),
+    ]
+    for nbo_fmt, mirror_flag, nbos, label in cases:
+      with self.subTest(case=label):
+        with tempfile.TemporaryDirectory() as repo_dir:
+          tree1 = _init_git_repo_with_file(repo_dir)
+          state_dir = _setup_t40_workspace(
+              repo_dir,
+              {
+                  "autoRemediate": "blockers_and_recommended_nbos",
+                  "autoRemediateMaxRounds": 1,
+                  "skipCriticReauditForNboOnly": True,
+                  "nboDisplayFormat": nbo_fmt,
+                  "mirrorArtifact": mirror_flag,
+              },
+              review_payload=_sample_critic_review(
+                  round_num=1, verdict="APPROVED", nbos=nbos
+              ),
+              tree_sha=tree1,
+          )
+          t30_res = advance_workflow_target_outcome(
+              "T40", "T30", workspace_dir=repo_dir, state_dir=state_dir
+          )
+          self.assertTrue(t30_res.ok, msg=t30_res.message)
+
+          with open(os.path.join(repo_dir, "app.py"), "w", encoding="utf-8") as fh:
+            fh.write("value = 42\n")
+
+          ok_res = run_relock_nbo_remediation_gate(
+              NboRelockRequest(repo_root=repo_dir),
+              regression_runner=lambda *a, **kw: (True, {"ok": True}),
+              static_check_runner=lambda *a, **kw: (True, "ok"),
+          )
+          self.assertTrue(ok_res.ok, msg=str(ok_res.failure))
+          new_tree = ok_res.json_payload["approvedTreeSha"]
+
+          with open(
+              os.path.join(state_dir, "99_next_action.md"), "r", encoding="utf-8"
+          ) as fh:
+            next_action = fh.read()
+
+          for surface_name, text in (
+              ("stdout", ok_res.text_output),
+              ("99_next_action.md", next_action),
+          ):
+            self.assertIn("### 1. Intent", text, msg=surface_name)
+            self.assertIn("### 6. Immune Defenses & Crash Antibodies", text, msg=surface_name)
+            self.assertIn("40_critic_review.md", text, msg=surface_name)
+            self.assertIn("### Non-Blocking Observations", text, msg=surface_name)
+            self.assertIn("### Auto-Remediation Applied", text, msg=surface_name)
+            self.assertIn("Round 1 recommended_nbos [NBO-1]", text, msg=surface_name)
+            self.assertNotIn("Round ?", text, msg=surface_name)
+            self.assertIn(new_tree[:12], text, msg=surface_name)
+            self.assertIn("auto-applied", text.lower(), msg=surface_name)
+            self.assertIn(f"review.nboDisplayFormat={nbo_fmt}", text, msg=surface_name)
+            self.assertNotIn("COMPLETE", text, msg=surface_name)
+            if mirror_flag:
+              self.assertIn("<brain>/critic_review.md", text, msg=surface_name)
+              self.assertNotIn("skip <brain>/critic_review.md mirroring", text, msg=surface_name)
+            else:
+              self.assertIn("skip <brain>/critic_review.md mirroring", text, msg=surface_name)
+            if nbo_fmt == "table":
+              self.assertIn("| # | Observation |", text, msg=surface_name)
+            else:
+              self.assertIn("1. **`NBO-1`**", text, msg=surface_name)
+
+          # Rendered template in stdout itself satisfies Target 45 validator
+          val = validate_t45_chat_response(
+              ok_res.text_output, nbo_display_format=nbo_fmt, has_nbos=True
+          )
+          self.assertTrue(val.valid, msg=f"{label}: {val.errors}")
+
+  def test_t40_to_t30_and_post_remediation_approved_review_emit_parity_guidance(
+      self,
+  ):
+    """GH-637: T40 -> T30 emits non-pausing Round N summary guidance and post-remediation T45 appends Auto-Remediation Applied."""
+    from lib.gates.state_machine import advance_workflow_target_outcome
+
+    # 1. REJECTED blockers T40 -> T30 -> Round 2 APPROVED -> T45
+    with tempfile.TemporaryDirectory() as repo_dir:
+      tree1 = _init_git_repo_with_file(repo_dir)
+      state_dir = _setup_t40_workspace(
+          repo_dir,
+          {
+              "autoRemediate": "blockers",
+              "autoRemediateMaxRounds": 1,
+              "nboDisplayFormat": "table",
+              "mirrorArtifact": False,
+          },
+          review_payload=_sample_critic_review(
+              round_num=1, verdict="REJECTED"
+          ),
+          tree_sha=tree1,
+      )
+      t30_res = advance_workflow_target_outcome(
+          "T40", "T30", workspace_dir=repo_dir, state_dir=state_dir
+      )
+      self.assertTrue(t30_res.ok, msg=t30_res.message)
+      self.assertIn("Round 1", t30_res.message)
+      self.assertIn("BLOCKER-1", t30_res.message)
+      self.assertIn("### 1. Blocker Manifest", t30_res.message)
+      self.assertIn("without pausing", t30_res.message.lower())
+      self.assertNotIn("stop tool calls", t30_res.message.lower())
+
+      # Simulate Round 2 APPROVED with 0 NBOs entering T45 via approved-review
+      with open(
+          os.path.join(state_dir, "active_target.json"), "w", encoding="utf-8"
+      ) as fh:
+        json.dump(
+            {
+                "target": "T40",
+                "targetName": "adversarial-review",
+                "previousTarget": "T30",
+                "status": "ACTIVE",
+                "complete": False,
+                "minReviewRound": 2,
+                "reviewTreeSha": tree1,
+            },
+            fh,
+        )
+      with open(
+          os.path.join(state_dir, "40_critic_review.json"), "w", encoding="utf-8"
+      ) as fh:
+        json.dump(
+            _sample_critic_review(round_num=2, verdict="APPROVED", nbos=[]),
+            fh,
+        )
+      t45_res = advance_workflow_target_outcome(
+          "T40",
+          "T45",
+          evidence={"blockersCount": 0},
+          workspace_dir=repo_dir,
+          state_dir=state_dir,
+      )
+      self.assertTrue(t45_res.ok, msg=t45_res.message)
+      self.assertIn("### 1. Intent", t45_res.message)
+      self.assertIn("### Auto-Remediation Applied", t45_res.message)
+      self.assertIn("Round 1 blockers [BLOCKER-1]", t45_res.message)
+      self.assertNotIn("Round ?", t45_res.message)
+      self.assertIn("BLOCKER-1", t45_res.message)
+      self.assertIn("skip <brain>/critic_review.md mirroring", t45_res.message)
+
+    # 2. APPROVED Apply NBOs T40 -> T30 emits Six Pillars + NBO summary guidance without pausing,
+    # and under skipCriticReauditForNboOnly=False a fresh Round 2 NBO-1 is NOT annotated auto-applied
+    nbo_apply = {
+        "id": "NBO-1",
+        "pillar": "Architecture",
+        "location": "app.py:1",
+        "relationship": "Somewhat related",
+        "disposition": "Apply",
+        "summary": "Clarify constant name.",
+        "recommended_action": "Rename x to value.",
+    }
+    nbo_round2 = {
+        "id": "NBO-1",
+        "pillar": "Reviewer Defense",
+        "location": "app.py:2",
+        "relationship": "Totally unrelated",
+        "disposition": "Skip",
+        "summary": "Fresh Round 2 NBO not auto-applied.",
+        "recommended_action": "Skip.",
+    }
+    with tempfile.TemporaryDirectory() as repo_dir:
+      tree1 = _init_git_repo_with_file(repo_dir)
+      state_dir = _setup_t40_workspace(
+          repo_dir,
+          {
+              "autoRemediate": "blockers_and_recommended_nbos",
+              "autoRemediateMaxRounds": 1,
+              "skipCriticReauditForNboOnly": False,
+              "nboDisplayFormat": "list",
+              "mirrorArtifact": True,
+          },
+          review_payload=_sample_critic_review(
+              round_num=1, verdict="APPROVED", nbos=[nbo_apply]
+          ),
+          tree_sha=tree1,
+      )
+      t30_nbo = advance_workflow_target_outcome(
+          "T40", "T30", workspace_dir=repo_dir, state_dir=state_dir
+      )
+      self.assertTrue(t30_nbo.ok, msg=t30_nbo.message)
+      self.assertIn("Round 1", t30_nbo.message)
+      self.assertIn("NBO-1", t30_nbo.message)
+      self.assertIn("### 1. Intent", t30_nbo.message)
+      self.assertIn("### Non-Blocking Observations", t30_nbo.message)
+      self.assertIn("without pausing", t30_nbo.message.lower())
+      self.assertNotIn("stop tool calls", t30_nbo.message.lower())
+      self.assertNotIn("/artifact", t30_nbo.message)
+
+      # Round 2 APPROVED critic re-audit reports a fresh unapplied NBO-1 -> T45
+      with open(
+          os.path.join(state_dir, "active_target.json"), "w", encoding="utf-8"
+      ) as fh:
+        json.dump(
+            {
+                "target": "T40",
+                "targetName": "adversarial-review",
+                "previousTarget": "T30",
+                "status": "ACTIVE",
+                "complete": False,
+                "minReviewRound": 2,
+                "reviewTreeSha": tree1,
+            },
+            fh,
+        )
+      with open(
+          os.path.join(state_dir, "40_critic_review.json"), "w", encoding="utf-8"
+      ) as fh:
+        json.dump(
+            _sample_critic_review(
+                round_num=2, verdict="APPROVED", nbos=[nbo_round2]
+            ),
+            fh,
+        )
+      t45_r2 = advance_workflow_target_outcome(
+          "T40",
+          "T45",
+          evidence={"blockersCount": 0},
+          workspace_dir=repo_dir,
+          state_dir=state_dir,
+      )
+      self.assertTrue(t45_r2.ok, msg=t45_r2.message)
+      self.assertIn("### Auto-Remediation Applied", t45_r2.message)
+      self.assertIn("Round 1 recommended_nbos [NBO-1]", t45_r2.message)
+      self.assertNotIn("Round ?", t45_r2.message)
+      nbo_section = t45_r2.message.split("### Auto-Remediation Applied", 1)[0]
+      self.assertNotIn("auto-applied", nbo_section.lower())
+
   def test_relock_nbo_remediation_fails_closed_when_disabled_or_after_blockers(self):
     """GH-597: relock-nbo-remediation fails closed if disabled, no pending snapshot, or review REJECTED."""
     from lib.gates.auto_remediate import (
@@ -922,6 +1183,259 @@ class TestNboRelockAndPreToolGuards(unittest.TestCase):
       )
       self.assertEqual(same_turn_dec["decision"], "deny")
       self.assertIn("SCAR-PROC-0102", same_turn_dec["reason"])
+
+  def test_pre_tool_guard_and_transcript_audit_validate_relock_t45_parity(self):
+    """GH-637: PreToolUse and transcript_audit validate relock-nbo-remediation T45 identically to approved-review."""
+    from lib.guards.pre_tool_guard import evaluate_tool_call
+    from lib.transcript_audit import (
+        audit_transcripts,
+        extract_review_chat_template_checks,
+    )
+
+    nbo_apply = {
+        "id": "NBO-1",
+        "pillar": "Architecture",
+        "location": "app.py:1",
+        "relationship": "Somewhat related",
+        "disposition": "Apply",
+        "summary": "Clarify constant name.",
+        "recommended_action": "Rename x to value.",
+    }
+    nbo_skip = {
+        "id": "NBO-2",
+        "pillar": "Reviewer Defense",
+        "location": "app.py:2",
+        "relationship": "Totally unrelated",
+        "disposition": "Skip",
+        "summary": "Optional docstring wording.",
+        "recommended_action": "Skip for now.",
+    }
+
+    six_pillars = (
+        "Full review: [40_critic_review.md](file:///repo/.workflow/state/40_critic_review.md).\n\n"
+        "### 1. Intent\nDiff matches ticket scope.\n\n"
+        "### 2. Verification\nHermetic tests verify all branches.\n\n"
+        "### 3. Architecture\nLeaf boundaries stay intact.\n\n"
+        "### 4. Blast Radius\nNo sibling regressions observed.\n\n"
+        "### 5. Reviewer Defense\nTrade-offs are documented.\n\n"
+        "### 6. Immune Defenses & Crash Antibodies\nScars checked and clean.\n\n"
+    )
+    auto_applied_footer = (
+        "\n### Auto-Remediation Applied\n\n"
+        "- **Applied Passes**: Round 1 recommended_nbos [NBO-1] (NBO-only re-lock)\n"
+        "- **Verification**: `verify-regression` and `make test-static` passed.\n"
+        "- **Updated Tree Hash (`approved_tree.txt`)**: `abcdef123456`\n"
+    )
+    valid_list_all_applied = (
+        six_pillars
+        + "### Non-Blocking Observations (SCAR-PROC-0108)\n\n"
+        + "1. **`NBO-1`** (`Architecture`, `app.py:1`)\n"
+        + "   - **Observation**: Constant name was unclear.\n"
+        + "   - **Impact & Rationale**: Low risk rename improves clarity.\n"
+        + "   - **Scope Relationship**: `Somewhat related`\n"
+        + "   - **Proposed Disposition**: `Apply` (auto-applied) - Renamed x to value in Target 30.\n"
+        + auto_applied_footer
+    )
+    valid_table_mixed = (
+        six_pillars
+        + "### Non-Blocking Observations (SCAR-PROC-0108)\n\n"
+        + "| # | Observation | Location | Impact & Rationale | Scope Relationship | Proposed Disposition |\n"
+        + "| :--- | :--- | :--- | :--- | :--- | :--- |\n"
+        + "| `NBO-1` | Constant name was unclear. | `app.py:1` | Low risk rename. | `Somewhat related` | `Apply` (auto-applied) - Renamed x to value. |\n"
+        + "| `NBO-2` | Optional docstring wording. | `app.py:2` | Negligible risk. | `Totally unrelated` | `Skip` - Remaining for human decision. |\n"
+        + auto_applied_footer
+    )
+    abbreviated_bad = (
+        "Applied remediations: NBO-1. Remaining NBOs: None. Tree hash: abcdef123456."
+    )
+    omitted_nbo_bad = (
+        six_pillars
+        + "### Non-Blocking Observations (SCAR-PROC-0108)\n\n- None.\n"
+        + auto_applied_footer
+    )
+
+    scenarios = [
+        ("all_applied_list", "list", [nbo_apply], valid_list_all_applied, abbreviated_bad),
+        ("all_applied_list_none_nbo", "list", [nbo_apply], valid_list_all_applied, omitted_nbo_bad),
+        ("mixed_table", "table", [nbo_apply, nbo_skip], valid_table_mixed, valid_list_all_applied),
+    ]
+    for label, nbo_fmt, nbos, good_chat, bad_chat in scenarios:
+      with self.subTest(case=label):
+        with tempfile.TemporaryDirectory() as ws_dir:
+          state_dir = os.path.join(ws_dir, ".workflow", "state")
+          os.makedirs(state_dir, exist_ok=True)
+          with open(
+              os.path.join(ws_dir, ".workflow", "config.json"),
+              "w",
+              encoding="utf-8",
+          ) as fh:
+            json.dump(
+                {
+                    "review": {
+                        "autoRemediate": "blockers_and_recommended_nbos",
+                        "skipCriticReauditForNboOnly": True,
+                        "nboDisplayFormat": nbo_fmt,
+                    }
+                },
+                fh,
+            )
+          with open(
+              os.path.join(state_dir, "active_target.json"),
+              "w",
+              encoding="utf-8",
+          ) as fh:
+            json.dump(
+                {
+                    "target": "T45",
+                    "targetName": "approved-review",
+                    "previousTarget": "T40",
+                    "status": "ACTIVE",
+                    "complete": False,
+                },
+                fh,
+            )
+          with open(
+              os.path.join(state_dir, "40_critic_review.json"),
+              "w",
+              encoding="utf-8",
+          ) as fh:
+            json.dump(
+                _sample_critic_review(round_num=1, verdict="APPROVED", nbos=nbos),
+                fh,
+            )
+
+          tr_path = os.path.join(ws_dir, "transcript.jsonl")
+
+          # 1. Non-conforming presentation after relock-nbo-remediation fails both PreToolUse and audit
+          _write_transcript(
+              tr_path,
+              [
+                  {"step_index": 1, "type": "USER_INPUT", "content": "Approved plan."},
+                  {
+                      "step_index": 2,
+                      "type": "PLANNER_RESPONSE",
+                      "content": "",
+                      "tool_calls": [
+                          {
+                              "name": "run_command",
+                              "args": {
+                                  "CommandLine": "make -f .workflow/state/Makefile relock-nbo-remediation"
+                              },
+                          }
+                      ],
+                  },
+                  {
+                      "step_index": 3,
+                      "type": "GENERIC",
+                      "content": "Command exited with code 2.\nBLOCKED: NBO_RELOCK_STATIC_CHECK_FAILED",
+                  },
+                  {
+                      "step_index": 4,
+                      "type": "PLANNER_RESPONSE",
+                      "content": "",
+                      "tool_calls": [
+                          {
+                              "name": "run_command",
+                              "args": {
+                                  "CommandLine": "make -f .workflow/state/Makefile relock-nbo-remediation"
+                              },
+                          }
+                      ],
+                  },
+                  {
+                      "step_index": 5,
+                      "type": "GENERIC",
+                      "content": "Command exited with code 0.\nSUCCESS: Verified NBO-only auto-remediation [NBO-1].",
+                  },
+                  {
+                      "step_index": 6,
+                      "type": "PLANNER_RESPONSE",
+                      "content": bad_chat,
+                      "tool_calls": [],
+                  },
+                  {"step_index": 7, "type": "USER_INPUT", "content": "Approved."},
+              ],
+          )
+          deny_dec = evaluate_tool_call(
+              {
+                  "workspacePaths": [ws_dir],
+                  "transcriptPath": tr_path,
+                  "toolCall": {
+                      "name": "run_command",
+                      "args": {
+                          "CommandLine": "make -f .workflow/state/Makefile commit APPROVED=1"
+                      },
+                  },
+              }
+          )
+          self.assertEqual(deny_dec["decision"], "deny", msg=deny_dec)
+          self.assertIn("REVIEW_CHAT_TEMPLATE_VIOLATION", deny_dec["reason"])
+
+          bad_checks = extract_review_chat_template_checks(
+              tr_path, nbo_display_format=nbo_fmt, state_dir=state_dir
+          )
+          self.assertEqual(len(bad_checks), 1, msg=bad_checks)
+          self.assertEqual(bad_checks[0].target, "T45")
+          self.assertEqual(bad_checks[0].entry_step_index, 4)
+          self.assertFalse(bad_checks[0].valid, msg=bad_checks)
+
+          # 2. Conforming presentation passes both PreToolUse and audit_transcripts
+          _write_transcript(
+              tr_path,
+              [
+                  {"step_index": 1, "type": "USER_INPUT", "content": "Approved plan."},
+                  {
+                      "step_index": 2,
+                      "type": "PLANNER_RESPONSE",
+                      "content": "",
+                      "tool_calls": [
+                          {
+                              "name": "run_command",
+                              "args": {
+                                  "CommandLine": "make -f .workflow/state/Makefile relock-nbo-remediation"
+                              },
+                          }
+                      ],
+                  },
+                  {
+                      "step_index": 3,
+                      "type": "GENERIC",
+                      "content": "Command exited with code 0.\nSUCCESS: Verified NBO-only auto-remediation [NBO-1].",
+                  },
+                  {
+                      "step_index": 4,
+                      "type": "PLANNER_RESPONSE",
+                      "content": good_chat,
+                      "tool_calls": [],
+                  },
+                  {"step_index": 5, "type": "USER_INPUT", "content": "Approved."},
+              ],
+          )
+          allow_dec = evaluate_tool_call(
+              {
+                  "workspacePaths": [ws_dir],
+                  "transcriptPath": tr_path,
+                  "toolCall": {
+                      "name": "run_command",
+                      "args": {
+                          "CommandLine": "make -f .workflow/state/Makefile commit APPROVED=1"
+                      },
+                  },
+              }
+          )
+          self.assertEqual(allow_dec["decision"], "allow", msg=allow_dec)
+
+          report = audit_transcripts(
+              tr_path,
+              include_review_templates=True,
+              nbo_display_format=nbo_fmt,
+              state_dir=state_dir,
+          )
+          self.assertIsNotNone(report.review_chat_templates)
+          assert report.review_chat_templates is not None
+          self.assertEqual(report.review_chat_templates.total_checked, 1)
+          self.assertEqual(report.review_chat_templates.conforming, 1)
+          self.assertEqual(report.review_chat_templates.violations, 0)
 
   def test_scar_proc_108_blocks_automatic_gh_issue_create_during_review_remediation(self):
     """GH-597: SCAR-PROC-0108 denies autonomous gh issue create during review/remediation and force-asks otherwise."""
@@ -1719,6 +2233,45 @@ class TestAutoRemediateDocumentationParity(unittest.TestCase):
         _REPO_ROOT, "docs", "api", "lib", "gates", "auto_remediate.md"
     )
     self.assertTrue(os.path.isfile(api_doc), msg=f"Missing generated API doc {api_doc}")
+
+  def test_docs_and_manuals_specify_report_summary_parity_under_auto_remediate(self):
+    """GH-637: Workflow manuals, configuration docs, and API docs specify full chat summary parity."""
+    checks = {
+        "skills/makeflow/references/04_six_pillars_adversarial_review.md": (
+            "Auto-Remediation Applied",
+            "review.mirrorArtifact",
+            "review.nboDisplayFormat",
+            "without pausing",
+        ),
+        "skills/makeflow/SKILL.md": (
+            "Auto-Remediation Applied",
+            "without pausing",
+        ),
+        "skills/makeflow/references/13_configuration_and_user_preferences.md": (
+            "Auto-Remediation Applied",
+            "summary parity",
+        ),
+        "docs/configuration.md": (
+            "Auto-Remediation Applied",
+            "review.nboDisplayFormat",
+            "without pausing",
+        ),
+        "docs/api/lib/review_chat_template.md": (
+            "render_t40_auto_remediate_chat_guidance",
+            "auto_remediate_records",
+        ),
+    }
+    for rel_path, tokens in checks.items():
+      full_path = os.path.join(_REPO_ROOT, rel_path)
+      with open(full_path, "r", encoding="utf-8") as fh:
+        text = fh.read()
+      for tok in tokens:
+        self.assertIn(tok, text, msg=f"{rel_path} missing '{tok}'")
+
+    skill_size = os.path.getsize(
+        os.path.join(_REPO_ROOT, "skills", "makeflow", "SKILL.md")
+    )
+    self.assertLessEqual(skill_size, 24576)
 
 
 if __name__ == "__main__":

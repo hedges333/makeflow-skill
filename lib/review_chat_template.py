@@ -187,25 +187,208 @@ def _strip_fenced_lines(text: str) -> List[str]:
   return outside
 
 
-def _render_nbo_block(nbo_format: str, *, has_nbos: Optional[bool]) -> List[str]:
+def _render_nbo_block(
+    nbo_format: str,
+    *,
+    has_nbos: Optional[bool],
+    auto_applied_nbo_ids: Sequence[str] = (),
+) -> List[str]:
   """Builds the NBO template snippet matching ``nbo_format``."""
   if has_nbos is False:
     return [
         "- None. (0 non-blocking observations in canonical 40_critic_review.json.)",
     ]
+  applied_tokens = [str(item).strip() for item in auto_applied_nbo_ids if str(item).strip()]
+  if applied_tokens:
+    applied_str = ", ".join(applied_tokens)
+    disp_text = (
+        "`Apply` (auto-applied) / `Skip` / `Defer to issue` - "
+        f"<Annotate auto-applied NBOs [{applied_str}] separately from any remaining NBOs.>"
+    )
+  else:
+    disp_text = (
+        "`Apply` / `Skip` / `Defer to issue` - "
+        "<Action or skip rationale.>"
+        if nbo_format == "table"
+        else "`Apply` / `Skip` / `Defer to issue` - <Recommended action or skip rationale.>"
+    )
+
   if nbo_format == "table":
     return [
         "| # | Observation | Location | Impact & Rationale | Scope Relationship | Proposed Disposition |",
         "| :--- | :--- | :--- | :--- | :--- | :--- |",
-        "| `NBO-1` | <Concrete problem observed in 40_critic_review.md.> | `file:line` | <Why this matters or why risk is low.> | `Somewhat related` | `Apply` / `Skip` / `Defer to issue` - <Action or skip rationale.> |",
+        f"| `NBO-1` | <Concrete problem observed in 40_critic_review.md.> | `file:line` | <Why this matters or why risk is low.> | `Somewhat related` | {disp_text} |",
     ]
   return [
       "1. **`NBO-1`** (`<Pillar>`, `<file:line>`)",
       "   - **Observation**: <Concrete problem observed in 40_critic_review.md.>",
       "   - **Impact & Rationale**: <Why this matters or why risk is low.>",
       "   - **Scope Relationship**: `Very related` / `Somewhat related` / `Totally unrelated`",
-      "   - **Proposed Disposition**: `Apply` / `Skip` / `Defer to issue` - <Recommended action or skip rationale.>",
+      f"   - **Proposed Disposition**: {disp_text}",
   ]
+
+
+def _extract_record_round_number(rec: Mapping[str, Any]) -> Optional[int]:
+  """Extracts the canonical positive integer ``roundNumber`` from a remediation record."""
+  raw_round = rec.get("roundNumber")
+  if (
+      isinstance(raw_round, int)
+      and not isinstance(raw_round, bool)
+      and raw_round >= 1
+  ):
+    return raw_round
+  return None
+
+
+def _extract_auto_applied_nbo_ids(
+    records: Sequence[Mapping[str, Any]],
+    *,
+    active_round: Optional[int] = None,
+) -> Tuple[str, ...]:
+  """Collects auto-applied NBO IDs belonging to the active Target 45 review round.
+
+  When ``active_round`` is provided, only ``recommended_nbos`` records whose
+  ``roundNumber`` matches ``active_round`` annotate the Target 45 NBO section,
+  preventing prior-round fixes under ``skipCriticReauditForNboOnly=false`` from
+  mislabeling fresh Round N+1 NBOs. When ``active_round`` is omitted, only
+  records with ``skipReauditApplied=True`` apply.
+  """
+  has_active_round = (
+      isinstance(active_round, int)
+      and not isinstance(active_round, bool)
+      and active_round >= 1
+  )
+  ids: List[str] = []
+  for rec in records:
+    if str(rec.get("kind") or "").strip().lower() != "recommended_nbos":
+      continue
+    if has_active_round:
+      if _extract_record_round_number(rec) != active_round:
+        continue
+    elif rec.get("skipReauditApplied") is not True:
+      continue
+    raw_items = rec.get("itemIds")
+    if not isinstance(raw_items, (list, tuple)):
+      continue
+    for item in raw_items:
+      token = str(item or "").strip()
+      if token and token not in ids:
+        ids.append(token)
+  return tuple(ids)
+
+
+def _render_auto_remediate_applied_block(
+    records: Sequence[Mapping[str, Any]],
+) -> List[str]:
+  """Builds the additive Target 45 Auto-Remediation Applied summary block."""
+  parts: List[str] = []
+  latest_tree_sha = ""
+  for rec in records:
+    rec_round = _extract_record_round_number(rec)
+    round_tok = str(rec_round) if rec_round is not None else "?"
+    kind = str(rec.get("kind") or "blockers").strip() or "blockers"
+    raw_items = rec.get("itemIds")
+    items = (
+        [str(x).strip() for x in raw_items if str(x).strip()]
+        if isinstance(raw_items, (list, tuple))
+        else []
+    )
+    items_str = ", ".join(items) if items else kind
+    suffix = " (NBO-only re-lock)" if rec.get("skipReauditApplied") is True else ""
+    parts.append(f"Round {round_tok} {kind} [{items_str}]{suffix}")
+    raw_sha = str(rec.get("remediatedTreeSha") or "").strip()
+    if raw_sha:
+      latest_tree_sha = raw_sha
+
+  tree_tok = latest_tree_sha[:12] if latest_tree_sha else "<updated approved_tree.txt hash>"
+  return [
+      "",
+      "### Auto-Remediation Applied",
+      "",
+      f"- **Applied Passes**: {'; '.join(parts)}",
+      "- **Verification**: `verify-regression` and `make test-static` passed.",
+      f"- **Updated Tree Hash (`approved_tree.txt`)**: `{tree_tok}`",
+  ]
+
+
+def _format_report_line(mirror_artifact: bool) -> str:
+  """Formats the canonical ``40_critic_review.md`` reference line."""
+  if mirror_artifact:
+    return (
+        "Full review report: "
+        "[40_critic_review.md](file:///<repo>/.workflow/state/40_critic_review.md) "
+        "(run `/artifact` in Antigravity to view verbatim)."
+    )
+  return (
+      "Full review report: "
+      "[40_critic_review.md](file:///<repo>/.workflow/state/40_critic_review.md)."
+  )
+
+
+def _render_t42_body_lines(
+    fmt: str,
+    *,
+    round_tok: str,
+    verdict_tok: str,
+    report_line: str,
+    has_nbos: Optional[bool],
+) -> List[str]:
+  """Builds the canonical four-section Blocker Digest body lines."""
+  return [
+      f"## Target 42: Blocker Digest (Round {round_tok} - {verdict_tok})",
+      "",
+      report_line,
+      "",
+      "### 1. Blocker Manifest",
+      "",
+      "1. **`BLOCKER-1`** (`<Pillar>`, `<file:line>`)",
+      "   - **Wound**: <Failure mode description from 40_critic_review.md.>",
+      "   - **Trap**: <Root cause defect from 40_critic_review.md.>",
+      "   - **Diagnostic Invariant**: <Required invariant from 40_critic_review.md.>",
+      "",
+      "### 2. Proposed Remediation Strategy",
+      "",
+      "- **`BLOCKER-1` fix (`SCAR-ARCH-0009`)**: <Failing reproduction test and upstream root-cause fix.>",
+      "",
+      "### 3. Documentation Impact",
+      "",
+      "- <Affected docs or None.>",
+      "",
+      "### 4. Non-Blocking Observations (NBO) Summary (`SCAR-PROC-0108`)",
+      "",
+      *_render_nbo_block(fmt, has_nbos=has_nbos),
+  ]
+
+
+def _render_t45_body_lines(
+    fmt: str,
+    *,
+    report_line: str,
+    has_nbos: Optional[bool],
+    auto_applied_nbo_ids: Sequence[str] = (),
+) -> List[str]:
+  """Builds the canonical Six Pillars and NBO summary body lines."""
+  lines = [report_line, ""]
+  for heading in CANONICAL_SIX_PILLAR_HEADINGS:
+    lines.append(heading)
+    lines.append("<1 to 2 concise sentences summarizing key findings.>")
+    lines.append("")
+
+  if has_nbos is False:
+    lines.append(
+        "Non-Blocking Observations: None (0 NBOs in canonical 40_critic_review.json)."
+    )
+  else:
+    lines.append("### Non-Blocking Observations (SCAR-PROC-0108)")
+    lines.append("")
+    lines.extend(
+        _render_nbo_block(
+            fmt,
+            has_nbos=has_nbos,
+            auto_applied_nbo_ids=auto_applied_nbo_ids,
+        )
+    )
+  return lines
 
 
 def render_t42_chat_template(
@@ -249,46 +432,22 @@ def render_t42_chat_template(
   else:
     verdict_tok = "VERDICT: REJECTED (<K> BLOCKERS)"
 
-  if mirror_artifact:
-    mirror_clause = "mirror .workflow/state/40_critic_review.md to <brain>/critic_review.md"
-    report_line = (
-        "Full review report: "
-        "[40_critic_review.md](file:///<repo>/.workflow/state/40_critic_review.md) "
-        "(run `/artifact` in Antigravity to view verbatim)."
-    )
-  else:
-    mirror_clause = "skip <brain>/critic_review.md mirroring (review.mirrorArtifact=false)"
-    report_line = (
-        "Full review report: "
-        "[40_critic_review.md](file:///<repo>/.workflow/state/40_critic_review.md)."
-    )
-
+  mirror_clause = (
+      "mirror .workflow/state/40_critic_review.md to <brain>/critic_review.md"
+      if mirror_artifact
+      else "skip <brain>/critic_review.md mirroring (review.mirrorArtifact=false)"
+  )
   lines = [
       f"Required Target 42 Chat Display Template (Section 5.2, review.nboDisplayFormat={fmt}):",
       f"Present all four sections below in plain chat, {mirror_clause}, never call ask_question, and stop tool calls.",
       "",
-      f"## Target 42: Blocker Digest (Round {round_tok} - {verdict_tok})",
-      "",
-      report_line,
-      "",
-      "### 1. Blocker Manifest",
-      "",
-      "1. **`BLOCKER-1`** (`<Pillar>`, `<file:line>`)",
-      "   - **Wound**: <Failure mode description from 40_critic_review.md.>",
-      "   - **Trap**: <Root cause defect from 40_critic_review.md.>",
-      "   - **Diagnostic Invariant**: <Required invariant from 40_critic_review.md.>",
-      "",
-      "### 2. Proposed Remediation Strategy",
-      "",
-      "- **`BLOCKER-1` fix (`SCAR-ARCH-0009`)**: <Failing reproduction test and upstream root-cause fix.>",
-      "",
-      "### 3. Documentation Impact",
-      "",
-      "- <Affected docs or None.>",
-      "",
-      "### 4. Non-Blocking Observations (NBO) Summary (`SCAR-PROC-0108`)",
-      "",
-      *_render_nbo_block(fmt, has_nbos=has_nbos),
+      *_render_t42_body_lines(
+          fmt,
+          round_tok=round_tok,
+          verdict_tok=verdict_tok,
+          report_line=_format_report_line(mirror_artifact),
+          has_nbos=has_nbos,
+      ),
   ]
   return "\n".join(lines)
 
@@ -298,8 +457,14 @@ def render_t45_chat_template(
     *,
     has_nbos: Optional[bool] = None,
     mirror_artifact: bool = True,
+    round_num: Optional[int] = None,
+    auto_remediate_records: Optional[Sequence[Mapping[str, Any]]] = None,
 ) -> str:
   """Renders the canonical Target 45 six-pillar review sign-off chat template.
+
+  Preserves exact ``review.autoRemediate: "off"`` formatting when
+  ``auto_remediate_records`` is omitted or empty, and appends an additive
+  ``### Auto-Remediation Applied`` block when auto-remediation passes exist.
 
   Args:
     nbo_display_format: Configured ``review.nboDisplayFormat`` (``"list"`` or
@@ -307,46 +472,44 @@ def render_t45_chat_template(
     has_nbos: Optional flag indicating whether NBOs exist in the review report.
     mirror_artifact: Whether ``review.mirrorArtifact`` is enabled (default
       ``True``) to mirror ``40_critic_review.md`` to ``<brain>/critic_review.md``.
+    round_num: Optional active critic review round number used to scope
+      auto-applied NBO annotations to the current round.
+    auto_remediate_records: Optional sequence of applied remediation record
+      mappings from ``.workflow/state/40_auto_remediate_state.json``.
 
   Returns:
     Markdown template string following Sections 6.2 and 6.3 of
     ``04_six_pillars_adversarial_review.md`` without uppercase ``COMPLETE``.
   """
   fmt = normalize_nbo_display_format(nbo_display_format)
-  if mirror_artifact:
-    mirror_clause = "mirror it to <brain>/critic_review.md"
-    report_line = (
-        "Full review report: "
-        "[40_critic_review.md](file:///<repo>/.workflow/state/40_critic_review.md) "
-        "(run `/artifact` in Antigravity to view verbatim)."
-    )
-  else:
-    mirror_clause = "skip <brain>/critic_review.md mirroring (review.mirrorArtifact=false)"
-    report_line = (
-        "Full review report: "
-        "[40_critic_review.md](file:///<repo>/.workflow/state/40_critic_review.md)."
-    )
-
+  records = [
+      rec for rec in (auto_remediate_records or ()) if isinstance(rec, Mapping)
+  ]
+  mirror_clause = (
+      "mirror it to <brain>/critic_review.md"
+      if mirror_artifact
+      else "skip <brain>/critic_review.md mirroring (review.mirrorArtifact=false)"
+  )
+  remediate_clause = (
+      "append the Auto-Remediation Applied summary below, "
+      if records
+      else ""
+  )
   lines = [
       f"Required Target 45 Chat Display Template (Sections 6.2-6.3, review.nboDisplayFormat={fmt}):",
-      f"Write 1 to 2 concise sentences under all six canonical headings (never a summary table), link .workflow/state/40_critic_review.md, {mirror_clause}, never call ask_question, and stop tool calls.",
+      f"Write 1 to 2 concise sentences under all six canonical headings (never a summary table), link .workflow/state/40_critic_review.md, {mirror_clause}, {remediate_clause}never call ask_question, and stop tool calls.",
       "",
-      report_line,
-      "",
+      *_render_t45_body_lines(
+          fmt,
+          report_line=_format_report_line(mirror_artifact),
+          has_nbos=has_nbos,
+          auto_applied_nbo_ids=_extract_auto_applied_nbo_ids(
+              records, active_round=round_num
+          ),
+      ),
   ]
-  for heading in CANONICAL_SIX_PILLAR_HEADINGS:
-    lines.append(heading)
-    lines.append("<1 to 2 concise sentences summarizing key findings.>")
-    lines.append("")
-
-  if has_nbos is False:
-    lines.append(
-        "Non-Blocking Observations: None (0 NBOs in canonical 40_critic_review.json)."
-    )
-  else:
-    lines.append("### Non-Blocking Observations (SCAR-PROC-0108)")
-    lines.append("")
-    lines.extend(_render_nbo_block(fmt, has_nbos=has_nbos))
+  if records:
+    lines.extend(_render_auto_remediate_applied_block(records))
   return "\n".join(lines)
 
 
@@ -356,6 +519,7 @@ def render_review_gate_template(
     *,
     review_data: Optional[Mapping[str, Any]] = None,
     mirror_artifact: bool = True,
+    auto_remediate_records: Optional[Sequence[Mapping[str, Any]]] = None,
 ) -> str:
   """Renders the chat display template for Target 42 or Target 45 from review JSON.
 
@@ -366,6 +530,8 @@ def render_review_gate_template(
     review_data: Optional parsed canonical ``40_critic_review.json`` dictionary.
     mirror_artifact: Whether ``review.mirrorArtifact`` is enabled (default
       ``True``) to mirror ``40_critic_review.md`` to ``<brain>/critic_review.md``.
+    auto_remediate_records: Optional sequence of applied remediation record
+      mappings from ``.workflow/state/40_auto_remediate_state.json``.
 
   Returns:
     Rendered template string for ``"T42"`` or ``"T45"``, or ``""`` for other
@@ -399,8 +565,118 @@ def render_review_gate_template(
         nbo_display_format,
         has_nbos=has_nbos,
         mirror_artifact=mirror_artifact,
+        round_num=round_num,
+        auto_remediate_records=auto_remediate_records,
     )
   return ""
+
+
+def render_t40_auto_remediate_chat_guidance(
+    nbo_display_format: str = "list",
+    *,
+    review_data: Optional[Mapping[str, Any]] = None,
+    remediation_record: Optional[Mapping[str, Any]] = None,
+) -> str:
+  """Renders non-pausing Round N review summary guidance for ``T40 -> T30`` auto-remediation.
+
+  Instructs the supervisor to print the Round N review summary in chat using
+  the same structure as ``review.autoRemediate: "off"`` (four-section Blocker
+  Digest for ``REJECTED`` or Six Pillars plus NBO summary for ``APPROVED``)
+  while continuing directly into Target 30 without pausing. Omits pause-gate
+  ``/artifact`` mirroring hints because ``<brain>/critic_review.md`` mirroring
+  applies only at Target 42 and Target 45 pause gates.
+
+  Args:
+    nbo_display_format: Configured ``review.nboDisplayFormat`` (``"list"`` or
+      ``"table"``).
+    review_data: Optional parsed canonical ``40_critic_review.json`` dictionary.
+    remediation_record: Optional latest applied record mapping from
+      ``.workflow/state/40_auto_remediate_state.json``.
+
+  Returns:
+    Formatted non-pausing Markdown guidance string without uppercase
+    ``COMPLETE``.
+  """
+  fmt = normalize_nbo_display_format(nbo_display_format)
+  round_num: Optional[int] = None
+  verdict = ""
+  blockers_count: Optional[int] = None
+  has_nbos: Optional[bool] = None
+  if isinstance(review_data, Mapping):
+    raw_round = review_data.get("round")
+    if isinstance(raw_round, int) and not isinstance(raw_round, bool) and raw_round >= 1:
+      round_num = raw_round
+    verdict = str(review_data.get("verdict") or "").strip().upper()
+    raw_blockers = review_data.get("blockers")
+    if isinstance(raw_blockers, list):
+      blockers_count = len(raw_blockers)
+    raw_nbos = review_data.get("non_blocking_observations")
+    if isinstance(raw_nbos, list):
+      has_nbos = len(raw_nbos) > 0
+
+  kind = ""
+  item_ids: List[str] = []
+  if isinstance(remediation_record, Mapping):
+    if round_num is None:
+      round_num = _extract_record_round_number(remediation_record)
+    kind = str(remediation_record.get("kind") or "").strip().lower()
+    raw_items = remediation_record.get("itemIds")
+    if isinstance(raw_items, (list, tuple)):
+      item_ids = [str(x).strip() for x in raw_items if str(x).strip()]
+
+  round_tok = str(round_num) if round_num is not None else "<N>"
+  is_rejected = (
+      verdict == "REJECTED"
+      or (blockers_count is not None and blockers_count > 0)
+      or kind == "blockers"
+  )
+  kind_label = "blockers" if is_rejected else "recommended Apply NBOs"
+  items_str = ", ".join(item_ids) if item_ids else kind_label
+
+  lines = [
+      f"Auto-Remediation Chat Visibility (T40 -> T30, Round {round_tok}, review.nboDisplayFormat={fmt}):",
+      (
+          f"Print the Round {round_tok} review summary in chat using the same"
+          " structure as review.autoRemediate='off' below, note that you are"
+          f" auto-remediating {kind_label} [{items_str}], and continue directly"
+          " into Target 30 without pausing."
+      ),
+      (
+          "Keep this turn non-pausing unless autoRemediateMaxRounds expires, a"
+          " blocker repeats, or a Target 20 plan revision is required."
+      ),
+      "",
+  ]
+  report_line = _format_report_line(False)
+  if is_rejected:
+    if blockers_count is not None and blockers_count >= 1:
+      unit = "BLOCKER" if blockers_count == 1 else "BLOCKERS"
+      verdict_tok = f"VERDICT: REJECTED ({blockers_count} {unit})"
+    else:
+      verdict_tok = "VERDICT: REJECTED (<K> BLOCKERS)"
+    lines.extend(
+        _render_t42_body_lines(
+            fmt,
+            round_tok=round_tok,
+            verdict_tok=verdict_tok,
+            report_line=report_line,
+            has_nbos=has_nbos,
+        )
+    )
+  else:
+    lines.extend(
+        _render_t45_body_lines(
+            fmt,
+            report_line=report_line,
+            has_nbos=has_nbos,
+        )
+    )
+
+  lines.extend([
+      "",
+      f"Auto-remediating {kind_label} [{items_str}] in Target 30 without pausing.",
+  ])
+  return "\n".join(lines)
 
 
 def _extract_section_body(lines: Sequence[str], start_idx: int) -> str:

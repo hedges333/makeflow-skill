@@ -51,7 +51,10 @@ from lib.reference_manuals import (
     extract_critic_mode,
     resolve_target_breadcrumbs,
 )
-from lib.review_chat_template import render_review_gate_template
+from lib.review_chat_template import (
+    render_review_gate_template,
+    render_t40_auto_remediate_chat_guidance,
+)
 from lib.state_reports import (
     ARCHAEOLOGY_JSON_FILENAME,
     BOT_TRIAGE_JSON_FILENAME,
@@ -894,9 +897,12 @@ def _resolve_review_chat_template_block(
     target: str,
     state_dir: str = "",
     workspace_dir: str = "",
+    *,
+    previous_target: str = "",
 ) -> str:
-  """Resolves the Target 42 or Target 45 chat display template from config and review JSON."""
-  if target not in ("T42", "T45"):
+  """Resolves Target 42/45 chat templates or T40 -> T30 auto-remediation guidance."""
+  is_t40_to_t30 = (previous_target, target) == ("T40", "T30")
+  if target not in ("T42", "T45") and not is_t40_to_t30:
     return ""
   eff_ws = _resolve_effective_workspace(
       workspace_dir, state_dir, require_git=False
@@ -919,8 +925,45 @@ def _resolve_review_chat_template_block(
       if state_dir and os.path.isdir(state_dir)
       else None
   )
+  ar_state = (
+      AutoRemediateStateStore(state_dir).load()
+      if state_dir and os.path.isdir(state_dir)
+      else None
+  )
+  if is_t40_to_t30:
+    if (
+        not isinstance(review_data, dict)
+        or ar_state is None
+        or ar_state.corrupt
+        or not ar_state.applied_records
+    ):
+      return ""
+    last_rec = ar_state.applied_records[-1]
+    if last_rec.round_number != review_data.get("round"):
+      return ""
+    rendered = render_t40_auto_remediate_chat_guidance(
+        nbo_fmt,
+        review_data=review_data,
+        remediation_record=last_rec.to_dict(),
+    )
+    return rendered.replace("COMPLETE", "Complete") if rendered else ""
+
+  auto_records = (
+      [rec.to_dict() for rec in ar_state.applied_records]
+      if (
+          target == "T45"
+          and ar_state is not None
+          and not ar_state.corrupt
+          and ar_state.applied_records
+      )
+      else None
+  )
   rendered = render_review_gate_template(
-      target, nbo_fmt, review_data=review_data, mirror_artifact=mirror_artifact
+      target,
+      nbo_fmt,
+      review_data=review_data,
+      mirror_artifact=mirror_artifact,
+      auto_remediate_records=auto_records,
   )
   return rendered.replace("COMPLETE", "Complete") if rendered else ""
 
@@ -2979,7 +3022,10 @@ def advance_workflow_target_outcome(
       next_t, state_dir=state_dir, workspace_dir=eff_ws
   )
   template_block = _resolve_review_chat_template_block(
-      next_t, state_dir=state_dir, workspace_dir=eff_ws
+      next_t,
+      state_dir=state_dir,
+      workspace_dir=eff_ws,
+      previous_target=current,
   )
   template_suffix = f"\n\n{template_block}" if template_block else ""
   return TransitionOutcome(
