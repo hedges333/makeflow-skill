@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ODIN-DATA-0003",
+  "original_id": null,
+  "title": "Inserting New Keys Into `map[K]V` While Iterating Over the Map",
+  "category": "DATA",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Inserting new entries into a `map[K]V` inside a `for k, v in m` loop",
+  "wound": "Inserting new keys into a `map[K]V` during iteration can trigger a resize and rehash. Rehashed buckets then cause the active `for k, v in m` loop to skip entries or visit keys twice.",
+  "trap": "Developers insert derived keys directly inside `for k, v in m` loops assuming the iterator snapshots the map.",
+  "circuit_breaker": "If a `for k, v in m` loop inserts new map keys in place, stop and buffer them first.",
+  "reflex": "Buffer new key-value pairs in a temporary slice during traversal, then insert after the loop. Note `delete_key(&m, k)` uses tombstones safely.",
+  "socratic_probe": "Can inserting a new key trigger map rehash during this `for k, v in m` loop? Should you halt and buffer insertions until after traversal?",
+  "keywords": [
+    "odin insert into map during loop",
+    "odin map rehash during loop",
+    "odin for key value in map",
+    "odin map resize rehash traversal",
+    "odin collect pending map entries",
+    "odin map iteration insert",
+    "odin dynamic array pending inserts",
+    "odin batch update map",
+    "odin map bucket rehash",
+    "odin map delete_key tombstone",
+    "odin modify map while iterating",
+    "odin iterate hash map"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Overview and FAQ (odin-lang/odin-lang.org)",
+  "reference_url": "https://odin-lang.org/docs/overview/#maps",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

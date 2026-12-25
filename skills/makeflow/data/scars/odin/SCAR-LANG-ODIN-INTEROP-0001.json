@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ODIN-INTEROP-0001",
+  "original_id": null,
+  "title": "Calling Odin Runtime, Allocators, or `fmt` Inside `proc \"c\"` Callbacks Without Initializing `context`",
+  "category": "INTEROP",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing Odin callback procedures (`proc \"c\"` or `proc \"stdcall\"`) to C libraries, OS hooks, or vendor bindings (GLFW, SDL, Sokol, Raylib)",
+  "wound": "Procedures with `\"c\"` or `\"stdcall\"` calling conventions do not receive Odin's implicit `context` parameter. Invoking `fmt`, `new`, `make`, or `log` without setting `context` fails to compile or runs on uninitialized state.",
+  "trap": "Developers pass a normal `\"odin\"` proc to C (corrupting the ABI) or write a `proc \"c\"` callback and forget to restore `context`.",
+  "circuit_breaker": "If a `proc \"c\"` callback calls Odin allocations or `core:` helpers without initializing `context`, stop and restore `context` first.",
+  "reflex": "Mark C callbacks `proc \"c\"` or `proc \"contextless\"`. Assign `context = runtime.default_context()` or restore `^runtime.Context` from `user_data` at callback entry.",
+  "socratic_probe": "Does this `proc \"c\"` callback restore `context` from `user_data` or `runtime.default_context()` before calling Odin packages? Should you stop and verify the calling convention ABI?",
+  "keywords": [
+    "odin proc c callback",
+    "odin runtime.default_context",
+    "odin calling convention FFI",
+    "odin user_data context pointer",
+    "odin GLFW SDL callback odin",
+    "odin proc contextless",
+    "odin C library hook callback",
+    "odin vendor binding callback",
+    "odin foreign callback context",
+    "odin base:runtime Context",
+    "odin stdcall callback windows",
+    "odin allocate inside C callback"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Overview and FAQ (odin-lang/odin-lang.org)",
+  "reference_url": "https://odin-lang.org/docs/overview/#calling-conventions",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

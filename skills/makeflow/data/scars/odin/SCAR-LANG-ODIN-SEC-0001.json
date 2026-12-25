@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ODIN-SEC-0001",
+  "original_id": null,
+  "title": "Using Non-Cryptographic `core:math/rand` Instead of `core:crypto.rand_bytes` for Secrets and Tokens",
+  "category": "SEC",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Generating session tokens, API keys, nonces, salts, or cryptographic secrets in Odin",
+  "wound": "`core:math/rand` implements a deterministic PRNG designed for simulations and games. Tokens or keys generated from `math/rand` are predictable from seed state and allow attackers to forge sessions.",
+  "trap": "Developers import `core:math/rand` for all random generation tasks, including security-sensitive tokens and nonces.",
+  "circuit_breaker": "If `core:math/rand` generates any token, key, nonce, password, or salt, stop immediately and switch to `core:crypto`.",
+  "reflex": "Fill secret buffers with `crypto.rand_bytes(buf[:])` from `core:crypto`. Reserve `core:math/rand` strictly for gameplay and reproducible simulations.",
+  "socratic_probe": "Is `core:math/rand` generating a security-sensitive token, nonce, or key here? Should you stop immediately and call `crypto.rand_bytes` from `core:crypto`?",
+  "keywords": [
+    "odin core:crypto rand_bytes",
+    "odin core:math/rand vs crypto",
+    "odin generate session token",
+    "odin cryptographic random bytes",
+    "odin nonce salt generation",
+    "odin api key random odin",
+    "odin CSPRNG system entropy",
+    "odin secure random buffer",
+    "odin procedural random seed",
+    "odin HAS_RAND_BYTES check",
+    "odin token generation odin",
+    "odin password reset token"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Core Library Documentation (odin-lang/Odin)",
+  "reference_url": "https://pkg.odin-lang.org/core/crypto/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

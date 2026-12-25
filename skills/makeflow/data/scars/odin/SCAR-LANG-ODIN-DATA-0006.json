@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ODIN-DATA-0006",
+  "original_id": null,
+  "title": "Returning Slices or Pointers Referencing Local Stack Arrays (`arr[:]`)",
+  "category": "DATA",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Slicing a local fixed array `[N]T` or taking the address of a stack variable to return or store beyond the current procedure",
+  "wound": "Fixed arrays `[N]T` live on the procedure stack frame. Returning `buf[:n]` or `&local` yields a dangling slice or pointer as soon as the procedure exits.",
+  "trap": "Developers slice a local `[256]u8` buffer for formatting or parsing and return the resulting `[]u8` or `string` directly to callers.",
+  "circuit_breaker": "If a returned slice or pointer views a local stack array, stop and clone or take a buffer.",
+  "reflex": "Accept a caller-provided destination slice `buf: []u8` for zero-allocation writes, or clone the result with `allocator := context.allocator` before returning.",
+  "socratic_probe": "Does this returned slice or `string` point into a local `[N]T` stack array? Should you stop and either take a caller buffer or clone into `allocator`?",
+  "keywords": [
+    "odin slice local fixed array",
+    "odin return stack buffer slice",
+    "odin fixed array [N]u8",
+    "odin fmt.bprintf stack buffer",
+    "odin string from byte array",
+    "odin caller supplied output buffer",
+    "odin stack frame lifetime",
+    "odin slice.clone heap allocation",
+    "odin address of local variable",
+    "odin escape analysis stack slice",
+    "odin fixed buffer formatting",
+    "odin return slice from proc"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Overview and FAQ (odin-lang/odin-lang.org)",
+  "reference_url": "https://odin-lang.org/docs/overview/#arrays",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

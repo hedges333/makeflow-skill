@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ODIN-DATA-0005",
+  "original_id": null,
+  "title": "Shallow Struct and Slice Copies Aliasing Owned Heap Buffers",
+  "category": "DATA",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Assigning, returning, or copying structs that own heap-allocated `string`, `[]T`, `[dynamic]T`, or `map[K]V` fields",
+  "wound": "Struct assignment in Odin performs a shallow bitwise copy of slice headers, dynamic array pointers, and map headers. Both copies then share one backing buffer, so mutating or deleting either copy corrupts the other.",
+  "trap": "Developers copy a struct by value (`b := a`) and assume owned slices, strings, or maps are cloned independently.",
+  "circuit_breaker": "If two structs share one owned slice, dynamic array, or map, stop and define ownership or deep-clone.",
+  "reflex": "Write an explicit `clone_<type>(src, allocator)` procedure using `slice.clone`, `strings.clone`, and `slice.clone_to_dynamic`. Document one clear owner responsible for `destroy_<type>`.",
+  "socratic_probe": "Do two copied structs alias the same owned slice, string, or map buffer? Should you halt and define explicit clone and single-owner destroy procedures?",
+  "keywords": [
+    "odin struct copy value semantics",
+    "odin slice.clone deep copy",
+    "odin strings.clone ownership",
+    "odin struct owning dynamic array",
+    "odin struct destroy procedure",
+    "odin copy struct with map",
+    "odin slice header aliasing",
+    "odin deep clone helper",
+    "odin single owner resource struct",
+    "odin duplicate slice buffer",
+    "odin transfer struct ownership",
+    "odin composite struct cleanup"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Overview and FAQ (odin-lang/odin-lang.org)",
+  "reference_url": "https://odin-lang.org/docs/overview/#slices",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

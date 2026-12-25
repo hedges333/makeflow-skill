@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-ODIN-TEST-0001",
+  "original_id": null,
+  "title": "Disabling `mem.Tracking_Allocator` or Sharing Global Package State Across `@(test)` Procedures",
+  "category": "TEST",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing `@(test)` unit tests with `core:testing` and `odin test`",
+  "wound": "Replacing `context.allocator` globally in a test without restoring it blinds `core:testing` and `mem.Tracking_Allocator` to unfreed allocations and bad frees. Mutating shared package globals causes order-dependent test interference.",
+  "trap": "Developers overwrite `context.allocator` without saving it, or mutate package-level registries across multiple `@(test)` procedures.",
+  "circuit_breaker": "If a `@(test)` disables the tracking allocator or mutates package globals without reset, stop and isolate state.",
+  "reflex": "Keep the default tracking allocator from `core:testing` active. Allocate local fixtures per test and register teardown via `defer` or `testing.cleanup`.",
+  "socratic_probe": "Does every `@(test)` preserve the `core:testing` tracking allocator and isolate fixture state? Should you halt and remove shared package-global mutations between tests?",
+  "keywords": [
+    "odin core:testing",
+    "odin core:testing @(test)",
+    "odin mem.Tracking_Allocator test",
+    "odin odin test isolation",
+    "odin testing.expect_value",
+    "odin testing.cleanup teardown",
+    "odin ODIN_TEST_NAMES filter",
+    "odin test fixture allocator",
+    "odin package global test state",
+    "odin unit test memory hygiene",
+    "odin temporary test directory",
+    "odin hermetic odin test",
+    "odin tracking allocator bad free"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Core Library Documentation (odin-lang/Odin)",
+  "reference_url": "https://pkg.odin-lang.org/core/testing/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-ODIN-TIME-0001",
+  "original_id": null,
+  "title": "Measuring Elapsed Durations or Timeouts With Wall-Clock `time.now()` Instead of Monotonic `time.tick_now()`",
+  "category": "TIME",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Computing frame delta times, retry budgets, cache TTLs, or timeouts with `core:time`",
+  "wound": "`time.now()` reads the wall clock, which can jump backward or forward during NTP syncs or system clock adjustments. Using `time.diff(start, time.now())` yields negative durations or stalls timeouts.",
+  "trap": "Developers call `time.now()` for elapsed intervals and frame timers instead of monotonic ticks.",
+  "circuit_breaker": "",
+  "reflex": "Use `time.tick_now()`, `time.tick_since()`, or `time.Stopwatch` for elapsed measurements and timeouts. Reserve `time.now()` for calendar timestamps.",
+  "socratic_probe": "Could an NTP clock step make this `time.now()` duration negative or break timeout logic? Did you use `time.tick_now()` and `time.tick_since()` for monotonic intervals?",
+  "keywords": [
+    "odin core:time tick_now",
+    "odin time.tick_since duration",
+    "odin time.Stopwatch elapsed",
+    "odin frame delta time odin",
+    "odin monotonic clock timeout",
+    "odin time.now vs time.tick_now",
+    "odin retry backoff timer",
+    "odin benchmark elapsed time",
+    "odin cache ttl duration",
+    "odin NTP clock step safe",
+    "odin game loop dt measurement",
+    "odin time.tick_diff"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Core Library Documentation (odin-lang/Odin)",
+  "reference_url": "https://pkg.odin-lang.org/core/time/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

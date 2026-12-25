@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-ODIN-ERR-0002",
+  "original_id": null,
+  "title": "Using `assert` for Runtime Input Validation Stripped by `-disable-assert` in Release Builds",
+  "category": "ERR",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Validating external inputs, file payloads, CLI flags, or security invariants in production binaries",
+  "wound": "Compiling with `-disable-assert` omits `assert(...)` checks completely. Relying on `assert` for external validation or side-effecting calls silently skips checks when `-disable-assert` is active.",
+  "trap": "Developers place required input validation or state-mutating expressions inside `assert(...)` statements.",
+  "circuit_breaker": "If `assert(...)` validates external input or runs a required side effect, stop and use `if` or `ensure`.",
+  "reflex": "Reserve `assert` for side-effect-free internal programmer invariants. Validate external inputs with explicit `if` checks returning status enums, or use `ensure`.",
+  "socratic_probe": "Could compiling with `-disable-assert` strip this validation check or skip a side effect? Should you halt and use an explicit `if` return or `ensure`?",
+  "keywords": [
+    "odin assert vs ensure",
+    "odin disable-assert compiler flag",
+    "odin -disable-assert compiler flag",
+    "odin release build validation",
+    "odin runtime input check",
+    "odin assert side effects",
+    "odin invariant check production",
+    "odin base:runtime assert",
+    "odin -disable-assert production build",
+    "odin validate untrusted input",
+    "odin explicit status return",
+    "odin defensive precondition check",
+    "odin compile time assertion #assert"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Overview and FAQ (odin-lang/odin-lang.org)",
+  "reference_url": "https://odin-lang.org/docs/overview/#builtin-procedures",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

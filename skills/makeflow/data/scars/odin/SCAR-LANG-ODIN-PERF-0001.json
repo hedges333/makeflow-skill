@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-ODIN-PERF-0001",
+  "original_id": null,
+  "title": "Appending Dynamic Arrays or Concatenating Strings in Loops Without `reserve` or `strings.Builder`",
+  "category": "PERF",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building large `[dynamic]T` collections, `map[K]V` tables, or concatenated `string` payloads inside loops",
+  "wound": "Calling `strings.concatenate` or `fmt.aprintf` repeatedly in a loop creates quadratic copying and allocator churn. Growing `[dynamic]T` or `map[K]V` from zero capacity without reserving triggers repeated reallocations and memcpys.",
+  "trap": "Developers build strings via loop concatenation or append thousands of items to an unreserved dynamic array.",
+  "circuit_breaker": "",
+  "reflex": "Build strings incrementally with `strings.Builder` (`strings.builder_make_len_cap`) and `defer strings.builder_destroy(&b)`. Call `reserve(&arr, n)` or `reserve(&m, n)` when target size is known.",
+  "socratic_probe": "Does this loop allocate and copy intermediate strings on every iteration instead of using `strings.Builder`? Can you preallocate capacity with `reserve` before appending?",
+  "keywords": [
+    "odin strings.Builder",
+    "odin strings.builder_make_len_cap",
+    "odin strings.write_string",
+    "odin reserve dynamic array",
+    "odin reserve map capacity",
+    "odin build string in loop",
+    "odin append loop performance",
+    "odin preallocate slice buffer",
+    "odin strings.builder_destroy",
+    "odin fmt.sbprintf builder",
+    "odin dynamic array growth cost",
+    "odin string formatting buffer"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Core Library Documentation (odin-lang/Odin)",
+  "reference_url": "https://pkg.odin-lang.org/core/strings/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

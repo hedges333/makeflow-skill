@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-ODIN-PERF-0002",
+  "original_id": null,
+  "title": "Unbounded `context.temp_allocator` Growth in Long-Running Loops Missing `free_all` Calls",
+  "category": "PERF",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running game loops, servers, CLI batch processors, or workers that call `fmt.tprintf`, `strings.clone(..., context.temp_allocator)`, or temp-backed helpers",
+  "wound": "The default `context.temp_allocator` is a growing ring or arena that never resets automatically. Omitting `free_all(context.temp_allocator)` in a long-running loop accumulates temporary allocations until virtual memory exhausts.",
+  "trap": "Developers assume Odin resets `context.temp_allocator` automatically on procedure exit or every loop iteration.",
+  "circuit_breaker": "If a daemon, server, or game loop uses `context.temp_allocator` without periodic `free_all`, stop and add a reset boundary.",
+  "reflex": "Call `defer free_all(context.temp_allocator)` at every frame, request, or batch-iteration boundary after confirming zero temporary pointers escape that boundary.",
+  "socratic_probe": "Where does this long-running loop call `free_all(context.temp_allocator)` to bound temporary memory? Should you stop and add a per-frame or per-request reset boundary?",
+  "keywords": [
+    "odin free_all context.temp_allocator",
+    "odin game loop temp allocator",
+    "odin server request temp reset",
+    "odin batch loop scratch memory",
+    "odin fmt.tprintf loop",
+    "odin default temp allocator growth",
+    "odin defer free_all temp_allocator",
+    "odin per iteration scratch cleanup",
+    "odin long running process memory",
+    "odin temp_allocator boundary",
+    "odin temporary string formatting",
+    "odin runtime.default_temp_allocator"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Overview and FAQ (odin-lang/odin-lang.org)",
+  "reference_url": "https://odin-lang.org/docs/faq/#what-is-contexttemp_allocator",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

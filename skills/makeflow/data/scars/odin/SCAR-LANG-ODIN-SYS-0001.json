@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-ODIN-SYS-0001",
+  "original_id": null,
+  "title": "`defer` Runs at End of Lexical Scope in Odin Rather Than End of Procedure",
+  "category": "SYS",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Placing `defer` cleanup statements inside `if`, `for`, `switch`, or inner `{}` blocks",
+  "wound": "Unlike Go, Odin executes `defer` at the closing brace of the enclosing lexical block. Deferring `delete` or `os.close` inside an `if` branch frees the resource before outer procedure code uses it.",
+  "trap": "Developers with Go habits place `defer` inside an `if` initialization block or expect `defer` to wait until procedure return.",
+  "circuit_breaker": "If a `defer` sits inside an `if` block while outer code uses the resource, stop and hoist it.",
+  "reflex": "Place `defer` in the same lexical scope that owns the resource lifetime. Use `defer` inside loop bodies deliberately to release per-iteration allocations promptly.",
+  "socratic_probe": "Does this `defer` execute at the end of an inner `if` block before outer code uses the resource? Should you stop and hoist the `defer` to the owning scope?",
+  "keywords": [
+    "odin defer lexical scope",
+    "odin defer inside if block",
+    "odin defer inside for loop",
+    "odin defer execution order LIFO",
+    "odin defer delete cleanup",
+    "odin defer os.close handle",
+    "odin conditional resource cleanup",
+    "odin block scoped defer",
+    "odin defer vs go defer",
+    "odin scope exit teardown",
+    "odin defer mutex unlock",
+    "odin hoist defer to procedure scope"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Overview and FAQ (odin-lang/odin-lang.org)",
+  "reference_url": "https://odin-lang.org/docs/overview/#defer-statement",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

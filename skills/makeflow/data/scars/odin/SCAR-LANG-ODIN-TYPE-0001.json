@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-ODIN-TYPE-0001",
+  "original_id": null,
+  "title": "Implicit Zero-Initialization Assumptions When Sentinel Values or Valid Defaults Differ From Zero",
+  "category": "TYPE",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing Odin `struct` types, `enum` zero tags, file descriptors, array indices, or scale factors",
+  "wound": "Odin zero-initializes every variable by default. When `0` represents a valid index, `stdin` file descriptor `0`, or a broken zero scale factor, uninitialized fields masquerade as valid state.",
+  "trap": "Developers treat default zeroed structs as safe without making zero the safe sentinel or providing an explicit constructor procedure.",
+  "circuit_breaker": "If zero is a valid domain value while callers treat zero as unset, stop and use `Maybe(T)`.",
+  "reflex": "Design structs so zero-initialization is a valid idle state. Wrap optional zero-valid primitives in `Maybe(T)` or start enums with `.None = 0`.",
+  "socratic_probe": "Does zero-initialization create an ambiguous valid index, handle, or enum member in this struct? Should you stop and use `Maybe(T)` or a `.None = 0` sentinel?",
+  "keywords": [
+    "odin zero initialization struct",
+    "odin Maybe optional value",
+    "odin Maybe(T) optional value",
+    "odin enum zero value None",
+    "odin make zero value useful",
+    "odin sentinel value vs zero",
+    "odin default initialized struct",
+    "odin file descriptor zero stdin",
+    "odin optional index Maybe(int)",
+    "odin constructor proc init",
+    "odin uninitialized field default",
+    "odin zeroed config struct",
+    "odin explicit default values"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Overview and FAQ (odin-lang/odin-lang.org)",
+  "reference_url": "https://odin-lang.org/docs/overview/#zero-values",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

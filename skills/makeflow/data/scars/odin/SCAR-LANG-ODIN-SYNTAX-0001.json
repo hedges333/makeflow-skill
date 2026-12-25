@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-ODIN-SYNTAX-0001",
+  "original_id": null,
+  "title": "Masking Allocation or I/O Conditions With Silent `or_else` Zero-Value Fallbacks",
+  "category": "SYNTAX",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Applying `or_else`, `or_break`, or `or_continue` to optional lookups, parsers, or I/O procedures",
+  "wound": "Wrapping a fallible parse or I/O call in `expr or_else {}` replaces distinct operational conditions with a silent default value. Callers cannot tell a real default apart from a broken file read or malformed input.",
+  "trap": "Developers chain `or_else` on I/O or parsing calls to avoid writing an `if` branch for the status return.",
+  "circuit_breaker": "If `or_else` silently substitutes a fallback for I/O, allocation, or strict parsing, stop and propagate the status.",
+  "reflex": "Reserve `or_else` for benign optional lookups such as `map[K]V` defaults or `Maybe(T)` values. Propagate I/O, allocation, and parsing status explicitly.",
+  "socratic_probe": "Does `or_else` discard a meaningful I/O or parsing status behind a silent default value? Should you stop and propagate that status with `or_return`?",
+  "keywords": [
+    "odin or_else operator",
+    "odin or_break or_continue",
+    "odin optional default value",
+    "odin map lookup or_else",
+    "odin Maybe(T) or_else",
+    "odin parse status propagation",
+    "odin file read status check",
+    "odin fallback expression odin",
+    "odin strconv.parse_int check",
+    "odin control flow operators",
+    "odin explicit status handling",
+    "odin propagate bool status"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Overview and FAQ (odin-lang/odin-lang.org)",
+  "reference_url": "https://odin-lang.org/docs/overview/#or_else-expression",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-ODIN-SYS-0003",
+  "original_id": null,
+  "title": "Calling Individual `free()` on Arena Allocations Instead of Bulk Resetting",
+  "category": "SYS",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Managing memory with `mem.Arena`, `core:mem/virtual.Arena`, or `context.temp_allocator`",
+  "wound": "Linear arena allocators treat individual `free()` calls as no-ops because bump pointers do not track per-item free lists. Long-running loops that rely on `free()` inside an arena grow memory without bound until exhaustion.",
+  "trap": "Developers drop an arena into `context.allocator` and assume existing `defer delete()` calls reclaim backing memory on every iteration.",
+  "circuit_breaker": "If a loop allocates repeatedly from an arena without `free_all` or `arena_temp_begin`, stop and add scope resets.",
+  "reflex": "Reclaim arena memory in bulk with `free_all(arena_alloc)` at phase boundaries. Use `vmem.arena_temp_begin` and `vmem.arena_temp_end` for nested scratch scopes.",
+  "socratic_probe": "Does this loop expect individual `free()` calls to reclaim arena memory? Should you stop and add `free_all` or `arena_temp_begin`/`arena_temp_end` scope resets?",
+  "keywords": [
+    "odin mem.Arena free_all",
+    "odin core:mem/virtual Arena",
+    "odin vmem.arena_temp_begin",
+    "odin vmem.arena_temp_end",
+    "odin linear bump allocator",
+    "odin arena allocator reset",
+    "odin region based memory management",
+    "odin scratch arena scope",
+    "odin bulk deallocation arena",
+    "odin arena destroy cleanup",
+    "odin growing virtual arena",
+    "odin per phase memory reset"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Core Library Documentation (odin-lang/Odin)",
+  "reference_url": "https://pkg.odin-lang.org/core/mem/virtual/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

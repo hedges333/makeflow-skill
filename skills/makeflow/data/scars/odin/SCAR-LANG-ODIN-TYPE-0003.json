@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-ODIN-TYPE-0003",
+  "original_id": null,
+  "title": "`#partial switch` Over Enums or Unions Silently Skipping Newly Added Variants",
+  "category": "TYPE",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Switching over `enum` or `union` types in state machines, protocol parsers, or serializers",
+  "wound": "Adding `#partial switch` disables compiler exhaustiveness checking. When future commits add a new enum or union variant, `#partial switch` blocks silently drop the new case with zero compile diagnostics.",
+  "trap": "Developers stamp `#partial switch` to silence missing-case compiler checks instead of handling every variant explicitly.",
+  "circuit_breaker": "If `#partial switch` handles domain states or protocol variants, stop and use an exhaustive `switch`.",
+  "reflex": "Use exhaustive `switch` statements without `#partial` across domain enums and unions. Reserve `#partial switch` strictly for narrow single-variant filters with comments.",
+  "socratic_probe": "Will adding a new enum or union variant silently bypass this `#partial switch` block? Should you stop and enforce compiler exhaustiveness with a plain `switch`?",
+  "keywords": [
+    "odin #partial switch enum",
+    "odin exhaustive switch union",
+    "odin enum state machine switch",
+    "odin switch case completeness",
+    "odin union variant switch",
+    "odin protocol opcode dispatch",
+    "odin compiler checked switch",
+    "odin default case enum",
+    "odin add enum variant safety",
+    "odin tagged union match",
+    "odin switch fallthrough",
+    "odin domain enum branching"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Overview and FAQ (odin-lang/odin-lang.org)",
+  "reference_url": "https://odin-lang.org/docs/overview/#switch-statement",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

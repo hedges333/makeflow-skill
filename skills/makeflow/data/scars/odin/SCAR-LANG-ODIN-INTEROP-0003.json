@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-ODIN-INTEROP-0003",
+  "original_id": null,
+  "title": "Unchecked Multi-Pointer (`[^]T`) Indexing and Missing `nil` Guards Across C FFI Boundaries",
+  "category": "INTEROP",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Consuming C arrays (`[^]T`) or passing empty Odin slices (`[]T`) to `foreign` C functions",
+  "wound": "Multi-pointers `[^]T` carry no length metadata and skip Odin bounds checks during indexing. Indexing `ptr[i]` directly or slicing a `nil` pointer with a positive length triggers out-of-bounds memory access.",
+  "trap": "Developers index `[^]T` directly throughout Odin code or assume `raw_data(empty_slice)` is always non-nil in C calls.",
+  "circuit_breaker": "If code indexes `[^]T` directly without checking `ptr != nil` and `count >= 0`, stop and wrap it.",
+  "reflex": "Guard `ptr != nil && count > 0` at the C boundary and convert to a slice via `ptr[:count]` or `slice.from_ptr`.",
+  "socratic_probe": "Did you guard `ptr != nil` and non-negative length before converting `[^]T` into a bounds-checked slice? Should you stop and confine `[^]T` handling to the FFI wrapper?",
+  "keywords": [
+    "odin multipointer",
+    "odin multipointer [^]T",
+    "odin slice.from_ptr C array",
+    "odin raw_data slice FFI",
+    "odin C buffer length check",
+    "odin nil pointer guard FFI",
+    "odin bounds checked slice conversion",
+    "odin pointer arithmetic multipointer",
+    "odin pass slice to C",
+    "odin foreign array parameter",
+    "odin empty slice raw_data",
+    "odin rawptr cast multipointer",
+    "odin C FFI wrapper boundary"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Overview and FAQ (odin-lang/odin-lang.org)",
+  "reference_url": "https://odin-lang.org/docs/overview/#multi-pointers",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

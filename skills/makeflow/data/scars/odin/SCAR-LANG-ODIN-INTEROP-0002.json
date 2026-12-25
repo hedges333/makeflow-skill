@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ODIN-INTEROP-0002",
+  "original_id": null,
+  "title": "Passing Non-NUL-Terminated Odin `string` Slices to C APIs Instead of `cstring` Copies",
+  "category": "INTEROP",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing Odin `string` values (especially subslices or dynamically built strings) into `foreign` C functions expecting `const char *`",
+  "wound": "Odin `string` values store a pointer and byte length without guaranteeing a trailing `\\0` byte. Passing `raw_data(s)` to C causes out-of-bounds reads past the slice until a stray NUL byte appears.",
+  "trap": "Developers cast `cstring(raw_data(s))` on arbitrary Odin strings or subslices assuming they are NUL-terminated like string literals.",
+  "circuit_breaker": "If code passes `raw_data(s)` as a C string without guaranteed NUL termination, stop and allocate a `cstring`.",
+  "reflex": "Convert dynamic Odin strings with `strings.clone_to_cstring(s, allocator)` and `defer delete(cstr, allocator)`. Use `context.temp_allocator` for synchronous calls bounded by `free_all`.",
+  "socratic_probe": "Could this Odin `string` or subslice lack a trailing NUL byte when passed to C? Should you stop and convert it via `strings.clone_to_cstring`?",
+  "keywords": [
+    "odin cstring conversion",
+    "odin strings.clone_to_cstring",
+    "odin raw_data string to C",
+    "odin foreign C char pointer",
+    "odin NUL terminated string odin",
+    "odin cstring temp_allocator",
+    "odin string literal vs slice",
+    "odin delete cstring allocator",
+    "odin pass string to C library",
+    "odin strings.unsafe_string_to_cstring",
+    "odin C FFI string argument",
+    "odin vendor C string binding"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Core Library Documentation (odin-lang/Odin)",
+  "reference_url": "https://pkg.odin-lang.org/core/strings/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

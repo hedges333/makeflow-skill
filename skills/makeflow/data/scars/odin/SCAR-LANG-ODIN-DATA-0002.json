@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ODIN-DATA-0002",
+  "original_id": null,
+  "title": "Dynamic Array (`[dynamic]T`) and `map[K]V` Growth Invalidates Raw Element Pointers",
+  "category": "DATA",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Taking `&arr[i]` or `&m[key]` pointers into growable `[dynamic]T` arrays or `map[K]V` containers",
+  "wound": "Appending to `[dynamic]T` or inserting into `map[K]V` reallocates the backing buffer when capacity grows. Previously cached element pointers then reference freed memory and corrupt unrelated values.",
+  "trap": "Developers store `&items[i]` or `&table[k]` across subsequent `append` or map insertion calls expecting stable addresses.",
+  "circuit_breaker": "If code stores `&arr[i]` or `&m[key]` across operations that can grow the container, stop and use indices or handles.",
+  "reflex": "Reference elements in `[dynamic]T` by stable integer index or generational handle. Re-query `map[K]V` entries by key after any insertion.",
+  "socratic_probe": "Could `append` or map insertion reallocate backing memory while a cached `&arr[i]` or `&m[key]` pointer stays live? Should you halt and switch to indices or generational handles?",
+  "keywords": [
+    "odin dynamic array pointer",
+    "odin append reallocation capacity",
+    "odin map element address",
+    "odin store pointer to slice element",
+    "odin generational handle arena",
+    "odin dynamic array index reference",
+    "odin map growth backing buffer",
+    "odin reserve dynamic array",
+    "odin entity storage array",
+    "odin map lookup pointer",
+    "odin slice view over dynamic array",
+    "odin stable element reference"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Overview and FAQ (odin-lang/odin-lang.org)",
+  "reference_url": "https://odin-lang.org/docs/overview/#dynamic-arrays",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

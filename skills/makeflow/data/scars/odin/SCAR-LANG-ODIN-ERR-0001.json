@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-ODIN-ERR-0001",
+  "original_id": null,
+  "title": "Skipping Multi-Return Checks or Misusing `or_return` With Partially Initialized Resources",
+  "category": "ERR",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Calling multi-return `(T, bool)` or `(T, Error)` procedures and propagating status with `or_return`",
+  "wound": "Ignoring the trailing status return leaves callers operating on zeroed or partial values. Using `or_return` after opening a resource without a prior `defer` or rollback drops the earlier resource on early exit.",
+  "trap": "Developers discard status returns or chain `or_return` statements before attaching `defer` cleanup for previously acquired allocations or handles.",
+  "circuit_breaker": "If a procedure acquires resources before an `or_return` without a rollback `defer`, stop and guard partial allocations first.",
+  "reflex": "Annotate fallible procedures with `@(require_results)`. Attach `defer if !ok { delete(res) }` immediately after each allocation before later `or_return` calls.",
+  "socratic_probe": "If a later `or_return` exits early, are earlier allocations and file handles released cleanly? Should you stop and add `@(require_results)` plus rollback `defer` guards?",
+  "keywords": [
+    "odin or_return cleanup",
+    "odin require_results attribute",
+    "odin @(require_results) attribute",
+    "odin multi return value proc",
+    "odin partial initialization rollback",
+    "odin defer if !ok cleanup",
+    "odin named return values or_return",
+    "odin resource acquisition early exit",
+    "odin propagate status return",
+    "odin constructor cleanup guard",
+    "odin file open read or_return",
+    "odin allocator make or_return",
+    "odin procedure return tuple"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Overview and FAQ (odin-lang/odin-lang.org)",
+  "reference_url": "https://odin-lang.org/docs/overview/#or_return-operator",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-ODIN-ARCH-0001",
+  "original_id": null,
+  "title": "Omitting Explicit `allocator := context.allocator` Parameters and Ownership Contracts on Allocating Procedures",
+  "category": "ARCH",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing public library procedures that allocate heap memory for returned values",
+  "wound": "Procedures that secretly allocate via implicit `context.allocator` without accepting an `allocator := context.allocator` parameter hide allocation from callers. Callers cannot direct outputs into arenas or temp allocators and easily forget to free returned data.",
+  "trap": "Developers omit `allocator := context.allocator` from allocating signatures because `context.allocator` is already available implicitly.",
+  "circuit_breaker": "",
+  "reflex": "Add `allocator := context.allocator` as a trailing parameter on every allocating procedure. Document who owns and frees returned memory in `//` comments.",
+  "socratic_probe": "Does every procedure returning heap memory accept `allocator := context.allocator` explicitly? Does the `//` doc comment clearly state how the caller releases that memory?",
+  "keywords": [
+    "odin allocator context.allocator",
+    "odin allocator := context.allocator",
+    "odin procedure allocator parameter",
+    "odin allocating api design",
+    "odin caller owns returned memory",
+    "odin custom allocator injection",
+    "odin library procedure signature",
+    "odin memory ownership doc comment",
+    "odin explicit allocation contract",
+    "odin arena friendly api",
+    "odin zero hidden allocations",
+    "odin package public procedure",
+    "odin make allocator parameter"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Overview and FAQ (odin-lang/odin-lang.org)",
+  "reference_url": "https://odin-lang.org/docs/overview/#implicit-context-system",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

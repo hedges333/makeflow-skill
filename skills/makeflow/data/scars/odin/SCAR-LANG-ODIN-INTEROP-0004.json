@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ODIN-INTEROP-0004",
+  "original_id": null,
+  "title": "Mismatched C Struct Layout, Alignment, or Integer Widths in `foreign` Declarations",
+  "category": "INTEROP",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing `foreign` blocks, `core:c` bindings, or structs shared across the C ABI",
+  "wound": "Odin `int` is pointer-sized and `bool` is 1 byte, whereas C `int`, `long`, and `bool` vary by platform (Windows LLP64 vs Linux LP64). Mapping C `long` to `i64` or omitting `core:c` types silently shifts struct field offsets.",
+  "trap": "Developers mirror C header structs using Odin `int` or `i64` instead of `core:c` ABI types (`c.int`, `c.long`, `c.size_t`).",
+  "circuit_breaker": "If a `foreign` C struct uses Odin `int` instead of `core:c`, stop and fix ABI types.",
+  "reflex": "Use `core:c` types (`c.int`, `c.long`, `c.size_t`, `c.bool`) in all `foreign` bindings. Assert `size_of` and `offset_of` with `#assert`.",
+  "socratic_probe": "Do all fields in this C-ABI struct use `core:c` types instead of platform-varying Odin `int`? Should you stop and verify layout sizes with `#assert(size_of(...) == ...)`?",
+  "keywords": [
+    "odin core:c bindings",
+    "odin c.int c.long c.size_t",
+    "odin foreign block declaration",
+    "odin C struct alignment #packed",
+    "odin Windows LLP64 vs LP64",
+    "odin #assert size_of offset_of",
+    "odin C ABI struct layout",
+    "odin foreign import library",
+    "odin c.bool vs odin bool",
+    "odin #align struct directive",
+    "odin extern C binding odin",
+    "odin platform dependent C types"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Core Library Documentation (odin-lang/Odin)",
+  "reference_url": "https://pkg.odin-lang.org/core/c/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

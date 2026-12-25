@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ODIN-DATA-0001",
+  "original_id": null,
+  "title": "Returning `context.temp_allocator` Allocations Past `free_all(context.temp_allocator)` Boundaries",
+  "category": "DATA",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Allocating strings, slices, or dynamic containers with `context.temp_allocator` inside procedures that return data to callers",
+  "wound": "Calling `free_all(context.temp_allocator)` at a frame or request boundary wipes temporary arena memory. Returned slices or strings backed by `context.temp_allocator` then become dangling pointers and corrupt live state.",
+  "trap": "Developers use `fmt.tprintf` or `context.temp_allocator` for convenience and store or return those slices past the enclosing scratch reset.",
+  "circuit_breaker": "If a procedure returns or stores data allocated on `context.temp_allocator`, stop and pass an explicit owning allocator.",
+  "reflex": "Accept `allocator := context.allocator` on procedures returning heap data. Clone temporary strings into the owning allocator before `free_all(context.temp_allocator)` runs.",
+  "socratic_probe": "Can `free_all(context.temp_allocator)` invalidate this returned slice or string before the caller finishes reading it? Should you stop and allocate from an explicit owning allocator?",
+  "keywords": [
+    "odin context.temp_allocator",
+    "odin free_all temp_allocator",
+    "odin fmt.tprintf lifetime",
+    "odin temporary arena allocator",
+    "odin return allocated slice",
+    "odin strings.clone owning allocator",
+    "odin per frame scratch buffer",
+    "odin temp_allocator reset boundary",
+    "odin make slice temp_allocator",
+    "odin fmt.aprintf allocator",
+    "odin request scoped arena",
+    "odin slice backing storage ownership"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Overview and FAQ (odin-lang/odin-lang.org)",
+  "reference_url": "https://odin-lang.org/docs/overview/#implicit-context-system",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ODIN-ARCH-0002",
+  "original_id": null,
+  "title": "Calling `os.exit()` or `flags.parse_or_exit()` Inside Library Logic Instead of Returning Exit Codes",
+  "category": "ARCH",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing Odin CLI tools, flag parsers, and automation commands tested with `odin test`",
+  "wound": "Calling `os.exit()` or `flags.parse_or_exit()` inside helper procedures terminates the `odin test` process immediately and skips `defer` cleanup blocks across active frames.",
+  "trap": "Developers call `os.exit(1)` or `flags.parse_or_exit` directly inside argument parsing or command execution functions.",
+  "circuit_breaker": "If `os.exit()` or `flags.parse_or_exit()` appears outside `main :: proc()`, stop and return an exit code instead.",
+  "reflex": "Parse arguments with `flags.parse(&opts, args, ...)` and inject `io.Stream` handles in a `Runner` struct. Call `os.exit(code)` strictly inside `main :: proc()`.",
+  "socratic_probe": "Would calling `os.exit()` or `flags.parse_or_exit()` here abort `odin test` and bypass `defer` cleanup? Should you stop and return an exit code from a testable `Runner`?",
+  "keywords": [
+    "odin os.exit testing",
+    "odin flags.parse vs flags.parse_or_exit",
+    "odin testable cli runner",
+    "odin io.Stream stdin stdout stderr",
+    "odin bytes.Buffer cli test",
+    "odin main proc exit code",
+    "odin defer skipped by os.exit",
+    "odin core:flags struct parsing",
+    "odin cli architecture odin",
+    "odin in process cli unit test",
+    "odin injectable streams runner",
+    "odin command line entrypoint"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Core Library Documentation (odin-lang/Odin)",
+  "reference_url": "https://pkg.odin-lang.org/core/flags/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
