@@ -49,6 +49,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/gates/parking_gates.py`](lib/gates/parking_gates.md) | Target 70 session parking and resume gate helpers (GH-47, GH-274). |
 | [`lib/gates/plan_validation.py`](lib/gates/plan_validation.md) | Canonical Target 20 implementation plan validator (GH-270, SCAR-PROC-0160). |
 | [`lib/gates/plugin_gates.py`](lib/gates/plugin_gates.md) | Plugin manifest completeness and SKILL.md context-budget gates (GH-274). |
+| [`lib/gates/pr_comments.py`](lib/gates/pr_comments.md) | Target 80 pre-merge PR comment freshness verification gate (GH-687). |
 | [`lib/gates/review_promotion.py`](lib/gates/review_promotion.md) | Critic review validation and promotion library (GH-221, GH-281). |
 | [`lib/gates/state_machine.py`](lib/gates/state_machine.md) | Shared Makefile workflow DAG state machine and readerboard renderer (GH-219). |
 | [`lib/gates/state_makefile.py`](lib/gates/state_makefile.md) | State Makefile synthesis and .git/info/exclude bootstrap helpers (GH-274). |

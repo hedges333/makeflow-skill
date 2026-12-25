@@ -421,11 +421,12 @@ def handle_tools_list(request_id):
       {
           "name": "workflow_poll_ci",
           "description": (
-              "Polls GitHub pull request checks and review comments until CI"
-              " completes and the review bot quiescence window passes. Returns"
-              " pollIntervalSeconds, quiescenceSeconds, and (when pending)"
-              " quiescenceRemainingSeconds and recommendedNextPollSeconds for"
-              " timer-based wakeup."
+              "Polls GitHub pull request checks, bot comments, and non-author"
+              " human PR comments/reviews until CI completes and quiescence"
+              " passes. Returns botComments, humanComments, humanCommentsCount,"
+              " humanCommentPolicy, pollIntervalSeconds, quiescenceSeconds, and"
+              " (when pending) quiescenceRemainingSeconds and"
+              " recommendedNextPollSeconds for timer-based wakeup."
           ),
           "inputSchema": {
               "type": "object",
@@ -766,6 +767,7 @@ def handle_tools_list(request_id):
                           "bot_triage: hosting_mode, pr_number (int|null), ci_status (PASSING|FAILING|PENDING), "
                           "quiescence_satisfied (bool), checks ([{name, status, details}], >=1 when ready_to_land=true), "
                           "findings ([{source, location, summary, action, rationale, resolved}]), ready_to_land (bool), "
+                          "optional reviewed_comment_ids (list[str]), "
                           "optional session_status (READY_TO_LAND|PARKED|REMEDIATION_REQUIRED|PR_MERGED|PR_CLOSED), "
                           "optional summary, optional parking."
                       ),

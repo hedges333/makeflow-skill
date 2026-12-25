@@ -89,6 +89,7 @@ Canonical defaults in `./default_config.json`:
    - `ci.requireCodeOwnerReviews`: `false`. Optional local toggle to require pending CODEOWNERS reviews when `ci.enablePeerReviews` is `true`.
    - `ci.enableSessionParking`: `false`. Set to `true` to park Target 70 sessions cleanly while waiting on peer reviews or long-running CI.
    - `ci.parkingCronExpression`: `""`. Optional background polling cron schedule while parked (for example `"*/30 * * * *"`).
+   - `ci.humanCommentPolicy`: `"triage"` (default). Controls handling of non-author human PR comments, non-empty review bodies, and unresolved inline threads. `"triage"` surfaces `humanComments`, requires `70_bot_triage.json` triage, disarms Autopilot, and blocks Target 80 `land` on unseen comments. `"advisory"` surfaces comments and emits a non-blocking notice. `"ignore"` keeps legacy bot-only filtering. Override via `MAKEFILE_WORKFLOW_CI_HUMAN_COMMENT_POLICY`.
    - `state.completedCardAction`: `unlink` (removes intermediate cards `10_` through `80_` and `approved_tree.txt` at Target 90; set to `archive` to preserve them in `.workflow/archive/<ticket-id>/`).
    - `release.promptOnFinish`: `true` (default). Prompts for an optional SemVer release cut at Target 90 unless disabled.
    - `forge`: `{"provider": "auto", "host": "", "tokenEnvVar": ""}`. Selects the active Git forge provider (`"auto"`, `"github"`, `"pure_git"`, or a registered custom forge).
@@ -181,7 +182,8 @@ Copy [`.workflow/config.json.example`](../../../.workflow/config.json.example) t
     "minApprovals": 0,
     "requireCodeOwnerReviews": false,
     "enableSessionParking": false,
-    "parkingCronExpression": ""
+    "parkingCronExpression": "",
+    "humanCommentPolicy": "triage"
   },
   "database": {
     "prodDatabases": [],

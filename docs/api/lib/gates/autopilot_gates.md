@@ -104,7 +104,8 @@ Evaluates a ``poll_ci_status`` result for autopilot halt triggers.
 
 Disarms autopilot fail-closed when CI fails, GitHub API polling errors,
 ``sessionStatus`` is ``REMEDIATION_REQUIRED``, ``PR_CLOSED``, or ``ERROR``,
-or reviewers request changes.
+reviewers request changes, or unreviewed human PR comments exist under
+``humanCommentPolicy="triage"`` (including unrecognized policy values).
 
 Args:
   state_dir: Path to ``.workflow/state``.

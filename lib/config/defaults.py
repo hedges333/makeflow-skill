@@ -119,6 +119,8 @@ DEFAULT_REVIEW_SKIP_CRITIC_REAUDIT_FOR_NBO_ONLY = False
 DEFAULT_REVIEW_MIRROR_ARTIFACT = True
 DEFAULT_REVIEW_INCREMENTAL_REAUDIT = True
 DEFAULT_REVIEW_INCREMENTAL_MAX_DELTA_RATIO = 0.5
+DEFAULT_CI_HUMAN_COMMENT_POLICY = "triage"
+VALID_CI_HUMAN_COMMENT_POLICIES = frozenset({"triage", "advisory", "ignore"})
 VALID_WORKER_MODES = ("supervisor", "subagent")
 
 DEFAULT_WORKFLOW_CONFIG = {
@@ -164,6 +166,7 @@ DEFAULT_WORKFLOW_CONFIG = {
         "requireCodeOwnerReviews": False,
         "enableSessionParking": False,
         "parkingCronExpression": "",
+        "humanCommentPolicy": DEFAULT_CI_HUMAN_COMMENT_POLICY,
     },
     "forge": {
         "provider": "auto",
@@ -259,6 +262,7 @@ CI_BOOL_ENV_MAPPINGS = {
 
 CI_STR_ENV_MAPPINGS = {
     "MAKEFILE_WORKFLOW_CI_PARKING_CRON": "parkingCronExpression",
+    "MAKEFILE_WORKFLOW_CI_HUMAN_COMMENT_POLICY": "humanCommentPolicy",
 }
 
 FORGE_STR_ENV_MAPPINGS = {
@@ -299,6 +303,7 @@ _CI_BOOL_DEFAULTS = {
 
 _CI_STR_DEFAULTS = {
     "parkingCronExpression": "",
+    "humanCommentPolicy": DEFAULT_CI_HUMAN_COMMENT_POLICY,
 }
 
 MAKE_RECURSION_ENV_VARS = (

@@ -41,6 +41,7 @@ Submit all seven fields via `workflow_submit_report(reportType="bot_triage", pay
 | `checks` | List of `{name, status, details}` (`>= 1` required when `ready_to_land` is `true`) | Executed remote CI checks or local `make all` verification checks. |
 | `findings` | List of `{source, location, summary, action, rationale, resolved, missed_by_local_critic?}` | Triaged review comments (`action` in `Accept`, `Defend`, `Defer`, `Acknowledge`). Optional `missed_by_local_critic` records why Target 40 missed an accepted defect. |
 | `ready_to_land` | Boolean (`true` requires `PASSING`, `quiescence_satisfied: true`, `>= 1` check, and zero unresolved `Accept` findings) | Gate predicate enforced strictly by `T70 -> T75` (`ready-to-land`). |
+| `reviewed_comment_ids` | Optional list of non-empty strings | Deduplicated comment, review, and thread IDs triaged at Target 70 and checked by Target 80 `land` for late-arriving PR comments. |
 | `session_status` | Optional string (`READY_TO_LAND`, `PARKED`, `REMEDIATION_REQUIRED`, `PR_MERGED`, or `PR_CLOSED`) | Explicit Target 70 outcome token (`READY_TO_LAND` requires `ready_to_land: true`; non-ready tokens require `ready_to_land: false`). |
 | `summary` | Optional non-empty string | Concise one-line status or parking summary rendered in `70_bot_triage.md`. |
 | `parking` | Optional object | Structured parking metadata (`status_label`, `pr_url`, `head_branch`, `reason`, `raw_ci_status`, `approvals_count`, `required_approvals`) recorded by `park-session` and `resume-parked`. |
@@ -82,7 +83,11 @@ Makeflow preserves zero-wait sole-developer behavior by default while supporting
 3. If PR `headRefName` does not match `expectedBranch` (or the local non-default Git branch), polling returns `ciStatus: "ERROR"` and `branchMismatch: true`.
 
 #### Sole Developer Default vs Team Opt-In
-1. When `ci.enablePeerReviews` is `false` (default), Target 70 checks PR-scoped CI, bot quiescence, and bot comments. It never blocks on human `+1` approvals or CODEOWNERS, and it returns review fields as passive metadata.
+1. When `ci.enablePeerReviews` is `false` (default), Target 70 checks CI, bot comments, and non-author human comments per `ci.humanCommentPolicy`.
+   Valid policy values are `"triage"` (default), `"advisory"`, and `"ignore"`.
+   Under `"triage"`, human conversation comments, non-empty review bodies (including `APPROVED` reviews with notes), and unresolved threads surface in `humanComments`.
+   The agent triages them in `70_bot_triage.json` (`reviewed_comment_ids`), and Post-Commit Autopilot disarms.
+   Sole developers never block or park on missing `+1` approvals, empty-body approvals, self-comments, or CODEOWNERS.
 2. When `ci.enablePeerReviews` is `true`, Target 70 enforces GitHub branch protection rules (`requiredApprovingReviewCount`, `dismissesStaleReviews`, `requiresCodeOwnerReviews`). It also enforces `ci.minApprovals`, `ci.requireCodeOwnerReviews`, `CHANGES_REQUESTED`, and unresolved review threads.
 3. If a non-admin token receives HTTP `403` or `404` from REST branch protection fallback, Makeflow degrades cleanly to `reviewDecision`, `mergeStateStatus`, `reviewRequests`, and local config floors.
 4. If `CHANGES_REQUESTED`, CI `FAILURE`, or `CONFLICTING` occurs, Target 70 classifies `sessionStatus: "REMEDIATION_REQUIRED"` and routes back to Target 30 (`T70 -> T30`).
@@ -104,11 +109,11 @@ Makeflow preserves zero-wait sole-developer behavior by default while supporting
 
 Target 75 is a mandatory human pause gate unless verified Target 50 Post-Commit Autopilot is armed in `.workflow/state/approvals.json`.
 Under Post-Commit Autopilot, Target 70 disarms autopilot immediately if any CI check fails or `workflow_poll_ci` reports an error.
-Target 70 also disarms on `REMEDIATION_REQUIRED`, `CHANGES_REQUESTED`, or any actionable bot finding (`Accept` or unresolved non-`Acknowledge`).
+Target 70 also disarms on `REMEDIATION_REQUIRED`, `CHANGES_REQUESTED`, unreviewed human PR comments under `ci.humanCommentPolicy: "triage"`, or any actionable bot finding (`Accept` or unresolved non-`Acknowledge`).
 When CI passes with zero actionable findings and `70_bot_triage.json` declares `ready_to_land: true`, autopilot advances `T70 -> T75 -> T80` and merges cleanly.
 
 1. In GitHub mode, verify that `gh pr view` reports `mergeable: "MERGEABLE"` and `mergeStateStatus: "CLEAN"`. In Pure Git Mode (`SCAR-GIT-0030`), verify that local test suites pass with `make all`.
-2. Print the CI status summary (or local test sweep evidence in Pure Git Mode) and resolved bot comment count in chat.
+2. Print the CI summary (or local test sweep in Pure Git Mode) and resolved bot comment count in chat. Also list triaged human PR comments with author, association, and disposition (`Defer` to an issue or `Acknowledge`).
 3. Print the 7-criteria review policy table:
    - Security impact.
    - Breaking API changes.
@@ -117,7 +122,7 @@ When CI passes with zero actionable findings and `70_bot_triage.json` declares `
    - Documentation updates.
    - Dependency changes.
    - Test coverage.
-4. Stop tool calls (`tool_calls: []`) and wait for `human-landing-approval`. After approval, run `make -f .workflow/state/Makefile land APPROVED=1` (or `humanLandingApproved: true`) to advance to Target 80. Run `make -f .workflow/state/Makefile land APPROVED=1` in its own shell call without `&&`.
+4. Stop tool calls (`tool_calls: []`) and wait for `human-landing-approval`. After approval, run `make -f .workflow/state/Makefile land APPROVED=1` (or `humanLandingApproved: true`) to enter Target 80. In GitHub mode, `land` runs one GraphQL probe comparing live comments against `reviewed_comment_ids` in `70_bot_triage.json`. Unseen bot comments always halt `land` with `UNSEEN_PR_COMMENTS_BEFORE_MERGE` (`SCAR-PROC-0107`) and disarm autopilot. Unseen human comments also halt `land` under `"triage"` and print passive summaries (`SCAR-SEC-0001`). Run `make -f .workflow/state/Makefile land APPROVED=1` in its own shell call without `&&`.
 5. If branch protection forbids direct push, commit ledger and `CHANGELOG.md` updates on the feature branch before requesting landing approval.
 6. If the pull request is `BEHIND_CLEAN`, the `ready-to-land` and `land` targets run a trial-merge of `HEAD` and `origin/main` (`SCAR-GIT-0018`). You can also run `make -f .workflow/state/Makefile verify-trial-merge`. The gate prunes stale `.git/worktrees/` entries before checkout, disables host Git hooks with `-c core.hooksPath=/dev/null`, and disables GPG commit signing with `-c commit.gpgsign=false`. It merges in a temporary detached `git worktree` and unlinks configured symlinks before removing the worktree. It seals `.workflow/state/75_trial_merge_receipt.json` for the commit pair and active trial-merge settings. If `origin/main` moves or settings change, the receipt is stale and the gate runs again.
 7. The trial-merge needs a regression command. If none is set, the gate stops with `MISSING_REGRESSION_COMMAND`. Repositories with gitignored dependencies can set `testing.trialMergeSymlinkPaths` or `testing.trialMergeSetupCommand` in `.workflow/config.json`. Invalid symlink paths or failing setup commands stop with `TRIAL_MERGE_WORKTREE_ERROR`. Fix `.workflow/config.json` and re-run `verify-trial-merge`. If textual or semantic conflicts occur at Target 70, Target 75, or Target 80 (`SCAR-GIT-0020`, `TRIAL_MERGE_SEMANTIC_CONFLICT`), stop without altering Git state (`SCAR-GIT-0025`) and follow `06_clean_commit_and_pr.md` Section 1. Inspect upstream commits, conflicting hunks, and failing trial-merge output. Classify conflicts as trivial/mechanical or complex/semantic and report trade-offs. For complex conflicts, prompt the operator for a conflict-resolution plan or `20_plan.md` revision before dispatching `tdd-worker`. Request approval for forward `git merge origin/main` (never rebase an open pull request per `SCAR-GIT-0018`). Fix the conflict in Target 30, run `verify-regression`, re-lock `.workflow/state/approved_tree.txt` (`SCAR-GIT-0023`), run `make test-static`, and run Target 40 `adversarial-critic` (`SCAR-PROC-0105`). For `MISSING_REGRESSION_COMMAND`, ask the operator before merging `origin/main` or configuring `testing.regressionCommand`.

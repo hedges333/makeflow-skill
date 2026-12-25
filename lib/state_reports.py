@@ -991,6 +991,26 @@ def validate_bot_triage_payload(
     else:
       norm_parking = _validate_parking_metadata(raw_parking, errors)
 
+  norm_reviewed_ids: Optional[List[str]] = None
+  if "reviewed_comment_ids" in payload and payload["reviewed_comment_ids"] is not None:
+    raw_reviewed_ids = payload["reviewed_comment_ids"]
+    if not isinstance(raw_reviewed_ids, list):
+      errors.append(
+          "Field 'reviewed_comment_ids' must be a list of non-empty strings when provided."
+      )
+    else:
+      seen_ids: List[str] = []
+      for idx, item in enumerate(raw_reviewed_ids):
+        if not _is_non_empty_str(item):
+          errors.append(
+              f"Field 'reviewed_comment_ids[{idx}]' must be a non-empty string."
+          )
+        else:
+          cleaned_id = item.strip()
+          if cleaned_id not in seen_ids:
+            seen_ids.append(cleaned_id)
+      norm_reviewed_ids = seen_ids
+
   if clean_session_status is not None and isinstance(ready_to_land, bool):
     if ready_to_land is True and clean_session_status != "READY_TO_LAND":
       errors.append(
@@ -1045,6 +1065,8 @@ def validate_bot_triage_payload(
     normalized_out["summary"] = clean_summary
   if norm_parking is not None:
     normalized_out["parking"] = norm_parking
+  if norm_reviewed_ids is not None:
+    normalized_out["reviewed_comment_ids"] = norm_reviewed_ids
 
   return ReportValidationResult(
       valid=True,

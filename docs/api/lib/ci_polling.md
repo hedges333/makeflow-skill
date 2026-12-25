@@ -62,7 +62,7 @@ Returns:
   Lowercase forge provider identifier (for example ``"github"`` or
   ``"pure_git"``).
 
-### `poll_ci_status(pr_number: int, ws: str, quiescence_sec: Optional[int] = None, poll_interval_sec: Optional[int] = None, max_wait_sec: int = 600, hosting_mode: Optional[str] = None, expected_branch: Optional[str] = None, enable_peer_reviews: Optional[bool] = None, min_approvals: Optional[int] = None, require_code_owner_reviews: Optional[bool] = None, enable_session_parking: Optional[bool] = None, *, context: Optional[PathContext] = None, wait_fn: Optional[Callable[[float], Any]] = None, progress_fn: Optional[Callable[[Dict[str, Any]], None]] = None) -> Dict[str, Any]`
+### `poll_ci_status(pr_number: int, ws: str, quiescence_sec: Optional[int] = None, poll_interval_sec: Optional[int] = None, max_wait_sec: int = 600, hosting_mode: Optional[str] = None, expected_branch: Optional[str] = None, enable_peer_reviews: Optional[bool] = None, min_approvals: Optional[int] = None, require_code_owner_reviews: Optional[bool] = None, enable_session_parking: Optional[bool] = None, human_comment_policy: Optional[str] = None, *, context: Optional[PathContext] = None, wait_fn: Optional[Callable[[float], Any]] = None, progress_fn: Optional[Callable[[Dict[str, Any]], None]] = None) -> Dict[str, Any]`
 
 Polls change-request CI checks, bot comments, and opt-in peer reviews.
 
@@ -83,6 +83,8 @@ Args:
   min_approvals: Optional override for ``ci.minApprovals``.
   require_code_owner_reviews: Optional override for ``ci.requireCodeOwnerReviews``.
   enable_session_parking: Optional override for ``ci.enableSessionParking``.
+  human_comment_policy: Optional override for ``ci.humanCommentPolicy``
+    (``"triage"``, ``"advisory"``, or ``"ignore"``).
   context: Optional immutable ``PathContext`` threaded into
     ``resolve_workflow_config``. When ``context.workspace_dir`` is ``None``,
     ``ws`` is bound as the effective workspace directory.
@@ -92,11 +94,11 @@ Args:
     ``poll_change_request``.
 
 Returns:
-  Dictionary describing CI completion, bot comments, peer review status,
-  branch firewalling, session parking recommendation, landing readiness,
-  polling timing metadata (``pollIntervalSeconds``, ``quiescenceSeconds``,
-  and when pending ``quiescenceRemainingSeconds`` and
-  ``recommendedNextPollSeconds``), and decoupled ``forgeMode`` /
+  Dictionary describing CI completion, bot comments, human PR comments,
+  peer review status, branch firewalling, session parking recommendation,
+  landing readiness, polling timing metadata (``pollIntervalSeconds``,
+  ``quiescenceSeconds``, and when pending ``quiescenceRemainingSeconds``
+  and ``recommendedNextPollSeconds``), and decoupled ``forgeMode`` /
   ``trackerMode`` identifiers.
 
 Raises:

@@ -533,8 +533,20 @@ class TestMultiContributorPeerReviewsAndParking(unittest.TestCase):
           self.assertEqual(target_cfg["parkingCronExpression"], "*/30 * * * *")
 
   def test_sole_dev_default_never_blocks_or_parks_on_missing_peer_reviews(self):
-    """Sole-developer defaults (enablePeerReviews=False, enableSessionParking=False) stay zero-wait."""
+    """Sole-developer defaults (enablePeerReviews=False, enableSessionParking=False) stay zero-wait on missing approvals."""
     payload = _make_graphql_pr_payload(
+        review_decision="REVIEW_REQUIRED",
+        merge_state="BLOCKED",
+        branch_protection={
+            "requiredApprovingReviewCount": 2,
+            "dismissesStaleReviews": True,
+            "requiresCodeOwnerReviews": True,
+        },
+        review_requests=[
+            {"requestedReviewer": {"__typename": "Team", "combinedSlug": "org/core"}}
+        ],
+    )
+    payload_with_thread = _make_graphql_pr_payload(
         review_decision="REVIEW_REQUIRED",
         merge_state="BLOCKED",
         branch_protection={
@@ -588,7 +600,38 @@ class TestMultiContributorPeerReviewsAndParking(unittest.TestCase):
       self.assertEqual(res["approvalsCount"], 0)
       self.assertEqual(res["requiredApprovals"], 2)
       self.assertEqual(res["pendingReviewers"], ["org/core"])
-      self.assertEqual(res["unresolvedThreadsCount"], 1)
+      self.assertEqual(res["unresolvedThreadsCount"], 0)
+
+      # Unresolved human thread surfaces for triage under default humanCommentPolicy='triage'
+      # without parking on missing peer approvals, and stays readyToLand=True under 'advisory'.
+      with mock.patch.dict(os.environ, _clean_env(fake_home), clear=True), mock.patch(
+          "subprocess.run",
+          return_value=mock.MagicMock(
+              stdout=json.dumps(payload_with_thread), stderr="", returncode=0
+          ),
+      ):
+        res_triage = poll_ci_status(
+            pr_number=47,
+            ws=ws_dir,
+            quiescence_sec=0,
+            max_wait_sec=1,
+            hosting_mode="github",
+        )
+        res_adv = poll_ci_status(
+            pr_number=47,
+            ws=ws_dir,
+            quiescence_sec=0,
+            max_wait_sec=1,
+            hosting_mode="github",
+            human_comment_policy="advisory",
+        )
+      self.assertEqual(res_triage["unresolvedThreadsCount"], 1)
+      self.assertEqual(res_triage["humanCommentsCount"], 1)
+      self.assertIs(res_triage["readyToLand"], False)
+      self.assertIs(res_triage["parkingRecommended"], False)
+      self.assertEqual(res_adv["unresolvedThreadsCount"], 1)
+      self.assertEqual(res_adv["humanCommentsCount"], 1)
+      self.assertIs(res_adv["readyToLand"], True)
 
   def test_opt_in_session_parking_alone_parks_on_long_running_ci(self):
     """Enabling enableSessionParking=True without peer reviews parks on pending/timed-out CI."""

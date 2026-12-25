@@ -15,6 +15,7 @@ from lib.config.defaults import (
     CI_BOOL_ENV_MAPPINGS,
     CI_ENV_MAPPINGS,
     CI_STR_ENV_MAPPINGS,
+    DEFAULT_CI_HUMAN_COMMENT_POLICY,
     DEFAULT_GUARDS_OUTPUT_LIMIT_MODE,
     DEFAULT_GUARDS_SCHEDULE_POLL_MODE,
     DEFAULT_NOTIFICATIONS_SOUND_FILE,
@@ -68,6 +69,7 @@ from lib.config.defaults import (
     TESTING_JOBS_ENV_VAR,
     TRACKER_BOOL_ENV_MAPPINGS,
     TRACKER_STR_ENV_MAPPINGS,
+    VALID_CI_HUMAN_COMMENT_POLICIES,
     VALID_GUARDS_OUTPUT_LIMIT_MODES,
     VALID_GUARDS_SCHEDULE_POLL_MODES,
     VALID_PACKS_ENFORCEMENT_MODES,
@@ -345,9 +347,19 @@ def _normalize_ci_config(raw_ci):
     normalized[key] = raw_bool if isinstance(raw_bool, bool) else default_bool
   for key, default_str in _CI_STR_DEFAULTS.items():
     raw_str = ci_dict.get(key)
-    normalized[key] = (
-        raw_str.strip() if isinstance(raw_str, str) else default_str
-    )
+    if key == "humanCommentPolicy":
+      cleaned_policy = (
+          raw_str.strip().lower() if isinstance(raw_str, str) else ""
+      )
+      normalized[key] = (
+          cleaned_policy
+          if cleaned_policy in VALID_CI_HUMAN_COMMENT_POLICIES
+          else DEFAULT_CI_HUMAN_COMMENT_POLICY
+      )
+    else:
+      normalized[key] = (
+          raw_str.strip() if isinstance(raw_str, str) else default_str
+      )
   return normalized
 
 
@@ -371,8 +383,15 @@ def _apply_ci_env_overrides(
   for env_var, ci_key in CI_STR_ENV_MAPPINGS.items():
     raw_str = source.get(env_var)
     if raw_str is not None and raw_str.strip():
-      ci_cfg[ci_key] = raw_str.strip()
-      applied.append((env_var, ci_cfg[ci_key]))
+      cleaned = raw_str.strip()
+      if ci_key == "humanCommentPolicy":
+        lowered = cleaned.lower()
+        if lowered in VALID_CI_HUMAN_COMMENT_POLICIES:
+          ci_cfg[ci_key] = lowered
+          applied.append((env_var, lowered))
+      else:
+        ci_cfg[ci_key] = cleaned
+        applied.append((env_var, ci_cfg[ci_key]))
   return applied
 
 
