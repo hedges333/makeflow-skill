@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-ODIN-I18N-0001",
+  "original_id": null,
+  "title": "Slicing UTF-8 `string` Values by Byte Indices Instead of `core:unicode/utf8` Rune Boundaries",
+  "category": "I18N",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Truncating, indexing, or measuring display length of user-facing UTF-8 `string` values",
+  "wound": "In Odin, `len(s)` counts UTF-8 bytes and `s[:n]` slices raw bytes. Slicing a multi-byte UTF-8 sequence at an arbitrary byte index splits a code point and emits invalid UTF-8 replacement characters.",
+  "trap": "Developers treat `len(s)` as a character count and slice `s[:max_chars]` directly on internationalized text.",
+  "circuit_breaker": "",
+  "reflex": "Iterate code points with `for r, byte_idx in s`. Use `utf8.rune_count_in_string` and `utf8.decode_rune_in_string` to slice on rune boundaries.",
+  "socratic_probe": "Could `s[:n]` split a multi-byte UTF-8 rune on non-ASCII text? Did you measure character counts and boundaries with `core:unicode/utf8` or `for r, byte_idx in s`?",
+  "keywords": [
+    "odin utf8 string slicing",
+    "odin core:unicode/utf8 rune_count",
+    "odin for r in string",
+    "odin len string bytes vs runes",
+    "odin truncate utf8 string",
+    "odin decode_rune_in_string",
+    "odin multi byte character boundary",
+    "odin unicode text processing",
+    "odin rune iteration odin",
+    "odin string byte offset",
+    "odin utf8 valid_string",
+    "odin internationalized text odin"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Core Library Documentation (odin-lang/Odin)",
+  "reference_url": "https://pkg.odin-lang.org/core/unicode/utf8/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-ODIN-CONC-0001",
+  "original_id": null,
+  "title": "Sharing Parent `context.temp_allocator` or Unsynchronized Mutable State Across `core:thread` Workers",
+  "category": "CONC",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Spawning OS threads with `core:thread` (`thread.create`, `thread.create_and_start`, `thread.Pool`) and configuring `t.init_context`",
+  "wound": "Each thread needs an isolated `context.temp_allocator`. Copying the parent context into `t.init_context` shares its unsynchronized scratch arena so concurrent workers race on one bump pointer and corrupt memory.",
+  "trap": "Developers assign `t.init_context = context` on spawned threads assuming `context.temp_allocator` is thread-safe.",
+  "circuit_breaker": "If `t.init_context` shares a parent `context.temp_allocator` across workers, stop and isolate worker allocators.",
+  "reflex": "Leave `t.init_context = nil` so each worker initializes its own thread-local temp allocator. Pass explicit thread-safe allocators for shared outputs.",
+  "socratic_probe": "Does `t.init_context` share the parent `context.temp_allocator` across concurrent workers? Should you halt and keep per-thread scratch arenas isolated?",
+  "keywords": [
+    "odin core:thread init_context",
+    "odin thread.create_and_start",
+    "odin thread.Pool worker allocator",
+    "odin thread local temp_allocator",
+    "odin multithreaded context odin",
+    "odin spawn worker thread",
+    "odin thread.join thread.destroy",
+    "odin concurrent allocator isolation",
+    "odin per thread scratch arena",
+    "odin share data between threads",
+    "odin thread safe allocator",
+    "odin core:thread user_index"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Core Library Documentation (odin-lang/Odin)",
+  "reference_url": "https://pkg.odin-lang.org/core/thread/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

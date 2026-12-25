@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-ODIN-BUILD-0001",
+  "original_id": null,
+  "title": "Compiling Services With Global `-no-bounds-check` Instead of Scoped `#no_bounds_check` Hot Loops",
+  "category": "BUILD",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring Odin release build flags (`-o:speed`, `-no-bounds-check`) for servers, parsers, or CLI binaries",
+  "wound": "Passing `-no-bounds-check` globally removes every slice and array bounds guard across the entire program, including network and file parsers. Any off-by-one index silently becomes out-of-bounds memory corruption instead of a deterministic trap.",
+  "trap": "Developers add `-no-bounds-check` globally to release Makefiles to chase microbenchmark gains without profiling.",
+  "circuit_breaker": "If a release build sets global `-no-bounds-check` on code parsing untrusted inputs, stop and remove it.",
+  "reflex": "Keep bounds checks enabled in release builds (`-o:speed`). Apply local `#no_bounds_check` strictly inside profiled inner loops with proven invariants.",
+  "socratic_probe": "Does this release build disable bounds checks globally across untrusted input parsers? Should you halt and restrict `#no_bounds_check` strictly to profiled, proven inner loops?",
+  "keywords": [
+    "odin no-bounds-check flag",
+    "odin -no-bounds-check flag",
+    "odin #no_bounds_check directive",
+    "odin release build flags",
+    "odin -o:speed optimization",
+    "odin slice bounds checking",
+    "odin production compiler flags",
+    "odin hot loop optimization",
+    "odin #bounds_check local override",
+    "odin profile guided performance",
+    "odin safe release binary",
+    "odin array indexing bounds",
+    "odin odin build flags"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Overview and FAQ (odin-lang/odin-lang.org)",
+  "reference_url": "https://odin-lang.org/docs/overview/#bounds-checking",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-ODIN-SYS-0004",
+  "original_id": null,
+  "title": "Assuming `clear()` Frees Dynamic Array or Map Memory Instead of Retaining Capacity",
+  "category": "SYS",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Resetting `[dynamic]T`, `map[K]V`, or `strings.Builder` containers for reuse or teardown",
+  "wound": "Calling `clear(&arr)` or `clear(&m)` resets length to zero while keeping the backing allocation intact. Using `clear()` at teardown instead of `delete()` leaves the entire heap buffer unfreed.",
+  "trap": "Developers confuse `clear()` with `delete()`, or clear a container holding heap-allocated child elements without freeing each child first.",
+  "circuit_breaker": "If teardown calls `clear()` instead of `delete()` or skips child frees, stop and fix cleanup.",
+  "reflex": "Use `clear(&container)` only to reuse capacity across iterations after freeing owned child elements. Always call `delete(container)` at final teardown.",
+  "socratic_probe": "Does final teardown call `delete()` instead of `clear()` on this dynamic array or map? Did you stop to free owned child strings or buffers before calling `clear()`?",
+  "keywords": [
+    "odin clear dynamic array",
+    "odin clear vs delete",
+    "odin reuse dynamic array capacity",
+    "odin clear map retain buckets",
+    "odin strings.builder_reset vs destroy",
+    "odin free nested elements before clear",
+    "odin dynamic array teardown",
+    "odin map capacity reuse",
+    "odin frame buffer clear",
+    "odin shrink dynamic array",
+    "odin container reset loop",
+    "odin delete owned elements"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Overview and FAQ (odin-lang/odin-lang.org)",
+  "reference_url": "https://odin-lang.org/docs/overview/#dynamic-arrays",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

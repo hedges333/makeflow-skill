@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-ODIN-TYPE-0004",
+  "original_id": null,
+  "title": "Reading `map[K]V` Missing Keys Without `, ok` Distinguishing Zero Values From Absence",
+  "category": "TYPE",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Looking up keys in `map[K]V` where `0`, `false`, or `\"\"` is a legitimate stored value",
+  "wound": "Indexing `v := m[key]` returns the zero value of `V` when `key` is absent. Checking `if m[key] == 0` cannot distinguish a missing entry from a legitimate zero count, empty string, or `false` flag.",
+  "trap": "Developers use single-value `m[key]` lookups and infer presence from non-zero results.",
+  "circuit_breaker": "",
+  "reflex": "Use two-value lookup `val, ok := m[key]` or `key in m` whenever the zero value of `V` is meaningful.",
+  "socratic_probe": "Can a stored `0`, `false`, or `\"\"` value in `map[K]V` collide with a missing key lookup? Did you check presence with `val, ok := m[key]` or `key in m`?",
+  "keywords": [
+    "odin map lookup ok",
+    "odin key in map check",
+    "odin map missing key zero value",
+    "odin two value map index",
+    "odin map presence check",
+    "odin map bool value lookup",
+    "odin map int counter lookup",
+    "odin map string entry check",
+    "odin not_in map operator",
+    "odin map default zero value",
+    "odin dictionary lookup presence",
+    "odin hash table key exists"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Overview and FAQ (odin-lang/odin-lang.org)",
+  "reference_url": "https://odin-lang.org/docs/overview/#maps",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-ODIN-CONC-0002",
+  "original_id": null,
+  "title": "Manual `sync.mutex_unlock` Leaks on Early Returns and Unsynchronized Shared Flags",
+  "category": "CONC",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Coordinating shared memory across threads with `core:sync` mutexes, condition variables, or atomic flags",
+  "wound": "Forgetting `defer sync.mutex_unlock(&m)` before an early `return` or `or_return` leaves the mutex permanently held and stalls other threads. Reading or writing shared boolean stop flags without `core:sync` atomics introduces data races.",
+  "trap": "Developers pair `sync.mutex_lock` with a trailing `sync.mutex_unlock` at the end of a procedure, or poll plain shared `bool` flags across threads.",
+  "circuit_breaker": "If code unlocks a mutex manually at procedure end or shares non-atomic flags, stop and use `sync.guard`.",
+  "reflex": "Scope locks with `if sync.guard(&mu)` or `defer sync.mutex_unlock(&mu)`. Access shared cross-thread flags with `sync.atomic_load` and `sync.atomic_store`.",
+  "socratic_probe": "Can an early `return` or `or_return` bypass `sync.mutex_unlock` in this critical section? Should you halt and wrap it with `sync.guard(&mu)` and `sync.atomic_load`?",
+  "keywords": [
+    "odin core:sync Mutex",
+    "odin sync.guard critical section",
+    "odin sync.mutex_lock defer unlock",
+    "odin sync.atomic_load atomic_store",
+    "odin core:sync RW_Mutex",
+    "odin thread stop flag atomic",
+    "odin shared state mutex odin",
+    "odin core:sync/chan channel",
+    "odin sync.Cond condition variable",
+    "odin memory ordering Acquire Release",
+    "odin concurrent queue lock",
+    "odin thread synchronization odin"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Core Library Documentation (odin-lang/Odin)",
+  "reference_url": "https://pkg.odin-lang.org/core/sync/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-ODIN-SYS-0002",
+  "original_id": null,
+  "title": "Releasing Dynamic Containers and Cloned Strings With Mismatched Allocators or Missing `delete()`",
+  "category": "SYS",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Freeing `string`, `[]T`, `[dynamic]T`, `map[K]V`, or `new(T)` allocations created with explicit or swapped `context.allocator` values",
+  "wound": "Calling `delete(slice)` or `free(ptr)` when `context.allocator` differs from the allocating allocator triggers bad-free corruption. Omitting `delete()` on maps, dynamic arrays, or cloned strings drops heap memory on every call.",
+  "trap": "Developers swap `context.allocator`, allocate a slice or string, and later call `delete(s)` without passing the original allocator.",
+  "circuit_breaker": "If `free()` or `delete()` runs under a different `context.allocator`, stop and pass the matching allocator.",
+  "reflex": "Pair every `make`, `new`, and `strings.clone` with `defer delete(..., allocator)` or `defer free(..., allocator)`. Rely on `[dynamic]T` and `map[K]V` stored allocators consistently.",
+  "socratic_probe": "Does every `delete()` or `free()` call match the exact allocator that created the slice, string, or pointer? Should you stop and pass the paired allocator explicitly?",
+  "keywords": [
+    "odin delete slice allocator",
+    "odin free pointer matching allocator",
+    "odin context.allocator swap",
+    "odin delete map dynamic array",
+    "odin delete cloned string",
+    "odin mem.Tracking_Allocator check",
+    "odin new and free pair",
+    "odin make and delete pair",
+    "odin custom allocator teardown",
+    "odin strings.clone delete",
+    "odin slice allocator ownership",
+    "odin resource cleanup defer"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Core Library Documentation (odin-lang/Odin)",
+  "reference_url": "https://pkg.odin-lang.org/core/mem/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

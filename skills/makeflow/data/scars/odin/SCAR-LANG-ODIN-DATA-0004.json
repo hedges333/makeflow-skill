@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-ODIN-DATA-0004",
+  "original_id": null,
+  "title": "Value Copies in `for elem in collection` Loops Dropping Mutations to Struct Elements",
+  "category": "DATA",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Iterating over arrays, slices, dynamic arrays, or maps of structs when updating fields in place",
+  "wound": "A standard `for item in items` loop copies each element by value into an immutable loop variable. Copying into a local variable or mutating copies leaves the original slice or map unchanged.",
+  "trap": "Developers write `for item in items` or copy a struct value out of a map and expect field writes to persist in the container.",
+  "circuit_breaker": "",
+  "reflex": "Use `for &item in items` or `for _, &val in m` when mutating elements in place. Use `for &item in items` to avoid copying large structs.",
+  "socratic_probe": "Does `for item in items` copy each struct by value instead of mutating the container in place? Did you use `for &item in items` or `for _, &val in m`?",
+  "keywords": [
+    "odin for loop reference",
+    "odin mutate struct in slice",
+    "odin for _, &v in map",
+    "odin iterate slice of structs",
+    "odin value copy in for loop",
+    "odin update dynamic array elements",
+    "odin large struct iteration",
+    "odin in place slice update",
+    "odin for range loop pointer",
+    "odin modify map struct value",
+    "odin immutable loop variable",
+    "odin array element mutation"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Overview and FAQ (odin-lang/odin-lang.org)",
+  "reference_url": "https://odin-lang.org/docs/overview/#for-statement",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

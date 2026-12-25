@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-ODIN-MATH-0001",
+  "original_id": null,
+  "title": "Unsigned Integer Underflow and Truncating Casts in Slice Indexing and Arithmetic",
+  "category": "MATH",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Subtracting `u32`/`u64`/`uint` lengths, casting `int` to narrower widths, or writing reverse loops",
+  "wound": "Subtracting `1` from an unsigned `0` wraps around to `max(uint)` and turns reverse loops or offset calculations into infinite loops or panics. Narrowing `u16(value)` casts silently drop high bits when values exceed target bounds.",
+  "trap": "Developers use unsigned counters for loop bounds (`for i := u32(len(s)) - 1; i >= 0; i -= 1`) or cast wide `int` sizes directly into narrow wire integers.",
+  "circuit_breaker": "If arithmetic subtracts unsigned integers without checking `a >= b` or casts without range checks, stop and guard bounds.",
+  "reflex": "Use signed `int` for indices, lengths, and `#reverse for` loops. Validate `0 <= val && val <= int(max(u16))` before narrowing casts.",
+  "socratic_probe": "Can unsigned subtraction wrap around or a narrowing cast truncate high bits here? Should you halt and use signed `int`, `#reverse for`, or explicit range checks?",
+  "keywords": [
+    "odin unsigned integer wrap",
+    "odin #reverse for loop",
+    "odin signed int slice index",
+    "odin narrowing integer cast",
+    "odin u32 u64 subtraction",
+    "odin len() returns int",
+    "odin bounds check integer conversion",
+    "odin wire format integer width",
+    "odin core:math checked arithmetic",
+    "odin loop countdown index",
+    "odin uint size calculation",
+    "odin exact integer range guard"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Overview and FAQ (odin-lang/odin-lang.org)",
+  "reference_url": "https://odin-lang.org/docs/overview/#for-statement",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

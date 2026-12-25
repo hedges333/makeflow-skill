@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-ODIN-TYPE-0002",
+  "original_id": null,
+  "title": "Unsafe Union Type Assertions (`u.(T)`) Without Two-Value `, ok` Checks or Type Switches",
+  "category": "TYPE",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Extracting concrete variants from Odin `union` or `any` values",
+  "wound": "A single-value type assertion `val := u.(T)` panics at runtime when the union holds `nil` or a different variant. Production input paths abort the entire process on unexpected variants.",
+  "trap": "Developers unwrap `union` or `any` values with single-value `u.(T)` assertions assuming one variant is always active.",
+  "circuit_breaker": "If code unwraps an untrusted or multi-variant `union` with single-value `u.(T)`, stop and use `, ok` or `switch`.",
+  "reflex": "Unwrap unions using exhaustive `switch v in u` statements or two-value `val, ok := u.(T)` checks paired with `or_return`.",
+  "socratic_probe": "Can this `union` hold `nil` or another variant when `u.(T)` executes? Should you stop and replace single-value assertions with `, ok` or a type switch?",
+  "keywords": [
+    "odin union type assertion",
+    "odin switch v in union",
+    "odin union two value ok check",
+    "odin any type assertion",
+    "odin Maybe(T) unwrap",
+    "odin tagged union variant",
+    "odin union nil check",
+    "odin type switch exhaustion",
+    "odin union #no_nil",
+    "odin safe variant extraction",
+    "odin dynamic type dispatch",
+    "odin union pointer switch"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Overview and FAQ (odin-lang/odin-lang.org)",
+  "reference_url": "https://odin-lang.org/docs/overview/#unions",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

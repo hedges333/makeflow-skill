@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-ODIN-WIRE-0001",
+  "original_id": null,
+  "title": "Ignoring Allocated Memory Ownership Returned by `core:encoding/json.unmarshal`",
+  "category": "WIRE",
+  "languages": [
+    "odin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Parsing JSON documents into Odin structs, slices, strings, or `json.Value` trees via `core:encoding/json`",
+  "wound": "`json.unmarshal` allocates heap memory for every decoded string, slice, dynamic array, and map field using `allocator`. Dropping the decoded struct without freeing those fields or resetting a dedicated arena drops heap memory on every request.",
+  "trap": "Developers call `json.unmarshal` using default `context.allocator` and assume only the top-level struct lives on the stack.",
+  "circuit_breaker": "If `json.unmarshal` decodes strings or containers on the general heap without cleanup, stop and bind an arena.",
+  "reflex": "Pass `vmem.arena_allocator(&arena)` to `json.unmarshal` and release it via `defer vmem.arena_destroy(&arena)`. Free `json.Value` trees with `json.destroy_value`.",
+  "socratic_probe": "How are all strings, slices, and maps allocated by `json.unmarshal` freed after use? Should you halt and bind `vmem.arena_allocator(&arena)` or `json.destroy_value`?",
+  "keywords": [
+    "odin core:encoding/json unmarshal",
+    "odin json.unmarshal_string allocator",
+    "odin json.destroy_value cleanup",
+    "odin decode json into struct",
+    "odin json arena allocator",
+    "odin parse json payload odin",
+    "odin json.parse json.Value",
+    "odin vmem.Arena json parsing",
+    "odin vmem.arena_allocator json",
+    "odin free unmarshaled struct",
+    "odin json serialization ownership",
+    "odin config file json load",
+    "odin api payload json decode"
+  ],
+  "license": "Zlib",
+  "reference_source": "Official Odin Core Library Documentation (odin-lang/Odin)",
+  "reference_url": "https://pkg.odin-lang.org/core/encoding/json/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
