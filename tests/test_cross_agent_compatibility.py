@@ -226,7 +226,7 @@ def _collect_compatibility_errors():
     errors.append(f"Missing {claude_rel}")
   else:
     try:
-      with open(claude_path) as f:
+      with open(claude_path, encoding="utf-8") as f:
         data = json.load(f)
       assert data.get("name") == "makeflow"
       assert "skills" in data
@@ -241,7 +241,7 @@ def _collect_compatibility_errors():
     errors.append(f"Missing {codex_rel}")
   else:
     try:
-      with open(codex_path) as f:
+      with open(codex_path, encoding="utf-8") as f:
         data = json.load(f)
       assert data.get("name") == "makeflow"
       print(f"✔ OpenAI Codex plugin manifest ({codex_rel}) valid.")
@@ -254,7 +254,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(claude_md):
     errors.append(f"Missing {claude_md_rel}")
   else:
-    with open(claude_md) as f:
+    with open(claude_md, encoding="utf-8") as f:
       content = f.read()
     assert "Makefile Workflow" in content
     assert "Target 20" in content
@@ -273,7 +273,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(cursorrules):
     errors.append(f"Missing {cursorrules_rel}")
   else:
-    with open(cursorrules) as f:
+    with open(cursorrules, encoding="utf-8") as f:
       cr_text = f.read()
     assert "Target 40" in cr_text or "deep-reasoning" in cr_text
     print(f"✔ Cursor rules ({cursorrules_rel}) valid with model reminder.")
@@ -281,7 +281,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(cursor_mdc):
     errors.append(f"Missing {cursor_mdc_rel}")
   else:
-    with open(cursor_mdc) as f:
+    with open(cursor_mdc, encoding="utf-8") as f:
       mdc_content = f.read()
     assert mdc_content.startswith("---")
     assert "description:" in mdc_content
@@ -296,7 +296,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(copilot_path):
     errors.append(f"Missing {copilot_rel}")
   else:
-    with open(copilot_path) as f:
+    with open(copilot_path, encoding="utf-8") as f:
       c_content = f.read()
     assert "Makefile Workflow" in c_content
     assert "Six Pillars" in c_content
@@ -309,7 +309,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(chatgpt_path):
     errors.append(f"Missing {chatgpt_rel}")
   else:
-    with open(chatgpt_path) as f:
+    with open(chatgpt_path, encoding="utf-8") as f:
       cg_content = f.read()
     assert "Target 00" in cg_content
     assert "Target 90" in cg_content
@@ -322,7 +322,7 @@ def _collect_compatibility_errors():
     errors.append(f"Missing {hooks_rel}")
   else:
     try:
-      with open(hooks_path) as f:
+      with open(hooks_path, encoding="utf-8") as f:
         hooks_data = json.load(f)
       guard = hooks_data.get("makeflow-guard", {})
       assert "PreToolUse" in guard
@@ -340,7 +340,7 @@ def _collect_compatibility_errors():
     errors.append(f"Missing {mcp_rel}")
   else:
     try:
-      with open(mcp_path) as f:
+      with open(mcp_path, encoding="utf-8") as f:
         mcp_data = json.load(f)
       servers = mcp_data.get("mcpServers", {})
       assert "makeflow" in servers
@@ -362,7 +362,7 @@ def _collect_compatibility_errors():
     errors.append(f"Missing {cfg_template_rel}")
   else:
     try:
-      with open(cfg_template) as f:
+      with open(cfg_template, encoding="utf-8") as f:
         cfg_data = json.load(f)
       assert "database" in cfg_data
       assert "prodDatabases" in cfg_data["database"]
@@ -393,7 +393,7 @@ def _collect_compatibility_errors():
         assert (
             role_values == expected_spec
         ), f"{cfg_template_rel} role '{role}' must default to {expected_spec}, got '{role_values}'"
-      with open(cfg_template) as f:
+      with open(cfg_template, encoding="utf-8") as f:
         cfg_raw = f.read()
       if "inherit" not in cfg_raw or "flash_lite" not in cfg_raw or "pro" not in cfg_raw:
         errors.append(f"{cfg_template_rel} must document valid Antigravity model tiers (inherit, flash_lite, flash, pro)")
@@ -408,7 +408,7 @@ def _collect_compatibility_errors():
     errors.append(f"Missing canonical {default_cfg_rel}")
   else:
     try:
-      with open(default_cfg_path) as f:
+      with open(default_cfg_path, encoding="utf-8") as f:
         d_cfg = json.load(f)
       assert "workers" in d_cfg, f"{default_cfg_rel} must declare 'workers'"
       assert "models" not in d_cfg, f"{default_cfg_rel} must not declare legacy 'models'"
@@ -426,7 +426,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(ref_13):
     errors.append(f"Missing {ref_13_rel}")
   else:
-    with open(ref_13) as f:
+    with open(ref_13, encoding="utf-8") as f:
       r13_text = f.read()
     if '"workers"' not in r13_text or "supervisor" not in r13_text or "subagent" not in r13_text:
       errors.append(f"{ref_13_rel} must document 'workers' schema with 'supervisor' and 'subagent' modes")
@@ -453,7 +453,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(ref_08):
     errors.append(f"Missing {ref_08_rel}")
   else:
-    with open(ref_08) as f:
+    with open(ref_08, encoding="utf-8") as f:
       r08_text = f.read()
     if "Default tier: flash" in r08_text or "Default tier: pro" in r08_text:
       errors.append(f"{ref_08_rel} must default all subagents to inherit")
@@ -469,7 +469,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(ref_14):
     errors.append(f"Missing {ref_14_rel}")
   else:
-    with open(ref_14) as f:
+    with open(ref_14, encoding="utf-8") as f:
       r14_text = f.read()
     if "Factory Method" not in r14_text or "Game Loop" not in r14_text or "ORM" not in r14_text:
       errors.append(f"Incomplete pattern coverage in {ref_14_rel}")
@@ -494,7 +494,8 @@ def _collect_compatibility_errors():
       errors.append(f"Missing polyglot guide {guide_rel}")
   if not any("polyglot guide" in e for e in errors):
     with open(
-        repo_path("skills/makeflow/references/polyglot/dlang.md")
+        repo_path("skills/makeflow/references/polyglot/dlang.md"),
+        encoding="utf-8",
     ) as f:
       dlang_text = f.read()
     if "dfmt --check" in dlang_text:
@@ -507,7 +508,7 @@ def _collect_compatibility_errors():
   canonical_version = None
   root_plugin_path = repo_path("plugin.json")
   if os.path.exists(root_plugin_path):
-    with open(root_plugin_path) as f:
+    with open(root_plugin_path, encoding="utf-8") as f:
       root_plugin_data = json.load(f)
     canonical_version = root_plugin_data.get("version")
     if not isinstance(canonical_version, str) or not re.match(
@@ -527,7 +528,7 @@ def _collect_compatibility_errors():
   ):
     manifest_path = repo_path(manifest_rel)
     if os.path.exists(manifest_path):
-      with open(manifest_path) as f:
+      with open(manifest_path, encoding="utf-8") as f:
         m_data = json.load(f)
       desc = m_data.get("description", "")
       if (
@@ -549,7 +550,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(ref_09):
     errors.append(f"Missing {ref_09_rel}")
   else:
-    with open(ref_09) as f:
+    with open(ref_09, encoding="utf-8") as f:
       r09_text = f.read()
     if "SCAR-GIT-0025" not in r09_text:
       errors.append(f"{ref_09_rel} must document SCAR-GIT-0025")
@@ -633,7 +634,7 @@ def _collect_compatibility_errors():
   testing_spoke_rel = os.path.join(scars_dir_rel, "testing.md")
   testing_spoke = repo_path(testing_spoke_rel)
   if os.path.exists(testing_spoke):
-    with open(testing_spoke) as f:
+    with open(testing_spoke, encoding="utf-8") as f:
       t_text = f.read()
     if "SCAR-TEST-0010" not in t_text:
       errors.append(f"{testing_spoke_rel} must document SCAR-TEST-0010")
@@ -645,7 +646,7 @@ def _collect_compatibility_errors():
   system_spoke_rel = os.path.join(scars_dir_rel, "system_and_os.md")
   system_spoke = repo_path(system_spoke_rel)
   if os.path.exists(system_spoke):
-    with open(system_spoke) as f:
+    with open(system_spoke, encoding="utf-8") as f:
       sys_text = f.read()
     if "SCAR-SYS-0005" not in sys_text:
       errors.append(f"{system_spoke_rel} must document SCAR-SYS-0005")
@@ -670,7 +671,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(dart_guide):
     errors.append(f"Missing {dart_guide_rel}")
   else:
-    with open(dart_guide) as f:
+    with open(dart_guide, encoding="utf-8") as f:
       dg_text = f.read()
     for d_scar in ("SCAR-LANG-DART-01", "SCAR-LANG-DART-02", "SCAR-LANG-DART-03", "SCAR-LANG-DART-04"):
       if d_scar in dg_text:
@@ -681,7 +682,7 @@ def _collect_compatibility_errors():
   cat_09_rel = "skills/makeflow/references/09_synthetic_scars_catalog.md"
   cat_09_path = repo_path(cat_09_rel)
   if os.path.exists(cat_09_path):
-    with open(cat_09_path) as f:
+    with open(cat_09_path, encoding="utf-8") as f:
       cat_09_text = f.read()
     for d_scar in ("SCAR-LANG-DART-01", "SCAR-LANG-DART-02", "SCAR-LANG-DART-03", "SCAR-LANG-DART-04"):
       if d_scar in cat_09_text:
@@ -695,7 +696,7 @@ def _collect_compatibility_errors():
   ):
     scratch_doc_path = repo_path(scratch_doc_rel)
     if os.path.exists(scratch_doc_path):
-      with open(scratch_doc_path) as f:
+      with open(scratch_doc_path, encoding="utf-8") as f:
         sd_text = f.read()
       if "workflow_query_scars" not in sd_text:
         errors.append(f"{scratch_doc_rel} must direct calling workflow_query_scars for temporary script language")
@@ -714,7 +715,7 @@ def _collect_compatibility_errors():
   ):
     stage_doc_path = repo_path(stage_doc_rel)
     if os.path.exists(stage_doc_path):
-      with open(stage_doc_path) as f:
+      with open(stage_doc_path, encoding="utf-8") as f:
         st_text = f.read()
       if "workflow_query_scars" not in st_text:
         errors.append(f"{stage_doc_rel} must wire workflow_query_scars into workflow stage execution")
@@ -724,7 +725,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(ref_03):
     errors.append(f"Missing {ref_03_rel}")
   else:
-    with open(ref_03) as f:
+    with open(ref_03, encoding="utf-8") as f:
       r03_text = f.read()
     if "SCAR-PROC-0104" not in r03_text:
       errors.append(f"{ref_03_rel} must document SCAR-PROC-0104")
@@ -738,7 +739,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(ref_04):
     errors.append(f"Missing {ref_04_rel}")
   else:
-    with open(ref_04) as f:
+    with open(ref_04, encoding="utf-8") as f:
       r04_text = f.read()
     if "SCAR-TEST-0008" not in r04_text or "two-tier" not in r04_text.lower():
       errors.append(f"{ref_04_rel} must document SCAR-TEST-0008 and two-tier test isolation")
@@ -751,7 +752,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(arch_worker):
     errors.append(f"Missing {arch_worker_rel}")
   else:
-    with open(arch_worker) as f:
+    with open(arch_worker, encoding="utf-8") as f:
       aw_text = f.read()
     if "failure mechanism" not in aw_text.lower() or "burden" not in aw_text.lower():
       errors.append(f"{arch_worker_rel} must instruct worker to classify failure mechanisms and evaluate testing burden balance")
@@ -763,7 +764,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(ref_02):
     errors.append(f"Missing {ref_02_rel}")
   else:
-    with open(ref_02) as f:
+    with open(ref_02, encoding="utf-8") as f:
       r02_text = f.read()
     if "burden" not in r02_text.lower() or "Testing Strategy and Burden-Balance" not in r02_text:
       errors.append(f"{ref_02_rel} must mandate Testing Strategy and Burden-Balance Analysis in Target 20 plan disclosures")
@@ -778,7 +779,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(tdd_worker):
     errors.append(f"Missing {tdd_worker_rel}")
   else:
-    with open(tdd_worker) as f:
+    with open(tdd_worker, encoding="utf-8") as f:
       tdd_text = f.read()
     if "did the test fail" not in tdd_text.lower():
       errors.append(f"{tdd_worker_rel} Rule 1 must question test failure before code edits")
@@ -791,7 +792,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(critic_agent):
     errors.append(f"Missing {critic_agent_rel}")
   else:
-    with open(critic_agent) as f:
+    with open(critic_agent, encoding="utf-8") as f:
       critic_text = f.read()
     if "approved_tree" not in critic_text:
       errors.append(f"{critic_agent_rel} Rule 2 must reference approved_tree.txt")
@@ -832,7 +833,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(triage_agent):
     errors.append(f"Missing {triage_agent_rel}")
   else:
-    with open(triage_agent) as f:
+    with open(triage_agent, encoding="utf-8") as f:
       tw_text = f.read()
     if "configured quiescence" not in tw_text.lower():
       errors.append(f"{triage_agent_rel} Rule 2 must reference configured quiescence duration")
@@ -848,7 +849,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(ref_07):
     errors.append(f"Missing {ref_07_rel}")
   else:
-    with open(ref_07) as f:
+    with open(ref_07, encoding="utf-8") as f:
       r07_text = f.read()
     if "triage-worker" not in r07_text.lower():
       errors.append(f"{ref_07_rel} must document triage-worker subagent delegation")
@@ -862,7 +863,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(ref_04_review):
     errors.append(f"Missing {ref_04_review_rel}")
   else:
-    with open(ref_04_review) as f:
+    with open(ref_04_review, encoding="utf-8") as f:
       r04_rev_text = f.read()
     for pillar in canonical_pillars:
       if f"### {pillar}" not in r04_rev_text:
@@ -903,7 +904,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(ref_10):
     errors.append(f"Missing {ref_10_rel}")
   else:
-    with open(ref_10) as f:
+    with open(ref_10, encoding="utf-8") as f:
       r10_text = f.read()
     if "git reset --hard" not in r10_text or "git rebase" not in r10_text:
       errors.append(f"{ref_10_rel} must document destructive Git command protections")
@@ -944,7 +945,7 @@ def _collect_compatibility_errors():
       )
     else:
       print(f"✔ {skill_rel} size ({skill_bytes} bytes) is within 24 KB limit.")
-    with open(skill_md) as f:
+    with open(skill_md, encoding="utf-8") as f:
       s_text = f.read()
     if "<brain>" in s_text or "<brain/" in s_text:
       errors.append(
@@ -975,7 +976,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(agents_md):
     errors.append(f"Missing {agents_rel}")
   else:
-    with open(agents_md) as f:
+    with open(agents_md, encoding="utf-8") as f:
       a_text = f.read()
     if "prefer Dart over Python" not in a_text:
       errors.append(f"{agents_rel} must specify preference for Dart over Python for scratch scripts")
@@ -1014,7 +1015,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(readme_path):
     errors.append(f"Missing {readme_rel}")
   else:
-    with open(readme_path) as f:
+    with open(readme_path, encoding="utf-8") as f:
       rm_text = f.read()
     if "skills/makeflow/references/resources/language/english/" not in rm_text:
       errors.append(
@@ -1039,7 +1040,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(cfg_doc_path):
     errors.append(f"Missing {cfg_doc_rel}")
   else:
-    with open(cfg_doc_path) as f:
+    with open(cfg_doc_path, encoding="utf-8") as f:
       cfg_text = f.read()
     if '"workers"' not in cfg_text or '"mode": "supervisor"' not in cfg_text or '"mode": "subagent"' not in cfg_text:
       errors.append(f"{cfg_doc_rel} config snippet must show 'workers' with 'supervisor' and 'subagent' modes")
@@ -1076,7 +1077,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(makefile_path):
     errors.append(f"Missing {makefile_rel}")
   else:
-    with open(makefile_path) as f:
+    with open(makefile_path, encoding="utf-8") as f:
       mk_text = f.read()
     errors.extend(
         check_makefile_test_discovery(
@@ -1113,7 +1114,7 @@ def _collect_compatibility_errors():
   hooks_test_rel = "tests/test_hooks.py"
   hooks_test_script = repo_path(hooks_test_rel)
   if os.path.exists(hooks_test_script):
-    with open(hooks_test_script) as f:
+    with open(hooks_test_script, encoding="utf-8") as f:
       ht_text = f.read()
     if "sys.executable" not in ht_text:
       errors.append(f"{hooks_test_rel} must use sys.executable for child subprocesses")
@@ -1123,7 +1124,7 @@ def _collect_compatibility_errors():
   mcp_test_rel = "tests/test_mcp_server.py"
   mcp_test_script = repo_path(mcp_test_rel)
   if os.path.exists(mcp_test_script):
-    with open(mcp_test_script) as f:
+    with open(mcp_test_script, encoding="utf-8") as f:
       mt_text = f.read()
     if "sys.executable" not in mt_text:
       errors.append(f"{mcp_test_rel} must use sys.executable for child subprocesses")
@@ -1137,7 +1138,7 @@ def _collect_compatibility_errors():
     errors.append(f"Missing {history_json_rel}")
   else:
     try:
-      with open(history_json_path) as f:
+      with open(history_json_path, encoding="utf-8") as f:
         history_data = json.load(f)
       local_id_regex = re.compile(r"^LOCAL-[1-9][0-9]*$")
       gh_id_regex = re.compile(r"^GH-[1-9][0-9]*$")
@@ -1163,7 +1164,7 @@ def _collect_compatibility_errors():
   if not os.path.exists(history_md_path):
     errors.append(f"Missing {history_md_rel}")
   else:
-    with open(history_md_path) as f:
+    with open(history_md_path, encoding="utf-8") as f:
       hmd_text = f.read()
     if "(Local)" in hmd_text:
       errors.append(f"{history_md_rel} must use LOCAL-<N> instead of '#<N> (Local)'")
@@ -1174,7 +1175,7 @@ def _collect_compatibility_errors():
   ledger_ref_rel = "skills/makeflow/references/12_request_history_ledger.md"
   ledger_ref = repo_path(ledger_ref_rel)
   if os.path.exists(ledger_ref):
-    with open(ledger_ref) as f:
+    with open(ledger_ref, encoding="utf-8") as f:
       ledger_text = f.read()
     if "git push origin main" not in ledger_text:
       errors.append(
@@ -1190,7 +1191,7 @@ def _collect_compatibility_errors():
   intake_ref_rel = "skills/makeflow/references/01_intake_and_branching.md"
   intake_ref = repo_path(intake_ref_rel)
   if os.path.exists(intake_ref):
-    with open(intake_ref) as f:
+    with open(intake_ref, encoding="utf-8") as f:
       intake_text = f.read()
     if "feat/local-" not in intake_text and "feat/local-<N>" not in intake_text:
       errors.append(f"{intake_ref_rel} must mandate 'feat/local-<N>-<slug>' or 'fix/local-<N>-<slug>' for ad-hoc / local tasks")
@@ -1198,7 +1199,7 @@ def _collect_compatibility_errors():
   hygiene_ref_rel = "skills/makeflow/references/05_pre_commit_hygiene.md"
   hygiene_ref = repo_path(hygiene_ref_rel)
   if os.path.exists(hygiene_ref):
-    with open(hygiene_ref) as f:
+    with open(hygiene_ref, encoding="utf-8") as f:
       hygiene_text = f.read()
     if "Ticket: LOCAL-" not in hygiene_text:
       errors.append(f"{hygiene_ref_rel} must document 'Ticket: LOCAL-<N>' for local session commits")
@@ -1208,7 +1209,7 @@ def _collect_compatibility_errors():
   agents_rule_rel = "rules/AGENTS.md"
   agents_rule = repo_path(agents_rule_rel)
   if os.path.exists(agents_rule):
-    with open(agents_rule) as f:
+    with open(agents_rule, encoding="utf-8") as f:
       agents_text = f.read()
     if "LOCAL-" not in agents_text:
       errors.append(f"{agents_rule_rel} must codify LOCAL-<N> ticket disambiguation")
@@ -1222,7 +1223,7 @@ def _collect_compatibility_errors():
   ]:
     full_path = repo_path(path)
     if os.path.exists(full_path):
-      with open(full_path) as f:
+      with open(full_path, encoding="utf-8") as f:
         content = f.read()
       for token in expected_tokens:
         if token not in content:

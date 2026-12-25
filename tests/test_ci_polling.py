@@ -146,12 +146,33 @@ class TestPollCiStatus(unittest.TestCase):
     """Returns TIMEOUT on deadline breach and github_error on gh CLI or JSON failure."""
     with tempfile.TemporaryDirectory() as ws_dir:
       clock = [1000.0, 1700.0]
-      with mock.patch("time.time", side_effect=clock):
+      with (
+          mock.patch("time.monotonic", side_effect=clock),
+          mock.patch(
+              "subprocess.run",
+              side_effect=AssertionError("must time out before calling gh"),
+          ),
+      ):
         res_timeout = poll_ci_status(
             pr_number=10, ws=ws_dir, max_wait_sec=600, hosting_mode="github"
         )
       self.assertEqual(res_timeout["ciStatus"], "TIMEOUT")
       self.assertIs(res_timeout["readyToLand"], False)
+
+      # Monotonic timeout triggers even if wall-clock time.time() jumps backward (SCAR-LANG-PYTHON-TIME-0002).
+      with (
+          mock.patch("time.monotonic", side_effect=[500.0, 1200.0]),
+          mock.patch("time.time", side_effect=[2000.0, 1000.0]),
+          mock.patch(
+              "subprocess.run",
+              side_effect=AssertionError("must time out before calling gh"),
+          ),
+      ):
+        res_ntp = poll_ci_status(
+            pr_number=10, ws=ws_dir, max_wait_sec=600, hosting_mode="github"
+        )
+      self.assertEqual(res_ntp["ciStatus"], "TIMEOUT")
+      self.assertIs(res_ntp["readyToLand"], False)
 
       with mock.patch(
           "subprocess.run",
@@ -1340,7 +1361,9 @@ class TestMultiContributorPeerReviewsAndParking(unittest.TestCase):
           return_value=mock.MagicMock(
               stdout=json.dumps(pending_meta_payload), stderr="", returncode=0
           ),
-      ), mock.patch("time.time", side_effect=clock), mock.patch("time.sleep"):
+      ), mock.patch("time.monotonic", side_effect=clock), mock.patch(
+          "time.time", return_value=1000.0
+      ), mock.patch("time.sleep"):
         res_to = poll_ci_status(
             pr_number=47,
             ws=ws_dir,
@@ -1544,7 +1567,9 @@ class TestCiPollTimingMetadata(unittest.TestCase):
             return_value=mock.MagicMock(
                 stdout=json.dumps(completed_payload), stderr="", returncode=0
             ),
-        ), mock.patch("time.time", side_effect=clock), mock.patch("time.sleep"):
+        ), mock.patch("time.monotonic", side_effect=clock), mock.patch(
+            "time.time", return_value=completed_ts + 175.0
+        ), mock.patch("time.sleep"):
           res_to = poll_ci_status(
               pr_number=537,
               ws=ws_dir,
@@ -2076,7 +2101,9 @@ class TestCiPollTimingMetadata(unittest.TestCase):
                     returncode=0,
                 ),
             ],
-        ), mock.patch("time.time", side_effect=lambda: now[0]), mock.patch(
+        ), mock.patch("time.monotonic", side_effect=lambda: now[0]), mock.patch(
+            "time.time", side_effect=lambda: now[0]
+        ), mock.patch(
             "time.sleep", side_effect=advance_sleep
         ):
           res_prog = poll_ci_status(
@@ -2120,6 +2147,8 @@ class TestCiPollTimingMetadata(unittest.TestCase):
                     returncode=0,
                 ),
             ],
+        ), mock.patch(
+            "time.monotonic", side_effect=lambda: now_restart[0]
         ), mock.patch(
             "time.time", side_effect=lambda: now_restart[0]
         ), mock.patch("time.sleep", side_effect=advance_restart_sleep):
@@ -2166,6 +2195,8 @@ class TestCiPollTimingMetadata(unittest.TestCase):
                     returncode=0,
                 ),
             ],
+        ), mock.patch(
+            "time.monotonic", side_effect=lambda: now_recomplete[0]
         ), mock.patch(
             "time.time", side_effect=lambda: now_recomplete[0]
         ), mock.patch("time.sleep", side_effect=advance_recomplete_sleep):
@@ -2241,7 +2272,9 @@ class TestGitHubSubprocessTimeout(unittest.TestCase):
             return_value=mock.MagicMock(
                 stdout=json.dumps(completed_payload), stderr="", returncode=0
             ),
-        ) as mock_run_short, mock.patch("time.time", return_value=base_ts):
+        ) as mock_run_short, mock.patch(
+            "time.monotonic", return_value=base_ts
+        ), mock.patch("time.time", return_value=base_ts):
           poll_ci_status(
               pr_number=603,
               ws=ws_dir,
@@ -2268,7 +2301,9 @@ class TestGitHubSubprocessTimeout(unittest.TestCase):
 
         with mock.patch(
             "subprocess.run", side_effect=capture_graphql
-        ), mock.patch("time.time", side_effect=lambda: now[0]), mock.patch(
+        ), mock.patch("time.monotonic", side_effect=lambda: now[0]), mock.patch(
+            "time.time", side_effect=lambda: now[0]
+        ), mock.patch(
             "time.sleep", side_effect=fake_sleep
         ):
           res = poll_ci_status(
@@ -2291,8 +2326,8 @@ class TestGitHubSubprocessTimeout(unittest.TestCase):
                 stdout=json.dumps(completed_payload), stderr="", returncode=0
             ),
         ) as mock_run_floor, mock.patch(
-            "time.time", side_effect=boundary_clock
-        ):
+            "time.monotonic", side_effect=boundary_clock
+        ), mock.patch("time.time", return_value=base_ts):
           poll_ci_status(
               pr_number=603,
               ws=ws_dir,
@@ -2372,7 +2407,9 @@ class TestGitHubSubprocessTimeout(unittest.TestCase):
                     cmd=["gh", "api", "graphql"], timeout=12.5
                 ),
             ],
-        ), mock.patch("time.time", side_effect=lambda: now[0]), mock.patch(
+        ), mock.patch("time.monotonic", side_effect=lambda: now[0]), mock.patch(
+            "time.time", side_effect=lambda: now[0]
+        ), mock.patch(
             "time.sleep", side_effect=advance_sleep
         ):
           res_mid = poll_ci_status(
@@ -2477,7 +2514,9 @@ class TestGitHubSubprocessTimeout(unittest.TestCase):
 
         with mock.patch(
             "subprocess.run", side_effect=rest_success_capped
-        ), mock.patch("time.time", return_value=base_ts):
+        ), mock.patch("time.monotonic", return_value=base_ts), mock.patch(
+            "time.time", return_value=base_ts
+        ):
           res_capped = poll_ci_status(
               pr_number=603,
               ws=ws_dir,

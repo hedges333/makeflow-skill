@@ -1,0 +1,17 @@
+rules:
+  - id: SCAR-LANG-PYTHON-DB-0001
+    languages: [python]
+    severity: ERROR
+    message: "SCAR-LANG-PYTHON-DB-0001: 'with sqlite3.connect(...)' commits or rolls back transactions without closing the connection. Wrap with contextlib.closing(sqlite3.connect(...)) or close explicitly in a finally block."
+    pattern-either:
+      - pattern: |
+          with sqlite3.connect(...) as $CONN:
+            ...
+      - pattern: |
+          with sqlite3.connect(...):
+            ...
+    metadata:
+      scar_id: SCAR-LANG-PYTHON-DB-0001
+      license: MIT
+      author: makeflow
+      category: DB

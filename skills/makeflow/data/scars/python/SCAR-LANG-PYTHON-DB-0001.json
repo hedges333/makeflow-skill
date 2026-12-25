@@ -49,8 +49,8 @@
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (sqlite3 Connection Context Manager)",
   "reference_url": "https://docs.python.org/3/library/sqlite3.html#how-to-use-the-connection-context-manager",
-  "lifecycle": "active",
-  "enforced_by": null,
+  "lifecycle": "automated",
+  "enforced_by": "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-DB-0001.yaml",
   "active": 1,
   "vetted": 1
 }

@@ -1,0 +1,27 @@
+rules:
+  - id: SCAR-TEST-0050
+    languages: [python]
+    severity: ERROR
+    paths:
+      include:
+        - "test_*.py"
+        - "*_test.py"
+        - "**/test_*.py"
+        - "**/*_test.py"
+        - "tests/**/*.py"
+        - "**/tests/**/*.py"
+    message: "SCAR-TEST-0050: Asserting broad Exception or BaseException without a specific exception type or match pattern creates vacuous false-green negative tests. Assert the exact exception subclass or use assertRaisesRegex / pytest.raises(..., match=...)."
+    pattern-either:
+      - pattern: $SELF.assertRaises(Exception, ...)
+      - pattern: $SELF.assertRaises(BaseException, ...)
+      - patterns:
+          - pattern: pytest.raises(Exception, ...)
+          - pattern-not: pytest.raises(Exception, ..., match=..., ...)
+      - patterns:
+          - pattern: pytest.raises(BaseException, ...)
+          - pattern-not: pytest.raises(BaseException, ..., match=..., ...)
+    metadata:
+      scar_id: SCAR-TEST-0050
+      license: MIT
+      author: makeflow
+      category: TEST

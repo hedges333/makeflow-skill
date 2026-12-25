@@ -144,6 +144,7 @@ class TestWaitCiWatcher(unittest.TestCase):
                   ),
               ],
           ),
+          mock.patch("time.monotonic", side_effect=lambda: clock[0]),
           mock.patch("time.time", side_effect=lambda: clock[0]),
       ):
         script = WaitCiScript(wait_fn=fake_wait)
@@ -322,6 +323,7 @@ class TestWaitCiWatcher(unittest.TestCase):
                   stdout=json.dumps(pending_pr), stderr="", returncode=0
               ),
           ),
+          mock.patch("time.monotonic", side_effect=lambda: clock[0]),
           mock.patch("time.time", side_effect=lambda: clock[0]),
       ):
         rc = WaitCiScript(wait_fn=fake_wait).execute(
@@ -453,6 +455,7 @@ class TestWaitCiWatcher(unittest.TestCase):
           mock.patch.dict(os.environ, _clean_env(fake_home), clear=True),
           mock.patch("lib.ci_polling.detect_hosting_mode", return_value="github"),
           mock.patch("subprocess.run", side_effect=timeout_subprocess),
+          mock.patch("time.monotonic", return_value=1700000000.0),
           mock.patch("time.time", return_value=1700000000.0),
       ):
         script = WaitCiScript(
@@ -600,6 +603,7 @@ class TestWaitCiWatcher(unittest.TestCase):
                   ),
               ],
           ),
+          mock.patch("time.monotonic", side_effect=lambda: clock[0]),
           mock.patch("time.time", side_effect=lambda: clock[0]),
       ):
         rc_cfg = WaitCiScript(wait_fn=fake_wait).execute(

@@ -1,0 +1,34 @@
+rules:
+  - id: SCAR-LANG-PYTHON-TIME-0002
+    languages: [python]
+    severity: ERROR
+    message: "SCAR-LANG-PYTHON-TIME-0002: Measuring elapsed durations or deadlines with time.time() breaks on NTP or system clock jumps. Use time.monotonic() for timeouts, deadlines, and TTLs."
+    pattern-either:
+      - patterns:
+          - pattern-inside: |
+              $START = time.time()
+              ...
+          - pattern: time.time() - $START
+      - patterns:
+          - pattern-inside: |
+              $START = time.time()
+              ...
+          - pattern-inside: |
+              $NOW = time.time()
+              ...
+          - pattern: $NOW - $START
+      - patterns:
+          - pattern-inside: |
+              $DEADLINE = time.time() + $DELTA
+              ...
+          - pattern-either:
+              - pattern: time.time() < $DEADLINE
+              - pattern: time.time() <= $DEADLINE
+              - pattern: time.time() > $DEADLINE
+              - pattern: time.time() >= $DEADLINE
+              - pattern: $DEADLINE - time.time()
+    metadata:
+      scar_id: SCAR-LANG-PYTHON-TIME-0002
+      license: MIT
+      author: makeflow
+      category: TIME

@@ -48,8 +48,8 @@
   "license": "CC0-1.0",
   "reference_source": "Python Enhancement Proposals (PEP 597)",
   "reference_url": "https://peps.python.org/pep-0597/",
-  "lifecycle": "active",
-  "enforced_by": null,
+  "lifecycle": "automated",
+  "enforced_by": "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-I18N-0001.yaml",
   "active": 1,
   "vetted": 1
 }

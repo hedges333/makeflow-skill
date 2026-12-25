@@ -1580,6 +1580,520 @@ class TestSemgrepRunnerAndCli(unittest.TestCase):
       self.assertEqual(neg_res.status, "PASSED", (neg_res.findings, neg_res.errors))
       self.assertEqual(neg_res.findings, ())
 
+  def test_offline_gh665_python_rules_positive_and_negative_fixtures(
+      self,
+  ) -> None:
+    """Verifies all 14 GH-665 Python MIT Semgrep rules offline against positive and negative fixtures."""
+    from lib.guards.semgrep_guard import (
+        run_semgrep_scan,
+        validate_rules_with_semgrep,
+    )
+    from lib.guards.semgrep_rules import (
+        DEFAULT_RULES_DIR,
+        discover_semgrep_rule_files,
+    )
+    from lib.optional_tools import find_optional_tool
+
+    expected_py_rules = (
+        "python/SCAR-LANG-PYTHON-DB-0001.yaml",
+        "python/SCAR-LANG-PYTHON-I18N-0001.yaml",
+        "python/SCAR-LANG-PYTHON-STORAGE-0002.yaml",
+        "python/SCAR-LANG-PYTHON-SYS-0005.yaml",
+        "python/SCAR-TEST-0050.yaml",
+        "python/SCAR-LANG-PYTHON-CONC-0001.yaml",
+        "python/SCAR-TEST-0045.yaml",
+        "python/SCAR-LANG-PYTHON-SYS-0001.yaml",
+        "python/SCAR-LANG-PYTHON-SYS-0006.yaml",
+        "python/SCAR-LANG-PYTHON-DATA-0001.yaml",
+        "python/SCAR-LANG-PYTHON-ERR-0004.yaml",
+        "python/SCAR-LANG-PYTHON-TIME-0002.yaml",
+        "python/SCAR-LANG-PYTHON-DATA-0004.yaml",
+        "python/SCAR-LANG-PYTHON-NET-0001.yaml",
+    )
+    rel_files = {
+        os.path.relpath(path, DEFAULT_RULES_DIR).replace(os.sep, "/")
+        for path in discover_semgrep_rule_files(DEFAULT_RULES_DIR)
+    }
+    for rel_rule in expected_py_rules:
+      self.assertIn(rel_rule, rel_files)
+
+    live_semgrep = find_optional_tool("semgrep", repo_root=REPO_ROOT)
+    if live_semgrep is None:
+      self.skipTest("semgrep not installed on host or in .venv/bin")
+
+    val_status, val_errors = validate_rules_with_semgrep(
+        rules_dir=DEFAULT_RULES_DIR,
+        repo_root=REPO_ROOT,
+        semgrep_path=live_semgrep,
+    )
+    self.assertEqual(val_status, "PASSED", val_errors)
+    self.assertEqual(val_errors, ())
+
+    with tempfile.TemporaryDirectory() as pos_dir:
+      _write_text(
+          os.path.join(pos_dir, "bad_db_0001.py"),
+          (
+              "import sqlite3\n"
+              "def d1(p):\n"
+              "  with sqlite3.connect(p) as conn:\n"
+              "    conn.execute('SELECT 1')\n"
+              "def d2(p):\n"
+              "  with sqlite3.connect(p):\n"
+              "    pass\n"
+          ),
+      )
+      _write_text(
+          os.path.join(pos_dir, "bad_i18n_0001.py"),
+          (
+              "from pathlib import Path\n"
+              "def f1(p): return open(p).read()\n"
+              "def f2(p): return open(p, 'r').read()\n"
+              "def f3(p): return open(p, 'w').write('x')\n"
+              "def f4(p): return open(p, mode='a').write('x')\n"
+              "def f5(p): return Path(p).read_text()\n"
+              "def f6(p): return Path(p).write_text('hello')\n"
+          ),
+      )
+      _write_text(
+          os.path.join(pos_dir, "bad_storage_0002.py"),
+          (
+              "import pathlib, sqlite3, subprocess, tempfile\n"
+              "def s1():\n"
+              "  with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8') as f:\n"
+              "    f.write('x')\n"
+              "    open(f.name, 'r', encoding='utf-8')\n"
+              "def s2():\n"
+              "  with tempfile.NamedTemporaryFile() as f:\n"
+              "    subprocess.run(['cat', f.name])\n"
+              "def s3():\n"
+              "  with tempfile.NamedTemporaryFile() as f:\n"
+              "    pathlib.Path(f.name).read_text(encoding='utf-8')\n"
+              "def s4():\n"
+              "  with tempfile.NamedTemporaryFile() as f:\n"
+              "    sqlite3.connect(f.name)\n"
+          ),
+      )
+      _write_text(
+          os.path.join(pos_dir, "bad_sys_0005.py"),
+          (
+              "import shutil\n"
+              "def c1(a, b): shutil.copy2(a, b)\n"
+              "def c2(a, b): shutil.copystat(a, b)\n"
+          ),
+      )
+      _write_text(
+          os.path.join(pos_dir, "bad_conc_0001.py"),
+          (
+              "import concurrent.futures\n"
+              "import multiprocessing\n"
+              "def m1(): return multiprocessing.get_context('fork')\n"
+              "def m2(): multiprocessing.set_start_method('fork')\n"
+              "def m3(fn): return multiprocessing.Process(target=fn)\n"
+              "def m4(): return multiprocessing.Pool(2)\n"
+              "def m5(): return concurrent.futures.ProcessPoolExecutor(max_workers=2)\n"
+              "def m6(): return concurrent.futures.ProcessPoolExecutor(max_workers=2, mp_context=None)\n"
+          ),
+      )
+      _write_text(
+          os.path.join(pos_dir, "bad_sys_0001.py"),
+          (
+              "import subprocess\n"
+              "def p1():\n"
+              "  proc = subprocess.Popen(['ls'], stdout=subprocess.PIPE)\n"
+              "  proc.wait()\n"
+              "def p2():\n"
+              "  proc = subprocess.Popen(['ls'], stderr=subprocess.PIPE)\n"
+              "  proc.wait(timeout=5)\n"
+              "def p3():\n"
+              "  with subprocess.Popen(['ls'], stdout=subprocess.PIPE) as proc:\n"
+              "    proc.wait()\n"
+          ),
+      )
+      _write_text(
+          os.path.join(pos_dir, "bad_sys_0006.py"),
+          (
+              "import os, subprocess\n"
+              "def k1(): return subprocess.Popen(['ls'], preexec_fn=os.setsid)\n"
+              "def k2(): return subprocess.run(['ls'], preexec_fn=os.setsid)\n"
+              "def k3(): return subprocess.call(['ls'], preexec_fn=os.setsid)\n"
+          ),
+      )
+      _write_text(
+          os.path.join(pos_dir, "bad_data_0001.py"),
+          (
+              "def d1(items=[]): return items\n"
+              "def d2(mapping={}): return mapping\n"
+              "def d3(seen=set()): return seen\n"
+              "def d4(items: list = []): return items\n"
+              "def d5(items=list()): return items\n"
+              "def d6(mapping=dict()): return mapping\n"
+              "async def d7(items=[]): return items\n"
+              "def d8(items=[1, 2]): return items\n"
+              "def d9(cfg={'a': 1}): return cfg\n"
+              "def d10(seen={1, 2}): return seen\n"
+              "def d11(items: list = [1]): return items\n"
+              "def d12(items=list((1,))): return items\n"
+              "def d13(cfg=dict(a=1)): return cfg\n"
+              "def d14(seen=set((1,))): return seen\n"
+          ),
+      )
+      _write_text(
+          os.path.join(pos_dir, "bad_err_0004.py"),
+          (
+              "def e1():\n"
+              "  try:\n"
+              "    work()\n"
+              "  finally:\n"
+              "    return 1\n"
+              "def e2():\n"
+              "  for x in range(3):\n"
+              "    try:\n"
+              "      work(x)\n"
+              "    finally:\n"
+              "      break\n"
+              "def e3():\n"
+              "  for x in range(3):\n"
+              "    try:\n"
+              "      work(x)\n"
+              "    finally:\n"
+              "      continue\n"
+          ),
+      )
+      _write_text(
+          os.path.join(pos_dir, "bad_time_0002.py"),
+          (
+              "import time\n"
+              "def t1():\n"
+              "  start = time.time()\n"
+              "  work()\n"
+              "  return time.time() - start\n"
+              "def t2():\n"
+              "  start = time.time()\n"
+              "  work()\n"
+              "  now = time.time()\n"
+              "  return now - start\n"
+              "def t3(limit):\n"
+              "  deadline = time.time() + limit\n"
+              "  while time.time() < deadline:\n"
+              "    poll()\n"
+          ),
+      )
+      _write_text(
+          os.path.join(pos_dir, "bad_data_0004.py"),
+          (
+              "import decimal\n"
+              "from decimal import Decimal\n"
+              "def f1(): return decimal.Decimal(0.1)\n"
+              "def f2(): return Decimal(12.34)\n"
+              "def f3(): return Decimal(-0.25)\n"
+              "def f4(): return Decimal(1e-2)\n"
+          ),
+      )
+      _write_text(
+          os.path.join(pos_dir, "bad_net_0001.py"),
+          (
+              "import http.client, socket, urllib.request\n"
+              "def n1(u): return urllib.request.urlopen(u)\n"
+              "def n2(u): return urllib.request.urlopen(u, timeout=None)\n"
+              "def n3(h): return http.client.HTTPConnection(h)\n"
+              "def n4(h): return http.client.HTTPSConnection(h, 443)\n"
+              "def n5(a): return socket.create_connection(a)\n"
+              "def n6(a): return socket.create_connection(a, timeout=None)\n"
+          ),
+      )
+      _write_text(
+          os.path.join(pos_dir, "test_bad_fixtures.py"),
+          (
+              "import os, pathlib, sqlite3, tempfile, unittest\n"
+              "import pytest\n"
+              "class BadTests(unittest.TestCase):\n"
+              "  def test_broad_exception(self):\n"
+              "    with self.assertRaises(Exception):\n"
+              "      boom()\n"
+              "    with self.assertRaises(BaseException):\n"
+              "      boom()\n"
+              "    with pytest.raises(Exception):\n"
+              "      boom()\n"
+              "  def test_unsafe_temp(self):\n"
+              "    d = tempfile.mkdtemp()\n"
+              "    f = tempfile.NamedTemporaryFile(delete=False)\n"
+              "    open('/tmp/fixed_out.txt', 'w', encoding='utf-8')\n"
+              "    os.mkdir('/tmp/fixed_dir')\n"
+              "    sqlite3.connect('/tmp/fixed.db')\n"
+              "    pathlib.Path('/var/tmp/fixed.txt').write_text('x', encoding='utf-8')\n"
+              "    return d, f\n"
+          ),
+      )
+
+      pos_res = run_semgrep_scan(
+          pos_dir,
+          repo_root=pos_dir,
+          rules_dir=DEFAULT_RULES_DIR,
+          semgrep_path=live_semgrep,
+      )
+      self.assertEqual(pos_res.status, "VIOLATIONS", pos_res.errors)
+      by_scar: dict[str, list] = {}
+      for finding in pos_res.findings:
+        by_scar.setdefault(finding.scar_id, []).append(finding)
+
+      min_expected = {
+          "SCAR-LANG-PYTHON-DB-0001": 2,
+          "SCAR-LANG-PYTHON-I18N-0001": 6,
+          "SCAR-LANG-PYTHON-STORAGE-0002": 4,
+          "SCAR-LANG-PYTHON-SYS-0005": 2,
+          "SCAR-TEST-0050": 3,
+          "SCAR-LANG-PYTHON-CONC-0001": 6,
+          "SCAR-TEST-0045": 6,
+          "SCAR-LANG-PYTHON-SYS-0001": 3,
+          "SCAR-LANG-PYTHON-SYS-0006": 3,
+          "SCAR-LANG-PYTHON-DATA-0001": 14,
+          "SCAR-LANG-PYTHON-ERR-0004": 3,
+          "SCAR-LANG-PYTHON-TIME-0002": 3,
+          "SCAR-LANG-PYTHON-DATA-0004": 4,
+          "SCAR-LANG-PYTHON-NET-0001": 6,
+      }
+      for scar_id, expected_min in min_expected.items():
+        self.assertGreaterEqual(
+            len(by_scar.get(scar_id, [])),
+            expected_min,
+            f"Expected >= {expected_min} findings for {scar_id}, got {by_scar.get(scar_id, [])}",
+        )
+
+    with tempfile.TemporaryDirectory() as neg_dir:
+      _write_text(
+          os.path.join(neg_dir, "clean_prod.py"),
+          (
+              "import concurrent.futures, contextlib, decimal, http.client\n"
+              "import multiprocessing, os, pathlib, shutil, socket, sqlite3\n"
+              "import subprocess, tempfile, time, urllib.request\n"
+              "from decimal import Decimal\n"
+              "from pathlib import Path\n"
+              "\n"
+              "def ok_db(p):\n"
+              "  with contextlib.closing(sqlite3.connect(p)) as conn:\n"
+              "    with conn:\n"
+              "      conn.execute('SELECT 1')\n"
+              "def ok_i18n(p, kw):\n"
+              "  open(p, 'r', encoding='utf-8').read()\n"
+              "  open(p, 'rb').read()\n"
+              "  open(p, 'wb').write(b'x')\n"
+              "  open(p, mode='rb').read()\n"
+              "  open(p, 'r', **kw).read()\n"
+              "  Path(p).read_text(encoding='utf-8')\n"
+              "  Path(p).write_text('ok', encoding='utf-8')\n"
+              "  Path(p).read_bytes()\n"
+              "def ok_storage(parent, target):\n"
+              "  with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=parent, delete=False) as f:\n"
+              "    tmp_path = f.name\n"
+              "    f.write('ok')\n"
+              "  os.replace(tmp_path, target)\n"
+              "  with tempfile.TemporaryDirectory() as td:\n"
+              "    p = os.path.join(td, 'a.txt')\n"
+              "    with open(p, 'w', encoding='utf-8') as f:\n"
+              "      f.write('ok')\n"
+              "    open(p, 'r', encoding='utf-8').read()\n"
+              "def ok_sys_0005(a, b):\n"
+              "  shutil.copyfile(a, b)\n"
+              "def ok_conc(fn):\n"
+              "  ctx = multiprocessing.get_context('spawn')\n"
+              "  p = ctx.Process(target=fn)\n"
+              "  ex = concurrent.futures.ProcessPoolExecutor(max_workers=2, mp_context=ctx)\n"
+              "  return p, ex\n"
+              "def ok_sys_0001():\n"
+              "  proc = subprocess.Popen(['ls'], stdout=subprocess.PIPE)\n"
+              "  proc.communicate(timeout=5)\n"
+              "  proc2 = subprocess.Popen(['ls'], stdout=subprocess.PIPE)\n"
+              "  proc2.terminate()\n"
+              "  proc2.wait(timeout=5)\n"
+              "  proc3 = subprocess.Popen(['ls'], stdout=subprocess.DEVNULL)\n"
+              "  proc3.wait(timeout=5)\n"
+              "def ok_sys_0006():\n"
+              "  return subprocess.run(['ls'], preexec_fn=None)\n"
+              "def ok_data_0001(items=None, mapping=None, tags=()):\n"
+              "  items = [] if items is None else items\n"
+              "  return items, mapping, tags\n"
+              "def ok_err_0004():\n"
+              "  try:\n"
+              "    res = 1\n"
+              "  finally:\n"
+              "    for i in range(2):\n"
+              "      if i == 1:\n"
+              "        break\n"
+              "    def _inner():\n"
+              "      return 0\n"
+              "  return res\n"
+              "def ok_err_0004_return_in_try():\n"
+              "  try:\n"
+              "    return 42\n"
+              "  finally:\n"
+              "    cleanup()\n"
+              "def ok_time_0002():\n"
+              "  ts = {'createdAt': time.time()}\n"
+              "  start = time.monotonic()\n"
+              "  elapsed = time.monotonic() - start\n"
+              "  return ts, elapsed\n"
+              "def ok_data_0004(val):\n"
+              "  return Decimal('0.1'), Decimal(10), Decimal(val), decimal.Decimal('1e-2')\n"
+              "def ok_net_0001(u, h, a):\n"
+              "  urllib.request.urlopen(u, timeout=10)\n"
+              "  urllib.request.urlopen(u, None, 10)\n"
+              "  http.client.HTTPConnection(h, 80, timeout=10)\n"
+              "  http.client.HTTPSConnection(h, 443, 10)\n"
+              "  socket.create_connection(a, timeout=10)\n"
+              "  socket.create_connection(a, 10)\n"
+              "def ok_prod_temp_non_test():\n"
+              "  return tempfile.mkdtemp()\n"
+          ),
+      )
+      _write_text(
+          os.path.join(neg_dir, "test_clean_fixtures.py"),
+          (
+              "import os, pathlib, tempfile, unittest\n"
+              "import pytest\n"
+              "class CleanTests(unittest.TestCase):\n"
+              "  def test_specific_exceptions(self):\n"
+              "    with self.assertRaises(ValueError):\n"
+              "      int('x')\n"
+              "    with self.assertRaisesRegex(Exception, 'exact token'):\n"
+              "      raise RuntimeError('exact token')\n"
+              "    with pytest.raises(Exception, match='exact token'):\n"
+              "      raise RuntimeError('exact token')\n"
+              "  def test_ephemeral_temp(self):\n"
+              "    with tempfile.TemporaryDirectory() as td:\n"
+              "      p = os.path.join(td, 'out.txt')\n"
+              "      with open(p, 'w', encoding='utf-8') as f:\n"
+              "        f.write('ok')\n"
+              "      pathlib.Path(p).read_text(encoding='utf-8')\n"
+              "    with open('/tmp/readonly.txt', 'r', encoding='utf-8') as rf:\n"
+              "      rf.read()\n"
+          ),
+      )
+      neg_res = run_semgrep_scan(
+          neg_dir,
+          repo_root=neg_dir,
+          rules_dir=DEFAULT_RULES_DIR,
+          semgrep_path=live_semgrep,
+      )
+      self.assertEqual(neg_res.status, "PASSED", (neg_res.findings, neg_res.errors))
+      self.assertEqual(neg_res.findings, ())
+
+  def test_offline_gh665_universal_scar_sh_0004_positive_and_negative_fixtures(
+      self,
+  ) -> None:
+    """Verifies GH-665 universal MIT Semgrep rule SCAR-SH-0004 on shell scripts and GitHub Actions YAML."""
+    from lib.guards.semgrep_guard import (
+        run_semgrep_scan,
+        validate_rules_with_semgrep,
+    )
+    from lib.guards.semgrep_rules import (
+        DEFAULT_RULES_DIR,
+        discover_semgrep_rule_files,
+    )
+    from lib.optional_tools import find_optional_tool
+
+    rel_files = {
+        os.path.relpath(path, DEFAULT_RULES_DIR).replace(os.sep, "/")
+        for path in discover_semgrep_rule_files(DEFAULT_RULES_DIR)
+    }
+    self.assertIn("universal/SCAR-SH-0004.yaml", rel_files)
+
+    live_semgrep = find_optional_tool("semgrep", repo_root=REPO_ROOT)
+    if live_semgrep is None:
+      self.skipTest("semgrep not installed on host or in .venv/bin")
+
+    val_status, val_errors = validate_rules_with_semgrep(
+        rules_dir=DEFAULT_RULES_DIR,
+        repo_root=REPO_ROOT,
+        semgrep_path=live_semgrep,
+    )
+    self.assertEqual(val_status, "PASSED", val_errors)
+    self.assertEqual(val_errors, ())
+
+    with tempfile.TemporaryDirectory() as pos_dir:
+      _write_text(
+          os.path.join(pos_dir, "bad_deploy.sh"),
+          (
+              "#!/usr/bin/env bash\n"
+              'echo "$$PWD/.venv/bin/python"\n'
+              "export FOO=$$BAR\n"
+              'echo "$${HOME}/bin"\n'
+          ),
+      )
+      _write_text(
+          os.path.join(pos_dir, ".github", "workflows", "ci.yml"),
+          (
+              "name: CI\n"
+              "jobs:\n"
+              "  test:\n"
+              "    runs-on: ubuntu-latest\n"
+              "    steps:\n"
+              "      - name: Run\n"
+              '        run: "$$PWD/.venv/bin/python -m unittest"\n'
+          ),
+      )
+      pos_res = run_semgrep_scan(
+          pos_dir,
+          repo_root=pos_dir,
+          rules_dir=DEFAULT_RULES_DIR,
+          semgrep_path=live_semgrep,
+      )
+      self.assertEqual(pos_res.status, "VIOLATIONS", pos_res.errors)
+      hits = [f for f in pos_res.findings if f.scar_id == "SCAR-SH-0004"]
+      self.assertGreaterEqual(len(hits), 4, pos_res.findings)
+
+    with tempfile.TemporaryDirectory() as neg_dir:
+      _write_text(
+          os.path.join(neg_dir, "clean_deploy.sh"),
+          (
+              "#!/usr/bin/env bash\n"
+              "# Do not write $$PWD in standalone bash\n"
+              'echo "$PWD/.venv/bin/python"\n'
+              'echo "${HOME}/bin"\n'
+              "echo '$$PWD literal in single quotes'\n"
+              'pid_file="/tmp/worker.$$"\n'
+              'echo "pid=$$ done"\n'
+              'lock="run-$$.lock"\n'
+          ),
+      )
+      _write_text(
+          os.path.join(neg_dir, ".github", "workflows", "ci.yml"),
+          (
+              "name: CI\n"
+              "jobs:\n"
+              "  test:\n"
+              "    runs-on: ubuntu-latest\n"
+              "    steps:\n"
+              "      - name: Run\n"
+              '        run: |\n'
+              '          # comment mentioning $$VAR\n'
+              '          "$PWD/.venv/bin/python" -m unittest\n'
+              '          echo "${{ github.sha }}"\n'
+              '          echo "pid=$$"\n'
+          ),
+      )
+      _write_text(
+          os.path.join(neg_dir, "Makefile"),
+          (
+              "all:\n"
+              '\t@echo "$$PWD"\n'
+          ),
+      )
+      _write_text(
+          os.path.join(neg_dir, "README.md"),
+          (
+              "# Docs\n"
+              "$$E = mc^2$$\n"
+          ),
+      )
+      neg_res = run_semgrep_scan(
+          neg_dir,
+          repo_root=neg_dir,
+          rules_dir=DEFAULT_RULES_DIR,
+          semgrep_path=live_semgrep,
+      )
+      self.assertEqual(neg_res.status, "PASSED", (neg_res.findings, neg_res.errors))
+      self.assertEqual(neg_res.findings, ())
+
   def test_thin_cli_wrapper_and_no_shebang_in_lib_modules(self) -> None:
     """Enforces SCAR-ARCH-0005 layer separation across new lib/ and scripts/ modules."""
     import ast
@@ -1965,6 +2479,213 @@ class TestScarQueryAndMcpSemgrepFallback(unittest.TestCase):
             payload_hybrid["scars"][0]["enforced_by"],
             "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SYS-0002.yaml",
         )
+
+  def test_mcp_workflow_query_scars_enforces_gh665_automated_and_hybrid_lifecycles(
+      self,
+  ) -> None:
+    """Verifies GH-665 automated fallback and hybrid visibility across bundled scars_registry.db."""
+    mcp_server = _load_makeflow_mcp_server()
+    bundled_db = os.path.join(
+        REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"
+    )
+    automated_cases = (
+        (
+            "SCAR-LANG-PYTHON-DB-0001",
+            "python",
+            "python sqlite3 context manager",
+            "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-DB-0001.yaml",
+        ),
+        (
+            "SCAR-LANG-PYTHON-I18N-0001",
+            "python",
+            "python open text file",
+            "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-I18N-0001.yaml",
+        ),
+        (
+            "SCAR-LANG-PYTHON-SYS-0005",
+            "python",
+            "shutil copyfile copy2",
+            "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SYS-0005.yaml",
+        ),
+        (
+            "SCAR-LANG-PYTHON-CONC-0001",
+            "python",
+            "multiprocessing get_context spawn",
+            "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-CONC-0001.yaml",
+        ),
+        (
+            "SCAR-LANG-PYTHON-SYS-0001",
+            "python",
+            "python subprocess Popen stdout PIPE",
+            "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SYS-0001.yaml",
+        ),
+        (
+            "SCAR-LANG-PYTHON-DATA-0001",
+            "python",
+            "python optional list parameter",
+            "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-DATA-0001.yaml",
+        ),
+        (
+            "SCAR-LANG-PYTHON-ERR-0004",
+            "python",
+            "python try finally return",
+            "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-ERR-0004.yaml",
+        ),
+        (
+            "SCAR-SH-0004",
+            "universal",
+            "makefile recipe shell variable",
+            "semgrep:skills/makeflow/data/rules/universal/SCAR-SH-0004.yaml",
+        ),
+        (
+            "SCAR-LANG-PYTHON-NET-0001",
+            "python",
+            "python urllib request urlopen",
+            "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-NET-0001.yaml",
+        ),
+    )
+    hybrid_cases = (
+        (
+            "SCAR-LANG-PYTHON-STORAGE-0002",
+            "python",
+            "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-STORAGE-0002.yaml",
+        ),
+        (
+            "SCAR-TEST-0050",
+            "universal",
+            "semgrep:skills/makeflow/data/rules/python/SCAR-TEST-0050.yaml",
+        ),
+        (
+            "SCAR-LANG-PYTHON-ARCH-0003",
+            "python",
+            "lib/guards/ast_scrub.py",
+        ),
+        (
+            "SCAR-TEST-0045",
+            "universal",
+            "semgrep:skills/makeflow/data/rules/python/SCAR-TEST-0045.yaml",
+        ),
+        (
+            "SCAR-LANG-PYTHON-SYS-0006",
+            "python",
+            "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SYS-0006.yaml",
+        ),
+        (
+            "SCAR-LANG-PYTHON-TIME-0002",
+            "python",
+            "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-TIME-0002.yaml",
+        ),
+        (
+            "SCAR-LANG-PYTHON-DATA-0004",
+            "python",
+            "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-DATA-0004.yaml",
+        ),
+    )
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      # 1. Semgrep absent -> all nine automated scars fall back to active prose with warning.
+      with mock.patch.dict(
+          os.environ,
+          {"PATH": "", "MAKEFLOW_FORCE_NO_SEMGREP": "1"},
+          clear=True,
+      ):
+        for idx, (scar_id, lang, q_text, _ref) in enumerate(
+            automated_cases, start=400
+        ):
+          resp = mcp_server.handle_tools_call(
+              idx,
+              "workflow_query_scars",
+              {
+                  "workspaceDir": ws_dir,
+                  "dbPath": bundled_db,
+                  "query": q_text,
+                  "language": lang,
+                  "limit": 10,
+                  "refreshLoaded": True,
+              },
+          )
+          self.assertFalse(resp["result"].get("isError", False), resp)
+          payload = json.loads(resp["result"]["content"][0]["text"])
+          self.assertIn(
+              scar_id,
+              [item["id"] for item in payload["scars"]],
+              f"{scar_id} must stay visible as prose when semgrep is missing",
+          )
+          self.assertIn("warnings", payload)
+
+      # 2. Semgrep present -> automated scars excluded by default; hybrid scars remain visible.
+      _write_executable(
+          os.path.join(ws_dir, ".venv", "bin", "semgrep"),
+          "#!/bin/sh\nexit 0\n",
+      )
+      with mock.patch.dict(os.environ, {"PATH": ""}, clear=True):
+        for idx, (scar_id, lang, _q_text, expected_ref) in enumerate(
+            automated_cases, start=500
+        ):
+          resp_hot = mcp_server.handle_tools_call(
+              idx,
+              "workflow_query_scars",
+              {
+                  "workspaceDir": ws_dir,
+                  "dbPath": bundled_db,
+                  "query": scar_id,
+                  "language": lang,
+                  "limit": 10,
+                  "refreshLoaded": True,
+              },
+          )
+          self.assertFalse(resp_hot["result"].get("isError", False), resp_hot)
+          payload_hot = json.loads(resp_hot["result"]["content"][0]["text"])
+          self.assertNotIn(scar_id, [item["id"] for item in payload_hot["scars"]])
+          self.assertNotIn("warnings", payload_hot)
+
+          resp_meta = mcp_server.handle_tools_call(
+              idx + 50,
+              "workflow_query_scars",
+              {
+                  "workspaceDir": ws_dir,
+                  "dbPath": bundled_db,
+                  "query": scar_id,
+                  "language": lang,
+                  "lifecycle": "automated",
+                  "includeMetadata": True,
+                  "limit": 10,
+                  "refreshLoaded": True,
+              },
+          )
+          self.assertFalse(resp_meta["result"].get("isError", False), resp_meta)
+          payload_meta = json.loads(resp_meta["result"]["content"][0]["text"])
+          self.assertEqual([item["id"] for item in payload_meta["scars"]], [scar_id])
+          self.assertEqual(payload_meta["scars"][0]["lifecycle"], "automated")
+          self.assertEqual(payload_meta["scars"][0]["enforced_by"], expected_ref)
+
+        for idx, (scar_id, lang, expected_ref) in enumerate(
+            hybrid_cases, start=700
+        ):
+          resp_hybrid = mcp_server.handle_tools_call(
+              idx,
+              "workflow_query_scars",
+              {
+                  "workspaceDir": ws_dir,
+                  "dbPath": bundled_db,
+                  "query": scar_id,
+                  "language": lang,
+                  "includeMetadata": True,
+                  "limit": 10,
+                  "refreshLoaded": True,
+              },
+          )
+          self.assertFalse(
+              resp_hybrid["result"].get("isError", False), resp_hybrid
+          )
+          payload_hybrid = json.loads(resp_hybrid["result"]["content"][0]["text"])
+          self.assertEqual(
+              [item["id"] for item in payload_hybrid["scars"]], [scar_id]
+          )
+          self.assertEqual(payload_hybrid["scars"][0]["lifecycle"], "hybrid")
+          self.assertEqual(
+              payload_hybrid["scars"][0]["enforced_by"], expected_ref
+          )
 
   def test_mcp_fallback_warning_omitted_when_graduated_scar_is_truncated_past_limit(
       self,
@@ -3787,8 +4508,8 @@ class TestSemgrepPopenAndScopedSignalTrap(unittest.TestCase):
                   "sys.exit(7)\n"
               ),
           ],
-          stdout=subprocess.PIPE,
-          stderr=subprocess.PIPE,
+          stdout=subprocess.DEVNULL,
+          stderr=subprocess.DEVNULL,
       )
       try:
         deadline = time.monotonic() + 5.0

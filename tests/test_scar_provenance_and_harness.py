@@ -664,6 +664,8 @@ class TestSharedContractHarnessAndBundledBackfill(unittest.TestCase):
         has_circuit_breaker=False,
         trigger_queries=("shutil.copyfile",),
         expected_license="MIT",
+        expected_lifecycle="automated",
+        expected_enforced_by="semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SYS-0005.yaml",
     )
     assert_scar_row_contract(self, BUNDLED_SCARS_DB, null_cb_spec)
     assert_scar_fts_discovery(self, BUNDLED_SCARS_DB, null_cb_spec)

@@ -1,5 +1,6 @@
 """Unit and hermetic Git integration tests for lib/repo_grep.py (GH-610)."""
 
+import dataclasses
 import os
 import subprocess
 import sys
@@ -93,7 +94,7 @@ class TestRepoGrepUnit(unittest.TestCase):
         match.to_dict(),
         {"path": "lib/a.py", "line": 12, "text": "def foo():"},
     )
-    with self.assertRaises(Exception):
+    with self.assertRaises(dataclasses.FrozenInstanceError):
       match.line = 99  # type: ignore[misc]
 
   def test_normal_match_parsing_and_argv_hardening(self) -> None:

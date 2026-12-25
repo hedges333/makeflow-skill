@@ -1,0 +1,19 @@
+rules:
+  - id: SCAR-LANG-PYTHON-CONC-0001
+    languages: [python]
+    severity: ERROR
+    message: "SCAR-LANG-PYTHON-CONC-0001: Using multiprocessing fork or implicit default start methods copies locked mutexes and descriptors from threads, SQLite, or sockets. Use multiprocessing.get_context('spawn') or 'forkserver' and pass mp_context= to ProcessPoolExecutor."
+    pattern-either:
+      - pattern: multiprocessing.get_context("fork")
+      - pattern: multiprocessing.set_start_method("fork", ...)
+      - pattern: multiprocessing.Process(...)
+      - pattern: multiprocessing.Pool(...)
+      - pattern: concurrent.futures.ProcessPoolExecutor(..., mp_context=None, ...)
+      - patterns:
+          - pattern: concurrent.futures.ProcessPoolExecutor(...)
+          - pattern-not: concurrent.futures.ProcessPoolExecutor(..., mp_context=..., ...)
+    metadata:
+      scar_id: SCAR-LANG-PYTHON-CONC-0001
+      license: MIT
+      author: makeflow
+      category: CONC

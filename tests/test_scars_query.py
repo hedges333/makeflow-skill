@@ -1160,6 +1160,7 @@ class TestBm25ColumnWeighting(unittest.TestCase):
             query=q,
             language=lang,
             exclude_categories=excl,
+            lifecycle="all",
             limit=None,
         )
         ids = [h["id"] for h in hits]

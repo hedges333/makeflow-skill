@@ -103,6 +103,8 @@ SCAR_SYS_09_SPEC = ScarContractSpec(
     expected_license="MIT",
     require_reference=True,
     exclude_categories=(),
+    expected_lifecycle="hybrid",
+    expected_enforced_by="semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SYS-0006.yaml",
 )
 
 

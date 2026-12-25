@@ -66,7 +66,7 @@ class TestEnvPreflight(unittest.TestCase):
   def test_non_directory_path_collision(self):
     """TestCase 3: Non-Directory Path Collision."""
     file_path = os.path.join(self.test_root, "regular_file.txt")
-    with open(file_path, "w") as f:
+    with open(file_path, "w", encoding="utf-8") as f:
       f.write("I am a file, not a directory.")
 
     with self.assertRaises(NotADirectoryError):

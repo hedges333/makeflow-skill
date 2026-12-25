@@ -158,6 +158,8 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
         PLAN_TARGETS,
         "CC0-1.0",
         ("python venv site-packages import", "python PEP 420 namespace package"),
+        expected_lifecycle="hybrid",
+        expected_enforced_by="lib/guards/ast_scrub.py",
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-ASYNC-0001",
@@ -186,6 +188,8 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
         EXEC_TARGETS,
         "PSF-2.0",
         ("multiprocessing get_context spawn", "forkserver parallel python workers"),
+        expected_lifecycle="automated",
+        expected_enforced_by="semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-CONC-0001.yaml",
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-CONC-0002",
@@ -200,6 +204,8 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
         PLAN_TARGETS,
         "PSF-2.0",
         ("python optional list parameter", "default function argument dict"),
+        expected_lifecycle="automated",
+        expected_enforced_by="semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-DATA-0001.yaml",
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-DATA-0002",
@@ -221,6 +227,8 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
         PLAN_TARGETS,
         "PSF-2.0",
         ("python decimal currency math", "json.loads parse_float Decimal"),
+        expected_lifecycle="hybrid",
+        expected_enforced_by="semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-DATA-0004.yaml",
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-DATA-0005",
@@ -244,6 +252,8 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
         PLAN_TARGETS,
         "PSF-2.0",
         ("python sqlite3 context manager", "contextlib closing sqlite3"),
+        expected_lifecycle="automated",
+        expected_enforced_by="semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-DB-0001.yaml",
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-DB-0002",
@@ -282,6 +292,8 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
         EXEC_TARGETS,
         "PSF-2.0",
         ("python try finally return", "loop try finally break"),
+        expected_lifecycle="automated",
+        expected_enforced_by="semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-ERR-0004.yaml",
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-ERR-0005",
@@ -296,6 +308,8 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
         EXEC_TARGETS,
         "CC0-1.0",
         ("python open text file", "PEP 597 EncodingWarning"),
+        expected_lifecycle="automated",
+        expected_enforced_by="semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-I18N-0001.yaml",
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-INTEROP-0001",
@@ -322,6 +336,8 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
             "http.client HTTPSConnection timeout",
             "socket.settimeout tcp client python",
         ),
+        expected_lifecycle="automated",
+        expected_enforced_by="semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-NET-0001.yaml",
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-PERF-0001",
@@ -415,6 +431,8 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
             "tempfile TemporaryDirectory cleanup",
             "NamedTemporaryFile delete_on_close",
         ),
+        expected_lifecycle="hybrid",
+        expected_enforced_by="semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-STORAGE-0002.yaml",
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-STORAGE-0003",
@@ -434,6 +452,8 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
         EXEC_TARGETS,
         "PSF-2.0",
         ("python subprocess Popen stdout PIPE", "subprocess wait vs communicate"),
+        expected_lifecycle="automated",
+        expected_enforced_by="semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SYS-0001.yaml",
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-SYS-0002",
@@ -466,6 +486,8 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
             "parallel worker SIGTERM broadcast shutdown",
             "subprocess Popen preexec_fn PR_SET_PDEATHSIG",
         ),
+        expected_lifecycle="hybrid",
+        expected_enforced_by="semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SYS-0006.yaml",
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-TEST-0001",
@@ -499,6 +521,8 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
             "time.monotonic_ns deadline python",
             "asyncio loop.time monotonic",
         ),
+        expected_lifecycle="hybrid",
+        expected_enforced_by="semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-TIME-0002.yaml",
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-TYPE-0001",
@@ -834,7 +858,13 @@ class TestPythonDomainScarsContractAndDiscovery(unittest.TestCase):
             "language": "python",
             "limit": 10,
         }
-        if expected_id == "SCAR-LANG-PYTHON-SEC-0001":
+        if expected_id in {
+            "SCAR-LANG-PYTHON-SEC-0001",
+            "SCAR-LANG-PYTHON-CONC-0001",
+            "SCAR-LANG-PYTHON-I18N-0001",
+            "SCAR-LANG-PYTHON-DB-0001",
+            "SCAR-LANG-PYTHON-ERR-0004",
+        }:
           kwargs["lifecycle"] = "all"
         hits = query_scars(BUNDLED_SCARS_DB, **kwargs)
         hit_ids = [row["id"] for row in hits]

@@ -48,8 +48,8 @@
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (urllib.request)",
   "reference_url": "https://docs.python.org/3/library/urllib.request.html#urllib.request.urlopen",
-  "lifecycle": "active",
-  "enforced_by": null,
+  "lifecycle": "automated",
+  "enforced_by": "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-NET-0001.yaml",
   "active": 1,
   "vetted": 1
 }

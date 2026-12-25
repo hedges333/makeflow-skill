@@ -1,0 +1,42 @@
+rules:
+  - id: SCAR-LANG-PYTHON-I18N-0001
+    languages: [python]
+    severity: ERROR
+    message: "SCAR-LANG-PYTHON-I18N-0001: Text-mode open(), Path.read_text(), or Path.write_text() omits explicit encoding=. Pass encoding='utf-8' explicitly."
+    pattern-either:
+      - patterns:
+          - pattern: open($PATH, ...)
+          - pattern-not: open($PATH, $MODE, ...)
+          - pattern-not: open(..., mode=..., ...)
+          - pattern-not: open(..., encoding=..., ...)
+          - pattern-not: open(..., **$KW)
+      - patterns:
+          - pattern: open($PATH, $MODE, ...)
+          - pattern-not: open(..., encoding=..., ...)
+          - pattern-not: open($PATH, $MODE, $BUF, $ENC, ...)
+          - pattern-not: open(..., **$KW)
+          - metavariable-regex:
+              metavariable: $MODE
+              regex: '^["''][rwax+tU]+["'']$'
+      - patterns:
+          - pattern: open($PATH, ..., mode=$MODE, ...)
+          - pattern-not: open(..., encoding=..., ...)
+          - pattern-not: open(..., **$KW)
+          - metavariable-regex:
+              metavariable: $MODE
+              regex: '^["''][rwax+tU]+["'']$'
+      - patterns:
+          - pattern: $P.read_text(...)
+          - pattern-not: $P.read_text($ENC, ...)
+          - pattern-not: $P.read_text(..., encoding=..., ...)
+          - pattern-not: $P.read_text(..., **$KW)
+      - patterns:
+          - pattern: $P.write_text($DATA, ...)
+          - pattern-not: $P.write_text($DATA, $ENC, ...)
+          - pattern-not: $P.write_text(..., encoding=..., ...)
+          - pattern-not: $P.write_text(..., **$KW)
+    metadata:
+      scar_id: SCAR-LANG-PYTHON-I18N-0001
+      license: MIT
+      author: makeflow
+      category: I18N

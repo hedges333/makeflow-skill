@@ -47,8 +47,8 @@
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (multiprocessing Contexts)",
   "reference_url": "https://docs.python.org/3/library/multiprocessing.html#contexts-and-start-methods",
-  "lifecycle": "active",
-  "enforced_by": null,
+  "lifecycle": "automated",
+  "enforced_by": "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-CONC-0001.yaml",
   "active": 1,
   "vetted": 1
 }

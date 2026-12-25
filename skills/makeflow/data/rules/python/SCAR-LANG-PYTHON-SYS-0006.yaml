@@ -1,0 +1,26 @@
+rules:
+  - id: SCAR-LANG-PYTHON-SYS-0006
+    languages: [python]
+    severity: ERROR
+    message: "SCAR-LANG-PYTHON-SYS-0006: Passing preexec_fn= to subprocess calls is unsafe in multithreaded Python programs and can deadlock post-fork. Use start_new_session=True, cwd=, env=, or parent-side signal broadcast instead."
+    pattern-either:
+      - patterns:
+          - pattern: subprocess.Popen(..., preexec_fn=$FN, ...)
+          - pattern-not: subprocess.Popen(..., preexec_fn=None, ...)
+      - patterns:
+          - pattern: subprocess.run(..., preexec_fn=$FN, ...)
+          - pattern-not: subprocess.run(..., preexec_fn=None, ...)
+      - patterns:
+          - pattern: subprocess.call(..., preexec_fn=$FN, ...)
+          - pattern-not: subprocess.call(..., preexec_fn=None, ...)
+      - patterns:
+          - pattern: subprocess.check_call(..., preexec_fn=$FN, ...)
+          - pattern-not: subprocess.check_call(..., preexec_fn=None, ...)
+      - patterns:
+          - pattern: subprocess.check_output(..., preexec_fn=$FN, ...)
+          - pattern-not: subprocess.check_output(..., preexec_fn=None, ...)
+    metadata:
+      scar_id: SCAR-LANG-PYTHON-SYS-0006
+      license: MIT
+      author: makeflow
+      category: SYS

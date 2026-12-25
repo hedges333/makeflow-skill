@@ -108,6 +108,8 @@ SCAR_TEST_0050_SPEC = ScarContractSpec(
     source="makeflow",
     expected_license="MIT",
     require_reference=False,
+    expected_lifecycle="hybrid",
+    expected_enforced_by="semgrep:skills/makeflow/data/rules/python/SCAR-TEST-0050.yaml",
 )
 
 

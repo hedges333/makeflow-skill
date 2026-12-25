@@ -1,0 +1,76 @@
+rules:
+  - id: SCAR-LANG-PYTHON-SYS-0001
+    languages: [python]
+    severity: ERROR
+    message: "SCAR-LANG-PYTHON-SYS-0001: Calling proc.wait() on a subprocess.Popen with stdout=PIPE or stderr=PIPE deadlocks when output fills the OS pipe buffer. Use proc.communicate(timeout=...) or subprocess.run(..., capture_output=True)."
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $P = subprocess.Popen(..., stdout=subprocess.PIPE, ...)
+              ...
+              $P.wait(...)
+          - pattern: |
+              $P = subprocess.Popen(..., stderr=subprocess.PIPE, ...)
+              ...
+              $P.wait(...)
+          - pattern: |
+              with subprocess.Popen(..., stdout=subprocess.PIPE, ...) as $P:
+                ...
+                $P.wait(...)
+          - pattern: |
+              with subprocess.Popen(..., stderr=subprocess.PIPE, ...) as $P:
+                ...
+                $P.wait(...)
+      - pattern-not: |
+          $P = subprocess.Popen(...)
+          ...
+          $P.communicate(...)
+          ...
+          $P.wait(...)
+      - pattern-not: |
+          $P = subprocess.Popen(...)
+          ...
+          $P.terminate()
+          ...
+          $P.wait(...)
+      - pattern-not: |
+          $P = subprocess.Popen(...)
+          ...
+          $P.kill()
+          ...
+          $P.wait(...)
+      - pattern-not: |
+          $P = subprocess.Popen(...)
+          ...
+          $P.send_signal(...)
+          ...
+          $P.wait(...)
+      - pattern-not: |
+          with subprocess.Popen(...) as $P:
+            ...
+            $P.communicate(...)
+            ...
+            $P.wait(...)
+      - pattern-not: |
+          with subprocess.Popen(...) as $P:
+            ...
+            $P.terminate()
+            ...
+            $P.wait(...)
+      - pattern-not: |
+          with subprocess.Popen(...) as $P:
+            ...
+            $P.kill()
+            ...
+            $P.wait(...)
+      - pattern-not: |
+          with subprocess.Popen(...) as $P:
+            ...
+            $P.send_signal(...)
+            ...
+            $P.wait(...)
+    metadata:
+      scar_id: SCAR-LANG-PYTHON-SYS-0001
+      license: MIT
+      author: makeflow
+      category: SYS
