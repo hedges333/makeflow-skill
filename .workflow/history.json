@@ -21405,5 +21405,23 @@
       "SCAR-LANG-ODIN-TYPE-0004",
       "SCAR-LANG-ODIN-WIRE-0001"
     ]
+  },
+  {
+    "id": "GH-633",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/633",
+    "title": "Add host-wide atomic slot pools for Semgrep and parallel test runner",
+    "request": "Prevent CPU oversubscription and Semgrep timeouts under concurrent sessions with atomic slot pools, hardware-scaled Semgrep budgets, and coordinated test-runner worker tokens",
+    "branch": "fix/633-semgrep-test-concurrency",
+    "subprojects": [
+      "makeflow-skill"
+    ],
+    "started_at": "2026-12-25T01:08:58Z",
+    "completed_at": "2026-12-25T02:56:40Z",
+    "commit_sha": "36626d98dd697444bfc1aaac4dc211c87033186d",
+    "pr_number": 644,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/644",
+    "closes_issue": true,
+    "tests_added": 27,
+    "scars_earned": []
   }
 ]
