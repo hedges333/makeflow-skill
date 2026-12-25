@@ -140,6 +140,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-668: Add .github/dependabot.yml for grouped daily pip updates and weekly GitHub Actions updates, contract tests in tests/test_setup_venv.py, and a local upgrade note in README.md.
 - GH-661: Add incremental tree-SHA delta auditing for Round 2+ reviews, ephemeral review ref cleanup, incremental config keys, and auditScope metadata.
 - GH-663: Separate autopilot_deferred regrets from human axis2, isolate unscoped scar_id=None rollups, add automation-candidates and deferred-regrets commands, and emit make finish telemetry hints.
+- GH-679: Add duration-weighted LPT test sharding, optional JSON timing manifests (--timings-file and --write-timings), Makefile TIMINGS_FILE and update-test-timings wiring, and baseline tests/test_timings.json.
 
 ### Changed
 
