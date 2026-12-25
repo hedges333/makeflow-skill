@@ -2990,31 +2990,28 @@ class TestSemgrepConcurrencyBudgetAndMakefileDedup(unittest.TestCase):
               "    self.assertTrue(True)\n"
           ),
       )
-      validate_log = os.path.join(tmp_dir, "semgrep_calls.jsonl")
+      validate_log = os.path.join(tmp_dir, "semgrep_check_calls.jsonl")
       stub_venv = os.path.join(tmp_dir, "stub_venv")
+      # Intercept Makefile's $(VENV_PYTHON) calls to scripts/semgrep_check.py directly
+      # so the test stays hermetic even when REPO_ROOT/.venv/bin/semgrep exists (for example in CI).
       _write_executable(
           os.path.join(stub_venv, "bin", "python"),
-          f"#!/bin/sh\nexec {sys.executable!r} \"$@\"\n",
-      )
-      _write_executable(
-          os.path.join(stub_venv, "bin", "semgrep"),
           (
               f"#!{sys.executable}\n"
               "import json, sys\n"
               f"with open({validate_log!r}, 'a', encoding='utf-8') as fh:\n"
               "  fh.write(json.dumps(sys.argv[1:]) + '\\n')\n"
-              "print(json.dumps({'results': [], 'errors': []}))\n"
           ),
+      )
+      # Makefile sets VENV_PYTHON=$(VENV_DIR)/bin/python only when both bin/python and bin/semgrep exist.
+      _write_executable(
+          os.path.join(stub_venv, "bin", "semgrep"),
+          "#!/bin/sh\nexit 0\n",
       )
       env = dict(os.environ)
       env["WORKFLOW_LOCK_DIR"] = os.path.join(tmp_dir, "locks")
-      env["PATH"] = (
-          os.path.join(stub_venv, "bin")
-          + os.pathsep
-          + env.get("PATH", "")
-      )
 
-      # 1. make test should invoke semgrep exactly twice: 1x validate-rules + 1x repo scan (NOT 2x validate-rules).
+      # 1. make test should invoke semgrep_check.py exactly twice: 1x --validate-rules + 1x repo scan.
       proc_test = subprocess.run(
           [
               "make",
@@ -3042,7 +3039,27 @@ class TestSemgrepConcurrencyBudgetAndMakefileDedup(unittest.TestCase):
       self.assertEqual(
           len(test_calls),
           2,
-          f"Expected exactly 2 semgrep calls during make test (1 rule validation + 1 repo scan), got {len(test_calls)}: {test_calls}",
+          f"Expected exactly 2 semgrep_check.py calls during make test (1 rule validation + 1 repo scan), got {len(test_calls)}: {test_calls}",
+      )
+      for call_argv in test_calls:
+        self.assertTrue(call_argv, f"Unexpected empty argv in {test_calls}")
+        self.assertEqual(os.path.basename(call_argv[0]), "semgrep_check.py")
+        self.assertIn("--strict", call_argv)
+      validate_calls_in_test = [
+          call_argv for call_argv in test_calls if "--validate-rules" in call_argv
+      ]
+      scan_calls_in_test = [
+          call_argv for call_argv in test_calls if "--validate-rules" not in call_argv
+      ]
+      self.assertEqual(
+          len(validate_calls_in_test),
+          1,
+          f"Expected make test to invoke --validate-rules once, got {validate_calls_in_test}",
+      )
+      self.assertEqual(
+          len(scan_calls_in_test),
+          1,
+          f"Expected make test to invoke repo scan once, got {scan_calls_in_test}",
       )
 
       # 2. Standalone make validate still runs semgrep rule validation once.
@@ -3075,6 +3092,9 @@ class TestSemgrepConcurrencyBudgetAndMakefileDedup(unittest.TestCase):
           1,
           f"Expected standalone make validate to run 1 semgrep rule validation, got {len(val_calls)}",
       )
+      self.assertEqual(os.path.basename(val_calls[0][0]), "semgrep_check.py")
+      self.assertIn("--validate-rules", val_calls[0])
+      self.assertIn("--strict", val_calls[0])
 
 
 if __name__ == "__main__":
