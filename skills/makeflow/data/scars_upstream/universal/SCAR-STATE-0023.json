@@ -41,7 +41,7 @@
     "FutureProvider.family widget data loading",
     "Riverpod provider widget constructor design",
     "synchronous UI consumer state observation",
-    "override provider in widget tests",
+    "override Riverpod provider widget harness",
     "stable key family provider memoization",
     "HookConsumerWidget async state display",
     "model layer entity resolution"

@@ -183,8 +183,11 @@ Free-text queries strip common English stopwords.
 Fallback queries omit prefix wildcards on short tokens (`len <= 3`).
 Queries run strict `AND` first.
 For 3 or more content tokens, empty `AND` results use tiered quorum matching (`max(2, ceil(K * 0.4))` or highest non-empty tier `>= 2`).
-Quorum results sort by matched-token count descending and BM25 rank ascending.
+FTS5 queries rank hits with column-weighted `bm25(scars_fts, ...)` built from `PRAGMA table_info(scars_fts)`.
+High-signal columns (`id`, `original_id`, `keywords`, `title`, `diagnostic_codes`, `applies_when`, `languages`, `frameworks`, and `category`) outrank prose columns (`wound`, `trap`, `reflex`, and `socratic_probe`).
+Quorum results sort by matched-token count descending and weighted BM25 rank ascending.
 Queries fall back to 1-of-`K` `OR` only when zero scars match 2 or more content tokens.
+That 1-of-`K` fallback prefers high-signal column hits over single-token prose-only matches when available.
 Enrichment preserves happy-path trigger phrases stored in `keywords` instead of overwriting them with title words.
 
 ### 4.1 Multi-Dimensional Query Filters

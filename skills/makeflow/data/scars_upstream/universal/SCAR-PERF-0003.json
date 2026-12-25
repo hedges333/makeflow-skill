@@ -36,7 +36,7 @@
   "socratic_probe": "During 120 Hz dragging in `onPointerMove`, how do intermediate filtered lists affect generational garbage collection pauses? Can passing scalar exclusion identifiers directly into the spatial search loop eliminate heap allocations? When collections cross function boundaries, do lazy iterables or `IList` views avoid defensive copying?",
   "keywords": [
     "onPointerMove gesture drag handler",
-    "PointerMoveEvent spatial hit testing",
+    "PointerMoveEvent spatial hit detection",
     "120Hz display frame budget optimization",
     "scalar exclusion filter loop",
     "zero-allocation collection iteration",

@@ -41,11 +41,11 @@
   "socratic_probe": "Before running a repository-wide markdown lint or rename sweep, which directories mirror published external articles? How will excluding `doc/articles/` prevent drift from canonical public URLs and avoid overwritten edits on sync?",
   "keywords": [
     "repository markdown sweep",
-    "bulk documentation lint",
+    "bulk published article lint",
     "search and replace docs",
     "published article archive",
     "exclude archive directory",
-    "living documentation update"
+    "active article archive boundary"
   ],
   "active": 1,
   "vetted": 1,

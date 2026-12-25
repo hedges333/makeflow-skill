@@ -36,11 +36,11 @@
   "reflex": "Distinguish omitted parameters from explicit `null` arguments in test fixtures and `copyWith` helpers.\n\n$$\\operatorname{FixtureValue}(x, d) = \\begin{cases} d, & x = \\operatorname{Omitted} \\\\ x, & x \\in \\text{Domain}(T) \\cup \\{\\operatorname{null}\\} \\end{cases}$$\n\n1. Preserve explicit `null` arguments separately from omitted optional parameters in fixtures and `copyWith` helpers.\n2. Use a sentinel object (`const Object _unspecified = Object()`), explicit literal `null` defaults, or documented child derivation instead of silent `??` coalescing.",
   "socratic_probe": "How does your test fixture or `copyWith` method distinguish an omitted parameter from an explicit `null` value? If a test passes `null` for a nullable field, does the helper preserve `null` instead of applying a default?",
   "keywords": [
-    "nullable test fixture factory helper",
+    "nullable fixture factory helper",
     "copyWith nullable field sentinel pattern",
     "optional fixture parameter default value",
     "entity builder explicit null handling",
-    "test data factory optional arguments"
+    "fixture factory optional arguments"
   ],
   "active": 1,
   "vetted": 1,

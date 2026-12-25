@@ -43,7 +43,7 @@
     "Firestore allow update security rules",
     "immutable fields affectedKeys rule",
     "document database create uniqueness",
-    "Firestore security rules unit test",
+    "Firestore security rules verification",
     "soft-delete retired flag update"
   ],
   "active": 1,

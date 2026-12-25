@@ -36,7 +36,7 @@
     "ProcessPoolExecutor start method",
     "multiprocessing get_context spawn",
     "forkserver parallel python workers",
-    "sqlite connection across processes",
+    "multiprocessing child process database handle",
     "python cpu bound parallelism",
     "multiprocessing set_start_method spawn",
     "ProcessPoolExecutor mp_context",

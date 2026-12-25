@@ -33,7 +33,7 @@
   "socratic_probe": "When documenting behavior described in an issue ticket, which primary source files confirm each cited symbol and setting? Could a senior author have misremembered a constructor signature or provider modifier in the ticket prose?",
   "keywords": [
     "document ticket details",
-    "update API documentation",
+    "verify API citation accuracy",
     "verify issue technical claims",
     "write permanent reference guide",
     "check symbol signatures"

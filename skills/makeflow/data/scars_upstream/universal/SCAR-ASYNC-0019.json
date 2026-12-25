@@ -40,7 +40,7 @@
     "ChangeNotifier reconnect fetch state fencing",
     "dart finally block generation check",
     "flutter controller reset pending rpc fetch",
-    "Completer mock async interleaving unit test",
+    "Completer async interleaving verification",
     "dart notifyListeners disposed generation guard"
   ],
   "active": 1,

@@ -42,8 +42,8 @@
   "keywords": [
     "cloud storage custom metadata header",
     "gcs customMetadata payload storage",
-    "s3 x-amz-meta structured json",
-    "durable sidecar json storage object",
+    "s3 x-amz-meta structured payload",
+    "durable sidecar metadata storage object",
     "object metadata migration fallback",
     "cloud object metadata key deletion"
   ],

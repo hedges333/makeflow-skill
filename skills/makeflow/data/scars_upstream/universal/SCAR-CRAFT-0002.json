@@ -36,7 +36,7 @@
   "socratic_probe": "Which production sad paths remain untested after isolated batch unit tests pass? Have you verified async teardown, memory ownership boundaries, backward compatibility, and repository scars before merging?",
   "keywords": [
     "verify production readiness before merge",
-    "audit agent code after unit tests",
+    "audit agent code before production ship",
     "check async teardown and memory ownership",
     "validate backward compatibility before release",
     "enforce repository synthetic scar catalog",
