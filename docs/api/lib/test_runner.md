@@ -4,11 +4,11 @@
 
 [Back to API Reference](../index.md)
 
-Zero-dependency stdlib parallel unittest runner and CLI controller (GH-548).
+Zero-dependency stdlib parallel unittest runner and CLI controller (GH-548, GH-679).
 
-Provides pure test discovery, file-size-descending scheduling (LPT proxy),
-serpentine round-robin sharding, exclusion filtering, command generation, and
-timing summaries without third-party dependencies (SCAR-DEP-0001).
+Provides pure test discovery, duration-weighted greedy LPT scheduling, timing
+manifest support, serpentine round-robin fallback, exclusion filtering, command
+generation, and timing summaries without third-party dependencies (SCAR-DEP-0001).
 
 ## Classes
 
@@ -33,8 +33,8 @@ Validates numeric bounds on construction (SCAR-ARCH-0024).
 
 Raises:
   ValueError: If ``jobs``, ``terminate_timeout``, ``timings_limit``,
-    ``host_max_workers``, or ``host_lock_wait_seconds`` is a boolean,
-    non-finite, or outside its valid numeric envelope.
+    ``host_max_workers``, or ``host_lock_wait_seconds`` is invalid, or if
+    ``write_timings_file`` is combined with ``shard``.
 
 ### `class ModuleResult`
 
@@ -148,40 +148,46 @@ Returns:
 Raises:
   ValueError: If ``raw`` does not strictly match ``i/N`` with valid bounds.
 
-### `discover_test_modules(tests_dir: Union[str, Path], pattern: str = 'test_*.py', excludes: Sequence[str] = ()) -> List[Path]`
+### `discover_test_modules(tests_dir: Union[str, Path], pattern: str = 'test_*.py', excludes: Sequence[str] = (), *, timings: Optional[Mapping[str, float]] = None) -> List[Path]`
 
-Discovers test modules matching ``pattern`` sorted by descending file size.
+Discovers test modules matching ``pattern`` sorted by duration or file size.
 
-Matches ``unittest.TestLoader.discover()`` recursion semantics by descending
-only into importable Python package subdirectories (valid Python identifier
-names containing an ``__init__.py`` file).
+Matches ``unittest.TestLoader.discover()`` recursion by descending only into
+importable Python package subdirectories containing ``__init__.py``.
+Sorts by descending expected duration with POSIX path tie-breaking when ``timings`` matches.
+Falls back to descending byte size when ``timings`` is absent or unmatched.
 
 Args:
   tests_dir: Directory to scan for test module files.
   pattern: Glob filename pattern (default ``"test_*.py"``).
   excludes: Optional sequence of filenames, stems, relative paths, or globs to skip.
+  timings: Optional mapping of relative POSIX paths to recorded float seconds.
 
 Returns:
-  List of resolved ``Path`` objects ordered by descending byte size with
-  deterministic relative POSIX path tie-breaking.
+  List of resolved ``Path`` objects ordered by descending expected duration
+  or descending byte size with relative POSIX path tie-breaking.
 
 Raises:
   FileNotFoundError: If ``tests_dir`` does not exist or is not a directory.
 
-### `select_shard_modules(modules: Sequence[Path], shard: ShardSpec) -> List[Path]`
+### `select_shard_modules(modules: Sequence[Path], shard: ShardSpec, *, weights: Optional[Mapping[Union[Path, str], float]] = None, tests_dir: Optional[Union[str, Path]] = None) -> List[Path]`
 
-Selects a serpentine round-robin shard slice over ordered test modules.
+Selects a shard slice using greedy LPT bin-packing or serpentine round-robin.
 
-Alternates assignment direction across consecutive ``shard.total``-sized
-blocks (``0..N-1``, then ``N-1..0``) so size-sorted modules balance across
-shards without front-shard bias or heavy-suite stacking (GH-640).
+Uses greedy LPT bin-packing when ``weights`` supplies at least one valid weight (GH-679).
+Assigns modules in descending weight order to the shard with the lowest total load.
+Falls back to serpentine round-robin over ``shard.total`` blocks when ``weights`` is absent (GH-640).
 
 Args:
-  modules: Ordered sequence of discovered test module paths.
+  modules: Sequence of discovered test module paths.
   shard: Validated ``ShardSpec`` specifying 1-based index and shard total.
+  weights: Optional mapping of ``Path`` or relative POSIX path strings to
+    expected durations in seconds.
+  tests_dir: Optional root tests directory used to resolve relative POSIX keys.
 
 Returns:
-  List of module paths assigned to ``shard`` preserving input order.
+  List of module paths assigned to ``shard`` in descending weight order
+  (under LPT) or preserving input order (under serpentine fallback).
 
 ### `build_module_command(module_path: Path, tests_dir: Path, python_executable: str, failfast: bool = False) -> List[str]`
 

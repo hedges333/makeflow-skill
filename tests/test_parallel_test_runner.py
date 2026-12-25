@@ -2,6 +2,8 @@
 """Hermetic unit and boundary tests for the stdlib parallel test runner (GH-548)."""
 
 import io
+import json
+import math
 import os
 from pathlib import Path
 import signal
@@ -1723,6 +1725,858 @@ class TestHostWorkerTokenPoolCoordination(unittest.TestCase):
       # Child unittest process observes both default disable variables
       summary = runner_default.run()
       self.assertEqual(summary.exit_code, 0)
+
+
+class TestTestTimingsManifestAndWeights(unittest.TestCase):
+  """Hermetic unit tests for timing manifest I/O, fallback weights, and LPT indices (GH-679)."""
+
+  def test_load_test_timings_parses_valid_json_and_skips_invalid_entries(
+      self,
+  ) -> None:
+    """load_test_timings loads valid non-negative finite floats and skips bad entries (GH-679)."""
+    from lib.test_timings import load_test_timings
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      timings_path = Path(tmp_dir) / "test_timings.json"
+      _write_text(
+          timings_path,
+          (
+              '{\n'
+              '  "test_alpha.py": 12.34,\n'
+              '  "sub/test_beta.py": 5,\n'
+              '  "test_zero.py": 0.0,\n'
+              '  "test_bool.py": true,\n'
+              '  "test_neg.py": -1.5,\n'
+              '  "test_str.py": "3.2",\n'
+              '  "test_null.py": null,\n'
+              '  "test_nan.py": NaN,\n'
+              '  "test_inf.py": Infinity,\n'
+              '  "": 1.0\n'
+              '}\n'
+          ),
+      )
+
+      loaded = load_test_timings(timings_path)
+      self.assertEqual(
+          loaded,
+          {
+              "test_alpha.py": 12.34,
+              "sub/test_beta.py": 5.0,
+              "test_zero.py": 0.0,
+          },
+      )
+
+  def test_load_test_timings_fails_safe_on_missing_empty_corrupt_or_non_dict(
+      self,
+  ) -> None:
+    """load_test_timings returns {} when the manifest is missing, empty, invalid, or non-object (GH-679)."""
+    from lib.test_timings import load_test_timings
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      root = Path(tmp_dir)
+      self.assertEqual(load_test_timings(root / "missing.json"), {})
+
+      empty_path = root / "empty.json"
+      _write_text(empty_path, "   \n")
+      self.assertEqual(load_test_timings(empty_path), {})
+
+      corrupt_path = root / "corrupt.json"
+      _write_text(corrupt_path, "{not valid json")
+      self.assertEqual(load_test_timings(corrupt_path), {})
+
+      list_path = root / "list.json"
+      _write_text(list_path, "[1, 2, 3]\n")
+      self.assertEqual(load_test_timings(list_path), {})
+
+  def test_write_test_timings_writes_sorted_two_decimal_json_atomically_and_rejects_bad_inputs(
+      self,
+  ) -> None:
+    """write_test_timings writes deterministic 2-decimal JSON via atomic replace and rejects invalid inputs (GH-679)."""
+    from lib.test_timings import write_test_timings
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      out_path = Path(tmp_dir) / "nested" / "test_timings.json"
+      written = write_test_timings(
+          out_path,
+          {
+              "test_zeta.py": 1.236,
+              "test_alpha.py": 42,
+              "sub/test_mid.py": 0.004,
+          },
+      )
+      self.assertEqual(
+          written,
+          {
+              "sub/test_mid.py": 0.0,
+              "test_alpha.py": 42.0,
+              "test_zeta.py": 1.24,
+          },
+      )
+
+      raw_text = out_path.read_text(encoding="utf-8")
+      self.assertTrue(raw_text.endswith("\n"))
+      self.assertEqual(
+          list(json.loads(raw_text).keys()),
+          ["sub/test_mid.py", "test_alpha.py", "test_zeta.py"],
+      )
+      # Atomic temp files must be cleaned up.
+      sibling_names = [p.name for p in out_path.parent.iterdir()]
+      self.assertEqual(sibling_names, ["test_timings.json"])
+
+      for bad_payload in (
+          {"": 1.0},
+          {"test_a.py": True},
+          {"test_a.py": -0.1},
+          {"test_a.py": math.nan},
+          {"test_a.py": math.inf},
+          {"test_a.py": "1.0"},
+      ):
+        with self.subTest(bad_payload=bad_payload):
+          with self.assertRaises(ValueError):
+            write_test_timings(out_path, bad_payload)  # type: ignore[arg-type]
+
+  def test_resolve_module_weights_uses_recorded_values_and_median_rate_fallback(
+      self,
+  ) -> None:
+    """resolve_module_weights keeps recorded timings and estimates unrecorded modules via median sec/byte (GH-679)."""
+    from lib.test_timings import resolve_module_weights
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      tests_dir = Path(tmp_dir).resolve()
+      mod_a = tests_dir / "test_a.py"
+      mod_b = tests_dir / "test_b.py"
+      mod_c = tests_dir / "test_c.py"
+      mod_new_big = tests_dir / "test_new_big.py"
+      mod_new_small = tests_dir / "test_new_small.py"
+
+      _write_text(mod_a, "a" * 100)  # rate = 10.0 / 100 = 0.10 s/B
+      _write_text(mod_b, "b" * 100)  # rate = 20.0 / 100 = 0.20 s/B
+      _write_text(mod_c, "c" * 100)  # rate = 90.0 / 100 = 0.90 s/B (outlier)
+      _write_text(mod_new_big, "x" * 200)
+      _write_text(mod_new_small, "y" * 50)
+
+      modules = [mod_a, mod_b, mod_c, mod_new_big, mod_new_small]
+      timings = {
+          "test_a.py": 10.0,
+          "test_b.py": 20.0,
+          "test_c.py": 90.0,
+      }
+      weights = resolve_module_weights(modules, tests_dir, timings)
+      self.assertAlmostEqual(weights[mod_a], 10.0, places=6)
+      self.assertAlmostEqual(weights[mod_b], 20.0, places=6)
+      self.assertAlmostEqual(weights[mod_c], 90.0, places=6)
+      # Median rate across (0.10, 0.20, 0.90) is 0.20 s/B.
+      self.assertAlmostEqual(weights[mod_new_big], 40.0, places=6)
+      self.assertAlmostEqual(weights[mod_new_small], 10.0, places=6)
+
+      # Zero-overlap manifest returns empty dict for byte-size fallback.
+      self.assertEqual(
+          resolve_module_weights(modules, tests_dir, {"test_other.py": 5.0}),
+          {},
+      )
+
+  def test_select_lpt_shard_indices_balances_bins_and_preserves_partition(
+      self,
+  ) -> None:
+    """select_lpt_shard_indices packs descending weights onto lowest-load bins deterministically (GH-679)."""
+    from lib.test_timings import select_lpt_shard_indices
+
+    items = [
+        ("test_heavy_1.py", 85.0),
+        ("test_heavy_2.py", 73.0),
+        ("test_heavy_3.py", 72.0),
+        ("test_heavy_4.py", 56.0),
+        ("test_med_1.py", 39.0),
+        ("test_med_2.py", 21.0),
+        ("test_fast_1.py", 12.0),
+        ("test_fast_2.py", 10.0),
+    ]
+    shards = [
+        select_lpt_shard_indices(items, shard_index=i, shard_total=4)
+        for i in range(1, 5)
+    ]
+    # Exact partition: every index 0..7 appears exactly once.
+    flattened = [idx for shard in shards for idx in shard]
+    self.assertEqual(len(flattened), len(items))
+    self.assertEqual(set(flattened), set(range(len(items))))
+
+    # Four heaviest suites must land in four distinct shards (indices 0,1,2,3).
+    heavy_shards = {
+        shard_idx
+        for shard_idx, shard in enumerate(shards, start=1)
+        for idx in shard
+        if idx in (0, 1, 2, 3)
+    }
+    self.assertEqual(heavy_shards, {1, 2, 3, 4})
+
+    # Verify exact greedy LPT bin totals (with lowest-index tie-break at 85.0):
+    # Shard 1: 85 + 10 = 95
+    # Shard 2: 73 + 12 = 85
+    # Shard 3: 72 + 21 = 93
+    # Shard 4: 56 + 39 = 95
+    shard_loads = [
+        round(sum(items[idx][1] for idx in shard), 2) for shard in shards
+    ]
+    self.assertEqual(shard_loads, [95.0, 85.0, 93.0, 95.0])
+
+    # Empty input and out-of-range sparse shard return [].
+    self.assertEqual(select_lpt_shard_indices([], shard_index=1, shard_total=4), [])
+    self.assertEqual(
+        select_lpt_shard_indices([("test_only.py", 1.0)], shard_index=2, shard_total=4),
+        [],
+    )
+
+
+class TestDurationWeightedDiscoveryAndLptSharding(unittest.TestCase):
+  """Tests duration-weighted discovery, greedy LPT sharding, and serpentine fallback (GH-679)."""
+
+  def test_discover_test_modules_orders_by_duration_with_posix_tiebreak_and_fallback(
+      self,
+  ) -> None:
+    """discover_test_modules sorts by descending duration when timings match and falls back on zero overlap (GH-679)."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      tests_dir = Path(tmp_dir).resolve()
+      _write_text(tests_dir / "test_tiny_slow.py", "a" * 20)
+      _write_text(tests_dir / "test_huge_fast.py", "b" * 5000)
+      _write_text(tests_dir / "test_tie_b.py", "c" * 400)
+      _write_text(tests_dir / "test_tie_a.py", "d" * 100)
+      _write_text(tests_dir / "test_unrecorded.py", "e" * 200)
+
+      timings = {
+          "test_tiny_slow.py": 80.0,
+          "test_huge_fast.py": 2.0,
+          "test_tie_b.py": 10.0,
+          "test_tie_a.py": 10.0,
+      }
+      ordered = discover_test_modules(tests_dir, timings=timings)
+      # Rates: 80/20=4.0, 2/5000=0.0004, 10/400=0.025, 10/100=0.10 -> median=0.0625
+      # Unrecorded (200 B) -> 12.5s -> ranks between 80.0s and 10.0s.
+      self.assertEqual(
+          [p.name for p in ordered],
+          [
+              "test_tiny_slow.py",
+              "test_unrecorded.py",
+              "test_tie_a.py",
+              "test_tie_b.py",
+              "test_huge_fast.py",
+          ],
+      )
+
+      # Zero-overlap timings preserve descending byte-size fallback.
+      fallback = discover_test_modules(tests_dir, timings={"test_unrelated.py": 99.0})
+      self.assertEqual(fallback[0].name, "test_huge_fast.py")
+      self.assertEqual(fallback[-1].name, "test_tiny_slow.py")
+
+  def test_select_shard_modules_runs_greedy_lpt_with_weights_and_falls_back_to_serpentine(
+      self,
+  ) -> None:
+    """select_shard_modules packs weighted modules via greedy LPT and keeps serpentine fallback (GH-679)."""
+    from lib.test_runner import (
+        load_test_timings,
+        resolve_module_weights,
+        write_test_timings,
+    )
+
+    self.assertTrue(callable(load_test_timings))
+    self.assertTrue(callable(write_test_timings))
+    self.assertTrue(callable(resolve_module_weights))
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      tests_dir = Path(tmp_dir).resolve()
+      durations = {
+          "test_state_machine.py": 85.4,
+          "test_hooks.py": 73.0,
+          "test_semgrep_graduated_scars.py": 72.4,
+          "test_upstream_scars_json.py": 56.2,
+          "test_parallel_test_runner.py": 39.0,
+          "test_build_scars_db.py": 20.9,
+          "test_mcp_server.py": 11.6,
+          "test_fast_new.py": 8.0,
+      }
+      modules = [tests_dir / name for name in durations]
+      for mod in modules:
+        _write_text(mod, "# test\n")
+
+      # Unsorted input still produces balanced LPT shards when weights are provided.
+      reversed_modules = list(reversed(modules))
+      shards = [
+          select_shard_modules(
+              reversed_modules,
+              ShardSpec(index=idx, total=4),
+              weights=durations,
+              tests_dir=tests_dir,
+          )
+          for idx in range(1, 5)
+      ]
+
+      union = [p for shard in shards for p in shard]
+      self.assertEqual(len(union), len(modules))
+      self.assertEqual(set(union), set(modules))
+
+      # Four heaviest suites land in four distinct shards.
+      top_four = {
+          "test_state_machine.py",
+          "test_hooks.py",
+          "test_semgrep_graduated_scars.py",
+          "test_upstream_scars_json.py",
+      }
+      heavy_shards = {
+          shard_idx
+          for shard_idx, shard in enumerate(shards, start=1)
+          for path in shard
+          if path.name in top_four
+      }
+      self.assertEqual(heavy_shards, {1, 2, 3, 4})
+
+      # Each shard executes slowest-first.
+      for shard in shards:
+        shard_weights = [durations[path.name] for path in shard]
+        self.assertEqual(shard_weights, sorted(shard_weights, reverse=True))
+
+      # Partial weight map (missing one key) still partitions cleanly without crashing.
+      partial_weights = {k: v for k, v in durations.items() if k != "test_fast_new.py"}
+      partial_shards = [
+          select_shard_modules(
+              modules,
+              ShardSpec(index=idx, total=4),
+              weights=partial_weights,
+              tests_dir=tests_dir,
+          )
+          for idx in range(1, 5)
+      ]
+      partial_union = [p for shard in partial_shards for p in shard]
+      self.assertEqual(len(partial_union), len(modules))
+      self.assertEqual(set(partial_union), set(modules))
+
+      # Empty or None weights preserve exact serpentine round-robin fallback.
+      for empty_weights in (None, {}):
+        self.assertEqual(
+            select_shard_modules(
+                modules,
+                ShardSpec(index=2, total=4),
+                weights=empty_weights,
+                tests_dir=tests_dir,
+            ),
+            [modules[1], modules[6]],
+        )
+
+
+class TestTimingsCliAndRunnerIntegration(unittest.TestCase):
+  """Tests --timings-file and --write-timings in RunnerConfig, ParallelTestRunner, and RunTestsScript (GH-679)."""
+
+  def test_runner_config_and_cli_reject_write_timings_combined_with_shard(
+      self,
+  ) -> None:
+    """Combining --write-timings with --shard fails closed in RunnerConfig and CLI (GH-679)."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      tests_dir = Path(tmp_dir) / "tests"
+      _write_text(tests_dir / "test_one.py", _passing_suite_source("ONE"))
+      out_path = Path(tmp_dir) / "timings.json"
+
+      with self.assertRaises(ValueError):
+        RunnerConfig(
+            tests_dir=tests_dir,
+            shard=ShardSpec(index=1, total=2),
+            write_timings_file=out_path,
+        )
+
+      stdout = io.StringIO()
+      stderr = io.StringIO()
+      script = RunTestsScript()
+      exit_code = script.execute(
+          [
+              "--tests-dir",
+              str(tests_dir),
+              "--shard",
+              "1/2",
+              "--write-timings",
+              str(out_path),
+              "--no-host-pool",
+          ],
+          stdout=stdout,
+          stderr=stderr,
+      )
+      self.assertEqual(exit_code, 2)
+      self.assertIn("--write-timings", stderr.getvalue())
+      self.assertFalse(out_path.exists())
+
+  def test_runner_applies_timings_file_for_ordering_and_lpt_sharding_and_writes_timings(
+      self,
+  ) -> None:
+    """ParallelTestRunner honors timings_file for order/LPT shards and writes manifest on pass (GH-679)."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      root = Path(tmp_dir).resolve()
+      tests_dir = root / "tests"
+      _write_text(tests_dir / "test_tiny_slow.py", "a" * 20)
+      _write_text(tests_dir / "test_huge_fast.py", "b" * 4000)
+      _write_text(tests_dir / "test_mid_1.py", "c" * 30)
+      _write_text(tests_dir / "test_mid_2.py", "d" * 30)
+
+      timings_path = root / "timings.json"
+      _write_text(
+          timings_path,
+          json.dumps(
+              {
+                  "test_tiny_slow.py": 90.0,
+                  "test_mid_1.py": 50.0,
+                  "test_mid_2.py": 40.0,
+                  "test_huge_fast.py": 1.0,
+              }
+          ),
+      )
+
+      launched: list[str] = []
+
+      class _RecordingOkPopen:
+        def __init__(self, argv, **_kwargs):
+          self.returncode = 0
+          pattern_idx = argv.index("-p") + 1
+          launched.append(argv[pattern_idx])
+
+        def poll(self):
+          return self.returncode
+
+        def communicate(self, timeout=None):
+          return ("ok\n", "")
+
+      # 1. Full unsharded run launches slowest-first and writes timing manifest.
+      out_timings = root / "written_timings.json"
+      runner = ParallelTestRunner(
+          RunnerConfig(
+              tests_dir=tests_dir,
+              jobs=1,
+              timings_file=timings_path,
+              write_timings_file=out_timings,
+              python_executable=sys.executable,
+              host_lock_dir=None,
+          ),
+          stdout=io.StringIO(),
+          stderr=io.StringIO(),
+          popen_factory=_RecordingOkPopen,
+          install_signal_handlers=False,
+      )
+      summary = runner.run()
+      self.assertEqual(summary.exit_code, 0)
+      self.assertEqual(
+          launched,
+          [
+              "test_tiny_slow.py",
+              "test_mid_1.py",
+              "test_mid_2.py",
+              "test_huge_fast.py",
+          ],
+      )
+      self.assertTrue(out_timings.is_file())
+      persisted = json.loads(out_timings.read_text(encoding="utf-8"))
+      self.assertEqual(
+          list(persisted.keys()),
+          [
+              "test_huge_fast.py",
+              "test_mid_1.py",
+              "test_mid_2.py",
+              "test_tiny_slow.py",
+          ],
+      )
+      for val in persisted.values():
+        self.assertIsInstance(val, float)
+        self.assertGreaterEqual(val, 0.0)
+
+      # 2. 2-way LPT sharding balances 90+1=91 on shard 1 vs 50+40=90 on shard 2.
+      shard_runs: list[list[str]] = []
+      for shard_idx in (1, 2):
+        launched.clear()
+        shard_runner = ParallelTestRunner(
+            RunnerConfig(
+                tests_dir=tests_dir,
+                jobs=1,
+                shard=ShardSpec(index=shard_idx, total=2),
+                timings_file=timings_path,
+                python_executable=sys.executable,
+                host_lock_dir=None,
+            ),
+            stdout=io.StringIO(),
+            stderr=io.StringIO(),
+            popen_factory=_RecordingOkPopen,
+            install_signal_handlers=False,
+        )
+        shard_summary = shard_runner.run()
+        self.assertEqual(shard_summary.exit_code, 0)
+        shard_runs.append(list(launched))
+
+      self.assertEqual(
+          shard_runs[0], ["test_tiny_slow.py", "test_huge_fast.py"]
+      )
+      self.assertEqual(
+          shard_runs[1], ["test_mid_1.py", "test_mid_2.py"]
+      )
+
+  def test_runner_skips_write_timings_on_failure_and_cli_handles_missing_timings_file(
+      self,
+  ) -> None:
+    """Failed runs preserve existing baseline untouched, and missing --timings-file fails safe (GH-679)."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      root = Path(tmp_dir).resolve()
+      tests_dir = root / "tests"
+      _write_text(tests_dir / "test_ok.py", _passing_suite_source("OK_PASS"))
+
+      baseline = root / "existing_timings.json"
+      sentinel_text = '{\n  "sentinel.py": 9.99\n}\n'
+      _write_text(baseline, sentinel_text)
+
+      class _FailPopen:
+        def __init__(self, _argv, **_kwargs):
+          self.returncode = 1
+
+        def poll(self):
+          return 1
+
+        def communicate(self, timeout=None):
+          return ("", "FAIL\n")
+
+      failed_runner = ParallelTestRunner(
+          RunnerConfig(
+              tests_dir=tests_dir,
+              jobs=1,
+              write_timings_file=baseline,
+              python_executable=sys.executable,
+              host_lock_dir=None,
+          ),
+          stdout=io.StringIO(),
+          stderr=io.StringIO(),
+          popen_factory=_FailPopen,
+          install_signal_handlers=False,
+      )
+      summary = failed_runner.run()
+      self.assertEqual(summary.exit_code, 1)
+      self.assertEqual(baseline.read_text(encoding="utf-8"), sentinel_text)
+
+      # CLI with missing --timings-file fails safe and writes --write-timings on pass.
+      new_out = root / "fresh_timings.json"
+      stdout = io.StringIO()
+      stderr = io.StringIO()
+      script = RunTestsScript()
+      exit_code = script.execute(
+          [
+              "--tests-dir",
+              str(tests_dir),
+              "--jobs",
+              "1",
+              "--timings-file",
+              str(root / "does_not_exist.json"),
+              "--write-timings",
+              str(new_out),
+              "--no-host-pool",
+          ],
+          stdout=stdout,
+          stderr=stderr,
+      )
+      self.assertEqual(exit_code, 0, stderr.getvalue())
+      self.assertEqual(
+          list(json.loads(new_out.read_text(encoding="utf-8")).keys()),
+          ["test_ok.py"],
+      )
+
+
+class TestCheckedInTimingsAndMakefileWiring(unittest.TestCase):
+  """Tests checked-in tests/test_timings.json 4-way balance and Makefile wiring (GH-679)."""
+
+  def test_checked_in_timings_separates_four_heaviest_suites_across_4way_lpt_shards(
+      self,
+  ) -> None:
+    """Committed tests/test_timings.json separates the 4 heaviest suites across 4 LPT shards (GH-679)."""
+    from lib.test_runner import load_test_timings, resolve_module_weights
+
+    repo_tests = Path(_REPO_ROOT) / "tests"
+    timings_path = repo_tests / "test_timings.json"
+    self.assertTrue(
+        timings_path.is_file(),
+        "Committed baseline tests/test_timings.json must exist",
+    )
+
+    raw_text = timings_path.read_text(encoding="utf-8")
+    raw_obj = json.loads(raw_text)
+    self.assertIsInstance(raw_obj, dict)
+    self.assertEqual(list(raw_obj.keys()), sorted(raw_obj.keys()))
+
+    timings = load_test_timings(timings_path)
+    self.assertGreater(len(timings), 0)
+
+    discovered_lpt = discover_test_modules(
+        repo_tests,
+        excludes=("test_static_analysis.py",),
+        timings=timings,
+    )
+    weights = resolve_module_weights(discovered_lpt, repo_tests, timings)
+    self.assertEqual(len(weights), len(discovered_lpt))
+
+    lpt_shards = [
+        select_shard_modules(
+            discovered_lpt,
+            ShardSpec(index=idx, total=4),
+            weights=weights,
+            tests_dir=repo_tests,
+        )
+        for idx in range(1, 5)
+    ]
+    union = [path for shard in lpt_shards for path in shard]
+    self.assertEqual(len(union), len(discovered_lpt))
+    self.assertEqual(len(set(union)), len(discovered_lpt))
+    self.assertEqual(set(union), set(discovered_lpt))
+
+    heaviest_four = {
+        "test_state_machine.py",
+        "test_hooks.py",
+        "test_semgrep_graduated_scars.py",
+        "test_upstream_scars_json.py",
+    }
+    heavy_shard_map = {
+        path.name: shard_idx
+        for shard_idx, shard in enumerate(lpt_shards, start=1)
+        for path in shard
+        if path.name in heaviest_four
+    }
+    self.assertEqual(set(heavy_shard_map.keys()), heaviest_four)
+    self.assertEqual(
+        set(heavy_shard_map.values()),
+        {1, 2, 3, 4},
+        f"Expected the 4 heaviest suites in 4 distinct shards, got {heavy_shard_map}",
+    )
+
+    # LPT shard load spread must beat byte-size serpentine spread under measured durations.
+    lpt_loads = [sum(weights[p] for p in shard) for shard in lpt_shards]
+    discovered_size = discover_test_modules(
+        repo_tests, excludes=("test_static_analysis.py",)
+    )
+    serpentine_shards = [
+        select_shard_modules(discovered_size, ShardSpec(index=idx, total=4))
+        for idx in range(1, 5)
+    ]
+    serpentine_loads = [
+        sum(weights[p] for p in shard) for shard in serpentine_shards
+    ]
+    self.assertLess(
+        max(lpt_loads) - min(lpt_loads),
+        max(serpentine_loads) - min(serpentine_loads),
+    )
+
+  def test_makefile_update_test_timings_and_timings_file_wiring(self) -> None:
+    """Makefile wires TIMINGS_FILE into test/test-shard and runs update-test-timings cleanly (GH-679)."""
+    makefile_path = Path(_REPO_ROOT) / "Makefile"
+    makefile_text = makefile_path.read_text(encoding="utf-8")
+    self.assertIn("TIMINGS_FILE ?= $(TESTS_DIR)/test_timings.json", makefile_text)
+    self.assertIn("-u TIMINGS_FILE", makefile_text)
+    self.assertIn("--timings-file", makefile_text)
+    self.assertIn("--write-timings", makefile_text)
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      root = Path(tmp_dir).resolve()
+      tests_dir = root / "tests"
+      _write_text(tests_dir / "test_alpha.py", _passing_suite_source("ALPHA"))
+      _write_text(tests_dir / "test_beta.py", _passing_suite_source("BETA"))
+      out_timings = root / "generated_timings.json"
+
+      proc = subprocess.run(
+          [
+              "make",
+              "-f",
+              str(makefile_path),
+              "update-test-timings",
+              f"PYTHON={sys.executable}",
+              f"TESTS_DIR={tests_dir}",
+              f"TIMINGS_FILE={out_timings}",
+              "JOBS=1",
+          ],
+          cwd=_REPO_ROOT,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(proc.returncode, 0, proc.stderr or proc.stdout)
+      self.assertTrue(out_timings.is_file())
+      data = json.loads(out_timings.read_text(encoding="utf-8"))
+      self.assertEqual(list(data.keys()), ["test_alpha.py", "test_beta.py"])
+
+      shard_proc = subprocess.run(
+          [
+              "make",
+              "-f",
+              str(makefile_path),
+              "test-shard",
+              f"PYTHON={sys.executable}",
+              f"TESTS_DIR={tests_dir}",
+              f"TIMINGS_FILE={out_timings}",
+              "SHARD=1/2",
+              "JOBS=1",
+          ],
+          cwd=_REPO_ROOT,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(shard_proc.returncode, 0, shard_proc.stderr or shard_proc.stdout)
+
+
+class TestTimingsBlockerAndNboRemediations(unittest.TestCase):
+  """Regression tests for Round 1 blockers and NBOs (GH-679)."""
+
+  def test_load_test_timings_handles_non_utf8_bytes_and_oversized_json_ints(
+      self,
+  ) -> None:
+    """load_test_timings fails safe on non-UTF-8 bytes and oversized JSON integers (BLOCKER-1, GH-679)."""
+    from lib.test_timings import load_test_timings
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      root = Path(tmp_dir)
+      bad_utf8 = root / "corrupt_bytes.json"
+      bad_utf8.write_bytes(b"\xff\xfe\x80\x81")
+      self.assertEqual(load_test_timings(bad_utf8), {})
+
+      huge_int_path = root / "huge_int.json"
+      huge_int_str = "9" * 400
+      _write_text(
+          huge_int_path,
+          f'{{"test_huge.py": {huge_int_str}, "test_ok.py": 2.5}}\n',
+      )
+      self.assertEqual(load_test_timings(huge_int_path), {"test_ok.py": 2.5})
+
+  def test_cli_rejects_empty_and_whitespace_write_timings_with_or_without_shard(
+      self,
+  ) -> None:
+    """RunTestsScript rejects empty or whitespace --write-timings flags fail-closed (BLOCKER-2, GH-679)."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      tests_dir = Path(tmp_dir) / "tests"
+      _write_text(tests_dir / "test_one.py", _passing_suite_source("ONE"))
+
+      for argv_extra in (
+          ["--write-timings", ""],
+          ["--write-timings", "   "],
+          ["--shard", "1/2", "--write-timings", ""],
+      ):
+        with self.subTest(argv_extra=argv_extra):
+          stdout = io.StringIO()
+          stderr = io.StringIO()
+          script = RunTestsScript()
+          exit_code = script.execute(
+              ["--tests-dir", str(tests_dir), "--no-host-pool", *argv_extra],
+              stdout=stdout,
+              stderr=stderr,
+          )
+          self.assertEqual(exit_code, 2)
+          self.assertIn("--write-timings", stderr.getvalue())
+
+  def test_select_lpt_shard_indices_validates_bounds_labels_and_weights(
+      self,
+  ) -> None:
+    """select_lpt_shard_indices rejects invalid shard bounds, labels, and weights (BLOCKER-3, GH-679)."""
+    from lib.test_timings import select_lpt_shard_indices
+
+    valid_items = [("test_a.py", 1.0)]
+    for bad_index, bad_total in (
+        (True, 2),
+        (1, True),
+        ("1", 2),
+        (1, "2"),
+        (0, 2),
+        (3, 2),
+        (1, 0),
+    ):
+      with self.subTest(bad_index=bad_index, bad_total=bad_total):
+        with self.assertRaises(ValueError):
+          select_lpt_shard_indices(valid_items, bad_index, bad_total)  # type: ignore[arg-type]
+
+    with self.assertRaises(ValueError):
+      select_lpt_shard_indices([(123, 1.0)], 1, 2)  # type: ignore[list-item]
+
+    for bad_weight in (True, False, -0.5, math.nan, math.inf, 10**400, "1.0"):
+      with self.subTest(bad_weight=bad_weight):
+        with self.assertRaises(ValueError):
+          select_lpt_shard_indices([("test_a.py", bad_weight)], 1, 2)  # type: ignore[list-item]
+
+  def test_resolve_module_weights_zero_byte_matched_modules_fall_back_to_median_duration(
+      self,
+  ) -> None:
+    """resolve_module_weights uses median_duration when all matched files are 0 bytes (BLOCKER-3, GH-679)."""
+    from lib.test_timings import resolve_module_weights
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      tests_dir = Path(tmp_dir).resolve()
+      mod_a = tests_dir / "test_a.py"
+      mod_b = tests_dir / "test_b.py"
+      mod_new = tests_dir / "test_new.py"
+      _write_text(mod_a, "")
+      _write_text(mod_b, "")
+      _write_text(mod_new, "x" * 200)
+
+      weights = resolve_module_weights(
+          [mod_a, mod_b, mod_new],
+          tests_dir,
+          {"test_a.py": 4.0, "test_b.py": 10.0},
+      )
+      self.assertAlmostEqual(weights[mod_a], 4.0, places=6)
+      self.assertAlmostEqual(weights[mod_b], 10.0, places=6)
+      self.assertAlmostEqual(weights[mod_new], 7.0, places=6)
+
+  def test_runner_skips_write_timings_when_run_is_cancelled_or_interrupted(
+      self,
+  ) -> None:
+    """Cancelled or signal-interrupted runs preserve existing timings baseline untouched (BLOCKER-3, GH-679)."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      root = Path(tmp_dir).resolve()
+      tests_dir = root / "tests"
+      _write_text(tests_dir / "test_a.py", "a" * 50)
+      _write_text(tests_dir / "test_b.py", "b" * 50)
+      baseline = root / "baseline.json"
+      sentinel = '{\n  "sentinel.py": 5.5\n}\n'
+      _write_text(baseline, sentinel)
+
+      runner_holder: list[ParallelTestRunner] = []
+
+      class _CancellingPopen:
+        def __init__(self, _argv, **_kwargs):
+          self.returncode = -signal.SIGTERM
+          runner_holder[0]._interrupted_signal = signal.SIGTERM
+          runner_holder[0]._cancel_event.set()
+
+        def poll(self):
+          return self.returncode
+
+        def terminate(self):
+          pass
+
+        def communicate(self, timeout=None):
+          return ("", "")
+
+      runner = ParallelTestRunner(
+          RunnerConfig(
+              tests_dir=tests_dir,
+              jobs=1,
+              write_timings_file=baseline,
+              python_executable=sys.executable,
+              host_lock_dir=None,
+          ),
+          stdout=io.StringIO(),
+          stderr=io.StringIO(),
+          popen_factory=_CancellingPopen,
+          install_signal_handlers=False,
+      )
+      runner_holder.append(runner)
+      summary = runner.run()
+      self.assertEqual(summary.exit_code, 128 + signal.SIGTERM)
+      self.assertGreater(summary.cancelled, 0)
+      self.assertEqual(baseline.read_text(encoding="utf-8"), sentinel)
+
+  def test_write_test_timings_normalizes_negative_zero(self) -> None:
+    """write_test_timings normalizes -0.0 to canonical 0.0 in serialized JSON (NBO-3, GH-679)."""
+    from lib.test_timings import write_test_timings
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      out_path = Path(tmp_dir) / "timings.json"
+      result = write_test_timings(out_path, {"test_zero.py": -0.0})
+      self.assertEqual(result, {"test_zero.py": 0.0})
+      self.assertFalse(math.copysign(1.0, result["test_zero.py"]) < 0.0)
+      raw_text = out_path.read_text(encoding="utf-8")
+      self.assertNotIn("-0.0", raw_text)
+      self.assertIn('"test_zero.py": 0.0', raw_text)
 
 
 if __name__ == "__main__":
