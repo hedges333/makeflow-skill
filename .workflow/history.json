@@ -21641,5 +21641,76 @@
     "closes_issue": true,
     "tests_added": 7,
     "scars_earned": []
+  },
+  {
+    "id": "GH-586",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/586",
+    "title": "[ENHANCEMENT][SCARS] Enrich sparse happy-path keywords on existing Makeflow scars",
+    "request": "Enrich happy-path keywords on all 777 sparse Makeflow scars, clarify SCAR-TOOL-0016, rebuild scars_registry.db, and remove legacy 10-keyword test caps",
+    "branch": "feat/586-enrich-sparse-scar-keywords",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-25T04:51:11Z",
+    "completed_at": "2026-12-25T05:58:04Z",
+    "commit_sha": "f9a95295cae9f64b5b5e65ffa50c53fe7e7c6402",
+    "pr_number": 664,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/664",
+    "closes_issue": true,
+    "tests_added": 4,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 6,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0022",
+          "SCAR-LANG-PYTHON-DB-0001",
+          "SCAR-LANG-PYTHON-DB-0002",
+          "SCAR-LANG-PYTHON-I18N-0001",
+          "SCAR-STORAGE-0002"
+        ],
+        "returned_not_cited": [
+          "SCAR-LANG-PYTHON-CONC-0001",
+          "SCAR-LANG-PYTHON-CONC-0002",
+          "SCAR-LANG-PYTHON-DATA-0003",
+          "SCAR-LANG-PYTHON-DATA-0004",
+          "SCAR-LANG-PYTHON-MATH-0001",
+          "SCAR-LANG-PYTHON-WIRE-0001",
+          "SCAR-UI-0004"
+        ],
+        "cited_not_returned": [
+          "SCAR-API-0008",
+          "SCAR-API-0010",
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-DOC-0006",
+          "SCAR-DOC-0010",
+          "SCAR-DOC-0016",
+          "SCAR-PROC-0108",
+          "SCAR-PROC-0159",
+          "SCAR-SEC-0004",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0045",
+          "SCAR-TOOL-0016",
+          "SCAR-TOOL-16"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 1,
+        "conforming": 1,
+        "violations": 0
+      }
+    }
   }
 ]
