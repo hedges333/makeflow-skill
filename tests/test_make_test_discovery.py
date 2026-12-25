@@ -1107,6 +1107,84 @@ class TestMakefileTestShardTarget(unittest.TestCase):
       self.assertIn("[SCAR-ID: TEST-0009]", proc.stderr)
       self.assertIn("TEST_DISCOVERY_SUITE_FAILED", proc.stderr)
 
+  def test_makefile_test_shard_scrubs_makeflags_for_nested_make(self):
+    """make test-shard clears MAKEFLAGS so nested make calls do not inherit SHARD (GH-640)."""
+    makefile_path = os.path.join(REPO_ROOT, "Makefile")
+    with tempfile.TemporaryDirectory() as tmp_tests:
+      outer_alpha = os.path.join(tmp_tests, "test_outer_alpha.py")
+      outer_beta = os.path.join(tmp_tests, "test_outer_beta.py")
+      nested_dir = os.path.join(tmp_tests, "nested")
+      os.makedirs(nested_dir)
+      nested_marker = os.path.join(nested_dir, "nested_ran.txt")
+      nested_test = os.path.join(nested_dir, "test_nested_single.py")
+
+      with open(nested_test, "w", encoding="utf-8") as fh:
+        fh.write(
+            '"""Single-module nested suite fixture (GH-640)."""\n'
+            "import unittest\n\n\n"
+            "class TestNestedSingle(unittest.TestCase):\n"
+            '  """Writes a marker when executed."""\n\n'
+            "  def test_writes_marker(self):\n"
+            f"    with open({nested_marker!r}, 'w', encoding='utf-8') as out:\n"
+            "      out.write('ran\\n')\n"
+        )
+      with open(outer_alpha, "w", encoding="utf-8") as fh:
+        fh.write(
+            '"""Padding module so nested test runs on SHARD=2/2 (GH-640)."""\n'
+            + ("# padding line to ensure deterministic size ordering\n" * 40)
+            + "import unittest\n\n\n"
+            + "class TestOuterAlpha(unittest.TestCase):\n"
+            '  """No-op shard 1 module."""\n\n'
+            "  def test_noop(self):\n"
+            "    self.assertTrue(True)\n"
+        )
+      with open(outer_beta, "w", encoding="utf-8") as fh:
+        fh.write(
+            '"""Spawns nested make test-shard without SHARD (GH-640)."""\n'
+            "import os\nimport subprocess\nimport sys\nimport unittest\n\n\n"
+            "class TestOuterBeta(unittest.TestCase):\n"
+            '  """Verifies MAKEFLAGS are scrubbed and nested single-module make runs."""\n\n'
+            "  def test_nested_make_runs_all_modules(self):\n"
+            '    self.assertFalse(os.environ.get("MAKEFLAGS"))\n'
+            '    self.assertFalse(os.environ.get("MFLAGS"))\n'
+            '    self.assertFalse(os.environ.get("GNUMAKEFLAGS"))\n'
+            "    proc = subprocess.run(\n"
+            f"        ['make', '-s', '-f', {makefile_path!r}, 'test-shard',\n"
+            f"         'TESTS_DIR=' + {nested_dir!r}, 'PYTHON=' + sys.executable, 'JOBS=1'],\n"
+            f"        cwd={REPO_ROOT!r},\n"
+            "        capture_output=True,\n"
+            "        text=True,\n"
+            "        check=False,\n"
+            "    )\n"
+            "    self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)\n"
+            f"    self.assertTrue(os.path.isfile({nested_marker!r}), proc.stdout + proc.stderr)\n"
+        )
+
+      proc = subprocess.run(
+          [
+              "make",
+              "-s",
+              "-f",
+              makefile_path,
+              "test-shard",
+              f"TESTS_DIR={tmp_tests}",
+              f"PYTHON={sys.executable}",
+              "JOBS=1",
+              "SHARD=2/2",
+              "TIMINGS=5",
+          ],
+          cwd=REPO_ROOT,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(
+          proc.returncode,
+          0,
+          f"Expected make test-shard 2/2 exit 0, got {proc.returncode}\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
+      )
+      self.assertTrue(os.path.isfile(nested_marker))
+
 
 if __name__ == "__main__":
   unittest.main()
