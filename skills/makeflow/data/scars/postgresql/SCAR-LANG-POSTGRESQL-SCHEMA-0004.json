@@ -40,7 +40,17 @@
     "set lock_timeout session",
     "metadata only ddl postgres",
     "ddl lock contention postgresql",
-    "statement_timeout lock_timeout postgres"
+    "statement_timeout lock_timeout postgres",
+    "safe ddl migration postgres",
+    "set local lock_timeout",
+    "migration retry backoff postgres",
+    "add column production traffic",
+    "rename column table lock",
+    "pg_blocking_pids lock inspection",
+    "zero downtime alter table",
+    "busy table schema migration",
+    "drop column lock timeout",
+    "ddl deployment guardrails postgres"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: Explicit Locking",

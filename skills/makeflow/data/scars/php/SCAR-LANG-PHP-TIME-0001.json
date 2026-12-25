@@ -36,7 +36,17 @@
     "php entity created_at updated_at property",
     "php date range start end calculation",
     "php DateTimeInterface domain model",
-    "php immutable date value object"
+    "php immutable date value object",
+    "php DateTimeImmutable createFromInterface",
+    "php DateTimeImmutable createFromMutable",
+    "php setDate setTime offset",
+    "php pass date across methods",
+    "php doctrine entity datetime column",
+    "php compute expiration deadline date",
+    "php clone date before modify",
+    "php date window interval calculation",
+    "php psr clock DateTimeImmutable",
+    "php dto timestamp property type"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (DateTimeImmutable)",

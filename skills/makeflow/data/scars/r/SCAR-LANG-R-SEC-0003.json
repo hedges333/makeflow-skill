@@ -43,7 +43,17 @@
     "safe upload directory path r",
     "confine archive extraction path r",
     "resolve relative path safely r",
-    "file.path directory boundary r"
+    "file.path directory boundary r",
+    "r normalizePath symlink resolution",
+    "r shiny file upload path",
+    "plumber api download file path",
+    "r extract zip tar archive",
+    "fs::path_rel relative path check",
+    "r sanitize filename basename",
+    "r write output into directory",
+    "fs::dir_exists path validation",
+    "r construct nested output path",
+    "verify path inside root r"
   ],
   "license": "MIT",
   "reference_source": "fs Path Math Reference",

@@ -36,7 +36,17 @@
     "sargable predicate SQL",
     "index scan WHERE clause",
     "implicit type conversion SQL index",
-    "optimize SQL WHERE query"
+    "optimize SQL WHERE query",
+    "functional expression index SQL",
+    "rewrite DATE function range predicate",
+    "LOWER column index optimization SQL",
+    "B-tree index range scan SQL",
+    "EXPLAIN query plan index usage",
+    "filter indexed date column SQL",
+    "JOIN column type mismatch SQL",
+    "parameter type matching indexed column",
+    "COALESCE in WHERE clause index",
+    "avoid table scan WHERE predicate"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: Indexes and Expressions",

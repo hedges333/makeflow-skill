@@ -44,7 +44,17 @@
     "json csv parquet import r",
     "undesirable_function_linter",
     "trusted artifact loading r",
-    "passive data serialization r"
+    "passive data serialization r",
+    "arrow::read_parquet write_parquet r",
+    "jsonlite::fromJSON read_json r",
+    "readr::read_csv data import r",
+    "r load file into new.env",
+    "r save load workspace artifacts",
+    "r package data exchange pipeline",
+    "read uploaded dataset r",
+    "r cache object serialization",
+    "qs arrow parquet storage r",
+    "r read rds isolated environment"
   ],
   "license": "MIT",
   "reference_source": "lintr undesirable_function_linter Documentation",

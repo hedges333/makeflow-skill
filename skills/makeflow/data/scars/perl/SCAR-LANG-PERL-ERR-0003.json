@@ -38,7 +38,16 @@
     "perl preserve errno during cleanup",
     "perl file io diagnostics",
     "perl stat rename return check",
-    "perl posix errno handling"
+    "perl posix errno handling",
+    "perl open or die pattern",
+    "perl save $! immediately",
+    "perl filesystem syscall return value",
+    "perl close filehandle status check",
+    "perl use English $ERRNO diagnostics",
+    "perl use autodie file operations",
+    "perl chdir chmod return check",
+    "perl socket io status variable",
+    "perl log syscall diagnostic message"
   ],
   "license": "MIT",
   "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (OS errno variable $! validity)",

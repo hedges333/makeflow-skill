@@ -38,7 +38,15 @@
     "lua __close metamethod",
     "lua pcall cleanup wrapper",
     "lua deterministic file closing",
-    "lua lock file release finally"
+    "lua lock file release finally",
+    "lua 5.4 close attribute",
+    "lua local f close io.open",
+    "lua socket cursor cleanup",
+    "lua file handle context manager",
+    "lua raii pattern __close",
+    "lua safe file read write",
+    "lua database handle teardown",
+    "lua early return resource cleanup"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (3.3.8 To-be-closed Variables)",

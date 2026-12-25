@@ -41,7 +41,16 @@
     "class body mutable list dict",
     "typing ClassVar annotation python",
     "dataclass field default_factory dict",
-    "shared class variable container python"
+    "shared class variable container python",
+    "python __init__ instance attribute list",
+    "python dataclasses.field default_factory",
+    "python per-instance dict initialization",
+    "python class-level tuple constant",
+    "python pydantic Field default_factory",
+    "python attrs field factory",
+    "python class variable vs instance",
+    "python initialize empty set __init__",
+    "python OOP class state encapsulation"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (Classes Tutorial)",

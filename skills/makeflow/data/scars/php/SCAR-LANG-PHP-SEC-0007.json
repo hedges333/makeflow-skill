@@ -39,7 +39,17 @@
     "php store hashed password",
     "php argon2id bcrypt password",
     "php authentication credential hashing",
-    "php user registration password"
+    "php user registration password",
+    "php PASSWORD_DEFAULT PASSWORD_ARGON2ID",
+    "php PASSWORD_BCRYPT cost factor",
+    "php hash password database column",
+    "php login credential verification flow",
+    "php password_get_info hash metadata",
+    "php api passphrase storage",
+    "php migrate md5 sha1 passwords",
+    "php user account auth service",
+    "php adaptive password hashing",
+    "php rehash password on login"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (password_hash)",

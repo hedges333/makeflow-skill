@@ -37,7 +37,17 @@
     "jsonb_path_ops containment",
     "store json column postgres",
     "query jsonb operator postgresql",
-    "create index gin jsonb"
+    "create index gin jsonb",
+    "jsonb containment operator postgres",
+    "jsonb_ops default gin class",
+    "jsonb_path_query sql jsonpath",
+    "jsonb_set update nested field",
+    "postgres semi structured schema",
+    "jsonb key existence operator",
+    "group by distinct jsonb",
+    "index nested json property",
+    "jsonb_agg row_to_json postgres",
+    "document storage in postgresql"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: JSON Types",

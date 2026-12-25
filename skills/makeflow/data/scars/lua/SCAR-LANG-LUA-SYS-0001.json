@@ -38,7 +38,16 @@
     "lua finalizer cleanup on exit",
     "lua bin entrypoint launcher",
     "lua return integer exit status",
-    "lua testable command line script"
+    "lua testable command line script",
+    "lua os.exit second argument close",
+    "lua cli main runner architecture",
+    "lua __gc __close state shutdown",
+    "lua unit test cli exit codes",
+    "lua lua_close finalizer invocation",
+    "lua clean process termination",
+    "lua library return status code",
+    "lua cli entrypoint thin wrapper",
+    "lua graceful shutdown resource cleanup"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (6.9 Operating System Facilities - os.exit)",

@@ -41,7 +41,17 @@
     "fixed_regex_linter",
     "substring search performance r",
     "escape regex metacharacters r",
-    "literal pattern matching r"
+    "literal pattern matching r",
+    "grep sub fixed TRUE r",
+    "stringr::str_detect fixed pattern",
+    "stringr::str_replace_all literal r",
+    "stringr::str_split literal delimiter",
+    "r string contains substring",
+    "r split filename extension dot",
+    "r replace plain text substring",
+    "regexpr gregexpr fixed TRUE",
+    "stringi::stri_detect_fixed r",
+    "r path separator string split"
   ],
   "license": "MIT",
   "reference_source": "lintr fixed_regex_linter Documentation",

@@ -37,7 +37,17 @@
     "bulk UPDATE statement SQL",
     "correlated DELETE subquery",
     "table alias in UPDATE SQL",
-    "safe SQL data modification"
+    "safe SQL data modification",
+    "DELETE FROM WHERE EXISTS SQL",
+    "UPDATE FROM join table SQL",
+    "data migration backfill UPDATE SQL",
+    "cleanup expired records DELETE SQL",
+    "BEGIN ROLLBACK dry run SQL",
+    "qualify column names SQL subquery",
+    "batch purge rows SQL script",
+    "UPDATE specific rows by key",
+    "SQL maintenance script data edit",
+    "row count check before COMMIT"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: Updating and Deleting Data",

@@ -36,7 +36,17 @@
     "ffi handle thread safety",
     "rust custom wrapper Send",
     "tokio spawn Send bound",
-    "thread affine handle rust"
+    "thread affine handle rust",
+    "std::marker::Send trait",
+    "std::marker::Sync trait",
+    "NonNull pointer wrapper rust",
+    "PhantomData Send Sync marker",
+    "thread::spawn Send requirement",
+    "unsafe safety comment invariant",
+    "auto trait Send Sync",
+    "cross thread ffi wrapper",
+    "interior mutability Sync bound",
+    "c library handle multithreading"
   ],
   "license": "MIT",
   "reference_source": "The Rustonomicon (rust-lang/nomicon)",

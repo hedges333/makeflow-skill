@@ -38,7 +38,17 @@
     "object spread shallow copy",
     "Object assign nested config",
     "immutable state update javascript",
-    "copy test fixture safely javascript"
+    "copy test fixture safely javascript",
+    "deep clone array objects",
+    "clone Map Set javascript",
+    "preserve original config object",
+    "nested state reducer update",
+    "copy defaults before merge",
+    "array spread shallow elements",
+    "freeze nested object javascript",
+    "defensive copy function argument",
+    "snapshot mutable domain model",
+    "clone Date RegExp structuredClone"
   ],
   "license": "MIT",
   "reference_source": "Node.js Official Documentation (Globals structuredClone)",

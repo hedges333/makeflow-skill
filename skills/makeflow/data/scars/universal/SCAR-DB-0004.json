@@ -39,7 +39,17 @@
     "migration fixture edge cases",
     "test schema migration ci",
     "representative snapshot migration test",
-    "isolated test database migration"
+    "isolated test database migration",
+    "seed test database before migrate",
+    "verify NOT NULL migration constraint",
+    "test unique index on duplicates",
+    "anonymized production snapshot migration test",
+    "CI pipeline populated migration rehearsal",
+    "verify legacy data column conversion",
+    "test migration rollback and replay",
+    "fixture dataset for schema upgrade",
+    "validate data migration with NULLs",
+    "stage migration on seeded database"
   ],
   "license": "Apache-2.0",
   "reference_source": "Prisma Migrate Documentation: Shadow Database",

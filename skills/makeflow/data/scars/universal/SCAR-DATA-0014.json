@@ -38,7 +38,17 @@
     "tilde fence matching",
     "markdown heading extraction",
     "markdown section separator",
-    "markdown round-trip formatting"
+    "markdown round-trip formatting",
+    "parse markdown frontmatter and sections",
+    "markdown linter line scanner",
+    "skip headings inside code blocks",
+    "extract markdown table of contents",
+    "split markdown document by rules",
+    "preserve code block indentation markdown",
+    "detect markdown code fence length",
+    "parse CommonMark fenced code blocks",
+    "markdown bullet list line extractor",
+    "handle embedded markdown examples safely"
   ],
   "license": "MIT",
   "reference_source": null,

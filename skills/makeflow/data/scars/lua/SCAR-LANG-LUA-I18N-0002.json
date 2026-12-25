@@ -38,7 +38,15 @@
     "lua tonumber locale decimal",
     "lua cross locale formatting",
     "lua wire protocol number format",
-    "lua international locale setup"
+    "lua international locale setup",
+    "lua os.setlocale startup config",
+    "lua decimal point serialization",
+    "lua pattern matching %w %a",
+    "lua locale independent number parsing",
+    "lua string.format %f float",
+    "lua ascii case conversion",
+    "lua posix locale categories",
+    "lua consistent csv json export"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (6.9 Operating System Facilities - os.setlocale)",

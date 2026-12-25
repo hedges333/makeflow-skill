@@ -40,7 +40,17 @@
     "php api key generator",
     "php uniqid vs random_bytes",
     "php Randomizer Secure engine",
-    "php generate session secret"
+    "php generate session secret",
+    "php bin2hex random_bytes token",
+    "php base64_encode random_bytes",
+    "php csprng token generation",
+    "php Random Engine Secure php82",
+    "php cryptographic salt generator",
+    "php secure otp verification code",
+    "php generate oauth state parameter",
+    "php random_int bounded integer",
+    "php temporary invitation link token",
+    "php random_bytes hex string"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (random_bytes)",

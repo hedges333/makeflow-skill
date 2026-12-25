@@ -37,7 +37,17 @@
     "sqlite decimal column",
     "sqlite leading zeros string",
     "sqlite text vs numeric column",
-    "store postal codes sqlite"
+    "store postal codes sqlite",
+    "sqlite store currency integer",
+    "sqlite phone number column",
+    "sqlite iso 8601 timestamp",
+    "sqlite money minor units",
+    "sqlite string identifier column",
+    "sqlite zip code column",
+    "sqlite large integer string",
+    "sqlite date timestamp storage",
+    "sqlite decimal precision money",
+    "sqlite preserve string formatting"
   ],
   "license": "Public-Domain",
   "reference_source": "SQLite Documentation: Datatypes In SQLite (Type Affinity)",

@@ -35,7 +35,17 @@
     "extract tokens from string",
     "parse nested syntax",
     "build lexical scanner",
-    "implement grammar parser"
+    "implement grammar parser",
+    "parse balanced brackets and quotes",
+    "write recursive descent parser",
+    "build finite state machine lexer",
+    "tokenize custom DSL or config",
+    "refactor complex regex capture groups",
+    "parse nested delimiters safely",
+    "design multi-mode text tokenizer",
+    "extract structured fields from text",
+    "replace chained regex lookahead patterns",
+    "parse hierarchical markup syntax"
   ],
   "license": "MIT",
   "reference_source": null,

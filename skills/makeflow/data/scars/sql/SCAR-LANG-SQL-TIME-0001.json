@@ -36,7 +36,17 @@
     "half-open time interval SQL",
     "WHERE created_at BETWEEN",
     "timestamp window query SQL",
-    "date range boundary filter"
+    "date range boundary filter",
+    "start inclusive end exclusive SQL",
+    "midnight boundary timestamp filter SQL",
+    "daily aggregation time window SQL",
+    "filter fractional seconds timestamp SQL",
+    "continuous range predicate SQL",
+    "date interval greater equal less",
+    "billing period timestamp query SQL",
+    "audit log time range SQL",
+    "query events for single day",
+    "avoid overlapping date ranges SQL"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: Comparison Predicates (BETWEEN)",

@@ -41,7 +41,16 @@
     "lua normalize process exit code",
     "lua run shell command status",
     "lua pipe close return values",
-    "lua portable command exit check"
+    "lua portable command exit check",
+    "lua 5.2 os.execute three returns",
+    "lua ok reason code subprocess",
+    "lua pipe:close exit code check",
+    "lua cross version compatibility shim",
+    "lua zero truthy exit code",
+    "lua command runner exit status",
+    "lua shell wrapper return tuple",
+    "luajit io.popen close return",
+    "lua check external tool status"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (6.9 Operating System Facilities - os.execute)",

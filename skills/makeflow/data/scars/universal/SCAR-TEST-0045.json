@@ -37,7 +37,17 @@
     "shell mktemp -d EXIT cleanup",
     "hermetic filesystem test scratch directory",
     "concurrent test session isolation",
-    "automatic temporary file teardown"
+    "automatic temporary file teardown",
+    "pytest tmp_path fixture",
+    "JUnit 5 TempDir annotation",
+    "Node fs.mkdtemp test cleanup",
+    "Dart Directory.systemTemp createTemp",
+    "scoped temp directory context manager",
+    "parallel test filesystem isolation",
+    "bash trap EXIT rm temp",
+    "integration test scratch workspace",
+    "OS ephemeral temp directory",
+    "unique test artifact directory"
   ],
   "license": "MIT",
   "reference_source": null,

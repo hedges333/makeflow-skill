@@ -41,7 +41,17 @@
     "sqlite filesystem placement",
     "sqlite docker volume storage",
     "sqlite wal shared memory local disk",
-    "sqlite deployment storage path"
+    "sqlite deployment storage path",
+    "sqlite kubernetes persistent volume",
+    "sqlite efs cifs mount",
+    "sqlite local disk storage",
+    "sqlite posix file locking",
+    "sqlite desktop app data directory",
+    "sqlite cloud sync folder",
+    "sqlite multi container architecture",
+    "sqlite shared volume mount",
+    "sqlite wal shm file locking",
+    "sqlite production file location"
   ],
   "license": "Public-Domain",
   "reference_source": "SQLite Documentation: How To Corrupt An SQLite Database File (Network Filesystems)",

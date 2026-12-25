@@ -37,7 +37,17 @@
     "php CURLOPT_CONNECTTIMEOUT CURLOPT_TIMEOUT",
     "php curl ssl verify peer host",
     "php guzzle symfony httpclient timeouts",
-    "php php-fpm worker http request"
+    "php php-fpm worker http request",
+    "php curl_init curl_exec configuration",
+    "CURLOPT_SSL_VERIFYPEER CURLOPT_SSL_VERIFYHOST",
+    "php ext-curl tls certificate verification",
+    "php http client request timeout",
+    "php curl_setopt_array defaults",
+    "php upstream http connection timeout",
+    "php curl_close resource cleanup",
+    "php secure outbound https request",
+    "php curl CURLOPT_TIMEOUT_MS",
+    "php api integration client timeouts"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (curl_setopt)",

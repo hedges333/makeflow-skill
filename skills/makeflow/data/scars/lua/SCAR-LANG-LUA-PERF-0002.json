@@ -40,7 +40,16 @@
     "luajit openresty performance",
     "luajit trace compiler loop",
     "luajit jit dump diagnostics",
-    "luajit avoid interpreter fallback"
+    "luajit avoid interpreter fallback",
+    "luajit jit.v jit.dump profiler",
+    "luajit coroutine.yield inner loop",
+    "luajit ffi vs classic c api",
+    "luajit packet parser hot loop",
+    "luajit game frame loop tuning",
+    "luajit hoist nyi calls loop",
+    "luajit dense array iteration",
+    "openresty nginx worker cpu tuning",
+    "luajit trace recording compilation"
   ],
   "license": "MIT",
   "reference_source": "LuaJIT Official Documentation (Running LuaJIT - Trace Diagnostics)",

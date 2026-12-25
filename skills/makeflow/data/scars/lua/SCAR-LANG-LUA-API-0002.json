@@ -47,7 +47,15 @@
     "lua static analysis global checks",
     "luacheck ci configuration",
     "lua prevent undefined global writes",
-    "luacheck disable global mutation"
+    "luacheck disable global mutation",
+    "luacheckrc read_globals table",
+    "luacheck ignore code 212",
+    "luacheck inline comment syntax",
+    "luacheck linter config file",
+    "lua embedded host api globals",
+    "luacheck unused argument suppression",
+    "luacheck strict global scoping",
+    "luacheck per file overrides"
   ],
   "license": "MIT",
   "reference_source": "Luacheck Official Documentation (List of Warnings)",

@@ -40,7 +40,17 @@
     "listen notify pgbouncer",
     "postgresql event notification",
     "outbox pattern pg_notify",
-    "notify transaction commit"
+    "notify transaction commit",
+    "trigger pg_notify function",
+    "postgresql async event signaling",
+    "cache invalidation listen notify",
+    "realtime updates postgres channel",
+    "session mode pooling listen",
+    "pg_notify json payload",
+    "unlisten channel cleanup postgres",
+    "psycopg listen notify worker",
+    "postgres message broker alternative",
+    "durable event table notify"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: NOTIFY",

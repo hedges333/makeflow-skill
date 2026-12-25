@@ -41,7 +41,16 @@
     "lua command string formatting",
     "lua subprocess argv array",
     "lua quote shell arguments",
-    "lua spawn child process safely"
+    "lua spawn child process safely",
+    "lua posix single quote escape",
+    "lua ffi posix_spawn execve",
+    "lua luv.spawn process arguments",
+    "lua capture stdout external command",
+    "lua shell command sanitization",
+    "lua avoid sh command interpolation",
+    "lua pipeline utility invocation",
+    "lua pass filename to subprocess",
+    "lua command execution allowlist"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (6.9 Operating System Facilities - os.execute)",

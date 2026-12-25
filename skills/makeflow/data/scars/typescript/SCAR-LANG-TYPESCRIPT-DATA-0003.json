@@ -38,7 +38,17 @@
     "preserve literal keys typescript",
     "typed route table typescript",
     "static configuration object typescript",
-    "narrow object literal inference typescript"
+    "narrow object literal inference typescript",
+    "Record type annotation vs satisfies",
+    "const assertion with schema check",
+    "keyof typeof lookup map typescript",
+    "strictly typed registry object typescript",
+    "config map literal autocomplete typescript",
+    "readonly tuple object validation typescript",
+    "typescript 4.9 satisfies pattern",
+    "dictionary constant type checking typescript",
+    "preserve literal string values typescript",
+    "validate object shape without widening"
   ],
   "license": "MIT",
   "reference_source": "TypeScript Release Notes (TypeScript 4.9: The satisfies Operator)",

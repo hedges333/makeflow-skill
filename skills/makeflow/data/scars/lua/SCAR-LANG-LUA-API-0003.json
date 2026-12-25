@@ -45,7 +45,15 @@
     "lua verify runtime globals",
     "luacheckrc version pinning",
     "lua 5.4 global compatibility check",
-    "luacheck runtime stdlib option"
+    "luacheck runtime stdlib option",
+    "luacheck std lua51 lua53",
+    "luacheck files spec override",
+    "luacheck --std cli flag",
+    "luacheck openresty ngx std",
+    "lua linter runtime target",
+    "luacheck std plus busted",
+    "luacheckrc project setup",
+    "lua ci lint pipeline"
   ],
   "license": "MIT",
   "reference_source": "Luacheck Official Documentation (Configuration File - std Option)",

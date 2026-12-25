@@ -40,7 +40,17 @@
     "stub http request testthat",
     "locked namespace mocking r",
     "isolate database test r",
-    "R CMD check offline tests"
+    "R CMD check offline tests",
+    "httr2::local_mocked_responses testthat",
+    "httr2::with_mocked_responses r",
+    "testthat mock package function",
+    "r unit test cli wrapper",
+    "testthat::skip_on_cran integration",
+    "r dependency injection testing",
+    "stub processx::run in testthat",
+    "r mock dbi database query",
+    "internal helper wrapper mocking r",
+    "offline ci package testing r"
   ],
   "license": "MIT",
   "reference_source": "testthat local_mocked_bindings() Reference",

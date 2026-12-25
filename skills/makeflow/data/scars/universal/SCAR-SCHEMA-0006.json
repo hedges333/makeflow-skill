@@ -39,7 +39,16 @@
     "set not null existing table",
     "add column populated table",
     "backfill null values migration",
-    "staged column addition"
+    "staged column addition",
+    "ALTER TABLE ADD COLUMN DEFAULT",
+    "ALTER COLUMN SET NOT NULL",
+    "batched column backfill script",
+    "add nullable column first",
+    "constant default column ddl",
+    "rolling writer null handling",
+    "populate new column incrementally",
+    "zero downtime required field",
+    "safe schema column expansion"
   ],
   "license": "MIT",
   "reference_source": "Squawk Migration Safety Rules: Adding Required Columns",

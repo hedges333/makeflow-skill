@@ -36,7 +36,17 @@
     "cursor pagination SQL query",
     "batch export table rows SQL",
     "infinite scroll SQL query",
-    "composite index pagination"
+    "composite index pagination",
+    "tuple comparison WHERE pagination SQL",
+    "FETCH NEXT ROWS ONLY pagination",
+    "next page token SQL query",
+    "stream large table in chunks",
+    "API list endpoint pagination SQL",
+    "WHERE id greater than cursor",
+    "multi-column seek method SQL",
+    "high page number query optimization",
+    "stable feed pagination SQL",
+    "bulk ETL table scan chunks"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: LIMIT and OFFSET Performance Notes",

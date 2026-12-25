@@ -38,7 +38,16 @@
     "elixir avoid hidden AST injection",
     "elixir require macro explicit",
     "elixir import only functions",
-    "elixir clean module directives"
+    "elixir clean module directives",
+    "elixir defmacro __using__/1 design",
+    "elixir helper module import syntax",
+    "elixir compile time module hooks",
+    "elixir macro injection best practice",
+    "elixir import selective functions only",
+    "elixir module attribute setup macro",
+    "elixir alias nested module shorthand",
+    "elixir DSL vs explicit functions",
+    "elixir quote unquote __using__ pattern"
   ],
   "license": "Apache-2.0",
   "reference_source": "Official Elixir Anti-Patterns Guide (use instead of import)",

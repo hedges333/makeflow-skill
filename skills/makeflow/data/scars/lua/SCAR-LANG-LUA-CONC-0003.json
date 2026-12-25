@@ -38,7 +38,15 @@
     "lua remove finished coroutine",
     "lua check coroutine before resume",
     "lua coroutine normal running state",
-    "lua coroutine listener registry"
+    "lua coroutine listener registry",
+    "lua coroutine.running current thread",
+    "lua coroutine lifecycle management",
+    "lua scheduler queue cleanup",
+    "lua suspended coroutine guard",
+    "lua async callback resume handle",
+    "lua coroutine state transitions",
+    "lua event loop coroutine registry",
+    "lua reuse or discard coroutine"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (6.2 Coroutine Manipulation - coroutine.status)",

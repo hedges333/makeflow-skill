@@ -37,7 +37,17 @@
     "append query results SQL",
     "merge ledger rows SQL",
     "set operations SQL query",
-    "deduplicate combined rows SQL"
+    "deduplicate combined rows SQL",
+    "concatenate two SELECT statements SQL",
+    "stack query results vertically SQL",
+    "combine partitioned tables query SQL",
+    "SQL event stream UNION ALL",
+    "preserve duplicate rows UNION SQL",
+    "optimize UNION query performance SQL",
+    "merge archive and active tables",
+    "multi-source reporting query SQL",
+    "SQL UNION DISTINCT behavior",
+    "combine disjoint result sets SQL"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: Combining Queries (UNION / UNION ALL)",

@@ -43,7 +43,15 @@
     "luajit null byte string truncation",
     "luajit pointer offset index",
     "luajit binary payload ffi",
-    "luajit c array bounds loop"
+    "luajit c array bounds loop",
+    "luajit ffi.string explicit length",
+    "luajit zero indexed c array",
+    "luajit ffi.new byte buffer loop",
+    "luajit read binary data ffi",
+    "luajit ffi.fill buffer initialization",
+    "luajit c array slice conversion",
+    "luajit ffi.sizeof array length",
+    "luajit uint8_t buffer indexing"
   ],
   "license": "MIT",
   "reference_source": "LuaJIT Official Documentation (FFI Library API - ffi.string)",

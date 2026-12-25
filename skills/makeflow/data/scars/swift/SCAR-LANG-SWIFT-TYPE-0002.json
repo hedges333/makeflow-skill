@@ -35,7 +35,17 @@
     "swift protocol extension override",
     "swift protocol oriented polymorphism",
     "swift generic protocol constraint",
-    "swift protocol customization point"
+    "swift protocol customization point",
+    "swift protocol static dynamic dispatch",
+    "swift protocol requirement default implementation",
+    "swift existential method dispatch",
+    "swift protocol witness table",
+    "swift conforming struct method resolution",
+    "swift protocol helper extension",
+    "swift trait default method",
+    "swift generic function protocol dispatch",
+    "swift protocol inheritance method",
+    "swift protocol composition dispatch"
   ],
   "license": "Apache-2.0",
   "reference_source": "The Swift Programming Language: Protocols (swiftlang/swift-book, Apache-2.0 with Swift Runtime Library Exception)",

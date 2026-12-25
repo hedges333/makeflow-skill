@@ -40,7 +40,17 @@
     "binary coercible cast postgres",
     "change integer to bigint postgres",
     "table rewrite alter table",
-    "varchar to text postgres"
+    "varchar to text postgres",
+    "expand contract schema migration",
+    "add column gen_random_uuid default",
+    "zero downtime column type change",
+    "backfill new column postgres",
+    "alter table alter column using",
+    "add column default now postgres",
+    "fast default column postgresql",
+    "dual write column migration",
+    "numeric precision change postgres",
+    "online schema migration postgresql"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: ALTER TABLE (Notes on Table Rewrites)",

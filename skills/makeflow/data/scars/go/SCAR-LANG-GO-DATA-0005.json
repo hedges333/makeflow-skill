@@ -38,7 +38,17 @@
     "golang make map field",
     "go lazy map allocation",
     "golang map assignment struct",
-    "go empty map constructor"
+    "go empty map constructor",
+    "go map literal make",
+    "golang initialize struct map",
+    "go zero value useful",
+    "golang map insert write",
+    "go cache map init",
+    "golang struct constructor map",
+    "go map capacity hint",
+    "golang optional map field",
+    "go unmarshal nil map",
+    "golang check nil map"
   ],
   "license": "BSD-3-Clause",
   "reference_source": "Effective Go (golang/go)",

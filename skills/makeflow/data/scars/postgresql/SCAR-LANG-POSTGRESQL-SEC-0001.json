@@ -39,7 +39,17 @@
     "create function search_path pg_catalog",
     "postgresql function privilege hardening",
     "security invoker vs definer postgres",
-    "revoke execute from public postgres"
+    "revoke execute from public postgres",
+    "stored procedure security postgres",
+    "set search_path function header",
+    "schema qualify objects plpgsql",
+    "pg_temp schema resolution postgres",
+    "trigger function security definer",
+    "grant execute function role",
+    "alter function set search_path",
+    "postgresql sql function hardening",
+    "supabase rls security definer",
+    "privileged helper function postgres"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: CREATE FUNCTION (Writing SECURITY DEFINER Functions Safely)",

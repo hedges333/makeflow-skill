@@ -35,7 +35,17 @@
     "swift parent child class reference",
     "swift bidirectional object graph",
     "swift coordinator delegate pattern",
-    "swift arc class ownership"
+    "swift arc class ownership",
+    "swift class bound protocol",
+    "swift viewcontroller delegate property",
+    "swift protocol conformance weak reference",
+    "swift tree node parent reference",
+    "swift router coordinator back reference",
+    "swift strong reference cycle classes",
+    "swift datasource weak var",
+    "swift object ownership hierarchy",
+    "swift delegate callback architecture",
+    "swift class instance deallocation"
   ],
   "license": "Apache-2.0",
   "reference_source": "The Swift Programming Language: Automatic Reference Counting (swiftlang/swift-book, Apache-2.0 with Swift Runtime Library Exception)",

@@ -39,7 +39,17 @@
     "zero downtime ddl locking",
     "retry migration on lock contention",
     "migration session timeout",
-    "busy table schema change"
+    "busy table schema change",
+    "SET lock_timeout postgresql",
+    "SET statement_timeout migration",
+    "MySQL innodb_lock_wait_timeout",
+    "SQL Server SET LOCK_TIMEOUT",
+    "DDL backoff retry loop",
+    "production schema alteration safety",
+    "relational database metadata lock",
+    "connection pool lock queueing",
+    "online schema change timeouts",
+    "bounded ddl execution window"
   ],
   "license": "MIT",
   "reference_source": "Squawk Migration Safety Rules: Setting Lock and Statement Timeouts",

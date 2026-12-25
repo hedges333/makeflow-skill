@@ -37,7 +37,16 @@
     "multi-behavior incremental TDD plan",
     "Target 20 test slice count",
     "Target 30 tdd-worker slice execution",
-    "incremental interface design TDD"
+    "incremental interface design TDD",
+    "ordered vertical TDD slices",
+    "scope test cycles to complexity",
+    "plan incremental feature tests",
+    "one behavior per TDD cycle",
+    "iterative test driven workflow",
+    "sequence behavioral test cases",
+    "right-sized TDD task breakdown",
+    "avoid upfront test batching",
+    "feature slicing test strategy"
   ],
   "license": "MIT",
   "reference_source": null,

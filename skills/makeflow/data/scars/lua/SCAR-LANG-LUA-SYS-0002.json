@@ -38,7 +38,16 @@
     "lua luv hrtime clock_gettime",
     "lua retry backoff deadline",
     "lua benchmark cpu time vs wall time",
-    "lua network latency measurement"
+    "lua network latency measurement",
+    "lua luasocket socket.gettime wall time",
+    "lua ffi clock_monotonic timer",
+    "lua http request timeout deadline",
+    "lua rate limiter monotonic window",
+    "lua sleep io elapsed measurement",
+    "lua high resolution stopwatch timer",
+    "lua ntp clock jump resilience",
+    "lua luaposix clock_gettime monotonic",
+    "lua profiling wall clock duration"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (6.9 Operating System Facilities - os.clock)",

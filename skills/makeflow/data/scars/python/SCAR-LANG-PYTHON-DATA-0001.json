@@ -41,7 +41,16 @@
     "python method default arguments",
     "default empty dict parameter python",
     "default set function argument python",
-    "optional list None sentinel python"
+    "optional list None sentinel python",
+    "python function signature default None",
+    "python Optional[list] default parameter",
+    "python Sequence default argument tuple",
+    "python fresh container inside function",
+    "python default kwargs dictionary parameter",
+    "python dataclass method optional list",
+    "python typing list[str] | None",
+    "python def argument evaluation timing",
+    "python safe empty collection default"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (Programming FAQ)",

@@ -35,7 +35,17 @@
     "typescript clean js emit tsconfig",
     "typescript release build tsconfig",
     "watch mode emit typescript",
-    "strict tsc build pipeline"
+    "strict tsc build pipeline",
+    "tsc noEmit strict typecheck gate",
+    "tsc strict clean js emit",
+    "typescript ci build compilation step",
+    "tsc watch mode artifact hygiene",
+    "monorepo tsc build script gating",
+    "typescript compiler emit flags",
+    "safe dist directory generation tsc",
+    "npm prepublishOnly tsc typecheck",
+    "gate deploy on tsc typecheck",
+    "typescript incremental build emit control"
   ],
   "license": "MIT",
   "reference_source": "TypeScript TSConfig Reference (noEmitOnError)",

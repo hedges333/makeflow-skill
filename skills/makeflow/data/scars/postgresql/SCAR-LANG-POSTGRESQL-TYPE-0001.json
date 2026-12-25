@@ -37,7 +37,17 @@
     "bpchar trailing spaces postgres",
     "string column type postgresql",
     "check char_length text postgres",
-    "character varying postgresql"
+    "character varying postgresql",
+    "character n column postgres",
+    "fixed length string postgres",
+    "create domain text constraint",
+    "country code column type",
+    "text column length limit",
+    "varchar length performance postgres",
+    "postgres string storage overhead",
+    "octet_length vs char_length",
+    "schema design text columns",
+    "trim trailing whitespace postgres"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: Character Types",

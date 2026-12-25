@@ -40,7 +40,17 @@
     "declarative partitioning postgresql",
     "postgres unique constraint partition",
     "range partition attach postgres",
-    "partition key columns unique"
+    "partition key columns unique",
+    "partition by range postgres",
+    "partition by list hash",
+    "detach partition concurrently postgres",
+    "time series table partitioning",
+    "pg_partman partition management",
+    "composite primary key partition",
+    "partition pruning query planner",
+    "migrate table to partitioned",
+    "online attach partition workflow",
+    "default partition table postgres"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: Table Partitioning",

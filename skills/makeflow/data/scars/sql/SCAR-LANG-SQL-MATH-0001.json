@@ -36,7 +36,17 @@
     "CAST AS DECIMAL SQL division",
     "NULLIF denominator zero SQL",
     "conversion rate SQL query",
-    "compute ratio in SELECT"
+    "compute ratio in SELECT",
+    "safe division in SQL query",
+    "click-through rate SQL formula",
+    "CAST integer to NUMERIC SQL",
+    "COALESCE NULLIF division SQL",
+    "percentage of total GROUP BY",
+    "floating point division SQL SELECT",
+    "compute average per unit SQL",
+    "SQL fraction decimal precision",
+    "guard zero count division SQL",
+    "retention rate percentage SQL query"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: Mathematical Functions and Operators",

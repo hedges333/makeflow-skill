@@ -38,7 +38,15 @@
     "lua utf8.codes iterate characters",
     "lua byte length vs codepoints",
     "lua international text slicing",
-    "lua utf8 library string boundaries"
+    "lua utf8 library string boundaries",
+    "lua utf8.len string validation",
+    "lua 5.3 utf8 standard library",
+    "lua slice unicode text preview",
+    "lua utf8.char codepoint encoding",
+    "lua luajit utf8 library",
+    "lua multibyte string truncation",
+    "lua string.len vs utf8.len",
+    "lua utf8 safe substring helper"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (6.5 UTF-8 Support)",

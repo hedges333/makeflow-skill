@@ -35,7 +35,17 @@
     "php preg_split utf8 characters",
     "php regex match international letters",
     "php pcre pattern modifiers",
-    "php preg_replace unicode text"
+    "php preg_replace unicode text",
+    "php regex unicode property classes",
+    "php pcre utf8 mode flag",
+    "php preg_match_all multibyte text",
+    "php regex strip non letters",
+    "php unicode slug generation regex",
+    "php preg_split split unicode characters",
+    "php pcre unicode letter digit",
+    "php utf8 word boundary regex",
+    "php regex diacritics accented characters",
+    "php validate utf8 text pattern"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (PCRE Pattern Modifiers)",

@@ -35,7 +35,17 @@
     "WHERE id IN empty array",
     "batch lookup by IDs SQL",
     "large IN parameter list SQL",
-    "query by list of IDs"
+    "query by list of IDs",
+    "chunked IN clause batching SQL",
+    "temp table JOIN replacing IN",
+    "dynamic SQL placeholder expansion",
+    "bind variable limit SQL query",
+    "build WHERE IN from collection",
+    "SQL ANY array parameter alternative",
+    "VALUES CTE join ID list",
+    "bulk fetch records by keys",
+    "empty filter list short-circuit SQL",
+    "ORM IN clause batch size"
   ],
   "license": "Public-Domain",
   "reference_source": "SQLite Documentation: The IN and NOT IN Operators and Host Parameter Limits",

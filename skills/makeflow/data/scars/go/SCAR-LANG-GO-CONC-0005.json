@@ -35,7 +35,17 @@
     "golang fan in channel shutdown",
     "go channel ownership",
     "golang signal cancellation channel",
-    "go worker queue close"
+    "go worker queue close",
+    "go range over channel",
+    "golang producer consumer channel",
+    "go done channel pattern",
+    "golang channel shutdown coordination",
+    "go multiple senders channel",
+    "golang WaitGroup close channel",
+    "go event stream teardown",
+    "golang context cancel stream",
+    "go select done signal",
+    "golang unidirectional channel parameter"
   ],
   "license": "BSD-3-Clause",
   "reference_source": "Go Language Specification (golang/go)",

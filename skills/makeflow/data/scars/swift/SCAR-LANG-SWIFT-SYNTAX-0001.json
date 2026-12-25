@@ -35,7 +35,17 @@
     "swift defer cleanup block",
     "swift defer if block exit",
     "swift resource teardown defer",
-    "swift defer multiple statements"
+    "swift defer multiple statements",
+    "swift defer lexical scope",
+    "swift filehandle close defer",
+    "swift nslock unlock defer",
+    "swift defer guard exit",
+    "swift defer do catch block",
+    "swift scoped resource management",
+    "swift defer execution order",
+    "swift defer vs go defer",
+    "swift transaction rollback defer",
+    "swift temporary file cleanup defer"
   ],
   "license": "Apache-2.0",
   "reference_source": "The Swift Programming Language: Control Flow - Deferred Actions (swiftlang/swift-book, Apache-2.0 with Swift Runtime Library Exception)",

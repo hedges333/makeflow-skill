@@ -37,7 +37,17 @@
     "store workflow stage metadata",
     "read structured state across modules",
     "serialize tracker payload to disk",
-    "extract values from generated report"
+    "extract values from generated report",
+    "write typed JSON artifact file",
+    "separate machine state from docs",
+    "share canonical JSON schema module",
+    "serialize dataclass to JSON store",
+    "load structured metadata from disk",
+    "pass typed payload between stages",
+    "persist webhook JSON payload directly",
+    "render Markdown view from JSON",
+    "avoid regex scraping text reports",
+    "store structured CLI output JSON"
   ],
   "license": "MIT",
   "reference_source": null,

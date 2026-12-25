@@ -39,7 +39,17 @@
     "testthat edition 3 waldo",
     "exact value contract test r",
     "assert s3 attributes testthat",
-    "unit test assertions r"
+    "unit test assertions r",
+    "testthat::expect_identical return type",
+    "testthat::expect_equal tolerance numeric",
+    "testthat::expect_type expect_s3_class",
+    "r test integer 1L numeric",
+    "r verify tibble column types",
+    "testthat strict equality check",
+    "waldo::compare object attributes r",
+    "r assert function return schema",
+    "testthat numeric precision tolerance",
+    "r check rownames class attributes"
   ],
   "license": "MIT",
   "reference_source": "testthat Equality Expectations Reference",

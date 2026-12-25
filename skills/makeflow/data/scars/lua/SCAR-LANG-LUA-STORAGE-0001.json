@@ -41,7 +41,16 @@
     "lua file handle open mode",
     "lua io.open read all",
     "lua persist binary blob",
-    "lua file open return tuple"
+    "lua file open return tuple",
+    "lua io.open assert handle check",
+    "lua read binary file windows",
+    "lua file handle close cleanup",
+    "lua read bytes stream io.open",
+    "lua newline translation binary mode",
+    "lua safe file read helper",
+    "lua write serialized data file",
+    "lua io.open nil message tuple",
+    "lua binary file serialization io"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (6.8 Input and Output Facilities - io.open)",

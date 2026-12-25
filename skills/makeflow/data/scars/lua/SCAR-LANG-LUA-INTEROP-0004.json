@@ -43,7 +43,15 @@
     "luajit pointer equals nil",
     "luajit c pointer validation",
     "luajit assert ptr not nil",
-    "luajit null pointer comparison"
+    "luajit null pointer comparison",
+    "luajit ffi pointer ~= nil",
+    "luajit ffi pointer == nil",
+    "luajit check c function result",
+    "luajit ffi null handle guard",
+    "luajit ffi.C fopen null check",
+    "luajit cdata boolean evaluation",
+    "luajit validate returned c pointer",
+    "luajit ffi null pointer idiom"
   ],
   "license": "MIT",
   "reference_source": "LuaJIT Official Documentation (FFI Semantics - Operations on cdata Objects)",

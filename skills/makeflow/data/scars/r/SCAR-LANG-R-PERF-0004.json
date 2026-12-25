@@ -40,7 +40,17 @@
     "any_duplicated_linter",
     "large vector NA detection r",
     "check duplicate keys r",
-    "avoid intermediate logical vector r"
+    "avoid intermediate logical vector r",
+    "r validate unique column ids",
+    "check dataframe missing values r",
+    "r fast vector validation",
+    "duplicated vs anyDuplicated r",
+    "is.na vs anyNA performance",
+    "r check unique primary key",
+    "r memory efficient na check",
+    "dplyr column uniqueness check r",
+    "r early exit predicate vector",
+    "anyNA recursive list check r"
   ],
   "license": "MIT",
   "reference_source": "lintr any_is_na_linter Documentation",

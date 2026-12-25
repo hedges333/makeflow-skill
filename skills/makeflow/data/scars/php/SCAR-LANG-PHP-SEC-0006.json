@@ -43,7 +43,17 @@
     "php filter stream wrapper",
     "php basename sanitize filename",
     "php path traversal guard",
-    "php psalm TaintedFile"
+    "php psalm TaintedFile",
+    "php file_get_contents fopen path",
+    "php stream wrapper scheme check",
+    "php SplFileInfo path resolution",
+    "php readfile static file download",
+    "php file_exists is_readable check",
+    "php directory separator prefix check",
+    "php Phar getMetadata archive",
+    "php upload storage filename mapping",
+    "php canonicalize local file path",
+    "php allowlist file serving"
   ],
   "license": "MIT",
   "reference_source": "Psalm Security Analysis Documentation (TaintedFile)",

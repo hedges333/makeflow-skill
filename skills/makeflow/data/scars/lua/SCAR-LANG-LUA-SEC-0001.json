@@ -41,7 +41,16 @@
     "lua restrict load bytecode",
     "lua evaluate user script safely",
     "lua plugin script loading",
-    "lua load text mode only"
+    "lua load text mode only",
+    "lua load chunk environment argument",
+    "lua loadfile mode t env",
+    "lua dynamic config file evaluation",
+    "lua template script compilation",
+    "lua block binary bytecode loading",
+    "lua isolated _ENV allowlist table",
+    "lua parse json config alternative",
+    "lua compile string chunk safely",
+    "lua load fourth argument env"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (6.1 Basic Functions - load)",

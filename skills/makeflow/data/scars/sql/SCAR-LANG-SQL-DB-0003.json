@@ -38,7 +38,17 @@
     "UNIQUE NULLS NOT DISTINCT",
     "soft delete unique constraint",
     "optional column unique index",
-    "natural key uniqueness SQL"
+    "natural key uniqueness SQL",
+    "CREATE UNIQUE INDEX nullable SQL",
+    "partial unique index WHERE NULL",
+    "ALTER TABLE ADD CONSTRAINT UNIQUE",
+    "multi-column unique index DDL",
+    "unique email or phone schema",
+    "deleted_at unique constraint SQL",
+    "enforce single active record SQL",
+    "SQL table uniqueness design",
+    "nullable external ID unique key",
+    "schema constraint optional field SQL"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: Constraints (Unique Constraints)",

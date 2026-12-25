@@ -34,7 +34,17 @@
     "ruby String#sub dynamic string",
     "ruby template placeholder replace",
     "ruby gsub block form",
-    "ruby literal string substitution"
+    "ruby literal string substitution",
+    "ruby gsub hash replacement",
+    "ruby String#gsub! in place",
+    "ruby String#sub! replacement",
+    "ruby regex backreference escape",
+    "ruby string interpolation template",
+    "ruby replace user text substring",
+    "ruby url path string replace",
+    "ruby gsub backslash handling",
+    "ruby Regexp.escape literal match",
+    "ruby mail merge token replace"
   ],
   "license": "BSD-2-Clause",
   "reference_source": "Official Ruby Documentation (ruby/ruby)",

@@ -40,7 +40,17 @@
     "forward dynamic dots r",
     "validate optional named arguments r",
     "strict function arguments r",
-    "dots checking rlang"
+    "dots checking rlang",
+    "s3 generic method signature dots",
+    "ellipsis::check_dots_used r",
+    "rlang::list2 dynamic dots",
+    "r function extra arguments check",
+    "catch misspelled named arguments r",
+    "r package api argument validation",
+    "match.arg optional parameter r",
+    "variadic function parameters r",
+    "pass dots to helper r",
+    "strict s3 method dispatch r"
   ],
   "license": "MIT",
   "reference_source": "rlang check_dots_used() Reference",

@@ -40,7 +40,17 @@
     "drop index concurrently",
     "pg_index indisvalid check",
     "online index build postgresql",
-    "non-transactional index migration"
+    "non-transactional index migration",
+    "zero downtime index postgres",
+    "reindex index concurrently",
+    "alembic concurrent index migration",
+    "flyway non transactional migration",
+    "prisma create index concurrently",
+    "production table add index",
+    "invalid index cleanup postgres",
+    "pg_stat_progress_create_index view",
+    "create unique index concurrently",
+    "live table indexing postgres"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: CREATE INDEX (Building Indexes Concurrently)",

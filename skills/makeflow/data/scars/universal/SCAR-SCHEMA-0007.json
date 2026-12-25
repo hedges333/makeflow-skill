@@ -48,7 +48,16 @@
     "test fixtures database setup",
     "separate schema ddl from seeds",
     "bootstrap development database",
-    "idempotent database seeding"
+    "idempotent database seeding",
+    "django loaddata fixtures",
+    "rails db:seed workflow",
+    "efcore HasData seed separation",
+    "local dev sample records",
+    "environment specific database rows",
+    "structural DDL migration scope",
+    "lookup table reference data",
+    "standalone CLI seed command",
+    "production safe migration scripts"
   ],
   "license": "Apache-2.0",
   "reference_source": "Prisma Migrate Documentation: Seeding Your Database",

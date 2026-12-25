@@ -45,7 +45,16 @@
     "flyway schema history",
     "liquibase changeset checksum",
     "immutable migration script",
-    "roll forward schema fix"
+    "roll forward schema fix",
+    "flyway_schema_history checksum",
+    "databasechangelog md5sum validation",
+    "_prisma_migrations checksum field",
+    "alembic revision forward patch",
+    "goose create follow up migration",
+    "append only migration log",
+    "shared environment migration history",
+    "correct past schema migration",
+    "schema migration integrity check"
   ],
   "license": "Apache-2.0",
   "reference_source": "Flyway Official Repository: Versioned Migrations and Checksums",

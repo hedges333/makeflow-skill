@@ -37,7 +37,17 @@
     "sqlite wal file size management",
     "sqlite cursor lifecycle wal",
     "sqlite long read transaction",
-    "sqlite wal_autocheckpoint"
+    "sqlite wal_autocheckpoint",
+    "PRAGMA wal_checkpoint passive",
+    "PRAGMA wal_checkpoint restart",
+    "sqlite3_wal_checkpoint_v2 api",
+    "sqlite statement reset finalize",
+    "sqlite wal shm file growth",
+    "sqlite streaming query pagination",
+    "sqlite background worker checkpoints",
+    "sqlite wal read mark",
+    "sqlite close cursor rows",
+    "sqlite periodic wal maintenance"
   ],
   "license": "Public-Domain",
   "reference_source": "SQLite Documentation: Avoiding Excessively Large WAL Files",

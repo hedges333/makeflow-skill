@@ -37,7 +37,17 @@
     "varchar_pattern_ops btree",
     "pg_trgm gin index ilike",
     "non-C locale like postgres",
-    "postgresql pattern matching index"
+    "postgresql pattern matching index",
+    "postgres starts with query index",
+    "autocomplete search index postgres",
+    "collate C index postgresql",
+    "gin_trgm_ops substring search",
+    "gist_trgm_ops similarity index",
+    "postgres ilike query optimization",
+    "icu collation btree like",
+    "create index operator class",
+    "explain analyze like scan",
+    "text search prefix lookup postgres"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: Operator Classes and Operator Families",

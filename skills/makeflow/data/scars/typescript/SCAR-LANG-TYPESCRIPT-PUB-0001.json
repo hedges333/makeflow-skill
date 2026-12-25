@@ -38,7 +38,17 @@
     "conditional exports typescript resolution",
     "publish typescript npm package exports",
     "nodenext package exports types",
-    "typescript subpath exports typing"
+    "typescript subpath exports typing",
+    "esm and commonjs dual exports",
+    "package.json import require types condition",
+    "exports map key order typescript",
+    "customConditions tsconfig exports",
+    "typesVersions vs package exports",
+    "moduleResolution bundler package exports",
+    "npm library entry points typescript",
+    "arethetypeswrong exports validation",
+    "dual format package.json configuration",
+    "default condition placement package exports"
   ],
   "license": "MIT",
   "reference_source": "TypeScript Official Handbook (Modules Reference: package.json exports)",

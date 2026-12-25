@@ -38,7 +38,17 @@
     "php large counter arithmetic",
     "php gmp bcmath arbitrary precision",
     "php integer promotion float",
-    "php 64 bit integer math"
+    "php 64 bit integer math",
+    "php PHP_INT_MIN PHP_INT_SIZE check",
+    "php gmp_init gmp_add gmp_mul",
+    "php ext-gmp big integer math",
+    "php integer overflow bounds guard",
+    "php 32 bit integer limit",
+    "php bitwise hash large integer",
+    "php byte offset arithmetic bounds",
+    "php snowflake id integer handling",
+    "php exact integer division intdiv",
+    "php strict int return type math"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (Integer Overflow)",

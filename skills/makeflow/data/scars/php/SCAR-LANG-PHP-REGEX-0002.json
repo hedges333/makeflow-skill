@@ -37,7 +37,17 @@
     "php pcre backtrack limit check",
     "php preg status message diagnostics",
     "php regex untrusted input safety",
-    "php pcre execution limits"
+    "php pcre execution limits",
+    "php preg_match strict false check",
+    "php preg_match_all return handling",
+    "php preg_split strict result check",
+    "php pcre recursion backtrack config",
+    "php regex parser result validation",
+    "php check preg_replace null return",
+    "php avoid catastrophic backtracking regex",
+    "php safe regex nested quantifiers",
+    "php pcre diagnostic status check",
+    "php preg_replace_callback result check"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (preg_last_error)",

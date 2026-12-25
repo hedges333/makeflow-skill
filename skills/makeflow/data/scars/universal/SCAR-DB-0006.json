@@ -45,7 +45,17 @@
     "version controlled database schema",
     "clean migration replay check",
     "prevent environment schema drift",
-    "automated schema parity"
+    "automated schema parity",
+    "alembic check schema diff",
+    "liquibase diffChangeLog validation",
+    "goose status schema audit",
+    "CI database migration verification",
+    "source controlled DDL workflow",
+    "staging production schema comparison",
+    "database console ad hoc DDL",
+    "ephemeral database migration replay",
+    "tracked schema change pipeline",
+    "out of band schema edit"
   ],
   "license": "Apache-2.0",
   "reference_source": "Flyway Official Repository: Schema Drift and Validation",

@@ -43,7 +43,16 @@
     "dict zip keys values python",
     "combine columnar arrays python",
     "transpose rows zip unpack python",
-    "PEP 618 zip strict"
+    "PEP 618 zip strict",
+    "python zip strict=True validation",
+    "python zip multiple lists safely",
+    "python pair headers and rows",
+    "python equal length sequence iteration",
+    "python zip tuple unpacking loop",
+    "python build dictionary from lists",
+    "python zip_longest padding sentinel",
+    "python parallel generator iteration",
+    "python assert matching list lengths"
   ],
   "license": "CC0-1.0",
   "reference_source": "Python Enhancement Proposals (PEP 618)",

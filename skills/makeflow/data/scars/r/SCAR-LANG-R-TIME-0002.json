@@ -40,7 +40,17 @@
     "month end date arithmetic r",
     "mplus operator lubridate",
     "utc timestamp arithmetic r",
-    "posixct dst transition r"
+    "posixct dst transition r",
+    "lubridate %m+% %m-% operators",
+    "lubridate::add_with_rollback roll_to_first",
+    "r add months years date",
+    "lubridate::months dmonths difference",
+    "r billing cycle month end",
+    "r spring forward fall back",
+    "lubridate::force_tzs roll_dst",
+    "clock::add_months date resolution r",
+    "r leap year february 29",
+    "r sequence monthly end dates"
   ],
   "license": "MIT",
   "reference_source": "lubridate add_with_rollback() Reference",

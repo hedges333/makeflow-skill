@@ -36,7 +36,17 @@
     "store monetary values SQL",
     "exact decimal column DDL",
     "invoice balance SQL column",
-    "financial ledger data type"
+    "financial ledger data type",
+    "SQL fixed-point precision scale",
+    "store cents as BIGINT SQL",
+    "CREATE TABLE price column SQL",
+    "tax rate exact decimal SQL",
+    "accounting amount column design",
+    "DECIMAL precision scale DDL SQL",
+    "payment amount schema SQL",
+    "DOUBLE PRECISION vs NUMERIC SQL",
+    "fixed-scale numeric type SQL",
+    "e-commerce pricing table schema"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: Numeric Types (Arbitrary Precision vs Floating-Point)",

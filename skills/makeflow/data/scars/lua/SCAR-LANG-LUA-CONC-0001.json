@@ -38,7 +38,15 @@
     "lua cooperative multitasking coroutine",
     "lua resume status boolean",
     "lua coroutine exception propagation",
-    "lua check coroutine resume ok"
+    "lua check coroutine resume ok",
+    "lua coroutine.create resume pattern",
+    "lua coroutine.wrap vs resume",
+    "lua async task scheduler",
+    "lua coroutine yield resume values",
+    "lua coroutine stack trace",
+    "lua coroutine result handling",
+    "lua state machine coroutine driver",
+    "lua resume multiple return values"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (6.2 Coroutine Manipulation - coroutine.resume)",

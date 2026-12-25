@@ -41,7 +41,17 @@
     "php serialize api json response",
     "php decode webhook json body",
     "php parse json config file",
-    "php strict json serialization"
+    "php strict json serialization",
+    "php json_validate syntax check",
+    "php json_decode associative array",
+    "php encode utf8 json string",
+    "php api controller json response",
+    "php decode http request body",
+    "php json serialization exception flag",
+    "php psr7 json body parsing",
+    "php encode float nan inf json",
+    "php wire boundary json codec",
+    "php json_encode bitmask flags"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (json_decode)",

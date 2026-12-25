@@ -40,7 +40,16 @@
     "luajit scratch table buffer",
     "lua object pool table",
     "lua high throughput request loop",
-    "luajit table preallocation"
+    "luajit table preallocation",
+    "luajit require table.new table.clear",
+    "luajit narr nrec capacity sizing",
+    "openresty per request table pool",
+    "lua game loop table recycling",
+    "luajit reduce gc latency spikes",
+    "lua preallocate record hash table",
+    "luajit parser temporary table reuse",
+    "lua zero allocation frame loop",
+    "table.new array part hash part"
   ],
   "license": "MIT",
   "reference_source": "LuaJIT Official Documentation (Extensions - table.new and table.clear)",

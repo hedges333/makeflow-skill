@@ -40,7 +40,16 @@
     "copy makefile command to ci",
     "shell environment variable expansion",
     "makefile double dollar escaping",
-    "documentation shell snippet command"
+    "documentation shell snippet command",
+    "GNU Make shell variable syntax",
+    "bash script PID expansion",
+    "GitLab CI script env variable",
+    "port Makefile target to bash",
+    "README shell command variable",
+    "POSIX sh variable quoting",
+    "makefile PWD variable reference",
+    "CI YAML multiline run script",
+    "extract Makefile recipe standalone"
   ],
   "license": "MIT",
   "reference_source": null,

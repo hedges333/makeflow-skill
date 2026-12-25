@@ -34,7 +34,17 @@
     "namespace qualification header file cpp",
     "header hygiene using directive cpp",
     "public header namespace pollution cpp",
-    "cpp hpp namespace best practice"
+    "cpp hpp namespace best practice",
+    "avoid using namespace in headers",
+    "explicit std prefix header file",
+    "namespace alias in header cpp",
+    "using declaration function scope cpp",
+    "argument dependent lookup adl header",
+    "overload resolution include order cpp",
+    "cpp library api header design",
+    "name collision header include cpp",
+    "qualify standard library types hpp",
+    "header file style guidelines c++"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Google C++ Style Guide (google/styleguide)",

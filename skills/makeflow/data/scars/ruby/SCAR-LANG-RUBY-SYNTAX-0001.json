@@ -34,7 +34,17 @@
     "ruby operator precedence assignment",
     "ruby fallback value assignment",
     "ruby boolean expression operators",
-    "ruby control flow or"
+    "ruby control flow or",
+    "ruby not vs ! precedence",
+    "ruby conditional assignment ||= ||",
+    "ruby guard clause boolean logic",
+    "ruby return statement boolean operator",
+    "ruby chained logical condition",
+    "ruby default value assignment",
+    "ruby short circuit evaluation",
+    "ruby predicate method composition",
+    "ruby if unless control flow",
+    "ruby rubocop AndOr style"
   ],
   "license": "BSD-2-Clause",
   "reference_source": "Official Ruby Documentation (ruby/ruby)",

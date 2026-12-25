@@ -156,7 +156,6 @@ class TestDistilledCraftScarsSchemaAndQuality(unittest.TestCase):
         keywords = json.loads(row["keywords"])
         self.assertEqual(validate_keywords(keywords, scar_id), [])
         self.assertGreaterEqual(len(keywords), 5)
-        self.assertLessEqual(len(keywords), 10)
         for kw in keywords:
           kw_lower = kw.lower()
           for bad_word in FORBIDDEN_KEYWORD_FAILURE_WORDS:

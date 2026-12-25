@@ -42,7 +42,17 @@
     "php object serialization format",
     "php decode stored session state",
     "php json vs serialize",
-    "php psalm TaintedUnserialize"
+    "php psalm TaintedUnserialize",
+    "php json_encode json_decode cache",
+    "php unserialize allowed_classes false",
+    "php safe payload deserialization",
+    "php serialize redis memcached value",
+    "php cookie data encoding format",
+    "php wakeup destruct magic methods",
+    "php queue message json serialization",
+    "php structured data interchange",
+    "php migrate serialize to json",
+    "php untrusted input deserialization"
   ],
   "license": "MIT",
   "reference_source": "Psalm Security Analysis Documentation (TaintedUnserialize)",

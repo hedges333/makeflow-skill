@@ -39,7 +39,17 @@
     "php JsonSerializable dto response",
     "php associative array json format",
     "php empty dictionary api payload",
-    "php JSON_FORCE_OBJECT caution"
+    "php JSON_FORCE_OBJECT caution",
+    "php jsonSerialize cast to object",
+    "php empty headers attributes json",
+    "php array_is_list vs map json",
+    "php openapi schema object serialization",
+    "php encode empty map as braces",
+    "php api response dto serialization",
+    "php symfony serializer empty map",
+    "php typed json client contract",
+    "php object cast empty array",
+    "php json list vs object distinction"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (json_encode)",

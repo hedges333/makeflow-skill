@@ -37,7 +37,17 @@
     "AT TIME ZONE postgresql",
     "postgresql utc timestamp column",
     "created_at column type postgres",
-    "session TimeZone postgresql"
+    "session TimeZone postgresql",
+    "timestamp without time zone",
+    "convert timezone query postgres",
+    "postgres timezone conversion utc",
+    "now vs current_timestamp postgres",
+    "store event timestamps postgresql",
+    "date time column design",
+    "set timezone utc session",
+    "local time display postgres",
+    "extract epoch timestamptz",
+    "iso 8601 timestamp postgres"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: Date/Time Types",

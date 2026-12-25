@@ -37,7 +37,17 @@
     "cleanup test helpers",
     "edit sealed test fixtures",
     "advance tdd slice",
-    "rerun targeted tests"
+    "rerun targeted tests",
+    "make verify-green workflow",
+    "post-green code refactoring",
+    "deduplicate test helper utilities",
+    "tdd slice transition discipline",
+    "preserve test files during green",
+    "refactor production after green",
+    "seal green tdd receipt",
+    "targeted test suite re-verification",
+    "clean up fixture duplication",
+    "green to refactor phase handoff"
   ],
   "license": "MIT",
   "reference_source": null,

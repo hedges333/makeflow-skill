@@ -39,7 +39,17 @@
     "sqlite ON CONFLICT DO UPDATE",
     "update or insert sqlite row",
     "sqlite conflict resolution clause",
-    "preserve foreign keys on upsert sqlite"
+    "preserve foreign keys on upsert sqlite",
+    "sqlite REPLACE INTO statement",
+    "sqlite ON CONFLICT DO NOTHING",
+    "sqlite excluded column upsert",
+    "sqlite INSERT OR IGNORE",
+    "sqlite partial column update",
+    "sqlite merge row query",
+    "sqlite idempotent insert pattern",
+    "sqlite upsert with defaults",
+    "sqlite unique constraint conflict",
+    "sqlite bulk upsert rows"
   ],
   "license": "Public-Domain",
   "reference_source": "SQLite Documentation: UPSERT",

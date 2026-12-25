@@ -32,7 +32,17 @@
     "scope ticket requirements",
     "plan architecture approach",
     "propose counter-offer",
-    "confirm root user goal"
+    "confirm root user goal",
+    "clarify underlying problem statement",
+    "validate feature specification assumptions",
+    "review ticket acceptance criteria",
+    "verify requirements against codebase facts",
+    "assess zero-code alternative solution",
+    "refine feature request scope",
+    "challenge technical design assumptions",
+    "confirm business outcome before coding",
+    "evaluate simpler design alternative",
+    "discover root workflow objective"
   ],
   "license": "MIT",
   "reference_source": null,

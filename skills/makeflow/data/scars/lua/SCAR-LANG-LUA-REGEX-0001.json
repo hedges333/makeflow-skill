@@ -38,7 +38,16 @@
     "lua string.gsub literal pattern",
     "lua filename dot pattern match",
     "lua cli flag hyphen match",
-    "lua plain text substring search"
+    "lua plain text substring search",
+    "lua string.find fourth argument plain",
+    "lua escape punctuation pattern match",
+    "lua search version string literal",
+    "lua sanitize dynamic search needle",
+    "lua non greedy hyphen operator",
+    "lua substring contains exact match",
+    "lua replace literal string safely",
+    "lua pattern special characters list",
+    "string.find init plain parameter"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (6.4.1 Patterns)",

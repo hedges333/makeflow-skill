@@ -36,7 +36,17 @@
     "sqlite double quotes identifier",
     "SQLITE_DBCONFIG_DQS_DML",
     "sqlite quoting conventions",
-    "sqlite where clause string quotes"
+    "sqlite where clause string quotes",
+    "SQLITE_DBCONFIG_DQS_DDL config",
+    "sqlite single quotes string",
+    "sqlite identifier escaping rules",
+    "sqlite strict sql quoting",
+    "sqlite column name validation",
+    "sqlite ddl default string",
+    "sqlite3_db_config connection options",
+    "sqlite ansi sql quotes",
+    "sqlite query lint rules",
+    "sqlite quoted column syntax"
   ],
   "license": "Public-Domain",
   "reference_source": "SQLite Documentation: Quirks, Caveats, and Gotchas in SQLite (Double-Quoted String Literals)",

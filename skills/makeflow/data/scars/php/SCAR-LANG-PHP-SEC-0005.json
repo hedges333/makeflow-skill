@@ -42,7 +42,17 @@
     "php exec shell_exec alternative",
     "php pass arguments to binary",
     "php escapeshellarg command line",
-    "php psalm TaintedShell"
+    "php psalm TaintedShell",
+    "php system passthru backtick",
+    "php run git ffmpeg cli",
+    "php process pipe stdout stderr",
+    "proc_open argv descriptor spec",
+    "php escapeshellcmd shell quoting",
+    "php execute external command",
+    "php cli flag separator double dash",
+    "symfony process component command",
+    "php spawn child process",
+    "php media converter cli wrapper"
   ],
   "license": "MIT",
   "reference_source": "Psalm Security Analysis Documentation (TaintedShell)",

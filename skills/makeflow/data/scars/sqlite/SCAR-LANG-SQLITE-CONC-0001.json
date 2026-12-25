@@ -39,7 +39,17 @@
     "sqlite deferred transaction upgrade",
     "SQLITE_BUSY transaction handling",
     "concurrent writers sqlite wal",
-    "sqlite isolation level transaction"
+    "sqlite isolation level transaction",
+    "sqlite begin deferred transaction",
+    "sqlite begin exclusive transaction",
+    "sqlite read then write",
+    "sqlite transaction lock acquisition",
+    "python sqlite3 isolation_level immediate",
+    "sqlite write lock contention",
+    "sqlite autocommit transaction mode",
+    "sqlite multi thread writes",
+    "sqlite pessimistic write transaction",
+    "sqlite transaction retry strategy"
   ],
   "license": "Public-Domain",
   "reference_source": "SQLite Documentation: Transaction (Deferred, Immediate, and Exclusive)",

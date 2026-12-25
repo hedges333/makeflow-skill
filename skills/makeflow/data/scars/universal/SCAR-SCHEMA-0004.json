@@ -46,7 +46,16 @@
     "efcore migrations add",
     "orm schema diff migration",
     "review generated migration sql",
-    "auto generated database migration"
+    "auto generated database migration",
+    "alembic revision --autogenerate",
+    "prisma migrate diff inspect",
+    "django sqlmigrate preview",
+    "dotnet ef migrations script",
+    "rails db:migrate schema review",
+    "ORM rename column detection",
+    "audit generated DDL operations",
+    "table rebuild migration check",
+    "SQLAlchemy model diff migration"
   ],
   "license": "MIT",
   "reference_source": "Alembic Official Documentation: Auto Generating Migrations",

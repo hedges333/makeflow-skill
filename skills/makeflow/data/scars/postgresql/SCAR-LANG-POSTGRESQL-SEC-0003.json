@@ -40,7 +40,17 @@
     "postgres view security_invoker rls",
     "multi tenant rls postgresql",
     "nobypassrls application role postgres",
-    "postgres tenant isolation policy"
+    "postgres tenant isolation policy",
+    "create policy using check",
+    "with security_invoker true view",
+    "set role testing rls",
+    "pgtap rls policy tests",
+    "current_setting tenant id rls",
+    "permissive vs restrictive policy",
+    "table owner rls exemption",
+    "postgres role grant architecture",
+    "supabase view security invoker",
+    "row level access control"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: Row Security Policies",

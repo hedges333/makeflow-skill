@@ -38,7 +38,17 @@
     "sqlite alter table rename",
     "sqlite_schema inspect triggers",
     "sqlite recreate indexes migration",
-    "sqlite dependent views migration"
+    "sqlite dependent views migration",
+    "sqlite_master query objects",
+    "sqlite table rebuild triggers",
+    "sqlite verify views migration",
+    "sqlite schema introspection ddl",
+    "sqlite preserve secondary indexes",
+    "sqlite migration post check",
+    "sqlite drop and recreate table",
+    "sqlite trigger dependency audit",
+    "sqlite view column references",
+    "PRAGMA index_list sqlite"
   ],
   "license": "Public-Domain",
   "reference_source": "SQLite Documentation: ALTER TABLE and sqlite_schema",

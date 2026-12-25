@@ -38,7 +38,16 @@
     "lua tonumber hex prefix",
     "lua arithmetic on string",
     "lua parse environment number",
-    "lua explicit numeric parsing"
+    "lua explicit numeric parsing",
+    "lua parse port number config",
+    "lua tonumber nil check validation",
+    "lua strict decimal string parsing",
+    "lua env var integer conversion",
+    "lua query parameter numeric parse",
+    "lua arithmetic metamethod string coercion",
+    "lua parse protocol header integer",
+    "lua radix argument tonumber base",
+    "lua sanitize numeric user input"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (3.4.3 Coercions and Conversions)",

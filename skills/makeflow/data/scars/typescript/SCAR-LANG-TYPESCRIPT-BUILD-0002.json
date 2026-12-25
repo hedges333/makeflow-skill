@@ -37,7 +37,17 @@
     "package json imports subpath typescript",
     "resolve alias emitted javascript typescript",
     "typescript monorepo path alias",
-    "tsc import specifier rewriting"
+    "tsc import specifier rewriting",
+    "nodejs subpath imports hash prefix",
+    "tsconfig baseUrl paths configuration",
+    "tsc compiled output module resolution",
+    "library package relative imports typescript",
+    "bundler resolve alias vs tsconfig",
+    "monorepo workspace package imports",
+    "d.ts import path resolution",
+    "nodejs internal package imports map",
+    "typescript alias resolution runtime",
+    "project references vs path aliases"
   ],
   "license": "MIT",
   "reference_source": "TypeScript TSConfig Reference (paths)",

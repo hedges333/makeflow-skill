@@ -41,7 +41,17 @@
     "vapply over data frame columns",
     "matrix_apply_linter",
     "as.matrix character coercion r",
-    "numeric matrix vs data frame r"
+    "numeric matrix vs data frame r",
+    "dplyr::rowwise c_across r",
+    "purrr::map_dbl data frame columns",
+    "lapply sapply data frame r",
+    "r tibble row aggregation",
+    "colMeans numeric columns r",
+    "dplyr::mutate row totals r",
+    "dplyr::summarise across numeric columns",
+    "data.frame column iteration r",
+    "mixed type data frame summary",
+    "purrr::pmap row iteration r"
   ],
   "license": "MIT",
   "reference_source": "lintr matrix_apply_linter Documentation",

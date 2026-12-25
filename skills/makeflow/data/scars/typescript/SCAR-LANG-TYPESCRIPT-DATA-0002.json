@@ -38,7 +38,17 @@
     "class private fields JSON stringify",
     "runtime encapsulation class typescript",
     "typescript class private visibility",
-    "serialize class instance typescript"
+    "serialize class instance typescript",
+    "custom toJSON method class typescript",
+    "hide secrets in class instance",
+    "object spread class properties typescript",
+    "Object.keys enumerable class fields",
+    "es2022 private class field syntax",
+    "api key encapsulation typescript class",
+    "hard privacy javascript class fields",
+    "redact sensitive fields json serialization",
+    "typescript class field modifiers",
+    "protect internal class state runtime"
   ],
   "license": "MIT",
   "reference_source": "TypeScript Official Handbook (Classes: Caveats)",

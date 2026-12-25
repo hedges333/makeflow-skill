@@ -35,7 +35,17 @@
     "write validator helper",
     "design class public interface",
     "implement predicate check",
-    "separate query and command"
+    "separate query and command",
+    "command query separation CQS",
+    "keep getter method side-effect free",
+    "name state mutating action method",
+    "design pure read-only query API",
+    "split lazy cache initialization helper",
+    "write boolean is has predicate",
+    "refactor read method with mutation",
+    "choose descriptive method action verb",
+    "separate validation from state update",
+    "design clean repository method signatures"
   ],
   "license": "MIT",
   "reference_source": null,

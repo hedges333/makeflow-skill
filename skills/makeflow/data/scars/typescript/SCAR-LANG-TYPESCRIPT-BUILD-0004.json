@@ -37,7 +37,17 @@
     "constructor parameter properties typescript",
     "run ts files directly nodejs",
     "erasable typescript syntax",
-    "zero build typescript execution"
+    "zero build typescript execution",
+    "node experimental strip types flag",
+    "as const vs enum typescript",
+    "explicit class field declarations typescript",
+    "typescript enum replacement union type",
+    "avoid typescript runtime namespace",
+    "tsx deno bun native typescript",
+    "strip types compatible typescript code",
+    "type only typescript subset",
+    "refactor enum to const object",
+    "node 22 typescript execution"
   ],
   "license": "MIT",
   "reference_source": "TypeScript TSConfig Reference (erasableSyntaxOnly)",

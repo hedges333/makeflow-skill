@@ -39,7 +39,17 @@
     "async executor thread pool",
     "tokio::time::sleep",
     "cpu bound async task",
-    "synchronous io in async rust"
+    "synchronous io in async rust",
+    "tokio::fs async file io",
+    "tokio::task::spawn_blocking rust",
+    "rayon thread pool tokio",
+    "async runtime worker threads",
+    "file reading in async fn",
+    "heavy computation async rust",
+    "tokio::task::yield_now async",
+    "blocking network call async",
+    "offload blocking work tokio",
+    "async task scheduling rust"
   ],
   "license": "MIT",
   "reference_source": "Asynchronous Programming in Rust (rust-lang/async-book)",

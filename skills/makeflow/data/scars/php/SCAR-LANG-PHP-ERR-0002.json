@@ -35,7 +35,17 @@
     "php custom warning handler scoped wrapper",
     "php convert php warnings to exceptions",
     "php filesystem warning handling",
-    "php diagnostic visibility"
+    "php diagnostic visibility",
+    "php avoid at operator suppression",
+    "php file_get_contents precondition check",
+    "php fopen unlink return value",
+    "php scoped warning trap helper",
+    "php runtime warning exception wrapper",
+    "php file_exists is_readable validation",
+    "php deprecation warning visibility",
+    "php parse warning handling strategy",
+    "php legacy io function wrapper",
+    "php clean filesystem precondition guard"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (Error Control Operators)",

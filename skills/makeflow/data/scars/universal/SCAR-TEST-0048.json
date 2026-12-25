@@ -35,7 +35,17 @@
     "write behavioral test first",
     "seal tdd receipt",
     "verify red output",
-    "start vertical slice"
+    "start vertical slice",
+    "test first development discipline",
+    "inspect initial pytest output",
+    "confirm missing behavior assertion",
+    "make witness-red workflow",
+    "red phase assertion check",
+    "behavioral specification test setup",
+    "before writing production code",
+    "tdd cycle entry checklist",
+    "validate initial test diagnostics",
+    "pytest assertion mismatch check"
   ],
   "license": "MIT",
   "reference_source": null,

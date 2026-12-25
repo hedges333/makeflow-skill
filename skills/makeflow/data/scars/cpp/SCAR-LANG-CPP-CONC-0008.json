@@ -34,7 +34,17 @@
     "scoped_lock before co_await suspend",
     "cpp20 coroutine thread synchronization",
     "co_yield mutex lock scope cpp",
-    "async coroutine lock guard cpp20"
+    "async coroutine lock guard cpp20",
+    "unlock mutex before co_await cpp20",
+    "unique_lock manual unlock before suspend",
+    "inner scope block mutex coroutine",
+    "coroutine async mutex cpp20",
+    "coroutine thread migration after resume",
+    "mutex ownership across thread switch",
+    "synchronize shared state in coroutine",
+    "narrow lock scope co_await cpp",
+    "std lock_guard coroutine suspension cpp20",
+    "thread pool resume coroutine mutex"
   ],
   "license": "Apache-2.0",
   "reference_source": "LLVM Clang-Tidy C++ Checks (llvm/llvm-project)",

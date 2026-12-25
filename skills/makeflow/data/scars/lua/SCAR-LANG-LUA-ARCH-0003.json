@@ -41,7 +41,15 @@
     "lua reload module package.loaded",
     "lua module dependency graph",
     "lua stateless module architecture",
-    "lua busted test isolation require"
+    "lua busted test isolation require",
+    "lua module .new constructor",
+    "lua package.loaded nil reload",
+    "lua dependency injection modules",
+    "lua break cyclic imports",
+    "lua per request state isolation",
+    "lua shared leaf module refactor",
+    "lua module caching semantics",
+    "lua unit test fixture isolation"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (6.3 Modules - require)",

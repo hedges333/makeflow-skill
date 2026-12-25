@@ -39,7 +39,17 @@
     "copy file across users",
     "promote artifact file",
     "sync service account files",
-    "preserve caller permissions"
+    "preserve caller permissions",
+    "python shutil.copyfile cross user",
+    "python shutil.copy vs copyfile",
+    "python shutil.copystat file permissions",
+    "python copy file contents only",
+    "python deploy file different owner",
+    "python copytree copy_function copyfile",
+    "python stage artifact multi-user directory",
+    "python os.chmod os.utime ownership",
+    "python copy shared storage file",
+    "python atomic file promotion copyfile"
   ],
   "license": "MIT",
   "reference_source": null,

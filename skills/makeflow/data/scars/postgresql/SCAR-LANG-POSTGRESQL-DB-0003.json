@@ -40,7 +40,17 @@
     "on conflict do update",
     "on conflict on constraint",
     "postgres sequence consumption upsert",
-    "soft delete unique index upsert"
+    "soft delete unique index upsert",
+    "on conflict do nothing",
+    "postgresql upsert syntax",
+    "partial index upsert postgres",
+    "excluded row reference postgres",
+    "bulk upsert postgresql",
+    "idempotent insert postgres",
+    "bigint identity upsert table",
+    "unique index where deleted_at",
+    "postgres sequence gap behavior",
+    "merge vs on conflict postgres"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: INSERT (ON CONFLICT Clause)",

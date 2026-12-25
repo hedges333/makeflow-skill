@@ -37,7 +37,17 @@
     "typescript import elision bundler",
     "consistent type imports typescript",
     "single file transpiler type import",
-    "esm type only reexport typescript"
+    "esm type only reexport typescript",
+    "esbuild swc babel typescript config",
+    "vitest vite typescript type imports",
+    "inline type modifier import typescript",
+    "isolatedModules tsconfig setting",
+    "side effect import preservation typescript",
+    "eslint consistent type imports rule",
+    "preserve value imports typescript",
+    "mixed value and type imports",
+    "typescript esm module emit rules",
+    "nodejs typescript bundler compatibility"
   ],
   "license": "MIT",
   "reference_source": "TypeScript TSConfig Reference (verbatimModuleSyntax)",

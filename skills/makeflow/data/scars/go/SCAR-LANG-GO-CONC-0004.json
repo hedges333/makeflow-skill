@@ -35,7 +35,17 @@
     "golang map RWMutex cache",
     "go sync Map usage",
     "golang thread safe cache",
-    "go race detector map"
+    "go race detector map",
+    "go in memory cache",
+    "golang http handler map",
+    "go map mutex wrapper",
+    "golang go test race",
+    "go sync RWMutex map",
+    "golang concurrent map lookup",
+    "go sharded map store",
+    "golang sync Map LoadOrStore",
+    "go shared state handlers",
+    "golang map synchronization pattern"
   ],
   "license": "BSD-3-Clause",
   "reference_source": "Effective Go (golang/go)",

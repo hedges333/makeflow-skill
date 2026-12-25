@@ -45,7 +45,17 @@
     "if not exists ddl migration",
     "single statement ddl migration",
     "partial migration recovery",
-    "transactional ddl boundary"
+    "transactional ddl boundary",
+    "CREATE INDEX IF NOT EXISTS",
+    "MySQL Oracle implicit commit DDL",
+    "alembic autocommit_block DDL migration",
+    "flyway liquibase non transactional script",
+    "prisma migration DDL idempotency guard",
+    "split DDL into separate migrations",
+    "safe retryable schema migration file",
+    "PostgreSQL CREATE TYPE enum migration",
+    "CREATE TABLE IF NOT EXISTS",
+    "atomic vs non-atomic DDL statements"
   ],
   "license": "MIT",
   "reference_source": "Goose Official Repository: Non-Transactional Migrations",

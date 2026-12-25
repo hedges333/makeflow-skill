@@ -38,7 +38,15 @@
     "lua async coroutine callback",
     "lua string.gsub yield",
     "lua pure lua coroutine frame",
-    "lua table.sort yield boundary"
+    "lua table.sort yield boundary",
+    "lua coroutine yield in iterator",
+    "lua 5.3 5.4 yieldable pcall",
+    "lua metamethod __index yield",
+    "lua async io inside coroutine",
+    "lua c function callback yield",
+    "lua yield across metamethods",
+    "luajit coco yieldable pcall",
+    "lua coroutine call frame"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.1 Reference Manual (2.11 Coroutines)",

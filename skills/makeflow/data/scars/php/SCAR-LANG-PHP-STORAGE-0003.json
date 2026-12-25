@@ -38,7 +38,17 @@
     "php locked read modify write file",
     "php ftruncate fflush flock",
     "php concurrent file lock",
-    "php file locking synchronization"
+    "php file locking synchronization",
+    "php flock LOCK_EX LOCK_UN",
+    "php fopen file mode flags",
+    "php rewind fseek after flock",
+    "php shared file counter update",
+    "php advisory file locking",
+    "php SplFileObject flock write",
+    "php concurrent worker file update",
+    "php truncate rewrite locked file",
+    "php fopen c mode create",
+    "php multi process file coordination"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (flock)",

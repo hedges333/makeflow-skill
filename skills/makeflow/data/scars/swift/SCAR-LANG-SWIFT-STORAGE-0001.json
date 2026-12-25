@@ -38,7 +38,17 @@
     "swift atomic file save",
     "swift string write atomically",
     "swift json file save disk",
-    "swift durable config file write"
+    "swift durable config file write",
+    "swift data writingoptions atomic",
+    "swift jsonencoder write file",
+    "swift filemanager save cache",
+    "swift safe file replacement",
+    "swift plist write disk",
+    "swift codable file persistence",
+    "swift temp file rename atomic",
+    "swift application support file save",
+    "swift user settings file write",
+    "swift completefileprotection write options"
   ],
   "license": "Apache-2.0",
   "reference_source": "Swift Foundation: Atomic Data Writing Options (swiftlang/swift-foundation, Apache-2.0)",

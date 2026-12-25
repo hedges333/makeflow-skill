@@ -38,7 +38,16 @@
     "lua capture dot dot dot",
     "lua proxy function arguments",
     "lua pcall return values pack",
-    "lua spy stub varargs"
+    "lua spy stub varargs",
+    "lua variadic function argument count",
+    "lua table.unpack explicit range n",
+    "lua sparse vararg nil holes",
+    "lua closure capture vararg list",
+    "lua hook callback argument forwarding",
+    "lua retry wrapper variadic call",
+    "lua logging wrapper vararg arguments",
+    "lua xpcall return values pack",
+    "lua 5.1 select unpack compatibility"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (6.6 Table Manipulation - table.pack)",

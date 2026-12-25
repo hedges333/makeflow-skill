@@ -39,7 +39,17 @@
     "tokio::time::timeout future",
     "pin future across select",
     "concurrent async branch racing",
-    "async stream select loop"
+    "async stream select loop",
+    "tokio::pin! macro select",
+    "AsyncReadExt read_to_end",
+    "AsyncWriteExt write_all async",
+    "mpsc Receiver recv select",
+    "tokio::sync::mpsc select loop",
+    "async tcp socket framing",
+    "tokio::time::interval select",
+    "resumable pinned future rust",
+    "graceful shutdown select branch",
+    "multiplex async channels tokio"
   ],
   "license": "MIT",
   "reference_source": "Tokio Async Documentation (tokio-rs/tokio)",

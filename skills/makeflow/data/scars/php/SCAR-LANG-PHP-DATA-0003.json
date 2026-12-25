@@ -40,7 +40,17 @@
     "php remove items from list array",
     "php unset list element json",
     "php array_diff sparse keys",
-    "php list payload serialization"
+    "php list payload serialization",
+    "php array_unique reindex array_values",
+    "php json_encode array vs object",
+    "php serialize api response list",
+    "php array_splice remove list item",
+    "php rest api json list output",
+    "php phpstan list type array_values",
+    "php reindex sequential numeric keys",
+    "php filter collection dto json",
+    "php array_intersect sequential list",
+    "php dense array zero indexed"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (array_filter)",

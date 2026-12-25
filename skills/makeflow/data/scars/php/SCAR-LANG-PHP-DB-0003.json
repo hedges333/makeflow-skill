@@ -40,7 +40,17 @@
     "php mysql ddl transaction php 8",
     "php pdo migration transaction wrapper",
     "php truncate table inside transaction",
-    "php database transaction helper"
+    "php database transaction helper",
+    "PDO beginTransaction rollBack guard",
+    "php mysql implicit commit ddl",
+    "php pdo schema migration runner",
+    "php mysql alter table transaction",
+    "php create drop table pdo",
+    "php pdo test database reset",
+    "php transactional dml separation",
+    "PDO inTransaction check before rollBack",
+    "php mariadb ddl atomic migration",
+    "PDOException catch block cleanup"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (PDO Transactions and Auto-Commit)",

@@ -41,7 +41,17 @@
     "argument check helper package r",
     "informative diagnostics rlang",
     "caller environment attribution r",
-    "pass call to abort"
+    "pass call to abort",
+    "rlang::caller_arg parameter name",
+    "cli::cli_warn caller_env",
+    "shared argument validator r package",
+    "standalone types check rlang",
+    "testthat snapshot diagnostic message",
+    "r package input sanitization helper",
+    "forward call frame rlang",
+    "custom assertion helper function r",
+    "rlang::arg_match call parameter",
+    "clean user diagnostics r package"
   ],
   "license": "MIT",
   "reference_source": "rlang Error Call Topic Reference",

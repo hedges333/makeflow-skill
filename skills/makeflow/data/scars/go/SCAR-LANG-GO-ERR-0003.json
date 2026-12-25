@@ -34,7 +34,17 @@
     "go writable file defer Close",
     "golang named return defer closure",
     "go os Create Close flush",
-    "golang defer func capture"
+    "golang defer func capture",
+    "go file write sync close",
+    "golang defer return value",
+    "go bufio Writer Flush Close",
+    "golang atomic file write",
+    "go os OpenFile write close",
+    "golang named return err",
+    "go defer closure evaluation",
+    "golang defer logging exit status",
+    "go file flush durability",
+    "golang combine close result"
   ],
   "license": "BSD-3-Clause",
   "reference_source": "Go Blog Defer, Panic, and Recover (golang/go)",

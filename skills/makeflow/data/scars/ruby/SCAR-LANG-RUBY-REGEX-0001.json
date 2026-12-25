@@ -36,7 +36,17 @@
     "ruby Regexp.linear_time?",
     "ruby regular expression validation",
     "ruby possessive quantifier atomic group",
-    "ruby untrusted text regex matching"
+    "ruby untrusted text regex matching",
+    "ruby Regexp.new timeout option",
+    "ruby regex performance tuning",
+    "ruby String#match? validation",
+    "ruby nested quantifier regex",
+    "ruby form input regex pattern",
+    "ruby search query regex matching",
+    "ruby regex input length cap",
+    "ruby Regexp.union safe pattern",
+    "ruby Onigmo regex engine",
+    "ruby regex backtracking prevention"
   ],
   "license": "BSD-2-Clause",
   "reference_source": "Official Ruby Documentation (ruby/ruby)",

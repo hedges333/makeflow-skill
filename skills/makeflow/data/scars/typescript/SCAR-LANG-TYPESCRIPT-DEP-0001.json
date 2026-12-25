@@ -38,7 +38,17 @@
     "untyped npm package declaration typescript",
     "ambient module declaration typescript",
     "asset import declaration svg typescript",
-    "typed third party module imports typescript"
+    "typed third party module imports typescript",
+    "install @types definitelytyped package",
+    "custom d.ts shim exact module",
+    "css image module declaration typescript",
+    "legacy javascript library typing typescript",
+    "scoped module declaration file",
+    "avoid implicit any third party",
+    "vite client asset types typescript",
+    "strict typing untyped dependencies",
+    "per module ambient declaration shim",
+    "typescript wildcard extension asset shim"
   ],
   "license": "MIT",
   "reference_source": "TypeScript Official Handbook (Modules: Wildcard Module Declarations)",

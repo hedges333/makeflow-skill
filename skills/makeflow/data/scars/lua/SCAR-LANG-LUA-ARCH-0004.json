@@ -41,7 +41,15 @@
     "lua group constants in table",
     "lua generated code chunk locals",
     "lua monolithic file split",
-    "lua vm register ceiling"
+    "lua vm register ceiling",
+    "lua local variable scope blocks",
+    "lua namespace table constants",
+    "lua refactor large dispatch function",
+    "lua chunk compilation limits",
+    "luajit upvalue register count",
+    "lua code generator output structure",
+    "lua organize module helpers",
+    "lua test suite local declarations"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (3.3.7 Local Declarations)",
