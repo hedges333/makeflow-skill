@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-TYPE-0004",
+  "original_id": null,
+  "title": "Unsafe Single-Argument `cast expr` Bypassing Runtime Type Checks and `Std.downcast` Core-Type Limits",
+  "category": "TYPE",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Narrowing base class, interface, `Any`, or `Dynamic` values at runtime in Haxe",
+  "wound": "Single-argument `cast expr` performs zero runtime verification and produces invalid objects or crashes on static targets when the runtime type mismatches. Furthermore, `Std.downcast` is not guaranteed to work on core types such as `String`, `Array`, or `Date`.",
+  "trap": "Developers write bare `cast value` to satisfy the compiler quickly or pass `String` and `Array` to `Std.downcast`.",
+  "circuit_breaker": "If narrowing code uses unsafe single-argument `cast expr` on unverified runtime values, stop and switch to checked narrowing.",
+  "reflex": "Use safe `cast(expr, TargetType)` for throwing casts and `Std.downcast(val, ClassType)` for user classes. Check core types with `Std.isOfType` or `is`.",
+  "socratic_probe": "Does bare `cast expr` skip runtime verification on unverified inputs here? Should you stop and use `cast(expr, Type)`, `Std.downcast`, or `Std.isOfType`?",
+  "keywords": [
+    "haxe safe cast",
+    "haxe unsafe cast expression",
+    "haxe Std.downcast class",
+    "haxe Std.isOfType runtime check",
+    "haxe is operator type check",
+    "haxe narrow Any value",
+    "haxe downcast interface to class",
+    "haxe cast base class to subclass",
+    "haxe core type check String Array",
+    "haxe runtime type narrowing",
+    "haxe type assertion haxe",
+    "haxe Std.instance replacement",
+    "haxe checked type conversion",
+    "haxe polymorphic object cast"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/expression-cast.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

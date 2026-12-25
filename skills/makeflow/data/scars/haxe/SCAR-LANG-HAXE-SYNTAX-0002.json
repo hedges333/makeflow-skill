@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-SYNTAX-0002",
+  "original_id": null,
+  "title": "Integer Range `start...end` Executing Zero Iterations on Descending Bounds",
+  "category": "SYNTAX",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Iterating reverse indices, countdowns, or inclusive numeric ranges in Haxe `for` loops",
+  "wound": "The Haxe `IntIterator` (`start...end`) iterates strictly upward over the half-open range `[start, end)`. Writing `for (i in 10...0)` executes zero iterations silently without any compiler warning, and `0...n` excludes `n`.",
+  "trap": "Developers expect `start...end` to step downward automatically when `start > end` or treat `...` as inclusive.",
+  "circuit_breaker": "",
+  "reflex": "Use `var i = arr.length - 1; while (i >= 0) { ...; i--; }` for reverse iteration. Write `start...(end + 1)` when an upper bound is inclusive.",
+  "socratic_probe": "Will `start...end` execute zero iterations when `start >= end` or omit an inclusive endpoint? Does a reverse `while` loop express the exact bounds clearly?",
+  "keywords": [
+    "haxe for loop range",
+    "haxe IntIterator start end",
+    "haxe reverse for loop countdown",
+    "haxe iterate array backwards",
+    "haxe half open integer range",
+    "haxe inclusive range loop",
+    "haxe while loop decrement index",
+    "haxe step iterator haxe",
+    "haxe three dot range operator",
+    "haxe descending index loop",
+    "haxe for i in 0...length",
+    "haxe custom reverse iterator",
+    "haxe countdown timer loop",
+    "haxe index range iteration"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/expression-for.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

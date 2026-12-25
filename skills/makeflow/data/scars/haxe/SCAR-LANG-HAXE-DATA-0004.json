@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-HAXE-DATA-0004",
+  "original_id": null,
+  "title": "`haxe.ds.ObjectMap` Reference-Identity Key Lookup vs Value Equality",
+  "category": "DATA",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Using class instances, anonymous structures, or enum values as keys in `Map<K, V>`",
+  "wound": "`Map<K, V>` dispatches class and object keys to `haxe.ds.ObjectMap`, which compares keys by object identity rather than field values. Static targets also retain strong references. Looking up a freshly constructed coordinate or DTO object with identical fields returns `null`.",
+  "trap": "Developers key a `Map<Point, Tile>` by value objects expecting structural equality like Python tuples or Rust `Hash` structs.",
+  "circuit_breaker": "If a `Map` uses mutable classes or anonymous structures as value-equality keys, stop and change the key type.",
+  "reflex": "Key value-lookup maps by canonical `String` or `Int` keys, or use `EnumValueMap` for structural enum keys. Use `WeakMap` when object keys must not block GC.",
+  "socratic_probe": "Will `Map` dispatch this object key to `ObjectMap` identity lookup and miss identical field values? Should you stop and use `String`, `Int`, or `EnumValueMap` keys?",
+  "keywords": [
+    "haxe Map key equality",
+    "haxe haxe.ds.ObjectMap",
+    "haxe haxe.ds.EnumValueMap",
+    "haxe haxe.ds.WeakMap",
+    "haxe class instance as map key",
+    "haxe struct key lookup map",
+    "haxe StringMap composite key",
+    "haxe IntMap coordinate key",
+    "haxe object identity map lookup",
+    "haxe strong reference object map",
+    "haxe map key type selection",
+    "haxe associative cache key",
+    "haxe tile grid map key",
+    "haxe value equality dictionary"
+  ],
+  "license": "MIT",
+  "reference_source": "Haxe Standard Library Documentation (HaxeFoundation/haxe)",
+  "reference_url": "https://api.haxe.org/haxe/ds/ObjectMap.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

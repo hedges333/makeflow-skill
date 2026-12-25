@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-ERR-0002",
+  "original_id": null,
+  "title": "Legacy `catch (e:Dynamic)` and Arbitrary `throw` Dropping `haxe.Exception` Stack Context",
+  "category": "ERR",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Throwing, catching, wrapping, or rethrowing exceptions in Haxe 4.1+ applications",
+  "wound": "Throwing raw strings or catching `e:Dynamic` instead of `haxe.Exception` loses typed exception hierarchies and wraps values inconsistently across targets. Rethrowing without `haxe.Exception` also breaks original stack traces.",
+  "trap": "Developers follow legacy Haxe 3 patterns like `throw \"bad input\"` and `catch (e:Dynamic)`.",
+  "circuit_breaker": "",
+  "reflex": "Throw `haxe.Exception` subclasses and catch with `catch (e:SpecificException)` or Haxe 4.1 `catch (e)`. Chain causes via `new Exception(msg, prev)` and rethrow `e` directly.",
+  "socratic_probe": "Does throwing a raw string or catching `e:Dynamic` lose `haxe.Exception` stack traces and chaining? Can typed `haxe.Exception` subclasses and `catch (e)` preserve context?",
+  "keywords": [
+    "haxe haxe.Exception",
+    "haxe wildcard catch (e)",
+    "haxe custom exception subclass",
+    "haxe exception chaining previous",
+    "haxe rethrow preserve stack",
+    "haxe e.stack callstack",
+    "haxe catch Dynamic vs Exception",
+    "haxe haxe.Exception.caught",
+    "haxe haxe 4 exception handling",
+    "haxe structured domain exception",
+    "haxe native exception wrapping",
+    "haxe try catch best practice",
+    "haxe CallStack.exceptionStack",
+    "haxe typed exception hierarchy"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/expression-try-catch.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

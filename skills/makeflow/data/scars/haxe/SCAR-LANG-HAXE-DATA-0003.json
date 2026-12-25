@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-HAXE-DATA-0003",
+  "original_id": null,
+  "title": "Mutating `Array` or `Map` Collections During Active Iteration",
+  "category": "DATA",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Filtering, pruning, or updating `Array` or `Map` entries inside `for` loops in Haxe",
+  "wound": "Calling `array.remove()`, `array.splice()`, `map.remove()`, or `map.set()` during active `for` iteration shifts indices and skips adjacent elements. Native, `jvm`, `cs`, and `python` targets can also throw concurrent-modification exceptions.",
+  "trap": "Developers remove expired entries directly inside `for (item in list)` or `for (k => v in map)`.",
+  "circuit_breaker": "If a loop mutates the `Array` or `Map` being iterated, stop and collect changes first.",
+  "reflex": "Use `array.filter(...)` for pure filtering or iterate arrays backward by index. Collect keys into a separate `Array` before calling `map.remove(k)`.",
+  "socratic_probe": "Does this `for` loop remove or insert entries in the same `Array` or `Map` it iterates? Should you stop and snapshot keys or use `filter`?",
+  "keywords": [
+    "haxe remove item in loop",
+    "haxe Map.remove during iteration",
+    "haxe Array.splice inside for loop",
+    "haxe key value map iteration",
+    "haxe prune expired map entries",
+    "haxe filter array entries",
+    "haxe snapshot keys array",
+    "haxe backward index loop",
+    "haxe StringMap iteration update",
+    "haxe IntMap delete keys",
+    "haxe entity list cleanup loop",
+    "haxe collection mutation loop",
+    "haxe cache eviction map loop",
+    "haxe safe array removal loop"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/std-Map.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

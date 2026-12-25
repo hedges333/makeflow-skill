@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-AST-0003",
+  "original_id": null,
+  "title": "Relying on Unspecified `@:build` Macro Execution Order Across Types",
+  "category": "AST",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring `@:build` or `@:autoBuild` macros that inspect sibling classes, interfaces, or shared macro registries",
+  "wound": "Haxe leaves the typing and `@:build` macro execution order across modules unspecified and dependent on import order or compilation server caching. Macros assuming Class A builds before Class B emit incomplete generated fields or intermittent compile failures.",
+  "trap": "Developers accumulate global static arrays inside `@:build` macros and read them immediately from another class's `@:build` pass.",
+  "circuit_breaker": "If a `@:build` macro assumes another type's build macro has already finished, stop and make it order-independent.",
+  "reflex": "Make `@:build` macros idempotent with metadata guards and resolve types via `Context.getType`. Defer whole-program aggregation to `Context.onAfterTyping` or `Context.onGenerate`.",
+  "socratic_probe": "Does this `@:build` macro assume another class's build pass already ran? Should you stop and defer cross-type aggregation to `Context.onAfterTyping`?",
+  "keywords": [
+    "haxe @:build macro order",
+    "haxe @:autoBuild macro",
+    "haxe Context.onAfterTyping",
+    "haxe Context.onGenerate",
+    "haxe Context.getBuildFields",
+    "haxe build macro idempotency",
+    "haxe macro compilation server cache",
+    "haxe cross class build macro",
+    "haxe macro metadata guard",
+    "haxe Context.getType build",
+    "haxe type building sequence",
+    "haxe macro registry aggregation",
+    "haxe multi pass build macro",
+    "haxe @:persistent macro state"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/macro-limitations-build-order.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

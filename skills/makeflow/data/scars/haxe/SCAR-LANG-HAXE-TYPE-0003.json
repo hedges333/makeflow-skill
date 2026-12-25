@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-TYPE-0003",
+  "original_id": null,
+  "title": "`abstract` Type Runtime Erasure and Ambiguous Implicit `@:from`/`@:to` Conversions",
+  "category": "TYPE",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing Haxe `abstract` wrapper types with `@:from`/`@:to` implicit casts or runtime type inspection",
+  "wound": "Haxe `abstract` types exist only at compile time and erase to their underlying runtime representation. Runtime `Std.isOfType` checks test the underlying type instead, and chained `@:from` or `@:to` methods hide unexpected allocations or ambiguous coercions.",
+  "trap": "Developers expect `abstract` types to act as distinct runtime classes during reflection and add broad implicit `@:from` conversions.",
+  "circuit_breaker": "If an `abstract` relies on runtime type identity or allocates inside an implicit `@:from`/`@:to` cast, stop and redesign.",
+  "reflex": "Keep implicit `@:from` and `@:to` casts narrow, allocation-free, and unambiguous. Use explicit `toX()` or `fromX()` methods for parsing or allocating conversions.",
+  "socratic_probe": "Will runtime `Std.isOfType` see only the underlying type after `abstract` erasure? Should you stop and replace allocating `@:from` or `@:to` casts with explicit methods?",
+  "keywords": [
+    "haxe abstract type",
+    "haxe @:from implicit cast",
+    "haxe @:to implicit cast",
+    "haxe abstract underlying type",
+    "haxe abstract runtime erasure",
+    "haxe Std.isOfType abstract",
+    "haxe @:forward abstract fields",
+    "haxe enum abstract wrapper",
+    "haxe custom operator overloading abstract",
+    "haxe zero cost wrapper type",
+    "haxe explicit conversion method",
+    "haxe abstract type conversion",
+    "haxe abstract direct from to",
+    "haxe newtype wrapper haxe"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/types-abstract-implicit-casts.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

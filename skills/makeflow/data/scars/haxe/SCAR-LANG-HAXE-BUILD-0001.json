@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-BUILD-0001",
+  "original_id": null,
+  "title": "`-dce full` Eliminating Reflection, Serialization, and Extern-Accessed Fields Without `@:keep`",
+  "category": "BUILD",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Compiling Haxe projects with `-dce full` while using `Reflect`, `Type.resolveClass`, `haxe.Json`, `haxe.Unserializer`, or JS exports",
+  "wound": "Dead Code Elimination (`-dce full`) traces only static references from entrypoints. It strips classes, constructors, or fields reached solely through `Reflect`, `Type.resolveClass`, serialization, or host callbacks.",
+  "trap": "Developers test in debug builds with `-dce std` and ship `-dce full` release builds where reflected fields vanish silently.",
+  "circuit_breaker": "If a class or field is accessed via reflection, `Type.resolveClass`, or host FFI under `-dce full`, stop and add `@:keep`.",
+  "reflex": "Annotate dynamically accessed classes and fields with `@:keep`, `@:keepSub`, or `--macro keep(\"pkg.Class\")`. Test release builds with `-dce full`.",
+  "socratic_probe": "Will `-dce full` strip any field accessed only through `Reflect`, `Type.resolveClass`, or external callbacks? Should you stop and annotate it with `@:keep`?",
+  "keywords": [
+    "haxe -dce full",
+    "haxe dead code elimination",
+    "haxe @:keep metadata",
+    "haxe @:keepSub annotation",
+    "haxe @:keepInit class",
+    "haxe --macro keep",
+    "haxe Reflect field stripped",
+    "haxe Type.resolveClass dce",
+    "haxe release build bundle size",
+    "haxe @:expose javascript export",
+    "haxe serializer field preservation",
+    "haxe hxml dce configuration",
+    "haxe @:ifFeature metadata",
+    "haxe preserve reflected constructor"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/cr-dce.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

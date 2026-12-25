@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-HAXE-ARCH-0001",
+  "original_id": null,
+  "title": "Calling `Sys.exit()` Inside Library Logic Instead of Returning Exit Codes From `BaseScript`",
+  "category": "ARCH",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing Haxe CLI tools, build scripts, or `--interp` automation commands tested with `utest` or `munit`",
+  "wound": "Calling `Sys.exit()` inside argument parsers or service classes aborts `utest` or `munit` immediately without running teardown. Under `--run`, `Sys.exit()` terminates the compiler process itself.",
+  "trap": "Developers call `Sys.exit(1)` and read `Sys.args()` or write `Sys.stdout()` directly inside domain command helpers.",
+  "circuit_breaker": "If `Sys.exit()` appears outside `static function main()`, stop and return an integer exit code instead.",
+  "reflex": "Encapsulate CLI workflows in an abstract `BaseScript` class with injectable `haxe.io.Input` and `Output` streams. Call `Sys.exit(code)` strictly inside `Main.main()`.",
+  "socratic_probe": "Would calling `Sys.exit()` inside this class abort `utest` or `--run` before cleanup finishes? Should you stop and return an exit code from a testable `BaseScript`?",
+  "keywords": [
+    "haxe Sys.exit testing",
+    "haxe BaseScript CLI pattern",
+    "haxe injectable haxe.io.Input Output",
+    "haxe BytesInput BytesOutput test",
+    "haxe Sys.args parsing test",
+    "haxe utest CLI command testing",
+    "haxe munit CLI script test",
+    "haxe Main.hx thin entrypoint",
+    "haxe --run script exit code",
+    "haxe CLI automation architecture",
+    "haxe in process CLI unit test",
+    "haxe return integer exit code",
+    "haxe testable command runner",
+    "haxe Sys.stdout Sys.stderr mock"
+  ],
+  "license": "MIT",
+  "reference_source": "Haxe Standard Library Documentation (HaxeFoundation/haxe)",
+  "reference_url": "https://api.haxe.org/Sys.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
