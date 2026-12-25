@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DLANG-DATA-0002",
+  "original_id": null,
+  "title": "Preserve `ForwardRange` State with `.save` and Detach Transient `.front` Buffers",
+  "category": "DATA",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing generic D range algorithms or iterating Phobos input ranges such as `File.byLine` and `File.byChunk`",
+  "wound": "Copying a range variable shares mutable state for reference-backed ranges and silently consumes both copies. Storing `.front` from transient ranges like `byLine` overwrites stored elements on the next `popFront()`.",
+  "trap": "Developers assume value assignment duplicates any range like a slice and that `.front` always returns an independent buffer.",
+  "circuit_breaker": "If code copies a range without `.save` or stores `byLine` slices directly, stop and fix ownership.",
+  "reflex": "Require `isForwardRange` and call `r.save` before multipass traversal. Use `byLineCopy` or `.idup` when retaining elements from transient ranges.",
+  "socratic_probe": "Does this multi-pass algorithm require `isForwardRange` and call `.save` instead of copying? Should you stop and detach `byLine` elements with `byLineCopy` or `.idup`?",
+  "keywords": [
+    "dlang InputRange ForwardRange save",
+    "dlang std.range.primitives isForwardRange",
+    "dlang File byLine transient buffer",
+    "dlang byLineCopy idup line",
+    "dlang byChunk range front",
+    "dlang popFront range consumption",
+    "dlang std.algorithm range pipeline",
+    "dlang multipass range iteration",
+    "dlang reference type range copy",
+    "dlang range front ownership",
+    "dlang lazy range traversal",
+    "dlang generic range template constraint"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Phobos Documentation (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/phobos/std_range_primitives.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-DLANG-MATH-0001",
+  "original_id": null,
+  "title": "Initialize Floating-Point Accumulators Explicitly and Guard Signed-to-Unsigned `size_t` Promotions",
+  "category": "MATH",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing numerical accumulators, index arithmetic, or signed-versus-length comparisons in D",
+  "wound": "Default-initialized `float`, `double`, and `real` variables start at `NaN`, turning uninitialized sums into `NaN`. Comparing signed `int` against unsigned `size_t` (`arr.length`) converts negative integers to huge positive values.",
+  "trap": "Developers write `double sum;` expecting `0.0` or compare `if (offset < arr.length)` when `offset` is a signed negative integer.",
+  "circuit_breaker": "",
+  "reflex": "Initialize floating-point accumulators explicitly (`double sum = 0.0;`). Check `offset >= 0` before comparing against `size_t`, or use `std.conv.to` and `std.checkedint.Checked`.",
+  "socratic_probe": "Are all `float` and `double` accumulators explicitly initialized rather than starting at `NaN`? Does every comparison between signed integers and `arr.length` guard negative values?",
+  "keywords": [
+    "dlang double float init NaN",
+    "dlang floating point accumulator initialization",
+    "dlang signed unsigned size_t comparison",
+    "dlang arr.length integer promotion",
+    "dlang ptrdiff_t size_t index",
+    "dlang std.checkedint Checked arithmetic",
+    "dlang std.conv.to integer conversion",
+    "dlang numeric loop accumulator dlang",
+    "dlang array length subtraction underflow",
+    "dlang integer promotion rules dlang",
+    "dlang default float value dlang"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Language Specification (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/spec/type.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-DLANG-CONC-0001",
+  "original_id": null,
+  "title": "Respect Thread-Local Storage Defaults and Isolate `__gshared` to Audited Synchronized Boundaries",
+  "category": "CONC",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Declaring module globals, `static` variables, or cross-thread state in multithreaded D programs",
+  "wound": "Unqualified module globals in D live in thread-local storage (TLS), so worker threads never see updates written on the main thread. Adding `__gshared` bypasses type-system thread-safety checks and invites unsynchronized data races.",
+  "trap": "Developers expect module globals to share memory across threads like C, then add `__gshared` everywhere to silence `shared` compiler rules.",
+  "circuit_breaker": "If multithreaded D code adds `__gshared` outside an audited synchronized boundary or C extern declaration, stop and redesign.",
+  "reflex": "Pass `immutable` messages with `std.concurrency.send` and `receive`. Use `immutable` globals for constants, and restrict `__gshared` to C bindings or audited mutex-guarded state.",
+  "socratic_probe": "Does this worker thread expect module globals to share state across TLS boundaries? Should you stop and replace `__gshared` with `std.concurrency` messages or `shared` synchronization?",
+  "keywords": [
+    "dlang thread local storage TLS",
+    "dlang __gshared global variable",
+    "dlang shared static variable",
+    "dlang std.concurrency send receive",
+    "dlang spawn worker thread",
+    "dlang immutable global state",
+    "dlang migrate to shared",
+    "dlang multithreaded global cache",
+    "dlang module scope variable threads",
+    "dlang std.parallelism shared state",
+    "dlang cross thread data sharing",
+    "dlang static variable per thread"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Language Articles (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/articles/migrate-to-shared.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

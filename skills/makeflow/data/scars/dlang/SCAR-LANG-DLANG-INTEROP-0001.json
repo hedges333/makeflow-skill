@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DLANG-INTEROP-0001",
+  "original_id": null,
+  "title": "Null-Terminate D Strings with `toStringz` and Root Buffers Across `extern(C)` Calls",
+  "category": "INTEROP",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SIGSEGV"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing D `string` values or GC-allocated buffers to C APIs via `extern(C)`",
+  "wound": "Passing `s.ptr` from a D `string` slice to a C function reads past the slice end because non-literal D slices lack trailing NUL bytes. Passing GC buffers that C retains allows the GC to free them prematurely.",
+  "trap": "Developers pass `str.ptr` directly to `extern(C)` functions because D string literals happen to be NUL-terminated.",
+  "circuit_breaker": "If an `extern(C)` call passes `s.ptr` directly or retains an unrooted GC buffer, stop and fix lifetime.",
+  "reflex": "Convert D strings with `std.string.toStringz` or `std.utf.toUTFz` before calling C. Pin GC pointers retained by C with `GC.addRoot` or allocate with `malloc`.",
+  "socratic_probe": "Can this D `string` slice lack a trailing NUL byte when passed to `extern(C)`? Should you stop to use `toStringz` and root any buffer C retains?",
+  "keywords": [
+    "dlang extern(C) string pointer",
+    "dlang std.string.toStringz",
+    "dlang std.string.fromStringz",
+    "dlang std.utf.toUTFz",
+    "dlang C interop null terminated string",
+    "dlang GC.addRoot C callback",
+    "dlang passing slice to C library",
+    "dlang const(char)* C API",
+    "dlang str.ptr C function",
+    "dlang C library retains pointer",
+    "dlang interfaceToC buffer lifetime",
+    "dlang FFI string conversion dlang"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Language Specification (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/spec/interfaceToC.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

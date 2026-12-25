@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-DLANG-ARCH-0001",
+  "original_id": null,
+  "title": "Break `static this()` Circular Module Dependencies Before Startup Cycles Fail",
+  "category": "ARCH",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Adding `static this()`, `shared static this()`, or static destructors to D modules inside an import graph",
+  "wound": "D compiles circular module imports cleanly, yet aborts before `main()` at runtime if two mutually importing modules both define `static this()` or `shared static this()`.",
+  "trap": "Developers add module-level `static this()` initializers to interconnected packages assuming compilation verifies startup order.",
+  "circuit_breaker": "If two mutually importing modules both define `static this()` or `shared static this()`, stop and break the cycle.",
+  "reflex": "Move shared initialization into a leaf module with no back-imports. Initialize state lazily or pass dependencies explicitly instead of using module static constructors.",
+  "socratic_probe": "Could adding `static this()` or `shared static this()` create a runtime startup cycle across transitive imports? Should you stop and extract a leaf module or use lazy initialization?",
+  "keywords": [
+    "dlang static this module constructor",
+    "dlang shared static this initialization",
+    "dlang circular module import cycle",
+    "dlang module static destructor",
+    "dlang startup initialization order dlang",
+    "dlang cyclic dependency modules",
+    "dlang DRT oncycle command line",
+    "dlang leaf module refactoring dlang",
+    "dlang lazy initialization pattern dlang",
+    "dlang module graph architecture"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Language Specification (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/spec/module.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

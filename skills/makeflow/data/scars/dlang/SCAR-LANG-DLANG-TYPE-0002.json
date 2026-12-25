@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-DLANG-TYPE-0002",
+  "original_id": null,
+  "title": "Prefer Explicit Copy Constructors Over Legacy `this(this)` Postblits for Qualified Structs",
+  "category": "TYPE",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining custom copy semantics or non-copyable ownership on D `struct` types",
+  "wound": "Legacy `this(this)` postblit mutates fields after bitwise copying, which conflicts with `const` and `immutable` qualifiers and prevents copying qualified struct instances cleanly.",
+  "trap": "Developers write `this(this)` for custom struct duplication and discover callers cannot copy `const` or `immutable` instances.",
+  "circuit_breaker": "",
+  "reflex": "Define explicit copy constructors (`this(ref return scope inout T rhs)`) for custom struct copies. Use `@disable this(this)` or `@disable this(ref typeof(this))` for unique-ownership handles.",
+  "socratic_probe": "Will callers copy `const` or `immutable` instances of this `struct`? Does an explicit copy constructor or `@disable` prevent postblit qualifier limitations?",
+  "keywords": [
+    "dlang struct copy constructor",
+    "dlang this(this) postblit",
+    "dlang this(ref return scope inout)",
+    "dlang const immutable struct copy",
+    "dlang disable copy struct",
+    "dlang RAII unique handle struct",
+    "dlang struct value copy semantics",
+    "dlang deep copy struct dlang",
+    "dlang struct opAssign copy",
+    "dlang qualifier aware struct copy",
+    "dlang non copyable resource struct"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Language Specification (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/spec/struct.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

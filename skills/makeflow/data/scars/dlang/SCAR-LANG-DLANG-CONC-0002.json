@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-DLANG-CONC-0002",
+  "original_id": null,
+  "title": "Synchronize `shared` Data with `core.atomic` or Scoped Mutexes Before Casting Away `shared`",
+  "category": "CONC",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading or mutating `shared` variables, counters, or structures across threads in D",
+  "wound": "Casting away `shared` without holding an exclusive lock or using `core.atomic` permits torn reads, lost updates, and CPU or compiler reordering races across threads.",
+  "trap": "Developers write `cast() sharedObj` at call sites to satisfy method signatures without acquiring a lock or ensuring exclusive access.",
+  "circuit_breaker": "If code casts away `shared` without a held mutex or uses non-atomic shared reads, stop and synchronize.",
+  "reflex": "Access shared scalars strictly via `core.atomic` (`atomicLoad`, `atomicStore`, `atomicOp`, `cas`). Guard shared structures with `core.sync.mutex.Mutex` or `synchronized` before casting away `shared`.",
+  "socratic_probe": "Is an exclusive `Mutex` held for the entire lifetime of this `cast()` away from `shared`? Should you halt and use `core.atomic` or a `synchronized` lock scope?",
+  "keywords": [
+    "dlang shared cast mutex",
+    "dlang core.atomic atomicLoad atomicStore",
+    "dlang core.atomic cas atomicOp",
+    "dlang core.sync.mutex Mutex",
+    "dlang synchronized class block",
+    "dlang shared counter thread safe",
+    "dlang memory ordering atomic dlang",
+    "dlang lock guard shared struct",
+    "dlang data sharing concurrency dlang",
+    "dlang shared object synchronization",
+    "dlang thread safe queue mutex"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Phobos Documentation (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/phobos/core_atomic.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-DLANG-API-0001",
+  "original_id": null,
+  "title": "Check `.length` or `.empty` Instead of Implicit Slice Truthiness (`if (slice)`)",
+  "category": "API",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Checking whether a D slice or `string` is empty inside `if`, `while`, or boolean expressions",
+  "wound": "Evaluating `if (slice)` tests `slice.ptr !is null` instead of `slice.length > 0`. An empty zero-length slice taken from a live buffer (`arr[$..$]`, `\"\"`) evaluates true and bypasses empty-input guards.",
+  "trap": "Developers write `if (str)` or `if (!items)` assuming D slices convert to booleans by checking `.length`.",
+  "circuit_breaker": "",
+  "reflex": "Test slice emptiness explicitly with `slice.length == 0` or `std.range.primitives.empty`. Use `slice is null` only when distinguishing an unallocated pointer from an empty slice.",
+  "socratic_probe": "Does `if (slice)` mistakenly treat a zero-length non-null slice as populated? Should you replace implicit slice truthiness with `slice.length > 0` or `!slice.empty`?",
+  "keywords": [
+    "dlang if slice boolean check",
+    "dlang empty string vs null slice",
+    "dlang slice.length slice.empty",
+    "dlang std.range.primitives empty",
+    "dlang zero length non null slice",
+    "dlang string emptiness check dlang",
+    "dlang slice ptr is null",
+    "dlang empty array condition",
+    "dlang guard empty input slice",
+    "dlang arr[$..$] empty view",
+    "dlang dynamic array truthiness"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Language Specification (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/spec/arrays.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

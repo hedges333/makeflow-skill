@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DLANG-ERR-0001",
+  "original_id": null,
+  "title": "Catch Recoverable `Exception` Instead of `Throwable` or Unrecoverable `Error` Subclasses",
+  "category": "ERR",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "AssertError",
+    "RangeError",
+    "OutOfMemoryError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing `try`/`catch` handlers, custom throwable hierarchies, or `nothrow` boundaries in D",
+  "wound": "Catching `Throwable` or `Error` (`AssertError`, `RangeError`, `OutOfMemoryError`) resumes execution after invariant violations where `nothrow` functions may skip `finally` blocks, `scope(exit)`, and struct destructors.",
+  "trap": "Developers write `catch (Throwable t)` as a catch-all recovery handler or subclass `Error` for application-level conditions.",
+  "circuit_breaker": "If application recovery code catches `Throwable` or `Error`, stop and narrow the handler to `Exception`.",
+  "reflex": "Inherit recoverable application types strictly from `Exception`, and catch `Exception` in recovery blocks. Let `Error` terminate the process after top-level diagnostics.",
+  "socratic_probe": "Does this `catch` block recover from `Throwable` or `Error` where `nothrow` cleanup may have been skipped? Should you stop and narrow recovery to `Exception`?",
+  "keywords": [
+    "dlang try catch Exception Throwable",
+    "dlang custom Exception class",
+    "dlang nothrow scope(exit) unwinding",
+    "dlang Exception hierarchy dlang",
+    "dlang catch all handler dlang",
+    "dlang std.exception enforce",
+    "dlang recoverable exception handling",
+    "dlang top level exception boundary",
+    "dlang invariant assertion contract",
+    "dlang finally block nothrow function",
+    "dlang object.d Throwable subclass"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Language Specification (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/spec/errors.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

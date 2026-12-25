@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DLANG-SEC-0001",
+  "original_id": null,
+  "title": "Keep `@trusted` Boundaries Minimal and Audit Generic Template Instantiations",
+  "category": "SEC",
+  "languages": [
+    "dlang"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Annotating D functions, wrappers, or generic templates with `@safe` and `@trusted`",
+  "wound": "Marking an entire function or generic template `@trusted` disables compiler memory-safety checks across every line inside it. Calling an arbitrary user-supplied `@system` hook or copy constructor inside a `@trusted` template silently breaks `@safe` guarantees.",
+  "trap": "Developers slap `@trusted` on whole functions or templates to silence compiler diagnostics instead of isolating one audited unsafe operation.",
+  "circuit_breaker": "If a generic template or multi-step function carries `@trusted` directly, stop and isolate only the minimal unsafe operation.",
+  "reflex": "Mark public APIs `@safe` and isolate minimal `@trusted` helper functions with documented safety invariants. Let generic templates infer safety attributes automatically.",
+  "socratic_probe": "Can a `@trusted` template invoke an unchecked `@system` user callback or destructor? Should you halt and narrow `@trusted` to one audited helper inside a `@safe` function?",
+  "keywords": [
+    "dlang @safe @trusted @system",
+    "dlang SafeD memory safety",
+    "dlang trusted wrapper function",
+    "dlang template attribute inference safe",
+    "dlang trusted lambda scope",
+    "dlang memory safe interface",
+    "dlang unsafe pointer arithmetic wrapper",
+    "dlang safe module annotation",
+    "dlang trusted boundary audit",
+    "dlang generic template safety",
+    "dlang phobos safe trusted pattern",
+    "dlang system code encapsulation"
+  ],
+  "license": "BSL-1.0",
+  "reference_source": "Official D Language Specification (dlang/dlang.org)",
+  "reference_url": "https://dlang.org/spec/memory-safe-d-spec.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
