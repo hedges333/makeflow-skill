@@ -70,7 +70,7 @@ Returns:
 Raises:
   ValueError: If ``subproject`` is invalid or escapes ``repo_root``.
 
-### `compute_regression_seal(*, schema_version: int, subproject: str, regression_cmd: str, exit_code: int, verified: bool, tree_hash: str, head_sha: str, toolchain_hash: str, makefile_sha256: str) -> str`
+### `compute_regression_seal(*, schema_version: int, subproject: str, regression_cmd: str, exit_code: int, verified: bool, tree_hash: str, head_sha: str, toolchain_hash: str, makefile_sha256: str, static_checks_included: Optional[bool] = None) -> str`
 
 Computes canonical SHA-256 seal over regression receipt fields.
 
@@ -84,6 +84,9 @@ Args:
   head_sha: Git HEAD commit SHA at verification time.
   toolchain_hash: Core Makeflow governance toolchain SHA-256 digest.
   makefile_sha256: Canonical .workflow/state/Makefile SHA-256 digest.
+  static_checks_included: Optional boolean indicating whether the regression
+    command already executed Makeflow static checks (``ast-lint`` and
+    ``semgrep-check`` via ``test-static``). Included in the seal when not None.
 
 Returns:
   Hexadecimal SHA-256 digest string.

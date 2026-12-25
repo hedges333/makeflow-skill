@@ -2675,6 +2675,11 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
           "Closes #219\n",
       )
       _write_file(os.path.join(repo, "app.py"), "READY = True\n")
+      _assert_make_rc(
+          self,
+          _run_make(repo, "verify-regression", "REGRESSION_CMD=true"),
+          0,
+      )
       _lock_approved_tree(repo)
 
       # Simulate upgraded in-flight workspace at T45 without active_target.json

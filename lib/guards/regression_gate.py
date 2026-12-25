@@ -12,13 +12,14 @@ import hmac
 import json
 import math
 import os
+from pathlib import Path
 import re
 import shlex
 import shutil
 import signal
 import subprocess
 import tempfile
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Optional, Set, Tuple
 
 from lib.config import resolve_workflow_config, sanitize_make_subprocess_env
 from lib.git_index import ephemeral_git_index
@@ -31,6 +32,18 @@ DEFAULT_REGRESSION_TIMEOUT_SECONDS = 300.0
 RECEIPT_SCHEMA_VERSION = 1
 
 _MAKEFILE_TEST_TARGET_RE = re.compile(r"(?m)^test\s*:")
+_MAKEFILE_RULE_RE = re.compile(
+    r"^([A-Za-z0-9_.-]+(?:\s+[A-Za-z0-9_.-]+)*)\s*:(?!=)\s*(.*)$"
+)
+_SHELL_META_TOKENS = (";", "|", "&", "`", "$(", "\n", "\r", ">", "<")
+_SAFE_MAKE_FLAGS = frozenset({
+    "-s",
+    "--silent",
+    "--quiet",
+    "--no-print-directory",
+    "-k",
+    "--keep-going",
+})
 
 
 def _single_line(text: str) -> str:
@@ -244,6 +257,168 @@ def _makefile_has_test_target(directory: str) -> bool:
   return False
 
 
+def _parse_makefile_prereqs(makefile_text: str) -> Dict[str, Set[str]]:
+  """Parses static target-to-prerequisite edges from GNU Makefile text.
+
+  Args:
+    makefile_text: Raw UTF-8 Makefile content.
+
+  Returns:
+    Mapping from target name to the set of declared prerequisite tokens.
+  """
+  logical_lines = []
+  buf = ""
+  for raw_line in makefile_text.splitlines():
+    if raw_line.startswith("\t") and not buf:
+      continue
+    if raw_line.endswith("\\"):
+      buf += raw_line[:-1] + " "
+      continue
+    logical_lines.append(buf + raw_line)
+    buf = ""
+  if buf:
+    logical_lines.append(buf)
+
+  graph: Dict[str, Set[str]] = {}
+  for line in logical_lines:
+    if line.startswith("\t"):
+      continue
+    stripped = line.split("#", 1)[0].strip()
+    if not stripped:
+      continue
+    match = _MAKEFILE_RULE_RE.match(stripped)
+    if not match:
+      continue
+    targets = [
+        tok for tok in match.group(1).split() if tok and not tok.startswith(".")
+    ]
+    if not targets:
+      continue
+    prereq_part = match.group(2).split(";", 1)[0]
+    if "=" in prereq_part:
+      continue
+    prereqs = {tok for tok in prereq_part.split() if tok and tok != "|"}
+    for target in targets:
+      graph.setdefault(target, set()).update(prereqs)
+  return graph
+
+
+def _reachable_targets(
+    graph: Dict[str, Set[str]], start: Set[str]
+) -> Set[str]:
+  """Returns all targets reachable from ``start`` in a Makefile prerequisite graph."""
+  visited: Set[str] = set()
+  stack = list(start)
+  while stack:
+    node = stack.pop()
+    if node in visited:
+      continue
+    visited.add(node)
+    for nxt in graph.get(node, ()):
+      if nxt not in visited:
+        stack.append(nxt)
+  return visited
+
+
+def _command_includes_static_checks(abs_sub: str, resolved_cmd: str) -> bool:
+  """Returns True when ``resolved_cmd`` provably executes ``test-static`` via Make.
+
+  Inspects only simple GNU Make invocations with safe flags and verifies via
+  static Makefile prerequisite graph traversal that ``test-static`` is reachable
+  from the invoked targets and reaches both ``ast-lint`` and ``semgrep-check``.
+  Fails closed (returns False) on shell metacharacters, unknown/dry-run/skip
+  flags, escaping ``-f`` paths, or missing prerequisites.
+
+  Args:
+    abs_sub: Absolute subproject directory where the command executes.
+    resolved_cmd: Exact regression command string executed.
+
+  Returns:
+    True if Makeflow static analysis (``ast-lint`` and ``semgrep-check`` via
+    ``test-static``) is provably included in ``resolved_cmd``; False otherwise.
+  """
+  cleaned = (resolved_cmd or "").strip()
+  if not cleaned or any(tok in cleaned for tok in _SHELL_META_TOKENS):
+    return False
+  try:
+    tokens = shlex.split(cleaned)
+  except ValueError:
+    return False
+  if not tokens or os.path.basename(tokens[0]) not in ("make", "gmake"):
+    return False
+
+  explicit_makefile: Optional[str] = None
+  targets: Set[str] = set()
+  idx = 1
+  while idx < len(tokens):
+    tok = tokens[idx]
+    if tok in _SAFE_MAKE_FLAGS:
+      idx += 1
+      continue
+    if tok == "-j":
+      if idx + 1 < len(tokens) and tokens[idx + 1].isdigit():
+        idx += 2
+      else:
+        idx += 1
+      continue
+    if tok.startswith("-j") and tok[2:].isdigit():
+      idx += 1
+      continue
+    if tok in ("-f", "--file", "--makefile"):
+      if explicit_makefile is not None or idx + 1 >= len(tokens):
+        return False
+      explicit_makefile = tokens[idx + 1]
+      idx += 2
+      continue
+    if tok.startswith("--file=") or tok.startswith("--makefile="):
+      if explicit_makefile is not None:
+        return False
+      explicit_makefile = tok.split("=", 1)[1]
+      idx += 1
+      continue
+    if tok.startswith("-"):
+      return False
+    if "=" in tok:
+      idx += 1
+      continue
+    if tok.startswith("."):
+      return False
+    targets.add(tok)
+    idx += 1
+
+  if not targets:
+    return False
+
+  base_dir = Path(abs_sub).resolve()
+  mk_path: Optional[Path] = None
+  if explicit_makefile is not None:
+    if not explicit_makefile:
+      return False
+    candidate = (base_dir / explicit_makefile).resolve()
+    if not candidate.is_relative_to(base_dir) or not candidate.is_file():
+      return False
+    mk_path = candidate
+  else:
+    for fname in ("GNUmakefile", "makefile", "Makefile"):
+      candidate = (base_dir / fname).resolve()
+      if candidate.is_relative_to(base_dir) and candidate.is_file():
+        mk_path = candidate
+        break
+  if mk_path is None:
+    return False
+
+  try:
+    mk_text = mk_path.read_text(encoding="utf-8", errors="replace")
+  except OSError:
+    return False
+
+  graph = _parse_makefile_prereqs(mk_text)
+  if "test-static" not in _reachable_targets(graph, targets):
+    return False
+  static_deps = _reachable_targets(graph, {"test-static"})
+  return "ast-lint" in static_deps and "semgrep-check" in static_deps
+
+
 def resolve_regression_command(
     repo_root: str,
     subproject: str = ".",
@@ -309,6 +484,7 @@ def compute_regression_seal(
     head_sha: str,
     toolchain_hash: str,
     makefile_sha256: str,
+    static_checks_included: Optional[bool] = None,
 ) -> str:
   """Computes canonical SHA-256 seal over regression receipt fields.
 
@@ -322,22 +498,28 @@ def compute_regression_seal(
     head_sha: Git HEAD commit SHA at verification time.
     toolchain_hash: Core Makeflow governance toolchain SHA-256 digest.
     makefile_sha256: Canonical .workflow/state/Makefile SHA-256 digest.
+    static_checks_included: Optional boolean indicating whether the regression
+      command already executed Makeflow static checks (``ast-lint`` and
+      ``semgrep-check`` via ``test-static``). Included in the seal when not None.
 
   Returns:
     Hexadecimal SHA-256 digest string.
   """
+  payload: Dict[str, Any] = {
+      "exit_code": exit_code,
+      "head_sha": head_sha,
+      "makefile_sha256": makefile_sha256,
+      "regression_cmd": regression_cmd,
+      "schema_version": schema_version,
+      "subproject": subproject,
+      "toolchain_hash": toolchain_hash,
+      "tree_hash": tree_hash,
+      "verified": verified,
+  }
+  if static_checks_included is not None:
+    payload["static_checks_included"] = static_checks_included
   canonical = json.dumps(
-      {
-          "exit_code": exit_code,
-          "head_sha": head_sha,
-          "makefile_sha256": makefile_sha256,
-          "regression_cmd": regression_cmd,
-          "schema_version": schema_version,
-          "subproject": subproject,
-          "toolchain_hash": toolchain_hash,
-          "tree_hash": tree_hash,
-          "verified": verified,
-      },
+      payload,
       sort_keys=True,
       separators=(",", ":"),
   )
@@ -729,6 +911,7 @@ def run_verify_regression(
     )
 
   toolchain_hash = compute_toolchain_hash(abs_repo)
+  static_checks_included = _command_includes_static_checks(abs_sub, resolved_cmd)
   seal = compute_regression_seal(
       schema_version=RECEIPT_SCHEMA_VERSION,
       subproject=rel_sub,
@@ -739,6 +922,7 @@ def run_verify_regression(
       head_sha=head_sha,
       toolchain_hash=toolchain_hash,
       makefile_sha256=makefile_sha256,
+      static_checks_included=static_checks_included,
   )
   receipt: Dict[str, Any] = {
       "exit_code": 0,
@@ -747,6 +931,7 @@ def run_verify_regression(
       "receipt_seal": seal,
       "regression_cmd": resolved_cmd,
       "schema_version": RECEIPT_SCHEMA_VERSION,
+      "static_checks_included": static_checks_included,
       "subproject": rel_sub,
       "toolchain_hash": toolchain_hash,
       "tree_hash": before_tree_hash,
@@ -847,6 +1032,9 @@ def verify_regression_receipt(
   toolchain_hash = receipt.get("toolchain_hash")
   makefile_sha256 = receipt.get("makefile_sha256")
   actual_seal = receipt.get("receipt_seal")
+  has_static_flag = "static_checks_included" in receipt
+  raw_static_flag = receipt.get("static_checks_included")
+  static_flag_valid = (not has_static_flag) or isinstance(raw_static_flag, bool)
 
   fields_valid = (
       not isinstance(schema_version, bool)
@@ -868,6 +1056,7 @@ def verify_regression_receipt(
       and bool(makefile_sha256.strip())
       and isinstance(actual_seal, str)
       and bool(actual_seal.strip())
+      and static_flag_valid
   )
   if not fields_valid:
     return False, _failure_payload(
@@ -912,6 +1101,7 @@ def verify_regression_receipt(
       head_sha=head_sha,
       toolchain_hash=toolchain_hash,
       makefile_sha256=makefile_sha256,
+      static_checks_included=raw_static_flag if has_static_flag else None,
   )
   if not hmac.compare_digest(actual_seal, expected_seal):
     return False, _failure_payload(

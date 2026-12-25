@@ -1130,8 +1130,10 @@ def run_relock_nbo_remediation_gate(
      snapshot in ``40_auto_remediate_state.json``.
   5. Canonical ``40_critic_review.json`` is valid, has ``verdict == "APPROVED"``
      with ``0`` blockers, and matches ``pending_nbo_relock.source_round``.
-  6. Full subproject regression (``verify-regression``) and static analysis
-     (``ast-lint`` and ``semgrep-check``) pass against the live tree.
+  6. Full subproject regression (``verify-regression``) passes against the live
+     tree, and static analysis (``ast-lint`` and ``semgrep-check``) passes
+     unless ``verify-regression`` already sealed ``static_checks_included``
+     with a verified ``tree_hash``.
   7. Stages changes, computes live tree SHA, verifies parity against any
      ``tree_hash`` sealed by ``verify-regression``, atomically writes
      ``approved_tree.txt``, updates ``active_target.json`` to ``T45`` with the
@@ -1337,19 +1339,34 @@ def run_relock_nbo_remediation_gate(
         target="T30",
     )
 
-  run_static = static_check_runner or _default_static_check_runner
-  static_ok, static_detail = run_static(
-      repo_root, timeout_seconds=validated_timeout
+  req_sub_norm = os.path.normpath(_clean_str(req.subproject) or ".")
+  raw_reg_sub = (
+      _clean_str(reg_payload.get("subproject"))
+      if isinstance(reg_payload, Mapping)
+      else ""
   )
-  if not static_ok:
-    return _fail_nbo_relock(
-        "TEST-0010",
-        "NBO_RELOCK_STATIC_CHECK_FAILED",
-        f"Static analysis failed during NBO re-lock: {static_detail}",
-        "Re-locking NBO remediation when make test-static fails.",
-        "Fix reported static analysis issues in Target 30 and re-run relock-nbo-remediation.",
-        target="T30",
+  reg_sub_norm = os.path.normpath(raw_reg_sub) if raw_reg_sub else "."
+  covers_repo_root = (req_sub_norm == ".") and (reg_sub_norm == ".")
+  static_already_verified = (
+      isinstance(reg_payload, Mapping)
+      and reg_payload.get("static_checks_included") is True
+      and bool(_clean_str(reg_payload.get("tree_hash")))
+      and covers_repo_root
+  )
+  if not static_already_verified:
+    run_static = static_check_runner or _default_static_check_runner
+    static_ok, static_detail = run_static(
+        repo_root, timeout_seconds=validated_timeout
     )
+    if not static_ok:
+      return _fail_nbo_relock(
+          "TEST-0010",
+          "NBO_RELOCK_STATIC_CHECK_FAILED",
+          f"Static analysis failed during NBO re-lock: {static_detail}",
+          "Re-locking NBO remediation when make test-static fails.",
+          "Fix reported static analysis issues in Target 30 and re-run relock-nbo-remediation.",
+          target="T30",
+      )
 
   add_proc = run_git(repo_root, "add", "-A")
   if add_proc.returncode != 0:

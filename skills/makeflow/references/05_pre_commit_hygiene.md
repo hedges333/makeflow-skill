@@ -7,9 +7,9 @@ This manual covers pre-commit formatting, full test sweeps, tree drift checks, a
 Run these five checks under `set -euo pipefail` before you propose a commit:
 
 1. Format check: Run the project formatter in check mode, for example `prettier --check .`, `ruff format --check .`, `cargo fmt -- --check`, or `gofmt -l .`.
-2. Static analysis: Run the project linter with warnings treated as errors, for example `eslint .`, `ruff check .`, `cargo clippy -- -D warnings`, or `golangci-lint run`. Also run `make -f .workflow/state/Makefile test-static` (`ast-lint` and offline `semgrep-check`).
+2. Static analysis: Run the project linter with warnings treated as errors, such as `eslint .`, `ruff check .`, `cargo clippy -- -D warnings`, or `golangci-lint run`. Run `make -f .workflow/state/Makefile test-static` (`ast-lint` and offline `semgrep-check`). Skip it when `30_regression_receipt.json` verifies on the live tree with `static_checks_included: true`.
 3. Documentation tree check (`SCAR-PROC-0159`): Run the project documentation tree build or check command when configured. Examples include `make docs-check`, `sphinx-build -W`, or `mkdocs build --strict`.
-4. Full repository test sweep: Confirm `.workflow/state/30_regression_receipt.json` passed in Target 30. Run the full test suite across every subproject before commit.
+4. Regression receipt reuse and full test sweep: Run `make -f .workflow/state/Makefile check-regression` to verify `.workflow/state/30_regression_receipt.json` matches `approved_tree.txt` and live `git write-tree`. Skip re-running full tests when the receipt matches the unchanged tree. Re-run full tests only when the receipt is missing, stale, or omits sibling subprojects.
 5. Two-layer tree drift check: Make sure that no unreviewed edits entered the workspace after Target 40:
    ```bash
    git diff --quiet
@@ -110,7 +110,7 @@ Use `scripts/commit_msg.py` to format and validate commit messages:
 
 Target 50 is a mandatory human pause gate.
 
-1. Run `make -f .workflow/state/Makefile commit APPROVED=1` to verify `check-approved-tree`, validate `check-commit-msg`, and render `AWAITING_DECLARATION (human-commit-approval)` in `.workflow/state/99_next_action.md`.
+1. Run `make -f .workflow/state/Makefile commit APPROVED=1` to verify `check-approved-tree`, `check-commit-msg`, and `check-regression`. It renders `AWAITING_DECLARATION (human-commit-approval)` in `.workflow/state/99_next_action.md`.
 2. Print `git status --short`, the diff stat, and the full text of `.workflow/state/50_commit_msg.txt` in chat.
 3. Stop tool calls (`tool_calls: []`) and wait for explicit user approval in chat.
 4. After user approval, commit the staged tree from the saved message file:
@@ -134,7 +134,7 @@ Target 50 is a mandatory human pause gate.
    - `git rev-parse HEAD^{tree}` equals `.workflow/state/approved_tree.txt` (`SCAR-GIT-0023`, `SCAR-GIT-0025`).
    - Zero temporary `wip(sync):` checkpoint commits remain in `merge-base..HEAD` (`UNSQUASHED_WIP_SYNC_COMMIT`). If `prepare-sync` and `complete-sync` created one checkpoint commit, amend it with `git commit --amend -F .workflow/state/50_commit_msg.txt`. If multiple commits exist, run `git reset --soft $(git merge-base HEAD origin/main) && git commit -F .workflow/state/50_commit_msg.txt` after operator approval.
 7. If a Git remote exists, run `make -f .workflow/state/Makefile push APPROVED=1` (or set `humanCommitApproved: true`). If zero remotes exist in Pure Git Mode (`SCAR-GIT-0030`), run `make -f .workflow/state/Makefile bot-quiescence APPROVED=1`. Both Target 50 exit transitions (`T50 -> T60` and `T50 -> T70`) run post-commit `HEAD` revalidation automatically before advancing. Run `git commit` and `make -f .workflow/state/Makefile push APPROVED=1` in separate shell calls without `&&`.
-8. If upstream `origin/main` introduces merge conflicts at Target 50 (`SCAR-GIT-0020`), stop without altering Git state (`SCAR-GIT-0025`) and follow `06_clean_commit_and_pr.md` Section 1. Inspect the upstream commit summary and conflicting hunks, then classify trivial/mechanical versus complex/semantic complexity. For complex conflicts, prompt the operator for a conflict-resolution plan or `20_plan.md` revision before dispatching `tdd-worker`. After operator-approved resolution, run `verify-regression`, re-lock `.workflow/state/approved_tree.txt` (`SCAR-GIT-0023`), run `make test-static`, and run Target 40 `adversarial-critic` (`SCAR-PROC-0105`).
+8. If upstream `origin/main` introduces merge conflicts at Target 50 (`SCAR-GIT-0020`), stop without altering Git state (`SCAR-GIT-0025`) and follow `06_clean_commit_and_pr.md` Section 1. Inspect the upstream commit summary and conflicting hunks, then classify trivial/mechanical versus complex/semantic complexity. For complex conflicts, prompt the operator for a conflict-resolution plan or `20_plan.md` revision before dispatching `tdd-worker`. After operator-approved resolution, run `verify-regression`, re-lock `.workflow/state/approved_tree.txt` (`SCAR-GIT-0023`), run `make test-static` (skip when `30_regression_receipt.json` seals `static_checks_included: true` on that tree hash), and run Target 40 `adversarial-critic` (`SCAR-PROC-0105`).
 
 ## 4. Per-Ticket Post-Commit Autopilot (`T50 -> T90`)
 
@@ -144,6 +144,6 @@ For example, reply `"Commit approved with autopilot to make finish"`.
 1. Autopilot applies strictly to one ticket and never enables globally.
 2. Run `make -f .workflow/state/Makefile arm-autopilot` after human Target 50 autopilot approval. You may also pass `AUTOPILOT=1` on `push APPROVED=1` or `bot-quiescence APPROVED=1`.
 3. `PreToolUse` and `scripts/workflow_gates.py` verify the Target 50 human `USER_INPUT` turn (`SCAR-PROC-0102`). Self-arming attempts fail closed.
-4. Armed autopilot automates `T50` commit, `T60` push, PR creation, and `T70 -> T80` landing. It resolves mechanical `git rebase origin/main` conflicts (`CHANGELOG.md`, `.workflow/history.*`, `sync.deterministicArtifacts`). After rebase, it runs `verify-regression`, `make test-static`, and `T60 -> T40` critic re-audit. At Target 90, it runs `scripts/scar_miner.py closeout --autopilot` and `make finish`.
+4. Armed autopilot automates `T50` commit, `T60` push, PR creation, and `T70 -> T80` landing. It resolves mechanical `git rebase origin/main` conflicts (`CHANGELOG.md`, `.workflow/history.*`, `sync.deterministicArtifacts`). After rebase, it runs `verify-regression`, `make test-static` (skipping redundant static execution when `static_checks_included` is `true` on that tree), and `T60 -> T40` critic re-audit. At Target 90, it runs `scripts/scar_miner.py closeout --autopilot` and `make finish`.
 5. Autopilot disarms immediately on complex conflicts, test failures, static failures, or critic blockers. It also disarms on CI failures, actionable bot findings, `CHANGES_REQUESTED`, `PR_CLOSED`, or guard failures. Destructive Git commands stay unconditionally denied (`SCAR-GIT-0025`).
 6. Run `make -f .workflow/state/Makefile disarm-autopilot REASON="<reason>"` to disarm manually. Running `make finish` clears `.workflow/state/approvals.json` automatically.

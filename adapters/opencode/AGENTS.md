@@ -10,7 +10,7 @@ This repository uses the Makefile Workflow. Follow these rules for every coding 
 4. Point tests to `*_test` databases, `database.testDatabases`, in-memory stores, or mock fixtures. Ask if live versus test names are unclear.
 5. Follow `skills/makeflow/references/resources/tdd/00_index_and_tdd_synthesis.md`. Write failing seam tests first (`1` slice on trivial fixes, vertical slices for multi-behavior tasks). Mock only external boundaries and refactor after `verify-green`.
 6. Stop for explicit human approval at all six pause gates (`SCAR-PROC-0102`). Gates are Target 20, Target 42, Target 45, Target 50, Target 60, and Target 75. Forbid agent self-approval.
-7. Run targeted tests in Target 30. Run `verify-regression` to seal `.workflow/state/30_regression_receipt.json` before Target 40. Run the full suite at Target 50 and Target 75. Keep `review.allowCriticHermeticTests` set to `false` by default.
+7. Run targeted tests in Target 30. Run `verify-regression` to seal `.workflow/state/30_regression_receipt.json` before Target 40. Verify `30_regression_receipt.json` via `check-regression` at Target 50 (re-running full tests only when stale, missing, or covering unverified subprojects). Keep `review.allowCriticHermeticTests` set to `false` by default.
 8. Write docs, commit messages, and PR summaries in Simple English (short sentences, active voice).
 9. Intercept `SIGTERM` and `SIGINT` (`SCAR-SYS-0007`) and use atomic `mkdir` locks (`SCAR-SYS-0008`). For scratch scripts, prefer installed Dart over Python and never install Dart (`SCAR-TOOL-0007`). Write complex scripts to temporary files and pass paths to a runtime interpreter (`SCAR-SH-0001`).
 10. Use `BaseScript` (`SCAR-ARCH-0005`) with `lib/` (no shebangs), `scripts/` (thin wrappers), and `tests/`. Enforce polyglot `entrypoints -> library` separation and Target 20 messy-layout triage (`SCAR-ARCH-0008`).
@@ -38,7 +38,7 @@ Bypass the model switch prompt when `.workflow/config.json` sets `workers` or `"
 - `T40`: Run Six Pillars review via the `adversarial-critic` subagent.
 - `T42`: Present blockers and wait for triage approval.
 - `T45`: Present zero-blocker review and wait for sign-off.
-- `T50`: Format, lint, run full tests, wait for commit approval, and commit (forbid `closes #` on local commits).
+- `T50`: Format, lint, verify `30_regression_receipt.json` via `check-regression`, wait for commit approval, and commit (forbid `closes #` on local commits).
 - `T60`: Check `git merge-tree`, wait for push approval, push, and open PR. Skip via `T50 -> T70` in Pure Git Mode with zero remotes.
 - `T70`: Poll CI and review bots.
 - `T75`: Present policy checks and wait for merge approval.

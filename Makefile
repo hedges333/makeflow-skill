@@ -35,7 +35,7 @@ endef
 
 .PHONY: all validate install uninstall install-opencode uninstall-opencode setup-venv setup-hooks test test-shard update-test-timings test-static ast-lint semgrep-check test-semgrep test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars build-scars test-scar-candidate test-manage-scars test-compat test-compat-cwd test-opencode test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog test-history-ledger docs docs-check test-docs check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
 
-all: validate test
+all: test
 
 help:
 	@echo "Available commands:"
@@ -397,12 +397,29 @@ test-docs:
 
 test: test-static
 	@echo "Running parallel test discovery across $(TESTS_DIR) (JOBS=$(JOBS))..."
-	@$(TEST_ENV) $(PYTHON) "$(SCRIPTS_DIR)/run_tests.py" --tests-dir "$(TESTS_DIR)" --jobs "$(JOBS)" --failfast --exclude test_static_analysis.py $(if $(SHARD),--shard "$(SHARD)",) $(if $(TIMINGS),--timings "$(TIMINGS)",) $(if $(and $(TIMINGS_FILE),$(wildcard $(TIMINGS_FILE))),--timings-file "$(TIMINGS_FILE)",) || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id TEST-0009 \
-		--code TEST_DISCOVERY_SUITE_FAILED \
-		--trigger "Parallel test discovery across tests/test_*.py failed." \
-		--rejected "Proceeding when any discovered test fails." \
-		--reflex "Run $(PYTHON) scripts/run_tests.py --tests-dir tests --jobs 1 --failfast directly, fix the failing test, and re-run make test."
+	@run_semgrep_sep=0; \
+	if [ "$(abspath $(VENV_PYTHON))" != "$(abspath $(PYTHON))" ] && [ -f "$(TESTS_DIR)/test_semgrep_graduated_scars.py" ]; then \
+		run_semgrep_sep=1; \
+	fi; \
+	has_other=1; \
+	if [ "$$run_semgrep_sep" = "1" ]; then \
+		other_match=$$(find "$(TESTS_DIR)" -type f -name 'test_*.py' ! -name 'test_static_analysis.py' ! -name 'test_semgrep_graduated_scars.py' ! -name 'test_semgrep_user_rules.py' 2>/dev/null); \
+		if [ -z "$$other_match" ]; then \
+			has_other=0; \
+		fi; \
+	fi; \
+	if [ "$$has_other" = "1" ]; then \
+		set --; \
+		if [ "$$run_semgrep_sep" = "1" ]; then \
+			set -- --exclude test_semgrep_graduated_scars.py --exclude test_semgrep_user_rules.py; \
+		fi; \
+		$(TEST_ENV) $(PYTHON) "$(SCRIPTS_DIR)/run_tests.py" --tests-dir "$(TESTS_DIR)" --jobs "$(JOBS)" --failfast --exclude test_static_analysis.py "$$@" $(if $(SHARD),--shard "$(SHARD)",) $(if $(TIMINGS),--timings "$(TIMINGS)",) $(if $(and $(TIMINGS_FILE),$(wildcard $(TIMINGS_FILE))),--timings-file "$(TIMINGS_FILE)",) || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+			--scar-id TEST-0009 \
+			--code TEST_DISCOVERY_SUITE_FAILED \
+			--trigger "Parallel test discovery across tests/test_*.py failed." \
+			--rejected "Proceeding when any discovered test fails." \
+			--reflex "Run $(PYTHON) scripts/run_tests.py --tests-dir tests --jobs 1 --failfast directly, fix the failing test, and re-run make test."; \
+	fi
 	@if [ "$(abspath $(VENV_PYTHON))" != "$(abspath $(PYTHON))" ] && [ -f "$(TESTS_DIR)/test_semgrep_graduated_scars.py" ]; then \
 		$(MAKE) -f "$(firstword $(MAKEFILE_LIST))" test-semgrep; \
 	fi

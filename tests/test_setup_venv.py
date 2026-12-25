@@ -432,8 +432,25 @@ class TestCiRuffWorkflow(unittest.TestCase):
     if doc is not None:
       triggers = doc.get("on") if "on" in doc else doc.get(True, {})
       self.assertIsInstance(triggers, dict)
-      self.assertIn("main", triggers.get("push", {}).get("branches", []))
-      self.assertIn("main", triggers.get("pull_request", {}).get("branches", []))
+      push_cfg = triggers.get("push", {})
+      pr_cfg = triggers.get("pull_request", {})
+      self.assertIn("main", push_cfg.get("branches", []))
+      self.assertEqual(
+          push_cfg.get("paths-ignore"),
+          ["CHANGELOG.md", ".workflow/history.json", ".workflow/history.md"],
+          "on.push must ignore Target 90 ledger-only files (GH-686)",
+      )
+      self.assertIn("main", pr_cfg.get("branches", []))
+      self.assertNotIn(
+          "paths-ignore",
+          pr_cfg,
+          "on.pull_request must stay unfiltered so protect-main required validate check always runs",
+      )
+      self.assertNotIn(
+          "paths",
+          pr_cfg,
+          "on.pull_request must stay unfiltered so protect-main required validate check always runs",
+      )
 
       jobs = doc.get("jobs", {})
       self.assertIn("static-and-validate", jobs)
@@ -575,6 +592,37 @@ class TestCiRuffWorkflow(unittest.TestCase):
       self.assertIn("exit 1", agg_text)
 
     # Stdlib-only fallback checks always run even when PyYAML is absent.
+    push_block = re.search(
+        r"(?ms)^  push:\n(.*?)(?=^  pull_request:|\Z)", ci_text
+    )
+    self.assertIsNotNone(push_block, "Missing push trigger block in ci.yml")
+    assert push_block is not None
+    self.assertIn("paths-ignore:", push_block.group(1))
+    for ignored_path in (
+        "CHANGELOG.md",
+        ".workflow/history.json",
+        ".workflow/history.md",
+    ):
+      self.assertIn(
+          ignored_path,
+          push_block.group(1),
+          f"push paths-ignore must list {ignored_path}",
+      )
+    pr_block = re.search(
+        r"(?ms)^  pull_request:\n(.*?)(?=^jobs:|\Z)", ci_text
+    )
+    self.assertIsNotNone(pr_block, "Missing pull_request trigger block in ci.yml")
+    assert pr_block is not None
+    self.assertNotIn(
+        "paths-ignore:",
+        pr_block.group(1),
+        "pull_request trigger must not define paths-ignore",
+    )
+    self.assertNotIn(
+        "paths:",
+        pr_block.group(1),
+        "pull_request trigger must not define paths",
+    )
     for required_job in ("static-and-validate:", "test-shard:", "validate:"):
       self.assertRegex(ci_text, rf"(?m)^  {re.escape(required_job)}\s*$")
 

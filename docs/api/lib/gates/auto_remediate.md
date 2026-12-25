@@ -304,8 +304,10 @@ Enforces fail-closed invariants:
    snapshot in ``40_auto_remediate_state.json``.
 5. Canonical ``40_critic_review.json`` is valid, has ``verdict == "APPROVED"``
    with ``0`` blockers, and matches ``pending_nbo_relock.source_round``.
-6. Full subproject regression (``verify-regression``) and static analysis
-   (``ast-lint`` and ``semgrep-check``) pass against the live tree.
+6. Full subproject regression (``verify-regression``) passes against the live
+   tree, and static analysis (``ast-lint`` and ``semgrep-check``) passes
+   unless ``verify-regression`` already sealed ``static_checks_included``
+   with a verified ``tree_hash``.
 7. Stages changes, computes live tree SHA, verifies parity against any
    ``tree_hash`` sealed by ``verify-regression``, atomically writes
    ``approved_tree.txt``, updates ``active_target.json`` to ``T45`` with the
