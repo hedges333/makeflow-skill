@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for pinned Makefile setup-venv, .venv CI caching, and deduplication (GH-353, GH-549)."""
+"""Tests for pinned Makefile setup-venv, .venv CI caching, and Dependabot config (GH-353, GH-549, GH-668)."""
 
 import os
 import re
@@ -14,6 +14,8 @@ if REPO_ROOT not in sys.path:
   sys.path.insert(0, REPO_ROOT)
 MAKEFILE_PATH = os.path.join(REPO_ROOT, "Makefile")
 REQUIREMENTS_PATH = os.path.join(REPO_ROOT, "requirements-dev.txt")
+DEPENDABOT_PATH = os.path.join(REPO_ROOT, ".github", "dependabot.yml")
+CI_WORKFLOW_PATH = os.path.join(REPO_ROOT, ".github", "workflows", "ci.yml")
 
 
 def _write_executable(path: str, content: str) -> None:
@@ -632,6 +634,153 @@ class TestCiRuffWorkflow(unittest.TestCase):
           f"Repository mcp.server was shadowed by simulated site-packages/mcp:\n"
           f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
       )
+
+
+class TestDependabotConfig(unittest.TestCase):
+  """Contract tests for Dependabot v2 configuration and CI coupling (GH-668)."""
+
+  def test_dependabot_config_defines_grouped_daily_pip_and_weekly_github_actions(
+      self,
+  ):
+    """dependabot.yml defines valid v2 grouped daily pip and weekly github-actions entries (GH-668)."""
+    from lib.guards.semgrep_rules import (
+        YamlParserUnavailableError,
+        load_yaml_document,
+    )
+
+    self.assertTrue(
+        os.path.isfile(DEPENDABOT_PATH),
+        f"Missing Dependabot configuration file: {DEPENDABOT_PATH}",
+    )
+    with open(DEPENDABOT_PATH, "r", encoding="utf-8") as handle:
+      dependabot_text = handle.read()
+
+    try:
+      doc = load_yaml_document(dependabot_text)
+    except YamlParserUnavailableError:
+      doc = None
+
+    if doc is not None:
+      self.assertEqual(doc.get("version"), 2)
+      updates = doc.get("updates")
+      self.assertIsInstance(updates, list)
+      self.assertEqual(
+          len(updates),
+          2,
+          "Expected exactly two Dependabot update entries (pip and github-actions)",
+      )
+
+      by_ecosystem = {}
+      for entry in updates:
+        self.assertIsInstance(entry, dict)
+        ecosystem = entry.get("package-ecosystem")
+        self.assertNotIn(
+            ecosystem,
+            by_ecosystem,
+            f"Duplicate Dependabot package-ecosystem entry: {ecosystem!r}",
+        )
+        by_ecosystem[ecosystem] = entry
+
+      self.assertEqual(set(by_ecosystem.keys()), {"pip", "github-actions"})
+
+      pip_entry = by_ecosystem["pip"]
+      self.assertEqual(pip_entry.get("directory"), "/")
+      self.assertEqual(pip_entry.get("schedule"), {"interval": "daily"})
+      self.assertEqual(
+          pip_entry.get("groups"),
+          {"static-analysis": {"patterns": ["*"]}},
+      )
+
+      actions_entry = by_ecosystem["github-actions"]
+      self.assertEqual(actions_entry.get("directory"), "/")
+      self.assertEqual(actions_entry.get("schedule"), {"interval": "weekly"})
+      self.assertEqual(
+          actions_entry.get("groups"),
+          {"github-actions": {"patterns": ["*"]}},
+      )
+
+    # Stdlib-only structural fallback assertions always run even without PyYAML/ruamel.yaml.
+    self.assertRegex(dependabot_text, r"(?m)^version:\s*2\s*$")
+    self.assertRegex(dependabot_text, r"(?m)^updates:\s*$")
+    blocks = [
+        block
+        for block in re.split(
+            r"(?m)^(?=\s*-\s+package-ecosystem:)", dependabot_text
+        )
+        if re.search(r"(?m)^\s*-\s+package-ecosystem:", block)
+    ]
+    self.assertEqual(len(blocks), 2)
+
+    pip_blocks = [
+        b
+        for b in blocks
+        if re.search(r'(?m)^\s*-\s+package-ecosystem:\s*["\']?pip["\']?\s*$', b)
+    ]
+    self.assertEqual(len(pip_blocks), 1, "Expected one pip update block")
+    self.assertRegex(pip_blocks[0], r'(?m)^\s*directory:\s*["\']?/["\']?\s*$')
+    self.assertRegex(
+        pip_blocks[0], r'(?m)^\s*interval:\s*["\']?daily["\']?\s*$'
+    )
+    self.assertRegex(pip_blocks[0], r"(?m)^\s*static-analysis:\s*$")
+    self.assertRegex(pip_blocks[0], r'(?m)^\s*-\s+["\']?\*["\']?\s*$')
+
+    actions_blocks = [
+        b
+        for b in blocks
+        if re.search(
+            r'(?m)^\s*-\s+package-ecosystem:\s*["\']?github-actions["\']?\s*$',
+            b,
+        )
+    ]
+    self.assertEqual(
+        len(actions_blocks), 1, "Expected one github-actions update block"
+    )
+    self.assertRegex(
+        actions_blocks[0], r'(?m)^\s*directory:\s*["\']?/["\']?\s*$'
+    )
+    self.assertRegex(
+        actions_blocks[0], r'(?m)^\s*interval:\s*["\']?weekly["\']?\s*$'
+    )
+    self.assertRegex(actions_blocks[0], r"(?m)^\s*github-actions:\s*$")
+    self.assertRegex(actions_blocks[0], r'(?m)^\s*-\s+["\']?\*["\']?\s*$')
+
+    # Verify monitored target files exist at the configured repository paths.
+    self.assertTrue(os.path.isfile(REQUIREMENTS_PATH))
+    self.assertTrue(os.path.isfile(CI_WORKFLOW_PATH))
+
+  def test_dependabot_prs_trigger_ci_and_invalidate_venv_cache(self):
+    """Dependabot pip PRs trigger ci.yml on main and invalidate the .venv cache key (GH-668)."""
+    from lib.guards.semgrep_rules import (
+        YamlParserUnavailableError,
+        load_yaml_document,
+    )
+
+    self.assertTrue(os.path.isfile(DEPENDABOT_PATH))
+    self.assertTrue(os.path.isfile(REQUIREMENTS_PATH))
+    self.assertTrue(os.path.isfile(CI_WORKFLOW_PATH))
+
+    with open(CI_WORKFLOW_PATH, "r", encoding="utf-8") as handle:
+      ci_text = handle.read()
+
+    try:
+      ci_doc = load_yaml_document(ci_text)
+    except YamlParserUnavailableError:
+      ci_doc = None
+
+    if ci_doc is not None:
+      triggers = ci_doc.get("on") if "on" in ci_doc else ci_doc.get(True, {})
+      self.assertIn(
+          "main",
+          triggers.get("pull_request", {}).get("branches", []),
+          "ci.yml must trigger on pull_request targeting main for Dependabot PRs",
+      )
+
+    self.assertRegex(
+        ci_text,
+        r"(?ms)^\s*pull_request:\s*\n\s*branches:\s*\[\s*main\s*\]",
+    )
+    self.assertIn("${{ hashFiles('requirements-dev.txt') }}", ci_text)
+    self.assertNotIn("restore-keys:", ci_text)
 
 
 if __name__ == "__main__":
