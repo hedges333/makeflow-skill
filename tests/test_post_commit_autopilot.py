@@ -2214,6 +2214,291 @@ class TestRound2CriticRemediations(unittest.TestCase):
       self.assertNotEqual(proc.returncode, 0)
       self.assertFalse(ApprovalStateStore(state_dir).load().has_armed_autopilot())
 
+  def test_autopilot_closeout_stamps_autopilot_deferred_without_inflating_axis2(
+      self,
+  ) -> None:
+    """GH-663: Autopilot closeout stamps autopilot_deferred/deferred instead of axis2 and rejects manual spoofing."""
+    import io
+
+    from lib.scars.closeout import (
+        CloseoutCoverageError,
+        CloseoutValidationError,
+        seal_scar_mining_receipt,
+        validate_scar_mining_receipt,
+    )
+    from lib.scars.miner import ScarMinerScript
+    from lib.scars.telemetry import ScarTelemetryStore
+
+    with tempfile.TemporaryDirectory() as tmp:
+      state_dir, tr_path = _arm_verified_t50_autopilot(
+          tmp, ticket_id="GH-663", active_target="T90"
+      )
+      with open(
+          os.path.join(state_dir, "40_critic_review_round1.json"),
+          "w",
+          encoding="utf-8",
+      ) as fh:
+        json.dump(
+            {
+                "round": 1,
+                "verdict": "REJECTED",
+                "pillars": {
+                    "intent": "ok",
+                    "verification": "ok",
+                    "architecture": "ok",
+                    "blast_radius": "ok",
+                    "reviewer_defense": "ok",
+                    "immune_defenses": "ok",
+                },
+                "blockers": [
+                    {
+                        "id": "BLOCKER-1",
+                        "pillar": "verification",
+                        "location": "app.py:12",
+                        "wound": "Missing edge test for null scar id.",
+                        "trap": "Assumed scar_id is always populated.",
+                        "diagnostic_invariant": "Add null scar_id isolation test.",
+                    }
+                ],
+                "non_blocking_observations": [],
+            },
+            fh,
+        )
+
+      telemetry_db = os.path.join(tmp, "scar_telemetry.db")
+      out_c = io.StringIO()
+      err_c = io.StringIO()
+      rc = ScarMinerScript().execute(
+          args=[
+              "closeout",
+              "--workspace",
+              tmp,
+              "--autopilot",
+              "--transcript",
+              tr_path,
+              "--telemetry-db",
+              telemetry_db,
+          ],
+          stdout=out_c,
+          stderr=err_c,
+      )
+      self.assertEqual(rc, 0, err_c.getvalue())
+      payload = json.loads(out_c.getvalue())
+      self.assertEqual(payload["disposition"], "autopilot_deferred")
+      self.assertEqual(payload["deferredCount"], 1)
+      self.assertEqual(payload["actionableCount"], 0)
+      self.assertEqual(len(payload["axisTriage"]), 1)
+      entry = payload["axisTriage"][0]
+      self.assertEqual(entry["disposition"], "autopilot_deferred")
+      self.assertEqual(entry["axis"], "deferred")
+      self.assertIs(entry["autopilotDeferred"], True)
+      self.assertEqual(entry["reference"], "GH-663")
+
+      valid, reason, loaded = validate_scar_mining_receipt(
+          state_dir, expected_ticket_id="GH-663"
+      )
+      self.assertTrue(valid, reason)
+      self.assertIsNotNone(loaded)
+      assert loaded is not None
+      self.assertEqual(loaded.disposition, "autopilot_deferred")
+
+      store = ScarTelemetryStore(telemetry_db)
+      stats = store.compute_stats(tier="all")
+      self.assertEqual(stats["summary"]["axisCounts"]["axis2"], 0)
+      self.assertEqual(stats["summary"]["autopilotDeferredCount"], 1)
+
+      # BLOCKER-1 (SCAR-TEST-0050): top-level and candidate-level autopilot_deferred spoofing
+      # outside autopilot_mode=True must specifically raise CloseoutCoverageError with TARGET90_AUTOPILOT_NOT_ARMED.
+      with self.assertRaises(CloseoutCoverageError) as top_ctx:
+        seal_scar_mining_receipt(
+            state_dir,
+            disposition="autopilot_deferred",
+            reason="Manual spoof attempt.",
+            autopilot_mode=False,
+        )
+      self.assertIn("TARGET90_AUTOPILOT_NOT_ARMED", str(top_ctx.exception))
+
+      with self.assertRaises(CloseoutCoverageError) as cand_ctx:
+        seal_scar_mining_receipt(
+            state_dir,
+            candidates=[
+                {
+                    "candidateIndex": 1,
+                    "axis": "deferred",
+                    "disposition": "autopilot_deferred",
+                    "summary": "Manual candidate spoof attempt.",
+                    "reference": "GH-663",
+                }
+            ],
+            autopilot_mode=False,
+        )
+      self.assertIn("TARGET90_AUTOPILOT_NOT_ARMED", str(cand_ctx.exception))
+
+      # BLOCKER-2: explicit aggregate disposition='autopilot_deferred' with candidates=None
+      # under armed autopilot_mode=True must reject fail-closed without writing a corrupt receipt.
+      receipt_path = os.path.join(state_dir, "90_scar_mining_receipt.json")
+      os.unlink(receipt_path)
+      with self.assertRaises(CloseoutValidationError):
+        seal_scar_mining_receipt(
+            state_dir,
+            disposition="autopilot_deferred",
+            reason="Explicit aggregate under armed autopilot.",
+            autopilot_mode=True,
+            transcript_path=tr_path,
+        )
+      self.assertFalse(os.path.isfile(receipt_path))
+
+      with self.assertRaises(CloseoutValidationError):
+        seal_scar_mining_receipt(
+            state_dir,
+            disposition="autopilot_deferred",
+            reason="Explicit aggregate with scar IDs.",
+            saved_scar_ids=("SCAR-ARCH-0001",),
+            autopilot_mode=True,
+            transcript_path=tr_path,
+        )
+      self.assertFalse(os.path.isfile(receipt_path))
+
+  def test_autopilot_closeout_update_history_and_make_finish_closing_telemetry_hint(
+      self,
+  ) -> None:
+    """GH-663: Autopilot closeout --update-history attaches session_audit and make finish prints a 2-4 line telemetry hint."""
+    import io
+
+    from lib.gates.state_machine import advance_workflow_target_outcome
+    from lib.scars.miner import MinedScarRecord, ScarMinerScript, SqliteScarStore
+
+    with tempfile.TemporaryDirectory() as tmp:
+      ws_dir = os.path.join(tmp, "repo")
+      fake_home = os.path.join(tmp, "home")
+      os.makedirs(ws_dir)
+      os.makedirs(fake_home)
+      state_dir, tr_path = _arm_verified_t50_autopilot(
+          ws_dir, ticket_id="GH-663", active_target="T90"
+      )
+      with open(
+          os.path.join(ws_dir, ".workflow", "history.json"),
+          "w",
+          encoding="utf-8",
+      ) as fh:
+        json.dump(
+            [
+                {
+                    "id": "GH-663",
+                    "title": "Autopilot telemetry fidelity",
+                    "branch": "feat/663-autopilot-telemetry-ranker",
+                }
+            ],
+            fh,
+        )
+      with open(
+          os.path.join(state_dir, "40_critic_review_round1.json"),
+          "w",
+          encoding="utf-8",
+      ) as fh:
+        json.dump(
+            {
+                "round": 1,
+                "verdict": "REJECTED",
+                "pillars": {
+                    "intent": "ok",
+                    "verification": "ok",
+                    "architecture": "ok",
+                    "blast_radius": "ok",
+                    "reviewer_defense": "ok",
+                    "immune_defenses": "ok",
+                },
+                "blockers": [
+                    {
+                        "id": "BLOCKER-1",
+                        "pillar": "verification",
+                        "location": "app.py:4",
+                        "wound": "Missing offline ranker boundary test.",
+                        "trap": "Assumed ranker never skips unresolved rows.",
+                        "diagnostic_invariant": "Verify fail-closed exclusion.",
+                    }
+                ],
+                "non_blocking_observations": [],
+            },
+            fh,
+        )
+
+      proj_db = os.path.join(ws_dir, ".workflow", "scars", "scars_registry.db")
+      saved = SqliteScarStore().save_scar(
+          proj_db,
+          MinedScarRecord(
+              title="Autopilot Candidate Scar",
+              category="ARCH",
+              wound="Repeated architecture mistake occurred.",
+              trap="Skipped boundary check.",
+              reflex="Enforce boundary check before dispatch.",
+              socratic_probe="Does this boundary check run before dispatch?",
+          ),
+          tier="project",
+      )
+      scar_id = saved["scarId"]
+      with open(
+          os.path.join(state_dir, "loaded_scars.json"),
+          "w",
+          encoding="utf-8",
+      ) as fh:
+        json.dump({"loadedIds": [scar_id]}, fh)
+
+      tel_db = os.path.join(tmp, "scar_telemetry.db")
+      out_c, err_c = io.StringIO(), io.StringIO()
+      rc = ScarMinerScript().execute(
+          args=[
+              "closeout",
+              "--workspace",
+              ws_dir,
+              "--home",
+              fake_home,
+              "--autopilot",
+              "--update-history",
+              "--threshold",
+              "1",
+              "--transcript",
+              tr_path,
+              "--telemetry-db",
+              tel_db,
+          ],
+          stdout=out_c,
+          stderr=err_c,
+      )
+      self.assertEqual(rc, 0, err_c.getvalue())
+      payload = json.loads(out_c.getvalue())
+      self.assertTrue(payload.get("historyUpdated"))
+      with open(
+          os.path.join(ws_dir, ".workflow", "history.json"),
+          "r",
+          encoding="utf-8",
+      ) as fh:
+        hist_entries = json.load(fh)
+      self.assertIn("session_audit", hist_entries[0])
+
+      res_fin = advance_workflow_target_outcome(
+          "T90",
+          "T90",
+          evidence={"complete": True, "skipMainFetch": True},
+          workspace_dir=ws_dir,
+          state_dir=state_dir,
+      )
+      self.assertTrue(res_fin.ok, res_fin.message)
+      self.assertIn(scar_id, res_fin.message)
+      self.assertIn("deferred 1 earlier-round regret", res_fin.message)
+      self.assertIn(
+          "python3 scripts/maintain_scars.py automation-candidates",
+          res_fin.message,
+      )
+      self.assertIn(
+          "python3 scripts/maintain_scars.py deferred-regrets",
+          res_fin.message,
+      )
+      self.assertIn(
+          "python3 scripts/scar_miner.py upstream-feedback --mode stats",
+          res_fin.message,
+      )
+
 
 if __name__ == "__main__":
   unittest.main()

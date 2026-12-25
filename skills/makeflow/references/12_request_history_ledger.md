@@ -196,7 +196,12 @@ Run these steps during Target 90 after a pull request merges:
 
 When verified human-armed Post-Commit Autopilot is active in `.workflow/state/approvals.json`:
 
-1. Run `python3 scripts/scar_miner.py closeout --workspace . --autopilot` to seal `.workflow/state/90_scar_mining_receipt.json` without interactive lesson-triage pickers. Running `--autopilot` without verified human-armed autopilot fails closed with exit code `2` (`SCAR-PROC-0102`).
-2. Update `.workflow/history.json` and `.workflow/history.md` via `python3 scripts/history_ledger.py add` and update `CHANGELOG.md` via `python3 scripts/changelog.py add` (using `show-unreleased` to inspect `## [Unreleased]`). Never read full ledger or changelog files into context. Run `make test`, commit, and push `main` without interactive pauses. `PreToolUse` honors verified Target 90 autopilot while keeping destructive Git commands blocked.
-3. Skip the interactive SemVer release picker (`Unreleased`, `patch`, `minor`, `major`). Leave entries under `## [Unreleased]`, then run `make -f .workflow/state/Makefile finish`.
-4. Running `make finish` clears `.workflow/state/approvals.json` so autopilot never carries over to the next ticket.
+1. Update `.workflow/history.json` and `.workflow/history.md` via `python3 scripts/history_ledger.py add` and update `CHANGELOG.md` via `python3 scripts/changelog.py add` (using `show-unreleased` to inspect `## [Unreleased]`). Never read full ledger or changelog files into context.
+2. Run `python3 scripts/scar_miner.py closeout --workspace . --autopilot --update-history` without interactive pickers. This seals `.workflow/state/90_scar_mining_receipt.json` and attaches path-free `session_audit` metrics to `.workflow/history.json`. Autopilot stamps earlier-round regret signals as `autopilot_deferred` instead of human `axis2`. Running `--autopilot` without verified human-armed autopilot fails closed with exit code `2` (`SCAR-PROC-0102`).
+3. Run `make test`, commit, and push `main` without interactive pauses. `PreToolUse` honors verified Target 90 autopilot while keeping destructive Git commands blocked.
+4. Skip the interactive SemVer release picker (`Unreleased`, `patch`, `minor`, `major`). Leave entries under `## [Unreleased]`, then run `make -f .workflow/state/Makefile finish`.
+5. Running `make finish` prints a concise 2 to 4 line non-blocking summary when automation candidates crossed threshold or regret items were deferred. It never calls GitHub automatically (`SCAR-PROC-0108`). It then clears `.workflow/state/approvals.json` so autopilot never carries over to the next ticket.
+6. Run offline batch reviews at your convenience without blocking tickets:
+   - Rank non-enforced active SQLite scars read-only: `python3 scripts/maintain_scars.py automation-candidates`
+   - Inspect unreviewed autopilot-deferred regret summaries read-only: `python3 scripts/maintain_scars.py deferred-regrets`
+   - Preview opt-in sanitized bundled telemetry before any GitHub post: `python3 scripts/scar_miner.py upstream-feedback --mode stats`

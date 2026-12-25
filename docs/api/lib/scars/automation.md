@@ -138,6 +138,26 @@ Args:
 Returns:
   Frozen ``AutomationEvaluationReport`` with sorted candidates and summary.
 
+#### `SessionAutomationEvaluator.evaluate_global(self, *, tier: str = 'all', min_cited: int = 0, sort_by: str = 'exposed') -> AutomationEvaluationReport`
+
+Rank all non-enforced active SQLite scars in ``telemetry_metrics`` offline.
+
+Reuses shadowed metadata resolution, fail-closed exclusion of enforced,
+inactive, and unresolved scars, and ``classify_enforcement_mechanisms()``
+without incrementing exposure counts for a synthetic active session.
+
+Args:
+  tier: SQLite tier filter (``all``, ``bundled``, ``user``, ``project``,
+    or ``custom``).
+  min_cited: Non-negative minimum ``N_cited`` filter (default ``0``).
+  sort_by: Ranking sort key (``exposed``, ``cited``, or ``regressions``).
+
+Returns:
+  Frozen ``AutomationEvaluationReport`` containing ranked candidates.
+
+Raises:
+  ValueError: If ``tier``, ``min_cited``, or ``sort_by`` is invalid.
+
 ## Functions
 
 ### `resolve_automation_exposure_threshold(config: Optional[Mapping[str, Any]] = None, *, override: Optional[int] = None) -> int`
@@ -182,6 +202,21 @@ Args:
 
 Returns:
   Non-empty ordered tuple of unique ``EnforcementOption`` recommendations.
+
+### `render_automation_candidates_text(report: AutomationEvaluationReport, *, telemetry_db_path: str = '', tier: str = 'all', min_cited: int = 0, sort_by: str = 'exposed') -> str`
+
+Render an offline global automation-candidate ranking report as plain text.
+
+Args:
+  report: Frozen ``AutomationEvaluationReport`` from ``evaluate_global()``.
+  telemetry_db_path: Optional resolved path to ``scar_telemetry.db``.
+  tier: Active SQLite tier filter label.
+  min_cited: Active minimum citation count filter.
+  sort_by: Active ranking sort key.
+
+Returns:
+  Human-readable multi-line plain-text summary with metrics, enforcement
+  mechanisms, and next CLI steps.
 
 ### `render_automation_candidates_markdown(report: Optional[AutomationEvaluationReport]) -> str`
 

@@ -104,18 +104,22 @@ Returns:
 Raises:
   ValueError: If ``repo_fingerprint`` is empty.
 
-#### `ScarTelemetryStore.record_axis_event(self, *, run_id: str, axis: str, disposition: str, scar_id: Optional[str] = None, source_tier: Optional[str] = None, recorded_at: Optional[str] = None) -> Dict[str, Any]`
+#### `ScarTelemetryStore.record_axis_event(self, *, run_id: str, axis: str, disposition: str, scar_id: Optional[str] = None, source_tier: Optional[str] = None, recorded_at: Optional[str] = None, summary: Optional[str] = None, reference: Optional[str] = None) -> Dict[str, Any]`
 
 Append one validated Tri-Axis event to ``axis_events`` for an existing run.
 
 Args:
   run_id: Target ``ticket_runs.run_id`` identifier.
-  axis: Canonical Tri-Axis value (``axis1``, ``axis2``, ``axis3a``, ``axis3b``).
+  axis: Canonical Tri-Axis value (``axis1``, ``axis2``, ``axis3a``, ``axis3b``),
+    or ``deferred`` strictly when ``disposition == "autopilot_deferred"``.
   disposition: Canonical disposition (``saved``, ``hybrid``, ``automated``,
-    ``dismissed``, ``already_handled``, or ``upstream_bug``).
+    ``dismissed``, ``already_handled``, ``autopilot_deferred``, or
+    ``upstream_bug``).
   scar_id: Optional associated scar identifier.
   source_tier: Optional associated source tier.
   recorded_at: Optional UTC ISO-8601 timestamp override.
+  summary: Optional concise plain-English summary text.
+  reference: Optional ticket or issue reference string.
 
 Returns:
   Dictionary summarizing the inserted axis event.
@@ -181,6 +185,19 @@ Returns:
 
 Raises:
   ValueError: If ``tier`` is not in ``VALID_STATS_TIERS``.
+
+#### `ScarTelemetryStore.list_deferred_regrets(self, *, ticket_id: Optional[str] = None) -> List[Dict[str, Any]]`
+
+List unreviewed autopilot-deferred regret summaries strictly read-only.
+
+Supports legacy ``scar_telemetry.db`` files lacking ``summary`` or
+``reference`` columns on ``axis_events`` without mutating the database.
+
+Args:
+  ticket_id: Optional ticket identifier filter (case-insensitive).
+
+Returns:
+  List of deferred regret dictionaries ordered newest-run first.
 
 ## Functions
 

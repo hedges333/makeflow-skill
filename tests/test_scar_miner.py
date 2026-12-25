@@ -3762,6 +3762,169 @@ class TestRound1BlockerAndNboRemediation(unittest.TestCase):
       )
       self.assertNotEqual(rc_bad, 0)
 
+  def test_closeout_persists_automation_candidates_on_receipt_and_formats_closing_hint(
+      self,
+  ) -> None:
+    """GH-663: closeout persists crossed automationCandidates on 90_scar_mining_receipt.json for make finish hint."""
+    from lib.scars.closeout import (
+        ScarMiningReceipt,
+        Target90CloseoutStore,
+        format_target90_closing_telemetry_hint,
+    )
+    from lib.scars.telemetry import ScarTelemetryStore, compute_repo_fingerprint
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      ws_dir = os.path.join(tmp_dir, "workspace")
+      fake_home = os.path.join(tmp_dir, "home")
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir)
+      os.makedirs(fake_home)
+      proj_db = os.path.join(ws_dir, ".workflow", "scars", "scars_registry.db")
+      tel_db = os.path.join(tmp_dir, "scar_telemetry.db")
+
+      saved = SqliteScarStore().save_scar(
+          proj_db,
+          _sample_record(title="Repeated Project SQLite Scar", category="DB"),
+          tier="project",
+      )
+      scar_id = saved["scarId"]
+
+      store = ScarTelemetryStore(tel_db)
+      fp = compute_repo_fingerprint(ws_dir)
+      for prior_idx in (1, 2):
+        store.ingest_receipt(
+            ScarMiningReceipt(
+                schema_version=1,
+                ticket_id=f"GH-89{prior_idx}",
+                disposition="no_scars",
+                reason="Prior clean run.",
+                regret_signal_count=0,
+                scars_exposed=(
+                    {"scarId": scar_id, "sourceTier": "project", "exposureKind": "queried"},
+                ),
+                sealed_at=f"2026-12-23T1{prior_idx}:00:00Z",
+            ),
+            repo_fingerprint=fp,
+            makeflow_version="1.0.0",
+        )
+
+      with open(os.path.join(state_dir, "10_ticket.json"), "w", encoding="utf-8") as fh:
+        json.dump({"ticketId": "GH-900"}, fh)
+      with open(os.path.join(state_dir, "loaded_scars.json"), "w", encoding="utf-8") as fh:
+        json.dump({"loadedIds": [scar_id]}, fh)
+
+      out, err = io.StringIO(), io.StringIO()
+      rc = ScarMinerScript().execute(
+          args=[
+              "closeout",
+              "--workspace",
+              ws_dir,
+              "--home",
+              fake_home,
+              "--telemetry-db",
+              tel_db,
+              "--no-scars",
+              "--reason",
+              "Clean closeout.",
+              "--threshold",
+              "3",
+          ],
+          stdout=out,
+          stderr=err,
+      )
+      self.assertEqual(rc, 0, msg=err.getvalue())
+      payload = json.loads(out.getvalue())
+      self.assertEqual(payload["automationCandidateCount"], 1)
+
+      persisted = Target90CloseoutStore(state_dir).load()
+      self.assertIsNotNone(persisted)
+      assert persisted is not None
+      self.assertEqual(len(persisted.automation_candidates), 1)
+      self.assertEqual(persisted.automation_candidates[0]["scarId"], scar_id)
+
+      hint = format_target90_closing_telemetry_hint(persisted)
+      hint_lines = [ln for ln in hint.splitlines() if ln.strip()]
+      self.assertGreaterEqual(len(hint_lines), 2)
+      self.assertLessEqual(len(hint_lines), 4)
+      self.assertIn(scar_id, hint)
+      self.assertIn("python3 scripts/maintain_scars.py automation-candidates", hint)
+      self.assertIn("python3 scripts/scar_miner.py upstream-feedback --mode stats", hint)
+
+      # Clean receipt with neither automation candidates nor deferred regrets emits empty hint
+      clean_receipt = ScarMiningReceipt(
+          schema_version=1,
+          ticket_id="GH-901",
+          disposition="no_scars",
+          reason="Zero candidates and zero deferred.",
+          regret_signal_count=0,
+      )
+      self.assertEqual(format_target90_closing_telemetry_hint(clean_receipt), "")
+
+      # NBO-2: deferred-only hint and >5 candidates truncation
+      deferred_only = ScarMiningReceipt(
+          schema_version=1,
+          ticket_id="GH-902",
+          disposition="autopilot_deferred",
+          reason="Deferred under autopilot.",
+          regret_signal_count=2,
+          axis_triage=(
+              {
+                  "candidateIndex": 1,
+                  "axis": "deferred",
+                  "disposition": "autopilot_deferred",
+                  "autopilotDeferred": True,
+                  "summary": "Item one.",
+                  "reference": "GH-902",
+              },
+              {
+                  "candidateIndex": 2,
+                  "axis": "deferred",
+                  "disposition": "autopilot_deferred",
+                  "autopilotDeferred": True,
+                  "summary": "Item two.",
+                  "reference": "GH-902",
+              },
+          ),
+      )
+      def_hint = format_target90_closing_telemetry_hint(deferred_only)
+      def_lines = [ln for ln in def_hint.splitlines() if ln.strip()]
+      self.assertEqual(len(def_lines), 3)
+      self.assertIn("deferred 2 earlier-round regret items", def_hint)
+      self.assertIn("maintain_scars.py deferred-regrets", def_hint)
+
+      many_cands = ScarMiningReceipt(
+          schema_version=1,
+          ticket_id="GH-903",
+          disposition="no_scars",
+          reason="Seven candidates.",
+          regret_signal_count=0,
+          automation_candidates=tuple(
+              {"scarId": f"SCAR-DB-000{i}"} for i in range(1, 8)
+          ),
+      )
+      many_hint = format_target90_closing_telemetry_hint(many_cands)
+      self.assertIn("(+2 more)", many_hint)
+      self.assertIn("SCAR-DB-0005", many_hint)
+      self.assertNotIn("SCAR-DB-0006", many_hint)
+
+      # NBO-1: parse_candidate_disposition_spec explicitly rejects autopilot_deferred
+      from lib.scars.closeout import (
+          CloseoutValidationError,
+          parse_candidate_disposition_spec,
+      )
+
+      for raw_spec in (
+          "1:autopilot_deferred:deferred:GH-663",
+          "1:autopilot_deferred:axis2:GH-663",
+      ):
+        with self.assertRaises(CloseoutValidationError) as ctx_spec:
+          parse_candidate_disposition_spec(raw_spec)
+        self.assertIn("--autopilot", str(ctx_spec.exception))
+
+      with self.assertRaises(CloseoutValidationError) as ctx_unknown:
+        parse_candidate_disposition_spec("1:bogus:axis1")
+      self.assertNotIn("autopilot_deferred", str(ctx_unknown.exception))
+
 
 if __name__ == "__main__":
   unittest.main()

@@ -2069,6 +2069,25 @@ def _run_target90_session_audit_notice(
   return ""
 
 
+def _run_target90_closing_telemetry_hint(state_dir: str) -> str:
+  """Formats a non-blocking closing telemetry summary from ``90_scar_mining_receipt.json``."""
+  if not state_dir or not os.path.isdir(state_dir):
+    return ""
+  try:
+    from lib.scars.closeout import (
+        Target90CloseoutStore,
+        format_target90_closing_telemetry_hint,
+    )
+
+    receipt = Target90CloseoutStore(state_dir).load()
+    hint = format_target90_closing_telemetry_hint(receipt)
+    if hint:
+      return "\n" + hint
+  except (ImportError, OSError, ValueError, TypeError):
+    return ""
+  return ""
+
+
 def _finalize_completed_ticket(
     state_dir: str,
     workspace_dir: str,
@@ -3030,6 +3049,7 @@ def advance_workflow_target_outcome(
   stash_notice = ""
   audit_notice = ""
   incremental_notice = ""
+  telemetry_hint = ""
   if state_dir and os.path.isdir(state_dir):
     if bool(ev.get("complete")) and next_t == "T90":
       closeout_err = _validate_target90_closeout_prerequisites(
@@ -3040,6 +3060,7 @@ def advance_workflow_target_outcome(
       audit_notice = _run_target90_session_audit_notice(
           state_dir, transcript_path=transcript_path
       )
+      telemetry_hint = _run_target90_closing_telemetry_hint(state_dir)
       _finalize_completed_ticket(state_dir, eff_ws, current)
       stash_notice = _check_git_stash_notice(eff_ws)
     else:
@@ -3075,7 +3096,7 @@ def advance_workflow_target_outcome(
       message=(
           f"SUCCESS: Target transition {current} -> {next_t} passed."
           f" {breadcrumbs.format_inline()}{sync_msg}{wip_squash_notice}"
-          f"{audit_notice}{stash_notice}{incremental_notice}{template_suffix}"
+          f"{audit_notice}{stash_notice}{telemetry_hint}{incremental_notice}{template_suffix}"
       ),
   )
 

@@ -6,7 +6,7 @@
 
 Deterministic CLI library for interactive synthetic scar maintenance and local telemetry (GH-357, GH-378, GH-391, GH-394, GH-507).
 
-Provides ``MaintainScarsScript`` (``BaseScript`` Template Method) with eight
+Provides ``MaintainScarsScript`` (``BaseScript`` Template Method) with eleven
 subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_upstream/``,
 ``skills/makeflow/data/scars_registry.db``, and user-local ``scar_telemetry.db``:
 
@@ -40,8 +40,15 @@ subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_upst
   ``rollback``) and optional monitored invariant in user-local
   ``scar_telemetry.db`` without dirtying consumer Git history.
 - ``stats``: Aggregates local cross-repo ``N_exposed``, ``W_soak`` outcomes,
-  Axis 1 failure rates, Axis 3a/3b counts, and zero-exposure scars across
-  tiers with zero network transfer.
+  Axis 1 failure rates, Axis 3a/3b counts, ``autopilotDeferredCount``, and
+  zero-exposure scars across tiers with zero network transfer.
+- ``automation-candidates``: Ranks all non-enforced active SQLite scars in
+  ``scar_telemetry.db`` strictly read-only with ``--tier``, ``--threshold``,
+  ``--min-cited``, ``--sort``, and ``--format`` options.
+- ``deferred-regrets``: Lists unreviewed autopilot-deferred regret summaries
+  from ``scar_telemetry.db`` strictly read-only for optional offline triage.
+- ``keyword-feedback``: Aggregates per-query scar relevance counters from
+  tracking issue comments or local telemetry to highlight noisy keywords.
 
 ## Classes
 
@@ -66,7 +73,8 @@ Execute the requested maintainer subcommand against JSON source trees or SQLite.
 
 Opens SQLite strictly read-only for ``pending``, ``validate``, and ``query``.
 When ``upstream_dir`` is active, reads and writes per-scar JSON source files
-and rebuilds SQLite deterministically. Routes ``soak`` and ``stats`` to
+and rebuilds SQLite deterministically. Routes ``soak``, ``stats``,
+``deferred-regrets``, ``automation-candidates``, and ``keyword-feedback`` to
 user-local ``scar_telemetry.db`` independently of ``scars_registry.db``.
 
 Returns:

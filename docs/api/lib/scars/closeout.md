@@ -112,10 +112,11 @@ Attributes:
   schema_version: Integer schema version (currently ``1``).
   ticket_id: Canonical ticket identifier bound to this closeout.
   disposition: Closeout outcome (``no_scars``, ``saved``, ``hybrid``,
-    ``automated``, ``dismissed``, or ``already_handled``).
+    ``automated``, ``dismissed``, ``already_handled``, or
+    ``autopilot_deferred``).
   reason: Concise explanation of the closeout decision.
   regret_signal_count: Number of objective regret signals present at audit.
-  axis_triage: Tuple of Tri-Axis classification records.
+  axis_triage: Tuple of Tri-Axis or ``autopilot_deferred`` classification records.
   saved_scar_ids: Tuple of scar IDs saved during Target 90.
   hybrid_scar_ids: Tuple of scar IDs transitioned to ``hybrid`` during Target 90.
   automated_scar_ids: Tuple of scar IDs transitioned to ``automated`` during Target 90.
@@ -127,6 +128,9 @@ Attributes:
   tdd_forensic_anomalies: Observed TDD receipt forensic anomaly count.
   sealed_at: UTC ISO-8601 timestamp when the receipt was sealed.
   session_audit: Optional scoped session transcript audit summary (GH-419).
+  query_relevance_deltas: Optional per-query scar relevance deltas (GH-520).
+  automation_candidates: Optional threshold-crossing ``AutomationCandidate``
+    dictionaries persisted at closeout for ``make finish`` hints (GH-663).
 
 #### `ScarMiningReceipt.to_dict(self) -> Dict[str, Any]`
 
@@ -226,6 +230,20 @@ Args:
 
 Returns:
   Formatted plain-English Markdown retrospective briefing template.
+
+### `format_target90_closing_telemetry_hint(receipt: Optional[ScarMiningReceipt]) -> str`
+
+Format a concise 2 to 4 line non-blocking closing telemetry summary for ``make finish``.
+
+Returns an empty string when ``receipt`` contains neither threshold-crossing
+``automationCandidates`` nor ``autopilot_deferred`` regret items.
+
+Args:
+  receipt: Loaded ``ScarMiningReceipt`` from ``90_scar_mining_receipt.json``.
+
+Returns:
+  Concise 2 to 4 line Simple English summary string, or ``""`` when nothing
+  needs offline follow-up.
 
 ### `evaluate_session_automation_candidates(scars_exposed: Sequence[Any], *, cited_scar_ids: Sequence[str] = (), ticket_id: str = '', workspace_dir: Optional[str] = None, telemetry_db_path: Optional[str] = None, exposure_threshold: Optional[int] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, config: Optional[Dict[str, Any]] = None, current_run_id: str = '') -> Any`
 

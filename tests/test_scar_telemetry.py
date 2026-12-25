@@ -421,7 +421,8 @@ class TestMaintainScarsSoakAndStats(unittest.TestCase):
       self.assertEqual(wire_stat["soakHotfix"], 1)
       self.assertEqual(wire_stat["axis1Regressions"], 1)
       self.assertEqual(wire_stat["axis1FailureRate"], 0.5)
-      self.assertEqual(wire_stat["axis3bCount"], 1)
+      # GH-663: unscoped scar_id=None axis3b stays in summary.axis3bCount, not per-scar
+      self.assertEqual(wire_stat["axis3bCount"], 0)
 
       self.assertEqual(
           stats["zeroExposureScars"],
@@ -1317,7 +1318,7 @@ class TestCollidingScarTelemetryKeying(unittest.TestCase):
       )
       self.assertIsNone(ev["sourceTier"])
 
-      # Run 3: untargeted run-level event (scar_id=None, source_tier=None) still rolls up as before
+      # Run 3: untargeted run-level event (scar_id=None, source_tier=None) aggregates in summary only (GH-663)
       r_run_level = store.ingest_receipt(
           ScarMiningReceipt(
               schema_version=1,
@@ -1354,8 +1355,8 @@ class TestCollidingScarTelemetryKeying(unittest.TestCase):
         self.assertEqual(by_key[colliding_key]["axis3aCount"], 0, msg=colliding_key)
         self.assertEqual(by_key[colliding_key]["axis3bCount"], 0, msg=colliding_key)
 
-      # Untargeted run-level event still attributes to exposed scar in that run
-      self.assertEqual(by_key[("SCAR-WIRE-0001", "bundled")]["axis3bCount"], 1)
+      # GH-663: untargeted run-level event (scar_id=None) does not pollute unrelated exposed scars
+      self.assertEqual(by_key[("SCAR-WIRE-0001", "bundled")]["axis3bCount"], 0)
 
       metrics = store.get_scar_exposure_metrics(scar_ids=("SCAR-ARCH-0005",))
       self.assertEqual(metrics[("SCAR-ARCH-0005", "bundled")]["axis1Regressions"], 0)
@@ -1469,6 +1470,360 @@ class TestCollidingScarTelemetryKeying(unittest.TestCase):
           scar_id="SCAR-ARCH-0005",
       )
       self.assertEqual(ev["sourceTier"], "bundled")
+
+  def test_unscoped_null_scar_id_axis_events_do_not_pollute_unrelated_exposed_scars(
+      self,
+  ) -> None:
+    """GH-663: scar_id=None axis events update summary.axisCounts without polluting exposed scars while preserving soak regressions."""
+    from lib.scars.closeout import ScarMiningReceipt
+    from lib.scars.telemetry import ScarTelemetryStore, compute_repo_fingerprint
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      db_path = os.path.join(tmp_dir, "unscoped_isolation.db")
+      store = ScarTelemetryStore(db_path)
+      fp = compute_repo_fingerprint(os.path.join(tmp_dir, "repo"))
+
+      # Run 1: broad search hit SCAR-A2UI-0001 (N_cited=0) + unscoped scar_id=None axis1/axis3a/axis3b events
+      store.ingest_receipt(
+          ScarMiningReceipt(
+              schema_version=1,
+              ticket_id="GH-663-R1",
+              disposition="dismissed",
+              reason="Unscoped run-level events.",
+              regret_signal_count=3,
+              axis_triage=(
+                  {"candidateIndex": 1, "axis": "axis1", "disposition": "dismissed", "reason": "Unscoped trap"},
+                  {"candidateIndex": 2, "axis": "axis3a", "disposition": "dismissed", "reason": "Unscoped harness"},
+                  {"candidateIndex": 3, "axis": "axis3b", "disposition": "dismissed", "reason": "Unscoped makeflow bug"},
+              ),
+              scars_exposed=(
+                  {"scarId": "SCAR-A2UI-0001", "sourceTier": "bundled", "exposureKind": "queried"},
+                  {"scarId": "SCAR-WIRE-0001", "sourceTier": "bundled", "exposureKind": "queried"},
+              ),
+              sealed_at="2026-12-24T10:00:00Z",
+          ),
+          repo_fingerprint=fp,
+          makeflow_version="1.0.0",
+          cited_scar_ids=("SCAR-WIRE-0001",),
+      )
+
+      # Run 2: explicit scar-scoped axis1 event for SCAR-WIRE-0001 only
+      store.ingest_receipt(
+          ScarMiningReceipt(
+              schema_version=1,
+              ticket_id="GH-663-R2",
+              disposition="saved",
+              reason="Scoped axis1 on SCAR-WIRE-0001.",
+              regret_signal_count=1,
+              saved_scar_ids=("SCAR-WIRE-0001",),
+              axis_triage=(
+                  {
+                      "candidateIndex": 1,
+                      "axis": "axis1",
+                      "disposition": "saved",
+                      "scarId": "SCAR-WIRE-0001",
+                      "sourceTier": "bundled",
+                  },
+              ),
+              scars_exposed=(
+                  {"scarId": "SCAR-WIRE-0001", "sourceTier": "bundled", "exposureKind": "queried"},
+              ),
+              sealed_at="2026-12-24T11:00:00Z",
+          ),
+          repo_fingerprint=fp,
+          makeflow_version="1.0.0",
+      )
+
+      # Run 3 & 4: soak hotfix and rollback still credit axis1Regressions on exposed scars
+      store.ingest_receipt(
+          ScarMiningReceipt(
+              schema_version=1,
+              ticket_id="GH-663-R3",
+              disposition="no_scars",
+              reason="Clean closeout before hotfix.",
+              regret_signal_count=0,
+              scars_exposed=(
+                  {"scarId": "SCAR-A2UI-0001", "sourceTier": "bundled", "exposureKind": "queried"},
+              ),
+              sealed_at="2026-12-24T12:00:00Z",
+          ),
+          repo_fingerprint=fp,
+          makeflow_version="1.0.0",
+      )
+      store.update_soak(ticket_id="GH-663-R3", soak_status="hotfix", repo_fingerprint=fp)
+
+      store.ingest_receipt(
+          ScarMiningReceipt(
+              schema_version=1,
+              ticket_id="GH-663-R4",
+              disposition="no_scars",
+              reason="Clean closeout before rollback.",
+              regret_signal_count=0,
+              scars_exposed=(
+                  {"scarId": "SCAR-A2UI-0001", "sourceTier": "bundled", "exposureKind": "queried"},
+              ),
+              sealed_at="2026-12-24T13:00:00Z",
+          ),
+          repo_fingerprint=fp,
+          makeflow_version="1.0.0",
+      )
+      store.update_soak(ticket_id="GH-663-R4", soak_status="rollback", repo_fingerprint=fp)
+
+      stats = store.compute_stats(tier="all")
+      self.assertEqual(stats["summary"]["axisCounts"]["axis1"], 2)
+      self.assertEqual(stats["summary"]["axisCounts"]["axis3a"], 1)
+      self.assertEqual(stats["summary"]["axisCounts"]["axis3b"], 1)
+
+      by_key = {(row["scarId"], row["sourceTier"]): row for row in stats["scars"]}
+      a2ui = by_key[("SCAR-A2UI-0001", "bundled")]
+      self.assertEqual(a2ui["nExposed"], 3)
+      self.assertEqual(a2ui["nCited"], 0)
+      self.assertEqual(a2ui["soakHotfix"], 1)
+      self.assertEqual(a2ui["soakRollback"], 1)
+      self.assertEqual(a2ui["axis1Regressions"], 2)
+      self.assertEqual(a2ui["axis3aCount"], 0)
+      self.assertEqual(a2ui["axis3bCount"], 0)
+
+      wire = by_key[("SCAR-WIRE-0001", "bundled")]
+      self.assertEqual(wire["nExposed"], 2)
+      self.assertEqual(wire["nCited"], 1)
+      self.assertEqual(wire["axis1Regressions"], 1)
+      self.assertEqual(wire["axis3aCount"], 0)
+      self.assertEqual(wire["axis3bCount"], 0)
+
+  def test_autopilot_deferred_events_do_not_inflate_human_axis2_and_list_read_only(
+      self,
+  ) -> None:
+    """GH-663: autopilot_deferred records stay out of human axis2 counts and list cleanly read-only."""
+    from lib.scars.closeout import VALID_TRI_AXIS, ScarMiningReceipt
+    from lib.scars.telemetry import ScarTelemetryStore, compute_repo_fingerprint
+
+    self.assertEqual(VALID_TRI_AXIS, ("axis1", "axis2", "axis3a", "axis3b"))
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      db_path = os.path.join(tmp_dir, "deferred.db")
+      store = ScarTelemetryStore(db_path)
+      fp = compute_repo_fingerprint(os.path.join(tmp_dir, "repo"))
+
+      store.ingest_receipt(
+          ScarMiningReceipt(
+              schema_version=1,
+              ticket_id="GH-663-HUMAN",
+              disposition="dismissed",
+              reason="Human stochastic slip.",
+              regret_signal_count=1,
+              axis_triage=(
+                  {
+                      "candidateIndex": 1,
+                      "axis": "axis2",
+                      "disposition": "dismissed",
+                      "reason": "One-off slip",
+                  },
+              ),
+              scars_exposed=(
+                  {"scarId": "SCAR-WIRE-0001", "sourceTier": "bundled", "exposureKind": "queried"},
+              ),
+              sealed_at="2026-12-24T15:00:00Z",
+          ),
+          repo_fingerprint=fp,
+          makeflow_version="1.0.0",
+      )
+
+      store.ingest_receipt(
+          ScarMiningReceipt(
+              schema_version=1,
+              ticket_id="GH-663-AUTO",
+              disposition="autopilot_deferred",
+              reason="Autopilot deferred triage.",
+              regret_signal_count=1,
+              axis_triage=(
+                  {
+                      "candidateIndex": 1,
+                      "axis": "deferred",
+                      "disposition": "autopilot_deferred",
+                      "autopilotDeferred": True,
+                      "summary": "Round 1 missing edge test.",
+                      "reference": "GH-663-AUTO",
+                      "reason": "Autopilot deferred triage.",
+                  },
+              ),
+              scars_exposed=(
+                  {"scarId": "SCAR-WIRE-0001", "sourceTier": "bundled", "exposureKind": "queried"},
+              ),
+              sealed_at="2026-12-24T15:10:00Z",
+          ),
+          repo_fingerprint=fp,
+          makeflow_version="1.0.0",
+      )
+
+      stats = store.compute_stats(tier="all")
+      self.assertEqual(stats["summary"]["axisCounts"]["axis2"], 1)
+      self.assertEqual(stats["summary"]["autopilotDeferredCount"], 1)
+
+      deferred = store.list_deferred_regrets()
+      self.assertEqual(len(deferred), 1)
+      self.assertEqual(deferred[0]["ticketId"], "GH-663-AUTO")
+      self.assertEqual(deferred[0]["disposition"], "autopilot_deferred")
+      self.assertEqual(deferred[0]["summary"], "Round 1 missing edge test.")
+      self.assertEqual(deferred[0]["reference"], "GH-663-AUTO")
+
+      filtered_empty = store.list_deferred_regrets(ticket_id="GH-663-HUMAN")
+      self.assertEqual(filtered_empty, [])
+      filtered_match = store.list_deferred_regrets(ticket_id="GH-663-AUTO")
+      self.assertEqual(len(filtered_match), 1)
+
+  def test_legacy_telemetry_db_without_summary_columns_reads_and_migrates_idempotently(
+      self,
+  ) -> None:
+    """GH-663 / SCAR-DB-0004: Legacy scar_telemetry.db without axis_events summary/reference columns reads cleanly and upgrades idempotently."""
+    from lib.scars.closeout import ScarMiningReceipt
+    from lib.scars.telemetry import ScarTelemetryStore, compute_repo_fingerprint
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      db_path = os.path.join(tmp_dir, "legacy_telemetry.db")
+      conn = sqlite3.connect(db_path)
+      try:
+        conn.executescript(
+            """
+            CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
+            CREATE TABLE ticket_runs (
+                run_id TEXT PRIMARY KEY,
+                repo_fingerprint TEXT NOT NULL,
+                ticket_id TEXT NOT NULL,
+                makeflow_version TEXT NOT NULL,
+                completed_at TEXT NOT NULL,
+                critic_rounds INTEGER NOT NULL DEFAULT 0,
+                critic_blockers INTEGER NOT NULL DEFAULT 0,
+                bot_findings_accepted INTEGER NOT NULL DEFAULT 0,
+                soak_status TEXT NOT NULL DEFAULT 'pending',
+                soak_invariant TEXT,
+                soak_updated_at TEXT
+            );
+            CREATE TABLE scar_exposures (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                run_id TEXT NOT NULL,
+                scar_id TEXT NOT NULL,
+                source_tier TEXT NOT NULL,
+                exposure_kind TEXT NOT NULL
+            );
+            CREATE TABLE axis_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                run_id TEXT NOT NULL,
+                scar_id TEXT,
+                source_tier TEXT,
+                axis TEXT NOT NULL,
+                disposition TEXT NOT NULL,
+                recorded_at TEXT NOT NULL
+            );
+            """
+        )
+        conn.execute(
+            "INSERT INTO ticket_runs (run_id, repo_fingerprint, ticket_id, makeflow_version, completed_at) "
+            "VALUES ('legacy-r1', 'fp1', 'GH-10', '1.0.0', '2026-12-01T00:00:00Z')"
+        )
+        conn.execute(
+            "INSERT INTO axis_events (run_id, scar_id, source_tier, axis, disposition, recorded_at) "
+            "VALUES ('legacy-r1', NULL, NULL, 'axis2', 'dismissed', '2026-12-01T00:00:00Z')"
+        )
+        conn.execute(
+            "INSERT INTO axis_events (run_id, scar_id, source_tier, axis, disposition, recorded_at) "
+            "VALUES ('legacy-r1', NULL, NULL, 'axis2', 'autopilot_deferred', '2026-12-01T00:01:00Z')"
+        )
+        conn.commit()
+      finally:
+        conn.close()
+
+      store = ScarTelemetryStore(db_path)
+      # Read-only calls succeed without mutating legacy schema
+      stats = store.compute_stats(tier="all")
+      self.assertEqual(stats["summary"]["axisCounts"]["axis2"], 1)
+      self.assertEqual(stats["summary"]["autopilotDeferredCount"], 1)
+      deferred = store.list_deferred_regrets()
+      self.assertEqual(len(deferred), 1)
+      self.assertEqual(deferred[0]["ticketId"], "GH-10")
+      self.assertEqual(deferred[0]["summary"], "")
+      self.assertEqual(deferred[0]["reference"], "")
+
+      # Read-write ingestion migrates nullable columns idempotently and preserves legacy rows
+      fp = compute_repo_fingerprint(os.path.join(tmp_dir, "repo"))
+      store.ingest_receipt(
+          ScarMiningReceipt(
+              schema_version=1,
+              ticket_id="GH-11",
+              disposition="autopilot_deferred",
+              reason="Deferred after upgrade.",
+              regret_signal_count=1,
+              axis_triage=(
+                  {
+                      "candidateIndex": 1,
+                      "axis": "deferred",
+                      "disposition": "autopilot_deferred",
+                      "autopilotDeferred": True,
+                      "summary": "Post-upgrade deferred note.",
+                      "reference": "GH-11",
+                  },
+              ),
+              sealed_at="2026-12-24T16:00:00Z",
+          ),
+          repo_fingerprint=fp,
+          makeflow_version="1.0.0",
+      )
+      after_deferred = store.list_deferred_regrets()
+      self.assertEqual(len(after_deferred), 2)
+      self.assertEqual(after_deferred[0]["ticketId"], "GH-11")
+      self.assertEqual(after_deferred[0]["summary"], "Post-upgrade deferred note.")
+      self.assertEqual(after_deferred[1]["ticketId"], "GH-10")
+
+  def test_record_axis_event_autopilot_deferred_contract_and_validation(
+      self,
+  ) -> None:
+    """GH-663 NBO-2: record_axis_event supports autopilot_deferred/deferred with summary and reference and rejects mismatched axes."""
+    from lib.scars.closeout import ScarMiningReceipt
+    from lib.scars.telemetry import ScarTelemetryStore, compute_repo_fingerprint
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      db_path = os.path.join(tmp_dir, "record_deferred.db")
+      store = ScarTelemetryStore(db_path)
+      fp = compute_repo_fingerprint(os.path.join(tmp_dir, "repo"))
+      ing = store.ingest_receipt(
+          ScarMiningReceipt(
+              schema_version=1,
+              ticket_id="GH-663-EVT",
+              disposition="no_scars",
+              reason="Seed run.",
+              regret_signal_count=0,
+              sealed_at="2026-12-24T17:00:00Z",
+          ),
+          repo_fingerprint=fp,
+          makeflow_version="1.0.0",
+      )
+      store.record_axis_event(
+          run_id=ing["runId"],
+          axis="deferred",
+          disposition="autopilot_deferred",
+          summary="Direct event deferred note.",
+          reference="GH-663-EVT",
+      )
+      stats = store.compute_stats(tier="all")
+      self.assertEqual(stats["summary"]["axisCounts"]["axis2"], 0)
+      self.assertEqual(stats["summary"]["autopilotDeferredCount"], 1)
+      items = store.list_deferred_regrets(ticket_id="GH-663-EVT")
+      self.assertEqual(len(items), 1)
+      self.assertEqual(items[0]["summary"], "Direct event deferred note.")
+      self.assertEqual(items[0]["reference"], "GH-663-EVT")
+
+      with self.assertRaises(ValueError):
+        store.record_axis_event(
+            run_id=ing["runId"],
+            axis="axis2",
+            disposition="autopilot_deferred",
+        )
+      with self.assertRaises(ValueError):
+        store.record_axis_event(
+            run_id=ing["runId"],
+            axis="deferred",
+            disposition="dismissed",
+        )
 
 
 if __name__ == "__main__":
