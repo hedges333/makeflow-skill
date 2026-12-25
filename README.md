@@ -44,6 +44,7 @@ On BSD or Solaris systems, Makeflow automatically falls back to `gmake` when `ma
 You can also point the `MAKE` environment variable to any GNU Make 3.81+ binary.
 Optional static-analysis tools (`ruff` and `semgrep`) run offline checks across `.venv/bin` and `PATH`.
 Inside a Makeflow checkout, run `make setup-venv` to install both `ruff` and `semgrep` into `.venv`.
+Run `git pull && make setup-venv` to upgrade local `.venv` tools to the pinned versions in `requirements-dev.txt`.
 When `semgrep` is absent, Semgrep-automated scars stay active as prose in `workflow_query_scars`.
 You can configure local Semgrep Community Edition, Registry, Pro, or third-party rule packs via `semgrep.extraRuleDirs` and `semgrep.extraConfigs`.
 Say `"Please add my semgrep libraries to makeflow-skill config"` to detect and add installed libraries automatically. See [Semgrep Rules and User Rulesets](docs/semgrep.md).
