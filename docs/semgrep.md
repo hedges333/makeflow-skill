@@ -136,6 +136,10 @@ Makeflow bounds Semgrep CPU usage across concurrent sessions using `detect_avail
 - `semgrep.ruleTimeoutSeconds`: Passes `--timeout` explicitly (default `30.0` seconds instead of Semgrep's 5-second default).
 - `semgrep.lockWaitSeconds`: Bounds slot wait time (default `180.0` seconds) and reports active holder PIDs and workspaces on timeout.
 
+Each Semgrep scan and rule-validation run launches `semgrep` via `subprocess.Popen` under a scoped main-thread `SignalTrap`.
+On `SIGTERM` or `SIGINT`, Makeflow terminates and reaps the child process with `SIGKILL` escalation before releasing the `pools/semgrep` slot.
+Makeflow restores prior OS `SIGINT` and `SIGTERM` handlers when each run returns.
+
 Environment variable overrides:
 
 - `MAKEFILE_WORKFLOW_SEMGREP_EXTRA_RULE_DIRS`: Comma-separated local rule directories or YAML files (unioned with config files).
