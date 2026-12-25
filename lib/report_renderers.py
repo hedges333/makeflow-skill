@@ -331,6 +331,22 @@ def render_critic_review_markdown(payload: Mapping[str, Any]) -> str:
       f"# Adversarial Code Review - Round {round_num}",
       "",
   ]
+  audit_scope = payload.get("auditScope")
+  base_tree = payload.get("baseTreeSha")
+  target_tree = payload.get("targetTreeSha")
+  if isinstance(audit_scope, str) and audit_scope.strip():
+    scope_line = f"- **Audit Scope**: `{_single_line_cell(audit_scope)}`"
+    if (
+        isinstance(base_tree, str)
+        and base_tree.strip()
+        and isinstance(target_tree, str)
+        and target_tree.strip()
+    ):
+      scope_line += (
+          f" (`{_single_line_cell(base_tree)}`"
+          f" -> `{_single_line_cell(target_tree)}`)"
+      )
+    lines.extend([scope_line, ""])
   for key, heading in PILLAR_KEY_ORDER:
     prose = ensure_balanced_fences(str(pillars[key]))
     lines.append(heading)

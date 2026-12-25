@@ -116,6 +116,7 @@ HARNESS_INTERNAL_RELPATHS: FrozenSet[str] = frozenset({
     "lib/gates/auto_remediate.py",
     "lib/gates/autopilot_gates.py",
     "lib/gates/commit_gates.py",
+    "lib/gates/incremental_review.py",
     "lib/gates/intake_gates.py",
     "lib/gates/main_sync.py",
     "lib/gates/parking_gates.py",

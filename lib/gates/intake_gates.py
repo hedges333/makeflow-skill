@@ -470,6 +470,13 @@ def cleanup_tdd_receipt(
     except OSError:
       pass
 
+  try:
+    from lib.gates.incremental_review import cleanup_review_round_refs
+
+    cleanup_review_round_refs(repo_root, ticket_id or "", state_dir=state_dir)
+  except (ImportError, OSError, subprocess.SubprocessError):
+    pass
+
   json_artifacts = [
       "30_tdd_receipt.json",
       "30_regression_receipt.json",
