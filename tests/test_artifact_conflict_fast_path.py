@@ -40,8 +40,13 @@ class TestDeterministicArtifactConfig(unittest.TestCase):
     ):
       with open(os.path.join(REPO_ROOT, rel_path), "r", encoding="utf-8") as fh:
         data = json.load(fh)
+      sync_values = {
+          k: v
+          for k, v in (data.get("sync") or {}).items()
+          if not k.startswith("$comment")
+      }
       self.assertEqual(
-          data.get("sync"),
+          sync_values,
           expected,
           f"Missing or mismatched sync.deterministicArtifacts in {rel_path}",
       )

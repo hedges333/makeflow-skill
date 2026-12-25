@@ -1,111 +1,186 @@
 {
-  "$comment": "Makefile Workflow User Configuration Template. Cascades default -> agent plugin_data/makeflow/config.json -> .workflow/config.json -> env. Each worker role declares mode ('supervisor' or 'subagent') and optional model ('inherit', 'flash_lite', 'flash', or 'pro' on Google Antigravity). When model is 'inherit', subagents inherit the active model and session reasoning effort (/effort).",
+  "$comment": "Makeflow user and project config template",
   "workers": {
+    "$comment": "Execution mode and model per worker role",
+    "$comment_adversarial-critic": "Target 40 read-only Six-Pillar reviewer",
     "adversarial-critic": {
+      "$comment_mode": "'supervisor' or 'subagent' execution mode",
       "mode": "subagent",
+      "$comment_model": "'inherit', 'flash_lite', 'flash', or 'pro'",
       "model": "inherit"
     },
+    "$comment_archaeology-worker": "Target 15 repo scanner and fact gatherer",
     "archaeology-worker": {
+      "$comment_mode": "'supervisor' or 'subagent' execution mode",
       "mode": "supervisor"
     },
+    "$comment_tdd-worker": "Target 30 Red-Green-Refactor TDD worker",
     "tdd-worker": {
+      "$comment_mode": "'supervisor' or 'subagent' execution mode",
       "mode": "supervisor"
     },
+    "$comment_triage-worker": "Target 70 CI poller and bot review triager",
     "triage-worker": {
+      "$comment_mode": "'supervisor' or 'subagent' execution mode",
       "mode": "supervisor"
     }
   },
   "review": {
-    "$comment": "Opt-in supervisor auto-remediation is off by default (feature off: autoRemediate='off'). Set autoRemediate to 'off' (default), 'blockers', or 'blockers_and_recommended_nbos'. Set autoRemediateMaxRounds (default 1, bounded by maxReviewRounds), skipCriticReauditForNboOnly (default false), mirrorArtifact (default true, controls Target 42/45 <brain>/critic_review.md mirroring), incrementalReaudit (default true, enables Round 2+ tree-SHA delta auditing), and incrementalMaxDeltaRatio (default 0.5, float in (0.0, 1.0]). Env overrides: MAKEFILE_WORKFLOW_REVIEW_AUTO_REMEDIATE, MAKEFILE_WORKFLOW_REVIEW_AUTO_REMEDIATE_MAX_ROUNDS, MAKEFILE_WORKFLOW_REVIEW_SKIP_CRITIC_REAUDIT_FOR_NBO_ONLY, MAKEFILE_WORKFLOW_REVIEW_MIRROR_ARTIFACT, MAKEFILE_WORKFLOW_REVIEW_INCREMENTAL_REAUDIT, MAKEFILE_WORKFLOW_REVIEW_INCREMENTAL_MAX_DELTA_RATIO.",
+    "$comment": "Target 40 to 45 adversarial review settings",
+    "$comment_maxReviewRounds": "Max critic review rounds before halting",
     "maxReviewRounds": 3,
+    "$comment_strictSixPillars": "Require all six review pillars to pass",
     "strictSixPillars": true,
+    "$comment_allowCriticHermeticTests": "Allow critic to run hermetic unit tests",
     "allowCriticHermeticTests": false,
+    "$comment_nboDisplayFormat": "NBO chat format: 'list' or 'table'",
     "nboDisplayFormat": "list",
-    "$comment_autoRemediate": "'off', 'blockers', or 'blockers_and_recommended_nbos'",
+    "$comment_autoRemediate": "off, blockers, or blockers_and_recommended_nbos",
     "autoRemediate": "off",
+    "$comment_autoRemediateMaxRounds": "Max auto-remediation passes per review",
     "autoRemediateMaxRounds": 1,
+    "$comment_skipCriticReauditForNboOnly": "Skip critic re-audit for NBO-only fixes",
     "skipCriticReauditForNboOnly": false,
+    "$comment_mirrorArtifact": "Mirror critic review to brain artifact",
     "mirrorArtifact": true,
+    "$comment_incrementalReaudit": "Audit only tree-SHA delta on Round 2+",
     "incrementalReaudit": true,
+    "$comment_incrementalMaxDeltaRatio": "Max delta ratio (0.0, 1.0] for Round 2+",
     "incrementalMaxDeltaRatio": 0.5
   },
   "planning": {
+    "$comment": "Target 15 and 20 planning options",
+    "$comment_bddMode": "BDD: adaptive, full_gherkin, planning_only, ask",
     "bddMode": ""
   },
   "testing": {
+    "$comment": "Test runner, regression, and trial-merge options",
+    "$comment_regressionCommand": "Custom command for Target 30 verify-regression",
     "regressionCommand": "",
+    "$comment_regressionTimeoutSeconds": "Timeout in seconds for verify-regression",
     "regressionTimeoutSeconds": 300,
+    "$comment_trialMergeSymlinkPaths": "Gitignored paths symlinked in trial worktree",
     "trialMergeSymlinkPaths": [],
+    "$comment_trialMergeSetupCommand": "Setup command run inside trial-merge worktree",
     "trialMergeSetupCommand": "",
+    "$comment_jobs": "Per-session test workers ('auto' or int >= 1)",
     "jobs": "auto",
+    "$comment_hostMaxWorkers": "Host-wide test worker cap ('auto' or int >= 1)",
     "hostMaxWorkers": "auto"
   },
   "sync": {
+    "$comment": "Upstream sync and generated artifact rules",
+    "$comment_deterministicArtifacts": "Committed artifacts rebuilt on merge conflicts",
     "deterministicArtifacts": []
   },
   "ci": {
+    "$comment": "Target 70 CI polling, peer review, and parking",
+    "$comment_pollIntervalSeconds": "Seconds between CI status polls (>= 1)",
     "pollIntervalSeconds": 30,
+    "$comment_quiescenceSeconds": "Quiet wait after CI passes (0 disables)",
     "quiescenceSeconds": 180,
+    "$comment_enablePeerReviews": "Require PR approvals and thread resolution",
     "enablePeerReviews": false,
+    "$comment_minApprovals": "Minimum PR approvals when peer review is on",
     "minApprovals": 0,
+    "$comment_requireCodeOwnerReviews": "Require CODEOWNERS review before landing",
     "requireCodeOwnerReviews": false,
+    "$comment_enableSessionParking": "Park Target 70 while awaiting reviews or CI",
     "enableSessionParking": false,
+    "$comment_parkingCronExpression": "Optional cron schedule while session is parked",
     "parkingCronExpression": ""
   },
   "forge": {
+    "$comment": "Git hosting forge provider settings",
+    "$comment_provider": "Forge provider: 'auto', 'github', or 'pure_git'",
     "provider": "auto",
+    "$comment_host": "Optional hostname for self-hosted forge",
     "host": "",
+    "$comment_tokenEnvVar": "Env var name holding forge API token",
     "tokenEnvVar": ""
   },
   "tracker": {
+    "$comment": "Issue tracker provider and claim settings",
+    "$comment_provider": "Tracker provider: 'auto', 'github', or 'local'",
     "provider": "auto",
+    "$comment_baseUrl": "Optional base URL for external tracker API",
     "baseUrl": "",
+    "$comment_project": "Optional project key for external tracker",
     "project": "",
+    "$comment_tokenEnvVar": "Env var name holding tracker API token",
     "tokenEnvVar": "",
+    "$comment_enableRemoteClaims": "Push non-force local ticket claims to origin",
     "enableRemoteClaims": false
   },
   "database": {
+    "$comment": "Production database guard allow and block lists",
+    "$comment_prodDatabases": "Live database names blocked from agent access",
     "prodDatabases": [],
+    "$comment_testDatabases": "Safe test database names allowed for testing",
     "testDatabases": [],
+    "$comment_prodHosts": "Live database hostnames blocked from access",
     "prodHosts": []
   },
   "guards": {
-    "$comment": "SCAR-TOOL-0016 outputLimitMode ('approve', 'reason', 'strict'; env MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE) and SCAR-TOOL-0024 schedulePollMode ('approve' default; deny timer polling without MAKEFLOW_TIMER_REASON, then force_ask; 'reason' unattended speed-bump; 'strict' always deny; 'allow' operator bypass; env MAKEFILE_WORKFLOW_GUARDS_SCHEDULE_POLL_MODE).",
+    "$comment": "PreToolUse command and polling guard modes",
+    "$comment_outputLimitMode": "Output-limit guard: approve, reason, or strict",
     "outputLimitMode": "approve",
+    "$comment_schedulePollMode": "Timer-poll guard: approve, reason, strict, allow",
     "schedulePollMode": "approve"
   },
   "state": {
+    "$comment": "Workflow state card retention settings",
+    "$comment_completedCardAction": "Target 90 card cleanup: 'unlink' or 'archive'",
     "completedCardAction": "unlink"
   },
   "release": {
+    "$comment": "Target 90 release workflow settings",
+    "$comment_promptOnFinish": "Prompt for SemVer release cut at Target 90",
     "promptOnFinish": true
   },
   "notifications": {
-    "$comment": "Optional audio alert notifications for ask_question, hook ask/force_ask gates, and idle Stop turns. Set soundFile to a bundled CC0 sound name (ui_interaction_bell default, bell_hit, horns_tada, satisfy_fx, synth_trumpet_reverb, victory_fanfare), a file path (absolute, ~, or relative), 'bell' for /dev/tty terminal bell, or ''/'off'/'none' to disable. Env overrides: MAKEFILE_WORKFLOW_NOTIFICATIONS_SOUND_FILE, MAKEFILE_WORKFLOW_NOTIFICATIONS_ON_ASK_QUESTION, MAKEFILE_WORKFLOW_NOTIFICATIONS_ON_STOP, MAKEFILE_WORKFLOW_NOTIFICATIONS_ON_ERROR, MAKEFILE_WORKFLOW_NOTIFICATIONS_ACTIVE_TICKET_ONLY, and MAKEFLOW_DISABLE_ALERTS.",
+    "$comment": "Audio alert settings for human input pauses",
+    "$comment_soundFile": "Bundled sound name, file path, 'bell', or ''",
     "soundFile": "ui_interaction_bell",
+    "$comment_onAskQuestion": "Play alert on ask_question and hook prompts",
     "onAskQuestion": true,
+    "$comment_onStop": "Play alert when agent stops idle for input",
     "onStop": true,
+    "$comment_onError": "Play alert when agent stops idle on an error",
     "onError": true,
+    "$comment_activeTicketOnly": "Play alerts only during an active ticket",
     "activeTicketOnly": true
   },
   "scars": {
+    "$comment": "Synthetic scars SQLite registry and query options",
+    "$comment_databases": "Ordered scar SQLite paths (highest first)",
     "databases": [
       ".workflow/scars/scars_registry.db",
       "{agent_data}/scars_registry.db",
       "{plugin_root}/skills/makeflow/data/scars_registry.db"
     ],
+    "$comment_queryLimit": "Default scar query cap (null or 0 = unlimited)",
     "queryLimit": null,
+    "$comment_includeDormant": "Include dormant scars in default MCP queries",
     "includeDormant": true,
+    "$comment_automationExposureThreshold": "Min exposures before Target 90 automation prompt",
     "automationExposureThreshold": 3
   },
   "semgrep": {
-    "$comment": "Optional user Semgrep rule packs, Pro/Registry rulesets, and host concurrency budgets. Makeflow auto-discovers .workflow/rules/, {agent_data}/rules/, and bundled MIT rules offline. Add extraRuleDirs for Semgrep Community Edition rules, cloned semgrep-rules, cached Registry bundles (~/.semgrep/cache), or paid Semgrep Pro exports. You can also add third-party packs such as Trail of Bits, GitLab sast-rules, OWASP, or custom team repos. Both extraRuleDirs and extraConfigs union across user-global and project-local configs (like database.*). Add opt-in Registry packs (p/security-audit, r/...) to extraConfigs and set enablePro to true for --pro with SEMGREP_APP_TOKEN. Configure jobs, maxConcurrentRuns, ruleTimeoutSeconds, and lockWaitSeconds to cap CPU usage under concurrent sessions. Env overrides: MAKEFILE_WORKFLOW_SEMGREP_EXTRA_RULE_DIRS, MAKEFILE_WORKFLOW_SEMGREP_EXTRA_CONFIGS, MAKEFILE_WORKFLOW_SEMGREP_ENABLE_PRO, MAKEFLOW_SEMGREP_JOBS, MAKEFLOW_SEMGREP_MAX_CONCURRENT, MAKEFLOW_SEMGREP_RULE_TIMEOUT, MAKEFLOW_SEMGREP_LOCK_WAIT.",
+    "$comment": "Semgrep rule packs, Pro mode, and CPU budgets",
+    "$comment_extraRuleDirs": "Extra local Semgrep rule dirs or YAML files",
     "extraRuleDirs": [],
+    "$comment_extraConfigs": "Opt-in Semgrep Registry packs or local configs",
     "extraConfigs": [],
+    "$comment_enablePro": "Enable Semgrep Pro (--pro) with token",
     "enablePro": false,
+    "$comment_jobs": "Semgrep thread count ('auto' or int >= 1)",
     "jobs": "auto",
+    "$comment_maxConcurrentRuns": "Host Semgrep slot cap ('auto' or int >= 1)",
     "maxConcurrentRuns": "auto",
+    "$comment_ruleTimeoutSeconds": "Per-rule Semgrep timeout in seconds",
     "ruleTimeoutSeconds": 30.0,
+    "$comment_lockWaitSeconds": "Max seconds waiting for a Semgrep pool slot",
     "lockWaitSeconds": 180.0
   }
 }

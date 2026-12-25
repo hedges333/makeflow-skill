@@ -28,3 +28,12 @@ The file `skills/makeflow/data/scars_registry.db` is a compilation of synthetic
 scar records. Individual rows inside that database may carry per-row SPDX
 `license`, `reference_source`, and `reference_url` attribution metadata. Every
 other file in `makeflow-skill` remains licensed under the MIT License above.
+
+No Warranty of Fitness for Any Purpose
+
+This software, all documentation, all workflow rules, and the bundled
+`skills/makeflow/data/scars_registry.db` compilation are provided "as is",
+without warranty of any kind, express or implied. The authors and copyright
+holders disclaim all warranties, including merchantability, non-infringement,
+and fitness for any particular purpose. You assume all risk arising from using
+this software or relying on its guidance.

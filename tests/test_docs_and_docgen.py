@@ -595,6 +595,203 @@ class TestDocsTreeAndAccuracy(unittest.TestCase):
     issues = check_markdown_links(REPO_ROOT, required_prose)
     self.assertEqual(issues, [], "\n".join(issues))
 
+  def test_readme_and_license_include_no_warranty_and_accurate_claims(
+      self,
+  ) -> None:
+    """README.md and LICENSE document no warranty of fitness for any purpose and accurate counts (GH-607)."""
+    with open(os.path.join(REPO_ROOT, "README.md"), "r", encoding="utf-8") as fh:
+      readme = fh.read()
+    self.assertLessEqual(len(readme.splitlines()), 200)
+    self.assertIn("six built-in mechanisms:", readme)
+    self.assertNotIn("five built-in mechanisms", readme)
+    self.assertIn("Python 3.9+", readme)
+    self.assertIn("- **TDD Resources**:", readme)
+    self.assertIn("### No Warranty", readme)
+    no_warranty_sec = readme.split("### No Warranty", 1)[1].split("### ", 1)[0]
+    self.assertIn("no warranty", no_warranty_sec.lower())
+    self.assertIn("fitness for any", no_warranty_sec.lower())
+    self.assertIn("as is", no_warranty_sec.lower())
+
+    with open(os.path.join(REPO_ROOT, "LICENSE"), "r", encoding="utf-8") as fh:
+      lic = fh.read()
+    self.assertIn("MIT License", lic)
+    self.assertIn(
+        'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND', lic
+    )
+    self.assertIn("Bundled Synthetic Scars Database Compilation Notice", lic)
+    self.assertIn("No Warranty of Fitness for Any Purpose", lic)
+    disclaimer_sec = lic.split("No Warranty of Fitness for Any Purpose", 1)[1]
+    self.assertIn("fitness for any", disclaimer_sec.lower())
+    self.assertIn("skills/makeflow/data/scars_registry.db", disclaimer_sec)
+
+  def test_config_json_example_has_brief_per_field_comments_and_loads_cleanly(
+      self,
+  ) -> None:
+    """config.json.example uses <=50-char block and per-field $comment_<field> entries and loads cleanly (GH-607)."""
+    import json
+    from lib.config.agent_paths import PathContext
+    from lib.config.defaults import DEFAULT_WORKFLOW_CONFIG
+    from lib.config.loader import WorkflowConfigLoader
+
+    example_path = os.path.join(REPO_ROOT, ".workflow", "config.json.example")
+    with open(example_path, "r", encoding="utf-8") as fh:
+      example_data = json.load(fh)
+
+    def _strip_comments(obj: object) -> object:
+      if isinstance(obj, dict):
+        return {
+            k: _strip_comments(v)
+            for k, v in obj.items()
+            if not k.startswith("$comment")
+        }
+      return obj
+
+    def _audit_block(block: dict, path_label: str, *, require_block_comment: bool) -> None:
+      keys = list(block.keys())
+      if require_block_comment:
+        self.assertIn("$comment", block, f"{path_label} missing block $comment")
+        self.assertEqual(
+            keys[0], "$comment", f"{path_label} must place $comment first"
+        )
+      for idx, key in enumerate(keys):
+        val = block[key]
+        if key.startswith("$comment"):
+          self.assertIsInstance(
+              val, str, f"{path_label}.{key} must be a string"
+          )
+          self.assertTrue(val.strip(), f"{path_label}.{key} must not be empty")
+          self.assertLessEqual(
+              len(val),
+              50,
+              f"{path_label}.{key} exceeds 50 chars ({len(val)}): {val!r}",
+          )
+          self.assertNotIn(";", val, f"{path_label}.{key} contains semicolon")
+          if key != "$comment":
+            self.assertTrue(
+                key.startswith("$comment_"),
+                f"{path_label}.{key} must use $comment_<field> naming",
+            )
+            target_field = key[len("$comment_") :]
+            self.assertLess(
+                idx + 1,
+                len(keys),
+                f"{path_label}.{key} is a trailing orphan comment key",
+            )
+            self.assertEqual(
+                keys[idx + 1],
+                target_field,
+                f"{path_label}.{key} must immediately precede '{target_field}', found '{keys[idx + 1]}'",
+            )
+          continue
+
+        if path_label != "<root>":
+          expected_comment_key = f"$comment_{key}"
+          self.assertGreater(
+              idx,
+              0,
+              f"{path_label}.{key} missing preceding {expected_comment_key}",
+          )
+          self.assertEqual(
+              keys[idx - 1],
+              expected_comment_key,
+              f"{path_label}.{key} must be immediately preceded by {expected_comment_key}, found {keys[idx - 1]}",
+          )
+
+        if isinstance(val, dict):
+          is_worker_role = path_label == "workers"
+          _audit_block(
+              val,
+              f"{path_label}.{key}" if path_label != "<root>" else key,
+              require_block_comment=not is_worker_role,
+          )
+
+    _audit_block(example_data, "<root>", require_block_comment=True)
+    # Negative falsification (NBO-3): trailing or misplaced orphan $comment_* must fail.
+    with self.assertRaises(AssertionError):
+      _audit_block(
+          {
+              "$comment": "Valid block comment",
+              "$comment_enabled": "Valid field comment",
+              "enabled": True,
+              "$comment_orphan": "Trailing orphan comment",
+          },
+          "sample",
+          require_block_comment=True,
+      )
+    self.assertEqual(_strip_comments(example_data), DEFAULT_WORKFLOW_CONFIG)
+
+    with (
+        tempfile.TemporaryDirectory() as ws_dir,
+        tempfile.TemporaryDirectory() as fake_home,
+    ):
+      wf_dir = os.path.join(ws_dir, ".workflow")
+      os.makedirs(wf_dir, exist_ok=True)
+      with open(os.path.join(wf_dir, "config.json"), "w", encoding="utf-8") as fh:
+        json.dump(example_data, fh, indent=2)
+      loader = WorkflowConfigLoader(
+          context=PathContext(
+              workspace_dir=ws_dir,
+              agent="gemini",
+              home_dir=fake_home,
+              plugin_root=REPO_ROOT,
+          ),
+          env={},
+      )
+      resolved, source = loader.get_workflow_config([ws_dir])
+      self.assertIsNotNone(source)
+      for section, expected_val in DEFAULT_WORKFLOW_CONFIG.items():
+        self.assertEqual(
+            resolved[section],
+            expected_val,
+            f"Loaded config section '{section}' drifted or leaked $comment keys",
+        )
+
+  def test_docs_and_ref13_conform_to_current_codebase(self) -> None:
+    """docs/architecture.md, docs/usage.md, and ref 13 conform to current hooks, CI watcher, and config schema (GH-607)."""
+    with open(
+        os.path.join(REPO_ROOT, "docs", "architecture.md"), "r", encoding="utf-8"
+    ) as fh:
+      arch = fh.read()
+    self.assertIn("lib/alert_sound.py", arch)
+    self.assertIn("`assets/`", arch)
+    self.assertIn("`adapters/`", arch)
+    stop_line = [
+        line for line in arch.splitlines() if "`Stop` (`scripts/stop_guard.py`)" in line
+    ]
+    self.assertTrue(stop_line, "docs/architecture.md missing Stop hook bullet")
+    self.assertIn("audio", stop_line[0].lower())
+
+    with open(
+        os.path.join(REPO_ROOT, "docs", "usage.md"), "r", encoding="utf-8"
+    ) as fh:
+      usage = fh.read()
+    self.assertIn("review.incrementalReaudit", usage)
+    self.assertIn("review.autoRemediate", usage)
+    self.assertIn("scripts/wait_ci.py", usage)
+
+    with open(
+        os.path.join(
+            REPO_ROOT,
+            "skills",
+            "makeflow",
+            "references",
+            "13_configuration_and_user_preferences.md",
+        ),
+        "r",
+        encoding="utf-8",
+    ) as fh:
+      ref13 = fh.read()
+    for token in (
+        "MAKEFILE_WORKFLOW_RELEASE_PROMPT_ON_FINISH",
+        "MAKEFILE_WORKFLOW_WORKSPACE",
+        "MAKEFLOW_SCARS_DB",
+        "release.promptOnFinish",
+        '"schedulePollMode": "approve"',
+        '"promptOnFinish": true',
+        "scar_telemetry.db",
+    ):
+      self.assertIn(token, ref13, f"ref 13 missing '{token}'")
+
 
 class TestCorePromptDocLifecycleHardening(unittest.TestCase):
   """Tests automatic end-to-end documentation maintenance rules in core Makeflow prompts (GH-344)."""

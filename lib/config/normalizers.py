@@ -372,56 +372,52 @@ def _apply_ci_env_overrides(
 
 def _normalize_review_config(raw_review):
   """Normalizes review configuration values with safe defaults."""
-  review_dict = (
-      copy.deepcopy(raw_review) if isinstance(raw_review, dict) else {}
-  )
+  review_dict = raw_review if isinstance(raw_review, dict) else {}
   raw_max_rounds = review_dict.get("maxReviewRounds")
   if (
       not isinstance(raw_max_rounds, int)
       or isinstance(raw_max_rounds, bool)
       or raw_max_rounds < 1
   ):
-    review_dict["maxReviewRounds"] = 3
-  if not isinstance(review_dict.get("strictSixPillars"), bool):
-    review_dict["strictSixPillars"] = True
+    max_rounds = 3
+  else:
+    max_rounds = raw_max_rounds
+  raw_strict = review_dict.get("strictSixPillars")
+  strict_six_pillars = raw_strict if isinstance(raw_strict, bool) else True
   raw_allow = review_dict.get("allowCriticHermeticTests")
-  review_dict["allowCriticHermeticTests"] = (
-      raw_allow if isinstance(raw_allow, bool) else False
-  )
+  allow_hermetic = raw_allow if isinstance(raw_allow, bool) else False
   raw_fmt = review_dict.get("nboDisplayFormat")
   cleaned_fmt = raw_fmt.strip().lower() if isinstance(raw_fmt, str) else ""
-  review_dict["nboDisplayFormat"] = (
+  nbo_display_format = (
       cleaned_fmt if cleaned_fmt in VALID_REVIEW_NBO_DISPLAY_FORMATS else "list"
   )
   raw_auto = review_dict.get("autoRemediate")
   cleaned_auto = raw_auto.strip().lower() if isinstance(raw_auto, str) else ""
-  review_dict["autoRemediate"] = (
+  auto_remediate = (
       cleaned_auto
       if cleaned_auto in VALID_REVIEW_AUTO_REMEDIATE_MODES
       else DEFAULT_REVIEW_AUTO_REMEDIATE
   )
-  max_rounds_cap = max(1, review_dict["maxReviewRounds"])
+  max_rounds_cap = max(1, max_rounds)
   parsed_auto_rounds = _parse_positive_int(
       review_dict.get("autoRemediateMaxRounds"),
       DEFAULT_REVIEW_AUTO_REMEDIATE_MAX_ROUNDS,
   )
-  review_dict["autoRemediateMaxRounds"] = min(
-      parsed_auto_rounds, max_rounds_cap
-  )
+  auto_remediate_max_rounds = min(parsed_auto_rounds, max_rounds_cap)
   raw_skip = review_dict.get("skipCriticReauditForNboOnly")
-  review_dict["skipCriticReauditForNboOnly"] = (
+  skip_reaudit = (
       raw_skip
       if isinstance(raw_skip, bool)
       else DEFAULT_REVIEW_SKIP_CRITIC_REAUDIT_FOR_NBO_ONLY
   )
   raw_mirror = review_dict.get("mirrorArtifact")
-  review_dict["mirrorArtifact"] = (
+  mirror_artifact = (
       raw_mirror
       if isinstance(raw_mirror, bool)
       else DEFAULT_REVIEW_MIRROR_ARTIFACT
   )
   raw_inc = review_dict.get("incrementalReaudit")
-  review_dict["incrementalReaudit"] = (
+  incremental_reaudit = (
       raw_inc
       if isinstance(raw_inc, bool)
       else DEFAULT_REVIEW_INCREMENTAL_REAUDIT
@@ -433,12 +429,21 @@ def _normalize_review_config(raw_review):
       and math.isfinite(float(raw_ratio))
       and 0.0 < float(raw_ratio) <= 1.0
   ):
-    review_dict["incrementalMaxDeltaRatio"] = float(raw_ratio)
+    incremental_max_delta_ratio = float(raw_ratio)
   else:
-    review_dict["incrementalMaxDeltaRatio"] = (
-        DEFAULT_REVIEW_INCREMENTAL_MAX_DELTA_RATIO
-    )
-  return review_dict
+    incremental_max_delta_ratio = DEFAULT_REVIEW_INCREMENTAL_MAX_DELTA_RATIO
+  return {
+      "maxReviewRounds": max_rounds,
+      "strictSixPillars": strict_six_pillars,
+      "allowCriticHermeticTests": allow_hermetic,
+      "nboDisplayFormat": nbo_display_format,
+      "autoRemediate": auto_remediate,
+      "autoRemediateMaxRounds": auto_remediate_max_rounds,
+      "skipCriticReauditForNboOnly": skip_reaudit,
+      "mirrorArtifact": mirror_artifact,
+      "incrementalReaudit": incremental_reaudit,
+      "incrementalMaxDeltaRatio": incremental_max_delta_ratio,
+  }
 
 
 def _apply_review_env_overrides(

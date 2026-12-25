@@ -23,7 +23,7 @@
 
 The Makefile Workflow (Makeflow) is a deterministic task orchestration plugin for AI coding agents. Unstructured sessions fail on long tasks because chat compression drops rules. Agents also commit unreviewed edits, run tests too late, and drift out of scope.
 
-Makeflow prevents those failures with five built-in mechanisms:
+Makeflow prevents those failures with six built-in mechanisms:
 
 1. **14-Target Makefile DAG**: The agent follows a dependency graph without loops (`.workflow/state/Makefile`) enforced by Vector 4 Reflex gates.
 2. **Memento State Files**: Numbered cards under `<workspace>/.workflow/state/` let any fresh or compacted session resume cleanly without colliding across repositories.
@@ -38,7 +38,7 @@ Makeflow prevents those failures with five built-in mechanisms:
 
 ### Prerequisites
 
-Makeflow requires **GNU Make 3.81+** and Python 3.
+Makeflow requires **GNU Make 3.81+** and Python 3.9+.
 On macOS, Xcode Command Line Tools `/usr/bin/make` ships GNU Make 3.81 and works without extra setup.
 On BSD or Solaris systems, Makeflow automatically falls back to `gmake` when `make` is missing or non-GNU.
 You can also point the `MAKE` environment variable to any GNU Make 3.81+ binary.
@@ -139,6 +139,12 @@ All Semgrep YAML rule files under `skills/makeflow/data/rules/` are original MIT
 Makeflow invokes `semgrep` strictly as an external user-installed CLI subprocess and never bundles or links the Semgrep engine.
 The rest of `makeflow-skill` remains MIT-licensed.
 
+### No Warranty
+
+Makeflow, its workflow rules, and the bundled synthetic scars database are provided "as is", with no warranty of any kind.
+The authors disclaim all express and implied warranties, including merchantability, non-infringement, and fitness for any particular purpose.
+You use this software and all AI agent workflow guidance strictly at your own risk.
+
 ### Donations
 
 Unofficially, this is Jobware or Coffeeware. If you like it, please [donate to buy me a coffee](https://ko-fi.com/stellaratorgames). If you really like it, or if your company finds it invaluable, please offer me a job.
@@ -148,7 +154,7 @@ Unofficially, this is Jobware or Coffeeware. If you like it, please [donate to b
 - **Methodology**: Created by [Randal L. Schwartz](https://github.com/RandalSchwartz) in the [*Synthetic Scars* series on DEV.to](https://dev.to/randalschwartz/series/44156) and GitHub Gist `598a1f2b5760a23c1d70b57e9e85393f`.
 - **Plugin Packaging and Polyglot Guides**: Maintained by [Mark Hedges](https://github.com/hedges333).
 - **Documentation Style**: Inline Simple English rules use public-domain and open-source guides in [`skills/makeflow/references/resources/language/english/`](./skills/makeflow/references/resources/language/english/). Sources include `plainlanguage.gov`, `MIL-STD-38784B`, `NASA SP-7084`, *Google Developer Documentation Style Guide* (`CC-BY-4.0`), and *Attempto Controlled English*.
-- TDD Resources: Distilled in [`skills/makeflow/references/resources/tdd/`](./skills/makeflow/references/resources/tdd/) from seven license-verified open-source projects:
+- **TDD Resources**: Distilled in [`skills/makeflow/references/resources/tdd/`](./skills/makeflow/references/resources/tdd/) from seven license-verified open-source projects:
   - [`obra/superpowers`](https://github.com/obra/superpowers) by Jesse Vincent (`MIT`).
   - [`mattpocock/skills`](https://github.com/mattpocock/skills/tree/main/skills/engineering/tdd) by Matt Pocock (`MIT`).
   - [`tweag/agentic-coding-handbook`](https://github.com/tweag/agentic-coding-handbook) by Modus Labs (`MIT`).

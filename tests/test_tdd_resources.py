@@ -691,11 +691,16 @@ class TestTddWorkflowWiring(unittest.TestCase):
     readme = self._read_repo_file("README.md")
     lines = readme.splitlines()
     lead_idx = next(
-        (i for i, line in enumerate(lines) if line.startswith("- TDD Resources:")),
+        (
+            i
+            for i, line in enumerate(lines)
+            if line.startswith("- **TDD Resources**:")
+        ),
         None,
     )
     self.assertIsNotNone(
-        lead_idx, "README.md missing '- TDD Resources:' Acknowledgments bullet"
+        lead_idx,
+        "README.md missing '- **TDD Resources**:' Acknowledgments bullet",
     )
     lead_line = lines[lead_idx]
     self.assertIn("skills/makeflow/references/resources/tdd/", lead_line)
@@ -716,7 +721,7 @@ class TestTddWorkflowWiring(unittest.TestCase):
         len(nested_bullets),
         len(VERIFIED_UPSTREAM_SOURCES),
         f"Expected {len(VERIFIED_UPSTREAM_SOURCES)} nested attribution bullets under "
-        f"'- TDD Resources:' in README.md, found {len(nested_bullets)}",
+        f"'- **TDD Resources**:' in README.md, found {len(nested_bullets)}",
     )
 
     for repo_name, url, license_name, author in VERIFIED_UPSTREAM_SOURCES:

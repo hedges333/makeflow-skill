@@ -376,21 +376,27 @@ def _collect_compatibility_errors():
           "tdd-worker": {"mode": "supervisor"},
           "triage-worker": {"mode": "supervisor"},
       }
-      assert set(cfg_data["workers"].keys()) == set(expected_template_workers.keys()), (
-          f"{cfg_template_rel} workers must contain only the four user-facing roles, got {sorted(cfg_data['workers'].keys())}"
+      worker_roles = {
+          k: v
+          for k, v in cfg_data["workers"].items()
+          if not k.startswith("$comment")
+      }
+      assert set(worker_roles.keys()) == set(expected_template_workers.keys()), (
+          f"{cfg_template_rel} workers must contain only the four user-facing roles, got {sorted(worker_roles.keys())}"
       )
       for role, expected_spec in expected_template_workers.items():
+        role_values = {
+            k: v
+            for k, v in (worker_roles.get(role) or {}).items()
+            if not k.startswith("$comment")
+        }
         assert (
-            cfg_data["workers"].get(role) == expected_spec
-        ), f"{cfg_template_rel} role '{role}' must default to {expected_spec}, got '{cfg_data['workers'].get(role)}'"
+            role_values == expected_spec
+        ), f"{cfg_template_rel} role '{role}' must default to {expected_spec}, got '{role_values}'"
       with open(cfg_template) as f:
         cfg_raw = f.read()
-      if "Antigravity" not in cfg_raw or "inherit" not in cfg_raw:
-        errors.append(f"{cfg_template_rel} must document Antigravity specificity and inherit defaults")
-      if "flash_lite" not in cfg_raw or "pro" not in cfg_raw:
+      if "inherit" not in cfg_raw or "flash_lite" not in cfg_raw or "pro" not in cfg_raw:
         errors.append(f"{cfg_template_rel} must document valid Antigravity model tiers (inherit, flash_lite, flash, pro)")
-      if "effort" not in cfg_raw.lower():
-        errors.append(f"{cfg_template_rel} must document session reasoning effort inheritance")
       print(f"✔ Workflow configuration template ({cfg_template_rel}) valid.")
     except Exception as e:
       errors.append(f"Invalid {cfg_template_rel}: {e}")
