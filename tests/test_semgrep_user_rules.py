@@ -44,9 +44,18 @@ class TestSemgrepConfigSchemaAndUnionCascade(unittest.TestCase):
         "extraRuleDirs": [],
         "extraConfigs": [],
         "enablePro": False,
+        "jobs": "auto",
+        "maxConcurrentRuns": "auto",
+        "ruleTimeoutSeconds": 30.0,
+        "lockWaitSeconds": 180.0,
     }
     self.assertEqual(defaults.DEFAULT_SEMGREP_CONFIG, expected)
     self.assertEqual(defaults.DEFAULT_WORKFLOW_CONFIG.get("semgrep"), expected)
+    self.assertEqual(defaults.DEFAULT_WORKFLOW_CONFIG["testing"].get("jobs"), "auto")
+    self.assertEqual(
+        defaults.DEFAULT_WORKFLOW_CONFIG["testing"].get("hostMaxWorkers"),
+        "auto",
+    )
 
     for rel_path in (
         "default_config.json",
@@ -62,6 +71,15 @@ class TestSemgrepConfigSchemaAndUnionCascade(unittest.TestCase):
         self.assertEqual(semgrep_block.get("extraRuleDirs"), [])
         self.assertEqual(semgrep_block.get("extraConfigs"), [])
         self.assertIs(semgrep_block.get("enablePro"), False)
+        self.assertEqual(semgrep_block.get("jobs"), "auto")
+        self.assertEqual(semgrep_block.get("maxConcurrentRuns"), "auto")
+        self.assertEqual(semgrep_block.get("ruleTimeoutSeconds"), 30.0)
+        self.assertEqual(semgrep_block.get("lockWaitSeconds"), 180.0)
+        testing_block = data.get("testing")
+        self.assertIsInstance(testing_block, dict)
+        assert isinstance(testing_block, dict)
+        self.assertEqual(testing_block.get("jobs"), "auto")
+        self.assertEqual(testing_block.get("hostMaxWorkers"), "auto")
         comment = str(semgrep_block.get("$comment") or "")
         self.assertIn("Community Edition", comment)
         self.assertIn("Registry", comment)
@@ -73,8 +91,15 @@ class TestSemgrepConfigSchemaAndUnionCascade(unittest.TestCase):
         "SEMGREP_EXTRA_RULE_DIRS_ENV_VAR": defaults.SEMGREP_EXTRA_RULE_DIRS_ENV_VAR,
         "SEMGREP_EXTRA_CONFIGS_ENV_VAR": defaults.SEMGREP_EXTRA_CONFIGS_ENV_VAR,
         "SEMGREP_ENABLE_PRO_ENV_VAR": defaults.SEMGREP_ENABLE_PRO_ENV_VAR,
+        "SEMGREP_JOBS_ENV_VAR": defaults.SEMGREP_JOBS_ENV_VAR,
+        "SEMGREP_MAX_CONCURRENT_ENV_VAR": defaults.SEMGREP_MAX_CONCURRENT_ENV_VAR,
+        "SEMGREP_RULE_TIMEOUT_ENV_VAR": defaults.SEMGREP_RULE_TIMEOUT_ENV_VAR,
+        "SEMGREP_LOCK_WAIT_ENV_VAR": defaults.SEMGREP_LOCK_WAIT_ENV_VAR,
+        "TESTING_JOBS_ENV_VAR": defaults.TESTING_JOBS_ENV_VAR,
+        "TESTING_HOST_MAX_WORKERS_ENV_VAR": defaults.TESTING_HOST_MAX_WORKERS_ENV_VAR,
         "_normalize_semgrep_config": normalizers._normalize_semgrep_config,
         "_apply_semgrep_env_overrides": normalizers._apply_semgrep_env_overrides,
+        "_apply_testing_env_overrides": normalizers._apply_testing_env_overrides,
         "expand_semgrep_rule_path": paths.expand_semgrep_rule_path,
     }.items():
       with self.subTest(symbol=symbol_name):
@@ -131,6 +156,10 @@ class TestSemgrepConfigSchemaAndUnionCascade(unittest.TestCase):
               "extraRuleDirs": ["~/global-rules", "/opt/shared", ".semgrep"],
               "extraConfigs": ["p/security-audit", "p/python"],
               "enablePro": True,
+              "jobs": "auto",
+              "maxConcurrentRuns": "auto",
+              "ruleTimeoutSeconds": 30.0,
+              "lockWaitSeconds": 180.0,
           },
       )
 
@@ -156,6 +185,10 @@ class TestSemgrepConfigSchemaAndUnionCascade(unittest.TestCase):
                   "r/python.lang.security",
               ],
               "enablePro": False,
+              "jobs": "auto",
+              "maxConcurrentRuns": "auto",
+              "ruleTimeoutSeconds": 30.0,
+              "lockWaitSeconds": 180.0,
           },
       )
       self.assertIn(
@@ -186,12 +219,100 @@ class TestSemgrepConfigSchemaAndUnionCascade(unittest.TestCase):
               "extraRuleDirs": "not-a-list",
               "extraConfigs": 42,
               "enablePro": "yes",
+              "jobs": 0,
+              "maxConcurrentRuns": True,
+              "ruleTimeoutSeconds": -5,
+              "lockWaitSeconds": "fast",
           }
       )
       self.assertEqual(
           normalized_bad,
-          {"extraRuleDirs": [], "extraConfigs": [], "enablePro": False},
+          {
+              "extraRuleDirs": [],
+              "extraConfigs": [],
+              "enablePro": False,
+              "jobs": "auto",
+              "maxConcurrentRuns": "auto",
+              "ruleTimeoutSeconds": 30.0,
+              "lockWaitSeconds": 180.0,
+          },
       )
+
+  def test_semgrep_and_testing_concurrency_config_and_env_overrides(
+      self,
+  ) -> None:
+    """semgrep.* and testing.* concurrency keys cascade from config files and MAKEFLOW_* env overrides (GH-633)."""
+    from lib.config.agent_paths import PathContext
+    from lib.config.loader import WorkflowConfigLoader
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      home_dir = os.path.join(tmp_dir, "home")
+      ws_dir = os.path.join(tmp_dir, "workspace")
+      os.makedirs(home_dir, exist_ok=True)
+      os.makedirs(ws_dir, exist_ok=True)
+
+      _write_text(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          json.dumps(
+              {
+                  "semgrep": {
+                      "jobs": 2,
+                      "maxConcurrentRuns": 3,
+                      "ruleTimeoutSeconds": 45.5,
+                      "lockWaitSeconds": 90.0,
+                  },
+                  "testing": {
+                      "jobs": 4,
+                      "hostMaxWorkers": 10,
+                  },
+              }
+          ),
+      )
+      ctx = PathContext(workspace_dir=ws_dir, agent="gemini", home_dir=home_dir)
+      cfg_file = WorkflowConfigLoader(context=ctx, env={}).resolve_workflow_config()
+      self.assertEqual(cfg_file["semgrep"]["jobs"], 2)
+      self.assertEqual(cfg_file["semgrep"]["maxConcurrentRuns"], 3)
+      self.assertEqual(cfg_file["semgrep"]["ruleTimeoutSeconds"], 45.5)
+      self.assertEqual(cfg_file["semgrep"]["lockWaitSeconds"], 90.0)
+      self.assertEqual(cfg_file["testing"]["jobs"], 4)
+      self.assertEqual(cfg_file["testing"]["hostMaxWorkers"], 10)
+
+      env = {
+          "MAKEFLOW_SEMGREP_JOBS": "3",
+          "MAKEFLOW_SEMGREP_MAX_CONCURRENT": "1",
+          "MAKEFLOW_SEMGREP_RULE_TIMEOUT": "60.5",
+          "MAKEFLOW_SEMGREP_LOCK_WAIT": "15.0",
+          "MAKEFLOW_TEST_JOBS": "6",
+          "MAKEFLOW_TEST_HOST_MAX_WORKERS": "12",
+      }
+      loader_env = WorkflowConfigLoader(context=ctx, env=env)
+      cfg_env = loader_env.resolve_workflow_config()
+      self.assertEqual(cfg_env["semgrep"]["jobs"], 3)
+      self.assertEqual(cfg_env["semgrep"]["maxConcurrentRuns"], 1)
+      self.assertEqual(cfg_env["semgrep"]["ruleTimeoutSeconds"], 60.5)
+      self.assertEqual(cfg_env["semgrep"]["lockWaitSeconds"], 15.0)
+      self.assertEqual(cfg_env["testing"]["jobs"], 6)
+      self.assertEqual(cfg_env["testing"]["hostMaxWorkers"], 12)
+      hook_cfg, _ = loader_env.get_workflow_config([ws_dir])
+      self.assertEqual(hook_cfg["semgrep"]["jobs"], 3)
+      self.assertEqual(hook_cfg["testing"]["hostMaxWorkers"], 12)
+
+      # Invalid env overrides do not clobber valid file values.
+      bad_env = {
+          "MAKEFLOW_SEMGREP_JOBS": "0",
+          "MAKEFLOW_SEMGREP_MAX_CONCURRENT": "-2",
+          "MAKEFLOW_SEMGREP_RULE_TIMEOUT": "nan",
+          "MAKEFLOW_SEMGREP_LOCK_WAIT": "-1",
+          "MAKEFLOW_TEST_JOBS": "nope",
+          "MAKEFLOW_TEST_HOST_MAX_WORKERS": "0",
+      }
+      cfg_bad_env = WorkflowConfigLoader(context=ctx, env=bad_env).resolve_workflow_config()
+      self.assertEqual(cfg_bad_env["semgrep"]["jobs"], 2)
+      self.assertEqual(cfg_bad_env["semgrep"]["maxConcurrentRuns"], 3)
+      self.assertEqual(cfg_bad_env["semgrep"]["ruleTimeoutSeconds"], 45.5)
+      self.assertEqual(cfg_bad_env["semgrep"]["lockWaitSeconds"], 90.0)
+      self.assertEqual(cfg_bad_env["testing"]["jobs"], 4)
+      self.assertEqual(cfg_bad_env["testing"]["hostMaxWorkers"], 10)
 
   def test_expand_semgrep_rule_path_supports_tokens_tilde_and_relative_paths(
       self,
@@ -629,6 +750,7 @@ class TestLanguageSafeDispatchAndProOptIn(unittest.TestCase):
           extra_rule_dirs=(missing_dir,),
           semgrep_path=stub,
           home_dir=home_dir,
+          use_host_pool=False,
       )
       self.assertEqual(res_dir.status, "ERROR")
       self.assertTrue(
@@ -643,6 +765,7 @@ class TestLanguageSafeDispatchAndProOptIn(unittest.TestCase):
           extra_configs=("./missing_local_pack.yaml",),
           semgrep_path=stub,
           home_dir=home_dir,
+          use_host_pool=False,
       )
       self.assertEqual(res_cfg.status, "ERROR")
       self.assertTrue(
@@ -703,8 +826,11 @@ class TestLanguageSafeDispatchAndProOptIn(unittest.TestCase):
           ),
       )
 
+      from lib.signal_trap import SignalTrap
+      self.addCleanup(SignalTrap.reset_instance)
       base_env = {
           "HOME": home_dir,
+          "WORKFLOW_LOCK_DIR": os.path.join(tmp_dir, "locks"),
           "PATH": os.environ.get("PATH", ""),
           "SEMGREP_APP_TOKEN": "pro-secret-token",
           "OTHER_SECRET": "must-never-leak",
@@ -719,6 +845,7 @@ class TestLanguageSafeDispatchAndProOptIn(unittest.TestCase):
           semgrep_path=stub,
           env=base_env,
           home_dir=home_dir,
+          use_host_pool=False,
       )
       self.assertEqual(res_offline.status, "PASSED", res_offline.errors)
       self.assertFalse(res_offline.pro_enabled)
@@ -733,6 +860,7 @@ class TestLanguageSafeDispatchAndProOptIn(unittest.TestCase):
           semgrep_path=stub,
           env=base_env,
           home_dir=home_dir,
+          use_host_pool=False,
       )
       self.assertEqual(res_go.status, "PASSED", res_go.errors)
 
@@ -747,6 +875,7 @@ class TestLanguageSafeDispatchAndProOptIn(unittest.TestCase):
           semgrep_path=stub,
           env=base_env,
           home_dir=home_dir,
+          use_host_pool=False,
       )
       self.assertEqual(res_pro.status, "PASSED", res_pro.errors)
       self.assertTrue(res_pro.pro_enabled)
@@ -1044,7 +1173,17 @@ class TestSemgrepLibraryDiscoveryAndConfigSaver(unittest.TestCase):
       _write_text(os.path.join(pack_dir, "python", "rule.yaml"), py_rule)
       os.makedirs(ws_dir)
 
-      with mock.patch.dict(os.environ, {"HOME": home_dir, "PATH": ""}, clear=True):
+      from lib.signal_trap import SignalTrap
+      self.addCleanup(SignalTrap.reset_instance)
+      with mock.patch.dict(
+          os.environ,
+          {
+              "HOME": home_dir,
+              "WORKFLOW_LOCK_DIR": os.path.join(tmp_dir, "locks"),
+              "PATH": "",
+          },
+          clear=True,
+      ):
         out_disc = io.StringIO()
         err_disc = io.StringIO()
         rc_disc = DiscoverSemgrepRulesScript().execute(
@@ -1121,6 +1260,14 @@ class TestSemgrepDocumentationAndMakefileParity(unittest.TestCase):
         "MIT",
         "scripts/discover_semgrep_rules.py",
         "Please add my semgrep libraries to makeflow-skill config",
+        "semgrep.jobs",
+        "semgrep.maxConcurrentRuns",
+        "semgrep.ruleTimeoutSeconds",
+        "semgrep.lockWaitSeconds",
+        "MAKEFLOW_SEMGREP_JOBS",
+        "MAKEFLOW_SEMGREP_MAX_CONCURRENT",
+        "MAKEFLOW_SEMGREP_RULE_TIMEOUT",
+        "pools/semgrep",
     ):
       self.assertIn(token, semgrep_doc, f"docs/semgrep.md missing '{token}'")
 
@@ -1157,6 +1304,16 @@ class TestSemgrepDocumentationAndMakefileParity(unittest.TestCase):
         "MAKEFILE_WORKFLOW_SEMGREP_EXTRA_RULE_DIRS",
         "MAKEFILE_WORKFLOW_SEMGREP_EXTRA_CONFIGS",
         "MAKEFILE_WORKFLOW_SEMGREP_ENABLE_PRO",
+        "MAKEFLOW_SEMGREP_JOBS",
+        "MAKEFLOW_SEMGREP_MAX_CONCURRENT",
+        "MAKEFLOW_SEMGREP_RULE_TIMEOUT",
+        "MAKEFLOW_SEMGREP_LOCK_WAIT",
+        "MAKEFLOW_TEST_JOBS",
+        "MAKEFLOW_TEST_HOST_MAX_WORKERS",
+        "hostMaxWorkers",
+        "ruleTimeoutSeconds",
+        "lockWaitSeconds",
+        "maxConcurrentRuns",
     ):
       self.assertIn(tok, docs_cfg, f"docs/configuration.md missing '{tok}'")
 
@@ -1173,6 +1330,18 @@ class TestSemgrepDocumentationAndMakefileParity(unittest.TestCase):
         "MAKEFILE_WORKFLOW_SEMGREP_EXTRA_RULE_DIRS",
         "MAKEFILE_WORKFLOW_SEMGREP_EXTRA_CONFIGS",
         "MAKEFILE_WORKFLOW_SEMGREP_ENABLE_PRO",
+        "MAKEFLOW_SEMGREP_JOBS",
+        "MAKEFLOW_SEMGREP_MAX_CONCURRENT",
+        "MAKEFLOW_SEMGREP_RULE_TIMEOUT",
+        "MAKEFLOW_SEMGREP_LOCK_WAIT",
+        "MAKEFLOW_TEST_JOBS",
+        "MAKEFLOW_TEST_HOST_MAX_WORKERS",
+        "testing.jobs",
+        "testing.hostMaxWorkers",
+        "semgrep.jobs",
+        "semgrep.maxConcurrentRuns",
+        "semgrep.ruleTimeoutSeconds",
+        "semgrep.lockWaitSeconds",
         "scripts/discover_semgrep_rules.py",
         "Please add my semgrep libraries to makeflow-skill config",
     ):
@@ -1413,6 +1582,7 @@ class TestRound1BlockerAndNboRegressions(unittest.TestCase):
           extra_rule_dirs=(extra_dir,),
           semgrep_path=stub,
           home_dir=home_dir,
+          use_host_pool=False,
       )
       self.assertEqual(res_py.status, "PASSED", res_py.errors)
       self.assertIn(os.path.abspath(os.path.join(extra_dir, "python")), res_py.rule_packs)
@@ -1433,6 +1603,7 @@ class TestRound1BlockerAndNboRegressions(unittest.TestCase):
           extra_rule_dirs=(extra_dir,),
           semgrep_path=stub,
           home_dir=home_dir,
+          use_host_pool=False,
       )
       self.assertEqual(res_empty.status, "NO_MATCHING_RULES")
       self.assertEqual(res_empty.rule_packs, ())
@@ -1446,6 +1617,7 @@ class TestRound1BlockerAndNboRegressions(unittest.TestCase):
           extra_rule_dirs=(extra_dir,),
           semgrep_path=stub,
           home_dir=home_dir,
+          use_host_pool=False,
       )
       self.assertEqual(res_gen.status, "PASSED", res_gen.errors)
       self.assertIn(os.path.abspath(os.path.join(extra_dir, "generic")), res_gen.rule_packs)
@@ -1524,7 +1696,17 @@ class TestRound1BlockerAndNboRegressions(unittest.TestCase):
               "print(json.dumps({'results': [], 'errors': []}))\n"
           ),
       )
-      with mock.patch.dict(os.environ, {"HOME": home_dir, "PATH": ""}, clear=True):
+      from lib.signal_trap import SignalTrap
+      self.addCleanup(SignalTrap.reset_instance)
+      with mock.patch.dict(
+          os.environ,
+          {
+              "HOME": home_dir,
+              "WORKFLOW_LOCK_DIR": os.path.join(tmp_dir, "locks"),
+              "PATH": "",
+          },
+          clear=True,
+      ):
         out_gen = io.StringIO()
         rc_gen = SemgrepCheckScript().execute(
             [

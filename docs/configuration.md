@@ -76,7 +76,9 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
     "regressionCommand": "",
     "regressionTimeoutSeconds": 300,
     "trialMergeSymlinkPaths": [],
-    "trialMergeSetupCommand": ""
+    "trialMergeSetupCommand": "",
+    "jobs": "auto",
+    "hostMaxWorkers": "auto"
   },
   "sync": {
     "deterministicArtifacts": []
@@ -130,7 +132,11 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
   "semgrep": {
     "extraRuleDirs": [],
     "extraConfigs": [],
-    "enablePro": false
+    "enablePro": false,
+    "jobs": "auto",
+    "maxConcurrentRuns": "auto",
+    "ruleTimeoutSeconds": 30.0,
+    "lockWaitSeconds": 180.0
   }
 }
 ```
@@ -176,6 +182,12 @@ export MAKEFILE_WORKFLOW_SCARS_AUTOMATION_EXPOSURE_THRESHOLD="3"
 export MAKEFILE_WORKFLOW_SEMGREP_EXTRA_RULE_DIRS="~/semgrep-rules,.semgrep"
 export MAKEFILE_WORKFLOW_SEMGREP_EXTRA_CONFIGS="p/security-audit"
 export MAKEFILE_WORKFLOW_SEMGREP_ENABLE_PRO="false"
+export MAKEFLOW_SEMGREP_JOBS="auto"
+export MAKEFLOW_SEMGREP_MAX_CONCURRENT="auto"
+export MAKEFLOW_SEMGREP_RULE_TIMEOUT="30.0"
+export MAKEFLOW_SEMGREP_LOCK_WAIT="180.0"
+export MAKEFLOW_TEST_JOBS="auto"
+export MAKEFLOW_TEST_HOST_MAX_WORKERS="auto"
 export MAKEFLOW_SCARS_DB="/path/to/custom_scars.db"
 export MAKEFILE_WORKFLOW_WORKSPACE="/path/to/project"
 export MAKEFILE_WORKFLOW_CI_POLL_INTERVAL="30"
@@ -243,6 +255,10 @@ Use the `semgrep` block to add extra local packs (Semgrep Community Edition, thi
 - `semgrep.extraRuleDirs`: List of local rule directories or YAML files (supports `{workspace}`, `{agent_data}`, `{plugin_root}`, `~`, and relative paths). Unions across user-global config, project-local config, and `MAKEFILE_WORKFLOW_SEMGREP_EXTRA_RULE_DIRS`. Missing paths fail closed with an error.
 - `semgrep.extraConfigs`: List of opt-in Semgrep Registry packs (`p/...`, `r/...`, `auto`) or local config paths. Unions across user-global config, project-local config, and `MAKEFILE_WORKFLOW_SEMGREP_EXTRA_CONFIGS`.
 - `semgrep.enablePro`: Boolean toggle (default `false`) that passes `--pro` and forwards `SEMGREP_APP_TOKEN` when `true`. Override with `MAKEFILE_WORKFLOW_SEMGREP_ENABLE_PRO`.
+- `semgrep.jobs`: Semgrep `-j` thread budget (`"auto"` default scales to `min(4, max(1, C // 2))` from Linux CPU affinity, or a positive integer). Small scans (`<= 4` files) and rule validation always force `-j 1`. Override with `MAKEFLOW_SEMGREP_JOBS`.
+- `semgrep.maxConcurrentRuns`: Host-wide `pools/semgrep` atomic `os.mkdir` slot capacity (`"auto"` default scales to `max(1, min(2, C // 8))`, or a positive integer). Override with `MAKEFLOW_SEMGREP_MAX_CONCURRENT`.
+- `semgrep.ruleTimeoutSeconds`: Per-rule Semgrep `--timeout` budget in seconds (default `30.0`). Override with `MAKEFLOW_SEMGREP_RULE_TIMEOUT`.
+- `semgrep.lockWaitSeconds`: Maximum wait in seconds for a `pools/semgrep` slot before failing closed (default `180.0`). Override with `MAKEFLOW_SEMGREP_LOCK_WAIT`.
 
 Say `"Please add my semgrep libraries to makeflow-skill config"` to run `scripts/discover_semgrep_rules.py` and interactively add detected system packs.
 Read [Semgrep Rules and User Rulesets](semgrep.md) for all supported layouts, sources, language-safe scoping, and licensing boundaries.
@@ -302,6 +318,8 @@ Consumer repositories can opt in under `testing`:
 
 - `testing.trialMergeSymlinkPaths`: Optional list of repository-relative gitignored paths (such as `[".venv", "node_modules"]`). The gate links them into the worktree and unlinks them before removal.
 - `testing.trialMergeSetupCommand`: Optional shell command run inside the worktree subproject before regression tests (such as `"dart pub get --offline"`). Setup errors fail closed as `TRIAL_MERGE_WORKTREE_ERROR`. Both commands share one `testing.regressionTimeoutSeconds` budget.
+- `testing.jobs`: Per-session worker count for `scripts/run_tests.py` (`"auto"` default scales to `min(C, 8)` using `detect_available_cpus()`, or a positive integer). Override with `MAKEFLOW_TEST_JOBS` or `--jobs`.
+- `testing.hostMaxWorkers`: Host-wide `pools/test-workers` atomic `os.mkdir` worker-token pool cap shared across concurrent terminals (`"auto"` default scales to `max(1, C - 2)`, or a positive integer). Override with `MAKEFLOW_TEST_HOST_MAX_WORKERS`, `--host-max-workers`, or pass `--no-host-pool` for isolated hermetic tests.
 
 ---
 

@@ -84,6 +84,40 @@ Returns:
 
 ## Functions
 
+### `resolve_semgrep_jobs(raw: Union[str, int] = DEFAULT_SEMGREP_JOBS, *, available_cpus: Optional[int] = None) -> int`
+
+Resolves Semgrep ``-j`` thread count from config or hardware CPU budget.
+
+When ``raw`` is ``"auto"``, scales as ``min(4, max(1, C // 2))`` where ``C``
+is ``detect_available_cpus()``.
+
+Args:
+  raw: ``"auto"`` or a positive integer thread count.
+  available_cpus: Optional CPU count override for deterministic testing.
+
+Returns:
+  Positive integer thread count passed to ``semgrep scan -j``.
+
+Raises:
+  ValueError: If ``raw`` or ``available_cpus`` is invalid.
+
+### `resolve_semgrep_max_concurrent(raw: Union[str, int] = DEFAULT_SEMGREP_MAX_CONCURRENT_RUNS, *, available_cpus: Optional[int] = None) -> int`
+
+Resolves host-wide ``pools/semgrep`` slot capacity from config or hardware CPUs.
+
+When ``raw`` is ``"auto"``, scales as ``max(1, min(2, C // 8))`` so 16+ core
+hosts allow 2 concurrent Semgrep runs and smaller hosts serialize to 1.
+
+Args:
+  raw: ``"auto"`` or a positive integer slot count.
+  available_cpus: Optional CPU count override for deterministic testing.
+
+Returns:
+  Positive integer host pool capacity for ``pools/semgrep``.
+
+Raises:
+  ValueError: If ``raw`` or ``available_cpus`` is invalid.
+
 ### `detect_repo_languages(targets: Union[str, os.PathLike, Iterable[Union[str, os.PathLike]]], *, repo_root: Optional[str] = None, ignore_dirs: Sequence[str] = tuple(sorted(SKIP_SCAN_DIRS))) -> Tuple[str, ...]`
 
 Detects supported programming languages present across target paths.
@@ -192,15 +226,18 @@ Returns:
   Sorted tuple of absolute language pack directory paths containing at least
   one ``*.yaml`` or ``*.yml`` rule file.
 
-### `run_semgrep_scan(targets: Union[str, os.PathLike, Iterable[Union[str, os.PathLike]]], *, repo_root: Optional[str] = None, rules_dir: str = DEFAULT_RULES_DIR, languages: Optional[Sequence[str]] = None, semgrep_path: Optional[str] = None, env: Optional[Mapping[str, str]] = None, timeout: float = DEFAULT_SEMGREP_TIMEOUT_SECONDS, extra_rule_dirs: Sequence[str] = (), extra_configs: Sequence[str] = (), enable_pro: bool = False, include_default_tiers: bool = True, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None) -> SemgrepRunResult`
+### `run_semgrep_scan(targets: Union[str, os.PathLike, Iterable[Union[str, os.PathLike]]], *, repo_root: Optional[str] = None, rules_dir: str = DEFAULT_RULES_DIR, languages: Optional[Sequence[str]] = None, semgrep_path: Optional[str] = None, env: Optional[Mapping[str, str]] = None, timeout: float = DEFAULT_SEMGREP_TIMEOUT_SECONDS, extra_rule_dirs: Sequence[str] = (), extra_configs: Sequence[str] = (), enable_pro: bool = False, include_default_tiers: bool = True, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, jobs: Optional[Union[str, int]] = None, max_concurrent_runs: Optional[Union[str, int]] = None, rule_timeout_seconds: Optional[float] = None, lock_wait_seconds: Optional[float] = None, lock_dir: Optional[str] = None, use_host_pool: bool = True) -> SemgrepRunResult`
 
 Executes Makeflow Semgrep automated-scar and user-configured rules against ``targets``.
 
 Defaults to strictly offline execution across project-local
 (``.workflow/rules``), user-global (``<agent_plugin_data>/rules``), bundled
-Tier 1 rules, and configured ``extra_rule_dirs``. Opt-in ``enable_pro`` and
-remote Registry ``extra_configs`` pass ``--pro`` and allowlisted Semgrep auth
-variables only when explicitly enabled.
+Tier 1 rules, and configured ``extra_rule_dirs``. Applies hardware-scaled
+``-j`` and explicit ``--timeout`` flags, forces ``-j 1`` when scanning 4 or
+fewer target files, and serializes runs via the host-wide ``pools/semgrep``
+atomic directory pool. Opt-in ``enable_pro`` and remote Registry
+``extra_configs`` pass ``--pro`` and allowlisted Semgrep auth variables only
+when explicitly enabled.
 
 Args:
   targets: Single path or iterable of target files or directories to scan.
@@ -222,19 +259,28 @@ Args:
   agent: Optional active agent identifier for user-global path expansion.
   home_dir: Optional home directory override for hermetic testing.
   plugin_root: Optional plugin root override for ``{plugin_root}`` expansion.
+  jobs: Optional Semgrep ``-j`` setting (``"auto"`` or positive integer).
+  max_concurrent_runs: Optional ``pools/semgrep`` slot capacity (``"auto"``
+    or positive integer).
+  rule_timeout_seconds: Optional per-rule ``--timeout`` budget in seconds.
+  lock_wait_seconds: Optional maximum seconds to wait for a Semgrep pool slot.
+  lock_dir: Optional root lock directory override for ``pools/semgrep``.
+  use_host_pool: When True, acquires a host-wide ``pools/semgrep`` slot before
+    spawning ``semgrep``.
 
 Returns:
   Immutable ``SemgrepRunResult`` capturing scan status, findings, or safe
   missing-tool fallback guidance.
 
-### `validate_rules_with_semgrep(rules_dir: str = DEFAULT_RULES_DIR, *, repo_root: Optional[str] = None, semgrep_path: Optional[str] = None, env: Optional[Mapping[str, str]] = None, timeout: float = DEFAULT_SEMGREP_TIMEOUT_SECONDS) -> Tuple[str, Tuple[str, ...]]`
+### `validate_rules_with_semgrep(rules_dir: str = DEFAULT_RULES_DIR, *, repo_root: Optional[str] = None, semgrep_path: Optional[str] = None, env: Optional[Mapping[str, str]] = None, timeout: float = DEFAULT_SEMGREP_TIMEOUT_SECONDS, max_concurrent_runs: Optional[Union[str, int]] = None, rule_timeout_seconds: Optional[float] = None, lock_wait_seconds: Optional[float] = None, lock_dir: Optional[str] = None, use_host_pool: bool = True) -> Tuple[str, Tuple[str, ...]]`
 
 Compiles and validates local Semgrep rule packs or a single rule file offline via ``semgrep scan``.
 
 Avoids ``semgrep --validate`` network fetches to ``semgrep.dev`` by running
-``semgrep scan --metrics=off --disable-version-check --json --config <rules_dir>``
-against an empty temporary directory so Semgrep compiles every rule YAML and
-AST pattern completely offline.
+``semgrep scan --metrics=off --disable-version-check --json -j 1 --timeout <T> --config <rules_dir>``
+against an empty temporary directory under the host-wide ``pools/semgrep``
+slot pool so Semgrep compiles every rule YAML and AST pattern offline without
+oversubscribing CPU threads.
 
 Args:
   rules_dir: Root directory containing ``<lang>/<SCAR-ID>.yaml`` files, or a
@@ -243,6 +289,12 @@ Args:
   semgrep_path: Optional explicit path to the ``semgrep`` executable.
   env: Optional environment mapping overriding ``os.environ``.
   timeout: Subprocess timeout in seconds (default 120).
+  max_concurrent_runs: Optional ``pools/semgrep`` slot capacity override.
+  rule_timeout_seconds: Optional per-rule ``--timeout`` budget in seconds.
+  lock_wait_seconds: Optional maximum wait time for a Semgrep pool slot.
+  lock_dir: Optional root lock directory override for ``pools/semgrep``.
+  use_host_pool: When True, acquires a host-wide ``pools/semgrep`` slot before
+    spawning ``semgrep``.
 
 Returns:
   Tuple ``(status, errors)`` where ``status`` is ``"PASSED"``,

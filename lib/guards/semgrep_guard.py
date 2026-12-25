@@ -8,18 +8,40 @@ when ``semgrep`` is unavailable.
 """
 
 import argparse
+import contextlib
 from dataclasses import dataclass
 import json
+import math
 import os
 import subprocess
 import tempfile
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple, Union
 
 from lib.base_script import BaseScript, SilentArgumentParser
+from lib.concurrency_gate import (
+    AtomicSlotPool,
+    ConcurrencyGateTimeoutError,
+    detect_available_cpus,
+)
 from lib.config.agent_paths import AgentPathRegistry, PathContext, safe_abspath, safe_getcwd
-from lib.config.defaults import PLUGIN_ROOT
+from lib.config.defaults import (
+    DEFAULT_SEMGREP_JOBS,
+    DEFAULT_SEMGREP_LOCK_WAIT_SECONDS,
+    DEFAULT_SEMGREP_MAX_CONCURRENT_RUNS,
+    DEFAULT_SEMGREP_RULE_TIMEOUT_SECONDS,
+    PLUGIN_ROOT,
+    SEMGREP_JOBS_ENV_VAR,
+    SEMGREP_LOCK_WAIT_ENV_VAR,
+    SEMGREP_MAX_CONCURRENT_ENV_VAR,
+    SEMGREP_RULE_TIMEOUT_ENV_VAR,
+)
 from lib.config.loader import WorkflowConfigLoader
-from lib.config.normalizers import _union_path_lists, _union_str_lists
+from lib.config.normalizers import (
+    _parse_auto_or_positive_int,
+    _parse_finite_float,
+    _union_path_lists,
+    _union_str_lists,
+)
 from lib.config.paths import expand_semgrep_rule_path
 from lib.guards.semgrep_rules import (
     DEFAULT_RULES_DIR,
@@ -45,6 +67,199 @@ from lib.reflex import REFLEX_EXIT_CODE, emit_reflex
 from lib.scars.ontology import expand_query_languages
 
 DEFAULT_SEMGREP_TIMEOUT_SECONDS = 120.0
+SMALL_TARGET_FILE_THRESHOLD = 4
+SEMGREP_POOL_NAME = "semgrep"
+
+
+def _parse_budget_int(raw: Union[str, int], field_name: str) -> Union[str, int]:
+  """Validates ``"auto"`` or a positive integer budget value, raising ``ValueError`` otherwise."""
+  if isinstance(raw, bool):
+    raise ValueError(f"Invalid {field_name}: {raw!r} (booleans are not allowed)")
+  if not isinstance(raw, bool) and isinstance(raw, int):
+    if raw < 1:
+      raise ValueError(f"Invalid {field_name}: {raw} (must be >= 1)")
+    return raw
+  if isinstance(raw, str):
+    stripped = raw.strip()
+    if stripped.lower() == "auto":
+      return "auto"
+    if stripped.isascii() and stripped.isdigit() and int(stripped) >= 1:
+      return int(stripped)
+  raise ValueError(
+      f"Invalid {field_name}: {raw!r} (expected 'auto' or positive integer)"
+  )
+
+
+def resolve_semgrep_jobs(
+    raw: Union[str, int] = DEFAULT_SEMGREP_JOBS,
+    *,
+    available_cpus: Optional[int] = None,
+) -> int:
+  """Resolves Semgrep ``-j`` thread count from config or hardware CPU budget.
+
+  When ``raw`` is ``"auto"``, scales as ``min(4, max(1, C // 2))`` where ``C``
+  is ``detect_available_cpus()``.
+
+  Args:
+    raw: ``"auto"`` or a positive integer thread count.
+    available_cpus: Optional CPU count override for deterministic testing.
+
+  Returns:
+    Positive integer thread count passed to ``semgrep scan -j``.
+
+  Raises:
+    ValueError: If ``raw`` or ``available_cpus`` is invalid.
+  """
+  parsed = _parse_budget_int(raw, "semgrep.jobs")
+  if not isinstance(parsed, bool) and isinstance(parsed, int):
+    return parsed
+  cpus = detect_available_cpus() if available_cpus is None else available_cpus
+  if isinstance(cpus, bool) or not isinstance(cpus, int) or cpus < 1:
+    raise ValueError(f"available_cpus must be a positive integer, got {cpus!r}")
+  return min(4, max(1, cpus // 2))
+
+
+def resolve_semgrep_max_concurrent(
+    raw: Union[str, int] = DEFAULT_SEMGREP_MAX_CONCURRENT_RUNS,
+    *,
+    available_cpus: Optional[int] = None,
+) -> int:
+  """Resolves host-wide ``pools/semgrep`` slot capacity from config or hardware CPUs.
+
+  When ``raw`` is ``"auto"``, scales as ``max(1, min(2, C // 8))`` so 16+ core
+  hosts allow 2 concurrent Semgrep runs and smaller hosts serialize to 1.
+
+  Args:
+    raw: ``"auto"`` or a positive integer slot count.
+    available_cpus: Optional CPU count override for deterministic testing.
+
+  Returns:
+    Positive integer host pool capacity for ``pools/semgrep``.
+
+  Raises:
+    ValueError: If ``raw`` or ``available_cpus`` is invalid.
+  """
+  parsed = _parse_budget_int(raw, "semgrep.maxConcurrentRuns")
+  if not isinstance(parsed, bool) and isinstance(parsed, int):
+    return parsed
+  cpus = detect_available_cpus() if available_cpus is None else available_cpus
+  if isinstance(cpus, bool) or not isinstance(cpus, int) or cpus < 1:
+    raise ValueError(f"available_cpus must be a positive integer, got {cpus!r}")
+  return max(1, min(2, cpus // 8))
+
+
+def _format_semgrep_timeout_flag(rule_timeout_seconds: float) -> str:
+  """Formats ``--timeout`` as a positive integer string accepted by both pysemgrep and osemgrep."""
+  return str(max(1, int(math.ceil(rule_timeout_seconds))))
+
+
+def _is_small_target_scan(
+    target_list: Sequence[str],
+    *,
+    repo_root: str,
+    threshold: int = SMALL_TARGET_FILE_THRESHOLD,
+) -> bool:
+  """Returns True when ``target_list`` resolves to ``threshold`` or fewer regular files."""
+  count = 0
+  for raw_target in target_list:
+    candidate = (
+        raw_target
+        if os.path.isabs(raw_target)
+        else os.path.join(repo_root, raw_target)
+    )
+    if os.path.isfile(candidate):
+      count += 1
+      if count > threshold:
+        return False
+    elif os.path.isdir(candidate):
+      for current_dir, dirnames, filenames in os.walk(candidate):
+        dirnames[:] = [
+            d
+            for d in dirnames
+            if d not in SKIP_SCAN_DIRS
+            and not is_ignored_dir_target(os.path.join(current_dir, d))
+        ]
+        for fname in filenames:
+          if os.path.isfile(os.path.join(current_dir, fname)):
+            count += 1
+            if count > threshold:
+              return False
+  return True
+
+
+def _resolve_semgrep_runtime_budget(
+    *,
+    jobs: Optional[Union[str, int]] = None,
+    max_concurrent_runs: Optional[Union[str, int]] = None,
+    rule_timeout_seconds: Optional[float] = None,
+    lock_wait_seconds: Optional[float] = None,
+    env: Optional[Mapping[str, str]] = None,
+) -> Tuple[int, int, float, float]:
+  """Resolves effective Semgrep thread, pool-slot, rule-timeout, and lock-wait budgets."""
+  source = os.environ if env is None else env
+
+  raw_jobs: Union[str, int]
+  if jobs is not None:
+    raw_jobs = jobs
+  else:
+    env_jobs = _parse_auto_or_positive_int(source.get(SEMGREP_JOBS_ENV_VAR), None)
+    raw_jobs = env_jobs if env_jobs is not None else DEFAULT_SEMGREP_JOBS
+
+  raw_max_conc: Union[str, int]
+  if max_concurrent_runs is not None:
+    raw_max_conc = max_concurrent_runs
+  else:
+    env_conc = _parse_auto_or_positive_int(
+        source.get(SEMGREP_MAX_CONCURRENT_ENV_VAR), None
+    )
+    raw_max_conc = (
+        env_conc if env_conc is not None else DEFAULT_SEMGREP_MAX_CONCURRENT_RUNS
+    )
+
+  if rule_timeout_seconds is not None:
+    if (
+        isinstance(rule_timeout_seconds, bool)
+        or not isinstance(rule_timeout_seconds, (int, float))
+        or not math.isfinite(float(rule_timeout_seconds))
+        or float(rule_timeout_seconds) <= 0.0
+    ):
+      raise ValueError(
+          f"rule_timeout_seconds must be a finite positive number, got {rule_timeout_seconds!r}"
+      )
+    effective_rule_timeout = float(rule_timeout_seconds)
+  else:
+    effective_rule_timeout = _parse_finite_float(
+        source.get(SEMGREP_RULE_TIMEOUT_ENV_VAR),
+        DEFAULT_SEMGREP_RULE_TIMEOUT_SECONDS,
+        min_val=0.0,
+        strict_gt=True,
+    )
+
+  if lock_wait_seconds is not None:
+    if (
+        isinstance(lock_wait_seconds, bool)
+        or not isinstance(lock_wait_seconds, (int, float))
+        or not math.isfinite(float(lock_wait_seconds))
+        or float(lock_wait_seconds) < 0.0
+    ):
+      raise ValueError(
+          f"lock_wait_seconds must be a finite non-negative number, got {lock_wait_seconds!r}"
+      )
+    effective_lock_wait = float(lock_wait_seconds)
+  else:
+    effective_lock_wait = _parse_finite_float(
+        source.get(SEMGREP_LOCK_WAIT_ENV_VAR),
+        DEFAULT_SEMGREP_LOCK_WAIT_SECONDS,
+        min_val=0.0,
+        strict_gt=False,
+    )
+
+  return (
+      resolve_semgrep_jobs(raw_jobs),
+      resolve_semgrep_max_concurrent(raw_max_conc),
+      effective_rule_timeout,
+      effective_lock_wait,
+  )
 
 EXTENSION_TO_LANGUAGE: Dict[str, str] = {
     ".bash": "bash",
@@ -770,14 +985,23 @@ def run_semgrep_scan(
     agent: Optional[str] = None,
     home_dir: Optional[str] = None,
     plugin_root: Optional[str] = None,
+    jobs: Optional[Union[str, int]] = None,
+    max_concurrent_runs: Optional[Union[str, int]] = None,
+    rule_timeout_seconds: Optional[float] = None,
+    lock_wait_seconds: Optional[float] = None,
+    lock_dir: Optional[str] = None,
+    use_host_pool: bool = True,
 ) -> SemgrepRunResult:
   """Executes Makeflow Semgrep automated-scar and user-configured rules against ``targets``.
 
   Defaults to strictly offline execution across project-local
   (``.workflow/rules``), user-global (``<agent_plugin_data>/rules``), bundled
-  Tier 1 rules, and configured ``extra_rule_dirs``. Opt-in ``enable_pro`` and
-  remote Registry ``extra_configs`` pass ``--pro`` and allowlisted Semgrep auth
-  variables only when explicitly enabled.
+  Tier 1 rules, and configured ``extra_rule_dirs``. Applies hardware-scaled
+  ``-j`` and explicit ``--timeout`` flags, forces ``-j 1`` when scanning 4 or
+  fewer target files, and serializes runs via the host-wide ``pools/semgrep``
+  atomic directory pool. Opt-in ``enable_pro`` and remote Registry
+  ``extra_configs`` pass ``--pro`` and allowlisted Semgrep auth variables only
+  when explicitly enabled.
 
   Args:
     targets: Single path or iterable of target files or directories to scan.
@@ -799,6 +1023,14 @@ def run_semgrep_scan(
     agent: Optional active agent identifier for user-global path expansion.
     home_dir: Optional home directory override for hermetic testing.
     plugin_root: Optional plugin root override for ``{plugin_root}`` expansion.
+    jobs: Optional Semgrep ``-j`` setting (``"auto"`` or positive integer).
+    max_concurrent_runs: Optional ``pools/semgrep`` slot capacity (``"auto"``
+      or positive integer).
+    rule_timeout_seconds: Optional per-rule ``--timeout`` budget in seconds.
+    lock_wait_seconds: Optional maximum seconds to wait for a Semgrep pool slot.
+    lock_dir: Optional root lock directory override for ``pools/semgrep``.
+    use_host_pool: When True, acquires a host-wide ``pools/semgrep`` slot before
+      spawning ``semgrep``.
 
   Returns:
     Immutable ``SemgrepRunResult`` capturing scan status, findings, or safe
@@ -904,12 +1136,43 @@ def run_semgrep_scan(
         pro_enabled=bool(enable_pro),
     )
 
+  try:
+    resolved_jobs, resolved_max_conc, resolved_rule_timeout, resolved_lock_wait = (
+        _resolve_semgrep_runtime_budget(
+            jobs=jobs,
+            max_concurrent_runs=max_concurrent_runs,
+            rule_timeout_seconds=rule_timeout_seconds,
+            lock_wait_seconds=lock_wait_seconds,
+            env=env,
+        )
+    )
+  except ValueError as exc:
+    return SemgrepRunResult(
+        status="ERROR",
+        languages=detected_langs,
+        rule_packs=packs,
+        errors=(str(exc),),
+        semgrep_path=resolved_semgrep,
+        extra_configs=remote_configs,
+        pro_enabled=bool(enable_pro),
+    )
+
+  effective_jobs = (
+      1
+      if _is_small_target_scan(target_list, repo_root=active_root)
+      else resolved_jobs
+  )
+
   cmd: List[str] = [
       resolved_semgrep,
       "scan",
       "--metrics=off",
       "--disable-version-check",
       "--json",
+      "-j",
+      str(effective_jobs),
+      "--timeout",
+      _format_semgrep_timeout_flag(resolved_rule_timeout),
   ]
   if enable_pro:
     cmd.append("--pro")
@@ -924,16 +1187,41 @@ def run_semgrep_scan(
 
   allow_auth_env = bool(enable_pro or remote_configs)
 
+  pool = (
+      AtomicSlotPool(
+          SEMGREP_POOL_NAME,
+          max_slots=resolved_max_conc,
+          lock_dir=lock_dir,
+          workspace_path=active_root,
+          wait_seconds=resolved_lock_wait,
+          env=env,
+          home_dir=effective_home,
+      )
+      if use_host_pool
+      else None
+  )
+
   try:
-    proc = subprocess.run(
-        cmd,
-        capture_output=True,
-        text=True,
-        cwd=active_root,
-        env=_build_semgrep_env(env, allow_auth_env=allow_auth_env),
-        timeout=timeout,
-        shell=False,
-        check=False,
+    with (pool.acquire() if pool is not None else contextlib.nullcontext(None)):
+      proc = subprocess.run(
+          cmd,
+          capture_output=True,
+          text=True,
+          cwd=active_root,
+          env=_build_semgrep_env(env, allow_auth_env=allow_auth_env),
+          timeout=timeout,
+          shell=False,
+          check=False,
+      )
+  except ConcurrencyGateTimeoutError as exc:
+    return SemgrepRunResult(
+        status="ERROR",
+        languages=detected_langs,
+        rule_packs=packs,
+        errors=(str(exc),),
+        semgrep_path=resolved_semgrep,
+        extra_configs=remote_configs,
+        pro_enabled=bool(enable_pro),
     )
   except (OSError, subprocess.SubprocessError) as exc:
     return SemgrepRunResult(
@@ -1006,13 +1294,19 @@ def validate_rules_with_semgrep(
     semgrep_path: Optional[str] = None,
     env: Optional[Mapping[str, str]] = None,
     timeout: float = DEFAULT_SEMGREP_TIMEOUT_SECONDS,
+    max_concurrent_runs: Optional[Union[str, int]] = None,
+    rule_timeout_seconds: Optional[float] = None,
+    lock_wait_seconds: Optional[float] = None,
+    lock_dir: Optional[str] = None,
+    use_host_pool: bool = True,
 ) -> Tuple[str, Tuple[str, ...]]:
   """Compiles and validates local Semgrep rule packs or a single rule file offline via ``semgrep scan``.
 
   Avoids ``semgrep --validate`` network fetches to ``semgrep.dev`` by running
-  ``semgrep scan --metrics=off --disable-version-check --json --config <rules_dir>``
-  against an empty temporary directory so Semgrep compiles every rule YAML and
-  AST pattern completely offline.
+  ``semgrep scan --metrics=off --disable-version-check --json -j 1 --timeout <T> --config <rules_dir>``
+  against an empty temporary directory under the host-wide ``pools/semgrep``
+  slot pool so Semgrep compiles every rule YAML and AST pattern offline without
+  oversubscribing CPU threads.
 
   Args:
     rules_dir: Root directory containing ``<lang>/<SCAR-ID>.yaml`` files, or a
@@ -1021,6 +1315,12 @@ def validate_rules_with_semgrep(
     semgrep_path: Optional explicit path to the ``semgrep`` executable.
     env: Optional environment mapping overriding ``os.environ``.
     timeout: Subprocess timeout in seconds (default 120).
+    max_concurrent_runs: Optional ``pools/semgrep`` slot capacity override.
+    rule_timeout_seconds: Optional per-rule ``--timeout`` budget in seconds.
+    lock_wait_seconds: Optional maximum wait time for a Semgrep pool slot.
+    lock_dir: Optional root lock directory override for ``pools/semgrep``.
+    use_host_pool: When True, acquires a host-wide ``pools/semgrep`` slot before
+      spawning ``semgrep``.
 
   Returns:
     Tuple ``(status, errors)`` where ``status`` is ``"PASSED"``,
@@ -1046,6 +1346,20 @@ def validate_rules_with_semgrep(
   if not resolved_semgrep:
     return ("SKIPPED_MISSING_SEMGREP", ())
 
+  try:
+    _jobs, resolved_max_conc, resolved_rule_timeout, resolved_lock_wait = (
+        _resolve_semgrep_runtime_budget(
+            jobs=1,
+            max_concurrent_runs=max_concurrent_runs,
+            rule_timeout_seconds=rule_timeout_seconds,
+            lock_wait_seconds=lock_wait_seconds,
+            env=env,
+        )
+    )
+  except ValueError as exc:
+    return ("ERROR", (str(exc),))
+
+  effective_home = env.get("HOME") if env is not None else None
   with tempfile.TemporaryDirectory() as empty_target_dir:
     cmd: List[str] = [
         resolved_semgrep,
@@ -1053,22 +1367,42 @@ def validate_rules_with_semgrep(
         "--metrics=off",
         "--disable-version-check",
         "--json",
+        "-j",
+        "1",
+        "--timeout",
+        _format_semgrep_timeout_flag(resolved_rule_timeout),
         "--config",
         abs_rules_dir,
         "--",
         empty_target_dir,
     ]
+    pool = (
+        AtomicSlotPool(
+            SEMGREP_POOL_NAME,
+            max_slots=resolved_max_conc,
+            lock_dir=lock_dir,
+            workspace_path=active_root,
+            wait_seconds=resolved_lock_wait,
+            env=env,
+            home_dir=effective_home,
+        )
+        if use_host_pool
+        else None
+    )
     try:
-      proc = subprocess.run(
-          cmd,
-          capture_output=True,
-          text=True,
-          cwd=active_root,
-          env=_build_semgrep_env(env),
-          timeout=timeout,
-          shell=False,
-          check=False,
-      )
+      with (pool.acquire() if pool is not None else contextlib.nullcontext(None)):
+        proc = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            cwd=active_root,
+            env=_build_semgrep_env(env),
+            timeout=timeout,
+            shell=False,
+            check=False,
+        )
+    except ConcurrencyGateTimeoutError as exc:
+      return ("ERROR", (str(exc),))
     except (OSError, subprocess.SubprocessError) as exc:
       return ("ERROR", (f"Failed to execute semgrep rule compilation: {exc}",))
 
@@ -1249,9 +1583,25 @@ class SemgrepCheckScript(BaseScript):
     all_errors: List[str] = list(validation.errors)
     semgrep_status = "SKIPPED"
     if not all_errors:
+      cfg_max_conc: Optional[Union[str, int]] = None
+      cfg_rule_timeout: Optional[float] = None
+      cfg_lock_wait: Optional[float] = None
+      home_dir = os.environ.get("HOME")
+      if not self.no_config:
+        loaded_cfg = WorkflowConfigLoader(
+            context=PathContext(workspace_dir=self.repo_root, home_dir=home_dir)
+        ).resolve_workflow_config()
+        semgrep_cfg = loaded_cfg.get("semgrep")
+        if isinstance(semgrep_cfg, dict):
+          cfg_max_conc = semgrep_cfg.get("maxConcurrentRuns")
+          cfg_rule_timeout = semgrep_cfg.get("ruleTimeoutSeconds")
+          cfg_lock_wait = semgrep_cfg.get("lockWaitSeconds")
       semgrep_status, semgrep_errors = validate_rules_with_semgrep(
           rules_dir=self.rules_dir,
           repo_root=self.repo_root,
+          max_concurrent_runs=cfg_max_conc,
+          rule_timeout_seconds=cfg_rule_timeout,
+          lock_wait_seconds=cfg_lock_wait,
       )
       if semgrep_status == "ERROR":
         all_errors.extend(semgrep_errors)
@@ -1321,6 +1671,10 @@ class SemgrepCheckScript(BaseScript):
     cfg_extra_dirs: List[str] = []
     cfg_extra_configs: List[str] = []
     cfg_enable_pro = False
+    cfg_jobs: Optional[Union[str, int]] = None
+    cfg_max_conc: Optional[Union[str, int]] = None
+    cfg_rule_timeout: Optional[float] = None
+    cfg_lock_wait: Optional[float] = None
     home_dir = os.environ.get("HOME")
     if not self.no_config:
       loaded_cfg = WorkflowConfigLoader(
@@ -1331,6 +1685,10 @@ class SemgrepCheckScript(BaseScript):
         cfg_extra_dirs = list(semgrep_cfg.get("extraRuleDirs") or [])
         cfg_extra_configs = list(semgrep_cfg.get("extraConfigs") or [])
         cfg_enable_pro = bool(semgrep_cfg.get("enablePro"))
+        cfg_jobs = semgrep_cfg.get("jobs")
+        cfg_max_conc = semgrep_cfg.get("maxConcurrentRuns")
+        cfg_rule_timeout = semgrep_cfg.get("ruleTimeoutSeconds")
+        cfg_lock_wait = semgrep_cfg.get("lockWaitSeconds")
 
     merged_extra_dirs = _union_path_lists(
         cfg_extra_dirs, self.extra_rule_dirs, home_dir=home_dir
@@ -1348,6 +1706,10 @@ class SemgrepCheckScript(BaseScript):
         extra_configs=merged_extra_configs,
         enable_pro=merged_enable_pro,
         home_dir=home_dir,
+        jobs=cfg_jobs,
+        max_concurrent_runs=cfg_max_conc,
+        rule_timeout_seconds=cfg_rule_timeout,
+        lock_wait_seconds=cfg_lock_wait,
     )
 
     if self.as_json:

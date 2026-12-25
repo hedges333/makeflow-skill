@@ -30,6 +30,8 @@ When a session starts or `workflow_get_config` runs, Makeflow cascades configura
    - `MAKEFILE_WORKFLOW_SEMGREP_EXTRA_RULE_DIRS` for comma-separated local Semgrep rule directories or YAML files unioned across user-global and project-local configs.
    - `MAKEFILE_WORKFLOW_SEMGREP_EXTRA_CONFIGS` for comma-separated opt-in Semgrep Registry packs (`p/...`, `r/...`, `auto`) or local config paths unioned across layers.
    - `MAKEFILE_WORKFLOW_SEMGREP_ENABLE_PRO` set to `true` or `1` to opt into Semgrep Pro Engine (`--pro`) and forward `SEMGREP_APP_TOKEN` (default `false`).
+   - `MAKEFLOW_SEMGREP_JOBS`, `MAKEFLOW_SEMGREP_MAX_CONCURRENT`, `MAKEFLOW_SEMGREP_RULE_TIMEOUT`, and `MAKEFLOW_SEMGREP_LOCK_WAIT` for Semgrep thread budgeting, `pools/semgrep` slot capacity, per-rule `--timeout`, and slot wait bounds.
+   - `MAKEFLOW_TEST_JOBS` and `MAKEFLOW_TEST_HOST_MAX_WORKERS` for per-session `run_tests.py` worker count and host-wide `pools/test-workers` capacity.
    - `MAKEFILE_WORKFLOW_CI_QUIESCENCE_SECONDS` for continuous integration quiet window in seconds (default 180). Set this variable to `0` to disable the post-CI quiescence wait.
    - `MAKEFILE_WORKFLOW_CI_POLL_INTERVAL` for continuous integration polling interval in seconds (default 30). Use an integer of `1` or higher.
    - `MAKEFILE_WORKFLOW_CI_ENABLE_PEER_REVIEWS` set to `true` or `1` to enforce PR peer review approvals, CODEOWNERS, and unresolved review threads at Target 70 (default `false`).
@@ -67,6 +69,8 @@ Canonical defaults in `./default_config.json`:
    - `testing.regressionTimeoutSeconds`: `300`. Positive timeout in seconds for `verify-regression` execution.
    - `testing.trialMergeSymlinkPaths`: `[]`. Optional list of repository-relative gitignored paths linked into the Target 75 trial-merge worktree and unlinked before removal.
    - `testing.trialMergeSetupCommand`: `""`. Optional setup shell command executed in the Target 75 trial-merge worktree subproject before regression tests.
+   - `testing.jobs`: `"auto"` (default `min(C, 8)` from `detect_available_cpus()`, or positive integer) for `scripts/run_tests.py`.
+   - `testing.hostMaxWorkers`: `"auto"` (default `max(1, C - 2)` from `detect_available_cpus()`, or positive integer) for the host-wide `pools/test-workers` atomic directory semaphore.
    - `sync.deterministicArtifacts`: `[]`. Optional list of `{path, rebuildCmd, verifyCmd}` entries for committed generated artifacts. Enables verified in-place `relock-artifacts` recovery without a Target 40 critic re-audit.
    - `ci.quiescenceSeconds`: `180`. Set to `0` to disable the post-CI quiescence wait.
    - `ci.pollIntervalSeconds`: `30`. Use `1` or higher.
@@ -85,6 +89,10 @@ Canonical defaults in `./default_config.json`:
    - `semgrep.extraRuleDirs`: `[]` (default). List of local Semgrep rule directories or YAML files unioned across user-global, project-local, and `MAKEFILE_WORKFLOW_SEMGREP_EXTRA_RULE_DIRS`. Supports `{workspace}`, `{agent_data}`, `{plugin_root}`, `~`, and workspace-relative paths. Makeflow also auto-discovers optional `.workflow/rules/` and `<agent_plugin_data>/rules/` alongside bundled MIT rules offline. Configured paths fail closed if missing.
    - `semgrep.extraConfigs`: `[]` (default). List of opt-in Semgrep Registry packs (`p/...`, `r/...`, `auto`) or local config paths unioned across layers and `MAKEFILE_WORKFLOW_SEMGREP_EXTRA_CONFIGS`.
    - `semgrep.enablePro`: `false` (default). Boolean toggle that passes `--pro` to `semgrep scan` and forwards `SEMGREP_APP_TOKEN` and `SEMGREP_SETTINGS_FILE` when `true`.
+   - `semgrep.jobs`: `"auto"` (default `min(4, max(1, C // 2))`, or positive integer). Rule validation and scans of `<= 4` files always force `-j 1`.
+   - `semgrep.maxConcurrentRuns`: `"auto"` (default `max(1, min(2, C // 8))`, or positive integer) sizing the host-wide `pools/semgrep` slot pool.
+   - `semgrep.ruleTimeoutSeconds`: `30.0` (default) passed explicitly via `--timeout` to `semgrep scan`.
+   - `semgrep.lockWaitSeconds`: `180.0` (default) maximum seconds to wait for a `pools/semgrep` slot before failing closed.
    - `guards.outputLimitMode`: `"approve"` (default). Controls `SCAR-TOOL-0016` shell output-limit enforcement in `lib/guards/output_limit_guard.py`. `"approve"` denies without `MAKEFLOW_LIMIT_REASON` and escalates justified retries to `force_ask`. `"reason"` allows unattended retries with a non-trivial `MAKEFLOW_LIMIT_REASON` after a turn-local bump or volume check. `"strict"` always denies with zero env-var override. Invalid values fall back safely to `"approve"`.
    - `guards.schedulePollMode`: `"approve"` (default). Controls `SCAR-TOOL-0024` `schedule` timer-polling enforcement in `lib/guards/schedule_poll_guard.py`. Intercepts `DurationSeconds` timers and short-interval crons (`< 15` min) while allowing long-horizon crons (`>= 15` min). `"approve"` denies without `MAKEFLOW_TIMER_REASON` in `Prompt` and escalates justified retries to `force_ask`. `"reason"` allows unattended retries with `MAKEFLOW_TIMER_REASON` after a turn-local denial bump. `"strict"` always denies agents. `"allow"` bypasses the guard for operator workflows. Invalid values fall back safely to `"approve"`.
    - Database guard: blocks standalone `prod` and `production` names automatically.
@@ -139,7 +147,9 @@ Copy [`.workflow/config.json.example`](../../../.workflow/config.json.example) t
     "regressionCommand": "",
     "regressionTimeoutSeconds": 300,
     "trialMergeSymlinkPaths": [],
-    "trialMergeSetupCommand": ""
+    "trialMergeSetupCommand": "",
+    "jobs": "auto",
+    "hostMaxWorkers": "auto"
   },
   "sync": {
     "deterministicArtifacts": []
@@ -189,7 +199,11 @@ Copy [`.workflow/config.json.example`](../../../.workflow/config.json.example) t
   "semgrep": {
     "extraRuleDirs": [],
     "extraConfigs": [],
-    "enablePro": false
+    "enablePro": false,
+    "jobs": "auto",
+    "maxConcurrentRuns": "auto",
+    "ruleTimeoutSeconds": 30.0,
+    "lockWaitSeconds": 180.0
   }
 }
 ```

@@ -44,12 +44,12 @@ class TestParallelRunnerPurePipeline(unittest.TestCase):
   def test_resolve_jobs_handles_auto_positive_ints_and_rejects_invalid_values(
       self,
   ) -> None:
-    """resolve_jobs maps auto to min(cpu_count, 8), accepts positive ints, and rejects bool/zero/negative."""
-    with mock.patch("lib.test_runner.os.cpu_count", return_value=16):
+    """resolve_jobs maps auto to min(detect_available_cpus(), 8), accepts positive ints, and rejects invalid values."""
+    with mock.patch("lib.test_runner.detect_available_cpus", return_value=16):
       self.assertEqual(resolve_jobs("auto"), 8)
-    with mock.patch("lib.test_runner.os.cpu_count", return_value=4):
+    with mock.patch("lib.test_runner.detect_available_cpus", return_value=4):
       self.assertEqual(resolve_jobs("AUTO"), 4)
-    with mock.patch("lib.test_runner.os.cpu_count", return_value=None):
+    with mock.patch("lib.test_runner.detect_available_cpus", return_value=1):
       self.assertEqual(resolve_jobs("auto"), 1)
 
     self.assertEqual(resolve_jobs("1"), 1)
@@ -294,6 +294,7 @@ class TestParallelRunnerExecutionAndCli(unittest.TestCase):
                   str(tests_dir),
                   "--jobs",
                   jobs_value,
+                  "--no-host-pool",
               ],
               stdout=out,
               stderr=err,
@@ -325,7 +326,7 @@ class TestParallelRunnerExecutionAndCli(unittest.TestCase):
       out_all = io.StringIO()
       err_all = io.StringIO()
       code_all = RunTestsScript().execute(
-          args=["--tests-dir", str(tests_dir), "--jobs", "2"],
+          args=["--tests-dir", str(tests_dir), "--jobs", "2", "--no-host-pool"],
           stdout=out_all,
           stderr=err_all,
       )
@@ -342,6 +343,7 @@ class TestParallelRunnerExecutionAndCli(unittest.TestCase):
               str(tests_dir),
               "--jobs",
               "2",
+              "--no-host-pool",
               "--exclude",
               "test_static_analysis.py",
               "--exclude",
@@ -376,6 +378,7 @@ class TestParallelRunnerExecutionAndCli(unittest.TestCase):
                 str(tests_dir),
                 "--jobs",
                 "2",
+                "--no-host-pool",
                 "--shard",
                 shard_arg,
             ],
@@ -400,14 +403,14 @@ class TestParallelRunnerExecutionAndCli(unittest.TestCase):
       out = io.StringIO()
       err = io.StringIO()
       code_empty = RunTestsScript().execute(
-          args=["--tests-dir", str(empty_dir)], stdout=out, stderr=err
+          args=["--tests-dir", str(empty_dir), "--no-host-pool"], stdout=out, stderr=err
       )
       self.assertNotEqual(code_empty, 0)
       self.assertIn("No test modules", err.getvalue())
 
       err_missing = io.StringIO()
       code_missing = RunTestsScript().execute(
-          args=["--tests-dir", str(Path(tmp_dir) / "missing")],
+          args=["--tests-dir", str(Path(tmp_dir) / "missing"), "--no-host-pool"],
           stdout=io.StringIO(),
           stderr=err_missing,
       )
@@ -418,7 +421,7 @@ class TestParallelRunnerExecutionAndCli(unittest.TestCase):
       out_fail = io.StringIO()
       err_fail = io.StringIO()
       code_fail = RunTestsScript().execute(
-          args=["--tests-dir", str(fail_dir), "--jobs", "1"],
+          args=["--tests-dir", str(fail_dir), "--jobs", "1", "--no-host-pool"],
           stdout=out_fail,
           stderr=err_fail,
       )
@@ -450,7 +453,7 @@ class TestParallelRunnerExecutionAndCli(unittest.TestCase):
       out = io.StringIO()
       err = io.StringIO()
       code = RunTestsScript().execute(
-          args=["--tests-dir", str(tests_dir), "--jobs", "2", "--timings", "1"],
+          args=["--tests-dir", str(tests_dir), "--jobs", "2", "--no-host-pool", "--timings", "1"],
           stdout=out,
           stderr=err,
       )
@@ -472,6 +475,7 @@ class TestParallelRunnerExecutionAndCli(unittest.TestCase):
               str(tests_dir),
               "--jobs",
               "2",
+              "--no-host-pool",
               "--timings",
           ],
           cwd=_REPO_ROOT,
@@ -568,7 +572,14 @@ class TestParallelRunnerCancellationAndSignals(unittest.TestCase):
       err = io.StringIO()
       started = time.perf_counter()
       code = RunTestsScript().execute(
-          args=["--tests-dir", str(tests_dir), "--jobs", "2", "--failfast"],
+          args=[
+              "--tests-dir",
+              str(tests_dir),
+              "--jobs",
+              "2",
+              "--no-host-pool",
+              "--failfast",
+          ],
           stdout=out,
           stderr=err,
       )
@@ -692,6 +703,7 @@ class TestParallelRunnerCancellationAndSignals(unittest.TestCase):
               str(tests_dir),
               "--jobs",
               "2",
+              "--no-host-pool",
           ],
           cwd=_REPO_ROOT,
           stdout=subprocess.PIPE,
@@ -1217,6 +1229,353 @@ class TestBlockerAndNboRemediations(unittest.TestCase):
       self.assertEqual(second.passed, 1)
       self.assertEqual(second.failed, 0)
       self.assertEqual(second.cancelled, 0)
+
+
+class TestHostWorkerTokenPoolCoordination(unittest.TestCase):
+  """Tests host-wide pools/test-workers token coordination, CLI/env overrides, and SIGTERM cleanup (GH-633)."""
+
+  def test_resolve_host_max_workers_scales_from_available_cpus(self) -> None:
+    """resolve_host_max_workers maps auto to max(1, C - 2) and validates explicit values."""
+    from lib.test_runner import resolve_host_max_workers
+
+    for cpus, expected in ((16, 14), (8, 6), (4, 2), (2, 1), (1, 1)):
+      with self.subTest(cpus=cpus):
+        self.assertEqual(
+            resolve_host_max_workers("auto", available_cpus=cpus),
+            expected,
+        )
+
+    self.assertEqual(resolve_host_max_workers(5, available_cpus=16), 5)
+    self.assertEqual(resolve_host_max_workers("7", available_cpus=16), 7)
+
+    for bad in (0, -1, True, False, "", "0", "fast"):
+      with self.subTest(bad=bad):
+        with self.assertRaises(ValueError):
+          resolve_host_max_workers(bad, available_cpus=16)  # type: ignore[arg-type]
+
+  def test_two_concurrent_runners_share_host_pool_cap_and_reuse_freed_tokens(
+      self,
+  ) -> None:
+    """Two concurrent ParallelTestRunner sessions sharing pools/test-workers never exceed host_max_workers."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      root = Path(tmp_dir)
+      lock_dir = root / "locks"
+      tests_a = root / "tests_a"
+      tests_b = root / "tests_b"
+      for tdir in (tests_a, tests_b):
+        for idx in range(3):
+          _write_text(tdir / f"test_mod_{idx}.py", _passing_suite_source(f"MOD_{idx}"))
+
+      active_now = 0
+      peak_active = 0
+      peak_lock = threading.Lock()
+
+      def _make_popen_factory():
+        def _factory(argv, **kwargs):
+          nonlocal active_now, peak_active
+          with peak_lock:
+            active_now += 1
+            peak_active = max(peak_active, active_now)
+
+          class _TimedFakePopen:
+            returncode = 0
+
+            def poll(self):
+              return None
+
+            def communicate(self, timeout=None):
+              nonlocal active_now
+              time.sleep(0.05)
+              with peak_lock:
+                active_now -= 1
+              return ("OK\n", "")
+
+            def terminate(self):
+              pass
+
+            def kill(self):
+              pass
+
+          return _TimedFakePopen()
+
+        return _factory
+
+      summaries = []
+      errors = []
+
+      def _run_one(tdir: Path) -> None:
+        try:
+          runner = ParallelTestRunner(
+              RunnerConfig(
+                  tests_dir=tdir,
+                  jobs=3,
+                  python_executable=sys.executable,
+                  host_lock_dir=lock_dir,
+                  host_max_workers=2,
+                  host_lock_wait_seconds=10.0,
+              ),
+              stdout=io.StringIO(),
+              stderr=io.StringIO(),
+              popen_factory=_make_popen_factory(),
+              install_signal_handlers=False,
+          )
+          summaries.append(runner.run())
+        except BaseException as exc:  # pylint: disable=broad-except
+          errors.append(exc)
+
+      t1 = threading.Thread(target=_run_one, args=(tests_a,))
+      t2 = threading.Thread(target=_run_one, args=(tests_b,))
+      t1.start()
+      t2.start()
+      t1.join(timeout=10.0)
+      t2.join(timeout=10.0)
+
+      self.assertEqual(errors, [])
+      self.assertEqual(len(summaries), 2)
+      for summary in summaries:
+        self.assertEqual(summary.exit_code, 0)
+        self.assertEqual(summary.passed, 3)
+      self.assertLessEqual(peak_active, 2)
+      self.assertEqual(peak_active, 2)
+      pool_dir = lock_dir / "pools" / "test-workers"
+      self.assertEqual(list(pool_dir.iterdir()), [])
+
+  def test_failfast_cancels_worker_waiting_for_host_token_immediately(
+      self,
+  ) -> None:
+    """When failfast triggers, sibling threads blocked on pools/test-workers cancel without waiting for timeout."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      root = Path(tmp_dir)
+      lock_dir = root / "locks"
+      tests_dir = root / "tests"
+      _write_text(tests_dir / "test_fail_fast.py", "#" * 300)
+      _write_text(tests_dir / "test_waiting_sibling.py", "#" * 100)
+
+      spawned = []
+
+      def _popen_factory(argv, **kwargs):
+        pat = argv[argv.index("-p") + 1]
+        spawned.append(pat)
+
+        class _QuickFailPopen:
+          returncode = 1
+
+          def poll(self):
+            return 1
+
+          def communicate(self, timeout=None):
+            time.sleep(0.05)
+            return ("FAIL\n", "")
+
+          def terminate(self):
+            pass
+
+          def kill(self):
+            pass
+
+        return _QuickFailPopen()
+
+      runner = ParallelTestRunner(
+          RunnerConfig(
+              tests_dir=tests_dir,
+              jobs=2,
+              failfast=True,
+              python_executable=sys.executable,
+              host_lock_dir=lock_dir,
+              host_max_workers=1,
+              host_lock_wait_seconds=30.0,
+          ),
+          stdout=io.StringIO(),
+          stderr=io.StringIO(),
+          popen_factory=_popen_factory,
+          install_signal_handlers=False,
+      )
+      started = time.monotonic()
+      summary = runner.run()
+      elapsed = time.monotonic() - started
+      self.assertEqual(summary.exit_code, 1)
+      self.assertLess(elapsed, 2.0)
+      self.assertEqual(len(spawned), 1)
+      pool_dir = lock_dir / "pools" / "test-workers"
+      self.assertEqual(list(pool_dir.iterdir()), [])
+
+  def test_run_tests_script_honors_no_host_pool_cli_and_env_overrides(
+      self,
+  ) -> None:
+    """RunTestsScript supports --no-host-pool, --host-max-workers, --host-lock-dir, and MAKEFLOW_TEST_* env vars."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      tests_dir = Path(tmp_dir) / "tests"
+      _write_text(tests_dir / "test_ok.py", _passing_suite_source("SCRIPT_OK"))
+
+      script_no_pool = RunTestsScript()
+      script_no_pool.parse_args(
+          ["--tests-dir", str(tests_dir), "--jobs", "2", "--no-host-pool"]
+      )
+      assert script_no_pool.config is not None
+      self.assertIsNone(script_no_pool.config.host_lock_dir)
+      self.assertEqual(script_no_pool.config.jobs, 2)
+
+      env_overrides = {
+          "MAKEFLOW_TEST_JOBS": "3",
+          "MAKEFLOW_TEST_HOST_MAX_WORKERS": "5",
+          "WORKFLOW_LOCK_DIR": str(Path(tmp_dir) / "env_locks"),
+          "MAKEFLOW_TEST_RUNNER_IN_HOST_POOL": "",
+      }
+      with mock.patch.dict(os.environ, env_overrides, clear=False):
+        script_env = RunTestsScript()
+        script_env.parse_args(["--tests-dir", str(tests_dir), "--jobs", "auto"])
+        assert script_env.config is not None
+        self.assertEqual(script_env.config.jobs, 3)
+        self.assertEqual(script_env.config.host_max_workers, 5)
+        self.assertEqual(
+            script_env.config.host_lock_dir,
+            Path(tmp_dir).resolve() / "env_locks",
+        )
+
+      # Nested run_tests.py inside a host-pooled worker disables re-entrant pooling by default,
+      # while explicit --host-lock-dir still enables it for dedicated pool tests.
+      nested_env = dict(env_overrides)
+      nested_env["MAKEFLOW_TEST_RUNNER_IN_HOST_POOL"] = "1"
+      with mock.patch.dict(os.environ, nested_env, clear=False):
+        script_nested = RunTestsScript()
+        script_nested.parse_args(["--tests-dir", str(tests_dir), "--jobs", "2"])
+        assert script_nested.config is not None
+        self.assertIsNone(script_nested.config.host_lock_dir)
+
+        explicit_locks = Path(tmp_dir) / "explicit_locks"
+        script_explicit = RunTestsScript()
+        script_explicit.parse_args(
+            [
+                "--tests-dir",
+                str(tests_dir),
+                "--jobs",
+                "2",
+                "--host-lock-dir",
+                str(explicit_locks),
+            ]
+        )
+        assert script_explicit.config is not None
+        self.assertEqual(
+            script_explicit.config.host_lock_dir,
+            explicit_locks.resolve(),
+        )
+
+  def test_parallel_runner_sets_nested_pool_env_marker_when_host_pool_active(
+      self,
+  ) -> None:
+    """ParallelTestRunner sets MAKEFLOW_TEST_RUNNER_IN_HOST_POOL=1 in child env iff host_lock_dir is active."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      root = Path(tmp_dir)
+      tests_dir = root / "tests"
+      _write_text(tests_dir / "test_ok.py", _passing_suite_source("ENV_MARKER"))
+      captured_envs = []
+
+      def _capture_popen(argv, **kwargs):
+        captured_envs.append(dict(kwargs.get("env") or {}))
+
+        class _InstantOkPopen:
+          returncode = 0
+
+          def poll(self):
+            return 0
+
+          def communicate(self, timeout=None):
+            return ("OK\n", "")
+
+          def terminate(self):
+            pass
+
+          def kill(self):
+            pass
+
+        return _InstantOkPopen()
+
+      ParallelTestRunner(
+          RunnerConfig(
+              tests_dir=tests_dir,
+              jobs=1,
+              python_executable=sys.executable,
+              host_lock_dir=root / "locks",
+              host_max_workers=2,
+          ),
+          stdout=io.StringIO(),
+          stderr=io.StringIO(),
+          popen_factory=_capture_popen,
+          base_env={"PATH": os.environ.get("PATH", "")},
+          install_signal_handlers=False,
+      ).run()
+      self.assertEqual(len(captured_envs), 1)
+      self.assertEqual(captured_envs[0].get("MAKEFLOW_TEST_RUNNER_IN_HOST_POOL"), "1")
+
+      captured_envs.clear()
+      ParallelTestRunner(
+          RunnerConfig(
+              tests_dir=tests_dir,
+              jobs=1,
+              python_executable=sys.executable,
+              host_lock_dir=None,
+          ),
+          stdout=io.StringIO(),
+          stderr=io.StringIO(),
+          popen_factory=_capture_popen,
+          base_env={"PATH": os.environ.get("PATH", "")},
+          install_signal_handlers=False,
+      ).run()
+      self.assertEqual(len(captured_envs), 1)
+      self.assertNotIn("MAKEFLOW_TEST_RUNNER_IN_HOST_POOL", captured_envs[0])
+
+  def test_sigterm_to_run_tests_releases_host_worker_tokens_cleanly(
+      self,
+  ) -> None:
+    """Sending SIGTERM to scripts/run_tests.py releases all pools/test-workers slot directories."""
+    script_path = Path(_REPO_ROOT) / "scripts" / "run_tests.py"
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      root = Path(tmp_dir)
+      tests_dir = root / "tests"
+      lock_dir = root / "locks"
+      ready_file = root / "ready.txt"
+      _write_text(
+          tests_dir / "test_sleep_pool.py",
+          (
+              "import time, unittest\n"
+              "class TestSleepPool(unittest.TestCase):\n"
+              "  def test_sleep(self):\n"
+              f"    with open({str(ready_file)!r}, 'w', encoding='utf-8') as fh:\n"
+              "      fh.write('ready')\n"
+              "    time.sleep(12)\n"
+          ),
+      )
+      proc = subprocess.Popen(
+          [
+              sys.executable,
+              str(script_path),
+              "--tests-dir",
+              str(tests_dir),
+              "--jobs",
+              "1",
+              "--host-lock-dir",
+              str(lock_dir),
+              "--host-max-workers",
+              "2",
+          ],
+          cwd=_REPO_ROOT,
+          stdout=subprocess.PIPE,
+          stderr=subprocess.PIPE,
+          text=True,
+      )
+      try:
+        self.assertTrue(_wait_for_paths((ready_file,), timeout_seconds=5.0))
+        pool_dir = lock_dir / "pools" / "test-workers"
+        self.assertTrue(any(p.name.startswith("slot-") for p in pool_dir.iterdir()))
+        proc.send_signal(signal.SIGTERM)
+        proc.communicate(timeout=10)
+      finally:
+        if proc.poll() is None:
+          proc.kill()
+          proc.communicate(timeout=5)
+
+      self.assertEqual(proc.returncode, 128 + signal.SIGTERM)
+      self.assertEqual(list((lock_dir / "pools" / "test-workers").iterdir()), [])
 
 
 if __name__ == "__main__":
