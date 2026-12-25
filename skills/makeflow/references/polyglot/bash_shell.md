@@ -51,6 +51,77 @@ Follow three isolation rules in Bash and POSIX Shell tests:
 - **Documentation Tree Assembly Command**: Run `shdoc < lib/<module>.sh > docs/<module>.md` and verify scripts with `shellcheck`.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag stale `@arg` indices, missing `@exitcode` tags, or scripts failing `shellcheck` warnings.
 
+## Testable Script Pattern (Runner)
+
+Implement the six-stage `SCAR-ARCH-0005` lifecycle from [`14_design_patterns_and_architecture.md`](../14_design_patterns_and_architecture.md) using a sourced `script_runner_execute()` function in `lib/`.
+Return integer status codes from hooks.
+Keep `exit` inside the outermost `bin/` wrapper so BATS tests run in-process.
+
+```bash
+# lib/script_runner.sh (sourceable library with zero top-level side effects)
+script_runner_execute() {
+  local prefix="$1"
+  local out_fd="$2"
+  local err_fd="$3"
+  shift 3
+
+  local rc=0
+  if "${prefix}_parse_args" "$@" 2>&"$err_fd"; then
+    if "${prefix}_setup" 2>&"$err_fd"; then
+      if "${prefix}_run" >&"$out_fd" 2>&"$err_fd"; then
+        rc=0
+      else
+        rc=$?
+      fi
+    else
+      rc=$?
+    fi
+  else
+    rc=$?
+  fi
+
+  if declare -F "${prefix}_cleanup" >/dev/null 2>&1; then
+    "${prefix}_cleanup" "$rc" 2>&"$err_fd" || true
+  fi
+  return "$rc"
+}
+
+sync_task_parse_args() {
+  SYNC_DRY_RUN=0
+  local arg
+  for arg in "$@"; do
+    case "$arg" in
+      --dry-run) SYNC_DRY_RUN=1 ;;
+      *)
+        printf 'Error: unknown flag %s\n' "$arg" >&2
+        return 2
+        ;;
+    esac
+  done
+  return 0
+}
+
+sync_task_setup() { return 0; }
+
+sync_task_run() {
+  printf 'Sync complete (dry_run=%s).\n' "${SYNC_DRY_RUN:-0}"
+  return 0
+}
+
+sync_task_cleanup() {
+  local _exit_code="$1"
+  return 0
+}
+
+# bin/sync-task thin entrypoint:
+# #!/usr/bin/env bash
+# set -euo pipefail
+# source "$(dirname "$0")/../lib/script_runner.sh"
+# rc=0
+# script_runner_execute sync_task 1 2 "$@" || rc=$?
+# exit "$rc"
+```
+
 ## Idiomatic Design Defaults
 
 Follow these practical defaults when writing Bash or POSIX Shell scripts.

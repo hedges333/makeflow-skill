@@ -57,6 +57,99 @@ Follow three database isolation rules in Java tests:
 - **Documentation Tree Assembly Command**: Run `mvn javadoc:javadoc` or `./gradlew javadoc` to build and verify the documentation tree.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag `@param` or `@throws` tags that mismatch method signatures or broken `@link` references.
 
+## Testable Script Pattern (BaseScript)
+
+Implement the six-stage `SCAR-ARCH-0005` Template Method lifecycle from [`14_design_patterns_and_architecture.md`](../14_design_patterns_and_architecture.md) in a reusable Java `BaseScript` class.
+Inject `InputStream` and `PrintStream` instances in JUnit tests and keep `System.exit()` strictly inside the thin `main` entrypoint.
+
+```java
+package com.example.cli;
+
+import java.io.InputStream;
+import java.io.PrintStream;
+import java.util.Objects;
+
+public final class ScriptExitException extends RuntimeException {
+    private final int exitCode;
+
+    public ScriptExitException(int exitCode, String message) {
+        super(message);
+        this.exitCode = exitCode;
+    }
+
+    public int exitCode() {
+        return exitCode;
+    }
+}
+
+public abstract class BaseScript {
+    protected InputStream stdin = System.in;
+    protected PrintStream stdout = System.out;
+    protected PrintStream stderr = System.err;
+
+    protected void parseArgs(String[] args) {}
+    protected void setup() {}
+    protected abstract int run();
+    protected void cleanup(int exitCode) {}
+
+    public final int execute(String[] args) {
+        return execute(args, System.in, System.out, System.err);
+    }
+
+    public final int execute(
+            String[] args,
+            InputStream stdin,
+            PrintStream stdout,
+            PrintStream stderr) {
+        Objects.requireNonNull(args, "args");
+        this.stdin = Objects.requireNonNull(stdin, "stdin");
+        this.stdout = Objects.requireNonNull(stdout, "stdout");
+        this.stderr = Objects.requireNonNull(stderr, "stderr");
+
+        int exitCode = 0;
+        try {
+            parseArgs(args);
+            setup();
+            exitCode = run();
+        } catch (ScriptExitException ex) {
+            exitCode = ex.exitCode();
+            this.stderr.println(ex.getMessage());
+        } catch (RuntimeException ex) {
+            exitCode = 1;
+            this.stderr.println("Error: " + ex.getMessage());
+        } finally {
+            cleanup(exitCode);
+        }
+        return exitCode;
+    }
+}
+
+public final class SyncTaskScript extends BaseScript {
+    private boolean dryRun;
+
+    @Override
+    protected void parseArgs(String[] args) {
+        for (String arg : args) {
+            if ("--dry-run".equals(arg)) {
+                dryRun = true;
+            } else {
+                throw new ScriptExitException(2, "Error: unknown flag " + arg);
+            }
+        }
+    }
+
+    @Override
+    protected int run() {
+        stdout.println("Sync complete (dryRun=" + dryRun + ").");
+        return 0;
+    }
+
+    public static void main(String[] args) {
+        System.exit(new SyncTaskScript().execute(args));
+    }
+}
+```
+
 ## Idiomatic Design Defaults
 
 Apply these practical defaults alongside strict `javac -Xlint:all`, Error Prone, Checkstyle, and PMD checks.

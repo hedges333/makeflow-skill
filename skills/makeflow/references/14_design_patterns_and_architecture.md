@@ -126,15 +126,36 @@ The Template Method (`execute()`) controls execution flow across five distinct l
 ### Polyglot Implementations
 
 Keep this architecture manual language-agnostic.
-Read the stack-specific `BaseScript` or `Runner` example in each matching polyglot guide.
+Read the stack-specific `BaseScript` or `Runner` example in each qualifying CLI polyglot guide.
+Exclude non-CLI guides (`gdscript_godot.md`, `postgresql.md`, `sql.md`, and `sqlite.md`) from this list.
 
-- **Python**: Read the `BaseScript` example and `SCAR-AST-0001` ast-lint note in [`polyglot/python.md`](./polyglot/python.md).
-- **TypeScript**: Read the `BaseScript` example in [`polyglot/typescript.md`](./polyglot/typescript.md).
-- **JavaScript**: Read the `BaseScript` example in [`polyglot/javascript.md`](./polyglot/javascript.md).
-- **Go**: Read the `Runner` interface example in [`polyglot/go.md`](./polyglot/go.md).
-- **Rust**: Read the `Runner` trait example in [`polyglot/rust.md`](./polyglot/rust.md).
+- **Bash and POSIX Shell**: Read the `Runner` example in [`polyglot/bash_shell.md`](./polyglot/bash_shell.md).
+- **C**: Read the `Runner` example in [`polyglot/c.md`](./polyglot/c.md).
+- **C++**: Read the `BaseScript` example in [`polyglot/cpp.md`](./polyglot/cpp.md).
+- **C#**: Read the `BaseScript` example in [`polyglot/csharp.md`](./polyglot/csharp.md).
 - **Dart**: Read the `BaseScript` example in [`polyglot/dart_flutter.md`](./polyglot/dart_flutter.md).
+- **D**: Read the `BaseScript` example in [`polyglot/dlang.md`](./polyglot/dlang.md).
+- **.NET**: Read the async `BaseScript` example in [`polyglot/dotnet.md`](./polyglot/dotnet.md).
+- **Elixir**: Read the `Runner` example in [`polyglot/elixir.md`](./polyglot/elixir.md).
+- **Go**: Read the `Runner` interface example in [`polyglot/go.md`](./polyglot/go.md).
+- **Haxe**: Read the `BaseScript` example in [`polyglot/haxe.md`](./polyglot/haxe.md).
+- **Java**: Read the `BaseScript` example in [`polyglot/java.md`](./polyglot/java.md).
+- **JavaScript**: Read the `BaseScript` example in [`polyglot/javascript.md`](./polyglot/javascript.md).
+- **Julia**: Read the `Runner` example in [`polyglot/julia.md`](./polyglot/julia.md).
+- **Kotlin**: Read the `BaseScript` example in [`polyglot/kotlin.md`](./polyglot/kotlin.md).
+- **Lua**: Read the `Runner` example in [`polyglot/lua.md`](./polyglot/lua.md).
+- **Nim**: Read the `Runner` example in [`polyglot/nim.md`](./polyglot/nim.md).
+- **Odin**: Read the `Runner` example in [`polyglot/odin.md`](./polyglot/odin.md).
+- **Perl**: Read the `BaseScript` example in [`polyglot/perl.md`](./polyglot/perl.md).
+- **PHP**: Read the `BaseScript` example in [`polyglot/php.md`](./polyglot/php.md).
+- **PowerShell**: Read the `Runner` example in [`polyglot/powershell.md`](./polyglot/powershell.md).
+- **Python**: Read the `BaseScript` example and `SCAR-AST-0001` ast-lint note in [`polyglot/python.md`](./polyglot/python.md).
+- **R**: Read the `Runner` example in [`polyglot/r.md`](./polyglot/r.md).
 - **Ruby**: Read the `BaseScript` example in [`polyglot/ruby.md`](./polyglot/ruby.md).
+- **Rust**: Read the `Runner` trait example in [`polyglot/rust.md`](./polyglot/rust.md).
+- **Scala**: Read the `BaseScript` example in [`polyglot/scala.md`](./polyglot/scala.md).
+- **Swift**: Read the `Runner` protocol example in [`polyglot/swift.md`](./polyglot/swift.md).
+- **TypeScript**: Read the `BaseScript` example in [`polyglot/typescript.md`](./polyglot/typescript.md).
 
 ---
 

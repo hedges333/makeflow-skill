@@ -59,6 +59,100 @@ Follow three isolation rules in pure C# unit tests:
 - **Documentation Tree Assembly Command**: Run `dotnet build -warnaserror:CS1591` or `docfx build --warningsAsErrors` to verify XML documentation completeness.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag `CS1591` missing XML comment warnings, stale `<param>` names, or broken `<see cref="..."/>` references.
 
+## Testable Script Pattern (BaseScript)
+
+Implement the six-stage `SCAR-ARCH-0005` Template Method lifecycle from [`14_design_patterns_and_architecture.md`](../14_design_patterns_and_architecture.md) in a reusable pure C# `BaseScript` class.
+Return integer exit codes from `Execute()` without calling `Environment.Exit()` inside business logic.
+Read [`polyglot/dotnet.md`](./dotnet.md) for async Generic Host scripts.
+
+```csharp
+using System;
+using System.IO;
+
+namespace Tooling;
+
+public sealed class ScriptExitException(int exitCode, string message) : Exception(message)
+{
+    public int ExitCode { get; } = exitCode;
+}
+
+public abstract class BaseScript
+{
+    protected TextReader Input { get; private set; } = Console.In;
+    protected TextWriter Output { get; private set; } = Console.Out;
+    protected TextWriter Error { get; private set; } = Console.Error;
+
+    protected virtual void ParseArgs(string[] args) { }
+    protected virtual void Setup() { }
+    protected abstract int Run();
+    protected virtual void Cleanup(int exitCode) { }
+
+    public int Execute(
+        string[] args,
+        TextReader? input = null,
+        TextWriter? output = null,
+        TextWriter? error = null)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        Input = input ?? Console.In;
+        Output = output ?? Console.Out;
+        Error = error ?? Console.Error;
+
+        var exitCode = 0;
+        try
+        {
+            ParseArgs(args);
+            Setup();
+            exitCode = Run();
+        }
+        catch (ScriptExitException ex)
+        {
+            exitCode = ex.ExitCode;
+            Error.WriteLine(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            exitCode = 1;
+            Error.WriteLine($"Error: {ex.Message}");
+        }
+        finally
+        {
+            Cleanup(exitCode);
+        }
+        return exitCode;
+    }
+}
+
+public sealed class SyncTaskScript : BaseScript
+{
+    private bool _dryRun;
+
+    protected override void ParseArgs(string[] args)
+    {
+        foreach (var arg in args)
+        {
+            if (string.Equals(arg, "--dry-run", StringComparison.Ordinal))
+            {
+                _dryRun = true;
+            }
+            else
+            {
+                throw new ScriptExitException(2, $"Error: unknown flag {arg}");
+            }
+        }
+    }
+
+    protected override int Run()
+    {
+        Output.WriteLine($"Sync complete (DryRun={_dryRun}).");
+        return 0;
+    }
+}
+
+// Thin Program.cs entrypoint:
+// return new SyncTaskScript().Execute(args);
+```
+
 ## Idiomatic Design Defaults
 
 Apply these practical C# language defaults alongside strict compiler warnings, `<Nullable>enable</Nullable>`, and Roslyn `CA*` / `IDE*` analyzers.

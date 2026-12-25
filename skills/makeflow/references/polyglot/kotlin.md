@@ -59,7 +59,8 @@ Follow three database isolation rules in Kotlin tests:
 
 ## Testable Script Pattern (BaseScript)
 
-Encapsulate Kotlin CLI scripts in a `BaseScript` class so unit tests run in-process without spawning JVM subprocesses or calling `exitProcess` inside business logic (`SCAR-ARCH-0005`).
+Implement the six-stage `SCAR-ARCH-0005` Template Method lifecycle from [`14_design_patterns_and_architecture.md`](../14_design_patterns_and_architecture.md) in a Kotlin `BaseScript` class.
+Keep `exitProcess` strictly inside `main()` so unit tests run in-process without spawning JVM subprocesses.
 
 ```kotlin
 package com.example.cli
