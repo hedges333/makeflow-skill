@@ -33,6 +33,7 @@ When a session starts or `workflow_get_config` runs, Makeflow cascades configura
    - `MAKEFILE_WORKFLOW_SEMGREP_EXTRA_CONFIGS` for comma-separated opt-in Semgrep Registry packs (`p/...`, `r/...`, `auto`) or local config paths unioned across layers.
    - `MAKEFILE_WORKFLOW_SEMGREP_ENABLE_PRO` set to `true` or `1` to opt into Semgrep Pro Engine (`--pro`) and forward `SEMGREP_APP_TOKEN` (default `false`).
    - `MAKEFLOW_SEMGREP_JOBS`, `MAKEFLOW_SEMGREP_MAX_CONCURRENT`, `MAKEFLOW_SEMGREP_RULE_TIMEOUT`, and `MAKEFLOW_SEMGREP_LOCK_WAIT` for Semgrep thread budgeting, `pools/semgrep` slot capacity, per-rule `--timeout`, and slot wait bounds.
+   - `MAKEFILE_WORKFLOW_PACKS_ENABLED`, `MAKEFILE_WORKFLOW_PACKS_DISABLED`, `MAKEFILE_WORKFLOW_PACKS_PATHS`, and `MAKEFILE_WORKFLOW_PACKS_ENFORCEMENT` for opt-in Scar Pack IDs, per-repo suppression, explicit pack directories, and default enforcement mode (`advisory` or `strict`).
    - `MAKEFLOW_TEST_JOBS` and `MAKEFLOW_TEST_HOST_MAX_WORKERS` for per-session `run_tests.py` worker count and host-wide `pools/test-workers` capacity.
    - `MAKEFILE_WORKFLOW_CI_QUIESCENCE_SECONDS` for continuous integration quiet window in seconds (default 180). Set this variable to `0` to disable the post-CI quiescence wait.
    - `MAKEFILE_WORKFLOW_CI_POLL_INTERVAL` for continuous integration polling interval in seconds (default 30). Use an integer of `1` or higher.
@@ -103,6 +104,12 @@ Canonical defaults in `./default_config.json`:
    - `semgrep.maxConcurrentRuns`: `"auto"` (default `max(1, min(2, C // 8))`, or positive integer) sizing the host-wide `pools/semgrep` slot pool.
    - `semgrep.ruleTimeoutSeconds`: `30.0` (default) passed explicitly via `--timeout` to `semgrep scan`.
    - `semgrep.lockWaitSeconds`: `180.0` (default) maximum seconds to wait for a `pools/semgrep` slot before failing closed.
+   - `packs.enabled`: `[]` (default). Ordered list of opt-in pack IDs resolved across `.workflow/packs/`, `{agent_data}/packs/`, and `{plugin_root}/packs/`. Unions across layers with higher precedence first.
+   - `packs.disabled`: `[]` (default). List of pack IDs suppressed in a specific repository when inherited from user-global config. Unions across layers.
+   - `packs.paths`: `[]` (default). Ordered list of explicit pack directories supporting `{project_root}`, `{workspace}`, `{agent_data}`, `{plugin_root}`, `~`, relative, and absolute paths. Unions across layers.
+   - `packs.enforcement`: `"advisory"` (default). Valid values are `"advisory"` or `"strict"`. Invalid values fall back safely to `"advisory"`.
+   - `packs.overrides`: `{}` (default). Optional per-pack map configuring per-pack `enforcement` (`"strict"` or `"advisory"`) and `includePaths` globs. Merges recursively across layers.
+   - Per-ticket overrides live in `.workflow/state/ticket_packs.json`. Packs stack in order (`ticket_packs.json` > `packs.paths` > `packs.enabled`), subtract `packs.disabled`, and activate strictly against ticket-scoped planned or Git diff files. Zero configured packs execute a fast no-op path.
    - `guards.outputLimitMode`: `"approve"` (default). Controls `SCAR-TOOL-0016` shell output-limit enforcement in `lib/guards/output_limit_guard.py`. `"approve"` denies without `MAKEFLOW_LIMIT_REASON` and escalates justified retries to `force_ask`. `"reason"` allows unattended retries with a non-trivial `MAKEFLOW_LIMIT_REASON` after a turn-local bump or volume check. `"strict"` always denies with zero env-var override. Invalid values fall back safely to `"approve"`.
    - `guards.schedulePollMode`: `"approve"` (default). Controls `SCAR-TOOL-0024` `schedule` timer-polling enforcement in `lib/guards/schedule_poll_guard.py`. Intercepts `DurationSeconds` timers and short-interval crons (`< 15` min) while allowing long-horizon crons (`>= 15` min). `"approve"` denies without `MAKEFLOW_TIMER_REASON` in `Prompt` and escalates justified retries to `force_ask`. `"reason"` allows unattended retries with `MAKEFLOW_TIMER_REASON` after a turn-local denial bump. `"strict"` always denies agents. `"allow"` bypasses the guard for operator workflows. Invalid values fall back safely to `"approve"`.
    - `notifications`: `{"soundFile": "ui_interaction_bell", "onAskQuestion": true, "onStop": true, "onError": true, "activeTicketOnly": true}`. Plays detached audio alerts on allowed `ask_question`, hook `"ask"`/`"force_ask"`, and idle `Stop` events. Supports bundled CC0 sound names (`ui_interaction_bell`, `bell_hit`, `horns_tada`, `satisfy_fx`, `synth_trumpet_reverb`, `victory_fanfare`), file paths (relative to declaring config layer or `~`/absolute), `"bell"` (`/dev/tty`), or `""`/`"off"`/`"none"` to disable. Run `python3 scripts/play_alert.py --test` to verify.
@@ -228,6 +235,13 @@ Copy [`.workflow/config.json.example`](../../../.workflow/config.json.example) t
     "maxConcurrentRuns": "auto",
     "ruleTimeoutSeconds": 30.0,
     "lockWaitSeconds": 180.0
+  },
+  "packs": {
+    "enabled": [],
+    "disabled": [],
+    "paths": [],
+    "enforcement": "advisory",
+    "overrides": {}
   }
 }
 ```

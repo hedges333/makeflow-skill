@@ -1990,6 +1990,12 @@ def _validate_transition_inputs(
                 target="T40",
             ),
         )
+  if (current, next_t) in (("T10", "T15"), ("T15", "T20")):
+    pack_outcome = _validate_packs_for_target15(
+        current, next_t, state_dir=state_dir, workspace_dir=workspace_dir
+    )
+    if pack_outcome is not None:
+      return pack_outcome
   if next_t == "T20" and state_dir and os.path.isdir(state_dir):
     plan_path = os.path.join(state_dir, "20_plan.md")
     plan_res = validate_plan_file(plan_path)
@@ -2004,6 +2010,55 @@ def _validate_transition_inputs(
           message=msg,
           failure=replace(build_plan_spec_failure(msg), target="T20"),
       )
+  return None
+
+
+def _validate_packs_for_target15(
+    current: str,
+    next_t: str,
+    *,
+    state_dir: str,
+    workspace_dir: str = "",
+) -> Optional[TransitionOutcome]:
+  """Validates configured Scar Pack manifests fail-fast during Target 15 (GH-680)."""
+  eff_ws = _resolve_effective_workspace(
+      workspace_dir, state_dir, require_git=False
+  )
+  if not eff_ws and not (state_dir and os.path.isdir(state_dir)):
+    return None
+  from lib.packs.manifest import PackValidationError
+  from lib.packs.scoping import validate_configured_packs_for_target15
+
+  try:
+    validate_configured_packs_for_target15(
+        workspace_dir=eff_ws or "",
+        state_dir=state_dir if state_dir and os.path.isdir(state_dir) else None,
+    )
+  except PackValidationError as exc:
+    msg = (
+        f"BLOCKED: [SCAR-ARCH-0006] PACK_MANIFEST_VALIDATION_FAILED on"
+        f" transition {current} -> {next_t}: {exc}"
+    )
+    return TransitionOutcome(
+        ok=False,
+        message=msg,
+        failure=GateFailure(
+            scar_id="ARCH-0006",
+            code="PACK_MANIFEST_VALIDATION_FAILED",
+            trigger=msg,
+            rejected=(
+                "Proceeding past Target 15 with missing Scar Pack files,"
+                " unknown pack IDs, invalid manifest schema fields, or"
+                " invalid watchlist entries."
+            ),
+            reflex=(
+                "Fix the reported Scar Pack manifest, path, or pack ID in"
+                " .workflow/config.json or .workflow/state/ticket_packs.json"
+                " and retry."
+            ),
+            target="T15",
+        ),
+    )
   return None
 
 

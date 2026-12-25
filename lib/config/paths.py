@@ -151,6 +151,58 @@ def expand_semgrep_rule_path(
   )
 
 
+def expand_pack_path(
+    raw_path: str,
+    workspace_dir: Optional[str] = None,
+    agent: Optional[str] = None,
+    home_dir: Optional[str] = None,
+    plugin_root: Optional[str] = None,
+    *,
+    context: Optional[PathContext] = None,
+) -> Optional[str]:
+  """Expands tokens and relative segments in a configured Scar Pack directory path.
+
+  Supports ``{project_root}``, ``{workspace}``, ``{agent_data}``,
+  ``{plugin_root}``, leading ``~``, workspace-relative paths, and absolute
+  paths.
+
+  Args:
+    raw_path: Raw configured pack directory path or token template string.
+    workspace_dir: Optional project root directory for ``{project_root}``,
+      ``{workspace}``, and relative paths.
+    agent: Optional active agent override for ``{agent_data}``.
+    home_dir: Optional home directory override for tilde and agent paths.
+    plugin_root: Optional Makeflow plugin root override for ``{plugin_root}``.
+    context: Optional bundled ``PathContext`` overriding legacy path kwargs.
+
+  Returns:
+    Normalized absolute path string, or ``None`` when ``raw_path`` is empty or
+    requires a workspace directory that was not provided.
+
+  Raises:
+    TypeError: If ``context`` is not ``None`` and not a ``PathContext``.
+    ValueError: If ``context`` is mixed with any legacy path keyword argument.
+  """
+  if not isinstance(raw_path, str) or not raw_path.strip():
+    resolve_path_context(
+        context,
+        workspace_dir=workspace_dir,
+        agent=agent,
+        home_dir=home_dir,
+        plugin_root=plugin_root,
+    )
+    return None
+  normalized = raw_path.strip().replace("{project_root}", "{workspace}")
+  return expand_scar_database_path(
+      normalized,
+      workspace_dir=workspace_dir,
+      agent=agent,
+      home_dir=home_dir,
+      plugin_root=plugin_root,
+      context=context,
+  )
+
+
 def insert_scar_databases_before_bundled(
     databases: List[str],
     extra_dbs: List[str],
