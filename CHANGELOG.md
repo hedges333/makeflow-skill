@@ -188,6 +188,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-585: Default ScarContractSpec min_keywords to 1 and max_keywords to None in tests/scar_contract_helpers.py, update its docstring, and add unit tests for default and explicit keyword bounds.
 - GH-602: Transition bundled SCAR-GIT-0018 lifecycle to hybrid with enforced_by guard references, rebuild skills/makeflow/data/scars_registry.db, and extend unit tests.
 - GH-586: Enrich happy-path keywords on 777 sparse Makeflow scars, clarify SCAR-TOOL-0016 bounds, rebuild scars_registry.db, and remove five legacy 10-keyword test caps.
+- GH-666: Add dynamic BM25 column weighting and high-signal quorum preference in lib/scars/query.py, prune noisy keywords in 26 bundled scars, and rebuild scars_registry.db.
 
 ### Fixed
 

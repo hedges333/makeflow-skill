@@ -22158,5 +22158,103 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-666",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/666",
+    "title": "Prune noisy scar keywords and add BM25 column weighting to scars_fts",
+    "request": "Replace equal-weight FTS5 ranking with dynamic column-weighted bm25(), prefer high-signal columns on 1-of-K quorum matches with prose fallback, prune noisy broad keywords from bundled scars, and rebuild scars_registry.db.",
+    "branch": "feat/666-prune-scar-keywords-bm25-weights",
+    "subprojects": [
+      "root"
+    ],
+    "started_at": "2026-12-25T09:16:26Z",
+    "completed_at": "2026-12-25T09:52:31Z",
+    "commit_sha": "f6cbda23a0d4d38c2d5fd6683cf1e4df71e557c0",
+    "pr_number": 684,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/684",
+    "closes_issue": true,
+    "tests_added": 8,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 6,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0022",
+          "SCAR-LANG-PYTHON-CONC-0001",
+          "SCAR-LANG-PYTHON-DB-0001",
+          "SCAR-LANG-PYTHON-DB-0002",
+          "SCAR-SEC-0014",
+          "SCAR-SSR-0007",
+          "SCAR-STORAGE-0002"
+        ],
+        "returned_not_cited": [],
+        "cited_not_returned": [
+          "SCAR-A2UI-0001",
+          "SCAR-ARCH-0003",
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-ARCH-0013",
+          "SCAR-ARCH-0023",
+          "SCAR-ARCH-0024",
+          "SCAR-ARCH-0912",
+          "SCAR-ASYNC-0019",
+          "SCAR-CRAFT-0002",
+          "SCAR-CRAFT-0008",
+          "SCAR-DATA-0009",
+          "SCAR-DOC-0001",
+          "SCAR-DOC-0009",
+          "SCAR-DOC-0011",
+          "SCAR-DOC-0013",
+          "SCAR-DOC-0014",
+          "SCAR-DOC-0016",
+          "SCAR-DOC-0017",
+          "SCAR-GEOM-0001",
+          "SCAR-LANG-PYTHON-ARCH-0003",
+          "SCAR-LANG-PYTHON-DATA-0003",
+          "SCAR-LANG-PYTHON-DATA-0004",
+          "SCAR-LANG-PYTHON-I18N-0001",
+          "SCAR-LANG-PYTHON-INTEROP-0001",
+          "SCAR-LANG-PYTHON-MATH-0001",
+          "SCAR-LANG-PYTHON-STORAGE-0002",
+          "SCAR-LANG-PYTHON-SYS-0003",
+          "SCAR-LANG-PYTHON-TEST-0001",
+          "SCAR-LANG-PYTHON-WIRE-0002",
+          "SCAR-PERF-0003",
+          "SCAR-PROC-0108",
+          "SCAR-PROC-0159",
+          "SCAR-PUB-0001",
+          "SCAR-SCHEMA-0007",
+          "SCAR-SSR-0001",
+          "SCAR-STATE-0023",
+          "SCAR-STORAGE-0005",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0010",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0016",
+          "SCAR-TEST-0045",
+          "SCAR-TEST-0046",
+          "SCAR-TEST-0047",
+          "SCAR-TEST-0048",
+          "SCAR-TEST-0049",
+          "SCAR-TEST-0050",
+          "SCAR-UI-0003"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 1,
+        "conforming": 1,
+        "violations": 0
+      }
+    }
   }
 ]
