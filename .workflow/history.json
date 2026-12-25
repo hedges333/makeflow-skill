@@ -21730,5 +21730,72 @@
     "closes_issue": true,
     "tests_added": 2,
     "scars_earned": []
+  },
+  {
+    "id": "GH-657",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/657",
+    "title": "Suppress spurious audio alerts from run_workflow workers, direct test runs, and subagent Stop races",
+    "request": "Drop TERMINAL_STEP_TYPE from _NORMAL_STOP_REASONS, suppress Stop alerts on zero-USER_INPUT subagent transcripts and finish tool turns, and default alert and terminal title disable vars in test runner and test env helpers.",
+    "branch": "fix/657-suppress-spurious-audio-alerts",
+    "subprojects": [
+      "root"
+    ],
+    "started_at": "2026-12-25T06:00:00Z",
+    "completed_at": "2026-12-25T07:18:02Z",
+    "commit_sha": "4b48857d21d8358c7afe4f8429cbf364dcf20063",
+    "pr_number": 671,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/671",
+    "closes_issue": true,
+    "tests_added": 7,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 6,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0008",
+          "SCAR-DOC-0016",
+          "SCAR-GEOM-0004",
+          "SCAR-LANG-PYTHON-SYS-0003",
+          "SCAR-LANG-PYTHON-SYS-0006",
+          "SCAR-STORAGE-0003",
+          "SCAR-TEST-0029"
+        ],
+        "returned_not_cited": [
+          "SCAR-LANG-PYTHON-ARCH-0003",
+          "SCAR-LANG-PYTHON-DATA-0003",
+          "SCAR-LANG-PYTHON-INTEROP-0001",
+          "SCAR-LANG-PYTHON-STORAGE-0002",
+          "SCAR-SCHEMA-0007",
+          "SCAR-TEST-0017"
+        ],
+        "cited_not_returned": [
+          "SCAR-API-0006",
+          "SCAR-ARCH-0009",
+          "SCAR-ARCH-0010",
+          "SCAR-DATA-0012",
+          "SCAR-PROC-0159",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0012",
+          "SCAR-TEST-0045",
+          "SCAR-TEST-0047",
+          "SCAR-TEST-0050"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 1,
+        "conforming": 1,
+        "violations": 0
+      }
+    }
   }
 ]
