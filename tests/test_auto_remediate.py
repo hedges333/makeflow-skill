@@ -95,16 +95,39 @@ class TestAutoRemediateConfig(unittest.TestCase):
       self.assertEqual(rev["autoRemediate"], "off", msg=rel_path)
       self.assertEqual(rev["autoRemediateMaxRounds"], 1, msg=rel_path)
       self.assertIs(rev["skipCriticReauditForNboOnly"], False, msg=rel_path)
-      comment = str(rev.get("$comment") or "")
-      for token in (
-          "off",
-          "blockers",
-          "blockers_and_recommended_nbos",
-          "autoRemediateMaxRounds",
-          "skipCriticReauditForNboOnly",
-          "MAKEFILE_WORKFLOW_REVIEW_AUTO_REMEDIATE",
-      ):
-        self.assertIn(token, comment, msg=f"{rel_path} review.$comment missing {token}")
+      if rel_path == "default_config.json":
+        comment = str(rev.get("$comment") or "")
+        for token in (
+            "off",
+            "blockers",
+            "blockers_and_recommended_nbos",
+            "autoRemediateMaxRounds",
+            "skipCriticReauditForNboOnly",
+            "MAKEFILE_WORKFLOW_REVIEW_AUTO_REMEDIATE",
+        ):
+          self.assertIn(
+              token, comment, msg=f"{rel_path} review.$comment missing {token}"
+          )
+      else:
+        for field_key in (
+            "$comment_autoRemediate",
+            "$comment_autoRemediateMaxRounds",
+            "$comment_skipCriticReauditForNboOnly",
+        ):
+          field_comment = str(rev.get(field_key) or "")
+          self.assertTrue(
+              field_comment, msg=f"{rel_path} review missing {field_key}"
+          )
+          self.assertLessEqual(
+              len(field_comment), 50, msg=f"{rel_path} review.{field_key} > 50"
+          )
+        auto_comment = str(rev.get("$comment_autoRemediate") or "")
+        for token in ("off", "blockers", "blockers_and_recommended_nbos"):
+          self.assertIn(
+              token,
+              auto_comment,
+              msg=f"{rel_path} review.$comment_autoRemediate missing {token}",
+          )
 
   def test_normalize_review_config_bounds_and_bool_rejection(self):
     """GH-597: Normalizer validates modes, rejects bools for ints, and clamps max rounds."""

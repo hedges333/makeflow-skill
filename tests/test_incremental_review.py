@@ -179,9 +179,18 @@ class TestIncrementalReviewConfig(unittest.TestCase):
           0.5,
           msg=f"{rel_path} must default review.incrementalMaxDeltaRatio to 0.5",
       )
-      comment = data["review"].get("$comment", "")
-      self.assertIn("incrementalReaudit", comment, msg=rel_path)
-      self.assertIn("incrementalMaxDeltaRatio", comment, msg=rel_path)
+      if rel_path == "default_config.json":
+        comment = data["review"].get("$comment", "")
+        self.assertIn("incrementalReaudit", comment, msg=rel_path)
+        self.assertIn("incrementalMaxDeltaRatio", comment, msg=rel_path)
+      else:
+        for field_key in (
+            "$comment_incrementalReaudit",
+            "$comment_incrementalMaxDeltaRatio",
+        ):
+          field_comment = str(data["review"].get(field_key) or "")
+          self.assertTrue(field_comment, msg=f"{rel_path} missing {field_key}")
+          self.assertLessEqual(len(field_comment), 50, msg=rel_path)
 
   def test_normalizer_enforces_strict_bool_and_finite_ratio_envelope(
       self,

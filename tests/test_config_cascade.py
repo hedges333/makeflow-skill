@@ -209,8 +209,13 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
     ):
       with open(os.path.join(REPO_ROOT, rel_path), "r", encoding="utf-8") as fh:
         data = json.load(fh)
+      scars_values = {
+          k: v
+          for k, v in data["scars"].items()
+          if not k.startswith("$comment")
+      }
       self.assertEqual(
-          data["scars"],
+          scars_values,
           expected_scars,
           msg=f"Schema mismatch in {rel_path}",
       )
@@ -904,8 +909,13 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
     ):
       with open(os.path.join(REPO_ROOT, rel_path), "r", encoding="utf-8") as fh:
         data = json.load(fh)
+      planning_values = {
+          k: v
+          for k, v in data["planning"].items()
+          if not k.startswith("$comment")
+      }
       self.assertEqual(
-          data["planning"],
+          planning_values,
           {"bddMode": ""},
           msg=f"Missing planning.bddMode in {rel_path}",
       )
@@ -1784,8 +1794,13 @@ class TestPathContextBoundary(unittest.TestCase):
     ):
       with open(os.path.join(REPO_ROOT, rel_path), "r", encoding="utf-8") as fh:
         data = json.load(fh)
+      release_values = {
+          k: v
+          for k, v in data["release"].items()
+          if not k.startswith("$comment")
+      }
       self.assertEqual(
-          data["release"],
+          release_values,
           {"promptOnFinish": True},
           msg=f"Missing release.promptOnFinish in {rel_path}",
       )
@@ -2325,18 +2340,28 @@ class TestPathContextBoundary(unittest.TestCase):
           "approve",
           msg=f"Missing guards.outputLimitMode in {rel_path}",
       )
-      comment = str(data["guards"].get("$comment") or "")
-      for tok in (
-          "approve",
-          "reason",
-          "strict",
-          "MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE",
-      ):
-        self.assertIn(
-            tok,
-            comment,
-            msg=f"{rel_path} guards.$comment missing '{tok}'",
-        )
+      if rel_path == "default_config.json":
+        comment = str(data["guards"].get("$comment") or "")
+        for tok in (
+            "approve",
+            "reason",
+            "strict",
+            "MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE",
+        ):
+          self.assertIn(
+              tok,
+              comment,
+              msg=f"{rel_path} guards.$comment missing '{tok}'",
+          )
+      else:
+        field_comment = str(data["guards"].get("$comment_outputLimitMode") or "")
+        self.assertLessEqual(len(field_comment), 50)
+        for tok in ("approve", "reason", "strict"):
+          self.assertIn(
+              tok,
+              field_comment,
+              msg=f"{rel_path} guards.$comment_outputLimitMode missing '{tok}'",
+          )
 
     for invalid_val in (None, "", "   ", "yolo", True, 42, ["approve"]):
       with self.subTest(invalid_val=invalid_val):
@@ -2481,9 +2506,14 @@ class TestPathContextBoundary(unittest.TestCase):
           True,
           msg=f"Missing or non-true review.mirrorArtifact in {rel_path}",
       )
-      comment = str(data["review"].get("$comment") or "")
-      self.assertIn("mirrorArtifact", comment)
-      self.assertIn("MAKEFILE_WORKFLOW_REVIEW_MIRROR_ARTIFACT", comment)
+      if rel_path == "default_config.json":
+        comment = str(data["review"].get("$comment") or "")
+        self.assertIn("mirrorArtifact", comment)
+        self.assertIn("MAKEFILE_WORKFLOW_REVIEW_MIRROR_ARTIFACT", comment)
+      else:
+        field_comment = str(data["review"].get("$comment_mirrorArtifact") or "")
+        self.assertTrue(field_comment)
+        self.assertLessEqual(len(field_comment), 50)
 
     self.assertIs(_normalize_review_config({})["mirrorArtifact"], True)
     self.assertIs(
@@ -2498,6 +2528,25 @@ class TestPathContextBoundary(unittest.TestCase):
       with self.subTest(invalid_val=invalid_val):
         norm = _normalize_review_config({"mirrorArtifact": invalid_val})
         self.assertIs(norm["mirrorArtifact"], True)
+
+    # NBO-2 (GH-607): _normalize_review_config strips $comment* and unknown keys without mutating input.
+    raw_with_comments = {
+        "$comment": "Target 40 to 45 adversarial review settings",
+        "$comment_mirrorArtifact": "Mirror critic review to brain artifact",
+        "mirrorArtifact": False,
+        "unknownExtraKey": "should-not-leak",
+    }
+    raw_snapshot = dict(raw_with_comments)
+    norm_clean = _normalize_review_config(raw_with_comments)
+    self.assertEqual(raw_with_comments, raw_snapshot)
+    self.assertEqual(
+        set(norm_clean.keys()),
+        set(DEFAULT_WORKFLOW_CONFIG["review"].keys()),
+    )
+    self.assertIs(norm_clean["mirrorArtifact"], False)
+    self.assertNotIn("$comment", norm_clean)
+    self.assertNotIn("$comment_mirrorArtifact", norm_clean)
+    self.assertNotIn("unknownExtraKey", norm_clean)
 
     with (
         tempfile.TemporaryDirectory() as ws_dir,

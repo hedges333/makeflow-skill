@@ -24,6 +24,8 @@ When a session starts or `workflow_get_config` runs, Makeflow cascades configura
    - `MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE` for `SCAR-TOOL-0016` output-limit guard enforcement (`approve` default, `reason` unattended speed-bump, or `strict` no-override).
    - `MAKEFILE_WORKFLOW_GUARDS_SCHEDULE_POLL_MODE` for `SCAR-TOOL-0024` `schedule` timer-polling guard enforcement (`approve` default, `reason` unattended speed-bump, `strict` no agent override, or `allow` operator bypass).
    - `MAKEFILE_WORKFLOW_SCAR_DBS` for comma-separated SQLite synthetic scar database paths inserted before the bundled database.
+   - `MAKEFLOW_SCARS_DB` for prepending a single highest-precedence SQLite synthetic scar database path.
+   - `MAKEFILE_WORKFLOW_WORKSPACE` for setting the active workspace root directory override.
    - `MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT` sets the default cap for `workflow_query_scars` when `limit` is omitted. Default is unlimited (`null`, `0`, or `unlimited`). Set an integer `>= 1` to cap results.
    - `MAKEFILE_WORKFLOW_SCARS_INCLUDE_DORMANT` set to `true` or `false` to control whether `workflow_query_scars` includes dormant scars by default when `includeDormant` and `lifecycle` are omitted (default `true`).
    - `MAKEFILE_WORKFLOW_SCARS_AUTOMATION_EXPOSURE_THRESHOLD` sets the positive integer exposure threshold (`>= 1`, default `3`) for Target 90 automation candidates.
@@ -40,6 +42,7 @@ When a session starts or `workflow_get_config` runs, Makeflow cascades configura
    - `MAKEFILE_WORKFLOW_CI_ENABLE_SESSION_PARKING` set to `true` or `1` to park Target 70 sessions cleanly while awaiting peer reviews or slow CI (default `false`).
    - `MAKEFILE_WORKFLOW_CI_PARKING_CRON` for optional background polling cron expression while parked (default `""`).
    - `MAKEFILE_WORKFLOW_COMPLETED_CARD_ACTION` for completed state card action (`unlink` or `archive`, default `unlink`).
+   - `MAKEFILE_WORKFLOW_RELEASE_PROMPT_ON_FINISH` set to `true` or `false` to toggle the Target 90 SemVer release prompt (default `true`).
    - `MAKEFILE_WORKFLOW_FORGE_PROVIDER`, `MAKEFILE_WORKFLOW_FORGE_HOST`, and `MAKEFILE_WORKFLOW_FORGE_TOKEN_ENV_VAR` for decoupled Git forge selection and host metadata.
    - `MAKEFILE_WORKFLOW_TRACKER_PROVIDER`, `MAKEFILE_WORKFLOW_TRACKER_BASE_URL`, `MAKEFILE_WORKFLOW_TRACKER_PROJECT`, `MAKEFILE_WORKFLOW_TRACKER_TOKEN_ENV_VAR`, and `MAKEFILE_WORKFLOW_TRACKER_ENABLE_REMOTE_CLAIMS` for decoupled issue tracker selection, project metadata, and opt-in bare-repo claim refs.
    - `MAKEFILE_WORKFLOW_PLANNING_BDD_MODE` for Target 15/20 BDD planning mode. Concrete modes (`adaptive`, `full_gherkin`, `planning_only`) run directly without prompting, while `ask` or unset `""` prompts in Target 15.
@@ -86,6 +89,7 @@ Canonical defaults in `./default_config.json`:
    - `ci.enableSessionParking`: `false`. Set to `true` to park Target 70 sessions cleanly while waiting on peer reviews or long-running CI.
    - `ci.parkingCronExpression`: `""`. Optional background polling cron schedule while parked (for example `"*/30 * * * *"`).
    - `state.completedCardAction`: `unlink` (removes intermediate cards `10_` through `80_` and `approved_tree.txt` at Target 90; set to `archive` to preserve them in `.workflow/archive/<ticket-id>/`).
+   - `release.promptOnFinish`: `true` (default). Prompts for an optional SemVer release cut at Target 90 unless disabled.
    - `forge`: `{"provider": "auto", "host": "", "tokenEnvVar": ""}`. Selects the active Git forge provider (`"auto"`, `"github"`, `"pure_git"`, or a registered custom forge).
    - `tracker`: `{"provider": "auto", "baseUrl": "", "project": "", "tokenEnvVar": "", "enableRemoteClaims": false}`. Selects the active issue tracker provider (`"auto"`, `"github"`, `"local"`, or a registered custom tracker). Set `enableRemoteClaims` to `true` to publish and clean up non-force `refs/makeflow/claims/local-<N>` claim refs on `origin` for multi-machine Pure Git coordination.
    - `scars.databases`: `[".workflow/scars/scars_registry.db", "{agent_data}/scars_registry.db", "{plugin_root}/skills/makeflow/data/scars_registry.db"]`. Ordered SQLite scar database cascade supporting `{workspace}`, `{agent_data}`, `{plugin_root}`, and `~` tokens. Higher-precedence databases override matching scar IDs in lower tiers.
@@ -106,15 +110,15 @@ Canonical defaults in `./default_config.json`:
 
 ### Cross-Agent User-Global Paths
 
-| Agent | User-Global Config | User-Wide SQLite Registry |
-| :--- | :--- | :--- |
-| `gemini` | `~/.gemini/antigravity-cli/plugin_data/makeflow/config.json` | `~/.gemini/antigravity-cli/plugin_data/makeflow/scars_registry.db` |
-| `claude` | `~/.claude/plugin_data/makeflow/config.json` | `~/.claude/plugin_data/makeflow/scars_registry.db` |
-| `cursor` | `~/.cursor/plugin_data/makeflow/config.json` | `~/.cursor/plugin_data/makeflow/scars_registry.db` |
-| `copilot` | `~/.copilot/plugin_data/makeflow/config.json` | `~/.copilot/plugin_data/makeflow/scars_registry.db` |
-| `codex` | `~/.codex/plugin_data/makeflow/config.json` | `~/.codex/plugin_data/makeflow/scars_registry.db` |
-| `chatgpt` | `~/.chatgpt/plugin_data/makeflow/config.json` | `~/.chatgpt/plugin_data/makeflow/scars_registry.db` |
-| `opencode` | `~/.config/opencode/plugin_data/makeflow/config.json` | `~/.config/opencode/plugin_data/makeflow/scars_registry.db` |
+| Agent | User-Global Config | User-Wide SQLite Registry | User-Local Scar Telemetry Store |
+| :--- | :--- | :--- | :--- |
+| `gemini` | `~/.gemini/antigravity-cli/plugin_data/makeflow/config.json` | `~/.gemini/antigravity-cli/plugin_data/makeflow/scars_registry.db` | `~/.gemini/antigravity-cli/plugin_data/makeflow/scar_telemetry.db` |
+| `claude` | `~/.claude/plugin_data/makeflow/config.json` | `~/.claude/plugin_data/makeflow/scars_registry.db` | `~/.claude/plugin_data/makeflow/scar_telemetry.db` |
+| `cursor` | `~/.cursor/plugin_data/makeflow/config.json` | `~/.cursor/plugin_data/makeflow/scars_registry.db` | `~/.cursor/plugin_data/makeflow/scar_telemetry.db` |
+| `copilot` | `~/.copilot/plugin_data/makeflow/config.json` | `~/.copilot/plugin_data/makeflow/scars_registry.db` | `~/.copilot/plugin_data/makeflow/scar_telemetry.db` |
+| `codex` | `~/.codex/plugin_data/makeflow/config.json` | `~/.codex/plugin_data/makeflow/scars_registry.db` | `~/.codex/plugin_data/makeflow/scar_telemetry.db` |
+| `chatgpt` | `~/.chatgpt/plugin_data/makeflow/config.json` | `~/.chatgpt/plugin_data/makeflow/scars_registry.db` | `~/.chatgpt/plugin_data/makeflow/scar_telemetry.db` |
+| `opencode` | `~/.config/opencode/plugin_data/makeflow/config.json` | `~/.config/opencode/plugin_data/makeflow/scars_registry.db` | `~/.config/opencode/plugin_data/makeflow/scar_telemetry.db` |
 
 ## 3. Configuration File Schema
 
@@ -178,10 +182,14 @@ Copy [`.workflow/config.json.example`](../../../.workflow/config.json.example) t
     "prodHosts": []
   },
   "guards": {
-    "outputLimitMode": "approve"
+    "outputLimitMode": "approve",
+    "schedulePollMode": "approve"
   },
   "state": {
     "completedCardAction": "unlink"
+  },
+  "release": {
+    "promptOnFinish": true
   },
   "forge": {
     "provider": "auto",

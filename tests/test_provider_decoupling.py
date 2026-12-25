@@ -39,12 +39,20 @@ class TestForgeAndTrackerConfig(unittest.TestCase):
     ) as fh:
       example_defaults = json.load(fh)
     for cfg in (DEFAULT_WORKFLOW_CONFIG, file_defaults, example_defaults):
+      forge_values = {
+          k: v for k, v in cfg["forge"].items() if not k.startswith("$comment")
+      }
+      tracker_values = {
+          k: v
+          for k, v in cfg["tracker"].items()
+          if not k.startswith("$comment")
+      }
       self.assertEqual(
-          cfg["forge"],
+          forge_values,
           {"provider": "auto", "host": "", "tokenEnvVar": ""},
       )
       self.assertEqual(
-          cfg["tracker"],
+          tracker_values,
           {
               "provider": "auto",
               "baseUrl": "",

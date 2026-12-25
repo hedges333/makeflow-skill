@@ -80,11 +80,30 @@ class TestSemgrepConfigSchemaAndUnionCascade(unittest.TestCase):
         assert isinstance(testing_block, dict)
         self.assertEqual(testing_block.get("jobs"), "auto")
         self.assertEqual(testing_block.get("hostMaxWorkers"), "auto")
-        comment = str(semgrep_block.get("$comment") or "")
-        self.assertIn("Community Edition", comment)
-        self.assertIn("Registry", comment)
-        self.assertIn("Pro", comment)
-        self.assertIn("union", comment.lower())
+        if rel_path == "default_config.json":
+          comment = str(semgrep_block.get("$comment") or "")
+          self.assertIn("Community Edition", comment)
+          self.assertIn("Registry", comment)
+          self.assertIn("Pro", comment)
+          self.assertIn("union", comment.lower())
+        else:
+          for field_key in (
+              "$comment",
+              "$comment_extraRuleDirs",
+              "$comment_extraConfigs",
+              "$comment_enablePro",
+              "$comment_jobs",
+              "$comment_maxConcurrentRuns",
+              "$comment_ruleTimeoutSeconds",
+              "$comment_lockWaitSeconds",
+          ):
+            field_comment = str(semgrep_block.get(field_key) or "")
+            self.assertTrue(
+                field_comment, msg=f"{rel_path} semgrep missing {field_key}"
+            )
+            self.assertLessEqual(
+                len(field_comment), 50, msg=f"{rel_path} semgrep.{field_key} > 50"
+            )
 
     for symbol_name, expected_obj in {
         "DEFAULT_SEMGREP_CONFIG": defaults.DEFAULT_SEMGREP_CONFIG,
