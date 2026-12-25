@@ -67,7 +67,9 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
     "autoRemediate": "off",
     "autoRemediateMaxRounds": 1,
     "skipCriticReauditForNboOnly": false,
-    "mirrorArtifact": true
+    "mirrorArtifact": true,
+    "incrementalReaudit": true,
+    "incrementalMaxDeltaRatio": 0.5
   },
   "planning": {
     "bddMode": ""
@@ -177,6 +179,8 @@ export MAKEFILE_WORKFLOW_REVIEW_AUTO_REMEDIATE="off"
 export MAKEFILE_WORKFLOW_REVIEW_AUTO_REMEDIATE_MAX_ROUNDS="1"
 export MAKEFILE_WORKFLOW_REVIEW_SKIP_CRITIC_REAUDIT_FOR_NBO_ONLY="false"
 export MAKEFILE_WORKFLOW_REVIEW_MIRROR_ARTIFACT="true"
+export MAKEFILE_WORKFLOW_REVIEW_INCREMENTAL_REAUDIT="true"
+export MAKEFILE_WORKFLOW_REVIEW_INCREMENTAL_MAX_DELTA_RATIO="0.5"
 export MAKEFILE_WORKFLOW_PROD_DBS="billing_live,core_main"
 export MAKEFILE_WORKFLOW_TEST_DBS="billing_sandbox,myapp_test"
 export MAKEFILE_WORKFLOW_PROD_HOSTS="db.company.internal"
@@ -262,6 +266,8 @@ Configure opt-in behavior under `review` in `.workflow/config.json`, user-global
 - `review.skipCriticReauditForNboOnly`: Boolean toggle (`false` default). Pair `true` with `blockers_and_recommended_nbos` to enable `make -f .workflow/state/Makefile relock-nbo-remediation`. That gate verifies the `APPROVED` review, `verify-regression`, and static checks. It then re-locks `approved_tree.txt` and enters Target 45 (`AWAITING_DECLARATION`) for mandatory human approval (`SCAR-PROC-0102`).
 - Target 45 report summary parity: `relock-nbo-remediation` and post-remediation `approved-review` require the full Six Pillars summary and `.workflow/state/40_critic_review.md` link. Honor `review.mirrorArtifact` and format NBOs per `review.nboDisplayFormat` with auto-applied versus remaining annotations. Append a concise `Auto-Remediation Applied` section in addition to the standard report summary.
 - `review.mirrorArtifact`: Boolean toggle (`true` default). Controls whether Target 42 and Target 45 mirror `.workflow/state/40_critic_review.md` to `<brain>/critic_review.md` for `/artifact` viewing. Set to `false` (or `MAKEFILE_WORKFLOW_REVIEW_MIRROR_ARTIFACT=false`) to skip mirroring and rely on the structured chat summary. Invalid non-boolean values fall back safely to `true`.
+- `review.incrementalReaudit`: Boolean toggle (`true` default). Enables Round 2+ incremental tree-SHA delta auditing via `.workflow/state/40_review_rounds.json` and ephemeral `refs/makeflow/review/<ticket-slug>/round-<N>` refs cleaned up on `make finish`. Fails closed to a full audit on `HEAD` changes, plan edits, missing prior tree objects or reports, large delta ratios, or opt-out (`MAKEFILE_WORKFLOW_REVIEW_INCREMENTAL_REAUDIT=false`). Stays orthogonal to `review.skipCriticReauditForNboOnly`.
+- `review.incrementalMaxDeltaRatio`: Finite float in `(0.0, 1.0]` (`0.5` default, env `MAKEFILE_WORKFLOW_REVIEW_INCREMENTAL_MAX_DELTA_RATIO`). Caps the allowed Round 2+ remediation delta ratio on changed lines, and on file ratio when the full diff touches 4 or more files. Invalid values fall back safely to `0.5`.
 - `adversarial-critic` remains strictly read-only with zero write permissions. `PreToolUse` blocks autonomous `gh issue create` for NBOs (`SCAR-PROC-0108`).
 
 ---

@@ -137,8 +137,40 @@ Submit all required fields via `workflow_submit_report(reportType="critic_review
 | `blockers` | List of `{id, pillar, location, wound, trap, diagnostic_invariant}` | Structured blockers when `verdict` is `"REJECTED"`, or an empty list when `"APPROVED"`. |
 | `non_blocking_observations` | List of `{id, pillar, location, relationship, disposition, summary, recommended_action}` | Scope-triaged observations per `SCAR-PROC-0108`. `summary` states the observed problem. `recommended_action` states the proposed fix or dismissal rationale. |
 | `pillar_summaries` | Optional object mapping pillar keys to concise strings | One-to-two sentence summaries per pillar for Target 45 chat output. |
+| `auditScope` | Optional `"full"` or `"incremental"` | Records whether the round audited the full feature diff or a tree-SHA remediation delta. |
+| `baseTreeSha` | Optional 7 to 64 hex Git SHA (required when `auditScope` is `"incremental"`) | Prior round baseline Git tree SHA used for `git diff <baseTreeSha> <targetTreeSha>`. |
+| `targetTreeSha` | Optional 7 to 64 hex Git SHA (required when `auditScope` is `"incremental"`) | Active locked Git tree SHA reviewed in this round. |
 
 Run `make -f .workflow/state/Makefile check-report REPORT_TYPE=critic_review` to verify canonical `.workflow/state/40_critic_review.json` before advancing to Target 42 or Target 45.
+
+### 3.7 Incremental Tree-SHA Delta Auditing (Round 2+, GH-661)
+
+Every review round already writes a real Git tree object through `compute_working_tree_hash()`.
+When `promote-review ROUND=<N>` validates a canonical round report, Makeflow records Round N baseline metadata in `.workflow/state/40_review_rounds.json`.
+It also pins the tree SHA under an ephemeral local ref (`refs/makeflow/review/<ticket-slug>/round-<N>`) with zero commits, zero branches, and zero index mutations.
+Running `make finish` or `release-intake` deletes all `refs/makeflow/review/<ticket-slug>/*` refs automatically.
+
+Control incremental auditing with two config keys:
+
+- `review.incrementalReaudit`: Boolean toggle (`true` default, env `MAKEFILE_WORKFLOW_REVIEW_INCREMENTAL_REAUDIT`).
+- `review.incrementalMaxDeltaRatio`: Finite float in `(0.0, 1.0]` (`0.5` default, env `MAKEFILE_WORKFLOW_REVIEW_INCREMENTAL_MAX_DELTA_RATIO`).
+
+On `T30 -> T40` entry, Makeflow computes incremental eligibility deterministically and fails closed to a full `HEAD..working-tree` audit if any of six preconditions fail:
+
+1. `review.incrementalReaudit` is `false`.
+2. `minReviewRound < 2` or no valid prior round baseline exists in `.workflow/state/40_review_rounds.json`.
+3. `HEAD` changed since Round N (such as after rebase or merge in `T60 -> T40`).
+4. `.workflow/state/20_plan.md` changed since Round N (such as after `T42 -> T20 -> T30`).
+5. `git cat-file -e <prev_tree_sha>` fails or `.workflow/state/40_critic_review_round<N>.json` is missing or invalid.
+6. The remediation delta exceeds `review.incrementalMaxDeltaRatio` of the full diff on changed lines, or on file ratio when the full diff touches 4 or more files.
+
+When eligible, `T30 -> T40` emits `INCREMENTAL_REVIEW_SCOPE` with `previousRound`, `previousTreeSha`, `currentTreeSha`, delta stats, `.workflow/state/40_critic_review_round<N>.json`, and exact `git diff` commands.
+The fresh Round N+1 `adversarial-critic` reads `.workflow/state/40_critic_review_round<N>.json`.
+It inspects `git diff --stat <prev_tree_sha> <current_tree_sha>` and `git diff <prev_tree_sha> <current_tree_sha>`.
+It verifies every Round N blocker and applied NBO, then audits the delta across all Six Pillars.
+When a delta alters a public signature or schema, it inspects untouched callers.
+It carries forward unchanged Round N findings for untouched files.
+Keep `review.skipCriticReauditForNboOnly` independent and orthogonal to `review.incrementalReaudit`.
 
 ---
 

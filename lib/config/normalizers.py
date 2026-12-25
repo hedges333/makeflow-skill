@@ -20,6 +20,8 @@ from lib.config.defaults import (
     DEFAULT_NOTIFICATIONS_SOUND_FILE,
     DEFAULT_REVIEW_AUTO_REMEDIATE,
     DEFAULT_REVIEW_AUTO_REMEDIATE_MAX_ROUNDS,
+    DEFAULT_REVIEW_INCREMENTAL_MAX_DELTA_RATIO,
+    DEFAULT_REVIEW_INCREMENTAL_REAUDIT,
     DEFAULT_REVIEW_MIRROR_ARTIFACT,
     DEFAULT_REVIEW_SKIP_CRITIC_REAUDIT_FOR_NBO_ONLY,
     DEFAULT_SCAR_AUTOMATION_EXPOSURE_THRESHOLD,
@@ -42,6 +44,8 @@ from lib.config.defaults import (
     RELEASE_PROMPT_ON_FINISH_ENV_VAR,
     REVIEW_AUTO_REMEDIATE_ENV_VAR,
     REVIEW_AUTO_REMEDIATE_MAX_ROUNDS_ENV_VAR,
+    REVIEW_INCREMENTAL_MAX_DELTA_RATIO_ENV_VAR,
+    REVIEW_INCREMENTAL_REAUDIT_ENV_VAR,
     REVIEW_MIRROR_ARTIFACT_ENV_VAR,
     REVIEW_NBO_DISPLAY_FORMAT_ENV_VAR,
     REVIEW_SKIP_CRITIC_REAUDIT_FOR_NBO_ONLY_ENV_VAR,
@@ -416,6 +420,24 @@ def _normalize_review_config(raw_review):
       if isinstance(raw_mirror, bool)
       else DEFAULT_REVIEW_MIRROR_ARTIFACT
   )
+  raw_inc = review_dict.get("incrementalReaudit")
+  review_dict["incrementalReaudit"] = (
+      raw_inc
+      if isinstance(raw_inc, bool)
+      else DEFAULT_REVIEW_INCREMENTAL_REAUDIT
+  )
+  raw_ratio = review_dict.get("incrementalMaxDeltaRatio")
+  if (
+      not isinstance(raw_ratio, bool)
+      and isinstance(raw_ratio, (int, float))
+      and math.isfinite(float(raw_ratio))
+      and 0.0 < float(raw_ratio) <= 1.0
+  ):
+    review_dict["incrementalMaxDeltaRatio"] = float(raw_ratio)
+  else:
+    review_dict["incrementalMaxDeltaRatio"] = (
+        DEFAULT_REVIEW_INCREMENTAL_MAX_DELTA_RATIO
+    )
   return review_dict
 
 
@@ -466,6 +488,21 @@ def _apply_review_env_overrides(
   if parsed_mirror is not None:
     review_cfg["mirrorArtifact"] = parsed_mirror
     applied.append((REVIEW_MIRROR_ARTIFACT_ENV_VAR, parsed_mirror))
+  parsed_inc = _parse_bool_env(source.get(REVIEW_INCREMENTAL_REAUDIT_ENV_VAR))
+  if parsed_inc is not None:
+    review_cfg["incrementalReaudit"] = parsed_inc
+    applied.append((REVIEW_INCREMENTAL_REAUDIT_ENV_VAR, parsed_inc))
+  raw_ratio_env = source.get(REVIEW_INCREMENTAL_MAX_DELTA_RATIO_ENV_VAR)
+  if isinstance(raw_ratio_env, str) and raw_ratio_env.strip():
+    try:
+      parsed_ratio = float(raw_ratio_env.strip())
+    except ValueError:
+      parsed_ratio = float("nan")
+    if math.isfinite(parsed_ratio) and 0.0 < parsed_ratio <= 1.0:
+      review_cfg["incrementalMaxDeltaRatio"] = parsed_ratio
+      applied.append(
+          (REVIEW_INCREMENTAL_MAX_DELTA_RATIO_ENV_VAR, parsed_ratio)
+      )
   return applied
 
 

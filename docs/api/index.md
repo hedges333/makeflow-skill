@@ -43,6 +43,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/gates/auto_remediate.py`](lib/gates/auto_remediate.md) | Opt-in supervisor auto-remediation policy, state store, and NBO re-lock gate (GH-597). |
 | [`lib/gates/autopilot_gates.py`](lib/gates/autopilot_gates.md) | Per-ticket Target 50 Post-Commit Autopilot gate helpers (GH-590). |
 | [`lib/gates/commit_gates.py`](lib/gates/commit_gates.md) | Merkle tree lock, Conventional Commit message, and post-commit gates (GH-274). |
+| [`lib/gates/incremental_review.py`](lib/gates/incremental_review.md) | Incremental tree-SHA delta auditing for Round 2+ adversarial reviews (GH-661). |
 | [`lib/gates/intake_gates.py`](lib/gates/intake_gates.md) | Target 10 intake hygiene, release lifecycle, and TDD receipt cleanup (GH-274). |
 | [`lib/gates/main_sync.py`](lib/gates/main_sync.md) | Upstream origin/main divergence inspection and 3-way merge-tree gate (GH-274). |
 | [`lib/gates/parking_gates.py`](lib/gates/parking_gates.md) | Target 70 session parking and resume gate helpers (GH-47, GH-274). |

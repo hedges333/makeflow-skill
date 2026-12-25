@@ -19,6 +19,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from lib.active_state import ActiveStateStore, atomic_write_text
 from lib.gates.autopilot_gates import disarm_autopilot_if_armed
+from lib.gates.incremental_review import record_review_round_baseline
 from lib.report_renderers import (
     CANONICAL_SIX_PILLAR_HEADINGS,
     render_critic_review_markdown,
@@ -574,6 +575,7 @@ def promote_review_round(
     atomic_write_text(
         dst_path, rendered_md, prefix=".tmp_critic_review_", suffix=".md"
     )
+    record_review_round_baseline(repo_root, state_dir, normalized)
     validation = ReviewValidationResult(
         valid=True,
         verdict=str(normalized["verdict"]),

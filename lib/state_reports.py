@@ -63,6 +63,8 @@ VALID_TDD_PHASES: FrozenSet[str] = frozenset({
     "regression",
 })
 VALID_CRITIC_VERDICTS: FrozenSet[str] = frozenset({"APPROVED", "REJECTED"})
+VALID_AUDIT_SCOPES: FrozenSet[str] = frozenset({"full", "incremental"})
+_TREE_SHA_RE = re.compile(r"^[0-9a-fA-F]{7,64}$")
 VALID_CI_STATUSES: FrozenSet[str] = frozenset({
     "PASSING",
     "FAILING",
@@ -747,6 +749,55 @@ def validate_critic_review_payload(
   )
   errors.extend(rel_errors)
 
+  raw_scope = payload.get("auditScope")
+  norm_scope: Optional[str] = None
+  if raw_scope is not None:
+    if (
+        not isinstance(raw_scope, str)
+        or raw_scope.strip().lower() not in VALID_AUDIT_SCOPES
+    ):
+      errors.append(
+          "Field 'auditScope' must be 'full' or 'incremental' when provided."
+      )
+    else:
+      norm_scope = raw_scope.strip().lower()
+
+  raw_base_sha = payload.get("baseTreeSha")
+  norm_base_sha: Optional[str] = None
+  if raw_base_sha is not None:
+    if (
+        not isinstance(raw_base_sha, str)
+        or not _TREE_SHA_RE.match(raw_base_sha.strip())
+    ):
+      errors.append(
+          "Field 'baseTreeSha' must be a valid 7-64 character hex Git SHA when provided."
+      )
+    else:
+      norm_base_sha = raw_base_sha.strip().lower()
+
+  raw_target_sha = payload.get("targetTreeSha")
+  norm_target_sha: Optional[str] = None
+  if raw_target_sha is not None:
+    if (
+        not isinstance(raw_target_sha, str)
+        or not _TREE_SHA_RE.match(raw_target_sha.strip())
+    ):
+      errors.append(
+          "Field 'targetTreeSha' must be a valid 7-64 character hex Git SHA when provided."
+      )
+    else:
+      norm_target_sha = raw_target_sha.strip().lower()
+
+  if norm_scope == "incremental":
+    if norm_base_sha is None:
+      errors.append(
+          "Field 'baseTreeSha' is required when 'auditScope' is 'incremental'."
+      )
+    if norm_target_sha is None:
+      errors.append(
+          "Field 'targetTreeSha' is required when 'auditScope' is 'incremental'."
+      )
+
   if errors:
     return ReportValidationResult(valid=False, errors=tuple(errors))
 
@@ -761,6 +812,12 @@ def validate_critic_review_payload(
     normalized["pillar_summaries"] = norm_summaries
   if norm_relevance is not None:
     normalized["scar_relevance"] = norm_relevance
+  if norm_scope is not None:
+    normalized["auditScope"] = norm_scope
+  if norm_base_sha is not None:
+    normalized["baseTreeSha"] = norm_base_sha
+  if norm_target_sha is not None:
+    normalized["targetTreeSha"] = norm_target_sha
   return ReportValidationResult(valid=True, normalized_payload=normalized)
 
 

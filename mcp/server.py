@@ -761,7 +761,8 @@ def handle_tools_list(request_id):
                           "pillars ({intent, verification, architecture, blast_radius, reviewer_defense, immune_defenses}), "
                           "blockers ([{id, pillar, location, wound, trap, diagnostic_invariant}]), "
                           "non_blocking_observations ([{id, pillar, location, relationship, disposition, summary, recommended_action}]), "
-                          "optional pillar_summaries, optional scar_relevance ([{query, scar_id, relevant (bool)}]). "
+                          "optional pillar_summaries, optional scar_relevance ([{query, scar_id, relevant (bool)}]), "
+                          "optional auditScope (full|incremental), optional baseTreeSha, optional targetTreeSha. "
                           "bot_triage: hosting_mode, pr_number (int|null), ci_status (PASSING|FAILING|PENDING), "
                           "quiescence_satisfied (bool), checks ([{name, status, details}], >=1 when ready_to_land=true), "
                           "findings ([{source, location, summary, action, rationale, resolved}]), ready_to_land (bool), "
@@ -1352,6 +1353,9 @@ def _summarize_canonical_reports(state_dir):
         "blockersCount": len(blockers) if isinstance(blockers, list) else 0,
         "nboCount": len(nbos) if isinstance(nbos, list) else 0,
     }
+    raw_audit_scope = critic.get("auditScope")
+    if isinstance(raw_audit_scope, str) and raw_audit_scope.strip():
+      summaries["critic_review"]["auditScope"] = raw_audit_scope.strip().lower()
 
   triage = load_json_report(state_dir, CANONICAL_REPORT_FILENAMES["bot_triage"])
   if triage is not None:

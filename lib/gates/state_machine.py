@@ -40,6 +40,13 @@ from lib.parking_state import (
     ParkingStateStore,
     format_parking_status_label,
 )
+from lib.gates.incremental_review import (
+    IncrementalReviewDecision,
+    ReviewRoundsStore,
+    cleanup_review_round_refs,
+    evaluate_incremental_review_scope,
+    format_incremental_scope_notice,
+)
 from lib.gates.plan_validation import (
     build_plan_spec_failure,
     extract_planned_edit_paths,
@@ -1023,6 +1030,15 @@ def _render_active_lines(
       lines.append(
           f"- Auto-Remediation: {_sanitize_active_text(auto_rem_line)}"
       )
+    if spec.active_target == "T40":
+      rounds_rec = ReviewRoundsStore(spec.state_dir).load()
+      scope_line = (
+          rounds_rec.format_active_scope_summary_line()
+          if rounds_rec is not None
+          else ""
+      )
+      if scope_line:
+        lines.append(f"- Review Scope: {_sanitize_active_text(scope_line)}")
   if spec.active_target in PAUSE_GATE_TARGETS and not (
       autopilot_armed and spec.active_target in ("T60", "T75")
   ):
@@ -2083,6 +2099,12 @@ def _finalize_completed_ticket(
       re.sub(r"[^A-Za-z0-9._-]", "_", ticket_id).strip("._") or "unknown"
   )
 
+  if os.path.isdir(ws):
+    try:
+      cleanup_review_round_refs(ws, ticket_id or "", state_dir=state_dir)
+    except (OSError, subprocess.SubprocessError):
+      pass
+
   removable = [
       fname
       for fname in os.listdir(state_dir)
@@ -2466,7 +2488,7 @@ def _persist_active_transition(
     spec: RenderCardSpec,
     gate_key: Optional[str],
     transcript_path: str,
-) -> None:
+) -> Optional[IncrementalReviewDecision]:
   """Persists approvals.json, gate_entry.json, active_target.json, and readerboard."""
   existing_state = (
       ActiveStateStore(spec.state_dir).load() if spec.state_dir else None
@@ -2483,6 +2505,7 @@ def _persist_active_transition(
       spec.state_dir,
       spec.workspace_dir,
   )
+  inc_decision: Optional[IncrementalReviewDecision] = None
   if spec.active_target == "T40" and spec.previous_target in (
       "T30",
       "T60",
@@ -2490,6 +2513,19 @@ def _persist_active_transition(
       "T80",
   ):
     _clear_stale_promoted_critic_review(spec.state_dir)
+    if spec.state_dir:
+      eff_ws_inc = _resolve_effective_workspace(
+          spec.workspace_dir, spec.state_dir, require_git=False
+      )
+      inc_decision = evaluate_incremental_review_scope(
+          spec.state_dir,
+          eff_ws_inc,
+          min_review_round,
+          review_tree_sha,
+      )
+      ReviewRoundsStore(spec.state_dir).set_active_scope(inc_decision)
+  elif spec.state_dir and spec.active_target in ("T10", "T15", "T20", "T30"):
+    ReviewRoundsStore(spec.state_dir).set_active_scope(None)
   if spec.state_dir:
     ar_store = AutoRemediateStateStore(spec.state_dir)
     if (
@@ -2588,6 +2624,7 @@ def _persist_active_transition(
         set_terminal_title(repo_root=spec.workspace_dir)
     except (ImportError, OSError):
       pass
+  return inc_decision
 
 
 def _restore_active_session_state(
@@ -2992,6 +3029,7 @@ def advance_workflow_target_outcome(
 
   stash_notice = ""
   audit_notice = ""
+  incremental_notice = ""
   if state_dir and os.path.isdir(state_dir):
     if bool(ev.get("complete")) and next_t == "T90":
       closeout_err = _validate_target90_closeout_prerequisites(
@@ -3006,7 +3044,7 @@ def advance_workflow_target_outcome(
       stash_notice = _check_git_stash_notice(eff_ws)
     else:
       skipped_targets = _resolve_skipped_targets(state_dir, next_t, current)
-      _persist_active_transition(
+      inc_dec = _persist_active_transition(
           RenderCardSpec(
               state_dir=state_dir,
               active_target=next_t,
@@ -3017,6 +3055,10 @@ def advance_workflow_target_outcome(
           gate_key,
           transcript_path,
       )
+      if inc_dec is not None:
+        formatted_inc = format_incremental_scope_notice(inc_dec)
+        if formatted_inc:
+          incremental_notice = f"\n\n{formatted_inc}"
 
   breadcrumbs = _resolve_state_breadcrumbs(
       next_t, state_dir=state_dir, workspace_dir=eff_ws
@@ -3033,7 +3075,7 @@ def advance_workflow_target_outcome(
       message=(
           f"SUCCESS: Target transition {current} -> {next_t} passed."
           f" {breadcrumbs.format_inline()}{sync_msg}{wip_squash_notice}"
-          f"{audit_notice}{stash_notice}{template_suffix}"
+          f"{audit_notice}{stash_notice}{incremental_notice}{template_suffix}"
       ),
   )
 
