@@ -4,9 +4,13 @@
 import io
 import json
 import os
+import signal
 import stat
+import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from unittest import mock
 
@@ -1119,10 +1123,13 @@ class TestSemgrepRunnerAndCli(unittest.TestCase):
         self.assertEqual(eng_res.status, "ERROR")
         self.assertIn("engine crash", " ".join(eng_res.errors))
 
-      with mock.patch(
-          "subprocess.run",
-          side_effect=subprocess.TimeoutExpired(cmd=["semgrep"], timeout=1),
-      ):
+      fake_timeout_proc = mock.MagicMock()
+      fake_timeout_proc.poll.return_value = None
+      fake_timeout_proc.communicate.side_effect = subprocess.TimeoutExpired(
+          cmd=["semgrep"], timeout=1
+      )
+      fake_timeout_proc.wait.return_value = -signal.SIGTERM
+      with mock.patch("subprocess.Popen", return_value=fake_timeout_proc):
         timeout_res = run_semgrep_scan(
             tmp_dir,
             repo_root=tmp_dir,
@@ -1134,6 +1141,8 @@ class TestSemgrepRunnerAndCli(unittest.TestCase):
             any("failed to execute semgrep" in e.lower() for e in timeout_res.errors),
             timeout_res.errors,
         )
+        fake_timeout_proc.terminate.assert_called_once()
+        fake_timeout_proc.wait.assert_called()
 
   def test_offline_semgrep_rule_validation_and_live_seed_fixtures(self) -> None:
     """Runs real offline semgrep rule compilation and positive/negative fixtures when semgrep is installed."""
@@ -3095,6 +3104,723 @@ class TestSemgrepConcurrencyBudgetAndMakefileDedup(unittest.TestCase):
       self.assertEqual(os.path.basename(val_calls[0][0]), "semgrep_check.py")
       self.assertIn("--validate-rules", val_calls[0])
       self.assertIn("--strict", val_calls[0])
+
+
+class TestSemgrepPopenAndScopedSignalTrap(unittest.TestCase):
+  """Scoped SignalTrap, subprocess.Popen lifecycle, and slot ordering (GH-642)."""
+
+  def setUp(self) -> None:
+    """Saves OS signal handlers and resets global SignalTrap singleton."""
+    from lib.signal_trap import SignalTrap
+
+    self._orig_sigterm = signal.getsignal(signal.SIGTERM)
+    self._orig_sigint = signal.getsignal(signal.SIGINT)
+    SignalTrap.reset_instance()
+    self.addCleanup(self._restore_signals)
+
+  def _restore_signals(self) -> None:
+    """Restores OS signal handlers and cleans global SignalTrap singleton."""
+    from lib.signal_trap import SignalTrap
+
+    SignalTrap.reset_instance()
+    signal.signal(signal.SIGTERM, self._orig_sigterm)
+    signal.signal(signal.SIGINT, self._orig_sigint)
+
+  @staticmethod
+  def _make_stub_env(tmp_dir: str) -> tuple[str, str, str, str]:
+    """Creates minimal rule pack, target file, lock dir, and fast stub semgrep."""
+    rules_dir = os.path.join(tmp_dir, "rules")
+    _write_text(
+        os.path.join(rules_dir, "python", "SCAR-TEST-6420.yaml"),
+        "rules:\n  - id: test\n    languages: [python]\n    message: m\n    severity: ERROR\n    pattern: eval(...)\n",
+    )
+    target_dir = os.path.join(tmp_dir, "src")
+    _write_text(os.path.join(target_dir, "a.py"), "x = 1\n")
+    lock_dir = os.path.join(tmp_dir, "locks")
+    stub_semgrep = _write_executable(
+        os.path.join(tmp_dir, "bin", "semgrep"),
+        (
+            f"#!{sys.executable}\n"
+            "import json\n"
+            "print(json.dumps({'results': [], 'errors': []}))\n"
+        ),
+    )
+    return rules_dir, target_dir, lock_dir, stub_semgrep
+
+  def test_run_and_validate_use_popen_restore_signal_handlers_and_skip_global_singleton(
+      self,
+  ) -> None:
+    """run_semgrep_scan and validate_rules_with_semgrep launch Popen and restore prior OS handlers without mutating global SignalTrap."""
+    from lib.concurrency_gate import AtomicSlotPool
+    from lib.guards.semgrep_guard import (
+        run_semgrep_scan,
+        validate_rules_with_semgrep,
+    )
+    from lib.signal_trap import SignalTrap
+
+    def custom_term(signum, frame):
+      return None
+
+    def custom_int(signum, frame):
+      return None
+
+    signal.signal(signal.SIGTERM, custom_term)
+    signal.signal(signal.SIGINT, custom_int)
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      rules_dir, target_dir, lock_dir, stub_semgrep = self._make_stub_env(tmp_dir)
+      real_popen = subprocess.Popen
+      popen_calls: list[list[str]] = []
+
+      def _spy_popen(cmd, *args, **kwargs):
+        popen_calls.append(list(cmd))
+        return real_popen(cmd, *args, **kwargs)
+
+      with (
+          mock.patch("subprocess.Popen", side_effect=_spy_popen),
+          mock.patch(
+              "subprocess.run",
+              side_effect=AssertionError("subprocess.run must not be called"),
+          ),
+      ):
+        scan_res = run_semgrep_scan(
+            target_dir,
+            repo_root=target_dir,
+            rules_dir=rules_dir,
+            semgrep_path=stub_semgrep,
+            include_default_tiers=False,
+            max_concurrent_runs=1,
+            lock_dir=lock_dir,
+        )
+        self.assertEqual(scan_res.status, "PASSED", scan_res.errors)
+        self.assertIs(signal.getsignal(signal.SIGTERM), custom_term)
+        self.assertIs(signal.getsignal(signal.SIGINT), custom_int)
+        self.assertIsNone(SignalTrap._instance)
+
+        val_status, val_errs = validate_rules_with_semgrep(
+            rules_dir,
+            repo_root=target_dir,
+            semgrep_path=stub_semgrep,
+            max_concurrent_runs=1,
+            lock_dir=lock_dir,
+        )
+        self.assertEqual(val_status, "PASSED", val_errs)
+        self.assertIs(signal.getsignal(signal.SIGTERM), custom_term)
+        self.assertIs(signal.getsignal(signal.SIGINT), custom_int)
+        self.assertIsNone(SignalTrap._instance)
+
+        # ConcurrencyGateTimeoutError path also restores OS handlers.
+        holder = AtomicSlotPool(
+            "semgrep",
+            max_slots=1,
+            lock_dir=lock_dir,
+            workspace_path="/ws/holder",
+            register_signal_trap=False,
+        )
+        with holder.acquire():
+          timeout_res = run_semgrep_scan(
+              target_dir,
+              repo_root=target_dir,
+              rules_dir=rules_dir,
+              semgrep_path=stub_semgrep,
+              include_default_tiers=False,
+              max_concurrent_runs=1,
+              lock_wait_seconds=0.01,
+              lock_dir=lock_dir,
+          )
+        self.assertEqual(timeout_res.status, "ERROR")
+        self.assertIs(signal.getsignal(signal.SIGTERM), custom_term)
+        self.assertIs(signal.getsignal(signal.SIGINT), custom_int)
+        self.assertIsNone(SignalTrap._instance)
+
+      self.assertEqual(len(popen_calls), 2)
+
+  def test_scan_timeout_terminates_and_reaps_child_before_releasing_pool_slot(
+      self,
+  ) -> None:
+    """TimeoutExpired terminates and reaps the child before releasing pools/semgrep and restores OS handlers."""
+    from lib.guards.semgrep_guard import (
+        run_semgrep_scan,
+        validate_rules_with_semgrep,
+    )
+
+    def custom_term(signum, frame):
+      return None
+
+    def custom_int(signum, frame):
+      return None
+
+    signal.signal(signal.SIGTERM, custom_term)
+    signal.signal(signal.SIGINT, custom_int)
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      rules_dir, target_dir, lock_dir, stub_semgrep = self._make_stub_env(tmp_dir)
+      slot_path = os.path.join(lock_dir, "pools", "semgrep", "slot-0.lock")
+
+      for mode in ("scan", "validate"):
+        events: list[str] = []
+        alive = {"running": True}
+
+        fake_proc = mock.MagicMock()
+        fake_proc.stdout = mock.MagicMock()
+        fake_proc.stderr = mock.MagicMock()
+        fake_proc.poll.side_effect = lambda: None if alive["running"] else -signal.SIGTERM
+
+        def _fake_communicate(timeout=None):
+          events.append(f"communicate_slot={os.path.isdir(slot_path)}")
+          raise subprocess.TimeoutExpired(cmd=["semgrep"], timeout=timeout or 1)
+
+        def _fake_terminate():
+          events.append(f"terminate_slot={os.path.isdir(slot_path)}")
+
+        def _fake_wait(timeout=None):
+          events.append(f"wait_slot={os.path.isdir(slot_path)}")
+          alive["running"] = False
+          return -signal.SIGTERM
+
+        fake_proc.communicate.side_effect = _fake_communicate
+        fake_proc.terminate.side_effect = _fake_terminate
+        fake_proc.wait.side_effect = _fake_wait
+
+        with mock.patch("subprocess.Popen", return_value=fake_proc):
+          if mode == "scan":
+            res = run_semgrep_scan(
+                target_dir,
+                repo_root=target_dir,
+                rules_dir=rules_dir,
+                semgrep_path=stub_semgrep,
+                include_default_tiers=False,
+                max_concurrent_runs=1,
+                lock_dir=lock_dir,
+                timeout=0.5,
+            )
+            self.assertEqual(res.status, "ERROR")
+          else:
+            status, errs = validate_rules_with_semgrep(
+                rules_dir,
+                repo_root=target_dir,
+                semgrep_path=stub_semgrep,
+                max_concurrent_runs=1,
+                lock_dir=lock_dir,
+                timeout=0.5,
+            )
+            self.assertEqual(status, "ERROR", errs)
+
+        self.assertEqual(
+            events,
+            [
+                "communicate_slot=True",
+                "terminate_slot=True",
+                "wait_slot=True",
+            ],
+            f"Unexpected timeout cleanup ordering for {mode}: {events}",
+        )
+        fake_proc.stdout.close.assert_called_once()
+        fake_proc.stderr.close.assert_called_once()
+        self.assertFalse(os.path.exists(slot_path))
+        self.assertIs(signal.getsignal(signal.SIGTERM), custom_term)
+        self.assertIs(signal.getsignal(signal.SIGINT), custom_int)
+
+  def test_worker_thread_execution_leaves_main_thread_signal_handlers_untouched(
+      self,
+  ) -> None:
+    """Running scans on a non-main thread skips SignalTrap install and preserves main-thread OS handlers."""
+    from lib.guards.semgrep_guard import (
+        run_semgrep_scan,
+        validate_rules_with_semgrep,
+    )
+    from lib.signal_trap import SignalTrap
+
+    def custom_term(signum, frame):
+      return None
+
+    def custom_int(signum, frame):
+      return None
+
+    signal.signal(signal.SIGTERM, custom_term)
+    signal.signal(signal.SIGINT, custom_int)
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      rules_dir, target_dir, lock_dir, stub_semgrep = self._make_stub_env(tmp_dir)
+      outcomes: dict[str, object] = {}
+
+      def _worker() -> None:
+        outcomes["scan"] = run_semgrep_scan(
+            target_dir,
+            repo_root=target_dir,
+            rules_dir=rules_dir,
+            semgrep_path=stub_semgrep,
+            include_default_tiers=False,
+            max_concurrent_runs=1,
+            lock_dir=lock_dir,
+        )
+        outcomes["validate"] = validate_rules_with_semgrep(
+            rules_dir,
+            repo_root=target_dir,
+            semgrep_path=stub_semgrep,
+            max_concurrent_runs=1,
+            lock_dir=lock_dir,
+        )
+
+      thread = threading.Thread(target=_worker)
+      thread.start()
+      thread.join(timeout=10.0)
+      self.assertFalse(thread.is_alive())
+      self.assertEqual(outcomes["scan"].status, "PASSED")
+      self.assertEqual(outcomes["validate"][0], "PASSED")
+      self.assertIs(signal.getsignal(signal.SIGTERM), custom_term)
+      self.assertIs(signal.getsignal(signal.SIGINT), custom_int)
+      self.assertIsNone(SignalTrap._instance)
+      self.assertEqual(os.listdir(os.path.join(lock_dir, "pools", "semgrep")), [])
+
+  def test_sigterm_cleanup_terminates_reaps_escalates_before_slot_release_and_sys_exit(
+      self,
+  ) -> None:
+    """Scoped SignalTrap terminates, escalates to SIGKILL when needed, reaps child, and releases slot in order before sys.exit."""
+    from lib.concurrency_gate import SlotLease
+    from lib.guards.semgrep_guard import (
+        run_semgrep_scan,
+        validate_rules_with_semgrep,
+    )
+    from lib.signal_trap import SignalTrap
+
+    def custom_term(signum, frame):
+      return None
+
+    def custom_int(signum, frame):
+      return None
+
+    signal.signal(signal.SIGTERM, custom_term)
+    signal.signal(signal.SIGINT, custom_int)
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      rules_dir, target_dir, lock_dir, stub_semgrep = self._make_stub_env(tmp_dir)
+      slot_path = os.path.join(lock_dir, "pools", "semgrep", "slot-0.lock")
+      real_release = SlotLease.release
+      real_reap = SignalTrap.reap_zombies
+
+      for mode, stubborn in (
+          ("scan", False),
+          ("validate", False),
+          ("scan", True),
+          ("validate", True),
+      ):
+        events: list[str] = []
+        alive = {"running": True}
+        wait_calls = {"count": 0}
+
+        fake_proc = mock.MagicMock()
+        fake_proc.stdout = mock.MagicMock()
+        fake_proc.stderr = mock.MagicMock()
+        fake_proc.poll.side_effect = (
+            lambda: None if alive["running"] else (-signal.SIGKILL if stubborn else -signal.SIGTERM)
+        )
+
+        def _fake_communicate(timeout=None):
+          handler = signal.getsignal(signal.SIGTERM)
+          self.assertTrue(callable(handler))
+          handler(signal.SIGTERM, None)
+          return ("", "")
+
+        def _fake_terminate():
+          events.append(f"terminate_slot={os.path.isdir(slot_path)}")
+
+        def _fake_wait(timeout=None):
+          wait_calls["count"] += 1
+          if stubborn and wait_calls["count"] == 1:
+            events.append(f"wait_timeout_slot={os.path.isdir(slot_path)}")
+            raise subprocess.TimeoutExpired(cmd=["semgrep"], timeout=timeout or 0.1)
+          if stubborn:
+            events.append(f"wait_after_kill_slot={os.path.isdir(slot_path)}")
+            alive["running"] = False
+            return -signal.SIGKILL
+          events.append(f"wait_slot={os.path.isdir(slot_path)}")
+          alive["running"] = False
+          return -signal.SIGTERM
+
+        def _fake_kill():
+          events.append(f"kill_slot={os.path.isdir(slot_path)}")
+
+        def _spy_reap():
+          events.append(f"reap_zombies_slot={os.path.isdir(slot_path)}")
+          return real_reap()
+
+        def _spy_release(lease_self):
+          if not lease_self.released:
+            events.append(f"lease_release_alive={alive['running']}")
+          return real_release(lease_self)
+
+        def _spy_exit(code):
+          events.append(f"sys_exit={code}")
+          raise SystemExit(code)
+
+        fake_proc.communicate.side_effect = _fake_communicate
+        fake_proc.terminate.side_effect = _fake_terminate
+        fake_proc.wait.side_effect = _fake_wait
+        fake_proc.kill.side_effect = _fake_kill
+
+        with (
+            mock.patch("subprocess.Popen", return_value=fake_proc),
+            mock.patch.object(SignalTrap, "reap_zombies", staticmethod(_spy_reap)),
+            mock.patch.object(SlotLease, "release", _spy_release),
+            mock.patch("lib.signal_trap.sys.exit", side_effect=_spy_exit),
+        ):
+          with self.assertRaises(SystemExit) as ctx:
+            if mode == "scan":
+              run_semgrep_scan(
+                  target_dir,
+                  repo_root=target_dir,
+                  rules_dir=rules_dir,
+                  semgrep_path=stub_semgrep,
+                  include_default_tiers=False,
+                  max_concurrent_runs=1,
+                  lock_dir=lock_dir,
+              )
+            else:
+              validate_rules_with_semgrep(
+                  rules_dir,
+                  repo_root=target_dir,
+                  semgrep_path=stub_semgrep,
+                  max_concurrent_runs=1,
+                  lock_dir=lock_dir,
+              )
+
+        self.assertEqual(ctx.exception.code, 128 + signal.SIGTERM)
+        expected_events = (
+            [
+                "terminate_slot=True",
+                "wait_timeout_slot=True",
+                "kill_slot=True",
+                "wait_after_kill_slot=True",
+                "reap_zombies_slot=True",
+                "lease_release_alive=False",
+                "reap_zombies_slot=False",
+                f"sys_exit={128 + signal.SIGTERM}",
+            ]
+            if stubborn
+            else [
+                "terminate_slot=True",
+                "wait_slot=True",
+                "reap_zombies_slot=True",
+                "lease_release_alive=False",
+                "reap_zombies_slot=False",
+                f"sys_exit={128 + signal.SIGTERM}",
+            ]
+        )
+        self.assertEqual(
+            events,
+            expected_events,
+            f"Unexpected signal cleanup order for mode={mode}, stubborn={stubborn}: {events}",
+        )
+        self.assertFalse(os.path.exists(slot_path))
+        self.assertIs(signal.getsignal(signal.SIGTERM), custom_term)
+        self.assertIs(signal.getsignal(signal.SIGINT), custom_int)
+        self.assertIsNone(SignalTrap._instance)
+
+  def test_live_subprocess_sigterm_terminates_child_before_slot_release_and_escalates_sigkill(
+      self,
+  ) -> None:
+    """Real POSIX SIGTERM terminates and reaps child semgrep (with SIGKILL escalation) before releasing pools/semgrep."""
+    from lib.concurrency_gate import is_pid_alive
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      rules_dir, target_dir, lock_dir, _fast_stub = self._make_stub_env(tmp_dir)
+      slot_path = os.path.join(lock_dir, "pools", "semgrep", "slot-0.lock")
+
+      for case_name, mode, ignore_sigterm in (
+          ("scan_graceful", "scan", False),
+          ("validate_graceful", "validate", False),
+          ("scan_sigkill_escalation", "scan", True),
+      ):
+        case_dir = os.path.join(tmp_dir, case_name)
+        os.makedirs(case_dir, exist_ok=True)
+        pid_file = os.path.join(case_dir, "child.pid")
+        events_file = os.path.join(case_dir, "child_events.json")
+
+        if ignore_sigterm:
+          stub_body = (
+              f"#!{sys.executable}\n"
+              "import os, signal, time\n"
+              "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+              f"tmp_pid = {pid_file!r} + '.tmp'\n"
+              "with open(tmp_pid, 'w', encoding='utf-8') as fh:\n"
+              "  fh.write(str(os.getpid()))\n"
+              f"os.replace(tmp_pid, {pid_file!r})\n"
+              "while True:\n"
+              "  time.sleep(0.05)\n"
+          )
+        else:
+          stub_body = (
+              f"#!{sys.executable}\n"
+              "import json, os, signal, sys, time\n"
+              f"slot_path = {slot_path!r}\n"
+              f"events_file = {events_file!r}\n"
+              "def _on_term(signum, frame):\n"
+              "  slot_on_sigterm = os.path.isdir(slot_path)\n"
+              "  time.sleep(0.05)\n"
+              "  slot_before_exit = os.path.isdir(slot_path)\n"
+              "  tmp_ev = events_file + '.tmp'\n"
+              "  with open(tmp_ev, 'w', encoding='utf-8') as fh:\n"
+              "    json.dump({'slot_on_sigterm': slot_on_sigterm, 'slot_before_exit': slot_before_exit}, fh)\n"
+              "  os.replace(tmp_ev, events_file)\n"
+              "  sys.exit(0)\n"
+              "signal.signal(signal.SIGTERM, _on_term)\n"
+              f"tmp_pid = {pid_file!r} + '.tmp'\n"
+              "with open(tmp_pid, 'w', encoding='utf-8') as fh:\n"
+              "  fh.write(str(os.getpid()))\n"
+              f"os.replace(tmp_pid, {pid_file!r})\n"
+              "while True:\n"
+              "  time.sleep(0.05)\n"
+          )
+        stub_semgrep = _write_executable(
+            os.path.join(case_dir, "semgrep"), stub_body
+        )
+
+        if mode == "scan":
+          call_stmt = (
+              "semgrep_guard.run_semgrep_scan(\n"
+              f"  {target_dir!r}, repo_root={target_dir!r}, rules_dir={rules_dir!r},\n"
+              f"  semgrep_path={stub_semgrep!r}, include_default_tiers=False,\n"
+              f"  max_concurrent_runs=1, lock_dir={lock_dir!r}\n"
+              ")\n"
+          )
+        else:
+          call_stmt = (
+              "semgrep_guard.validate_rules_with_semgrep(\n"
+              f"  {rules_dir!r}, repo_root={target_dir!r},\n"
+              f"  semgrep_path={stub_semgrep!r}, max_concurrent_runs=1,\n"
+              f"  lock_dir={lock_dir!r}\n"
+              ")\n"
+          )
+
+        worker_code = (
+            "import sys\n"
+            f"sys.path.insert(0, {REPO_ROOT!r})\n"
+            "from lib.guards import semgrep_guard\n"
+            "semgrep_guard.DEFAULT_SEMGREP_TERMINATE_TIMEOUT_SECONDS = 0.15\n"
+            + call_stmt
+        )
+        worker = subprocess.Popen(
+            [sys.executable, "-c", worker_code],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        child_pid = None
+        try:
+          deadline = time.monotonic() + 5.0
+          while (
+              (not os.path.isfile(pid_file) or not os.path.isdir(slot_path))
+              and time.monotonic() < deadline
+          ):
+            time.sleep(0.02)
+          self.assertTrue(
+              os.path.isfile(pid_file),
+              f"{case_name}: child semgrep did not start in time",
+          )
+          self.assertTrue(
+              os.path.isdir(slot_path),
+              f"{case_name}: pools/semgrep slot was not acquired",
+          )
+          with open(pid_file, "r", encoding="utf-8") as fh:
+            child_pid = int(fh.read().strip())
+          self.assertTrue(is_pid_alive(child_pid))
+
+          worker.terminate()
+          _out, err = worker.communicate(timeout=5.0)
+          self.assertEqual(
+              worker.returncode,
+              128 + signal.SIGTERM,
+              f"{case_name}: unexpected exit {worker.returncode}, stderr={err}",
+          )
+          self.assertFalse(
+              is_pid_alive(child_pid),
+              f"{case_name}: child semgrep PID {child_pid} survived parent SIGTERM",
+          )
+          self.assertFalse(
+              os.path.exists(slot_path),
+              f"{case_name}: pools/semgrep slot {slot_path} was not released",
+          )
+          if not ignore_sigterm:
+            self.assertTrue(os.path.isfile(events_file))
+            with open(events_file, "r", encoding="utf-8") as fh:
+              child_events = json.load(fh)
+            self.assertEqual(
+                child_events,
+                {"slot_on_sigterm": True, "slot_before_exit": True},
+                f"{case_name}: slot released before child exited: {child_events}",
+            )
+        finally:
+          if worker.poll() is None:
+            worker.kill()
+            worker.communicate()
+          if child_pid is not None and is_pid_alive(child_pid):
+            try:
+              os.kill(child_pid, signal.SIGKILL)
+            except OSError:
+              pass
+
+  def test_sigterm_in_spawn_window_terminates_child_before_slot_release(
+      self,
+  ) -> None:
+    """SIGTERM arriving after Popen returns and before active_proc registration still terminates child before releasing slot (BLOCKER-1)."""
+    from lib.concurrency_gate import SlotLease
+    from lib.guards.semgrep_guard import run_semgrep_scan
+    from lib.signal_trap import SignalTrap
+
+    def custom_term(signum, frame):
+      return None
+
+    def custom_int(signum, frame):
+      return None
+
+    signal.signal(signal.SIGTERM, custom_term)
+    signal.signal(signal.SIGINT, custom_int)
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      rules_dir, target_dir, lock_dir, stub_semgrep = self._make_stub_env(tmp_dir)
+      slot_path = os.path.join(lock_dir, "pools", "semgrep", "slot-0.lock")
+      events: list[str] = []
+      alive = {"running": True}
+      spawned = {"done": False, "fired": False}
+
+      fake_proc = mock.MagicMock()
+      fake_proc.stdout = mock.MagicMock()
+      fake_proc.stderr = mock.MagicMock()
+      fake_proc.poll.side_effect = lambda: None if alive["running"] else -signal.SIGTERM
+
+      def _fake_terminate():
+        events.append(f"terminate_slot={os.path.isdir(slot_path)}")
+
+      def _fake_wait(timeout=None):
+        events.append(f"wait_slot={os.path.isdir(slot_path)}")
+        alive["running"] = False
+        return -signal.SIGTERM
+
+      fake_proc.terminate.side_effect = _fake_terminate
+      fake_proc.wait.side_effect = _fake_wait
+
+      def _fake_popen(*args, **kwargs):
+        spawned["done"] = True
+        return fake_proc
+
+      real_rlock_cls = threading.RLock
+
+      class _TriggerOnPostSpawnLock:
+        def __init__(self):
+          self._inner = real_rlock_cls()
+
+        def __enter__(self):
+          if spawned["done"] and not spawned["fired"]:
+            spawned["fired"] = True
+            handler = signal.getsignal(signal.SIGTERM)
+            assert callable(handler)
+            handler(signal.SIGTERM, None)
+          return self._inner.__enter__()
+
+        def __exit__(self, exc_type, exc_val, exc_tb):
+          return self._inner.__exit__(exc_type, exc_val, exc_tb)
+
+      real_release = SlotLease.release
+
+      def _spy_release(lease_self):
+        if not lease_self.released:
+          events.append(f"lease_release_alive={alive['running']}")
+        return real_release(lease_self)
+
+      with (
+          mock.patch("subprocess.Popen", side_effect=_fake_popen),
+          mock.patch(
+              "lib.guards.semgrep_guard.threading.RLock",
+              side_effect=_TriggerOnPostSpawnLock,
+          ),
+          mock.patch.object(SlotLease, "release", _spy_release),
+      ):
+        with self.assertRaises(SystemExit) as ctx:
+          run_semgrep_scan(
+              target_dir,
+              repo_root=target_dir,
+              rules_dir=rules_dir,
+              semgrep_path=stub_semgrep,
+              include_default_tiers=False,
+              max_concurrent_runs=1,
+              lock_dir=lock_dir,
+          )
+
+      self.assertEqual(ctx.exception.code, 128 + signal.SIGTERM)
+      self.assertEqual(
+          events,
+          [
+              "terminate_slot=True",
+              "wait_slot=True",
+              "lease_release_alive=False",
+          ],
+          f"Spawn-window SIGTERM leaked child or released slot early: {events}",
+      )
+      fake_proc.stdout.close.assert_called_once()
+      fake_proc.stderr.close.assert_called_once()
+      self.assertFalse(os.path.exists(slot_path))
+      self.assertIs(signal.getsignal(signal.SIGTERM), custom_term)
+      self.assertIs(signal.getsignal(signal.SIGINT), custom_int)
+      self.assertIsNone(SignalTrap._instance)
+
+  def test_timeout_recovery_does_not_reap_unrelated_sibling_subprocess(
+      self,
+  ) -> None:
+    """Recoverable TimeoutExpired reaps only its own child and preserves unrelated sibling exit status (BLOCKER-2)."""
+    from lib.guards.semgrep_guard import run_semgrep_scan
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      rules_dir, target_dir, lock_dir, _fast_stub = self._make_stub_env(tmp_dir)
+      slow_stub = _write_executable(
+          os.path.join(tmp_dir, "bin", "slow_semgrep"),
+          f"#!{sys.executable}\nimport time\ntime.sleep(10)\n",
+      )
+      sibling_done_marker = os.path.join(tmp_dir, "sibling_done")
+      sibling = subprocess.Popen(
+          [
+              sys.executable,
+              "-c",
+              (
+                  "import os, sys\n"
+                  f"open({sibling_done_marker!r}, 'w', encoding='utf-8').close()\n"
+                  "sys.exit(7)\n"
+              ),
+          ],
+          stdout=subprocess.PIPE,
+          stderr=subprocess.PIPE,
+      )
+      try:
+        deadline = time.monotonic() + 5.0
+        while not os.path.isfile(sibling_done_marker) and time.monotonic() < deadline:
+          time.sleep(0.01)
+        # Allow the sibling process to enter zombie state without calling sibling.wait().
+        time.sleep(0.1)
+
+        res = run_semgrep_scan(
+            target_dir,
+            repo_root=target_dir,
+            rules_dir=rules_dir,
+            semgrep_path=slow_stub,
+            include_default_tiers=False,
+            max_concurrent_runs=1,
+            lock_dir=lock_dir,
+            timeout=0.05,
+        )
+        self.assertEqual(res.status, "ERROR")
+        self.assertEqual(
+            sibling.wait(timeout=5.0),
+            7,
+            "Unrelated sibling subprocess exit code was stolen by waitpid(-1) during timeout recovery",
+        )
+      finally:
+        if sibling.poll() is None:
+          sibling.kill()
+          sibling.wait(timeout=5.0)
+        if sibling.stdout is not None:
+          sibling.stdout.close()
+        if sibling.stderr is not None:
+          sibling.stderr.close()
 
 
 if __name__ == "__main__":

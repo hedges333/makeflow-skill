@@ -15,12 +15,14 @@ import math
 import os
 import subprocess
 import tempfile
+import threading
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple, Union
 
 from lib.base_script import BaseScript, SilentArgumentParser
 from lib.concurrency_gate import (
     AtomicSlotPool,
     ConcurrencyGateTimeoutError,
+    SlotLease,
     detect_available_cpus,
 )
 from lib.config.agent_paths import AgentPathRegistry, PathContext, safe_abspath, safe_getcwd
@@ -65,8 +67,10 @@ from lib.python_files import (
 )
 from lib.reflex import REFLEX_EXIT_CODE, emit_reflex
 from lib.scars.ontology import expand_query_languages
+from lib.signal_trap import SignalTrap
 
 DEFAULT_SEMGREP_TIMEOUT_SECONDS = 120.0
+DEFAULT_SEMGREP_TERMINATE_TIMEOUT_SECONDS = 2.0
 SMALL_TARGET_FILE_THRESHOLD = 4
 SEMGREP_POOL_NAME = "semgrep"
 
@@ -969,6 +973,139 @@ def _parse_semgrep_json_output(
   return tuple(findings), tuple(engine_errors)
 
 
+def _close_subprocess_pipes(proc: subprocess.Popen) -> None:
+  """Closes open stdout and stderr pipes on a completed or terminated subprocess."""
+  for stream in (getattr(proc, "stdout", None), getattr(proc, "stderr", None)):
+    if stream is not None:
+      try:
+        stream.close()
+      except OSError:
+        pass
+
+
+def _terminate_and_reap_semgrep_proc(
+    proc: subprocess.Popen,
+    terminate_timeout: float,
+) -> None:
+  """Terminates a live Semgrep child via SIGTERM with SIGKILL escalation and reaps it."""
+  wait_budget = max(0.0, float(terminate_timeout))
+  if proc.poll() is None:
+    try:
+      proc.terminate()
+    except OSError:
+      pass
+    try:
+      proc.wait(timeout=wait_budget)
+    except subprocess.TimeoutExpired:
+      try:
+        proc.kill()
+      except OSError:
+        pass
+      try:
+        proc.wait(timeout=wait_budget)
+      except (subprocess.TimeoutExpired, OSError):
+        pass
+    except OSError:
+      pass
+
+
+def _run_semgrep_subprocess(
+    cmd: Sequence[str],
+    *,
+    cwd: str,
+    env: Mapping[str, str],
+    timeout: float,
+    pool: Optional[AtomicSlotPool] = None,
+    terminate_timeout: Optional[float] = None,
+) -> Tuple[int, str, str]:
+  """Runs Semgrep via ``subprocess.Popen`` under an optional host slot and scoped ``SignalTrap``."""
+  effective_terminate_timeout = (
+      DEFAULT_SEMGREP_TERMINATE_TIMEOUT_SECONDS
+      if terminate_timeout is None
+      else float(terminate_timeout)
+  )
+  state_lock = threading.RLock()
+  active_proc: List[Optional[subprocess.Popen]] = [None]
+  active_lease: List[Optional[SlotLease]] = [None]
+  spawn_in_flight: List[bool] = [False]
+
+  def _cleanup_on_signal() -> None:
+    with state_lock:
+      if spawn_in_flight[0] and active_proc[0] is None:
+        # Defer child termination and slot release to finally so a child
+        # returned right before active_proc registration is stopped first.
+        return
+      proc_to_stop = active_proc[0]
+      lease_to_release = active_lease[0]
+      active_proc[0] = None
+      active_lease[0] = None
+    try:
+      if proc_to_stop is not None:
+        _terminate_and_reap_semgrep_proc(
+            proc_to_stop, effective_terminate_timeout
+        )
+        SignalTrap.reap_zombies()
+    finally:
+      if lease_to_release is not None:
+        lease_to_release.release()
+
+  use_signal_trap = threading.current_thread() is threading.main_thread()
+  trap_ctx = (
+      SignalTrap(exit_on_signal=True, cleanup_on_exit=False)
+      if use_signal_trap
+      else contextlib.nullcontext(None)
+  )
+
+  with trap_ctx as trap:
+    if trap is not None:
+      trap.register_cleanup(_cleanup_on_signal)
+
+    lease: Optional[SlotLease] = None
+    proc: Optional[subprocess.Popen] = None
+    try:
+      lease = pool.acquire() if pool is not None else None
+      with state_lock:
+        active_lease[0] = lease
+        spawn_in_flight[0] = True
+
+      proc = subprocess.Popen(
+          list(cmd),
+          stdout=subprocess.PIPE,
+          stderr=subprocess.PIPE,
+          text=True,
+          cwd=cwd,
+          env=dict(env),
+          shell=False,
+      )
+      with state_lock:
+        active_proc[0] = proc
+        spawn_in_flight[0] = False
+
+      stdout_text, stderr_text = proc.communicate(timeout=timeout)
+      with state_lock:
+        if active_proc[0] is proc:
+          active_proc[0] = None
+
+      returncode = proc.returncode if proc.returncode is not None else 1
+      return returncode, stdout_text or "", stderr_text or ""
+    finally:
+      if proc is not None:
+        try:
+          if proc.poll() is None:
+            _terminate_and_reap_semgrep_proc(proc, effective_terminate_timeout)
+        finally:
+          _close_subprocess_pipes(proc)
+          with state_lock:
+            if active_proc[0] is proc:
+              active_proc[0] = None
+      with state_lock:
+        spawn_in_flight[0] = False
+        if active_lease[0] is lease:
+          active_lease[0] = None
+      if lease is not None:
+        lease.release()
+
+
 def run_semgrep_scan(
     targets: Union[str, os.PathLike, Iterable[Union[str, os.PathLike]]],
     *,
@@ -994,14 +1131,16 @@ def run_semgrep_scan(
 ) -> SemgrepRunResult:
   """Executes Makeflow Semgrep automated-scar and user-configured rules against ``targets``.
 
-  Defaults to strictly offline execution across project-local
-  (``.workflow/rules``), user-global (``<agent_plugin_data>/rules``), bundled
-  Tier 1 rules, and configured ``extra_rule_dirs``. Applies hardware-scaled
-  ``-j`` and explicit ``--timeout`` flags, forces ``-j 1`` when scanning 4 or
-  fewer target files, and serializes runs via the host-wide ``pools/semgrep``
-  atomic directory pool. Opt-in ``enable_pro`` and remote Registry
-  ``extra_configs`` pass ``--pro`` and allowlisted Semgrep auth variables only
-  when explicitly enabled.
+  Defaults to offline execution across ``.workflow/rules``,
+  ``<agent_plugin_data>/rules``, bundled Tier 1 rules, and configured
+  ``extra_rule_dirs``. Applies hardware-scaled ``-j`` and explicit ``--timeout``
+  flags and forces ``-j 1`` for 4 or fewer target files. Launches ``semgrep``
+  via ``subprocess.Popen`` under the host-wide ``pools/semgrep`` atomic pool and
+  a scoped main-thread ``SignalTrap``. Terminates and reaps the child process
+  with ``SIGKILL`` escalation before releasing the slot. Restores prior OS
+  ``SIGINT`` and ``SIGTERM`` handlers on return. Opt-in ``enable_pro`` and
+  remote Registry ``extra_configs`` pass ``--pro`` and allowlisted Semgrep auth
+  variables only when explicitly enabled.
 
   Args:
     targets: Single path or iterable of target files or directories to scan.
@@ -1194,6 +1333,7 @@ def run_semgrep_scan(
           lock_dir=lock_dir,
           workspace_path=active_root,
           wait_seconds=resolved_lock_wait,
+          register_signal_trap=False,
           env=env,
           home_dir=effective_home,
       )
@@ -1202,17 +1342,13 @@ def run_semgrep_scan(
   )
 
   try:
-    with (pool.acquire() if pool is not None else contextlib.nullcontext(None)):
-      proc = subprocess.run(
-          cmd,
-          capture_output=True,
-          text=True,
-          cwd=active_root,
-          env=_build_semgrep_env(env, allow_auth_env=allow_auth_env),
-          timeout=timeout,
-          shell=False,
-          check=False,
-      )
+    returncode, stdout_text, stderr_text = _run_semgrep_subprocess(
+        cmd,
+        cwd=active_root,
+        env=_build_semgrep_env(env, allow_auth_env=allow_auth_env),
+        timeout=timeout,
+        pool=pool,
+    )
   except ConcurrencyGateTimeoutError as exc:
     return SemgrepRunResult(
         status="ERROR",
@@ -1235,9 +1371,9 @@ def run_semgrep_scan(
     )
 
   try:
-    findings, engine_errors = _parse_semgrep_json_output(proc.stdout or "")
+    findings, engine_errors = _parse_semgrep_json_output(stdout_text)
   except (ValueError, json.JSONDecodeError) as exc:
-    err_detail = (proc.stderr or "").strip() or str(exc)
+    err_detail = stderr_text.strip() or str(exc)
     return SemgrepRunResult(
         status="ERROR",
         languages=detected_langs,
@@ -1260,12 +1396,12 @@ def run_semgrep_scan(
         pro_enabled=bool(enable_pro),
     )
 
-  if proc.returncode != 0 or engine_errors:
+  if returncode != 0 or engine_errors:
     err_msgs = list(engine_errors)
     if not err_msgs:
-      stderr_text = (proc.stderr or "").strip()
+      cleaned_stderr = stderr_text.strip()
       err_msgs.append(
-          stderr_text or f"semgrep exited with status {proc.returncode}."
+          cleaned_stderr or f"semgrep exited with status {returncode}."
       )
     return SemgrepRunResult(
         status="ERROR",
@@ -1303,10 +1439,11 @@ def validate_rules_with_semgrep(
   """Compiles and validates local Semgrep rule packs or a single rule file offline via ``semgrep scan``.
 
   Avoids ``semgrep --validate`` network fetches to ``semgrep.dev`` by running
-  ``semgrep scan --metrics=off --disable-version-check --json -j 1 --timeout <T> --config <rules_dir>``
-  against an empty temporary directory under the host-wide ``pools/semgrep``
-  slot pool so Semgrep compiles every rule YAML and AST pattern offline without
-  oversubscribing CPU threads.
+  ``semgrep scan`` offline against an empty temporary directory. Runs
+  ``semgrep`` via ``subprocess.Popen`` with ``-j 1`` and ``--timeout <T>`` under
+  the ``pools/semgrep`` pool and a scoped ``SignalTrap``. Terminates and reaps
+  the child process with ``SIGKILL`` escalation before releasing the slot.
+  Restores prior OS ``SIGINT`` and ``SIGTERM`` handlers when validation returns.
 
   Args:
     rules_dir: Root directory containing ``<lang>/<SCAR-ID>.yaml`` files, or a
@@ -1383,6 +1520,7 @@ def validate_rules_with_semgrep(
             lock_dir=lock_dir,
             workspace_path=active_root,
             wait_seconds=resolved_lock_wait,
+            register_signal_trap=False,
             env=env,
             home_dir=effective_home,
         )
@@ -1390,37 +1528,34 @@ def validate_rules_with_semgrep(
         else None
     )
     try:
-      with (pool.acquire() if pool is not None else contextlib.nullcontext(None)):
-        proc = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            cwd=active_root,
-            env=_build_semgrep_env(env),
-            timeout=timeout,
-            shell=False,
-            check=False,
-        )
+      returncode, stdout_text, stderr_text = _run_semgrep_subprocess(
+          cmd,
+          cwd=active_root,
+          env=_build_semgrep_env(env),
+          timeout=timeout,
+          pool=pool,
+      )
     except ConcurrencyGateTimeoutError as exc:
       return ("ERROR", (str(exc),))
     except (OSError, subprocess.SubprocessError) as exc:
       return ("ERROR", (f"Failed to execute semgrep rule compilation: {exc}",))
 
   try:
-    _findings, engine_errors = _parse_semgrep_json_output(proc.stdout or "")
+    _findings, engine_errors = _parse_semgrep_json_output(stdout_text)
   except (ValueError, json.JSONDecodeError) as exc:
-    err_detail = (proc.stderr or "").strip() or str(exc)
+    err_detail = stderr_text.strip() or str(exc)
     return (
         "ERROR",
         (f"Failed to parse semgrep rule compilation JSON output: {err_detail}",),
     )
 
-  if proc.returncode != 0 or engine_errors:
+  if returncode != 0 or engine_errors:
     err_msgs = list(engine_errors)
     if not err_msgs:
-      stderr_text = (proc.stderr or "").strip()
+      cleaned_stderr = stderr_text.strip()
       err_msgs.append(
-          stderr_text or f"semgrep rule compilation exited with status {proc.returncode}."
+          cleaned_stderr
+          or f"semgrep rule compilation exited with status {returncode}."
       )
     return ("ERROR", tuple(err_msgs))
 

@@ -230,14 +230,16 @@ Returns:
 
 Executes Makeflow Semgrep automated-scar and user-configured rules against ``targets``.
 
-Defaults to strictly offline execution across project-local
-(``.workflow/rules``), user-global (``<agent_plugin_data>/rules``), bundled
-Tier 1 rules, and configured ``extra_rule_dirs``. Applies hardware-scaled
-``-j`` and explicit ``--timeout`` flags, forces ``-j 1`` when scanning 4 or
-fewer target files, and serializes runs via the host-wide ``pools/semgrep``
-atomic directory pool. Opt-in ``enable_pro`` and remote Registry
-``extra_configs`` pass ``--pro`` and allowlisted Semgrep auth variables only
-when explicitly enabled.
+Defaults to offline execution across ``.workflow/rules``,
+``<agent_plugin_data>/rules``, bundled Tier 1 rules, and configured
+``extra_rule_dirs``. Applies hardware-scaled ``-j`` and explicit ``--timeout``
+flags and forces ``-j 1`` for 4 or fewer target files. Launches ``semgrep``
+via ``subprocess.Popen`` under the host-wide ``pools/semgrep`` atomic pool and
+a scoped main-thread ``SignalTrap``. Terminates and reaps the child process
+with ``SIGKILL`` escalation before releasing the slot. Restores prior OS
+``SIGINT`` and ``SIGTERM`` handlers on return. Opt-in ``enable_pro`` and
+remote Registry ``extra_configs`` pass ``--pro`` and allowlisted Semgrep auth
+variables only when explicitly enabled.
 
 Args:
   targets: Single path or iterable of target files or directories to scan.
@@ -277,10 +279,11 @@ Returns:
 Compiles and validates local Semgrep rule packs or a single rule file offline via ``semgrep scan``.
 
 Avoids ``semgrep --validate`` network fetches to ``semgrep.dev`` by running
-``semgrep scan --metrics=off --disable-version-check --json -j 1 --timeout <T> --config <rules_dir>``
-against an empty temporary directory under the host-wide ``pools/semgrep``
-slot pool so Semgrep compiles every rule YAML and AST pattern offline without
-oversubscribing CPU threads.
+``semgrep scan`` offline against an empty temporary directory. Runs
+``semgrep`` via ``subprocess.Popen`` with ``-j 1`` and ``--timeout <T>`` under
+the ``pools/semgrep`` pool and a scoped ``SignalTrap``. Terminates and reaps
+the child process with ``SIGKILL`` escalation before releasing the slot.
+Restores prior OS ``SIGINT`` and ``SIGTERM`` handlers when validation returns.
 
 Args:
   rules_dir: Root directory containing ``<lang>/<SCAR-ID>.yaml`` files, or a
