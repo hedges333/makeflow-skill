@@ -235,6 +235,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-603: Add bounded subprocess timeouts and TimeoutExpired handling to GitHubForgeProvider GraphQL polling and REST branch-protection fallback requests.
 - GH-611: Add stopword filtering, short-token prefix cutoff, tiered FTS5 quorum matching, and concise keyword guidance in workflow_query_scars to prevent AND-to-OR blowups.
 - GH-633: Add host-wide atomic slot pools (lib/concurrency_gate.py), hardware-scaled Semgrep CPU and timeout budgets, coordinated test-runner worker tokens, and single-pass Semgrep rule validation during make test.
+- GH-637: Preserve standard Target 42 and Target 45 review summary display under every review.autoRemediate mode with active-round NBO scoping.
 
 ### Removed
 

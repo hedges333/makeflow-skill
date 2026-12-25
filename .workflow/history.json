@@ -21605,5 +21605,23 @@
     "closes_issue": true,
     "tests_added": 1,
     "scars_earned": []
+  },
+  {
+    "id": "GH-637",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/637",
+    "title": "[BUG] Preserve standard review report summary display under review.autoRemediate modes",
+    "request": "Preserve standard Target 42 and Target 45 review report summary display across every review.autoRemediate mode with active-round auto-applied NBO scoping, non-pausing T40 -> T30 guidance, and doc parity.",
+    "branch": "fix/gh-637-auto-remediate-review-summary",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-25T04:50:00Z",
+    "completed_at": "2026-12-25T05:34:45Z",
+    "commit_sha": "0bb6d442e4b9b4108d6c4bd11dc5ce66c2463d03",
+    "pr_number": 660,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/660",
+    "closes_issue": true,
+    "tests_added": 7,
+    "scars_earned": []
   }
 ]
