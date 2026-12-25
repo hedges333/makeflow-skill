@@ -6,7 +6,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 
 ## Sections
 
-- [CLI Entrypoints (`scripts/`)](scripts/index.md) (30 scripts)
+- [CLI Entrypoints (`scripts/`)](scripts/index.md) (31 scripts)
 - [MCP Server (`mcp/__init__.py`)](mcp/__init__.md): Makeflow Model Context Protocol (MCP) server package.
 - [MCP Server (`mcp/server.py`)](mcp/server.md): Makefile Workflow MCP Server.
 
@@ -102,6 +102,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/scars/db.py`](lib/scars/db.md) | Facade for SQLite synthetic scars schema, FTS5 indexing, querying, session ledger, and spans (GH-317). |
 | [`lib/scars/indexing.py`](lib/scars/indexing.md) | Synthetic scar FTS5 indexing, metadata enrichment, upsert, and lifecycle writers (GH-317, GH-523). |
 | [`lib/scars/maintenance.py`](lib/scars/maintenance.md) | Deterministic CLI library for interactive synthetic scar maintenance and local telemetry (GH-357, GH-378, GH-391, GH-394, GH-507). |
+| [`lib/scars/manager.py`](lib/scars/manager.md) | User-local and project-local SQLite scar database manager (GH-191). |
 | [`lib/scars/metadata.py`](lib/scars/metadata.md) | Deterministic metadata extraction for synthetic scars (GH-145, GH-209). |
 | [`lib/scars/miner.py`](lib/scars/miner.md) | Target 90 Rapid-Regret Miner engine for ordered SQLite scar tiers and upstreaming (GH-117, GH-304). |
 | [`lib/scars/ontology.py`](lib/scars/ontology.md) | Canonical synthetic scar domain ontology, ID assignment, and target shifting. |

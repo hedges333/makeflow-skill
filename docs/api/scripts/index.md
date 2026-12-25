@@ -21,6 +21,7 @@ Each executable script in `scripts/` is a thin wrapper that delegates to a `Base
 | `scripts/install_opencode.py` | OpenCode native Makeflow installer CLI wrapper (GH-480, SCAR-ARCH-0005). |
 | `scripts/local_tickets.py` | Local Ticket Management CLI entrypoint (GH-124). |
 | `scripts/maintain_scars.py` | Thin CLI entrypoint for interactive synthetic scar maintenance over JSON and SQLite (GH-357, GH-507). |
+| `scripts/manage_scars.py` | Thin CLI entrypoint for managing user-local and project-local SQLite scar databases (GH-191). |
 | `scripts/play_alert.py` | CLI wrapper for testing Makeflow audio alert notifications (GH-641, SCAR-ARCH-0005). |
 | `scripts/post_tool_use.py` | PostToolUse hook CLI entrypoint for Antigravity (GH-565, SCAR-ARCH-0005). |
 | `scripts/pre_invocation.py` | PreInvocation hook CLI entrypoint for Antigravity (GH-392, SCAR-ARCH-0005). |

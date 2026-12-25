@@ -4,6 +4,8 @@
 
 This guide covers the internal `makeflow-skill` maintainer process for updating `skills/makeflow/data/scars_registry.db`.
 Users of the `makeflow` plugin do not need to run these steps on their own repositories.
+To manage scars in your user-local or project-local SQLite database, run `scripts/manage_scars.py`.
+See the [Usage Guide](usage.md#managing-user-local-and-project-local-scar-databases) for editor commands and examples.
 
 ## Quick Run
 
