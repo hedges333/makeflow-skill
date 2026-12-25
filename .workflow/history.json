@@ -21587,5 +21587,23 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-579",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/579",
+    "title": "[DOCS][POLYGLOT] Backfill Testable Script Pattern (SCAR-ARCH-0005) and link all CLI polyglot guides from Reference 14",
+    "request": "Backfill Testable Script Pattern (SCAR-ARCH-0005) into five CLI polyglot guides, add Reference 14 back-links to kotlin.md and php.md, link all 27 CLI guides from Reference 14, and update compatibility tests.",
+    "branch": "feat/579-backfill-testable-script-pattern",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-25T04:50:00Z",
+    "completed_at": "2026-12-25T05:24:29Z",
+    "commit_sha": "8aef5bbc4e80ce58272d6c2a92fdd4f0a3fb0aad",
+    "pr_number": 659,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/659",
+    "closes_issue": true,
+    "tests_added": 1,
+    "scars_earned": []
   }
 ]
