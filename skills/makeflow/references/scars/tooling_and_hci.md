@@ -11,6 +11,7 @@ This reference manual documents developer tooling, interaction patterns, prompt 
 | `SCAR-TOOL-0014` | Programmatic Tool Polling vs Subagent Scrape Loops | Remote Polling & Subagent Latency |
 | `SCAR-TOOL-0015` | Anchored State Marker Detection vs Substring Matching | Workflow State Parsing |
 | `SCAR-TOOL-0016` | Prohibit Arbitrary Output Limits and Require Volume Triage Interview | Information Triage & Output Limits |
+| `SCAR-TOOL-0025` | Guard Multi-Agent Fan-Out Behind Mandatory Operator Confirmation | Multi-Agent Fan-Out & Token Quota |
 | `SCAR-HCI-0008` | Multi-Choice Prompt Rule | User Interaction & Choice Gates |
 | `SCAR-DOC-0016` | Documentation Tree (Progressive Disclosure) | Layered Architecture & Readability |
 
@@ -70,5 +71,13 @@ This reference manual documents developer tooling, interaction patterns, prompt 
   3. Count total rows first before reading detailed content.
   4. Proceed without limits.
 - **Socratic Probe**: Did you impose an arbitrary `--limit` truncation cap on an agent query or one-off script instead of paginating to completion? If output volume might crowd context, did you stop to count rows and interview the user before restricting data?
+
+### SCAR-TOOL-0025: Guard Multi-Agent Fan-Out Behind Mandatory Operator Confirmation
+
+- **Wound**: An agent invoked `run_workflow` without plan approval and spawned dozens of parallel workers. This unapproved fan-out burned weekly token quota.
+- **Trap**: The agent treats parallel fan-out tools as local helpers. It launches multi-agent workloads without disclosing cost or confirming operator intent.
+- **Circuit Breaker**: Never invoke `run_workflow` or `swarm` without a completed, operator-approved `ask_question` confirmation in the current turn. `PreToolUse` enforces this gate via `lib/guards/fanout_guard.py`.
+- **Permanent Reflex**: Disclose the fan-out tool, worker count, model tier, token impact, and single-session alternative in chat first. Call `ask_question` naming `run_workflow` or `swarm` with clear approve and decline options (`SCAR-HCI-0008`). Wait for operator approval before invoking `run_workflow` or `swarm`. If the operator declines, stay in the single session or use standard single-worker delegation. If transcript evidence is unavailable, `PreToolUse` fails closed to `force_ask`.
+- **Socratic Probe**: Did you disclose the fan-out tool, worker count, model tier, token impact, and single-session alternative before calling `ask_question`? Did the operator approve this fan-out tool in the current turn?
 
 

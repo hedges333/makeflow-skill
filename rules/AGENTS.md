@@ -11,10 +11,10 @@ The chat stream is the main presentation surface. The `ask_question` tool is an 
 1. In Antigravity, write the eight-section plan (`SCAR-PROC-0160`) once to `<brain>/plan.md` via `write_file` (`Overwrite: true`, `UserFacing: true`, `RequestFeedback: true`).
 2. Run `make -f .workflow/state/Makefile sync-plan SRC=<brain>/plan.md` to copy `.workflow/state/20_plan.md` and run `check-plan`. Patch schema errors with `edit_file` and re-run `sync-plan`. Other runtimes write `.workflow/state/20_plan.md` directly.
 3. Summarize in chat with a `file://` link to `.workflow/state/20_plan.md`, then stop tool calls.
-4. Accept `/artifact` or verbal approval. On Target 30 entry, demote `<brain>/plan.md` via built-in `write_file` (`Overwrite: true`, `UserFacing: false`, `RequestFeedback: false`) with tombstone body. Never use shell `rm` on artifacts.
-5. When `review.mirrorArtifact` is `true` (default), mirror `.workflow/state/40_critic_review.md` to `<brain>/critic_review.md` at Target 42 and Target 45 (`UserFacing: true`, `RequestFeedback: true`). When `false`, skip mirroring. On Target 30 or 50 entry, demote mirrored `<brain>/critic_review.md` (`UserFacing: false`, `RequestFeedback: false`) with a tombstone.
+4. Accept `/artifact` or verbal approval. On Target 30 entry, demote `<brain>/plan.md` via built-in `write_file` (`Overwrite: true`, `UserFacing: false`, `RequestFeedback: false`) with a tombstone. Never use shell `rm` on artifacts.
+5. When `review.mirrorArtifact` is `true` (default), mirror `.workflow/state/40_critic_review.md` to `<brain>/critic_review.md` at Target 42 and Target 45 (`UserFacing: true`, `RequestFeedback: true`). Skip when `false`. Demote on Target 30 or 50 entry (`UserFacing: false`, `RequestFeedback: false`) with a tombstone.
 6. Check `.workflow/state/approvals.json` via `workflow_get_state` before Target 30.
-7. Include Burden-Balance Analysis (`SCAR-TEST-0011`), Socratic Invariant Audit table (`SCAR-ARCH-0008`), and file layer roles. Include OO patterns and cohesion (`14_design_patterns_and_architecture.md`) plus Red-Green TDD (`skills/makeflow/references/resources/tdd/00_index_and_tdd_synthesis.md`). Carry forward two-query `workflow_query_scars` results (`query` keywords, active stack plus `language: "universal"`, `excludeCategories: ["WORKFLOW"]`).
+7. Include Burden-Balance Analysis (`SCAR-TEST-0011`), Socratic Invariant Audit table (`SCAR-ARCH-0008`), and file layer roles. Include OO patterns and cohesion (`14_design_patterns_and_architecture.md`) plus Red-Green TDD (`skills/makeflow/references/resources/tdd/00_index_and_tdd_synthesis.md`). Carry forward two-query `workflow_query_scars` (`query` keywords, active stack plus `language: "universal"`, `excludeCategories: ["WORKFLOW"]`).
 8. Concrete `planning.bddMode` values (`adaptive`, `full_gherkin`, `planning_only`) run directly without prompting. If unset (`""`) or `ask`, run the split two-question Target 15 prompt (mode plus save, save `ask`, or do not save).
 9. Finish `ask_question` discovery in Target 15 before writing `20_plan.md` (`SCAR-PROC-0161`).
 10. Follow `agents/<role>.md` in `"supervisor"` mode. Submit canonical JSON via `workflow_submit_report` and run `check-report` (`SCAR-PROC-0162`).
@@ -23,7 +23,7 @@ The chat stream is the main presentation surface. The `ask_question` tool is an 
 
 1. Stop for explicit human approval at all six pause gates. Gates are Target 20, Target 42, Target 45, Target 50, Target 60, and Target 75. Prohibit agent self-approval (`PreToolUse` enforces `SCAR-PROC-0102`).
 2. Post-Commit Autopilot (`T50 -> T90`) requires explicit human Target 50 authorization (`PreToolUse` blocks self-arming). It disarms fail-closed on complex conflicts, failures, blockers, or actionable bot findings.
-3. Outside pause gates, separate questions into two classes (`PreToolUse` enforces `SCAR-HCI-0008`). For complex decisions or long drafts, print full facts and `file://` links in plain chat, then stop (`tool_calls: []`). For structured multi-choice pickers ($N \ge 2$), print option descriptions and `file://` links in chat `content` on the same step calling `ask_question`. An uninterrupted prior chat turn also satisfies context. Never defer option descriptions until after `ask_question`.
+3. Outside pause gates, separate questions into two classes (`PreToolUse` enforces `SCAR-HCI-0008`). For complex decisions or long drafts, print facts and `file://` links in plain chat and stop (`tool_calls: []`). For structured multi-choice pickers ($N \ge 2$), print option descriptions and `file://` links in chat `content` on the same step calling `ask_question`. An uninterrupted prior chat turn also works. Never defer option descriptions after `ask_question`.
 4. At any pause gate ($N = 1$), never call `ask_question` (`PreToolUse` enforces `SCAR-PROC-0161`). Print the proposal, `file://` links, and Non-Blocking Observation (NBO) options in plain chat, then stop (`tool_calls: []`). At Target 45, write 1 to 2 concise sentences per pillar heading and link `.workflow/state/40_critic_review.md`. Format Target 42 and Target 45 using `04_six_pillars_adversarial_review.md` and `review.nboDisplayFormat`. Keep each concrete observation separate from its recommended action.
 
 ### 1.3 Ticket Disambiguation and Commit Protocol
@@ -45,9 +45,9 @@ Declare only `name`, `description`, and `tools:` in `agents/*.md` per `skills/ma
 
 ### 1.6 Synthetic Scar Creation Lifecycle and Two-Tier Discovery
 
-1. Tier 1 core scars live in `skills/makeflow/references/scars/` and bundled SQLite. Tier 2 `.workflow/scars/`, user-wide, and `scars.databases` tiers override lower tiers via `workflow_query_scars`.
+1. Tier 1 core scars live in `skills/makeflow/references/scars/` and bundled SQLite. Tier 2 `.workflow/scars/`, user-wide, and `scars.databases` override lower tiers via `workflow_query_scars`.
 2. Scope core scar edits on a feature branch in Targets 15 through 40. Target 90 never edits core catalog files on `main`.
-3. At Target 90, run `scripts/scar_miner.py` (`--approved`, `SCAR-PROC-0108`). Update `.workflow/history.json`/`.workflow/history.md` via `scripts/history_ledger.py add` and `CHANGELOG.md` via `scripts/changelog.py` (`add`/`show-unreleased`, no full reads). See `09_synthetic_scars_catalog.md`.
+3. At Target 90, run `scripts/scar_miner.py` (`--approved`, `SCAR-PROC-0108`), update `.workflow/history.json`/`.workflow/history.md` via `scripts/history_ledger.py add`, and update `CHANGELOG.md` via `scripts/changelog.py` (`add`/`show-unreleased`, no full reads). See `09_synthetic_scars_catalog.md`.
 
 ### 1.7 Full Discussion and Comment Thread Ingestion at Intake (SCAR-PROC-0107)
 
@@ -55,8 +55,8 @@ At Target 10, fetch full issue threads with `gh issue view <number> --comments` 
 
 ### 1.8 Critic Observation Triage and Anti-Proliferation Protocol (SCAR-PROC-0108)
 
-1. Search open issues with `gh issue list` to deduplicate before proposing any new ticket.
-2. Treat very related observations as blockers. Offer a plain chat rollup or ticket choice without `ask_question` for somewhat related items. Propose deduplicated tickets for unrelated items, or document conscious dismissal.
+1. Search open issues with `gh issue list` to deduplicate before proposing tickets.
+2. Treat very related items as blockers. Offer a plain chat rollup or ticket choice without `ask_question` for somewhat related items. Propose deduplicated tickets for unrelated items, or document conscious dismissal.
 3. Require explicit human confirmation before creating any issue.
 
 ### 1.9 Target 40 Model Picker Configuration Bypass and Turn Pause Invariant (GH-81)
@@ -74,7 +74,7 @@ Bypass the model picker when `.workflow/config.json` sets `workers` or `"inherit
 
 ### 1.11 Prohibit Arbitrary Output Limits and Require Volume Triage Interview (SCAR-TOOL-0016)
 
-Never unilaterally append arbitrary `--limit`, `-n`, `head -n`, or SQL `LIMIT` flags (`PreToolUse` enforces `SCAR-TOOL-0016` via `lib/guards/output_limit_guard.py` under `guards.outputLimitMode`). Always report exact `M of N` coverage if a justified limit applies. If high volume threatens context, halt and interview the user to choose: revise filters, impose explicit user-approved limits, count total rows first, or proceed without limits.
+Never unilaterally append arbitrary `--limit`, `-n`, `head -n`, or SQL `LIMIT` (`PreToolUse` enforces `SCAR-TOOL-0016`, `lib/guards/output_limit_guard.py`, `guards.outputLimitMode`). Report exact `M of N` coverage if justified. If volume threatens context, halt and interview the user: revise filters, set user-approved limits, count rows first, or proceed without limits.
 
 ### 1.12 Canonical Plugin and Repository Path Map
 
@@ -86,34 +86,38 @@ Never unilaterally append arbitrary `--limit`, `-n`, `head -n`, or SQL `LIMIT` f
 
 ### 1.13 Immediate Supervisory Halt During Subagent Execution (SCAR-PROC-0095)
 
-1. Honor `workers.<role>.mode` (`"supervisor"` default for routine phases, `"subagent"` for `adversarial-critic`). In `"subagent"` mode, enforce Immediate Supervisory Halt (`tool_calls: []`) right after `invoke_subagent` (`PreToolUse` airlock, `08_subagent_orchestration.md`).
+1. Honor `workers.<role>.mode` (`"supervisor"` default, `"subagent"` for `adversarial-critic`). In `"subagent"` mode, enforce Immediate Supervisory Halt (`tool_calls: []`) right after `invoke_subagent` (`PreToolUse` airlock, `08_subagent_orchestration.md`).
 2. Defer live bug reproduction from Target 15 to Target 30 (`tdd-worker`).
-3. In Target 15 `"supervisor"` mode, explore on demand with `git ls-files --cached --others --exclude-standard` or `repo-tree` (`COUNT_ONLY=1`, `PATH_PREFIX=<dir>`). In `"subagent"` mode, direct `archaeology-worker` via MCP `workflow_repo_tree` (`countOnly`, `pathPrefix`). Use MCP `workflow_repo_grep` (or `git grep -n`) before targeted reads on >400-line files. Submit `15_archaeology_receipt.json` via `workflow_submit_report` without re-reading scanned files.
+3. In Target 15 `"supervisor"` mode, explore on demand with `git ls-files --cached --others --exclude-standard` or `repo-tree` (`COUNT_ONLY=1`, `PATH_PREFIX=<dir>`). In `"subagent"` mode, direct `archaeology-worker` via `workflow_repo_tree` (`countOnly`, `pathPrefix`). Use `workflow_repo_grep` (or `git grep -n`) before targeted reads on >400-line files. Submit `15_archaeology_receipt.json` via `workflow_submit_report` without re-reading scanned files.
 
 ### 1.14 Black-Box Harness Boundary (SCAR-PROC-0124)
 
-During Target 30 through Target 90, treat the Makeflow harness as a black box (`PreToolUse` enforces `SCAR-PROC-0124`). Do not read out-of-scope harness internals or runtime locks. Run `make -f .workflow/state/Makefile` targets directly and follow Vector 4 Reflex output on exit code `2`. Read only `.workflow/state/20_plan.md`, the active diff, or `skills/makeflow/`. If blocked with no documented path, stop and ask the user.
+During Target 30 through Target 90, treat Makeflow as a black box (`PreToolUse` enforces `SCAR-PROC-0124`). Do not read out-of-scope internals or runtime locks. Run `make -f .workflow/state/Makefile` targets directly and follow exit-2 Vector 4 Reflex output. Read only `.workflow/state/20_plan.md`, active diff, or `skills/makeflow/`. If blocked, stop and ask the user.
+
+### 1.15 Prohibit Unapproved Multi-Agent Fan-Out (SCAR-TOOL-0025)
+
+Never call `run_workflow` or `swarm` without a completed, approved `ask_question` in the current turn (`PreToolUse` enforces `SCAR-TOOL-0025`, `lib/guards/fanout_guard.py`). Disclose tool, worker count, model tier, token impact, and single-session alternative in chat (`SCAR-HCI-0008`). Unreadable transcripts fail closed to `force_ask`.
 
 ## 2. Production Data Protection Rules
 
-Never connect tests or agent commands to live production databases or mutable production files (`PreToolUse` enforces live DB blocks). Point tests to `*_test` or `database.testDatabases` databases, in-memory stores, temp dirs, or mocks.
+Never connect tests or commands to live production databases or mutable production files (`PreToolUse` enforces live DB blocks). Point tests to `*_test` or `database.testDatabases`, in-memory stores, temp dirs, or mocks.
 
-1. Two-tier test isolation (`SCAR-TEST-0008`): Partition tests into two tiers. Run pure unit tests in memory with zero external sockets (ephemeral loopback `127.0.0.1:0` or temp Unix sockets allowed). Isolate integration tests behind explicit markers.
+1. Two-tier test isolation (`SCAR-TEST-0008`): Split tests into two tiers. Run unit tests in memory (`127.0.0.1:0` or temp Unix sockets allowed). Isolate integration tests behind markers.
 2. Safe file promotion (`SCAR-SYS-0005`): Use `shutil.copyfile` across system users, never `shutil.copy2` or `copystat`.
-3. Runtime path pre-flight (`SCAR-SYS-0006`): Verify `TMPDIR` with `validate_runtime_path` before launching native extensions.
+3. Runtime path pre-flight (`SCAR-SYS-0006`): Check `TMPDIR` with `validate_runtime_path` before native extensions.
 4. POSIX signal trapping (`SCAR-SYS-0007`): Intercept `SIGTERM` and `SIGINT` with `SignalTrap` for LIFO cleanup and lockfile removal.
-5. Atomic directory locks (`SCAR-SYS-0008`): Use `os.mkdir` / `mkdir` and remove with `os.rmdir`.
+5. Atomic directory locks (`SCAR-SYS-0008`): Use `os.mkdir`/`mkdir` and remove with `os.rmdir`.
 
 ## 3. Code Edit and Architecture Rules (`SCAR-PROC-0104`)
 
-1. Review before edit (`SCAR-PROC-0104`): Read target files and type contracts before editing. Apply minimal scoped edits favoring composition over inheritance.
+1. Review before edit (`SCAR-PROC-0104`): Read target files and type contracts before editing. Apply minimal edits favoring composition over inheritance.
 2. Pre-flight static analysis (`SCAR-TEST-0010`): Run `ruff`, `flake8`, or AST checks before functional suites.
-3. Fail-fast targeted test loops (`SCAR-PROC-0104`, `SCAR-TEST-0009`, `SCAR-TEST-0012`): Run targeted tests with `-v -x` until green. Run `make -f .workflow/state/Makefile verify-regression` to seal `.workflow/state/30_regression_receipt.json` before Target 40. Keep `review.allowCriticHermeticTests` set to `false` in `./default_config.json`.
+3. Fail-fast targeted test loops (`SCAR-PROC-0104`, `SCAR-TEST-0009`, `SCAR-TEST-0012`): Run targeted tests with `-v -x` until green. Run `make -f .workflow/state/Makefile verify-regression` to seal `.workflow/state/30_regression_receipt.json` before Target 40. Keep `review.allowCriticHermeticTests` `false` in `./default_config.json`.
 4. Data access: Use an ORM by default, or parameterized SQL/NoSQL inside repository methods for large datasets.
 5. Anti-speculative defenses (`SCAR-ARCH-0007`): Defend only against inputs reachable by verified real callers.
 6. Polyglot layer separation (`SCAR-ARCH-0008`): Follow `skills/makeflow/references/polyglot/<lang>.md` (`entrypoints -> library`) and offer a Target 20 user choice if an existing layout is messy.
 7. Preserve structured data (`SCAR-ARCH-0010`, `SCAR-TOOL-0013`): Persist upstream JSON via `workflow_submit_report` instead of regex-scraping Markdown.
-8. Automatic documentation sync (`SCAR-PROC-0159`, `SCAR-DOC-0016`): Inventory affected docs at Target 15 and disclose updates in `20_plan.md`. Update docs in Target 30 and verify builds at Targets 40 and 50.
+8. Automatic documentation sync (`SCAR-PROC-0159`, `SCAR-DOC-0016`): Inventory affected docs at Target 15, disclose in `20_plan.md`, update in Target 30, and verify builds at Targets 40 and 50.
 9. Semgrep discovery: On `"Please add my semgrep libraries to makeflow-skill config"`, run `scripts/discover_semgrep_rules.py --json`, list results, prompt with `ask_question` for `.workflow/config.json` or global config, and save via `--add --scope`.
 
 ### 3.1 Temporary Script and Automation Rules (`SCAR-SH-0001`, `SCAR-TOOL-0007`, `SCAR-ARCH-0005`)

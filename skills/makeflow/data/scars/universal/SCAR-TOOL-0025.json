@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-TOOL-0025",
+  "original_id": null,
+  "title": "Guard Multi-Agent Fan-Out Behind Mandatory Operator Confirmation",
+  "category": "TOOL",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "applies_when": "Considering run_workflow scripts or swarm teams that spawn parallel multi-agent workers and multiply token spend",
+  "wound": "An agent invoked `run_workflow` without plan approval and spawned dozens of parallel workers. This unapproved fan-out burned weekly token quota.",
+  "trap": "The agent treats parallel fan-out tools as local helpers. It launches multi-agent workloads without disclosing cost or confirming operator intent.",
+  "circuit_breaker": "Never invoke `run_workflow` or `swarm` without a completed, operator-approved `ask_question` confirmation in the current turn. `PreToolUse` enforces this gate via `lib/guards/fanout_guard.py`.",
+  "reflex": "Disclose the fan-out tool, worker count, model tier, token impact, and single-session alternative in chat first. Call `ask_question` naming `run_workflow` or `swarm` with clear approve and decline options (`SCAR-HCI-0008`). Wait for operator approval before invoking `run_workflow` or `swarm`. If the operator declines, stay in the single session or use standard single-worker delegation. If transcript evidence is unavailable, `PreToolUse` fails closed to `force_ask`.",
+  "socratic_probe": "Did you disclose the fan-out tool, worker count, model tier, token impact, and single-session alternative before calling `ask_question`? Did the operator approve this fan-out tool in the current turn?",
+  "keywords": [
+    "run_workflow",
+    "swarm",
+    "multi-agent fan-out",
+    "parallel worker orchestration",
+    "spawn swarm workers",
+    "workflow script fan-out",
+    "parallel agent pool",
+    "fan out over files",
+    "ask_question confirmation",
+    "token quota budget",
+    "worker count model tier",
+    "single-session alternative",
+    "concurrent worker fan-out",
+    "swarm add tasks",
+    "PreToolUse fanout guard"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "hybrid",
+  "enforced_by": "lib/guards/fanout_guard.py",
+  "active": 1,
+  "vetted": 1
+}

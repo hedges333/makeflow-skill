@@ -42,6 +42,10 @@ from lib.gates.main_sync import (
     inspect_main_sync,
     load_configured_deterministic_artifacts,
 )
+from lib.guards.fanout_guard import (
+    FANOUT_TOOL_NAMES,
+    evaluate_fanout_safety,
+)
 from lib.guards.git_safety import (
     _iter_subcommand_tokens_with_segment,
     classify_git_rebase_action,
@@ -1170,6 +1174,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "lib/gnu_make.py",
     "lib/guards/__init__.py",
     "lib/guards/db_safety.py",
+    "lib/guards/fanout_guard.py",
     "lib/guards/git_safety.py",
     "lib/guards/harness_boundary.py",
     "lib/guards/output_limit_guard.py",
@@ -1906,6 +1911,15 @@ def evaluate_tool_call(payload):
     return {"decision": "deny", "reason": airlock_reason}
 
   if tool_name not in ("run_command", "Bash", "bash", "shell"):
+    if tool_name in FANOUT_TOOL_NAMES:
+      fanout_dec, fanout_reason = evaluate_fanout_safety(
+          tool_name, args, transcript_path=transcript_path
+      )
+      if fanout_dec == "deny":
+        return {"decision": "deny", "reason": fanout_reason}
+      if fanout_dec == "force_ask":
+        return {"decision": "force_ask", "reason": fanout_reason}
+      return {"decision": "allow"}
     if tool_name == "schedule":
       sched_mode = load_schedule_poll_mode(payload)
       sched_dec, sched_reason = evaluate_schedule_poll_safety(

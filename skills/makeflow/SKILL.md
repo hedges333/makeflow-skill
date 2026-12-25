@@ -16,6 +16,7 @@ Follow these core rules on every coding task:
 6. Gates in `.workflow/state/Makefile` emit a Vector 4 Reflex (a runtime recovery directive) with exit code `2` (`SCAR-ARCH-0006`, `SCAR-PROC-0099`). Read phase details in `references/`.
 7. Write docs, plans, commit messages, and PR bodies in Simple English: Be brief. Start directly with core meaning. Express one concept or thought per sentence. Use active voice. Avoid multi-clause sentences. Keep sentences under 25 words. Rewrite longer sentences into multiple sentences. Do not use contractions, semicolons, or em-dashes. Omit conversational filler, idioms, slang, emotional appeals, and figurative expressions. Get to the point.
 8. Treat the workflow harness as a black box during Target 30 through Target 90 (`SCAR-PROC-0124`). Do not read out-of-scope guard scripts or runtime lock files. Run `make -f .workflow/state/Makefile` targets directly and follow exit-2 reflexes.
+9. Never call `run_workflow` or `swarm` without a completed, operator-approved `ask_question` confirmation in the current turn (`SCAR-TOOL-0025`). Disclose tool, worker count, model tier, token cost, and single-session alternative in chat first (`SCAR-HCI-0008`).
 
 ---
 
