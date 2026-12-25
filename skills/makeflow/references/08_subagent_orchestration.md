@@ -75,6 +75,16 @@ The `PreToolUse` hook in `./hooks.json` runs `scripts/pre_tool_guard.py` and `li
 5. If a human `USER_INPUT` step arrives before wakeup, supervisor inspection tools (`read_file`, `manage_subagents`, `ask_question`, `call_mcp_tool`, `run_command`) are allowed.
 6. When the subagent `<SYSTEM_MESSAGE>` wakeup arrives, the hook unlinks `.workflow/state/active_subagent.json` and resumes normal supervisor execution.
 
+### 4.2 Mandatory Multi-Agent Fan-Out Confirmation (`SCAR-TOOL-0025`)
+
+Never invoke `run_workflow` or `swarm` without a completed, operator-approved `ask_question` confirmation in the current turn.
+The `PreToolUse` hook in `./hooks.json` enforces this boundary through `lib/guards/fanout_guard.py`:
+
+1. Disclose the fan-out tool, worker count, model tier, token cost, and single-session alternative in chat (`SCAR-HCI-0008`).
+2. Call `ask_question` explicitly naming `run_workflow` or `swarm` with clear approve and decline options.
+3. PreToolUse denies missing, unrelated, cross-tool, prior-turn, or declined `ask_question` confirmations with a `SCAR-TOOL-0025` Vector 4 Reflex.
+4. When `transcriptPath` is missing, empty, or unreadable, `PreToolUse` fails closed to `force_ask` instead of allowing execution.
+
 ## 5. Socratic Subagent Delegation Protocol
 
 Do not prompt subagents with flat imperative commands alone. Frame dispatch prompts using directive-embedded Socratic questions to prune reckless reasoning branches:

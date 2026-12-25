@@ -133,6 +133,7 @@ HARNESS_INTERNAL_RELPATHS: FrozenSet[str] = frozenset({
     "lib/gnu_make.py",
     "lib/guards/__init__.py",
     "lib/guards/db_safety.py",
+    "lib/guards/fanout_guard.py",
     "lib/guards/git_safety.py",
     "lib/guards/harness_boundary.py",
     "lib/guards/output_limit_guard.py",

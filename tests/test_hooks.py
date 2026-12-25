@@ -2701,6 +2701,94 @@ class TestPreInvocationHookCli(unittest.TestCase):
         self.assertEqual(env_override["MAKEFLOW_DISABLE_ALERTS"], "0")
         self.assertEqual(env_override["MAKEFLOW_DISABLE_TERMINAL_TITLE"], "0")
 
+  def test_pre_tool_guard_subprocess_enforces_scar_tool_0025_fanout_confirmation(
+      self,
+  ):
+    """GH-658: Subprocess PreToolUse hook enforces SCAR-TOOL-0025 on run_workflow and swarm."""
+    with _isolated_hook_dirs() as (ws_dir, hook_cwd, _fake_home, env):
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+
+      # 1. Missing transcript -> force_ask
+      for tool_name, tool_args in (
+          ("run_workflow", {"Description": "Audit all modules"}),
+          ("swarm", {"action": "add", "name": "worker", "n": 4}),
+      ):
+        out_ask = run_hook(
+            PRE_TOOL,
+            {
+                "workspacePaths": [ws_dir],
+                "toolCall": {"name": tool_name, "args": tool_args},
+            },
+            cwd=hook_cwd,
+            env=env,
+        )
+        self.assertEqual(out_ask["decision"], "force_ask", out_ask)
+        self.assertIn("SCAR-TOOL-0025", out_ask.get("reason", ""))
+
+      # 2. Missing confirmation in readable transcript -> deny
+      with open(transcript_path, "w", encoding="utf-8") as fh:
+        fh.write(
+            json.dumps({"step_index": 1, "type": "USER_INPUT", "content": "Go."})
+            + "\n"
+        )
+      out_deny = run_hook(
+          PRE_TOOL,
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": transcript_path,
+              "toolCall": {
+                  "name": "run_workflow",
+                  "args": {"Description": "Audit all modules"},
+              },
+          },
+          cwd=hook_cwd,
+          env=env,
+      )
+      self.assertEqual(out_deny["decision"], "deny", out_deny)
+      self.assertIn("[SCAR-ID: TOOL-0025]", out_deny.get("reason", ""))
+      self.assertIn("UNAPPROVED_FANOUT_BLOCKED", out_deny.get("reason", ""))
+
+      # 3. Approved confirmation in current turn -> allow
+      with open(transcript_path, "w", encoding="utf-8") as fh:
+        for step in (
+            {"step_index": 1, "type": "USER_INPUT", "content": "Go."},
+            {
+                "step_index": 2,
+                "type": "PLANNER_RESPONSE",
+                "content": "Disclosing swarm details.",
+                "tool_calls": [
+                    {
+                        "name": "ask_question",
+                        "args": {
+                            "questions": [
+                                {
+                                    "question": "Approve swarm with 2 flash workers?",
+                                    "options": ["Approve swarm", "Decline"],
+                                }
+                            ]
+                        },
+                    }
+                ],
+            },
+            {"step_index": 3, "type": "GENERIC", "content": "A1: Approve swarm"},
+        ):
+          fh.write(json.dumps(step) + "\n")
+
+      out_allow = run_hook(
+          PRE_TOOL,
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": transcript_path,
+              "toolCall": {
+                  "name": "swarm",
+                  "args": {"action": "add", "name": "worker", "n": 2},
+              },
+          },
+          cwd=hook_cwd,
+          env=env,
+      )
+      self.assertEqual(out_allow["decision"], "allow", out_allow)
+
 
 if __name__ == "__main__":
   unittest.main()

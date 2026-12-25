@@ -111,7 +111,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
     self.assertEqual(len(pre_hooks), 1)
     self.assertEqual(
         pre_hooks[0]["matcher"],
-        "invoke_subagent|read_file|write_file|edit_file|run_command|call_mcp_tool|manage_subagents|ask_question|schedule",
+        "invoke_subagent|read_file|write_file|edit_file|run_command|call_mcp_tool|manage_subagents|ask_question|schedule|run_workflow|swarm",
     )
 
   def test_gh145_same_turn_t70_t75_t80_and_merge_denied(self):
@@ -8997,6 +8997,160 @@ class TestPreToolUseAlertNotifications(unittest.TestCase):
         )
       self.assertEqual(rc, 0)
       self.assertEqual(json.loads(out.getvalue()), {"decision": "allow"})
+
+  def test_pre_tool_guard_enforces_scar_tool_0025_fanout_confirmation(self):
+    """GH-658: PreToolUse gates run_workflow and swarm on turn-local ask_question confirmation."""
+    from lib.guards.fanout_guard import VIOLATION_CODE
+    from lib.guards.turn_boundary import record_active_subagent
+
+    with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir)
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+
+      # 1. Missing or unreadable transcript fails closed to force_ask
+      for tool_name, tool_args in (
+          ("run_workflow", {"Description": "Fan out 10 workers"}),
+          ("swarm", {"action": "add", "name": "worker", "n": 4}),
+      ):
+        res_missing_tx = evaluate_tool_call({
+            "workspacePaths": [ws_dir],
+            "toolCall": {"name": tool_name, "args": tool_args},
+        })
+        self.assertEqual(res_missing_tx["decision"], "force_ask", res_missing_tx)
+        self.assertIn("SCAR-TOOL-0025", res_missing_tx.get("reason", ""))
+
+      # 2. Readable transcript without confirmation denies with Vector 4 Reflex
+      _write_transcript(
+          transcript_path,
+          [{"step_index": 1, "type": "USER_INPUT", "content": "Fix GH-586."}],
+      )
+      for tool_name, tool_args in (
+          ("run_workflow", {"Description": "Fan out 10 workers"}),
+          ("swarm", {"action": "add", "name": "worker", "n": 4}),
+      ):
+        res_deny = evaluate_tool_call({
+            "workspacePaths": [ws_dir],
+            "transcriptPath": transcript_path,
+            "toolCall": {"name": tool_name, "args": tool_args},
+        })
+        self.assertEqual(res_deny["decision"], "deny", res_deny)
+        self.assertIn("[SCAR-ID: TOOL-0025]", res_deny.get("reason", ""))
+        self.assertIn(VIOLATION_CODE, res_deny.get("reason", ""))
+
+      # 3. Declined fan-out ask_question stays denied
+      _write_transcript(
+          transcript_path,
+          [
+              {"step_index": 1, "type": "USER_INPUT", "content": "Fix GH-586."},
+              {
+                  "step_index": 2,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Disclosing run_workflow worker count, model tier, token cost, alternative.",
+                  "tool_calls": [
+                      {
+                          "name": "ask_question",
+                          "args": {
+                              "questions": [
+                                  {
+                                      "question": "Approve run_workflow (4 flash workers)?",
+                                      "options": [
+                                          "Approve run_workflow",
+                                          "Decline (stay in single session)",
+                                      ],
+                                  }
+                              ]
+                          },
+                      }
+                  ],
+              },
+              {
+                  "step_index": 3,
+                  "type": "GENERIC",
+                  "content": "A1: Decline (stay in single session)",
+              },
+          ],
+      )
+      res_declined = evaluate_tool_call({
+          "workspacePaths": [ws_dir],
+          "transcriptPath": transcript_path,
+          "toolCall": {
+              "name": "run_workflow",
+              "args": {"Description": "Fan out 4 workers"},
+          },
+      })
+      self.assertEqual(res_declined["decision"], "deny", res_declined)
+      self.assertIn(VIOLATION_CODE, res_declined.get("reason", ""))
+
+      # 4. Approved fan-out ask_question allows matching tool while still denying other fan-out tool
+      _write_transcript(
+          transcript_path,
+          [
+              {"step_index": 1, "type": "USER_INPUT", "content": "Fix GH-586."},
+              {
+                  "step_index": 2,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Disclosing run_workflow details.",
+                  "tool_calls": [
+                      {
+                          "name": "ask_question",
+                          "args": {
+                              "questions": [
+                                  {
+                                      "question": "Approve run_workflow (4 flash workers)?",
+                                      "options": [
+                                          "Approve run_workflow",
+                                          "Decline (stay in single session)",
+                                      ],
+                                  }
+                              ]
+                          },
+                      }
+                  ],
+              },
+              {
+                  "step_index": 3,
+                  "type": "GENERIC",
+                  "content": "A1: Approve run_workflow",
+              },
+          ],
+      )
+      res_allow = evaluate_tool_call({
+          "workspacePaths": [ws_dir],
+          "transcriptPath": transcript_path,
+          "toolCall": {
+              "name": "run_workflow",
+              "args": {"Description": "Fan out 4 workers"},
+          },
+      })
+      self.assertEqual(res_allow, {"decision": "allow"})
+
+      res_cross = evaluate_tool_call({
+          "workspacePaths": [ws_dir],
+          "transcriptPath": transcript_path,
+          "toolCall": {
+              "name": "swarm",
+              "args": {"action": "add", "name": "worker", "n": 4},
+          },
+      })
+      self.assertEqual(res_cross["decision"], "deny", res_cross)
+      self.assertIn(VIOLATION_CODE, res_cross.get("reason", ""))
+
+      # 5. SCAR-PROC-0095 active phase subagent airlock still takes precedence over approved fan-out
+      record_active_subagent(
+          state_dir, "sup-cid", "adversarial-critic", transcript_path=transcript_path
+      )
+      res_airlock = evaluate_tool_call({
+          "workspacePaths": [ws_dir],
+          "conversationId": "sup-cid",
+          "transcriptPath": transcript_path,
+          "toolCall": {
+              "name": "run_workflow",
+              "args": {"Description": "Fan out 4 workers"},
+          },
+      })
+      self.assertEqual(res_airlock["decision"], "deny", res_airlock)
+      self.assertIn("CONCURRENT_SUPERVISOR_TOOL_CALL", res_airlock.get("reason", ""))
 
 
 if __name__ == "__main__":

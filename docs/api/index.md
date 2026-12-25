@@ -61,6 +61,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/guards/__init__.py`](lib/guards/__init__.md) | Runtime safety, PreToolUse and Stop hooks, TDD anchoring, and static analysis guard subpackage (GH-317, GH-479). |
 | [`lib/guards/ast_scrub.py`](lib/guards/ast_scrub.md) | Structural AST scrubber gate (SCAR-AST-0001, SCAR-TEST-0045, GH-56, GH-215). |
 | [`lib/guards/db_safety.py`](lib/guards/db_safety.md) | Structured database connection-target extraction and safety evaluation (GH-384). |
+| [`lib/guards/fanout_guard.py`](lib/guards/fanout_guard.md) | Deterministic PreToolUse multi-agent fan-out guard for SCAR-TOOL-0025 (GH-658). |
 | [`lib/guards/git_safety.py`](lib/guards/git_safety.md) | Shared Git and GitHub CLI command safety classification helpers (GH-213). |
 | [`lib/guards/harness_boundary.py`](lib/guards/harness_boundary.md) | Black-box harness boundary guard for Makeflow dogfooding (GH-222, SCAR-PROC-0124). |
 | [`lib/guards/output_limit_guard.py`](lib/guards/output_limit_guard.md) | Deterministic PreToolUse and MCP output-limit guard for SCAR-TOOL-0016 (GH-521). |
