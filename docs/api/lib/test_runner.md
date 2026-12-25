@@ -7,8 +7,8 @@
 Zero-dependency stdlib parallel unittest runner and CLI controller (GH-548).
 
 Provides pure test discovery, file-size-descending scheduling (LPT proxy),
-round-robin sharding, exclusion filtering, command generation, and timing
-summaries without third-party dependencies (SCAR-DEP-0001).
+serpentine round-robin sharding, exclusion filtering, command generation, and
+timing summaries without third-party dependencies (SCAR-DEP-0001).
 
 ## Classes
 
@@ -170,14 +170,18 @@ Raises:
 
 ### `select_shard_modules(modules: Sequence[Path], shard: ShardSpec) -> List[Path]`
 
-Selects a round-robin shard slice over ordered test modules.
+Selects a serpentine round-robin shard slice over ordered test modules.
+
+Alternates assignment direction across consecutive ``shard.total``-sized
+blocks (``0..N-1``, then ``N-1..0``) so size-sorted modules balance across
+shards without front-shard bias or heavy-suite stacking (GH-640).
 
 Args:
   modules: Ordered sequence of discovered test module paths.
   shard: Validated ``ShardSpec`` specifying 1-based index and shard total.
 
 Returns:
-  List of module paths assigned to ``shard``.
+  List of module paths assigned to ``shard`` preserving input order.
 
 ### `build_module_command(module_path: Path, tests_dir: Path, python_executable: str, failfast: bool = False) -> List[str]`
 

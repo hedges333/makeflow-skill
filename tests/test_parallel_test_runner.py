@@ -132,10 +132,10 @@ class TestParallelRunnerPurePipeline(unittest.TestCase):
       with self.assertRaises(FileNotFoundError):
         discover_test_modules(tests_dir / "does_not_exist")
 
-  def test_select_shard_modules_produces_disjoint_complete_round_robin_partition(
+  def test_select_shard_modules_produces_disjoint_complete_serpentine_partition(
       self,
   ) -> None:
-    """select_shard_modules partitions size-sorted modules round-robin without overlap or drops."""
+    """select_shard_modules partitions size-sorted modules via serpentine round-robin (GH-548, GH-640)."""
     modules = [Path(f"test_{idx:02d}.py") for idx in range(7)]
 
     shards = [
@@ -144,7 +144,7 @@ class TestParallelRunnerPurePipeline(unittest.TestCase):
     ]
     self.assertEqual(
         [path.name for path in shards[0]],
-        ["test_00.py", "test_03.py", "test_06.py"],
+        ["test_00.py", "test_05.py", "test_06.py"],
     )
     self.assertEqual(
         [path.name for path in shards[1]],
@@ -152,17 +152,104 @@ class TestParallelRunnerPurePipeline(unittest.TestCase):
     )
     self.assertEqual(
         [path.name for path in shards[2]],
-        ["test_02.py", "test_05.py"],
+        ["test_02.py", "test_03.py"],
     )
 
     union = [item for shard in shards for item in shard]
     self.assertEqual(len(union), len(set(union)))
     self.assertEqual(set(union), set(modules))
 
+    # Single-shard pass-through preserves exact order.
+    self.assertEqual(
+        select_shard_modules(modules, ShardSpec(index=1, total=1)),
+        modules,
+    )
+
+    # 4-way serpentine reverses odd blocks (0,1,2,3 then 3,2,1,0).
+    eight = [Path(f"test_{idx:02d}.py") for idx in range(8)]
+    four_way = [
+        [p.name for p in select_shard_modules(eight, ShardSpec(index=idx, total=4))]
+        for idx in range(1, 5)
+    ]
+    self.assertEqual(
+        four_way,
+        [
+            ["test_00.py", "test_07.py"],
+            ["test_01.py", "test_06.py"],
+            ["test_02.py", "test_05.py"],
+            ["test_03.py", "test_04.py"],
+        ],
+    )
+
     empty_shard = select_shard_modules(
         [Path("test_only.py")], ShardSpec(index=2, total=3)
     )
     self.assertEqual(empty_shard, [])
+    self.assertEqual(select_shard_modules([], ShardSpec(index=1, total=4)), [])
+
+  def test_select_shard_modules_4way_live_repo_covers_all_suites_with_zero_gaps(
+      self,
+  ) -> None:
+    """4-way serpentine sharding covers 100% of live repo suites in order with zero overlap (GH-640)."""
+    repo_tests = Path(_REPO_ROOT) / "tests"
+    discovered = discover_test_modules(
+        repo_tests, excludes=("test_static_analysis.py",)
+    )
+    self.assertGreater(len(discovered), 0)
+
+    shards = [
+        select_shard_modules(discovered, ShardSpec(index=idx, total=4))
+        for idx in range(1, 5)
+    ]
+    union = [path for shard in shards for path in shard]
+    self.assertEqual(len(union), len(discovered))
+    self.assertEqual(len(set(union)), len(discovered))
+    self.assertEqual(set(union), set(discovered))
+
+    # Shard module counts stay balanced within at most 1 module.
+    counts = [len(shard) for shard in shards]
+    self.assertLessEqual(max(counts) - min(counts), 1)
+
+    # Each shard preserves the descending-size order from discovered.
+    rank_by_path = {path: idx for idx, path in enumerate(discovered)}
+    for shard in shards:
+      ranks = [rank_by_path[path] for path in shard]
+      self.assertEqual(ranks, sorted(ranks))
+
+  def test_select_shard_modules_4way_serpentine_separates_ranked_heavy_suites_and_cuts_skew(
+      self,
+  ) -> None:
+    """Serpentine sharding separates plain-RR colliding ranks and cuts byte-load skew (GH-640)."""
+    sizes = [200, 180, 160, 150, 140, 130, 120, 110, 100, 90, 80, 70]
+    modules = [Path(f"test_rank_{idx:02d}.py") for idx in range(len(sizes))]
+    size_by_path = dict(zip(modules, sizes))
+
+    shards = [
+        select_shard_modules(modules, ShardSpec(index=idx, total=4))
+        for idx in range(1, 5)
+    ]
+    shard_by_rank = {
+        int(path.stem.rsplit("_", 1)[1]): shard_idx
+        for shard_idx, shard in enumerate(shards, start=1)
+        for path in shard
+    }
+    # Under plain round-robin ranks 2 and 6 both map to shard 3; serpentine separates 2, 6, and 8.
+    self.assertEqual(
+        (shard_by_rank[2], shard_by_rank[6], shard_by_rank[8]),
+        (3, 2, 1),
+    )
+
+    serpentine_loads = [
+        sum(size_by_path[path] for path in shard) for shard in shards
+    ]
+    plain_rr_loads = [
+        sum(sizes[i] for i in range(len(sizes)) if i % 4 == slot)
+        for slot in range(4)
+    ]
+    self.assertLess(
+        max(serpentine_loads) - min(serpentine_loads),
+        max(plain_rr_loads) - min(plain_rr_loads),
+    )
 
   def test_build_module_command_supports_flat_nested_and_failfast_modes(
       self,
