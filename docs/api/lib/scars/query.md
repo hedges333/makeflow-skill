@@ -150,6 +150,25 @@ Returns:
   Dictionary containing all available canonical columns when found, or
   ``None`` when no matching row exists.
 
+### `build_fts_bm25_sql(fts_columns: Sequence[str], *, column_weights: Optional[Mapping[str, float]] = None) -> Tuple[str, Tuple[float, ...]]`
+
+Builds a parameterized ``bm25(scars_fts, ...)`` SQL expression for live columns.
+
+Inspects the live column sequence from ``PRAGMA table_info(scars_fts)`` so
+legacy SQLite databases with fewer FTS5 columns stay backward compatible
+without raising ``sqlite3.OperationalError``.
+
+Args:
+  fts_columns: Ordered sequence of ``scars_fts`` column names.
+  column_weights: Optional mapping overriding default per-column weights.
+
+Returns:
+  Tuple of ``(sql_expr, bind_params)``. Falls back to ``("fts.rank", ())``
+  when ``fts_columns`` is empty.
+
+Raises:
+  ValueError: If ``column_weights`` contains invalid keys or weights.
+
 ### `format_mcp_scar(scar: Mapping[str, Any], *, include_metadata: bool = False) -> Dict[str, Any]`
 
 Formats one internal scar row dictionary for MCP ``workflow_query_scars`` responses.
@@ -170,7 +189,7 @@ Returns:
   New dictionary formatted for the MCP wire boundary without mutating
   ``scar``.
 
-### `query_scars(db_path: Union[str, Sequence[str]], query: str = '', category: Optional[str] = None, language: Optional[str] = None, limit: Optional[int] = None, source: Optional[str] = None, framework: Optional[str] = None, diagnostic_code: Optional[str] = None, workflow_phase: Optional[str] = None, mf_target: Optional[int] = None, exclude_categories: Optional[Iterable[str]] = None, include_dormant: Optional[bool] = None, lifecycle: Optional[str] = None, *, missing_enforcers: Optional[Iterable[str]] = None, config: Optional[Mapping[str, Any]] = None, query_filter: Optional[ScarQueryFilter] = None) -> List[Dict[str, Any]]`
+### `query_scars(db_path: Union[str, Sequence[str]], query: str = '', category: Optional[str] = None, language: Optional[str] = None, limit: Optional[int] = None, source: Optional[str] = None, framework: Optional[str] = None, diagnostic_code: Optional[str] = None, workflow_phase: Optional[str] = None, mf_target: Optional[int] = None, exclude_categories: Optional[Iterable[str]] = None, include_dormant: Optional[bool] = None, lifecycle: Optional[str] = None, *, missing_enforcers: Optional[Iterable[str]] = None, config: Optional[Mapping[str, Any]] = None, query_filter: Optional[ScarQueryFilter] = None, bm25_weights: Optional[Mapping[str, float]] = None) -> List[Dict[str, Any]]`
 
 Queries ordered SQLite scars databases in precedence order with namespace-safe ID shadowing.
 
@@ -189,10 +208,15 @@ Args:
   db_path: Single SQLite database file path or ordered sequence of paths.
   query: Optional keyword or scar ID search string. Free-text queries strip
     common English stopwords. Fallback queries omit prefix wildcards on short
-    tokens (``len <= 3``). Queries run strict ``AND`` first. For 3 or more
-    content tokens, empty ``AND`` results use tiered quorum matching ordered
-    by matched-token count descending and BM25 rank ascending. Queries fall
-    back to 1-of-``K`` ``OR`` only when zero scars match 2 or more tokens.
+    tokens (``len <= 3``). Queries run strict ``AND`` first and rank FTS5
+    hits with dynamic column-weighted ``bm25(scars_fts, ...)`` weighting
+    high-signal columns (``keywords``, ``title``, ``diagnostic_codes``,
+    ``applies_when``, ``languages``, ``frameworks``) above prose columns.
+    For 3 or more content tokens, empty ``AND`` results use tiered quorum
+    matching ordered by matched-token count descending and weighted BM25 rank
+    ascending. Queries fall back to 1-of-``K`` ``OR`` only when zero scars
+    match 2 or more tokens, preferring high-signal column matches over
+    single-token prose-only hits when available.
   category: Optional category code or prose alias filter.
   language: Optional normalized language tag filter. Expands superset languages
     via ``expand_query_languages`` so ``typescript`` matches ``typescript``
@@ -225,10 +249,12 @@ Args:
     are omitted. Mutually exclusive with ``query_filter``.
   query_filter: Optional ``ScarQueryFilter`` value object carrying all query
     filter fields. Mutually exclusive with legacy filter keyword arguments.
+  bm25_weights: Optional mapping overriding default per-column FTS5 BM25
+    weights in ``DEFAULT_FTS_BM25_COLUMN_WEIGHTS``.
 
 Returns:
   List of structured scar dictionaries up to the resolved ``limit``.
 
 Raises:
-  ValueError: If ``query_filter`` is combined with legacy filter arguments or
-    ``lifecycle`` is invalid.
+  ValueError: If ``query_filter`` is combined with legacy filter arguments,
+    ``lifecycle`` is invalid, or ``bm25_weights`` contains invalid weights.

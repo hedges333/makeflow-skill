@@ -50,7 +50,7 @@
     "Modal trigger content slot traversal",
     "Tabs nested child component rendering",
     "runtime expression resolvedProps binding",
-    "SwiftUI JSON component renderer",
+    "SwiftUI declarative component renderer",
     "composite UI container hierarchy"
   ],
   "active": 1,

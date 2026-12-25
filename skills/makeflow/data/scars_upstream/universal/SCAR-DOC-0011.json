@@ -44,7 +44,7 @@
     "update taxonomy range",
     "sync AI instruction files",
     "repository-wide grep sweep",
-    "update mirror documentation",
+    "update orphaned mirror files",
     "multi-assistant config sync"
   ],
   "active": 1,

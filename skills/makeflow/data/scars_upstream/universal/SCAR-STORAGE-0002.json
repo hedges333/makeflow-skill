@@ -44,7 +44,7 @@
   "socratic_probe": "What happens after restart if durable storage throws after in-memory cache eviction? Does awaiting durable I/O before mutating memory keep both layers consistent?",
   "keywords": [
     "in-memory cache durable storage sync",
-    "Keychain SQLite cache delete order",
+    "Keychain durable store cache delete order",
     "dual-layer cache clear implementation",
     "write-through persistent cache eviction",
     "await disk deletion before cache update",

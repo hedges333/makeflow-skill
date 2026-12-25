@@ -40,12 +40,12 @@
   "reflex": "Enforce lifespan parity between tests and production call sites.\n$$\\text{TestFixesLifecycleHang} \\implies \\operatorname{Verify}(\\text{ProductionCallSiteUsesCanonicalKeepAlive}) \\lor \\operatorname{Verify}(\\text{ProductionTreeWatchesProvider})$$\nInspect the production call site whenever a test hangs on a provider lifecycle. Verify that production code uses its canonical keep-alive helper or watches the provider. Use a test keep-alive only when the test mirrors an existing production widget hierarchy.",
   "socratic_probe": "When a provider test stalls on teardown, does the production call site hold an active listener or keep-alive? Does a test-only keep-alive mirror the real production widget tree or mask a missing production safeguard?",
   "keywords": [
-    "add keep-alive in unit test",
-    "read async provider in test",
+    "add keep-alive provider watcher",
+    "read async provider lifecycle",
     "configure provider lifecycle watcher",
     "readKeepAlive provider future helper",
-    "align test harness with production",
-    "mount provider in widget test"
+    "align widget harness with production",
+    "mount Riverpod provider listener"
   ],
   "active": 1,
   "vetted": 1,

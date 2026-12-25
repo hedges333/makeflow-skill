@@ -10,6 +10,7 @@ import math
 import os
 import re
 import sqlite3
+from types import MappingProxyType
 from typing import Any, Dict, FrozenSet, Iterable, List, Mapping, Optional, Sequence, Set, Tuple, Union
 
 from lib.config.defaults import (
@@ -428,6 +429,131 @@ def select_scar_row_by_id(
     if prov_col not in result:
       result[prov_col] = None
   return result
+
+
+DEFAULT_FTS_BM25_COLUMN_WEIGHTS: Mapping[str, float] = MappingProxyType({
+    "id": 10.0,
+    "original_id": 10.0,
+    "keywords": 10.0,
+    "title": 8.0,
+    "diagnostic_codes": 8.0,
+    "applies_when": 5.0,
+    "languages": 4.0,
+    "frameworks": 4.0,
+    "category": 3.0,
+    "workflow_phases": 1.0,
+    "wound": 0.5,
+    "trap": 0.5,
+    "reflex": 0.5,
+    "socratic_probe": 0.5,
+    "source": 0.0,
+})
+DEFAULT_FTS_BM25_FALLBACK_WEIGHT: float = 1.0
+FTS_HIGH_SIGNAL_COLUMNS: FrozenSet[str] = frozenset({
+    "id",
+    "original_id",
+    "keywords",
+    "title",
+    "diagnostic_codes",
+    "applies_when",
+    "languages",
+    "frameworks",
+    "category",
+})
+
+
+def _validate_bm25_weights(
+    column_weights: Optional[Mapping[str, float]] = None,
+) -> Dict[str, float]:
+  """Merges and validates optional FTS5 BM25 column weight overrides.
+
+  Enforces finite, non-negative numeric weights so invalid overrides fail
+  closed with ``ValueError`` before SQL assembly.
+
+  Args:
+    column_weights: Optional mapping of lowercase ``scars_fts`` column names to
+      non-negative finite float weights overriding
+      ``DEFAULT_FTS_BM25_COLUMN_WEIGHTS``.
+
+  Returns:
+    Validated column-name to float weight dictionary.
+
+  Raises:
+    ValueError: If ``column_weights`` is not a mapping or contains invalid
+      column names or non-finite, boolean, or negative weights.
+  """
+  merged: Dict[str, float] = dict(DEFAULT_FTS_BM25_COLUMN_WEIGHTS)
+  if column_weights is None:
+    return merged
+  if not isinstance(column_weights, Mapping):
+    raise ValueError(
+        "bm25_weights must be a mapping of column names to non-negative floats."
+    )
+  for raw_col, raw_weight in column_weights.items():
+    if not isinstance(raw_col, str) or not raw_col.strip():
+      raise ValueError("bm25_weights keys must be non-empty column name strings.")
+    if isinstance(raw_weight, bool) or not isinstance(raw_weight, (int, float)):
+      raise ValueError(
+          f"bm25_weights[{raw_col!r}] must be a finite non-negative float."
+      )
+    weight = float(raw_weight)
+    if not math.isfinite(weight) or weight < 0.0:
+      raise ValueError(
+          f"bm25_weights[{raw_col!r}] must be a finite non-negative float."
+      )
+    merged[raw_col.strip().lower()] = weight
+  return merged
+
+
+def _inspect_fts_columns(cur: sqlite3.Cursor) -> Tuple[str, ...]:
+  """Returns live ``scars_fts`` column names in declaration order via PRAGMA."""
+  try:
+    cur.execute("PRAGMA table_info(scars_fts)")
+    return tuple(
+        str(row[1]).strip().lower()
+        for row in cur.fetchall()
+        if row and len(row) > 1 and row[1] is not None and str(row[1]).strip()
+    )
+  except sqlite3.OperationalError:
+    return ()
+
+
+def build_fts_bm25_sql(
+    fts_columns: Sequence[str],
+    *,
+    column_weights: Optional[Mapping[str, float]] = None,
+) -> Tuple[str, Tuple[float, ...]]:
+  """Builds a parameterized ``bm25(scars_fts, ...)`` SQL expression for live columns.
+
+  Inspects the live column sequence from ``PRAGMA table_info(scars_fts)`` so
+  legacy SQLite databases with fewer FTS5 columns stay backward compatible
+  without raising ``sqlite3.OperationalError``.
+
+  Args:
+    fts_columns: Ordered sequence of ``scars_fts`` column names.
+    column_weights: Optional mapping overriding default per-column weights.
+
+  Returns:
+    Tuple of ``(sql_expr, bind_params)``. Falls back to ``("fts.rank", ())``
+    when ``fts_columns`` is empty.
+
+  Raises:
+    ValueError: If ``column_weights`` contains invalid keys or weights.
+  """
+  resolved = _validate_bm25_weights(column_weights)
+  normalized_cols = [
+      str(col).strip().lower()
+      for col in fts_columns
+      if col is not None and str(col).strip()
+  ]
+  if not normalized_cols:
+    return "fts.rank", ()
+  weights = tuple(
+      resolved.get(col, DEFAULT_FTS_BM25_FALLBACK_WEIGHT)
+      for col in normalized_cols
+  )
+  placeholders = ", ".join(["?"] * len(weights))
+  return f"bm25(scars_fts, {placeholders})", weights
 
 
 _FTS_TOKEN_RE = re.compile(r"[a-zA-Z0-9_\-]+")
@@ -1416,8 +1542,10 @@ def _query_scars_connection(
     missing_enforcers: Optional[Iterable[str]] = None,
     config: Optional[Mapping[str, Any]] = None,
     query_filter: Optional[ScarQueryFilter] = None,
+    bm25_weights: Optional[Mapping[str, float]] = None,
 ) -> List[Dict[str, Any]]:
   """Executes multi-dimensional FTS5/LIKE scar query on an open SQLite connection."""
+  resolved_bm25_weights = _validate_bm25_weights(bm25_weights)
   qfilter = _resolve_query_filter(
       query=query,
       category=category,
@@ -1457,17 +1585,28 @@ def _query_scars_connection(
     has_fts = fts_meta_row is not None
     fts_populated = False
     fts_id_unindexed = False
+    fts_columns: Tuple[str, ...] = ()
     if has_fts:
       fts_sql_norm = re.sub(r"\s+", " ", str(fts_meta_row[0] or "").lower())
       fts_id_unindexed = (
           "id unindexed" in fts_sql_norm
           or "original_id unindexed" in fts_sql_norm
       )
+      fts_columns = _inspect_fts_columns(cur)
       try:
         cur.execute("SELECT 1 FROM scars_fts LIMIT 1")
         fts_populated = cur.fetchone() is not None
       except sqlite3.OperationalError:
         fts_populated = False
+
+    bm25_expr, bm25_params = build_fts_bm25_sql(
+        fts_columns, column_weights=resolved_bm25_weights
+    )
+    fts_join = (
+        "JOIN scars_fts ON s.id = scars_fts.id "
+        if bm25_params
+        else "JOIN scars_fts fts ON s.id = fts.id "
+    )
 
     def _collect_rows() -> List[Dict[str, Any]]:
       matched: List[Dict[str, Any]] = []
@@ -1486,7 +1625,7 @@ def _query_scars_connection(
       sql = (
           f"SELECT {select_fields}"
           "FROM scars s "
-          "JOIN scars_fts fts ON s.id = fts.id "
+          f"{fts_join}"
           "WHERE scars_fts MATCH ? "
       )
       fts_params: List[Any] = [fts_match]
@@ -1496,9 +1635,11 @@ def _query_scars_connection(
       if filtered_sql is None:
         return []
       if has_shadow or eff_limit is None:
-        filtered_sql += "ORDER BY rank"
+        filtered_sql += f"ORDER BY {bm25_expr}"
+        fts_params.extend(bm25_params)
       else:
-        filtered_sql += "ORDER BY rank LIMIT ?"
+        filtered_sql += f"ORDER BY {bm25_expr} LIMIT ?"
+        fts_params.extend(bm25_params)
         fts_params.append(eff_limit)
       try:
         _execute_with_curation_migration(conn, cur, filtered_sql, fts_params)
@@ -1522,18 +1663,19 @@ def _query_scars_connection(
 
       combined_or = " OR ".join(token_clauses)
       sql = (
-          f"SELECT fts.rank, {select_fields}"
+          f"SELECT {bm25_expr} AS bm25_score, {select_fields}"
           "FROM scars s "
-          "JOIN scars_fts fts ON s.id = fts.id "
+          f"{fts_join}"
           "WHERE scars_fts MATCH ? "
       )
-      fts_params: List[Any] = [combined_or]
+      fts_params: List[Any] = list(bm25_params)
+      fts_params.append(combined_or)
       filtered_sql = _append_filter_clauses(
           sql, fts_params, caps, qfilter, excluded_tokens
       )
       if filtered_sql is None:
         return []
-      filtered_sql += "ORDER BY fts.rank"
+      filtered_sql += "ORDER BY bm25_score"
 
       try:
         _execute_with_curation_migration(conn, cur, filtered_sql, fts_params)
@@ -1585,6 +1727,32 @@ def _query_scars_connection(
           (match_counts.get(str(row["id"]), 0), rank_val, row)
           for rank_val, row in candidates
       ]
+      best_count = max((item[0] for item in scored), default=0)
+      if best_count == 1 and fts_columns:
+        high_signal_cols = [
+            col for col in fts_columns if col in FTS_HIGH_SIGNAL_COLUMNS
+        ]
+        if high_signal_cols:
+          col_filter = " ".join(high_signal_cols)
+          high_signal_match = f"{{{col_filter}}} : ({combined_or})"
+          try:
+            cur.execute(
+                "SELECT id FROM scars_fts WHERE scars_fts MATCH ?",
+                (high_signal_match,),
+            )
+            high_signal_ids = {
+                str(r[0]) for r in cur.fetchall() if r and r[0] is not None
+            }
+          except sqlite3.OperationalError:
+            high_signal_ids = set()
+          if high_signal_ids:
+            high_signal_scored = [
+                item
+                for item in scored
+                if str(item[2].get("id") or "") in high_signal_ids
+            ]
+            if high_signal_scored:
+              scored = high_signal_scored
       return _select_quorum_candidates(
           scored,
           len(token_clauses),
@@ -1767,8 +1935,10 @@ def _query_single_scars_db(
     missing_enforcers: Optional[Iterable[str]] = None,
     config: Optional[Mapping[str, Any]] = None,
     query_filter: Optional[ScarQueryFilter] = None,
+    bm25_weights: Optional[Mapping[str, float]] = None,
 ) -> List[Dict[str, Any]]:
   """Queries a single file-backed SQLite scars database for complete processed scars only."""
+  resolved_bm25_weights = _validate_bm25_weights(bm25_weights)
   if not db_path or not os.path.isfile(db_path):
     return []
 
@@ -1796,6 +1966,7 @@ def _query_single_scars_db(
         conn=conn,
         shadowed_sets=shadowed_sets,
         query_filter=qfilter,
+        bm25_weights=resolved_bm25_weights,
     )
   except (sqlite3.Error, OSError, ValueError):
     return []
@@ -1861,6 +2032,7 @@ def query_scars(
     missing_enforcers: Optional[Iterable[str]] = None,
     config: Optional[Mapping[str, Any]] = None,
     query_filter: Optional[ScarQueryFilter] = None,
+    bm25_weights: Optional[Mapping[str, float]] = None,
 ) -> List[Dict[str, Any]]:
   """Queries ordered SQLite scars databases in precedence order with namespace-safe ID shadowing.
 
@@ -1879,10 +2051,15 @@ def query_scars(
     db_path: Single SQLite database file path or ordered sequence of paths.
     query: Optional keyword or scar ID search string. Free-text queries strip
       common English stopwords. Fallback queries omit prefix wildcards on short
-      tokens (``len <= 3``). Queries run strict ``AND`` first. For 3 or more
-      content tokens, empty ``AND`` results use tiered quorum matching ordered
-      by matched-token count descending and BM25 rank ascending. Queries fall
-      back to 1-of-``K`` ``OR`` only when zero scars match 2 or more tokens.
+      tokens (``len <= 3``). Queries run strict ``AND`` first and rank FTS5
+      hits with dynamic column-weighted ``bm25(scars_fts, ...)`` weighting
+      high-signal columns (``keywords``, ``title``, ``diagnostic_codes``,
+      ``applies_when``, ``languages``, ``frameworks``) above prose columns.
+      For 3 or more content tokens, empty ``AND`` results use tiered quorum
+      matching ordered by matched-token count descending and weighted BM25 rank
+      ascending. Queries fall back to 1-of-``K`` ``OR`` only when zero scars
+      match 2 or more tokens, preferring high-signal column matches over
+      single-token prose-only hits when available.
     category: Optional category code or prose alias filter.
     language: Optional normalized language tag filter. Expands superset languages
       via ``expand_query_languages`` so ``typescript`` matches ``typescript``
@@ -1915,14 +2092,17 @@ def query_scars(
       are omitted. Mutually exclusive with ``query_filter``.
     query_filter: Optional ``ScarQueryFilter`` value object carrying all query
       filter fields. Mutually exclusive with legacy filter keyword arguments.
+    bm25_weights: Optional mapping overriding default per-column FTS5 BM25
+      weights in ``DEFAULT_FTS_BM25_COLUMN_WEIGHTS``.
 
   Returns:
     List of structured scar dictionaries up to the resolved ``limit``.
 
   Raises:
-    ValueError: If ``query_filter`` is combined with legacy filter arguments or
-      ``lifecycle`` is invalid.
+    ValueError: If ``query_filter`` is combined with legacy filter arguments,
+      ``lifecycle`` is invalid, or ``bm25_weights`` contains invalid weights.
   """
+  resolved_bm25_weights = _validate_bm25_weights(bm25_weights)
   qfilter = _resolve_query_filter(
       query=query,
       category=category,
@@ -1984,6 +2164,7 @@ def query_scars(
             shadowed_original_ids,
         ),
         query_filter=tier_filter,
+        bm25_weights=resolved_bm25_weights,
     )
     for row in db_matches:
       combined.append(row)

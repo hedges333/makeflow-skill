@@ -45,7 +45,7 @@
     "split pull request orthogonal capabilities",
     "propose follow-up tracking issue",
     "decouple companion packages release",
-    "coordinate documentation multi-ticket release"
+    "coordinate companion package release"
   ],
   "active": 1,
   "vetted": 1,

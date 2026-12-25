@@ -39,8 +39,8 @@
   "reflex": "Keep documentation rule-ID tokens inside the registered rule catalog.\n$$\\operatorname{IdentifierTokens}(\\text{Doc}) \\cap \\operatorname{Regex}(\\text{RuleID}) \\subseteq \\operatorname{RegisteredRuleCatalog}$$\nVerify every uppercase hyphenated rule token exists in the canonical registry before writing documentation. Use prose titles like `Vaccine: Pre-Branch Upstream Synchronization` or `Retrospective: Constitution Token Starvation` instead of bracketed pseudo-ID tags.",
   "socratic_probe": "Could any parenthetical heading label match the citation linter pattern `\\b[A-Z]{2,4}-\\d{2,3}\\b`? Is every cited rule token registered in the canonical catalog?",
   "keywords": [
-    "write retrospective documentation",
-    "documentation citation linter",
+    "write retrospective rule citations",
+    "citation linter unregistered ids",
     "reference rule ids in markdown",
     "author developer guidelines",
     "markdown heading naming convention",

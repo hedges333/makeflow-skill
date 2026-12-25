@@ -35,12 +35,12 @@
   "reflex": "1. Gate micro-drag gestures by pointer displacement from the down coordinate ($\\|\\mathbf{p}_{\\text{current}} - \\mathbf{p}_{\\text{down}}\\| \\ge \\text{threshold}$). Never measure from a displaced shape anchor.\n2. Compute canvas-to-image coordinate conversions using the full composite scale transform.\n$$\\text{scale}_{\\text{total}} = \\text{fitScale} \\times \\text{viewport.scale}, \\quad \\text{where } \\text{fitScale} = \\min\\left(\\frac{\\text{size.width}}{\\text{extent.width}}, \\frac{\\text{size.height}}{\\text{extent.height}}\\right)$$\n3. Test spatial interactions with non-unitary scales ($\\text{extent} \\neq \\text{canvasSize}$), such as $2000 \\times 1500$ on $800 \\times 600$.\n4. Verify spatial transformation tests with non-zero rotation angles ($\\theta \\neq 0$).",
   "socratic_probe": "When dragging an offset handle, does the cancellation threshold measure pointer displacement from the down point or shape anchor? During canvas-to-image hit-testing, how does coordinate conversion combine `fitScale` and `viewport.scale`? Do spatial test fixtures use non-unitary aspect scales and non-zero rotation angles?",
   "keywords": [
-    "canvas gesture hit-testing",
+    "canvas gesture pointer hit-area",
     "pointer drag threshold",
     "viewport scale coordinate transform",
     "image fitScale calculation",
     "interactive annotation handle",
-    "spatial transform test fixture"
+    "spatial transform fixture coordinates"
   ],
   "active": 1,
   "vetted": 1,

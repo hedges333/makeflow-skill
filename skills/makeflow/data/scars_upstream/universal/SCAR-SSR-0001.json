@@ -46,7 +46,7 @@
     "local HTTP build daemon port",
     "jaspr build custom port flag",
     "pre-rendering crawler server startup",
-    "concurrent test server loopback port"
+    "concurrent crawler server loopback port"
   ],
   "active": 1,
   "vetted": 1,

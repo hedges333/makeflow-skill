@@ -42,7 +42,7 @@
     "UIBackgroundModes configuration reference",
     "aps-environment entitlements file",
     "com.apple.security.app-sandbox config",
-    "Apple manifest documentation guide"
+    "Apple manifest entitlement guide"
   ],
   "active": 1,
   "vetted": 1,

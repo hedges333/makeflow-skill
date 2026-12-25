@@ -39,10 +39,10 @@
     "generate canonical link tag",
     "build og:url metadata",
     "normalize static site routes",
-    "configure firebase.json trailingSlash",
+    "configure Firebase hosting trailingSlash",
     "static site SEO URLs",
     "strip trailing slash route",
-    "canonical URL unit test"
+    "canonical URL route verification"
   ],
   "active": 1,
   "vetted": 1,
