@@ -12,6 +12,7 @@ import re
 from typing import Any, Dict, List, Optional, Sequence, TextIO
 
 from lib.active_state import ActiveStateStore
+from lib.alert_sound import maybe_play_stop_alert
 from lib.base_script import BaseScript, SilentArgumentParser
 from lib.config import find_state_dir, resolve_workflow_config
 from lib.guards.target90_guard import is_target90_autopilot_active
@@ -306,6 +307,12 @@ class StopGuardScript(BaseScript):
       payload = read_hook_payload(self.stdin)
       result = evaluate_stop_hook(payload)
       self.stdout.write(json.dumps(result) + "\n")
+      if hasattr(self.stdout, "flush"):
+        self.stdout.flush()
+      try:
+        maybe_play_stop_alert(payload, result)
+      except Exception:  # pylint: disable=broad-except
+        pass
       return 0
     except Exception:  # pylint: disable=broad-except
       return self._emit_allow()

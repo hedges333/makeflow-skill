@@ -6,7 +6,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 
 ## Sections
 
-- [CLI Entrypoints (`scripts/`)](scripts/index.md) (29 scripts)
+- [CLI Entrypoints (`scripts/`)](scripts/index.md) (30 scripts)
 - [MCP Server (`mcp/__init__.py`)](mcp/__init__.md): Makeflow Model Context Protocol (MCP) server package.
 - [MCP Server (`mcp/server.py`)](mcp/server.md): Makefile Workflow MCP Server.
 
@@ -16,6 +16,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | :--- | :--- |
 | [`lib/__init__.py`](lib/__init__.md) | Shared Makeflow Python library package (GH-169, SCAR-ARCH-0005). |
 | [`lib/active_state.py`](lib/active_state.md) | Canonical active workflow target state modeling and atomic persistence (GH-281). |
+| [`lib/alert_sound.py`](lib/alert_sound.md) | Cross-platform audio alert notification engine for Makeflow hooks (GH-641). |
 | [`lib/approval_state.py`](lib/approval_state.md) | Canonical JSON approval state modeling and atomic persistence (GH-388, GH-590). |
 | [`lib/base_script.py`](lib/base_script.md) | Reusable BaseScript template implementing the Template Method pattern (SCAR-ARCH-0005). |
 | [`lib/changelog.py`](lib/changelog.md) | Target 90 changelog bullet formatter, parser, validator, and updater (GH-228). |

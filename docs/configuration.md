@@ -119,6 +119,13 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
   "release": {
     "promptOnFinish": true
   },
+  "notifications": {
+    "soundFile": "ui_interaction_bell",
+    "onAskQuestion": true,
+    "onStop": true,
+    "onError": true,
+    "activeTicketOnly": true
+  },
   "scars": {
     "databases": [
       ".workflow/scars/scars_registry.db",
@@ -207,8 +214,40 @@ export MAKEFILE_WORKFLOW_TRACKER_PROJECT=""
 export MAKEFILE_WORKFLOW_TRACKER_TOKEN_ENV_VAR=""
 export MAKEFILE_WORKFLOW_TRACKER_ENABLE_REMOTE_CLAIMS="false"
 export MAKEFILE_WORKFLOW_RELEASE_PROMPT_ON_FINISH="true"
+export MAKEFILE_WORKFLOW_NOTIFICATIONS_SOUND_FILE="ui_interaction_bell"
+export MAKEFILE_WORKFLOW_NOTIFICATIONS_ON_ASK_QUESTION="true"
+export MAKEFILE_WORKFLOW_NOTIFICATIONS_ON_STOP="true"
+export MAKEFILE_WORKFLOW_NOTIFICATIONS_ON_ERROR="true"
+export MAKEFILE_WORKFLOW_NOTIFICATIONS_ACTIVE_TICKET_ONLY="true"
+export MAKEFLOW_DISABLE_ALERTS="0"
 export MAKEFLOW_AGENT="gemini"
 export MAKEFLOW_DISABLE_TERMINAL_TITLE="0"
+```
+
+---
+
+## Audio Alert Notifications (`notifications`)
+
+Makeflow hooks play a detached audio alert when control returns to the operator.
+This covers allowed `ask_question` calls, hook `"ask"` and `"force_ask"` confirmations, idle `Stop` pauses (including all six pause gates), and idle error stops.
+Hooks stay silent on `"deny"`, `"continue"`, `fullyIdle: false`, `"USER_CANCELED"`, and active subagent runs.
+
+Configure alerts in `<agent_plugin_data>/config.json` (for example `~/.gemini/antigravity-cli/plugin_data/makeflow/config.json`) or `<workspace>/.workflow/config.json`:
+
+- `notifications.soundFile`: Bundled CC0 sound name, file path, `"bell"`, or empty string `""` (or `"off"` / `"none"`) to disable alerts. Default is `"ui_interaction_bell"`.
+- Bundled CC0 sounds (`assets/sounds/`): `ui_interaction_bell` (default), `bell_hit`, `horns_tada`, `satisfy_fx`, `synth_trumpet_reverb`, and `victory_fanfare`. See [`assets/sounds/CREDITS.md`](../assets/sounds/CREDITS.md).
+- Relative paths declared in user-global config resolve against `<agent_plugin_data>/`. Relative paths declared in `.workflow/config.json` or `MAKEFILE_WORKFLOW_NOTIFICATIONS_SOUND_FILE` resolve against the workspace root.
+- `notifications.onAskQuestion`: Play on allowed `ask_question` calls and hook `"ask"` or `"force_ask"` confirmations (default `true`).
+- `notifications.onStop`: Play when the agent finishes a turn cleanly and stops idle (default `true`).
+- `notifications.onError`: Play when the agent stops idle on an error or limit termination (default `true`).
+- `notifications.activeTicketOnly`: Play only when an active Makeflow ticket exists (default `true`). Set `false` to chime in non-ticket chat sessions.
+- Set `MAKEFLOW_DISABLE_ALERTS=1` to suppress audio playback in automated tests or headless environments without changing config defaults.
+
+Verify your sound configuration and player backend synchronously with:
+
+```bash
+python3 scripts/play_alert.py --test
+python3 scripts/play_alert.py --list-sounds
 ```
 
 ---

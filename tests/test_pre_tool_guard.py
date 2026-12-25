@@ -8588,5 +8588,414 @@ class TestSyncPlanTurnBoundaryAndMirrorArtifact(unittest.TestCase):
       self.assertEqual(res["decision"], "allow", res)
 
 
+class TestPreToolUseAlertNotifications(unittest.TestCase):
+  """Verifies GH-641 PreToolUse audio alert triggers, suppression rules, and governance parity."""
+
+  def _make_active_workspace(self, tmpdir: str, config_obj=None) -> str:
+    ws_dir = os.path.join(tmpdir, "repo")
+    state_dir = os.path.join(ws_dir, ".workflow", "state")
+    os.makedirs(state_dir, exist_ok=True)
+    with open(
+        os.path.join(state_dir, "active_target.json"), "w", encoding="utf-8"
+    ) as f:
+      json.dump(
+          {
+              "target": "T15",
+              "targetName": "archaeology-verified",
+              "status": "ACTIVE",
+              "complete": False,
+              "ticketId": "GH-641",
+          },
+          f,
+      )
+    if config_obj is not None:
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          "w",
+          encoding="utf-8",
+      ) as f:
+        json.dump(config_obj, f)
+    return ws_dir
+
+  def test_pre_tool_guard_registers_alert_sound_in_governance_and_harness_sets(
+      self,
+  ) -> None:
+    """lib/alert_sound.py is registered in GOVERNANCE_FILE_RELPATHS and HARNESS_INTERNAL_RELPATHS."""
+    from lib.guards.harness_boundary import HARNESS_INTERNAL_RELPATHS
+    from lib.guards.pre_tool_guard import GOVERNANCE_FILE_RELPATHS
+
+    self.assertIn("lib/alert_sound.py", GOVERNANCE_FILE_RELPATHS)
+    self.assertIn("lib/alert_sound.py", HARNESS_INTERNAL_RELPATHS)
+
+  def test_pre_tool_guard_plays_on_allowed_ask_question_and_force_ask_only(
+      self,
+  ) -> None:
+    """Plays detached sound on allowed ask_question and force_ask; stays silent on deny and readOnly."""
+    import io
+    from unittest import mock
+    from lib.guards.pre_tool_guard import PreToolGuardScript
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      sound_file = os.path.join(tmpdir, "ding.mp3")
+      with open(sound_file, "wb") as f:
+        f.write(b"ID3dummy")
+      ws_dir = self._make_active_workspace(
+          tmpdir,
+          config_obj={"notifications": {"soundFile": sound_file}},
+      )
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+      _write_transcript(
+          transcript_path,
+          [
+              {"step_index": 1, "type": "USER_INPUT", "content": "Start"},
+              {
+                  "step_index": 2,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Choose Option A or Option B below.",
+                  "tool_calls": [{"name": "ask_question", "args": {}}],
+              },
+          ],
+      )
+
+      spawned = []
+
+      def _fake_popen(argv, **kwargs):
+        spawned.append((argv, kwargs))
+        return mock.MagicMock()
+
+      with mock.patch("lib.alert_sound.shutil.which", side_effect=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None), \
+           mock.patch("lib.alert_sound.subprocess.Popen", side_effect=_fake_popen), \
+           mock.patch("lib.alert_sound.sys.platform", "linux"), \
+           mock.patch("lib.alert_sound._is_wsl", return_value=False), \
+           mock.patch.dict(os.environ, {}, clear=False):
+        os.environ.pop("MAKEFLOW_DISABLE_ALERTS", None)
+
+        # 1. Allowed ask_question plays detached alert and keeps stdout valid JSON
+        out = io.StringIO()
+        rc = PreToolGuardScript().execute(
+            args=[],
+            stdin=io.StringIO(
+                json.dumps({
+                    "workspacePaths": [ws_dir],
+                    "transcriptPath": transcript_path,
+                    "toolCall": {"name": "ask_question", "args": {}},
+                })
+            ),
+            stdout=out,
+            stderr=io.StringIO(),
+        )
+        self.assertEqual(rc, 0)
+        self.assertEqual(json.loads(out.getvalue())["decision"], "allow")
+        self.assertEqual(len(spawned), 1)
+        self.assertTrue(spawned[0][1].get("start_new_session"))
+
+        # 2. force_ask decision (git rebase origin/main) plays detached alert
+        spawned.clear()
+        out = io.StringIO()
+        rc = PreToolGuardScript().execute(
+            args=[],
+            stdin=io.StringIO(
+                json.dumps({
+                    "workspacePaths": [ws_dir],
+                    "transcriptPath": transcript_path,
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": "git rebase origin/main"},
+                    },
+                })
+            ),
+            stdout=out,
+            stderr=io.StringIO(),
+        )
+        self.assertEqual(rc, 0)
+        self.assertEqual(json.loads(out.getvalue())["decision"], "force_ask")
+        self.assertEqual(len(spawned), 1)
+
+        # 3. Denied command stays silent
+        spawned.clear()
+        out = io.StringIO()
+        rc = PreToolGuardScript().execute(
+            args=[],
+            stdin=io.StringIO(
+                json.dumps({
+                    "workspacePaths": [ws_dir],
+                    "transcriptPath": transcript_path,
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": "psql postgres://user@prod/db"},
+                    },
+                })
+            ),
+            stdout=out,
+            stderr=io.StringIO(),
+        )
+        self.assertEqual(rc, 0)
+        self.assertEqual(json.loads(out.getvalue())["decision"], "deny")
+        self.assertEqual(spawned, [])
+
+        # 4. readOnly=True stays silent even on allowed ask_question
+        spawned.clear()
+        out = io.StringIO()
+        rc = PreToolGuardScript().execute(
+            args=[],
+            stdin=io.StringIO(
+                json.dumps({
+                    "workspacePaths": [ws_dir],
+                    "transcriptPath": transcript_path,
+                    "readOnly": True,
+                    "toolCall": {"name": "ask_question", "args": {}},
+                })
+            ),
+            stdout=out,
+            stderr=io.StringIO(),
+        )
+        self.assertEqual(rc, 0)
+        self.assertEqual(json.loads(out.getvalue())["decision"], "allow")
+        self.assertEqual(spawned, [])
+
+  def test_pre_tool_guard_respects_active_ticket_only_and_on_ask_question_toggles(
+      self,
+  ) -> None:
+    """Stays silent when ticket inactive under activeTicketOnly=True or onAskQuestion=False."""
+    import io
+    from unittest import mock
+    from lib.guards.pre_tool_guard import PreToolGuardScript
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      sound_file = os.path.join(tmpdir, "ding.mp3")
+      with open(sound_file, "wb") as f:
+        f.write(b"ID3dummy")
+      inactive_ws = os.path.join(tmpdir, "inactive")
+      os.makedirs(os.path.join(inactive_ws, ".workflow"), exist_ok=True)
+      with open(
+          os.path.join(inactive_ws, ".workflow", "config.json"),
+          "w",
+          encoding="utf-8",
+      ) as f:
+        json.dump(
+            {
+                "notifications": {
+                    "soundFile": sound_file,
+                    "activeTicketOnly": True,
+                }
+            },
+            f,
+        )
+
+      spawned = []
+
+      def _fake_popen(argv, **kwargs):
+        spawned.append((argv, kwargs))
+        return mock.MagicMock()
+
+      with mock.patch("lib.alert_sound.shutil.which", side_effect=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None), \
+           mock.patch("lib.alert_sound.subprocess.Popen", side_effect=_fake_popen), \
+           mock.patch("lib.alert_sound.sys.platform", "linux"), \
+           mock.patch("lib.alert_sound._is_wsl", return_value=False), \
+           mock.patch.dict(os.environ, {}, clear=False):
+        os.environ.pop("MAKEFLOW_DISABLE_ALERTS", None)
+
+        # Inactive ticket with activeTicketOnly=True -> silent
+        out = io.StringIO()
+        PreToolGuardScript().execute(
+            args=[],
+            stdin=io.StringIO(
+                json.dumps({
+                    "workspacePaths": [inactive_ws],
+                    "toolCall": {"name": "ask_question", "args": {}},
+                })
+            ),
+            stdout=out,
+            stderr=io.StringIO(),
+        )
+        self.assertEqual(json.loads(out.getvalue())["decision"], "allow")
+        self.assertEqual(spawned, [])
+
+        # Inactive ticket with activeTicketOnly=False -> plays
+        with open(
+            os.path.join(inactive_ws, ".workflow", "config.json"),
+            "w",
+            encoding="utf-8",
+        ) as f:
+          json.dump(
+              {
+                  "notifications": {
+                      "soundFile": sound_file,
+                      "activeTicketOnly": False,
+                  }
+              },
+              f,
+          )
+        out = io.StringIO()
+        PreToolGuardScript().execute(
+            args=[],
+            stdin=io.StringIO(
+                json.dumps({
+                    "workspacePaths": [inactive_ws],
+                    "toolCall": {"name": "ask_question", "args": {}},
+                })
+            ),
+            stdout=out,
+            stderr=io.StringIO(),
+        )
+        self.assertEqual(json.loads(out.getvalue())["decision"], "allow")
+        self.assertEqual(len(spawned), 1)
+
+        # onAskQuestion=False -> silent
+        spawned.clear()
+        with open(
+            os.path.join(inactive_ws, ".workflow", "config.json"),
+            "w",
+            encoding="utf-8",
+        ) as f:
+          json.dump(
+              {
+                  "notifications": {
+                      "soundFile": sound_file,
+                      "activeTicketOnly": False,
+                      "onAskQuestion": False,
+                  }
+              },
+              f,
+          )
+        out = io.StringIO()
+        PreToolGuardScript().execute(
+            args=[],
+            stdin=io.StringIO(
+                json.dumps({
+                    "workspacePaths": [inactive_ws],
+                    "toolCall": {"name": "ask_question", "args": {}},
+                })
+            ),
+            stdout=out,
+            stderr=io.StringIO(),
+        )
+        self.assertEqual(json.loads(out.getvalue())["decision"], "allow")
+        self.assertEqual(spawned, [])
+
+  def test_pre_tool_guard_handles_check_only_question_ask_and_alert_exception(
+      self,
+  ) -> None:
+    """Covers checkOnly=True silence, OpenCode 'question', 'ask' decision, and alert fail-open (NBO-4)."""
+    import io
+    from unittest import mock
+    from lib.guards.pre_tool_guard import PreToolGuardScript
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      sound_file = os.path.join(tmpdir, "ding.mp3")
+      with open(sound_file, "wb") as f:
+        f.write(b"ID3dummy")
+      ws_dir = self._make_active_workspace(
+          tmpdir,
+          config_obj={"notifications": {"soundFile": sound_file}},
+      )
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+      _write_transcript(
+          transcript_path,
+          [
+              {"step_index": 1, "type": "USER_INPUT", "content": "Start"},
+              {
+                  "step_index": 2,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Choose Option A or Option B.",
+                  "tool_calls": [{"name": "question", "args": {}}],
+              },
+          ],
+      )
+
+      spawned = []
+
+      def _fake_popen(argv, **kwargs):
+        spawned.append((argv, kwargs))
+        return mock.MagicMock()
+
+      with mock.patch("lib.alert_sound.shutil.which", side_effect=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None), \
+           mock.patch("lib.alert_sound.subprocess.Popen", side_effect=_fake_popen), \
+           mock.patch("lib.alert_sound.sys.platform", "linux"), \
+           mock.patch("lib.alert_sound._is_wsl", return_value=False), \
+           mock.patch.dict(os.environ, {}, clear=False):
+        os.environ.pop("MAKEFLOW_DISABLE_ALERTS", None)
+
+        # 1. checkOnly=True suppresses alert
+        out = io.StringIO()
+        rc = PreToolGuardScript().execute(
+            args=[],
+            stdin=io.StringIO(
+                json.dumps({
+                    "workspacePaths": [ws_dir],
+                    "transcriptPath": transcript_path,
+                    "checkOnly": True,
+                    "toolCall": {"name": "question", "args": {}},
+                })
+            ),
+            stdout=out,
+            stderr=io.StringIO(),
+        )
+        self.assertEqual(rc, 0)
+        self.assertEqual(json.loads(out.getvalue())["decision"], "allow")
+        self.assertEqual(spawned, [])
+
+        # 2. Allowed OpenCode 'question' triggers alert
+        out = io.StringIO()
+        rc = PreToolGuardScript().execute(
+            args=[],
+            stdin=io.StringIO(
+                json.dumps({
+                    "workspacePaths": [ws_dir],
+                    "transcriptPath": transcript_path,
+                    "toolCall": {"name": "question", "args": {}},
+                })
+            ),
+            stdout=out,
+            stderr=io.StringIO(),
+        )
+        self.assertEqual(rc, 0)
+        self.assertEqual(json.loads(out.getvalue())["decision"], "allow")
+        self.assertEqual(len(spawned), 1)
+
+        # 3. 'ask' decision triggers alert
+        spawned.clear()
+        out = io.StringIO()
+        with mock.patch(
+            "lib.guards.pre_tool_guard.evaluate_tool_call",
+            return_value={"decision": "ask", "reason": "confirm"},
+        ):
+          rc = PreToolGuardScript().execute(
+              args=[],
+              stdin=io.StringIO(
+                  json.dumps({
+                      "workspacePaths": [ws_dir],
+                      "toolCall": {"name": "run_command", "args": {}},
+                  })
+              ),
+              stdout=out,
+              stderr=io.StringIO(),
+          )
+        self.assertEqual(rc, 0)
+        self.assertEqual(json.loads(out.getvalue())["decision"], "ask")
+        self.assertEqual(len(spawned), 1)
+
+      # 4. Unexpected exception in maybe_play_pre_tool_alert fails open without corrupting stdout JSON
+      out = io.StringIO()
+      with mock.patch(
+          "lib.guards.pre_tool_guard.maybe_play_pre_tool_alert",
+          side_effect=RuntimeError("unexpected audio failure"),
+      ):
+        rc = PreToolGuardScript().execute(
+            args=[],
+            stdin=io.StringIO(
+                json.dumps({
+                    "workspacePaths": [ws_dir],
+                    "transcriptPath": transcript_path,
+                    "toolCall": {"name": "ask_question", "args": {}},
+                })
+            ),
+            stdout=out,
+            stderr=io.StringIO(),
+        )
+      self.assertEqual(rc, 0)
+      self.assertEqual(json.loads(out.getvalue()), {"decision": "allow"})
+
+
 if __name__ == "__main__":
   unittest.main()

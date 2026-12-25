@@ -731,5 +731,340 @@ class TestStopGuardCliAndSystemMessageSafety(unittest.TestCase):
       self.assertTrue(allowed, reason)
 
 
+class TestStopHookAlertNotifications(unittest.TestCase):
+  """Verifies GH-641 Stop hook audio alert gating, subagent suppression, and toggles."""
+
+  def _run_stop_script(self, payload, *, spawned_out):
+    from unittest import mock
+    from lib.guards.stop_guard import StopGuardScript
+
+    def _fake_popen(argv, **kwargs):
+      spawned_out.append((argv, kwargs))
+      return mock.MagicMock()
+
+    out = io.StringIO()
+    err = io.StringIO()
+    with mock.patch("lib.alert_sound.shutil.which", side_effect=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None), \
+         mock.patch("lib.alert_sound.subprocess.Popen", side_effect=_fake_popen), \
+         mock.patch("lib.alert_sound.sys.platform", "linux"), \
+         mock.patch("lib.alert_sound._is_wsl", return_value=False), \
+         mock.patch.dict(os.environ, {}, clear=False):
+      os.environ.pop("MAKEFLOW_DISABLE_ALERTS", None)
+      rc = StopGuardScript().execute(
+          args=[],
+          stdin=io.StringIO(json.dumps(payload)),
+          stdout=out,
+          stderr=err,
+      )
+    self.assertEqual(rc, 0, f"stderr={err.getvalue()}")
+    return json.loads(out.getvalue())
+
+  def test_stop_guard_plays_on_idle_normal_and_error_stops_respecting_toggles(
+      self,
+  ) -> None:
+    """Plays detached sound on idle normal/error Stops and respects onStop/onError toggles."""
+    with _isolated_workspace(target="T20") as (ws_dir, _state_dir, tr_path, _home):
+      sound_file = os.path.join(ws_dir, "chime.mp3")
+      with open(sound_file, "wb") as f:
+        f.write(b"ID3dummy")
+      cfg_path = os.path.join(ws_dir, ".workflow", "config.json")
+      with open(cfg_path, "w", encoding="utf-8") as f:
+        json.dump(
+            {
+                "notifications": {
+                    "soundFile": sound_file,
+                    "onStop": True,
+                    "onError": True,
+                    "activeTicketOnly": True,
+                }
+            },
+            f,
+        )
+
+      # Normal stop plays
+      spawned = []
+      dec = self._run_stop_script(
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "NO_TOOL_CALL",
+          },
+          spawned_out=spawned,
+      )
+      self.assertEqual(dec, {"decision": "allow"})
+      self.assertEqual(len(spawned), 1)
+
+      # Error stop plays
+      spawned.clear()
+      dec = self._run_stop_script(
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "ERROR",
+          },
+          spawned_out=spawned,
+      )
+      self.assertEqual(dec, {"decision": "allow"})
+      self.assertEqual(len(spawned), 1)
+
+      # onStop=False silences normal stop while onError=True still plays ERROR
+      with open(cfg_path, "w", encoding="utf-8") as f:
+        json.dump(
+            {
+                "notifications": {
+                    "soundFile": sound_file,
+                    "onStop": False,
+                    "onError": True,
+                }
+            },
+            f,
+        )
+      spawned.clear()
+      self._run_stop_script(
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "TERMINAL_STEP_TYPE",
+          },
+          spawned_out=spawned,
+      )
+      self.assertEqual(spawned, [])
+
+      self._run_stop_script(
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "MAX_TOKEN_BUDGET_EXCEEDED",
+          },
+          spawned_out=spawned,
+      )
+      self.assertEqual(len(spawned), 1)
+
+      # onError=False silences error stop
+      with open(cfg_path, "w", encoding="utf-8") as f:
+        json.dump(
+            {
+                "notifications": {
+                    "soundFile": sound_file,
+                    "onStop": True,
+                    "onError": False,
+                }
+            },
+            f,
+        )
+      spawned.clear()
+      self._run_stop_script(
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "MAX_INVOCATIONS",
+          },
+          spawned_out=spawned,
+      )
+      self.assertEqual(spawned, [])
+
+  def test_stop_guard_silences_continue_non_idle_canceled_and_inactive_ticket(
+      self,
+  ) -> None:
+    """Stays silent on continue, fullyIdle=False, USER_CANCELED, and inactive ticket."""
+    with _isolated_workspace(
+        target="T90", gate_entry={"gate": "T90", "entryStepIndex": 1}
+    ) as (ws_dir, state_dir, tr_path, _home):
+      sound_file = os.path.join(ws_dir, "chime.mp3")
+      with open(sound_file, "wb") as f:
+        f.write(b"ID3dummy")
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          "w",
+          encoding="utf-8",
+      ) as f:
+        json.dump({"notifications": {"soundFile": sound_file}}, f)
+      _write_jsonl(
+          tr_path,
+          [
+              {"step_index": 1, "type": "USER_INPUT", "content": "Finish"},
+              _plain_release_prompt_step(2),
+          ],
+      )
+
+      # 1. decision == "continue" stays silent
+      spawned = []
+      dec = self._run_stop_script(
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "NO_TOOL_CALL",
+          },
+          spawned_out=spawned,
+      )
+      self.assertEqual(dec["decision"], "continue")
+      self.assertEqual(spawned, [])
+
+      # 2. fullyIdle=False stays silent
+      self._run_stop_script(
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": tr_path,
+              "fullyIdle": False,
+              "terminationReason": "NO_TOOL_CALL",
+          },
+          spawned_out=spawned,
+      )
+      self.assertEqual(spawned, [])
+
+      # 3. USER_CANCELED stays silent
+      self._run_stop_script(
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "USER_CANCELED",
+          },
+          spawned_out=spawned,
+      )
+      self.assertEqual(spawned, [])
+
+      # 4. Inactive (COMPLETE) ticket stays silent when activeTicketOnly=True
+      with open(
+          os.path.join(state_dir, "active_target.json"), "w", encoding="utf-8"
+      ) as f:
+        json.dump(
+            {
+                "target": "T90",
+                "targetName": "finish",
+                "status": "COMPLETE",
+                "complete": True,
+                "ticketId": "GH-641",
+            },
+            f,
+        )
+      self._run_stop_script(
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "NO_TOOL_CALL",
+          },
+          spawned_out=spawned,
+      )
+      self.assertEqual(spawned, [])
+
+  def test_stop_guard_suppresses_active_subagent_and_resumes_after_wakeup(
+      self,
+  ) -> None:
+    """Suppresses child subagent Stop and pre-wakeup supervisor Stop; plays after wakeup."""
+    from lib.guards.turn_boundary import record_active_subagent
+
+    with _isolated_workspace(target="T40") as (ws_dir, state_dir, tr_path, _home):
+      sound_file = os.path.join(ws_dir, "chime.mp3")
+      with open(sound_file, "wb") as f:
+        f.write(b"ID3dummy")
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          "w",
+          encoding="utf-8",
+      ) as f:
+        json.dump({"notifications": {"soundFile": sound_file}}, f)
+
+      steps = [
+          {"step_index": 1, "type": "USER_INPUT", "content": "Review diff"},
+          {
+              "step_index": 2,
+              "type": "PLANNER_RESPONSE",
+              "content": "",
+              "tool_calls": [
+                  {
+                      "name": "invoke_subagent",
+                      "args": {"TypeName": "adversarial-critic"},
+                  }
+              ],
+          },
+      ]
+      _write_jsonl(tr_path, steps)
+      record_active_subagent(
+          state_dir, "sup-cid-1", "adversarial-critic", transcript_path=tr_path
+      )
+
+      # 1. Child subagent Stop event -> silent
+      spawned = []
+      self._run_stop_script(
+          {
+              "workspacePaths": [ws_dir],
+              "conversationId": "subagent-cid-99",
+              "fullyIdle": True,
+              "terminationReason": "NO_TOOL_CALL",
+          },
+          spawned_out=spawned,
+      )
+      self.assertEqual(spawned, [])
+
+      # 2. Supervisor Stop yield before wakeup -> silent
+      self._run_stop_script(
+          {
+              "workspacePaths": [ws_dir],
+              "conversationId": "sup-cid-1",
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "NO_TOOL_CALL",
+          },
+          spawned_out=spawned,
+      )
+      self.assertEqual(spawned, [])
+
+      # 3. After subagent wakeup arrives in supervisor transcript -> plays!
+      steps.append({
+          "step_index": 3,
+          "type": "SYSTEM_MESSAGE",
+          "source": "SYSTEM",
+          "content": "[Message] Critic review complete.",
+      })
+      _write_jsonl(tr_path, steps)
+      self._run_stop_script(
+          {
+              "workspacePaths": [ws_dir],
+              "conversationId": "sup-cid-1",
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "NO_TOOL_CALL",
+          },
+          spawned_out=spawned,
+      )
+      self.assertEqual(len(spawned), 1)
+
+  def test_stop_guard_fails_open_when_alert_helper_raises(self) -> None:
+    """Unexpected exception in maybe_play_stop_alert never breaks Stop stdout JSON (NBO-4)."""
+    from unittest import mock
+    from lib.guards.stop_guard import StopGuardScript
+
+    with _isolated_workspace(target="T20") as (ws_dir, _state_dir, tr_path, _home):
+      out = io.StringIO()
+      err = io.StringIO()
+      with mock.patch(
+          "lib.guards.stop_guard.maybe_play_stop_alert",
+          side_effect=RuntimeError("unexpected stop audio failure"),
+      ):
+        rc = StopGuardScript().execute(
+            args=[],
+            stdin=io.StringIO(
+                json.dumps({
+                    "workspacePaths": [ws_dir],
+                    "transcriptPath": tr_path,
+                    "fullyIdle": True,
+                    "terminationReason": "NO_TOOL_CALL",
+                })
+            ),
+            stdout=out,
+            stderr=err,
+        )
+      self.assertEqual(rc, 0, f"stderr={err.getvalue()}")
+      self.assertEqual(json.loads(out.getvalue()), {"decision": "allow"})
+
+
 if __name__ == "__main__":
   unittest.main()

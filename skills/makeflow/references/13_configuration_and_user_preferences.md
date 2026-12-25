@@ -48,6 +48,8 @@ When a session starts or `workflow_get_config` runs, Makeflow cascades configura
    - `MAKEFILE_WORKFLOW_REVIEW_AUTO_REMEDIATE_MAX_ROUNDS` for maximum supervisor auto-remediation passes (default `1`, bounded by `review.maxReviewRounds`).
    - `MAKEFILE_WORKFLOW_REVIEW_SKIP_CRITIC_REAUDIT_FOR_NBO_ONLY` set to `true` or `1` to allow verified `relock-nbo-remediation` after an `APPROVED` review with `Apply` NBOs (default `false`).
    - `MAKEFILE_WORKFLOW_REVIEW_MIRROR_ARTIFACT` set to `true` or `false` to control Target 42 and Target 45 `<brain>/critic_review.md` mirroring (default `true`).
+   - `MAKEFILE_WORKFLOW_NOTIFICATIONS_SOUND_FILE`, `MAKEFILE_WORKFLOW_NOTIFICATIONS_ON_ASK_QUESTION`, `MAKEFILE_WORKFLOW_NOTIFICATIONS_ON_STOP`, `MAKEFILE_WORKFLOW_NOTIFICATIONS_ON_ERROR`, and `MAKEFILE_WORKFLOW_NOTIFICATIONS_ACTIVE_TICKET_ONLY` for audio alert notifications (default `soundFile: "ui_interaction_bell"`).
+   - `MAKEFLOW_DISABLE_ALERTS` set to `1` or `true` to suppress audio alert playback in tests or headless shells.
    - `MAKEFLOW_AGENT` for selecting the active agent path profile (`gemini`, `claude`, `cursor`, `copilot`, `codex`, `chatgpt`, `opencode`).
    - `MAKEFLOW_DISABLE_TERMINAL_TITLE` set to `1` or `true` to disable automatic terminal tab title updates.
 
@@ -95,6 +97,7 @@ Canonical defaults in `./default_config.json`:
    - `semgrep.lockWaitSeconds`: `180.0` (default) maximum seconds to wait for a `pools/semgrep` slot before failing closed.
    - `guards.outputLimitMode`: `"approve"` (default). Controls `SCAR-TOOL-0016` shell output-limit enforcement in `lib/guards/output_limit_guard.py`. `"approve"` denies without `MAKEFLOW_LIMIT_REASON` and escalates justified retries to `force_ask`. `"reason"` allows unattended retries with a non-trivial `MAKEFLOW_LIMIT_REASON` after a turn-local bump or volume check. `"strict"` always denies with zero env-var override. Invalid values fall back safely to `"approve"`.
    - `guards.schedulePollMode`: `"approve"` (default). Controls `SCAR-TOOL-0024` `schedule` timer-polling enforcement in `lib/guards/schedule_poll_guard.py`. Intercepts `DurationSeconds` timers and short-interval crons (`< 15` min) while allowing long-horizon crons (`>= 15` min). `"approve"` denies without `MAKEFLOW_TIMER_REASON` in `Prompt` and escalates justified retries to `force_ask`. `"reason"` allows unattended retries with `MAKEFLOW_TIMER_REASON` after a turn-local denial bump. `"strict"` always denies agents. `"allow"` bypasses the guard for operator workflows. Invalid values fall back safely to `"approve"`.
+   - `notifications`: `{"soundFile": "ui_interaction_bell", "onAskQuestion": true, "onStop": true, "onError": true, "activeTicketOnly": true}`. Plays detached audio alerts on allowed `ask_question`, hook `"ask"`/`"force_ask"`, and idle `Stop` events. Supports bundled CC0 sound names (`ui_interaction_bell`, `bell_hit`, `horns_tada`, `satisfy_fx`, `synth_trumpet_reverb`, `victory_fanfare`), file paths (relative to declaring config layer or `~`/absolute), `"bell"` (`/dev/tty`), or `""`/`"off"`/`"none"` to disable. Run `python3 scripts/play_alert.py --test` to verify.
    - Database guard: blocks standalone `prod` and `production` names automatically.
 
 ### Cross-Agent User-Global Paths
@@ -185,6 +188,13 @@ Copy [`.workflow/config.json.example`](../../../.workflow/config.json.example) t
     "project": "",
     "tokenEnvVar": "",
     "enableRemoteClaims": false
+  },
+  "notifications": {
+    "soundFile": "ui_interaction_bell",
+    "onAskQuestion": true,
+    "onStop": true,
+    "onError": true,
+    "activeTicketOnly": true
   },
   "scars": {
     "databases": [
