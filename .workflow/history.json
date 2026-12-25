@@ -21497,5 +21497,95 @@
     "closes_issue": true,
     "tests_added": 25,
     "scars_earned": []
+  },
+  {
+    "id": "GH-640",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/640",
+    "title": "Shard GitHub Actions CI across parallel matrix runners",
+    "request": "Shard GitHub Actions CI across a 4-way test-shard matrix using scripts/run_tests.py --shard with --timings 10 output, fail-closed validate aggregation, and GNU Make recursion variable scrubbing.",
+    "branch": "feat/640-shard-ci-matrix-runners",
+    "subprojects": [
+      "root"
+    ],
+    "started_at": "2026-12-25T03:13:47Z",
+    "completed_at": "2026-12-25T04:42:58Z",
+    "commit_sha": "b24ef209d5dbad5dc05252725729ac4d4677e2ac",
+    "pr_number": 655,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/655",
+    "closes_issue": true,
+    "tests_added": 14,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 6,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-LANG-PYTHON-ARCH-0003",
+          "SCAR-LANG-PYTHON-I18N-0001",
+          "SCAR-LANG-PYTHON-TEST-0001",
+          "SCAR-SH-0004",
+          "SCAR-TEST-0026"
+        ],
+        "returned_not_cited": [
+          "SCAR-ARCH-0003",
+          "SCAR-DB-0004",
+          "SCAR-DB-0006",
+          "SCAR-DOC-0002",
+          "SCAR-DOC-0010",
+          "SCAR-DOC-0015",
+          "SCAR-DOC-0021",
+          "SCAR-LANG-PYTHON-ASYNC-0002",
+          "SCAR-LANG-PYTHON-STORAGE-0002",
+          "SCAR-LANG-PYTHON-SYS-0001",
+          "SCAR-LANG-PYTHON-SYS-0002",
+          "SCAR-LANG-PYTHON-SYS-0003",
+          "SCAR-LANG-PYTHON-SYS-0006",
+          "SCAR-PUB-0001",
+          "SCAR-SCHEMA-0009",
+          "SCAR-SEC-0005",
+          "SCAR-SEC-0009",
+          "SCAR-SEC-0011",
+          "SCAR-STORAGE-0006",
+          "SCAR-STORAGE-0014",
+          "SCAR-STORAGE-0015"
+        ],
+        "cited_not_returned": [
+          "SCAR-API-0006",
+          "SCAR-ARCH-0005",
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-ARCH-0023",
+          "SCAR-ARCH-0024",
+          "SCAR-CI-0013",
+          "SCAR-DOC-0016",
+          "SCAR-GIT-0017",
+          "SCAR-INV-0003",
+          "SCAR-PROC-0108",
+          "SCAR-PROC-0159",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0009",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0012",
+          "SCAR-TEST-0045",
+          "SCAR-TEST-0047",
+          "SCAR-TEST-0049",
+          "SCAR-TEST-0050"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 4
+      },
+      "review_chat_templates": {
+        "total_checked": 2,
+        "conforming": 2,
+        "violations": 0
+      }
+    }
   }
 ]
