@@ -321,6 +321,49 @@ class TestSetupVenvMakefile(unittest.TestCase):
     self.assertIn("make test-shard", proc.stdout)
 
 
+_PINNED_ACTION_TAG_RE = re.compile(r"v([1-9][0-9]*)(?:\.[0-9]+(?:\.[0-9]+)?)?")
+_PINNED_ACTION_SHA_RE = re.compile(r"[0-9a-f]{40}")
+_STEP_USES_LINE_RE = re.compile(
+    r"(?m)^[ \t]*uses:[ \t]*(\S+)(?:[ \t]+#.*)?[ \t]*$"
+)
+
+
+def _extract_step_uses(step_block: str) -> str | None:
+  """Extracts the single-line ``uses:`` scalar from a workflow step block.
+
+  Args:
+    step_block: Raw YAML text for a single workflow step block.
+
+  Returns:
+    The ``uses`` value without trailing comments, or ``None`` if absent.
+  """
+  match = _STEP_USES_LINE_RE.search(step_block)
+  return match.group(1) if match is not None else None
+
+
+def _is_pinned_action_ref(uses: object, action: str, min_major: int) -> bool:
+  """Returns True when uses pins action to >= min_major tag or 40-char SHA.
+
+  Args:
+    uses: Raw step ``uses`` value from a workflow file.
+    action: Expected owner/repo action identifier without ``@ref``.
+    min_major: Minimum supported major version for ``vN`` tag pins.
+
+  Returns:
+    True when ``uses`` targets ``action`` with a valid pinned ref.
+  """
+  if not isinstance(uses, str):
+    return False
+  prefix = f"{action}@"
+  if not uses.startswith(prefix):
+    return False
+  ref = uses[len(prefix) :]
+  tag_match = _PINNED_ACTION_TAG_RE.fullmatch(ref)
+  if tag_match is not None:
+    return int(tag_match.group(1)) >= min_major
+  return _PINNED_ACTION_SHA_RE.fullmatch(ref) is not None
+
+
 class TestCiRuffWorkflow(unittest.TestCase):
   """Contract tests for sharded CI workflow, cached venv, and static gates in ci.yml (GH-353, GH-549, GH-640)."""
 
@@ -375,7 +418,9 @@ class TestCiRuffWorkflow(unittest.TestCase):
                 i
                 for i, step in enumerate(job_steps)
                 if step.get("id") == "setup-python"
-                and step.get("uses") == "actions/setup-python@v5"
+                and _is_pinned_action_ref(
+                    step.get("uses"), "actions/setup-python", min_major=5
+                )
             ),
             None,
         )
@@ -384,7 +429,9 @@ class TestCiRuffWorkflow(unittest.TestCase):
                 i
                 for i, step in enumerate(job_steps)
                 if step.get("id") == "cache-venv"
-                and step.get("uses") == "actions/cache@v4"
+                and _is_pinned_action_ref(
+                    step.get("uses"), "actions/cache", min_major=4
+                )
             ),
             None,
         )
@@ -396,8 +443,14 @@ class TestCiRuffWorkflow(unittest.TestCase):
             ),
             None,
         )
-        self.assertIsNotNone(setup_py_idx, "Missing setup-python@v5 step with id")
-        self.assertIsNotNone(cache_idx, "Missing cache-venv actions/cache@v4 step")
+        self.assertIsNotNone(
+            setup_py_idx,
+            "Missing pinned actions/setup-python@v5+ (or 40-char SHA) step with id setup-python",
+        )
+        self.assertIsNotNone(
+            cache_idx,
+            "Missing pinned actions/cache@v4+ (or 40-char SHA) step with id cache-venv",
+        )
         self.assertIsNotNone(setup_venv_idx, "Missing make setup-venv step")
         self.assertLess(setup_py_idx, cache_idx)
         self.assertLess(cache_idx, setup_venv_idx)
@@ -497,10 +550,32 @@ class TestCiRuffWorkflow(unittest.TestCase):
     for required_job in ("static-and-validate:", "test-shard:", "validate:"):
       self.assertRegex(ci_text, rf"(?m)^  {re.escape(required_job)}\s*$")
 
+    step_blocks = re.split(r"(?m)^(?=[ \t]*-[ \t]+name:[ \t]*)", ci_text)
+    setup_py_blocks = [
+        block
+        for block in step_blocks
+        if re.search(r"(?m)^[ \t]*id:[ \t]*setup-python[ \t]*$", block)
+    ]
+    self.assertEqual(
+        len(setup_py_blocks),
+        2,
+        "Expected setup-python step in both static-and-validate and test-shard jobs",
+    )
+    for block in setup_py_blocks:
+      uses_val = _extract_step_uses(block)
+      self.assertIsNotNone(uses_val, "Missing uses field in setup-python step")
+      self.assertTrue(
+          _is_pinned_action_ref(
+              uses_val, "actions/setup-python", min_major=5
+          ),
+          "Expected pinned actions/setup-python@v5+ (or 40-char SHA), "
+          f"got {uses_val!r}",
+      )
+
     cache_blocks = [
         block
-        for block in re.split(r"(?m)^(?=\s*-\s+name:\s*)", ci_text)
-        if "id: cache-venv" in block
+        for block in step_blocks
+        if re.search(r"(?m)^[ \t]*id:[ \t]*cache-venv[ \t]*$", block)
     ]
     self.assertEqual(
         len(cache_blocks),
@@ -509,7 +584,13 @@ class TestCiRuffWorkflow(unittest.TestCase):
     )
     keys_seen = []
     for block in cache_blocks:
-      self.assertIn("uses: actions/cache@v4", block)
+      uses_val = _extract_step_uses(block)
+      self.assertIsNotNone(uses_val, "Missing uses field in cache-venv step")
+      self.assertTrue(
+          _is_pinned_action_ref(uses_val, "actions/cache", min_major=4),
+          "Expected pinned actions/cache@v4+ (or 40-char SHA), "
+          f"got {uses_val!r}",
+      )
       self.assertRegex(block, r"(?m)^\s*path:\s*\.venv\s*$")
       key_match = re.search(r"(?m)^\s*key:\s*(.+)$", block)
       self.assertIsNotNone(key_match)
@@ -568,6 +649,62 @@ class TestCiRuffWorkflow(unittest.TestCase):
     self.assertIn("needs.static-and-validate.result", ci_text)
     self.assertIn("needs.test-shard.result", ci_text)
     self.assertIn("exit 1", ci_text)
+
+  def test_pinned_action_ref_accepts_upgrades_and_rejects_downgrades_or_unpinned(
+      self,
+  ):
+    """Accepts pinned action upgrades or 40-char SHAs and rejects unsafe refs (GH-677)."""
+    valid_sha = "0057852bfaa89a56745cba8c7296529d2fc39830"
+    for uses, action, min_major in (
+        ("actions/setup-python@v5", "actions/setup-python", 5),
+        ("actions/setup-python@v7", "actions/setup-python", 5),
+        ("actions/setup-python@v7.1.0", "actions/setup-python", 5),
+        ("actions/setup-python@v12.3", "actions/setup-python", 5),
+        (f"actions/setup-python@{valid_sha}", "actions/setup-python", 5),
+        ("actions/cache@v4", "actions/cache", 4),
+        ("actions/cache@v6", "actions/cache", 4),
+        ("actions/cache@v6.0.1", "actions/cache", 4),
+        (f"actions/cache@{valid_sha}", "actions/cache", 4),
+    ):
+      with self.subTest(valid=uses):
+        self.assertTrue(_is_pinned_action_ref(uses, action, min_major))
+
+    for uses, action, min_major in (
+        ("actions/setup-python@v4", "actions/setup-python", 5),
+        ("actions/cache@v3", "actions/cache", 4),
+        ("actions/cache@v0", "actions/cache", 4),
+        ("actions/cache@v06", "actions/cache", 4),
+        ("actions/cache", "actions/cache", 4),
+        ("actions/cache@", "actions/cache", 4),
+        ("actions/cache@main", "actions/cache", 4),
+        ("actions/cache@latest", "actions/cache", 4),
+        ("actions/cache@v6-beta", "actions/cache", 4),
+        ("actions/cache@deadbeef", "actions/cache", 4),
+        (f"actions/cache@{valid_sha.upper()}", "actions/cache", 4),
+        ("actions/cache@v6\n", "actions/cache", 4),
+        ("other/cache@v6", "actions/cache", 4),
+        ("actions/cache-save@v6", "actions/cache", 4),
+        (None, "actions/cache", 4),
+        (123, "actions/cache", 4),
+    ):
+      with self.subTest(invalid=uses):
+        self.assertFalse(_is_pinned_action_ref(uses, action, min_major))
+
+    # Stdlib fallback uses-line extractor rejects cross-line bleed and #junk scalars.
+    self.assertEqual(
+        _extract_step_uses(
+            f"    - name: Cache\n      uses: actions/cache@{valid_sha} # v6\n"
+        ),
+        f"actions/cache@{valid_sha}",
+    )
+    self.assertIsNone(
+        _extract_step_uses("    - name: Cache\n      uses:\n      with:\n")
+    )
+    junk_uses = _extract_step_uses(
+        "    - name: Cache\n      uses: actions/cache@v6#junk\n"
+    )
+    self.assertEqual(junk_uses, "actions/cache@v6#junk")
+    self.assertFalse(_is_pinned_action_ref(junk_uses, "actions/cache", 4))
 
   def test_ci_omits_duplicate_standalone_prestep_tests(self):
     """Removes redundant standalone pre-steps already discovered by make test (GH-549)."""
