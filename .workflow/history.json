@@ -21797,5 +21797,86 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-658",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/658",
+    "title": "Guard run_workflow and swarm multi-agent fan-out behind mandatory ask_question confirmation",
+    "request": "Add run_workflow and swarm to hooks.json PreToolUse, enforce turn-local ask_question confirmation in lib/guards/fanout_guard.py, codify SCAR-TOOL-0025, rebuild scars_registry.db, and update rules and docs.",
+    "branch": "fix/658-guard-fanout-confirmation",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-25T06:20:49Z",
+    "completed_at": "2026-12-25T07:39:05Z",
+    "commit_sha": "408491079b01dd1f95d8520d819e0c01d1aaa4c7",
+    "pr_number": 674,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/674",
+    "closes_issue": true,
+    "tests_added": 14,
+    "scars_earned": [
+      "SCAR-TOOL-0025: Guard run_workflow and swarm multi-agent fan-out behind mandatory ask_question confirmation"
+    ],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 6,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0008",
+          "SCAR-LANG-PYTHON-MATH-0001",
+          "SCAR-LANG-PYTHON-WIRE-0001",
+          "SCAR-TEST-0050"
+        ],
+        "returned_not_cited": [
+          "SCAR-ARCH-0006",
+          "SCAR-ARCH-0023",
+          "SCAR-ASYNC-0010",
+          "SCAR-ASYNC-0013",
+          "SCAR-ASYNC-0019",
+          "SCAR-BUILD-0003",
+          "SCAR-DATA-0001",
+          "SCAR-DATA-0005",
+          "SCAR-DATA-0009",
+          "SCAR-GENUI-0011",
+          "SCAR-INV-0003",
+          "SCAR-LANG-PYTHON-SYS-0006",
+          "SCAR-REFACTOR-0001",
+          "SCAR-SEC-0004",
+          "SCAR-STATE-0029",
+          "SCAR-STORAGE-0014",
+          "SCAR-TEST-0001",
+          "SCAR-TEST-0029"
+        ],
+        "cited_not_returned": [
+          "SCAR-ARCH-0005",
+          "SCAR-ARCH-0009",
+          "SCAR-DOC-0016",
+          "SCAR-HCI-0008",
+          "SCAR-LANG-PYTHON-I18N-0001",
+          "SCAR-PROC-0095",
+          "SCAR-PROC-0099",
+          "SCAR-PROC-0108",
+          "SCAR-PROC-0124",
+          "SCAR-PROC-0159",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0045",
+          "SCAR-TOOL-0025"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 5
+      },
+      "review_chat_templates": {
+        "total_checked": 2,
+        "conforming": 2,
+        "violations": 0
+      }
+    }
   }
 ]
