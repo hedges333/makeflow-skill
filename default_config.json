@@ -77,6 +77,14 @@
   "release": {
     "promptOnFinish": true
   },
+  "notifications": {
+    "$comment": "Optional audio alert notifications for ask_question, hook ask/force_ask gates, and idle Stop turns. Set soundFile to a bundled CC0 sound name (ui_interaction_bell default, bell_hit, horns_tada, satisfy_fx, synth_trumpet_reverb, victory_fanfare), a file path (absolute, ~, or relative), 'bell' for /dev/tty terminal bell, or ''/'off'/'none' to disable. Env overrides: MAKEFILE_WORKFLOW_NOTIFICATIONS_SOUND_FILE, MAKEFILE_WORKFLOW_NOTIFICATIONS_ON_ASK_QUESTION, MAKEFILE_WORKFLOW_NOTIFICATIONS_ON_STOP, MAKEFILE_WORKFLOW_NOTIFICATIONS_ON_ERROR, MAKEFILE_WORKFLOW_NOTIFICATIONS_ACTIVE_TICKET_ONLY, and MAKEFLOW_DISABLE_ALERTS.",
+    "soundFile": "ui_interaction_bell",
+    "onAskQuestion": true,
+    "onStop": true,
+    "onError": true,
+    "activeTicketOnly": true
+  },
   "scars": {
     "databases": [
       ".workflow/scars/scars_registry.db",

@@ -30,6 +30,7 @@ Makeflow prevents those failures with five built-in mechanisms:
 3. **Built-in Socratic Deliberation**: Targets 15 and 20 run Socratic checks, invariant audits, BDD discovery, and doc impact analysis. No manual user prompt is needed.
 4. **Six Human Pause Gates**: The agent stops and waits for your chat approval at six gates. Gates cover Plan (`T20`), Blocker Triage (`T42`), Review (`T45`), Commit (`T50`), Push (`T60`), and Landing (`T75`).
 5. **Configurable Worker Modes**: Routine phases default to `"supervisor"` mode for prompt cache warmth. `adversarial-critic` defaults to `"subagent"` mode for independent review.
+6. **Audio Alert Notifications**: Hooks play a bundled CC0 sound (`ui_interaction_bell` default) when the agent asks a question or stops idle for human input. Run `python3 scripts/play_alert.py --test` to verify playback. Configure custom paths, `"bell"`, or silence under `notifications` in [Configuration and Models](docs/configuration.md).
 
 ---
 
@@ -155,4 +156,5 @@ Unofficially, this is Jobware or Coffeeware. If you like it, please [donate to b
   - [`emilybache/DiamondKata`](https://github.com/emilybache/DiamondKata) by Emily Bache (`MIT`).
   - [`emilybache/Racing-Car-Katas`](https://github.com/emilybache/Racing-Car-Katas) by Emily Bache (`MIT`).
 - **Design Patterns**: [Game Programming Patterns](https://gameprogrammingpatterns.com) by Robert Nystrom and *Design Patterns: Elements of Reusable Object-Oriented Software* by E. Gamma, R. Helm, R. Johnson, and J. Vlissides (Addison-Wesley, 1994).
+- **Audio Alert Sounds**: Six CC0 public-domain clips bundled in [`assets/sounds/`](./assets/sounds/) with source attributions in [`assets/sounds/CREDITS.md`](./assets/sounds/CREDITS.md).
 - **Vector 4 Reflexes**: Inspired by Francisco Grandón (`@fgrandon`) in the [*Antigravity Field Notes*](https://dev.to/fgrandon/series/45720) series.

@@ -21,6 +21,7 @@ from lib.config.agent_paths import (
 from lib.config.defaults import (
     DB_ENV_MAPPINGS,
     DEFAULT_WORKFLOW_CONFIG,
+    NOTIFICATIONS_SOUND_FILE_ENV_VAR,
     PLANNING_BDD_MODE_ENV_VAR,
     PLUGIN_ROOT,
     SCARS_ENV_VAR,
@@ -31,6 +32,7 @@ from lib.config.normalizers import (
     _apply_ci_env_overrides,
     _apply_forge_env_overrides,
     _apply_guards_env_overrides,
+    _apply_notifications_env_overrides,
     _apply_release_env_overrides,
     _apply_review_env_overrides,
     _apply_scars_env_overrides,
@@ -41,6 +43,7 @@ from lib.config.normalizers import (
     _normalize_ci_config,
     _normalize_forge_config,
     _normalize_guards_config,
+    _normalize_notifications_config,
     _normalize_planning_config,
     _normalize_release_config,
     _normalize_review_config,
@@ -289,6 +292,9 @@ class WorkflowConfigLoader:
     planning_cfg = _normalize_planning_config(merged_cfg.get("planning"))
     guards_cfg = _normalize_guards_config(merged_cfg.get("guards"))
     release_cfg = _normalize_release_config(merged_cfg.get("release"))
+    notifications_cfg = _normalize_notifications_config(
+        merged_cfg.get("notifications")
+    )
     testing_cfg = _normalize_testing_config(merged_cfg.get("testing"))
     sync_cfg = _normalize_sync_config(merged_cfg.get("sync"))
 
@@ -309,6 +315,11 @@ class WorkflowConfigLoader:
       env_applied.append(env_var)
 
     for env_var, _ in _apply_release_env_overrides(release_cfg, env=env_map):
+      env_applied.append(env_var)
+
+    for env_var, _ in _apply_notifications_env_overrides(
+        notifications_cfg, env=env_map
+    ):
       env_applied.append(env_var)
 
     for env_var, _ in _apply_review_env_overrides(review_cfg, env=env_map):
@@ -378,6 +389,7 @@ class WorkflowConfigLoader:
         "state": state_cfg,
         "sync": sync_cfg,
         "release": release_cfg,
+        "notifications": notifications_cfg,
         "testing": testing_cfg,
         "scars": scars_cfg,
         "semgrep": semgrep_cfg,
@@ -445,6 +457,86 @@ class WorkflowConfigLoader:
     workspace_paths = (payload or {}).get("workspacePaths") or []
     cfg, _ = self.get_workflow_config(workspace_paths)
     return cfg["guards"]["schedulePollMode"]
+
+  def load_notifications_config(
+      self, payload: Optional[Mapping[str, Any]] = None
+  ) -> Tuple[Dict[str, Any], str, str]:
+    """Loads cascaded ``notifications`` settings, sound base dir, and source label.
+
+    Tracks which configuration layer declared ``notifications.soundFile`` so
+    relative paths anchor to the user-global config directory when set in
+    user-global config, or to the workspace root when set in project-local
+    ``.workflow/config.json`` or ``MAKEFILE_WORKFLOW_NOTIFICATIONS_SOUND_FILE``.
+
+    Args:
+      payload: Optional hook payload dictionary containing ``workspacePaths``.
+
+    Returns:
+      Tuple of ``(notifications_dict, sound_base_dir, config_source_label)``.
+    """
+    ctx = self.context
+    env_map = self.env
+    raw_ws_paths = (payload or {}).get("workspacePaths") or []
+    ws_paths = [
+        ws.strip()
+        for ws in raw_ws_paths
+        if isinstance(ws, str) and ws.strip()
+    ]
+    if not ws_paths and ctx.workspace_dir:
+      ws_paths = [ctx.workspace_dir]
+
+    eff_plugin_root = (
+        safe_abspath(expand_user_path(ctx.plugin_root, home_dir=ctx.home_dir))
+        if ctx.plugin_root
+        else PLUGIN_ROOT
+    )
+    merged_cfg = load_default_config(plugin_root=ctx.plugin_root)
+    allow_cwd = ctx.workspace_dir != ""
+    loaded_layers, loaded_sources, _, _ = _load_cascaded_config_layers(
+        ws_paths,
+        agent=ctx.agent,
+        home_dir=ctx.home_dir,
+        allow_cwd_fallback=allow_cwd,
+    )
+
+    sound_base_dir = eff_plugin_root
+    for (layer_kind, layer_data), (cfg_path, _) in zip(
+        loaded_layers, loaded_sources
+    ):
+      merged_cfg = deep_merge(merged_cfg, layer_data)
+      raw_notif = layer_data.get("notifications")
+      if isinstance(raw_notif, dict) and isinstance(
+          raw_notif.get("soundFile"), str
+      ):
+        if layer_kind == "user_global":
+          sound_base_dir = os.path.dirname(cfg_path)
+        elif layer_kind == "project_local":
+          sound_base_dir = os.path.dirname(os.path.dirname(cfg_path))
+
+    notifications_cfg = _normalize_notifications_config(
+        merged_cfg.get("notifications")
+    )
+    env_applied = _apply_notifications_env_overrides(
+        notifications_cfg, env=env_map
+    )
+    if any(var == NOTIFICATIONS_SOUND_FILE_ENV_VAR for var, _ in env_applied):
+      if ws_paths:
+        sound_base_dir = safe_abspath(
+            expand_user_path(ws_paths[0], home_dir=ctx.home_dir)
+        )
+      else:
+        cwd = safe_getcwd()
+        sound_base_dir = cwd if cwd else eff_plugin_root
+
+    source = None
+    if len(loaded_sources) == 1:
+      source = loaded_sources[0][1]
+    elif len(loaded_sources) > 1:
+      source = " + ".join(label for _, label in loaded_sources)
+    if env_applied:
+      env_label = "env (" + ", ".join(var for var, _ in env_applied) + ")"
+      source = (source + " + " + env_label) if source else env_label
+    return notifications_cfg, sound_base_dir, source or "defaults"
 
   def resolve_workflow_config(self) -> Dict[str, Any]:
     """Resolves full cascaded workflow configuration including ``agyModelTiers``.
@@ -517,6 +609,9 @@ class WorkflowConfigLoader:
     config["planning"] = _normalize_planning_config(config.get("planning"))
     config["guards"] = _normalize_guards_config(config.get("guards"))
     config["release"] = _normalize_release_config(config.get("release"))
+    config["notifications"] = _normalize_notifications_config(
+        config.get("notifications")
+    )
     config["testing"] = _normalize_testing_config(config.get("testing"))
     config["sync"] = _normalize_sync_config(config.get("sync"))
 
@@ -574,6 +669,11 @@ class WorkflowConfigLoader:
         config["release"], env=env_map
     ):
       config["envOverrides"].append(f"{env_var}={flag}")
+
+    for env_var, val in _apply_notifications_env_overrides(
+        config["notifications"], env=env_map
+    ):
+      config["envOverrides"].append(f"{env_var}={val}")
 
     for env_var, val in _apply_review_env_overrides(
         config["review"], env=env_map
@@ -684,6 +784,39 @@ def load_schedule_poll_mode(payload=None, agent=None, home_dir=None) -> str:
   return WorkflowConfigLoader(context=ctx).load_schedule_poll_mode(payload)
 
 
+def load_notifications_config(
+    payload=None,
+    agent=None,
+    home_dir=None,
+    plugin_root=None,
+    workspace_dir=None,
+    *,
+    env: Optional[Mapping[str, str]] = None,
+) -> Tuple[Dict[str, Any], str, str]:
+  """Loads cascaded ``notifications`` settings, declaring base dir, and source label.
+
+  Args:
+    payload: Optional hook payload dictionary containing ``workspacePaths``.
+    agent: Optional agent profile name for resolving user-global config.
+    home_dir: Optional home directory override for tests.
+    plugin_root: Optional Makeflow plugin root directory override.
+    workspace_dir: Optional workspace directory override.
+    env: Optional environment mapping override.
+
+  Returns:
+    Tuple of ``(notifications_dict, sound_base_dir, config_source_label)``.
+  """
+  ctx = PathContext(
+      workspace_dir=workspace_dir,
+      agent=agent,
+      home_dir=home_dir,
+      plugin_root=plugin_root,
+  )
+  return WorkflowConfigLoader(context=ctx, env=env).load_notifications_config(
+      payload
+  )
+
+
 def resolve_workflow_config(
     workspace_dir=None,
     agent=None,
@@ -691,6 +824,7 @@ def resolve_workflow_config(
     plugin_root=None,
     *,
     context: Optional[PathContext] = None,
+    env: Optional[Mapping[str, str]] = None,
 ):
   """Resolves cascaded workflow configuration from global, workspace, and env layers.
 
@@ -705,6 +839,7 @@ def resolve_workflow_config(
     home_dir: Optional home directory override for isolated testing.
     plugin_root: Optional plugin root directory override.
     context: Optional bundled ``PathContext`` overriding legacy path kwargs.
+    env: Optional environment mapping override.
 
   Returns:
     Normalized workflow configuration dictionary including ``configSource``,
@@ -721,4 +856,4 @@ def resolve_workflow_config(
       home_dir=home_dir,
       plugin_root=plugin_root,
   )
-  return WorkflowConfigLoader(context=ctx).resolve_workflow_config()
+  return WorkflowConfigLoader(context=ctx, env=env).resolve_workflow_config()

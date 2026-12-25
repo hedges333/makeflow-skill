@@ -75,6 +75,21 @@ Returns:
   Validated schedule-polling guard mode (``"approve"``, ``"reason"``,
   ``"strict"``, or ``"allow"``).
 
+#### `WorkflowConfigLoader.load_notifications_config(self, payload: Optional[Mapping[str, Any]] = None) -> Tuple[Dict[str, Any], str, str]`
+
+Loads cascaded ``notifications`` settings, sound base dir, and source label.
+
+Tracks which configuration layer declared ``notifications.soundFile`` so
+relative paths anchor to the user-global config directory when set in
+user-global config, or to the workspace root when set in project-local
+``.workflow/config.json`` or ``MAKEFILE_WORKFLOW_NOTIFICATIONS_SOUND_FILE``.
+
+Args:
+  payload: Optional hook payload dictionary containing ``workspacePaths``.
+
+Returns:
+  Tuple of ``(notifications_dict, sound_base_dir, config_source_label)``.
+
 #### `WorkflowConfigLoader.resolve_workflow_config(self) -> Dict[str, Any]`
 
 Resolves full cascaded workflow configuration including ``agyModelTiers``.
@@ -149,7 +164,22 @@ Returns:
   Validated guard mode string (``"approve"``, ``"reason"``, ``"strict"``, or
   ``"allow"``).
 
-### `resolve_workflow_config(workspace_dir = None, agent = None, home_dir = None, plugin_root = None, *, context: Optional[PathContext] = None)`
+### `load_notifications_config(payload = None, agent = None, home_dir = None, plugin_root = None, workspace_dir = None, *, env: Optional[Mapping[str, str]] = None) -> Tuple[Dict[str, Any], str, str]`
+
+Loads cascaded ``notifications`` settings, declaring base dir, and source label.
+
+Args:
+  payload: Optional hook payload dictionary containing ``workspacePaths``.
+  agent: Optional agent profile name for resolving user-global config.
+  home_dir: Optional home directory override for tests.
+  plugin_root: Optional Makeflow plugin root directory override.
+  workspace_dir: Optional workspace directory override.
+  env: Optional environment mapping override.
+
+Returns:
+  Tuple of ``(notifications_dict, sound_base_dir, config_source_label)``.
+
+### `resolve_workflow_config(workspace_dir = None, agent = None, home_dir = None, plugin_root = None, *, context: Optional[PathContext] = None, env: Optional[Mapping[str, str]] = None)`
 
 Resolves cascaded workflow configuration from global, workspace, and env layers.
 
@@ -164,6 +194,7 @@ Args:
   home_dir: Optional home directory override for isolated testing.
   plugin_root: Optional plugin root directory override.
   context: Optional bundled ``PathContext`` overriding legacy path kwargs.
+  env: Optional environment mapping override.
 
 Returns:
   Normalized workflow configuration dictionary including ``configSource``,

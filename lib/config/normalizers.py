@@ -17,6 +17,7 @@ from lib.config.defaults import (
     CI_STR_ENV_MAPPINGS,
     DEFAULT_GUARDS_OUTPUT_LIMIT_MODE,
     DEFAULT_GUARDS_SCHEDULE_POLL_MODE,
+    DEFAULT_NOTIFICATIONS_SOUND_FILE,
     DEFAULT_REVIEW_AUTO_REMEDIATE,
     DEFAULT_REVIEW_AUTO_REMEDIATE_MAX_ROUNDS,
     DEFAULT_REVIEW_MIRROR_ARTIFACT,
@@ -36,6 +37,8 @@ from lib.config.defaults import (
     FORGE_STR_ENV_MAPPINGS,
     GUARDS_OUTPUT_LIMIT_MODE_ENV_VAR,
     GUARDS_SCHEDULE_POLL_MODE_ENV_VAR,
+    NOTIFICATIONS_BOOL_ENV_MAPPINGS,
+    NOTIFICATIONS_SOUND_FILE_ENV_VAR,
     RELEASE_PROMPT_ON_FINISH_ENV_VAR,
     REVIEW_AUTO_REMEDIATE_ENV_VAR,
     REVIEW_AUTO_REMEDIATE_MAX_ROUNDS_ENV_VAR,
@@ -906,4 +909,42 @@ def _apply_semgrep_env_overrides(
     if parsed_wait is not None:
       semgrep_cfg["lockWaitSeconds"] = parsed_wait
       applied.append((SEMGREP_LOCK_WAIT_ENV_VAR, parsed_wait))
+  return applied
+
+
+def _normalize_notifications_config(raw_notifications):
+  """Normalizes ``notifications`` configuration block to validated audio alert settings."""
+  notif_dict = (
+      raw_notifications if isinstance(raw_notifications, dict) else {}
+  )
+  raw_sound = notif_dict.get("soundFile")
+  sound_file = (
+      raw_sound.strip()
+      if isinstance(raw_sound, str)
+      else DEFAULT_NOTIFICATIONS_SOUND_FILE
+  )
+  normalized = {"soundFile": sound_file}
+  for key in ("onAskQuestion", "onStop", "onError", "activeTicketOnly"):
+    raw_flag = notif_dict.get(key)
+    normalized[key] = raw_flag if isinstance(raw_flag, bool) else True
+  return normalized
+
+
+def _apply_notifications_env_overrides(
+    notifications_cfg, env: Optional[Mapping[str, str]] = None
+):
+  """Applies validated ``notifications`` environment overrides onto ``notifications_cfg``."""
+  source = os.environ if env is None else env
+  applied = []
+  if NOTIFICATIONS_SOUND_FILE_ENV_VAR in source:
+    raw_sound = source.get(NOTIFICATIONS_SOUND_FILE_ENV_VAR)
+    if isinstance(raw_sound, str):
+      cleaned = raw_sound.strip()
+      notifications_cfg["soundFile"] = cleaned
+      applied.append((NOTIFICATIONS_SOUND_FILE_ENV_VAR, cleaned))
+  for env_var, key in NOTIFICATIONS_BOOL_ENV_MAPPINGS.items():
+    parsed = _parse_bool_env(source.get(env_var))
+    if parsed is not None:
+      notifications_cfg[key] = parsed
+      applied.append((env_var, parsed))
   return applied
