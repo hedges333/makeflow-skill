@@ -25,7 +25,10 @@ from lib.config import (
 )
 from lib.config.agent_paths import safe_abspath, safe_getcwd
 from lib.guards.turn_boundary import (
+    _is_planner_response_step,
     _step_effective_index,
+    _unwrap_json_val,
+    is_human_user_input_step,
     is_subagent_wakeup_step,
     load_transcript_steps,
     read_active_subagent,
@@ -51,7 +54,6 @@ _ASK_QUESTION_TOOL_NAMES = frozenset({"ask_question", "question"})
 _NORMAL_STOP_REASONS = frozenset({
     "NO_TOOL_CALL",
     "INJECTED_RESPONSE",
-    "TERMINAL_STEP_TYPE",
     "TERMINAL_CUSTOM_HOOK",
 })
 _ERROR_STOP_REASONS = frozenset({
@@ -753,6 +755,54 @@ def _is_subagent_active_for_stop(
   return True
 
 
+def _transcript_stop_suppression_reason(payload: Mapping[str, Any]) -> str:
+  """Returns a suppression reason when the Stop transcript belongs to a child worker.
+
+  Inspects ``payload["transcriptPath"]`` when it points to a readable,
+  non-empty JSONL transcript file:
+  1. Suppresses with ``"non_human_transcript"`` when the transcript contains
+     zero human ``USER_INPUT`` steps (silencing post-wakeup subagent Stop
+     races and untracked non-phase subagents).
+  2. Suppresses with ``"workflow_finish_step"`` when the final
+     ``PLANNER_RESPONSE`` step invoked the ``finish`` tool (silencing
+     ``run_workflow`` child workers regardless of ``terminationReason``).
+
+  Args:
+    payload: Antigravity ``Stop`` hook JSON dictionary.
+
+  Returns:
+    Non-empty skip reason string when playback must be suppressed, else ``""``.
+  """
+  raw_path = payload.get("transcriptPath")
+  transcript_path = raw_path.strip() if isinstance(raw_path, str) else ""
+  if not transcript_path or not os.path.isfile(transcript_path):
+    return ""
+
+  steps = load_transcript_steps(transcript_path)
+  if not steps:
+    return ""
+
+  if not any(is_human_user_input_step(step) for step in steps):
+    return "non_human_transcript"
+
+  for step in reversed(steps):
+    if is_human_user_input_step(step):
+      break
+    if not _is_planner_response_step(step):
+      continue
+    tool_calls = step.get("tool_calls")
+    if isinstance(tool_calls, list):
+      for tc in tool_calls:
+        if not isinstance(tc, dict):
+          continue
+        name = str(_unwrap_json_val(tc.get("name") or "")).strip()
+        if name == "finish":
+          return "workflow_finish_step"
+    break
+
+  return ""
+
+
 def maybe_play_pre_tool_alert(
     payload: Any,
     result: Any,
@@ -869,11 +919,15 @@ def maybe_play_stop_alert(
   Requires every precondition:
   1. Final hook decision is ``"allow"`` (never ``"continue"``).
   2. ``fullyIdle`` is ``True``.
-  3. ``terminationReason`` is not ``"USER_CANCELED"``.
+  3. ``terminationReason`` is a normal human-facing stop (excluding
+     ``"USER_CANCELED"`` and ``"TERMINAL_STEP_TYPE"``) or an error/limit stop.
   4. No subagent is active or pending wakeup in ``active_subagent.json``.
-  5. Matching ``onStop`` (normal stop reasons) or ``onError`` (error/limit
+  5. When ``transcriptPath`` is readable and non-empty, it contains at least one
+     human ``USER_INPUT`` step. The final ``PLANNER_RESPONSE`` step in the
+     current turn did not invoke the ``finish`` tool.
+  6. Matching ``onStop`` (normal stop reasons) or ``onError`` (error/limit
      stop reasons) toggle is True.
-  6. Active ticket exists when ``activeTicketOnly`` is True.
+  7. Active ticket exists when ``activeTicketOnly`` is True.
 
   Args:
     payload: Decoded Antigravity ``Stop`` hook payload dictionary.
@@ -927,6 +981,11 @@ def maybe_play_stop_alert(
   if _is_subagent_active_for_stop(payload, state_dir):
     return PlaybackOutcome(
         played=False, backend="", resolved_path="", reason="subagent_active"
+    )
+  transcript_skip = _transcript_stop_suppression_reason(payload)
+  if transcript_skip:
+    return PlaybackOutcome(
+        played=False, backend="", resolved_path="", reason=transcript_skip
     )
 
   notif_cfg, sound_base_dir, _ = load_notifications_config(

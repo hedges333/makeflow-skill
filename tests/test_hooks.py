@@ -44,11 +44,11 @@ def _load_module(name, path):
 
 
 def _clean_hook_env(home_dir, **overrides):
-  """Returns an environment isolated from host HOME and MAKEFILE_WORKFLOW_* vars (GH-269).
+  """Returns an environment isolated from host HOME, alerts, title escapes, and MAKEFILE_WORKFLOW_* vars (GH-269, GH-657).
 
   Args:
     home_dir: Ephemeral directory path assigned to ``HOME``.
-    **overrides: Explicit environment variables applied after scrubbing.
+    **overrides: Explicit environment variables applied after scrubbing and defaults.
 
   Returns:
     Environment dictionary safe for hook subprocesses and ``os.environ`` patches.
@@ -59,6 +59,8 @@ def _clean_hook_env(home_dir, **overrides):
       if not k.startswith("MAKEFILE_WORKFLOW_")
   }
   env["HOME"] = home_dir
+  env["MAKEFLOW_DISABLE_ALERTS"] = "1"
+  env["MAKEFLOW_DISABLE_TERMINAL_TITLE"] = "1"
   env.update(overrides)
   return env
 
@@ -2665,6 +2667,39 @@ class TestPreInvocationHookCli(unittest.TestCase):
       self.assertIn(
           "ARBITRARY_OUTPUT_LIMIT_BLOCKED", strict_out.get("reason", "")
       )
+
+  def test_clean_hook_env_defaults_alert_and_terminal_title_disable_and_allows_overrides(
+      self,
+  ):
+    """Verifies _clean_hook_env defaults alert and terminal-title disable vars and honors overrides (GH-657)."""
+    with tempfile.TemporaryDirectory() as fake_home:
+      # 1. Ambient env without disable flags or with explicit "0" still defaults to "1"
+      with mock.patch.dict(
+          os.environ,
+          {
+              "PATH": os.environ.get("PATH", ""),
+              "MAKEFLOW_DISABLE_ALERTS": "0",
+              "MAKEFLOW_DISABLE_TERMINAL_TITLE": "0",
+              "MAKEFILE_WORKFLOW_NOTIFICATIONS_SOUND_FILE": "horns_tada",
+          },
+          clear=True,
+      ):
+        env_default = _clean_hook_env(fake_home)
+        self.assertEqual(env_default["HOME"], fake_home)
+        self.assertEqual(env_default["MAKEFLOW_DISABLE_ALERTS"], "1")
+        self.assertEqual(env_default["MAKEFLOW_DISABLE_TERMINAL_TITLE"], "1")
+        self.assertNotIn(
+            "MAKEFILE_WORKFLOW_NOTIFICATIONS_SOUND_FILE", env_default
+        )
+
+        # 2. Explicit **overrides take precedence
+        env_override = _clean_hook_env(
+            fake_home,
+            MAKEFLOW_DISABLE_ALERTS="0",
+            MAKEFLOW_DISABLE_TERMINAL_TITLE="0",
+        )
+        self.assertEqual(env_override["MAKEFLOW_DISABLE_ALERTS"], "0")
+        self.assertEqual(env_override["MAKEFLOW_DISABLE_TERMINAL_TITLE"], "0")
 
 
 if __name__ == "__main__":

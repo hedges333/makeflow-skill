@@ -91,6 +91,8 @@ def _isolated_guard_env():
         if not k.startswith("MAKEFILE_WORKFLOW_")
     }
     clean_env["HOME"] = fake_home
+    clean_env["MAKEFLOW_DISABLE_ALERTS"] = "1"
+    clean_env["MAKEFLOW_DISABLE_TERMINAL_TITLE"] = "1"
     with (
         mock.patch.dict(os.environ, clean_env, clear=True),
         mock.patch("os.getcwd", return_value=hook_cwd),

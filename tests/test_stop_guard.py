@@ -50,6 +50,8 @@ def _clean_env(home_dir):
       if not k.startswith("MAKEFILE_WORKFLOW_")
   }
   env["HOME"] = home_dir
+  env["MAKEFLOW_DISABLE_ALERTS"] = "1"
+  env["MAKEFLOW_DISABLE_TERMINAL_TITLE"] = "1"
   return env
 
 
@@ -827,7 +829,7 @@ class TestStopHookAlertNotifications(unittest.TestCase):
               "workspacePaths": [ws_dir],
               "transcriptPath": tr_path,
               "fullyIdle": True,
-              "terminationReason": "TERMINAL_STEP_TYPE",
+              "terminationReason": "NO_TOOL_CALL",
           },
           spawned_out=spawned,
       )
@@ -1064,6 +1066,371 @@ class TestStopHookAlertNotifications(unittest.TestCase):
         )
       self.assertEqual(rc, 0, f"stderr={err.getvalue()}")
       self.assertEqual(json.loads(out.getvalue()), {"decision": "allow"})
+
+  def test_stop_guard_suppresses_terminal_step_type_even_when_on_stop_enabled(
+      self,
+  ) -> None:
+    """Suppresses TERMINAL_STEP_TYPE Stop alerts even when onStop=True while keeping NO_TOOL_CALL active (GH-657)."""
+    from lib.alert_sound import maybe_play_stop_alert
+
+    with _isolated_workspace(target="T20") as (ws_dir, _state_dir, tr_path, _home):
+      sound_file = os.path.join(ws_dir, "chime.mp3")
+      with open(sound_file, "wb") as f:
+        f.write(b"ID3dummy")
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          "w",
+          encoding="utf-8",
+      ) as f:
+        json.dump(
+            {
+                "notifications": {
+                    "soundFile": sound_file,
+                    "onStop": True,
+                    "onError": True,
+                    "activeTicketOnly": True,
+                }
+            },
+            f,
+        )
+      _write_jsonl(
+          tr_path,
+          [
+              {"step_index": 0, "type": "USER_INPUT", "content": "Work on GH-657"},
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Ready for review.",
+                  "tool_calls": [],
+              },
+          ],
+      )
+
+      spawned = []
+      dec = self._run_stop_script(
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "TERMINAL_STEP_TYPE",
+          },
+          spawned_out=spawned,
+      )
+      self.assertEqual(dec, {"decision": "allow"})
+      self.assertEqual(spawned, [])
+
+      outcome = maybe_play_stop_alert(
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "TERMINAL_STEP_TYPE",
+          },
+          {"decision": "allow"},
+          env={},
+          which_fn=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None,
+          popen_fn=lambda argv, **kw: spawned.append((argv, kw)),
+      )
+      self.assertFalse(outcome.played)
+      self.assertEqual(outcome.reason, "unrecognized_termination_reason")
+
+      # Control: legitimate human NO_TOOL_CALL stop still plays
+      self._run_stop_script(
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "NO_TOOL_CALL",
+          },
+          spawned_out=spawned,
+      )
+      self.assertEqual(len(spawned), 1)
+
+  def test_stop_guard_suppresses_non_human_subagent_transcripts_without_lock(
+      self,
+  ) -> None:
+    """Suppresses subagent Stop alerts when transcript lacks human USER_INPUT even without active_subagent.json (GH-657)."""
+    from lib.alert_sound import maybe_play_stop_alert
+
+    with _isolated_workspace(target="T40") as (ws_dir, _state_dir, tr_path, _home):
+      sound_file = os.path.join(ws_dir, "chime.mp3")
+      with open(sound_file, "wb") as f:
+        f.write(b"ID3dummy")
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          "w",
+          encoding="utf-8",
+      ) as f:
+        json.dump(
+            {
+                "notifications": {
+                    "soundFile": sound_file,
+                    "onStop": True,
+                    "onError": True,
+                    "activeTicketOnly": True,
+                }
+            },
+            f,
+        )
+
+      # Subagent transcript (e.g. post-wakeup adversarial-critic race or research/self subagent)
+      _write_jsonl(
+          tr_path,
+          [
+              {
+                  "step_index": 0,
+                  "type": "SYSTEM_MESSAGE",
+                  "source": "SYSTEM",
+                  "content": "You are adversarial-critic.",
+              },
+              {
+                  "step_index": 1,
+                  "type": "USER_INPUT",
+                  "source": "SYSTEM",
+                  "content": "Synthetic parent prompt.",
+              },
+              {
+                  "step_index": 2,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Review submitted.",
+                  "tool_calls": [],
+              },
+          ],
+      )
+
+      spawned = []
+      for reason in ("NO_TOOL_CALL", "ERROR"):
+        with self.subTest(terminationReason=reason):
+          dec = self._run_stop_script(
+              {
+                  "workspacePaths": [ws_dir],
+                  "transcriptPath": tr_path,
+                  "fullyIdle": True,
+                  "terminationReason": reason,
+              },
+              spawned_out=spawned,
+          )
+          self.assertEqual(dec, {"decision": "allow"})
+      self.assertEqual(spawned, [])
+
+      outcome = maybe_play_stop_alert(
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "NO_TOOL_CALL",
+          },
+          {"decision": "allow"},
+          env={},
+          which_fn=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None,
+          popen_fn=lambda argv, **kw: spawned.append((argv, kw)),
+      )
+      self.assertFalse(outcome.played)
+      self.assertEqual(outcome.reason, "non_human_transcript")
+
+      # Control: human USER_INPUT transcript plays normally
+      _write_jsonl(
+          tr_path,
+          [
+              {"step_index": 0, "type": "USER_INPUT", "content": "Review PR"},
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Pausing for approval.",
+                  "tool_calls": [],
+              },
+          ],
+      )
+      self._run_stop_script(
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "NO_TOOL_CALL",
+          },
+          spawned_out=spawned,
+      )
+      self.assertEqual(len(spawned), 1)
+
+  def test_stop_guard_suppresses_run_workflow_finish_tool_transcript(
+      self,
+  ) -> None:
+    """Suppresses Stop alerts when final PLANNER_RESPONSE invoked finish tool, but plays on later human turn (GH-657)."""
+    from lib.alert_sound import maybe_play_stop_alert
+
+    with _isolated_workspace(target="T30") as (ws_dir, _state_dir, tr_path, _home):
+      sound_file = os.path.join(ws_dir, "chime.mp3")
+      with open(sound_file, "wb") as f:
+        f.write(b"ID3dummy")
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          "w",
+          encoding="utf-8",
+      ) as f:
+        json.dump(
+            {
+                "notifications": {
+                    "soundFile": sound_file,
+                    "onStop": True,
+                    "onError": True,
+                    "activeTicketOnly": True,
+                }
+            },
+            f,
+        )
+
+      # Final PLANNER_RESPONSE invokes finish followed by trailing tool-result step
+      _write_jsonl(
+          tr_path,
+          [
+              {"step_index": 0, "type": "USER_INPUT", "content": "Run shard"},
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "",
+                  "tool_calls": [
+                      {"name": "finish", "args": {"summary": "done"}}
+                  ],
+              },
+              {
+                  "step_index": 2,
+                  "type": "GENERIC",
+                  "source": "MODEL",
+                  "content": "ok",
+              },
+          ],
+      )
+
+      spawned = []
+      dec = self._run_stop_script(
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "NO_TOOL_CALL",
+          },
+          spawned_out=spawned,
+      )
+      self.assertEqual(dec, {"decision": "allow"})
+      self.assertEqual(spawned, [])
+
+      outcome = maybe_play_stop_alert(
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "NO_TOOL_CALL",
+          },
+          {"decision": "allow"},
+          env={},
+          which_fn=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None,
+          popen_fn=lambda argv, **kw: spawned.append((argv, kw)),
+      )
+      self.assertFalse(outcome.played)
+      self.assertEqual(outcome.reason, "workflow_finish_step")
+
+      # Control: earlier turn called finish, later human turn ends normally -> plays
+      _write_jsonl(
+          tr_path,
+          [
+              {"step_index": 0, "type": "USER_INPUT", "content": "Run shard"},
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "",
+                  "tool_calls": [{"name": "finish", "args": {}}],
+              },
+              {"step_index": 2, "type": "USER_INPUT", "content": "Next task"},
+              {
+                  "step_index": 3,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Ready for your decision.",
+                  "tool_calls": [],
+              },
+          ],
+      )
+      self._run_stop_script(
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "NO_TOOL_CALL",
+          },
+          spawned_out=spawned,
+      )
+      self.assertEqual(len(spawned), 1)
+
+      # NBO-2: Earlier finish followed by new human USER_INPUT and pre-response ERROR plays
+      spawned.clear()
+      _write_jsonl(
+          tr_path,
+          [
+              {"step_index": 0, "type": "USER_INPUT", "content": "Run shard"},
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "",
+                  "tool_calls": [{"name": "finish", "args": {}}],
+              },
+              {"step_index": 2, "type": "USER_INPUT", "content": "Follow-up"},
+          ],
+      )
+      self._run_stop_script(
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "ERROR",
+          },
+          spawned_out=spawned,
+      )
+      self.assertEqual(len(spawned), 1)
+
+  def test_stop_guard_fails_open_on_empty_or_malformed_transcript_file(
+      self,
+  ) -> None:
+    """Fails open and plays Stop alert when transcriptPath exists but is empty or malformed JSONL (NBO-1, GH-657)."""
+    with _isolated_workspace(target="T20") as (ws_dir, _state_dir, tr_path, _home):
+      sound_file = os.path.join(ws_dir, "chime.mp3")
+      with open(sound_file, "wb") as f:
+        f.write(b"ID3dummy")
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          "w",
+          encoding="utf-8",
+      ) as f:
+        json.dump(
+            {
+                "notifications": {
+                    "soundFile": sound_file,
+                    "onStop": True,
+                    "onError": True,
+                    "activeTicketOnly": True,
+                }
+            },
+            f,
+        )
+
+      os.makedirs(os.path.dirname(tr_path), exist_ok=True)
+      for label, raw_content in (
+          ("empty_file", ""),
+          ("malformed_jsonl", "{not valid json\n[]\n"),
+      ):
+        with self.subTest(case=label):
+          with open(tr_path, "w", encoding="utf-8") as fh:
+            fh.write(raw_content)
+          spawned = []
+          dec = self._run_stop_script(
+              {
+                  "workspacePaths": [ws_dir],
+                  "transcriptPath": tr_path,
+                  "fullyIdle": True,
+                  "terminationReason": "NO_TOOL_CALL",
+              },
+              spawned_out=spawned,
+          )
+          self.assertEqual(dec, {"decision": "allow"})
+          self.assertEqual(len(spawned), 1)
 
 
 if __name__ == "__main__":

@@ -176,11 +176,15 @@ Evaluates ``Stop`` hook alert gates and spawns detached playback when warranted.
 Requires every precondition:
 1. Final hook decision is ``"allow"`` (never ``"continue"``).
 2. ``fullyIdle`` is ``True``.
-3. ``terminationReason`` is not ``"USER_CANCELED"``.
+3. ``terminationReason`` is a normal human-facing stop (excluding
+   ``"USER_CANCELED"`` and ``"TERMINAL_STEP_TYPE"``) or an error/limit stop.
 4. No subagent is active or pending wakeup in ``active_subagent.json``.
-5. Matching ``onStop`` (normal stop reasons) or ``onError`` (error/limit
+5. When ``transcriptPath`` is readable and non-empty, it contains at least one
+   human ``USER_INPUT`` step. The final ``PLANNER_RESPONSE`` step in the
+   current turn did not invoke the ``finish`` tool.
+6. Matching ``onStop`` (normal stop reasons) or ``onError`` (error/limit
    stop reasons) toggle is True.
-6. Active ticket exists when ``activeTicketOnly`` is True.
+7. Active ticket exists when ``activeTicketOnly`` is True.
 
 Args:
   payload: Decoded Antigravity ``Stop`` hook payload dictionary.
