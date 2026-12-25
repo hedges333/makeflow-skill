@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-TEST-0001",
+  "original_id": null,
+  "title": "Running Unit Tests Only on `--interp` While Shipping Compiled Static or JS Targets",
+  "category": "TEST",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring `utest` or `munit` test targets in `test.hxml` and CI pipelines for multi-target Haxe projects",
+  "wound": "The `--interp` (Eval) target is a dynamic UTF-8 interpreter without static primitive defaults, UTF-16 surrogate strings, or JS float-`Int` precision. Passing tests solely on `--interp` hides failures in HashLink, C++, JVM, or JavaScript target codegen, externs, and `-dce full` release builds.",
+  "trap": "Teams run fast `haxe test.hxml --interp` exclusively in CI and skip compiling or executing tests on production targets.",
+  "circuit_breaker": "If CI executes tests only on `--interp` for a project shipping compiled targets, stop and add target test runs.",
+  "reflex": "Use `--interp` for fast local Red-Green loops. Compile and execute `utest` or `munit` on every declared production target (including `-dce full`) in CI.",
+  "socratic_probe": "Could static-null defaults, UTF-16 surrogates, JS float math, or native externs break production after passing `--interp`? Should you stop and test every declared target?",
+  "keywords": [
+    "haxe --interp vs compiled target",
+    "haxe multi target test matrix",
+    "haxe utest CI target",
+    "haxe munit test.hxml",
+    "haxe hashlink test target",
+    "haxe js node test execution",
+    "haxe cpp test build",
+    "haxe eval interpreter differences",
+    "haxe target parity verification",
+    "haxe test release dce full",
+    "haxe cross platform test suite",
+    "haxe hxml target testing",
+    "haxe jvm target unit tests",
+    "haxe CI target test pipeline"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/compiler-usage.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

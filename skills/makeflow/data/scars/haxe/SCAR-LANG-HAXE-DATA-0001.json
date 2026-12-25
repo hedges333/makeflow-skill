@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-HAXE-DATA-0001",
+  "original_id": null,
+  "title": "Unbounded `Array` Reads and Writes Silently Padding Holes Instead of Throwing",
+  "category": "DATA",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Indexing Haxe `Array<T>` elements with computed, external, or loop-derived indices",
+  "wound": "Haxe `Array` indexing never throws an out-of-bounds exception. Out-of-bounds reads return target-dependent `null` or default primitives. Positive out-of-bounds writes pad holes with `null` or `0`, and negative writes are unspecified.",
+  "trap": "Developers coming from Java, C#, or Python assume `arr[idx]` throws a bounds exception on bad indices.",
+  "circuit_breaker": "If `Array` indexing uses external or computed indices without `idx >= 0 && idx < arr.length`, stop and guard bounds.",
+  "reflex": "Check `idx >= 0 && idx < arr.length` before indexed reads or writes. Use `haxe.ds.Vector` for fixed-length buffers.",
+  "socratic_probe": "Will `arr[idx]` silently return a default value or pad `null` holes when `idx` leaves `[0, arr.length)`? Should you stop and add explicit bounds checks?",
+  "keywords": [
+    "haxe Array indexing bounds",
+    "haxe Array out of range",
+    "haxe Array sparse padding",
+    "haxe Array length check",
+    "haxe haxe.ds.Vector fixed length",
+    "haxe ReadOnlyArray access",
+    "haxe dynamic array element lookup",
+    "haxe negative array index",
+    "haxe safe array helper",
+    "haxe slice index validation",
+    "haxe game entity array lookup",
+    "haxe Array push vs index assignment",
+    "haxe grid tile index lookup",
+    "haxe array subscript guard"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/std-Array.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-AST-0001",
+  "original_id": null,
+  "title": "Macro Context vs Runtime Classpath Leakage Without `#if macro` Separation",
+  "category": "AST",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing Haxe compile-time expression macros, build macros, or initialization macros alongside runtime library code",
+  "wound": "Macros execute inside the compiler Eval interpreter rather than the compilation target. Importing `haxe.macro.*` outside `#if macro` breaks non-macro target builds. Referencing `js.*`, `hl.*`, or target externs inside macro bodies fails during macro compilation.",
+  "trap": "Developers place macro functions and runtime classes in one unguarded module and mix `sys.*`, `haxe.macro.*`, and target APIs.",
+  "circuit_breaker": "If a module mixes `haxe.macro.*` imports with runtime target APIs without `#if macro` guards, stop and split it.",
+  "reflex": "Place compile-time helpers in dedicated `*Macro.hx` modules or guard macro code with `#if macro ... #end`. Keep runtime code free of `haxe.macro` types.",
+  "socratic_probe": "Does this module mix `haxe.macro` compile-time APIs with runtime target code without `#if macro`? Should you stop and isolate macro logic into a `*Macro.hx` module?",
+  "keywords": [
+    "haxe #if macro",
+    "haxe macro classpath separation",
+    "haxe haxe.macro.Context",
+    "haxe macro eval interpreter",
+    "haxe build macro module",
+    "haxe expression macro import",
+    "haxe initialization macro",
+    "haxe separate macro runtime code",
+    "haxe js extern inside macro",
+    "haxe macro helper class",
+    "haxe compile time code generation",
+    "haxe target API macro boundary",
+    "haxe macro sys import guard",
+    "haxe split Macro.hx module"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/macro-context.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

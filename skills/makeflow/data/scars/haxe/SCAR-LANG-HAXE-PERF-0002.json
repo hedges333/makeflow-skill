@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-PERF-0002",
+  "original_id": null,
+  "title": "Quadratic `+=` String Concatenation in Loops Instead of `StringBuf`",
+  "category": "PERF",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Assembling large strings, templates, CSV exports, or log buffers iteratively in Haxe",
+  "wound": "Haxe `String` values are immutable across targets. Appending with `out += chunk` inside loops copies the full prefix on every iteration. Large outputs then suffer quadratic time and heavy GC pressure.",
+  "trap": "Developers build multiline reports or serialized output with repeated `+=` concatenation inside `for` or `while` loops.",
+  "circuit_breaker": "",
+  "reflex": "Accumulate loop text in `StringBuf` using `add()` or `addChar()`, then call `toString()` once. Use `haxe.io.BytesBuffer` for iterative binary assembly.",
+  "socratic_probe": "Does this loop allocate a new immutable `String` on every iteration via `+=`? Would `StringBuf` or `haxe.io.BytesBuffer` keep assembly linear?",
+  "keywords": [
+    "haxe StringBuf",
+    "haxe string concatenation loop",
+    "haxe build large string",
+    "haxe StringBuf.add toString",
+    "haxe BytesBuffer binary builder",
+    "haxe Array.join string assembly",
+    "haxe template rendering buffer",
+    "haxe CSV report string builder",
+    "haxe reduce string GC allocations",
+    "haxe mutable string buffer",
+    "haxe loop text accumulation",
+    "haxe StringBuf.addChar",
+    "haxe StringBuf.addSub",
+    "haxe log buffer formatting"
+  ],
+  "license": "MIT",
+  "reference_source": "Haxe Standard Library Documentation (HaxeFoundation/haxe)",
+  "reference_url": "https://api.haxe.org/StringBuf.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

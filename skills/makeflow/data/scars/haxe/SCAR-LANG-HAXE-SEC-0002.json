@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-HAXE-SEC-0002",
+  "original_id": null,
+  "title": "`Sys.command` and `sys.io.Process` Shell Interpolation When `args` Is Omitted",
+  "category": "SEC",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Spawning external CLI binaries from Haxe system targets using `Sys.command` or `new sys.io.Process`",
+  "wound": "Calling `Sys.command(cmd)` or `new Process(cmd)` with `args == null` passes `cmd` to the OS shell (`sh -c` or `cmd.exe`). The shell interprets spaces, pipes, and backticks, enabling command injection from untrusted inputs.",
+  "trap": "Developers build a command string with interpolation (`'git show $ref'`) and pass it as a single argument without `args`.",
+  "circuit_breaker": "If `Sys.command` or `new sys.io.Process` omits the `args:Array<String>` parameter, stop immediately and pass an argument array.",
+  "reflex": "Pass the executable path as `cmd` and an explicit `Array<String>` as `args` (even `[]`). Haxe then invokes the binary without shell interpolation.",
+  "socratic_probe": "Does this `Sys.command` or `sys.io.Process` call omit the `args` array and invoke the OS shell? Should you stop and pass an explicit `Array<String>`?",
+  "keywords": [
+    "haxe Sys.command",
+    "haxe sys.io.Process args",
+    "haxe spawn external command",
+    "haxe run child process CLI",
+    "haxe subprocess argument escaping",
+    "haxe shell quoting command execution",
+    "haxe exec external binary",
+    "haxe CLI tool wrapper haxe",
+    "haxe git command from haxe",
+    "haxe safe subprocess invocation",
+    "haxe Process constructor arguments",
+    "haxe array args Sys.command",
+    "haxe system target shell command",
+    "haxe invoke binary with arguments"
+  ],
+  "license": "MIT",
+  "reference_source": "Haxe Standard Library Documentation (HaxeFoundation/haxe)",
+  "reference_url": "https://api.haxe.org/Sys.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

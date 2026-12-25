@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-HAXE-WIRE-0002",
+  "original_id": null,
+  "title": "`haxe.io.Input` Default Little-Endian Byte Order and `haxe.io.Eof` Stream Termination",
+  "category": "WIRE",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading or writing binary protocols, file headers, or network streams with `haxe.io.Input`, `Output`, `BytesInput`, or `BytesOutput`",
+  "wound": "`haxe.io.Input` and `haxe.io.Output` default `bigEndian` to `false` (little-endian), corrupting big-endian network protocol integers when left unset. Additionally, `Input.readByte` and `readLine` signal end-of-stream by throwing `haxe.io.Eof` instead of returning `null` or `-1`.",
+  "trap": "Developers assume network byte order or write `while ((line = input.readLine()) != null)` expecting a sentinel return value.",
+  "circuit_breaker": "If binary stream code omits an explicit `bigEndian` setting or reads `Input` without catching `haxe.io.Eof`, stop and fix both.",
+  "reflex": "Set `stream.bigEndian = true` or `false` explicitly at stream creation. Handle `catch (_:haxe.io.Eof)` as normal end-of-stream termination.",
+  "socratic_probe": "Did you set `bigEndian` explicitly for this binary format and catch `haxe.io.Eof` on stream reads? Should you stop and guard both protocol invariants?",
+  "keywords": [
+    "haxe haxe.io.Input",
+    "haxe haxe.io.Output",
+    "haxe haxe.io.BytesInput",
+    "haxe haxe.io.BytesOutput",
+    "haxe haxe.io.Eof",
+    "haxe bigEndian little endian",
+    "haxe binary protocol parser",
+    "haxe readLine end of file",
+    "haxe readInt32 byte order",
+    "haxe network byte order stream",
+    "haxe Bytes stream reading",
+    "haxe stream EOF loop",
+    "haxe binary file header parsing",
+    "haxe readUInt16 bigEndian"
+  ],
+  "license": "MIT",
+  "reference_source": "Haxe Standard Library Documentation (HaxeFoundation/haxe)",
+  "reference_url": "https://api.haxe.org/haxe/io/Input.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

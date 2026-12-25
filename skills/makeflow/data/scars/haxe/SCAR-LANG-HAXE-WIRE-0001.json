@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-HAXE-WIRE-0001",
+  "original_id": null,
+  "title": "`haxe.Json.parse` Returning Unvalidated `Dynamic` and Target-Divergent `Json.stringify` Encoding",
+  "category": "WIRE",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Parsing external JSON payloads or serializing `Map`, `enum`, `Date`, or class instances with `haxe.Json`",
+  "wound": "`haxe.Json.parse` returns `Dynamic`. Assigning its result directly to a `typedef` performs zero runtime schema checks, causing crashes on static targets when fields mismatch. `Json.stringify` also encodes `Map`, `enum`, and class instances inconsistently across targets.",
+  "trap": "Developers cast `var cfg:Config = haxe.Json.parse(raw)` without field checks and pass `Map` or class instances straight to `Json.stringify`.",
+  "circuit_breaker": "If external `haxe.Json.parse` output is assigned straight to a `typedef` without validation, stop and validate fields explicitly.",
+  "reflex": "Parse JSON into `DynamicAccess<Any>` and validate every required field at the boundary. Convert `Map` or class objects into plain structures before `Json.stringify`.",
+  "socratic_probe": "Does assigning `haxe.Json.parse` directly to a `typedef` skip runtime field checks? Should you stop and validate fields via `DynamicAccess` and normalize objects before `Json.stringify`?",
+  "keywords": [
+    "haxe haxe.Json.parse",
+    "haxe haxe.Json.stringify",
+    "haxe JSON typedef validation",
+    "haxe DynamicAccess json decoding",
+    "haxe serialize Map to JSON",
+    "haxe serialize enum to JSON",
+    "haxe native JSON encoder difference",
+    "haxe parse external API JSON",
+    "haxe JSON replacer callback",
+    "haxe typed JSON parser",
+    "haxe config JSON loading",
+    "haxe cross target JSON format",
+    "haxe decode REST payload JSON",
+    "haxe validate JSON schema fields"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/std-Json.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

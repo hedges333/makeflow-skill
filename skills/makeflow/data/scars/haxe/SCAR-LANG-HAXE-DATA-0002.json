@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-HAXE-DATA-0002",
+  "original_id": null,
+  "title": "Comparing Method References With `==` Instead of `Reflect.compareMethods`",
+  "category": "DATA",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Removing event listeners, comparing callback references, or deduplicating instance methods in Haxe",
+  "wound": "Accessing an instance method (`obj.onTick`) creates a fresh bound closure on several Haxe targets (`js`, `cpp`, `hl`). Comparing two references to the same method with `==` returns `false`, so `listeners.remove(obj.onTick)` silently leaves stale callbacks attached.",
+  "trap": "Developers store instance method callbacks in an `Array` and call `array.remove(this.handler)` or `cb1 == cb2`.",
+  "circuit_breaker": "If code compares or removes function references with `==` or `Array.remove`, stop and switch comparison logic.",
+  "reflex": "Compare method closures with `Reflect.compareMethods(a, b)`, or return an explicit unsubscribe closure or token handle from `subscribe()`.",
+  "socratic_probe": "Could `listeners.remove(obj.handler)` leave a callback subscribed because `==` compares distinct bound closures? Should you stop and use `Reflect.compareMethods` or subscription tokens?",
+  "keywords": [
+    "haxe Reflect.compareMethods",
+    "haxe remove event listener",
+    "haxe function equality comparison",
+    "haxe bound method closure",
+    "haxe observer unsubscribe callback",
+    "haxe signal handler remove",
+    "haxe Array.remove callback",
+    "haxe deduplicate function list",
+    "haxe instance method reference",
+    "haxe event emitter listener",
+    "haxe subscription token handle",
+    "haxe callback identity check",
+    "haxe detach observer method",
+    "haxe compare closure references"
+  ],
+  "license": "MIT",
+  "reference_source": "Haxe Standard Library Documentation (HaxeFoundation/haxe)",
+  "reference_url": "https://api.haxe.org/Reflect.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

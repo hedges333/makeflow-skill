@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-SYNTAX-0001",
+  "original_id": null,
+  "title": "Unqualified Non-Inline Identifier in `switch case` Capturing Every Value",
+  "category": "SYNTAX",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing `switch` pattern-matching expressions against constants, variables, or enum constructors in Haxe",
+  "wound": "In a Haxe `switch`, a bare identifier in `case myTarget:` that is not `inline` or an enum constructor binds a new capture variable. That capture matches every input and makes later branches unreachable.",
+  "trap": "Developers write `case expectedId:` expecting an equality comparison against an outer variable or non-inline static field.",
+  "circuit_breaker": "If a `switch case` references a non-inline variable or runtime value directly, stop and add a guard or `inline final`.",
+  "reflex": "Declare constant case targets as `inline final` or `enum abstract`. Write `case var v:` for captures and `case v if (v == expected):` for variables.",
+  "socratic_probe": "Could `case identifier:` bind a catch-all capture variable instead of comparing your outer variable? Should you stop and use `inline final`, `case var`, or a guard?",
+  "keywords": [
+    "haxe switch case variable capture",
+    "haxe pattern matching switch",
+    "haxe switch compare variable",
+    "haxe case guard if expression",
+    "haxe inline final constant switch",
+    "haxe case var explicit capture",
+    "haxe switch enum constructor",
+    "haxe switch against runtime value",
+    "haxe pattern matching constant",
+    "haxe switch exhaustiveness haxe",
+    "haxe enum abstract switch",
+    "haxe catch all switch branch",
+    "haxe switch static field value",
+    "haxe destructuring switch pattern"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/lf-pattern-matching-variable-capture.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

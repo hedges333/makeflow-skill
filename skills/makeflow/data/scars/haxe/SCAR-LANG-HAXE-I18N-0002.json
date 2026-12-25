@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-I18N-0002",
+  "original_id": null,
+  "title": "`StringTools.fastCodeAt` Unchecked Bounds and NUL-Byte Termination Traps",
+  "category": "I18N",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Scanning strings with `StringTools.fastCodeAt` in lexers, parsers, or hot text loops",
+  "wound": "`StringTools.fastCodeAt(s, index)` has unspecified behavior for negative indices or `index > s.length`. It also breaks on embedded NUL (`\\0`) bytes because several targets represent EOF as `0`.",
+  "trap": "Developers replace `charCodeAt` with `fastCodeAt` inside loops without validating `0 <= index <= s.length` or guarding embedded NUL bytes.",
+  "circuit_breaker": "If `StringTools.fastCodeAt` reads unchecked indices or binary-derived strings that may contain `\\0`, stop and guard bounds.",
+  "reflex": "Check `index >= 0 && index < s.length` before calling `StringTools.fastCodeAt` and test EOF with `StringTools.isEof(c)`. Use `haxe.io.Bytes` for binary buffers.",
+  "socratic_probe": "Could `StringTools.fastCodeAt` read past `s.length` or misread an embedded `\\0` character as EOF? Should you stop and guard index bounds or use `Bytes`?",
+  "keywords": [
+    "haxe StringTools.fastCodeAt",
+    "haxe StringTools.isEof",
+    "haxe fast string lexer loop",
+    "haxe charCodeAt vs fastCodeAt",
+    "haxe string parser character scan",
+    "haxe null byte string scanning",
+    "haxe high performance string loop",
+    "haxe hot loop character code",
+    "haxe tokenizer string index",
+    "haxe haxe.io.Bytes binary parser",
+    "haxe StringTools performance",
+    "haxe EOF sentinel character",
+    "haxe fast ascii scanner",
+    "haxe parser lookahead index"
+  ],
+  "license": "MIT",
+  "reference_source": "Haxe Standard Library Documentation (HaxeFoundation/haxe)",
+  "reference_url": "https://api.haxe.org/StringTools.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

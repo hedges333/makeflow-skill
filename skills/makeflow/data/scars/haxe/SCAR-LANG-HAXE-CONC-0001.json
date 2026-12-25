@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-CONC-0001",
+  "original_id": null,
+  "title": "Unsynchronized Shared `Array` and `Map` Mutation Across `sys.thread.Thread` Workers",
+  "category": "CONC",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Spawning background threads with `sys.thread.Thread` on `target.threaded` platforms (`cpp`, `hl`, `jvm`, `cs`, `neko`, `eval`)",
+  "wound": "Standard Haxe `Array` and `Map` structures are not thread-safe. Concurrent reads and writes across `sys.thread.Thread` workers corrupt internal buffers, drop updates, or abort native processes unpredictably.",
+  "trap": "Developers share mutable collections across worker closures assuming Haxe's GC makes container access safe across threads.",
+  "circuit_breaker": "If multiple `sys.thread.Thread` workers mutate a shared `Array` or `Map` without synchronization, stop and add locking or message passing.",
+  "reflex": "Pass immutable messages via `sys.thread.Deque` or guard shared state with `sys.thread.Mutex` on normal and exception paths. Guard threaded code with `#if target.threaded`.",
+  "socratic_probe": "Can two `sys.thread.Thread` workers touch this shared `Array` or `Map` concurrently? Should you stop and coordinate via `sys.thread.Deque` or `sys.thread.Mutex`?",
+  "keywords": [
+    "haxe sys.thread.Thread",
+    "haxe sys.thread.Mutex",
+    "haxe sys.thread.Deque",
+    "haxe sys.thread.Lock",
+    "haxe target.threaded define",
+    "haxe Thread.create background worker",
+    "haxe Thread.createWithEventLoop",
+    "haxe thread safe collection",
+    "haxe cross thread message passing",
+    "haxe shared state synchronization",
+    "haxe multithreaded cpp hl jvm",
+    "haxe EventLoop worker thread",
+    "haxe worker pool queue haxe",
+    "haxe sys.thread.Tls storage"
+  ],
+  "license": "MIT",
+  "reference_source": "Haxe Standard Library Documentation (HaxeFoundation/haxe)",
+  "reference_url": "https://api.haxe.org/sys/thread/Thread.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

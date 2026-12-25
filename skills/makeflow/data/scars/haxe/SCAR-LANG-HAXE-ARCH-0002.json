@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-HAXE-ARCH-0002",
+  "original_id": null,
+  "title": "Scattering `#if` Target Conditionals Across Domain Classes Instead of Isolated Platform Adapters",
+  "category": "ARCH",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Supporting multiple Haxe compilation targets (such as JS, HashLink, C++, JVM, or `--interp`) in one codebase",
+  "wound": "Scattering `#if js`, `#if sys`, `#if hl`, or `#if cpp` blocks inside domain services couples business logic to host platforms. Inactive branches stay un-typechecked until another target compiles, and headless `--interp` unit tests break.",
+  "trap": "Developers drop quick `#if js ... #elseif sys ... #end` branches directly inside business services instead of defining a narrow adapter seam.",
+  "circuit_breaker": "If domain services contain target `#if` blocks for I/O, clocks, or storage, stop and extract a platform adapter interface.",
+  "reflex": "Define target-agnostic domain interfaces and isolate `#if` blocks inside thin platform adapter classes. Inject test doubles into `--interp` suites.",
+  "socratic_probe": "Do `#if` target conditionals inside this domain class hide un-typechecked branches and block `--interp` tests? Should you stop and isolate platform code behind an adapter interface?",
+  "keywords": [
+    "haxe #if conditional compilation architecture",
+    "haxe cross target platform adapter",
+    "haxe target agnostic domain layer",
+    "haxe isolate #if js #if sys",
+    "haxe headless interp unit testing",
+    "haxe platform abstraction interface",
+    "haxe multi target haxe project",
+    "haxe dependency injection haxe",
+    "haxe target specific implementation",
+    "haxe decouple host APIs",
+    "haxe untypechecked conditional branch",
+    "haxe clean architecture haxe",
+    "haxe storage adapter interface",
+    "haxe conditional compilation boundary"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/lf-condition-compilation.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

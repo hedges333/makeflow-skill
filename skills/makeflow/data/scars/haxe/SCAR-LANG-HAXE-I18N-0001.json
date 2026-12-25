@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-I18N-0001",
+  "original_id": null,
+  "title": "`String.length` and `charAt` Code-Unit vs Unicode Code-Point Divergence Across Targets",
+  "category": "I18N",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Measuring, slicing, or iterating Unicode text containing emoji or non-BMP characters across Haxe targets",
+  "wound": "`String` uses UTF-16 on `js`, `cpp`, `hl`, `jvm`, and `cs` (`target.utf16`), UTF-8 on `lua` and `eval`, and UCS-2/4 on `python`. Calling `String.length`, `charAt`, or `substr` on non-BMP text counts UTF-16 surrogates as two units and splits characters inconsistently.",
+  "trap": "Developers assume `s.length` and `s.substr(0, n)` operate on Unicode code points identically on every target.",
+  "circuit_breaker": "If text handling slices or measures international or emoji strings using raw `String.length` or `substr`, stop and use `UnicodeString`.",
+  "reflex": "Wrap text in `UnicodeString` for cross-target length, indexing, and slicing. Iterate code points using `haxe.iterators.StringIteratorUnicode`.",
+  "socratic_probe": "Could non-BMP characters or emoji split surrogate pairs under `String.length` and `substr` on `target.utf16` targets? Should you stop and use `UnicodeString`?",
+  "keywords": [
+    "haxe UnicodeString",
+    "haxe String.length unicode",
+    "haxe target.utf16 string",
+    "haxe StringIteratorUnicode",
+    "haxe non-BMP emoji slicing",
+    "haxe UTF-16 surrogate pair",
+    "haxe cross target string length",
+    "haxe String.substr unicode",
+    "haxe String.charCodeAt unicode",
+    "haxe international text processing",
+    "haxe utf8 vs utf16 haxe",
+    "haxe code point iteration",
+    "haxe target.unicode define",
+    "haxe truncate user display text"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/std-String-unicode.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

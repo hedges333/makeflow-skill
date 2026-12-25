@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-HAXE-SEC-0001",
+  "original_id": null,
+  "title": "`haxe.Unserializer.run` Instantiating Arbitrary Classpath Types From Untrusted Payloads",
+  "category": "SEC",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Deserializing network messages, save files, cookies, or RPC payloads using `haxe.Serializer` and `haxe.Unserializer`",
+  "wound": "`haxe.Unserializer.run` resolves arbitrary class and enum names on the classpath via `DEFAULT_RESOLVER` and instantiates them with `Type.createEmptyInstance`. Feeding untrusted input lets attackers forge unexpected objects and invoke `hxUnserialize` hooks.",
+  "trap": "Developers choose `haxe.Serializer` over JSON for external saves or network RPC because it round-trips Haxe classes automatically.",
+  "circuit_breaker": "If `haxe.Unserializer` parses untrusted external bytes or network input, stop immediately and switch formats or restrict resolution.",
+  "reflex": "Use `haxe.Json` with explicit schema validation for untrusted data. When `haxe.Unserializer` is unavoidable, inject a strict allowlist `TypeResolver` via `setResolver()`.",
+  "socratic_probe": "Could untrusted external input reach `haxe.Unserializer` and instantiate arbitrary classes via `DEFAULT_RESOLVER`? Should you halt and switch to validated `haxe.Json` or an allowlist resolver?",
+  "keywords": [
+    "haxe haxe.Unserializer",
+    "haxe haxe.Serializer",
+    "haxe DEFAULT_RESOLVER",
+    "haxe setResolver allowlist",
+    "haxe deserialize save file",
+    "haxe RPC object serialization",
+    "haxe untrusted payload parsing",
+    "haxe hxUnserialize custom hook",
+    "haxe Type.resolveClass security",
+    "haxe network message serialization",
+    "haxe JSON vs Serializer",
+    "haxe safe object deserialization",
+    "haxe Unserializer TypeResolver",
+    "haxe game save file format"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/std-serialization.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
