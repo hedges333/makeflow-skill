@@ -50,8 +50,8 @@
   "license": "MIT",
   "reference_source": "Python 3 Documentation (subprocess.Popen, signal, threading.RLock)",
   "reference_url": "https://docs.python.org/3/library/subprocess.html#subprocess.Popen",
-  "lifecycle": "active",
-  "enforced_by": null,
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SYS-0006.yaml",
   "active": 1,
   "vetted": 1
 }

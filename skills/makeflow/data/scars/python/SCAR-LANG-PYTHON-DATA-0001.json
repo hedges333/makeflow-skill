@@ -55,8 +55,8 @@
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (Programming FAQ)",
   "reference_url": "https://docs.python.org/3/faq/programming.html#why-are-default-values-shared-between-objects",
-  "lifecycle": "active",
-  "enforced_by": null,
+  "lifecycle": "automated",
+  "enforced_by": "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-DATA-0001.yaml",
   "active": 1,
   "vetted": 1
 }

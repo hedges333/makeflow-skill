@@ -1,0 +1,13 @@
+rules:
+  - id: SCAR-LANG-PYTHON-SYS-0005
+    languages: [python]
+    severity: ERROR
+    message: "SCAR-LANG-PYTHON-SYS-0005: shutil.copy2 and shutil.copystat invoke metadata/ownership syscalls that fail with EPERM across system users. Copy file contents only with shutil.copyfile."
+    pattern-either:
+      - pattern: shutil.copy2(...)
+      - pattern: shutil.copystat(...)
+    metadata:
+      scar_id: SCAR-LANG-PYTHON-SYS-0005
+      license: MIT
+      author: makeflow
+      category: SYS

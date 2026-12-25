@@ -120,6 +120,22 @@ Args:
 Returns:
   List of detected ``Violation`` records, or an empty list if unreadable.
 
+### `check_missing_package_init(src_dir: str, repo_root: Optional[str] = None) -> List[Violation]`
+
+Detects Python library package directories missing ``__init__.py`` (SCAR-LANG-PYTHON-ARCH-0003).
+
+Excludes non-package entrypoint and test directories (such as ``scripts/`` and
+``tests/``) as well as ignored tooling directories from ``SKIP_SCAN_DIRS``.
+
+Args:
+  src_dir: Source package directory to inspect recursively.
+  repo_root: Optional repository root directory used to avoid requiring
+    ``__init__.py`` at the repository root itself.
+
+Returns:
+  List of ``MISSING_PACKAGE_INIT`` ``Violation`` records tagged with
+  ``SCAR-LANG-PYTHON-ARCH-0003``.
+
 ### `get_git_modified_files(repo_root: str, src_dir: str) -> Optional[List[str]]`
 
 Discovers git modified or untracked Python files inside src_dir.

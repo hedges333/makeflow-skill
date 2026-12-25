@@ -1,0 +1,21 @@
+rules:
+  - id: SCAR-SH-0004
+    languages: [regex]
+    severity: ERROR
+    paths:
+      include:
+        - "*.sh"
+        - "*.bash"
+        - "**/*.sh"
+        - "**/*.bash"
+        - ".github/workflows/*.yml"
+        - ".github/workflows/*.yaml"
+        - "**/.github/workflows/*.yml"
+        - "**/.github/workflows/*.yaml"
+    message: 'SCAR-SH-0004: Makefile double-dollar escaping ($$VAR or $${VAR}) leaked into a standalone shell script or CI workflow expands $$ to the shell PID. Use single-dollar "$VAR" or "${VAR}" outside Makefiles.'
+    pattern-regex: '(?m)^(?:[^\n#'']|''[^''\n]*'')*(?<!\\)(?<!\$)\$\$(?:[A-Za-z_][A-Za-z0-9_]*|\{[A-Za-z_][A-Za-z0-9_]*\})'
+    metadata:
+      scar_id: SCAR-SH-0004
+      license: MIT
+      author: makeflow
+      category: SH

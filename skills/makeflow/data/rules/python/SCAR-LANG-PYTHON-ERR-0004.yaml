@@ -1,0 +1,90 @@
+rules:
+  - id: SCAR-LANG-PYTHON-ERR-0004
+    languages: [python]
+    severity: ERROR
+    message: "SCAR-LANG-PYTHON-ERR-0004: return, break, or continue inside a finally block silently swallows active exceptions. Keep finally strictly for resource cleanup and move control flow outside finally."
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: |
+                  try:
+                    ...
+                  finally:
+                    $...FINALLY
+              - pattern: |
+                  try:
+                    ...
+                  except ...:
+                    ...
+                  finally:
+                    $...FINALLY
+              - pattern: |
+                  try:
+                    ...
+                  except ...:
+                    ...
+                  else:
+                    ...
+                  finally:
+                    $...FINALLY
+          - metavariable-pattern:
+              metavariable: $...FINALLY
+              patterns:
+                - pattern-either:
+                    - pattern: return ...
+                    - pattern: return
+                - pattern-not-inside: |
+                    def $INNER(...):
+                      ...
+                - pattern-not-inside: |
+                    async def $INNER(...):
+                      ...
+      - patterns:
+          - pattern-either:
+              - pattern: |
+                  try:
+                    ...
+                  finally:
+                    $...FINALLY
+              - pattern: |
+                  try:
+                    ...
+                  except ...:
+                    ...
+                  finally:
+                    $...FINALLY
+              - pattern: |
+                  try:
+                    ...
+                  except ...:
+                    ...
+                  else:
+                    ...
+                  finally:
+                    $...FINALLY
+          - metavariable-pattern:
+              metavariable: $...FINALLY
+              patterns:
+                - pattern-either:
+                    - pattern: break
+                    - pattern: continue
+                - pattern-not-inside: |
+                    def $INNER(...):
+                      ...
+                - pattern-not-inside: |
+                    async def $INNER(...):
+                      ...
+                - pattern-not-inside: |
+                    for $X in $ITER:
+                      ...
+                - pattern-not-inside: |
+                    async for $X in $ITER:
+                      ...
+                - pattern-not-inside: |
+                    while $COND:
+                      ...
+    metadata:
+      scar_id: SCAR-LANG-PYTHON-ERR-0004
+      license: MIT
+      author: makeflow
+      category: ERR

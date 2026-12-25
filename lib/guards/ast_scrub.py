@@ -31,7 +31,23 @@ from lib.reflex import REFLEX_EXIT_CODE, emit_reflex
 
 SCAR_ID = "SCAR-AST-0001"
 TEMP_FIXTURE_SCAR_ID = "SCAR-TEST-0045"
+PACKAGE_INIT_SCAR_ID = "SCAR-LANG-PYTHON-ARCH-0003"
 DEFAULT_SCAN_DIRS = ("lib", "scripts", "mcp", "tests")
+
+_NON_PACKAGE_DIR_NAMES = frozenset({
+    "scripts",
+    "script",
+    "tests",
+    "test",
+    "testing",
+    "bin",
+    "tools",
+    "examples",
+    "docs",
+    "benchmarks",
+})
+_SOURCE_CONTAINER_DIR_NAMES = frozenset({"src"})
+_NON_PACKAGE_PY_FILES = frozenset({"__init__.py", "conftest.py", "setup.py"})
 
 _FIXED_TMP_PREFIXES = ("/tmp", "/var/tmp")
 _FIXED_TMP_SLASH_PREFIXES = ("/tmp/", "/var/tmp/")
@@ -649,6 +665,98 @@ def scrub_file(filepath: str) -> List[Violation]:
   return scrub_source(content, filename=filepath)
 
 
+def check_missing_package_init(
+    src_dir: str,
+    repo_root: Optional[str] = None,
+) -> List[Violation]:
+  """Detects Python library package directories missing ``__init__.py`` (SCAR-LANG-PYTHON-ARCH-0003).
+
+  Excludes non-package entrypoint and test directories (such as ``scripts/`` and
+  ``tests/``) as well as ignored tooling directories from ``SKIP_SCAN_DIRS``.
+
+  Args:
+    src_dir: Source package directory to inspect recursively.
+    repo_root: Optional repository root directory used to avoid requiring
+      ``__init__.py`` at the repository root itself.
+
+  Returns:
+    List of ``MISSING_PACKAGE_INIT`` ``Violation`` records tagged with
+    ``SCAR-LANG-PYTHON-ARCH-0003``.
+  """
+  abs_src = os.path.abspath(src_dir)
+  if not os.path.isdir(abs_src):
+    return []
+
+  abs_repo = os.path.abspath(repo_root) if repo_root else None
+  real_repo = os.path.realpath(abs_repo) if abs_repo else None
+  real_src = os.path.realpath(abs_src)
+
+  if real_repo is None or real_src != real_repo:
+    base_name = os.path.basename(abs_src)
+    if base_name in _NON_PACKAGE_DIR_NAMES or base_name in _SKIP_SCAN_DIRS:
+      return []
+    if abs_repo is not None:
+      try:
+        rel = os.path.relpath(abs_src, abs_repo)
+      except ValueError:
+        rel = ""
+      if rel and not rel.startswith(".."):
+        rel_parts = [p for p in rel.replace(os.sep, "/").split("/") if p and p != "."]
+        if any(
+            part in _NON_PACKAGE_DIR_NAMES
+            or part in _SKIP_SCAN_DIRS
+            or part.startswith(".")
+            for part in rel_parts
+        ):
+          return []
+
+  violations: List[Violation] = []
+  for current_root, dirs, files in os.walk(abs_src, followlinks=False):
+    dirs[:] = sorted(
+        d
+        for d in dirs
+        if d not in _SKIP_SCAN_DIRS
+        and d not in _NON_PACKAGE_DIR_NAMES
+        and not d.startswith(".")
+    )
+    if real_repo is not None and os.path.realpath(current_root) == real_repo:
+      continue
+    if os.path.basename(current_root) in _SOURCE_CONTAINER_DIR_NAMES:
+      continue
+
+    has_library_py = any(
+        fname.endswith(".py")
+        and fname not in _NON_PACKAGE_PY_FILES
+        and not fname.startswith("test_")
+        and not fname.endswith("_test.py")
+        for fname in files
+    )
+    if has_library_py and "__init__.py" not in files:
+      violations.append(
+          Violation(
+              code="MISSING_PACKAGE_INIT",
+              file_path=current_root,
+              line_number=1,
+              trigger=(
+                  f"{current_root}: Python package directory lacks __init__.py"
+                  " (PEP 420 namespace shadowing risk)."
+              ),
+              rejected=(
+                  "Omitting __init__.py in a library Python package allows"
+                  " site-packages to shadow local imports inside virtual"
+                  " environments."
+              ),
+              reflex=(
+                  "Add an __init__.py file to this Python package directory so"
+                  " local imports resolve ahead of site-packages."
+              ),
+              scar_id=PACKAGE_INIT_SCAR_ID,
+          )
+      )
+
+  return violations
+
+
 def get_git_modified_files(repo_root: str, src_dir: str) -> Optional[List[str]]:
   """Discovers git modified or untracked Python files inside src_dir.
 
@@ -857,6 +965,10 @@ class AstScrubScript(BaseScript):
       targets = self._resolve_directory_targets(self.repo_root)
 
     all_violations: List[Violation] = []
+    if not self.files and self.src_dir:
+      all_violations.extend(
+          check_missing_package_init(src_abs, repo_root=self.repo_root)
+      )
     for target_path in targets:
       violations = scrub_file(target_path)
       all_violations.extend(violations)

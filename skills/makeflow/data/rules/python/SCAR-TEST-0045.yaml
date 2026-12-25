@@ -1,0 +1,51 @@
+rules:
+  - id: SCAR-TEST-0045
+    languages: [python]
+    severity: ERROR
+    paths:
+      include:
+        - "test_*.py"
+        - "*_test.py"
+        - "**/test_*.py"
+        - "**/*_test.py"
+        - "tests/**/*.py"
+        - "**/tests/**/*.py"
+    message: "SCAR-TEST-0045: Test files must not use manual temp helpers (mkdtemp, mkstemp, mktemp, NamedTemporaryFile(delete=False)) or write to fixed /tmp or /var/tmp paths. Use tempfile.TemporaryDirectory()."
+    pattern-either:
+      - pattern: tempfile.mkdtemp(...)
+      - pattern: tempfile.mkstemp(...)
+      - pattern: tempfile.mktemp(...)
+      - pattern: tempfile.NamedTemporaryFile(..., delete=False, ...)
+      - patterns:
+          - pattern: open($PATH, $MODE, ...)
+          - metavariable-regex:
+              metavariable: $PATH
+              regex: '^["''](?:/tmp|/var/tmp)(?:/.*)?["'']$'
+          - metavariable-regex:
+              metavariable: $MODE
+              regex: '^["''][^"'']*[wax+][^"'']*["'']$'
+      - patterns:
+          - pattern: open($PATH, ..., mode=$MODE, ...)
+          - metavariable-regex:
+              metavariable: $PATH
+              regex: '^["''](?:/tmp|/var/tmp)(?:/.*)?["'']$'
+          - metavariable-regex:
+              metavariable: $MODE
+              regex: '^["''][^"'']*[wax+][^"'']*["'']$'
+      - patterns:
+          - pattern-either:
+              - pattern: os.mkdir($PATH, ...)
+              - pattern: os.makedirs($PATH, ...)
+              - pattern: sqlite3.connect($PATH, ...)
+              - pattern: pathlib.Path($PATH).write_text(...)
+              - pattern: pathlib.Path($PATH).write_bytes(...)
+              - pattern: pathlib.Path($PATH).mkdir(...)
+              - pattern: pathlib.Path($PATH).touch(...)
+          - metavariable-regex:
+              metavariable: $PATH
+              regex: '^["''](?:/tmp|/var/tmp)(?:/.*)?["'']$'
+    metadata:
+      scar_id: SCAR-TEST-0045
+      license: MIT
+      author: makeflow
+      category: TEST

@@ -48,8 +48,8 @@
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (decimal module)",
   "reference_url": "https://docs.python.org/3/library/decimal.html#decimal-faq",
-  "lifecycle": "active",
-  "enforced_by": null,
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-DATA-0004.yaml",
   "active": 1,
   "vetted": 1
 }

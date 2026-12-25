@@ -52,8 +52,8 @@
   "license": "MIT",
   "reference_source": null,
   "reference_url": null,
-  "lifecycle": "active",
-  "enforced_by": null,
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:skills/makeflow/data/rules/python/SCAR-TEST-0045.yaml",
   "active": 1,
   "vetted": 1
 }

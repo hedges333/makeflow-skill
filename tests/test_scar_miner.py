@@ -2382,10 +2382,10 @@ class TestTarget90SessionAutomationWorkflow(unittest.TestCase):
           "SCAR-LOCAL-DB-0001",
           "SCAR-LOCAL-SEC-0001",
           "SCAR-LOCAL-TOOL-0016",
-          "SCAR-LANG-PYTHON-DB-0001",
+          "SCAR-LANG-PYTHON-DB-0002",
           "SCAR-LOCAL-PHANTOM-9999",
       ]
-      cited_ids = ["SCAR-LOCAL-DB-0001", "SCAR-LANG-PYTHON-DB-0001"]
+      cited_ids = ["SCAR-LOCAL-DB-0001", "SCAR-LANG-PYTHON-DB-0002"]
 
       expected_telemetry_db = os.path.join(
           fake_home,
@@ -2485,7 +2485,7 @@ class TestTarget90SessionAutomationWorkflow(unittest.TestCase):
       cand_by_id = {c["scarId"]: c for c in audit3["automationCandidates"]}
       self.assertEqual(
           set(cand_by_id.keys()),
-          {"SCAR-LOCAL-DB-0001", "SCAR-LANG-PYTHON-DB-0001"},
+          {"SCAR-LOCAL-DB-0001", "SCAR-LANG-PYTHON-DB-0002"},
       )
       self.assertEqual(cand_by_id["SCAR-LOCAL-DB-0001"]["nExposed"], 3)
       self.assertEqual(cand_by_id["SCAR-LOCAL-DB-0001"]["nCited"], 3)
@@ -2493,9 +2493,9 @@ class TestTarget90SessionAutomationWorkflow(unittest.TestCase):
           cand_by_id["SCAR-LOCAL-DB-0001"]["recommendedActionKind"],
           "local_automate",
       )
-      self.assertEqual(cand_by_id["SCAR-LANG-PYTHON-DB-0001"]["nExposed"], 3)
+      self.assertEqual(cand_by_id["SCAR-LANG-PYTHON-DB-0002"]["nExposed"], 3)
       self.assertEqual(
-          cand_by_id["SCAR-LANG-PYTHON-DB-0001"]["recommendedActionKind"],
+          cand_by_id["SCAR-LANG-PYTHON-DB-0002"]["recommendedActionKind"],
           "upstream_automation_proposal",
       )
       self.assertIn("D < N * C", cand_by_id["SCAR-LOCAL-DB-0001"]["crossoverContext"])
@@ -2519,7 +2519,7 @@ class TestTarget90SessionAutomationWorkflow(unittest.TestCase):
       md3 = out_md3.getvalue()
       self.assertIn("## Automation Candidates (D < N * C)", md3)
       self.assertIn("SCAR-LOCAL-DB-0001", md3)
-      self.assertIn("SCAR-LANG-PYTHON-DB-0001", md3)
+      self.assertIn("SCAR-LANG-PYTHON-DB-0002", md3)
       self.assertNotIn("SCAR-LOCAL-SEC-0001", md3)
       self.assertNotIn("SCAR-LOCAL-TOOL-0016", md3)
       self.assertNotIn("SCAR-LOCAL-PHANTOM-9999", md3)
@@ -2579,7 +2579,7 @@ class TestTarget90SessionAutomationWorkflow(unittest.TestCase):
       self._seed_session_state(
           state_dir,
           ticket_id="GH-701",
-          loaded_ids=["SCAR-LANG-PYTHON-DB-0001"],
+          loaded_ids=["SCAR-LANG-PYTHON-DB-0002"],
           applied_scars=[],
       )
       out, err = io.StringIO(), io.StringIO()
@@ -2593,7 +2593,7 @@ class TestTarget90SessionAutomationWorkflow(unittest.TestCase):
       self.assertEqual(data["automationExposureThreshold"], 1)
       self.assertEqual(
           [c["scarId"] for c in data["automationCandidates"]],
-          ["SCAR-LANG-PYTHON-DB-0001"],
+          ["SCAR-LANG-PYTHON-DB-0002"],
       )
 
       out_bad, err_bad = io.StringIO(), io.StringIO()

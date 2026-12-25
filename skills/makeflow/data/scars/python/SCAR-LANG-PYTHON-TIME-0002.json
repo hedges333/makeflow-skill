@@ -45,8 +45,8 @@
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (time.monotonic)",
   "reference_url": "https://docs.python.org/3/library/time.html#time.monotonic",
-  "lifecycle": "active",
-  "enforced_by": null,
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-TIME-0002.yaml",
   "active": 1,
   "vetted": 1
 }

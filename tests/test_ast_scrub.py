@@ -1094,6 +1094,130 @@ class TestAstScrubberUnsafeTempFixtures(unittest.TestCase):
     self.assertEqual(err.getvalue(), "")
 
 
+class TestPackageInitCheck(unittest.TestCase):
+  """Tests PEP 420 missing __init__.py package detection (SCAR-LANG-PYTHON-ARCH-0003, GH-665)."""
+
+  def _write(self, path: str, content: str = "def ok() -> int:\n    return 1\n") -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
+      handle.write(content)
+
+  def test_missing_package_init_detected_in_root_and_nested_subpackages(self):
+    from lib.guards.ast_scrub import (
+        PACKAGE_INIT_SCAR_ID,
+        check_missing_package_init,
+    )
+
+    self.assertEqual(PACKAGE_INIT_SCAR_ID, "SCAR-LANG-PYTHON-ARCH-0003")
+    with tempfile.TemporaryDirectory() as tmpdir:
+      pkg_dir = os.path.join(tmpdir, "mypkg")
+      self._write(os.path.join(pkg_dir, "core.py"))
+
+      violations = check_missing_package_init(pkg_dir, repo_root=tmpdir)
+      self.assertEqual(len(violations), 1)
+      self.assertEqual(violations[0].code, "MISSING_PACKAGE_INIT")
+      self.assertEqual(violations[0].scar_id, "SCAR-LANG-PYTHON-ARCH-0003")
+      self.assertEqual(os.path.abspath(violations[0].file_path), os.path.abspath(pkg_dir))
+
+      # Adding top-level __init__.py clears top-level, but nested subpkg without __init__.py fails.
+      self._write(os.path.join(pkg_dir, "__init__.py"), "")
+      sub_dir = os.path.join(pkg_dir, "sub")
+      self._write(os.path.join(sub_dir, "helper.py"))
+
+      nested_violations = check_missing_package_init(pkg_dir, repo_root=tmpdir)
+      self.assertEqual(len(nested_violations), 1)
+      self.assertEqual(nested_violations[0].code, "MISSING_PACKAGE_INIT")
+      self.assertEqual(nested_violations[0].scar_id, "SCAR-LANG-PYTHON-ARCH-0003")
+      self.assertEqual(os.path.abspath(nested_violations[0].file_path), os.path.abspath(sub_dir))
+
+      # Adding nested __init__.py clears all violations.
+      self._write(os.path.join(sub_dir, "__init__.py"), "")
+      self.assertEqual(check_missing_package_init(pkg_dir, repo_root=tmpdir), [])
+
+  def test_exempt_scripts_tests_and_ignored_directories_pass(self):
+    from lib.guards.ast_scrub import check_missing_package_init
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      for exempt_name in ("scripts", "tests", "test", "examples"):
+        exempt_dir = os.path.join(tmpdir, exempt_name)
+        self._write(os.path.join(exempt_dir, "tool.py"))
+        self.assertEqual(
+            check_missing_package_init(exempt_dir, repo_root=tmpdir),
+            [],
+            f"Exempt directory '{exempt_name}' should not require __init__.py",
+        )
+
+      # Non-package directory with only test files is exempt.
+      only_tests_dir = os.path.join(tmpdir, "pkg_tests_only")
+      self._write(os.path.join(only_tests_dir, "test_unit.py"))
+      self.assertEqual(
+          check_missing_package_init(only_tests_dir, repo_root=tmpdir),
+          [],
+      )
+
+      # PEP 517 src/ container directory does not require src/__init__.py,
+      # while a Python package inside src/ still requires __init__.py.
+      src_dir = os.path.join(tmpdir, "src")
+      self._write(os.path.join(src_dir, "bootstrap.py"))
+      self.assertEqual(check_missing_package_init(src_dir, repo_root=tmpdir), [])
+      nested_pkg = os.path.join(src_dir, "mypkg")
+      self._write(os.path.join(nested_pkg, "core.py"))
+      nested_hits = check_missing_package_init(src_dir, repo_root=tmpdir)
+      self.assertEqual(len(nested_hits), 1)
+      self.assertEqual(nested_hits[0].code, "MISSING_PACKAGE_INIT")
+      self.assertEqual(os.path.abspath(nested_hits[0].file_path), os.path.abspath(nested_pkg))
+
+  def test_ast_scrub_script_emits_arch_0003_reflex_and_json_on_src_dir(self):
+    with tempfile.TemporaryDirectory() as tmpdir:
+      pkg_dir = os.path.join(tmpdir, "lib")
+      self._write(os.path.join(pkg_dir, "service.py"))
+
+      out = io.StringIO()
+      err = io.StringIO()
+      code = AstScrubScript().execute(
+          args=["--repo-root", tmpdir, "--src-dir", pkg_dir, "--strict"],
+          stdout=out,
+          stderr=err,
+      )
+      self.assertEqual(code, 2)
+      self.assertIn("MISSING_PACKAGE_INIT", err.getvalue())
+      self.assertIn("SCAR-ID: LANG-PYTHON-ARCH-0003", err.getvalue())
+
+      out_json = io.StringIO()
+      err_json = io.StringIO()
+      code_json = AstScrubScript().execute(
+          args=["--repo-root", tmpdir, "--src-dir", pkg_dir, "--strict", "--json"],
+          stdout=out_json,
+          stderr=err_json,
+      )
+      self.assertEqual(code_json, 2)
+      payload = json.loads(err_json.getvalue().strip().splitlines()[0])
+      self.assertEqual(payload["scar_id"], "SCAR-LANG-PYTHON-ARCH-0003")
+      self.assertEqual(payload["violation_code"], "MISSING_PACKAGE_INIT")
+
+      # Adding __init__.py clears the CLI error.
+      self._write(os.path.join(pkg_dir, "__init__.py"), "")
+      out_ok = io.StringIO()
+      err_ok = io.StringIO()
+      code_ok = AstScrubScript().execute(
+          args=["--repo-root", tmpdir, "--src-dir", pkg_dir, "--strict"],
+          stdout=out_ok,
+          stderr=err_ok,
+      )
+      self.assertEqual(code_ok, 0, err_ok.getvalue())
+
+  def test_live_repo_lib_and_mcp_pass_package_init_check(self):
+    from lib.guards.ast_scrub import check_missing_package_init
+
+    for pkg_name in ("lib", "mcp"):
+      pkg_dir = os.path.join(_REPO_ROOT, pkg_name)
+      self.assertEqual(
+          check_missing_package_init(pkg_dir, repo_root=_REPO_ROOT),
+          [],
+          f"Repository package '{pkg_name}' should have __init__.py in every subpackage",
+      )
+
+
 class TestAstScrubPerformanceBenchmark(unittest.TestCase):
   """Benchmarks execution speed to assert sub-20ms execution on repo files."""
 

@@ -49,8 +49,8 @@
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (tempfile)",
   "reference_url": "https://docs.python.org/3/library/tempfile.html#tempfile.NamedTemporaryFile",
-  "lifecycle": "active",
-  "enforced_by": null,
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-STORAGE-0002.yaml",
   "active": 1,
   "vetted": 1
 }

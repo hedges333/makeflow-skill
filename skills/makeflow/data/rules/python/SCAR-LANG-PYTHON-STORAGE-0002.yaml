@@ -1,0 +1,27 @@
+rules:
+  - id: SCAR-LANG-PYTHON-STORAGE-0002
+    languages: [python]
+    severity: ERROR
+    message: "SCAR-LANG-PYTHON-STORAGE-0002: Reopening or passing an open tempfile.NamedTemporaryFile by .name inside its with block fails on Windows. Create files inside tempfile.TemporaryDirectory() and close handles before passing paths."
+    patterns:
+      - pattern-inside: |
+          with tempfile.NamedTemporaryFile(...) as $F:
+            ...
+      - pattern-either:
+          - pattern: open($F.name, ...)
+          - pattern: pathlib.Path($F.name).$M(...)
+          - pattern: sqlite3.connect($F.name, ...)
+          - pattern: subprocess.run([..., $F.name, ...], ...)
+          - pattern: subprocess.Popen([..., $F.name, ...], ...)
+          - pattern: subprocess.call([..., $F.name, ...], ...)
+          - pattern: subprocess.check_call([..., $F.name, ...], ...)
+          - pattern: subprocess.check_output([..., $F.name, ...], ...)
+          - pattern: shutil.copy($F.name, ...)
+          - pattern: shutil.copyfile($F.name, ...)
+          - pattern: os.replace($F.name, ...)
+          - pattern: os.rename($F.name, ...)
+    metadata:
+      scar_id: SCAR-LANG-PYTHON-STORAGE-0002
+      license: MIT
+      author: makeflow
+      category: STORAGE

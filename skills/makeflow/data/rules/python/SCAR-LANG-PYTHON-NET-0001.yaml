@@ -1,0 +1,31 @@
+rules:
+  - id: SCAR-LANG-PYTHON-NET-0001
+    languages: [python]
+    severity: ERROR
+    message: "SCAR-LANG-PYTHON-NET-0001: Outbound stdlib urlopen(), HTTPConnection(), HTTPSConnection(), or socket.create_connection() without a finite timeout= can hang indefinitely. Pass an explicit timeout= argument."
+    pattern-either:
+      - patterns:
+          - pattern: urllib.request.urlopen(...)
+          - pattern-not: urllib.request.urlopen(..., timeout=..., ...)
+          - pattern-not: urllib.request.urlopen($URL, $DATA, $TIMEOUT, ...)
+      - pattern: urllib.request.urlopen(..., timeout=None, ...)
+      - patterns:
+          - pattern: http.client.HTTPConnection(...)
+          - pattern-not: http.client.HTTPConnection(..., timeout=..., ...)
+          - pattern-not: http.client.HTTPConnection($HOST, $PORT, $TIMEOUT, ...)
+      - pattern: http.client.HTTPConnection(..., timeout=None, ...)
+      - patterns:
+          - pattern: http.client.HTTPSConnection(...)
+          - pattern-not: http.client.HTTPSConnection(..., timeout=..., ...)
+          - pattern-not: http.client.HTTPSConnection($HOST, $PORT, $TIMEOUT, ...)
+      - pattern: http.client.HTTPSConnection(..., timeout=None, ...)
+      - patterns:
+          - pattern: socket.create_connection(...)
+          - pattern-not: socket.create_connection(..., timeout=..., ...)
+          - pattern-not: socket.create_connection($ADDR, $TIMEOUT, ...)
+      - pattern: socket.create_connection(..., timeout=None, ...)
+    metadata:
+      scar_id: SCAR-LANG-PYTHON-NET-0001
+      license: MIT
+      author: makeflow
+      category: NET

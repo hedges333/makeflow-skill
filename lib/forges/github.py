@@ -952,7 +952,7 @@ class GitHubForgeProvider(GitForgeProvider):
       if detected not in _DEFAULT_BRANCH_NAMES:
         resolved_expected_branch = detected
 
-    start_time = time.time()
+    start_monotonic = time.monotonic()
     ci_completed_at: Optional[float] = None
     last_quiescence_remaining: Optional[int] = None
     last_common_meta: Dict[str, Any] = {}
@@ -965,8 +965,8 @@ class GitHubForgeProvider(GitForgeProvider):
 
     while True:
       iteration += 1
+      elapsed_total = time.monotonic() - start_monotonic
       now = time.time()
-      elapsed_total = now - start_time
       if elapsed_total > max_wait_sec:
         return {
             "mode": "github",
@@ -1432,9 +1432,9 @@ class GitHubForgeProvider(GitForgeProvider):
         })
 
       if wait_fn is not None:
-        remaining_budget = max_wait_sec - (time.time() - start_time)
+        remaining_budget = max_wait_sec - (time.monotonic() - start_monotonic)
         if remaining_budget <= 0:
-          elapsed_timeout = max(0, int(time.time() - start_time))
+          elapsed_timeout = max(0, int(time.monotonic() - start_monotonic))
           return {
               "mode": "github",
               "ciStatus": "TIMEOUT",

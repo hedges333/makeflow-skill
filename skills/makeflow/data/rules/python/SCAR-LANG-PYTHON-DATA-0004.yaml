@@ -1,0 +1,21 @@
+rules:
+  - id: SCAR-LANG-PYTHON-DATA-0004
+    languages: [python]
+    severity: ERROR
+    message: "SCAR-LANG-PYTHON-DATA-0004: Constructing decimal.Decimal() from a binary float literal captures IEEE-754 rounding error. Pass a string literal such as Decimal('0.1') or an integer instead."
+    pattern-either:
+      - patterns:
+          - pattern: decimal.Decimal($VAL)
+          - metavariable-regex:
+              metavariable: $VAL
+              regex: '^[+-]?(?:\d+\.\d*|\.\d+)(?:[eE][+-]?\d+)?$|^[+-]?\d+[eE][+-]?\d+$'
+      - patterns:
+          - pattern: decimal.Decimal(-$VAL)
+          - metavariable-regex:
+              metavariable: $VAL
+              regex: '^(?:\d+\.\d*|\.\d+)(?:[eE][+-]?\d+)?$|^\d+[eE][+-]?\d+$'
+    metadata:
+      scar_id: SCAR-LANG-PYTHON-DATA-0004
+      license: MIT
+      author: makeflow
+      category: DATA

@@ -1,0 +1,83 @@
+rules:
+  - id: SCAR-LANG-PYTHON-DATA-0001
+    languages: [python]
+    severity: ERROR
+    message: "SCAR-LANG-PYTHON-DATA-0001: Mutable default arguments ([...], {...}, set(...), list(...), dict(...)) are evaluated once at function definition time and shared across calls. Default to None and allocate inside the body."
+    pattern-either:
+      - pattern: |
+          def $F(..., $ARG=[...], ...):
+            ...
+      - pattern: |
+          def $F(..., $ARG={...}, ...):
+            ...
+      - pattern: |
+          def $F(..., $ARG={$X, ...}, ...):
+            ...
+      - pattern: |
+          def $F(..., $ARG=set(...), ...):
+            ...
+      - pattern: |
+          def $F(..., $ARG=list(...), ...):
+            ...
+      - pattern: |
+          def $F(..., $ARG=dict(...), ...):
+            ...
+      - pattern: |
+          def $F(..., $ARG: $T = [...], ...):
+            ...
+      - pattern: |
+          def $F(..., $ARG: $T = {...}, ...):
+            ...
+      - pattern: |
+          def $F(..., $ARG: $T = {$X, ...}, ...):
+            ...
+      - pattern: |
+          def $F(..., $ARG: $T = set(...), ...):
+            ...
+      - pattern: |
+          def $F(..., $ARG: $T = list(...), ...):
+            ...
+      - pattern: |
+          def $F(..., $ARG: $T = dict(...), ...):
+            ...
+      - pattern: |
+          async def $F(..., $ARG=[...], ...):
+            ...
+      - pattern: |
+          async def $F(..., $ARG={...}, ...):
+            ...
+      - pattern: |
+          async def $F(..., $ARG={$X, ...}, ...):
+            ...
+      - pattern: |
+          async def $F(..., $ARG=set(...), ...):
+            ...
+      - pattern: |
+          async def $F(..., $ARG=list(...), ...):
+            ...
+      - pattern: |
+          async def $F(..., $ARG=dict(...), ...):
+            ...
+      - pattern: |
+          async def $F(..., $ARG: $T = [...], ...):
+            ...
+      - pattern: |
+          async def $F(..., $ARG: $T = {...}, ...):
+            ...
+      - pattern: |
+          async def $F(..., $ARG: $T = {$X, ...}, ...):
+            ...
+      - pattern: |
+          async def $F(..., $ARG: $T = set(...), ...):
+            ...
+      - pattern: |
+          async def $F(..., $ARG: $T = list(...), ...):
+            ...
+      - pattern: |
+          async def $F(..., $ARG: $T = dict(...), ...):
+            ...
+    metadata:
+      scar_id: SCAR-LANG-PYTHON-DATA-0001
+      license: MIT
+      author: makeflow
+      category: DATA

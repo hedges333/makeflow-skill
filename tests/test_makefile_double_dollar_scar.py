@@ -92,6 +92,8 @@ SCAR_SH_0004_SPEC = ScarContractSpec(
     source="makeflow",
     expected_license="MIT",
     require_reference=False,
+    expected_lifecycle="automated",
+    expected_enforced_by="semgrep:skills/makeflow/data/rules/universal/SCAR-SH-0004.yaml",
 )
 
 
@@ -234,9 +236,12 @@ class TestMakefileDoubleDollarScarRegistry(unittest.TestCase):
             query=LEGACY_ORIGINAL_ID,
             workflow_phase=phase_label,
             mf_target=target_int,
+            missing_enforcers=("semgrep",),
             limit=5,
         )
         self.assertIn(CANONICAL_SCAR_ID, [row["id"] for row in hits])
+
+    from unittest import mock
 
     for mcp_query in (
         "makefile recipe shell variable",
@@ -244,18 +249,19 @@ class TestMakefileDoubleDollarScarRegistry(unittest.TestCase):
         LEGACY_ORIGINAL_ID,
     ):
       with self.subTest(mcp_query=mcp_query):
-        mcp_resp = mcp_server.handle_tools_call(
-            1,
-            "workflow_query_scars",
-            {
-                "dbPath": BUNDLED_SCARS_DB,
-                "query": mcp_query,
-                "language": "universal",
-                "excludeCategories": ["WORKFLOW"],
-                "limit": 10,
-                "refreshLoaded": True,
-            },
-        )
+        with mock.patch.dict(os.environ, {"MAKEFLOW_FORCE_NO_SEMGREP": "1"}):
+          mcp_resp = mcp_server.handle_tools_call(
+              1,
+              "workflow_query_scars",
+              {
+                  "dbPath": BUNDLED_SCARS_DB,
+                  "query": mcp_query,
+                  "language": "universal",
+                  "excludeCategories": ["WORKFLOW"],
+                  "limit": 10,
+                  "refreshLoaded": True,
+              },
+          )
         result = mcp_resp["result"]
         self.assertFalse(result.get("isError"), result)
         payload = json.loads(result["content"][0]["text"])
