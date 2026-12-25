@@ -22572,5 +22572,109 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-686",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/686",
+    "title": "[PERF] Eliminate redundant test, Semgrep, and validation runs across workflow gates and Makefile",
+    "request": "Eliminate redundant test, Semgrep, static-analysis, plugin validation, and CI runs across workflow gates, Makefile, and Target 90 ledger commits while preserving tree locks and PR checks.",
+    "branch": "feat/686-eliminate-redundant-workflow-runs",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-25T21:11:34Z",
+    "completed_at": "2026-12-25T22:10:33Z",
+    "commit_sha": "dd86a217cff13a7fb044c70dd7a9dc3dda00019b",
+    "pr_number": 694,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/694",
+    "closes_issue": true,
+    "tests_added": 4,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 6,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0002",
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0009",
+          "SCAR-LANG-PYTHON-ARCH-0003",
+          "SCAR-LANG-PYTHON-STORAGE-0001",
+          "SCAR-LANG-PYTHON-SYS-0002",
+          "SCAR-LANG-PYTHON-SYS-0003",
+          "SCAR-SH-0004",
+          "SCAR-TEST-0012",
+          "SCAR-TEST-0026",
+          "SCAR-TEST-0045"
+        ],
+        "returned_not_cited": [
+          "SCAR-ARCH-0003",
+          "SCAR-ARCH-0006",
+          "SCAR-ARCH-0013",
+          "SCAR-ARCH-0017",
+          "SCAR-ARCH-0021",
+          "SCAR-BUILD-0005",
+          "SCAR-CRAFT-0002",
+          "SCAR-CRAFT-0008",
+          "SCAR-DATA-0005",
+          "SCAR-DATA-0009",
+          "SCAR-DB-0004",
+          "SCAR-DB-0006",
+          "SCAR-DOC-0002",
+          "SCAR-DOC-0015",
+          "SCAR-GEOM-0004",
+          "SCAR-INV-0003",
+          "SCAR-LANG-PYTHON-ASYNC-0002",
+          "SCAR-LANG-PYTHON-INTEROP-0001",
+          "SCAR-LANG-PYTHON-STORAGE-0002",
+          "SCAR-LANG-PYTHON-SYS-0001",
+          "SCAR-LANG-PYTHON-SYS-0006",
+          "SCAR-SCHEMA-0005",
+          "SCAR-SCHEMA-0007",
+          "SCAR-SCHEMA-0009",
+          "SCAR-SEC-0009",
+          "SCAR-SEC-0011",
+          "SCAR-STORAGE-0003",
+          "SCAR-STORAGE-0006",
+          "SCAR-STORAGE-0014",
+          "SCAR-STORAGE-0015",
+          "SCAR-STORAGE-0016",
+          "SCAR-STORAGE-0017",
+          "SCAR-TEST-0003",
+          "SCAR-TEST-0006",
+          "SCAR-TEST-0017",
+          "SCAR-TEST-0019",
+          "SCAR-TEST-0027",
+          "SCAR-TEST-0029",
+          "SCAR-TEST-0044",
+          "SCAR-TEST-0049"
+        ],
+        "cited_not_returned": [
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0023",
+          "SCAR-DOC-0016",
+          "SCAR-LANG-PYTHON-I18N-0001",
+          "SCAR-LANG-PYTHON-WIRE-0002",
+          "SCAR-PROC-0108",
+          "SCAR-PROC-0159",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0050"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 1,
+        "conforming": 1,
+        "violations": 0
+      }
+    }
   }
 ]

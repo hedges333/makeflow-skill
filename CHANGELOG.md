@@ -193,6 +193,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-586: Enrich happy-path keywords on 777 sparse Makeflow scars, clarify SCAR-TOOL-0016 bounds, rebuild scars_registry.db, and remove five legacy 10-keyword test caps.
 - GH-666: Add dynamic BM25 column weighting and high-signal quorum preference in lib/scars/query.py, prune noisy keywords in 26 bundled scars, and rebuild scars_registry.db.
 - GH-607: Review docs, add no-warranty clauses to README.md and LICENSE, add per-field comments to .workflow/config.json.example, and allowlist keys in _normalize_review_config.
+- GH-686: Eliminate redundant test, Semgrep, static-analysis, validation, and CI runs across Makefile, Target 50, Target 90, relock-nbo-remediation, and push triggers.
 
 ### Fixed
 
