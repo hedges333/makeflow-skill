@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-ERR-0001",
+  "original_id": null,
+  "title": "Missing Cleanup on Exception Paths Because Haxe Lacks a `finally` Block",
+  "category": "ERR",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Acquiring `FileInput`, `FileOutput`, `Process`, `Mutex`, or socket handles inside Haxe functions that may throw",
+  "wound": "Haxe `try` / `catch` has no `finally` clause and no `defer` keyword. Placing `handle.close()` or `mutex.release()` only after `try` / `catch` skips cleanup on exceptions. File descriptors then leak or locks stay held.",
+  "trap": "Developers close handles at the bottom of a function or inside only the happy path and forget cleanup before rethrowing.",
+  "circuit_breaker": "If an acquired handle or mutex lacks cleanup on both normal and `catch` rethrow paths, stop and wrap it.",
+  "reflex": "Wrap resource lifetimes in a `withResource(acquire, body, close)` helper. Catch `e:haxe.Exception`, run `close()` safely, and rethrow `throw e`.",
+  "socratic_probe": "Does every acquired handle run cleanup on both normal return and exception rethrow without `finally`? Should you stop and use a cleanup helper?",
+  "keywords": [
+    "haxe try catch cleanup",
+    "haxe no finally block haxe",
+    "haxe close FileInput on exception",
+    "haxe close FileOutput safe",
+    "haxe Mutex release on throw",
+    "haxe RAII resource helper haxe",
+    "haxe guaranteed cleanup pattern",
+    "haxe rethrow after close",
+    "haxe socket close exception path",
+    "haxe using resource lifecycle",
+    "haxe try catch rethrow cleanup",
+    "haxe file descriptor management",
+    "haxe sys.io.File.read close",
+    "haxe sys.io.File.write close"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/expression-try-catch.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

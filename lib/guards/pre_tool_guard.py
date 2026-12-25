@@ -10,6 +10,7 @@ import re
 from typing import List, Optional, Tuple
 
 from lib.active_state import ActiveStateStore
+from lib.alert_sound import maybe_play_pre_tool_alert
 from lib.approval_state import ApprovalStateStore
 from lib.config.agent_paths import safe_abspath, safe_getcwd
 from lib.base_script import BaseScript, SilentArgumentParser
@@ -1131,6 +1132,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "scripts/post_tool_use.py",
     "scripts/stop_guard.py",
     "lib/active_state.py",
+    "lib/alert_sound.py",
     "lib/approval_state.py",
     "lib/base_script.py",
     "lib/commit_msg.py",
@@ -2116,6 +2118,12 @@ class PreToolGuardScript(BaseScript):
       payload = json.loads(input_text)
       result = evaluate_tool_call(payload)
       self.stdout.write(json.dumps(result) + "\n")
+      if hasattr(self.stdout, "flush"):
+        self.stdout.flush()
+      try:
+        maybe_play_pre_tool_alert(payload, result)
+      except Exception:  # pylint: disable=broad-except
+        pass
     except Exception as exc:  # pylint: disable=broad-except
       self.stdout.write(
           json.dumps({"decision": "allow", "reason": f"Hook error: {exc}"})

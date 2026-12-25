@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-HAXE-INTEROP-0001",
+  "original_id": null,
+  "title": "Unchecked Extern Declarations and Raw Target Code Injection Bypassing Type Safety",
+  "category": "INTEROP",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Binding native JavaScript, C++, HashLink, or JVM libraries with `extern class`, `js.Syntax.code`, or `untyped` blocks",
+  "wound": "Haxe trusts `extern class` signatures verbatim without verifying the host runtime. Raw target injection (`js.Syntax.code`, `untyped __cpp__`) bypasses type checking, null safety, and DCE tracking, causing silent runtime mismatches or missing symbols.",
+  "trap": "Developers write loose `extern` signatures with non-null return types or inline `untyped` snippets inside application classes.",
+  "circuit_breaker": "If `extern` returns omit `Null<T>` or `untyped` code leaves a binding wrapper, stop and tighten the seam.",
+  "reflex": "Annotate nullable host returns with `Null<T>` in `extern` declarations. Confine `extern` and `Syntax.code` calls to one thin binding package with target integration tests.",
+  "socratic_probe": "Could an external host library return `null` or a mismatched shape that bypasses your `extern` signature? Should you stop and isolate `extern` and `Syntax.code` behind a validated wrapper?",
+  "keywords": [
+    "haxe extern class binding",
+    "haxe @:native interop",
+    "haxe @:jsRequire extern",
+    "haxe js.Syntax.code",
+    "haxe untyped target code",
+    "haxe cpp extern header",
+    "haxe host library FFI wrapper",
+    "haxe extern nullable return type",
+    "haxe native library interop",
+    "haxe validate extern boundary",
+    "haxe hl native extern",
+    "haxe cross target binding package",
+    "haxe npm extern definitions",
+    "haxe safe FFI adapter haxe"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/lf-externs.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-TIME-0001",
+  "original_id": null,
+  "title": "`Date.getMonth()` Zero-Indexing and Wall-Clock `Date.now()` Jumps vs `haxe.Timer.stamp()`",
+  "category": "TIME",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Formatting calendar dates, computing timeouts, or measuring frame deltas and latencies in Haxe",
+  "wound": "`Date.getMonth()` returns zero-indexed months (`0` for January through `11` for December) in the local timezone, causing off-by-one month bugs. Measuring elapsed time with `Date.now().getTime()` also breaks when NTP or DST shifts the system wall clock.",
+  "trap": "Developers pass `1..12` to `new Date(year, month, day)` or subtract `Date.now().getTime()` values for timeouts and frame timings.",
+  "circuit_breaker": "",
+  "reflex": "Add `1` to `Date.getMonth()` for human-readable dates and use `getUTC*` for UTC math. Measure elapsed durations with `haxe.Timer.stamp()`.",
+  "socratic_probe": "Does calendar formatting account for zero-based `Date.getMonth()` and local timezone offsets? Are elapsed timeouts and frame deltas measured with `haxe.Timer.stamp()` instead of `Date.now()`?",
+  "keywords": [
+    "haxe Date.getMonth zero indexed",
+    "haxe Date.now getTime",
+    "haxe haxe.Timer.stamp",
+    "haxe Date UTC methods",
+    "haxe measure elapsed duration",
+    "haxe frame delta timing",
+    "haxe timeout elapsed seconds",
+    "haxe DateTools format",
+    "haxe new Date month argument",
+    "haxe monotonic timer haxe",
+    "haxe benchmark latency timing",
+    "haxe wall clock vs Timer.stamp",
+    "haxe ISO date formatting",
+    "haxe getUTCMonth getUTCFullYear"
+  ],
+  "license": "MIT",
+  "reference_source": "Haxe Standard Library Documentation (HaxeFoundation/haxe)",
+  "reference_url": "https://api.haxe.org/Date.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-HAXE-SEC-0003",
+  "original_id": null,
+  "title": "Predictable `Math.random()` Used for Security Tokens, Nonces, or Session IDs",
+  "category": "SEC",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Generating session tokens, API keys, CSRF nonces, password reset codes, or cryptographic salts in Haxe",
+  "wound": "`Math.random()` delegates to each target's fast non-cryptographic pseudo-random generator, whose state is predictable and unsuitable for secrets, tokens, or authentication nonces.",
+  "trap": "Developers use `Math.random()` to build random hex strings or UUIDs because it is built into every Haxe target.",
+  "circuit_breaker": "If `Math.random()` generates a token, key, salt, or nonce, stop immediately and switch to a CSPRNG.",
+  "reflex": "Route security randomness through a host OS CSPRNG adapter (`crypto.getRandomValues`, `SecureRandom`, or `/dev/urandom`). Reserve `Math.random()` for games and simulations.",
+  "socratic_probe": "Is `Math.random()` generating a security token, nonce, or session ID here? Should you stop and use a host OS cryptographic random adapter instead?",
+  "keywords": [
+    "haxe Math.random",
+    "haxe generate session token",
+    "haxe random nonce UUID",
+    "haxe cryptographic random bytes",
+    "haxe API key generation",
+    "haxe CSRF token generator",
+    "haxe password reset code",
+    "haxe random salt haxe",
+    "haxe secure random adapter",
+    "haxe crypto.getRandomValues haxe",
+    "haxe dev urandom haxe",
+    "haxe unpredictable random ID",
+    "haxe auth token generator",
+    "haxe CSPRNG platform wrapper"
+  ],
+  "license": "MIT",
+  "reference_source": "Haxe Standard Library Documentation (HaxeFoundation/haxe)",
+  "reference_url": "https://api.haxe.org/Math.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-TYPE-0002",
+  "original_id": null,
+  "title": "`Dynamic` Silently Disabling Compile-Time Type Checks and Triggering Target Reflection Failures",
+  "category": "TYPE",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Typing heterogeneous payloads, callbacks, or API parameters across multiple Haxe compilation targets",
+  "wound": "Typing variables or fields as `Dynamic` turns off Haxe static checking completely. Misspelled field accesses and incompatible calls compile cleanly and trigger target-dependent reflection exceptions or crashes on static targets.",
+  "trap": "Developers reach for `Dynamic` to silence compiler unification friction on generic containers, JSON objects, or event payloads.",
+  "circuit_breaker": "If new domain code introduces `Dynamic` outside a narrow FFI boundary, stop and replace it with typed structures.",
+  "reflex": "Use `Any` for opaque values that require explicit narrowing. Use typed `enum` ADTs for variants and `typedef` or interfaces for structured data.",
+  "socratic_probe": "Does using `Dynamic` disable static field checks across compilation targets? Should you stop and use `Any`, typed `enum` variants, or an interface instead?",
+  "keywords": [
+    "haxe Dynamic vs Any",
+    "haxe heterogeneous value container",
+    "haxe typed enum ADT",
+    "haxe opaque value type",
+    "haxe dynamic field access",
+    "haxe static target reflection",
+    "haxe avoid Dynamic typing",
+    "haxe event payload type",
+    "haxe generic parameter constraint",
+    "haxe anonymous object interface",
+    "haxe compile time type unification",
+    "haxe strict typed callback signature",
+    "haxe DynamicMap alternative",
+    "haxe strongly typed variant container"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/types-dynamic.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

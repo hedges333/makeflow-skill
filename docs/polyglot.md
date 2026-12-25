@@ -34,7 +34,7 @@ At Target 15, `archaeology-worker` detects every language and subproject in the 
 | Lua | `busted` | `spec/smoke_spec.lua` | `luacheck`, `stylua` | [Lua Guide](../skills/makeflow/references/polyglot/lua.md) |
 | GDScript (Godot) | `godot --headless` (GUT / GdUnit4) | `test/unit/test_smoke.gd` | `gdlint`, `gdformat` | [GDScript Guide](../skills/makeflow/references/polyglot/gdscript_godot.md) |
 | Nim | `nimble test` / `testament` | `tests/t_smoke.nim` | `nim check --warningAsError[UnusedImport]:on --styleCheck:error`, `nph` / `nimpretty` | [Nim Guide](../skills/makeflow/references/polyglot/nim.md) |
-| Haxe | `haxe` (`utest`) | `test/SmokeTest.hx` | `checkstyle`, `formatter` | [Haxe Guide](../skills/makeflow/references/polyglot/haxe.md) |
+| Haxe | `haxe` (`utest`) | `test/SmokeTest.hx` | `haxe --no-output`, `checkstyle`, `formatter` | [Haxe Guide](../skills/makeflow/references/polyglot/haxe.md) |
 | Odin | `odin test` | `tests/smoke_test.odin` | `odin check -vet -strict-style`, `odinfmt` | [Odin Guide](../skills/makeflow/references/polyglot/odin.md) |
 | D | `dub test` / `dmd -unittest` | `source/smoke_test.d` | `dscanner`, `dfmt` | [D Guide](../skills/makeflow/references/polyglot/dlang.md) |
 

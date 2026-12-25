@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-TYPE-0001",
+  "original_id": null,
+  "title": "`Null<Int>`, `Null<Float>`, and `Null<Bool>` Default Divergence on Static vs Dynamic Targets",
+  "category": "TYPE",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Declaring optional or uninitialized `Int`, `Float`, or `Bool` fields compiled across both static and dynamic Haxe targets",
+  "wound": "Uninitialized `Int`, `Float`, and `Bool` fields default to `0`, `0.0`, or `false` on static targets (`cpp`, `hl`, `jvm`, `cs`). Dynamic targets (`js`, `python`, `lua`) default them to `null`. Unboxing a `null` `Null<Int>` to `Int` causes target-specific crashes or silent zero coercion.",
+  "trap": "Developers test only on JavaScript or `--interp` and assume basic types behave identically to nullable objects on static targets.",
+  "circuit_breaker": "If an optional `Int`, `Float`, or `Bool` field lacks `Null<T>` or explicit initialization, stop and annotate it.",
+  "reflex": "Wrap genuinely nullable primitives in `Null<T>` and check `!= null` before arithmetic or unboxing. Initialize non-nullable primitive fields explicitly.",
+  "socratic_probe": "Could an uninitialized `Int`, `Float`, or `Bool` behave differently between static and dynamic targets? Should you stop and wrap optional primitives in `Null<T>`?",
+  "keywords": [
+    "haxe Null<Int> static target",
+    "haxe Null<Bool> default value",
+    "haxe Null<Float> cross target",
+    "haxe basic type nullability",
+    "haxe static target default initialization",
+    "haxe dynamic target null primitive",
+    "haxe optional Int parameter",
+    "haxe unbox Null<Int> to Int",
+    "haxe cpp hl jvm primitive field",
+    "haxe js python lua nullable field",
+    "haxe class field primitive initialization",
+    "haxe nullable basic type arithmetic",
+    "haxe optional Bool argument",
+    "haxe default field value static target"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/types-nullability.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

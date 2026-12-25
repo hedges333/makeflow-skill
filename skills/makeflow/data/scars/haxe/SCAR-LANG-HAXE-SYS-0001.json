@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-SYS-0001",
+  "original_id": null,
+  "title": "`sys.io.Process` Pipe Buffer Deadlock and Unclosed Descriptor Leaks",
+  "category": "SYS",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Capturing stdout, stderr, and exit codes from child commands using `sys.io.Process` on system targets",
+  "wound": "Calling `process.exitCode()` before draining `process.stdout` and `process.stderr` hangs indefinitely once the child fills the OS pipe buffer. Omitting `process.close()` also retains child handles and OS file descriptors.",
+  "trap": "Developers call `exitCode()` first to wait for completion and read `stdout.readAll()` afterward without guaranteed `close()`.",
+  "circuit_breaker": "If code calls `process.exitCode()` before reading output streams or omits `process.close()`, stop and reorder cleanup.",
+  "reflex": "Read `process.stdout` and `process.stderr` before `process.exitCode()`, draining `stderr` on a `sys.thread.Thread` for large dual-pipe output. Always call `process.close()` in a cleanup wrapper.",
+  "socratic_probe": "Could waiting on `process.exitCode()` before draining `stdout` and `stderr` block on a full OS pipe? Should you stop, drain streams first, and guarantee `process.close()`?",
+  "keywords": [
+    "haxe sys.io.Process",
+    "haxe process.exitCode",
+    "haxe process.stdout.readAll",
+    "haxe process.stderr.readAll",
+    "haxe process.close handle",
+    "haxe capture subprocess output",
+    "haxe child process pipe stream",
+    "haxe read child stdout stderr",
+    "haxe subprocess exit status",
+    "haxe external tool stdout capture",
+    "haxe sys target process runner",
+    "haxe process resource cleanup",
+    "haxe wait child process exit",
+    "haxe subprocess stream reading"
+  ],
+  "license": "MIT",
+  "reference_source": "Haxe Standard Library Documentation (HaxeFoundation/haxe)",
+  "reference_url": "https://api.haxe.org/sys/io/Process.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

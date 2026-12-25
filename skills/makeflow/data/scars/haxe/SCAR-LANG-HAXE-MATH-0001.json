@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-MATH-0001",
+  "original_id": null,
+  "title": "Cross-Target `Int` 32-Bit Wrapping vs 53-Bit Float Overflow Divergence",
+  "category": "MATH",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Performing integer arithmetic, bit shifts, hashes, checksums, or large counters across multiple Haxe targets",
+  "wound": "Haxe `Int` wraps at 32-bit signed bounds on `cpp`, `hl`, `jvm`, `cs`, and `neko`. In contrast, `js`, `lua`, and `php` use IEEE-754 floats that exceed 32 bits and lose precision past `2^53`. Standard `Int / Int` also returns `Float`.",
+  "trap": "Developers write hashes, PRNGs, or bit-packing with plain `Int` and test only on JavaScript or one native target.",
+  "circuit_breaker": "If checksum, hash, bit-packing, or counter arithmetic crosses 32-bit bounds on plain `Int`, stop and select fixed-width integers.",
+  "reflex": "Use `haxe.Int32` for deterministic 32-bit wrapping arithmetic across targets. Use `haxe.Int64` for 64-bit counters or identifiers.",
+  "socratic_probe": "Will this integer arithmetic wrap at 32 bits on HashLink and C++ while growing as a float on JavaScript? Should you stop and use `haxe.Int32` or `haxe.Int64`?",
+  "keywords": [
+    "haxe Int overflow",
+    "haxe haxe.Int32 arithmetic",
+    "haxe haxe.Int64 64 bit",
+    "haxe 32 bit signed integer",
+    "haxe cross target integer math",
+    "haxe bitwise hash checksum",
+    "haxe js float integer precision",
+    "haxe cpp hl integer wrap",
+    "haxe integer division returns Float",
+    "haxe deterministic PRNG math",
+    "haxe large counter identifier",
+    "haxe bit packing integer",
+    "haxe crc32 murmurhash haxe",
+    "haxe fixed width integer type"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/types-overflow.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

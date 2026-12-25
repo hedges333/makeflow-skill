@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-PERF-0001",
+  "original_id": null,
+  "title": "Anonymous Structure Reflection Overhead on Static Targets vs `interface` or `@:structInit`",
+  "category": "PERF",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing `typedef` anonymous structures through hot loops, physics updates, or core APIs compiled to static targets",
+  "wound": "On static targets (`cpp`, `hl`, `jvm`, `cs`), accessing anonymous `typedef` fields uses dynamic reflection or hash lookup. Direct vtable or slot offsets are lost, adding heavy lookup overhead in hot loops.",
+  "trap": "Developers model high-frequency game entities or service interfaces as anonymous `typedef` structures because JS incurs minimal overhead.",
+  "circuit_breaker": "",
+  "reflex": "Model hot-path data records as `@:structInit class` types and polymorphic contracts as `interface` declarations. Reserve anonymous `typedef` structures for JSON DTOs and cold configuration options.",
+  "socratic_probe": "Are anonymous `typedef` structures causing dynamic field lookup overhead inside hot loops on static targets? Would a `@:structInit class` or `interface` keep field access direct?",
+  "keywords": [
+    "haxe anonymous structure performance",
+    "haxe typedef vs class static target",
+    "haxe @:structInit class",
+    "haxe interface vs typedef",
+    "haxe hot loop field access",
+    "haxe cpp hl anonymous object",
+    "haxe structural subtyping cost",
+    "haxe game loop entity record",
+    "haxe fast data object haxe",
+    "haxe vtable direct field offset",
+    "haxe config options typedef",
+    "haxe optimize static target struct",
+    "haxe physics update data class",
+    "haxe HashLink struct performance"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/types-anonymous-structure-performance.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-TYPE-0005",
+  "original_id": null,
+  "title": "Parameterized `enum` Equality Using `==` Instead of Deep `Type.enumEq`",
+  "category": "TYPE",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Comparing algebraic `enum` instances that carry constructor arguments in Haxe",
+  "wound": "Standard `a == b` compares enum instances by reference on targets when constructors hold parameters, returning `false` for distinct instances with identical payloads. Passing `null` to `Type.enumEq` also yields unspecified results across targets.",
+  "trap": "Developers observe `==` working for parameterless enum values and assume `==` compares parameterized ADT payloads structurally everywhere.",
+  "circuit_breaker": "If code compares parameterized Haxe `enum` values with `==`, stop and switch to `Type.enumEq` or `switch` matching.",
+  "reflex": "Guard `a != null && b != null` first. Compare parameterized `enum` values with `Type.enumEq(a, b)` or explicit `switch` patterns.",
+  "socratic_probe": "Can `==` return `false` for two identical parameterized `enum` values across targets? Should you stop and guard `null` before calling `Type.enumEq(a, b)`?",
+  "keywords": [
+    "haxe enum equality",
+    "haxe Type.enumEq",
+    "haxe parameterized enum comparison",
+    "haxe algebraic data type compare",
+    "haxe enum constructor arguments",
+    "haxe compare enum values",
+    "haxe deep enum comparison",
+    "haxe utest enum assertion",
+    "haxe enum pattern matching equality",
+    "haxe ADT value equality",
+    "haxe enum instance compare",
+    "haxe Type enum helper",
+    "haxe state machine enum compare",
+    "haxe recursive enum equality"
+  ],
+  "license": "MIT",
+  "reference_source": "Haxe Standard Library Documentation (HaxeFoundation/haxe)",
+  "reference_url": "https://api.haxe.org/Type.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

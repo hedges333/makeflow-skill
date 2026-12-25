@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-AST-0002",
+  "original_id": null,
+  "title": "Using `#if target` Inside Macros Instead of `haxe.macro.Context.defined`",
+  "category": "AST",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Inspecting target platform or `-D` compiler defines inside Haxe macro functions",
+  "wound": "Inside a macro body, `#if js` or `#if cpp` inspects the Eval macro host rather than the compilation target. Target-specific branches therefore evaluate to `false` silently during macro execution.",
+  "trap": "Developers reuse runtime `#if js` or `#if hl` preprocessor blocks inside macro code generation functions.",
+  "circuit_breaker": "If a macro body uses `#if` to branch on compilation target or `-D` flags, stop and call `Context.defined`.",
+  "reflex": "Call `haxe.macro.Context.defined(\"js\")` and `Context.definedValue(\"flag\")` inside macro code to inspect compilation target defines at compile time.",
+  "socratic_probe": "Will `#if` inside this macro evaluate against the Eval macro host instead of the target build? Should you stop and query `Context.defined()`?",
+  "keywords": [
+    "haxe Context.defined",
+    "haxe Context.definedValue",
+    "haxe Context.getDefines",
+    "haxe macro target detection",
+    "haxe macro compiler flag check",
+    "haxe -D define inside macro",
+    "haxe conditional compilation in macro",
+    "haxe macro inspect target platform",
+    "haxe eval macro host defines",
+    "haxe macro target.name check",
+    "haxe build macro target branch",
+    "haxe macro codegen platform flag",
+    "haxe read hxml define in macro",
+    "haxe target.static macro query"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/lf-condition-compilation.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

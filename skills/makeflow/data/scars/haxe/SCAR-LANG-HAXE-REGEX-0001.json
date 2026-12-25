@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-REGEX-0001",
+  "original_id": null,
+  "title": "`EReg` Native Engine Divergence Across JavaScript, PCRE, JVM, and Python Targets",
+  "category": "REGEX",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing `EReg` regular expressions (`~/.../flags`) shared across multiple Haxe compilation targets",
+  "wound": "`EReg` delegates directly to each platform's native regex engine (JS RegExp, PCRE on C++/HL/Neko, Java Pattern, or Python `re`). Lookbehinds, `/u` Unicode mode, `/s` dotall support, and matched-group edges behave differently across targets.",
+  "trap": "Developers test complex PCRE or JS regex syntax on one target and assume identical `EReg` semantics everywhere.",
+  "circuit_breaker": "",
+  "reflex": "Restrict cross-target `EReg` patterns to portable constructs without engine-specific lookbehinds. Test every `EReg` suite against all declared targets.",
+  "socratic_probe": "Does this `EReg` pattern rely on flags or lookbehinds that diverge between JS RegExp, PCRE, JVM, and Python? Have you tested it on every declared target?",
+  "keywords": [
+    "haxe EReg regular expression",
+    "haxe regex literal flags",
+    "haxe cross target EReg",
+    "haxe EReg matchSub",
+    "haxe EReg Unicode flag u",
+    "haxe EReg dotall s flag",
+    "haxe EReg multiline m flag",
+    "haxe PCRE vs JS RegExp",
+    "haxe portable regex syntax",
+    "haxe EReg matched group",
+    "haxe EReg replace split",
+    "haxe regex target portability",
+    "haxe EReg pattern matching",
+    "haxe string validation regex"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/std-regex.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

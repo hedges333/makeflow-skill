@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-HAXE-TYPE-0006",
+  "original_id": null,
+  "title": "`@:nullSafety(Loose)` Default and Mutable-Field Races Without `Strict` or `StrictThreaded`",
+  "category": "TYPE",
+  "languages": [
+    "haxe"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Enabling Haxe compile-time null safety on modules or multithreaded codebases",
+  "wound": "Bare `@:nullSafety` defaults to `Loose` mode, which assumes any checked field stays non-null even after intermediate calls mutate it. On multithreaded targets, `Strict` mode still allows concurrent threads to null out an object field between check and dereference.",
+  "trap": "Teams add `@:nullSafety` without a mode parameter and assume full protection across method calls and worker threads.",
+  "circuit_breaker": "If a module uses bare `@:nullSafety` without `Strict` or `StrictThreaded`, stop and specify the mode explicitly.",
+  "reflex": "Enable `--macro nullSafety(\"app\", Strict)` using a dot-separated package path (never `-cp` folder `src`) or `@:nullSafety(StrictThreaded)` on threaded modules. Capture nullable fields into immutable local variables before use.",
+  "socratic_probe": "Could another method or thread clear a nullable field after your `!= null` check? Should you stop and apply `Strict` or `StrictThreaded` with local capture?",
+  "keywords": [
+    "haxe @:nullSafety",
+    "haxe nullSafety Strict",
+    "haxe nullSafety StrictThreaded",
+    "haxe nullSafety Loose default",
+    "haxe --macro nullSafety",
+    "haxe compile time null safety",
+    "haxe nullable field check",
+    "haxe capture nullable field local",
+    "haxe multithreaded null safety",
+    "haxe hxml null safety macro",
+    "haxe prevent null dereference",
+    "haxe null safety metadata",
+    "haxe safe field unwrap",
+    "haxe strict null check config"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Official Haxe Manual (HaxeFoundation/HaxeManual)",
+  "reference_url": "https://haxe.org/manual/cr-null-safety.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
