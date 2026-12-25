@@ -21623,5 +21623,23 @@
     "closes_issue": true,
     "tests_added": 7,
     "scars_earned": []
+  },
+  {
+    "id": "GH-642",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/642",
+    "title": "Launch Semgrep via Popen under scoped SignalTrap to terminate child before slot release",
+    "request": "Launch Semgrep via subprocess.Popen under AtomicSlotPool(register_signal_trap=False) and a scoped main-thread SignalTrap so SIGTERM terminates and reaps the child before slot release while restoring prior OS signal handlers.",
+    "branch": "feat/642-semgrep-popen-signal-trap",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-25T04:40:00Z",
+    "completed_at": "2026-12-25T05:44:45Z",
+    "commit_sha": "0f19e2e14bd2358d5589eaf556234802602eb608",
+    "pr_number": 662,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/662",
+    "closes_issue": true,
+    "tests_added": 7,
+    "scars_earned": []
   }
 ]
