@@ -1,8 +1,8 @@
-"""Zero-dependency stdlib parallel unittest runner and CLI controller (GH-548).
+"""Zero-dependency stdlib parallel unittest runner and CLI controller (GH-548, GH-679).
 
-Provides pure test discovery, file-size-descending scheduling (LPT proxy),
-serpentine round-robin sharding, exclusion filtering, command generation, and
-timing summaries without third-party dependencies (SCAR-DEP-0001).
+Provides pure test discovery, duration-weighted greedy LPT scheduling, timing
+manifest support, serpentine round-robin fallback, exclusion filtering, command
+generation, and timing summaries without third-party dependencies (SCAR-DEP-0001).
 """
 
 from concurrent import futures
@@ -14,6 +14,7 @@ import math
 import os
 from pathlib import Path
 import re
+import statistics
 import subprocess
 import sys
 import threading
@@ -32,6 +33,14 @@ from lib.config.agent_paths import PathContext, safe_getcwd
 from lib.config.defaults import DISABLE_ALERTS_ENV_VAR
 from lib.config.loader import WorkflowConfigLoader
 from lib.signal_trap import SignalTrap
+from lib.test_timings import (
+    _is_valid_duration,
+    _relative_posix_label,
+    load_test_timings,
+    resolve_module_weights,
+    select_lpt_shard_indices,
+    write_test_timings,
+)
 
 logger = logging.getLogger(__name__)
 logger.addHandler(logging.NullHandler())
@@ -80,6 +89,8 @@ class RunnerConfig:
   excludes: Tuple[str, ...] = ()
   shard: Optional[ShardSpec] = None
   timings_limit: Optional[int] = None
+  timings_file: Optional[Path] = None
+  write_timings_file: Optional[Path] = None
   python_executable: str = ""
   cwd: Optional[Path] = None
   terminate_timeout: float = 2.0
@@ -92,8 +103,8 @@ class RunnerConfig:
 
     Raises:
       ValueError: If ``jobs``, ``terminate_timeout``, ``timings_limit``,
-        ``host_max_workers``, or ``host_lock_wait_seconds`` is a boolean,
-        non-finite, or outside its valid numeric envelope.
+        ``host_max_workers``, or ``host_lock_wait_seconds`` is invalid, or if
+        ``write_timings_file`` is combined with ``shard``.
     """
     if isinstance(self.jobs, bool) or not isinstance(self.jobs, int) or self.jobs < 1:
       raise ValueError(f"RunnerConfig.jobs must be a positive integer, got {self.jobs!r}")
@@ -131,6 +142,11 @@ class RunnerConfig:
       raise ValueError(
           "RunnerConfig.host_lock_wait_seconds must be a finite non-negative "
           f"number, got {self.host_lock_wait_seconds!r}"
+      )
+    if self.write_timings_file is not None and self.shard is not None:
+      raise ValueError(
+          "RunnerConfig.write_timings_file cannot be combined with --shard. "
+          "Run a full unsharded suite to refresh timings."
       )
 
 
@@ -289,21 +305,25 @@ def discover_test_modules(
     tests_dir: Union[str, Path],
     pattern: str = "test_*.py",
     excludes: Sequence[str] = (),
+    *,
+    timings: Optional[Mapping[str, float]] = None,
 ) -> List[Path]:
-  """Discovers test modules matching ``pattern`` sorted by descending file size.
+  """Discovers test modules matching ``pattern`` sorted by duration or file size.
 
-  Matches ``unittest.TestLoader.discover()`` recursion semantics by descending
-  only into importable Python package subdirectories (valid Python identifier
-  names containing an ``__init__.py`` file).
+  Matches ``unittest.TestLoader.discover()`` recursion by descending only into
+  importable Python package subdirectories containing ``__init__.py``.
+  Sorts by descending expected duration with POSIX path tie-breaking when ``timings`` matches.
+  Falls back to descending byte size when ``timings`` is absent or unmatched.
 
   Args:
     tests_dir: Directory to scan for test module files.
     pattern: Glob filename pattern (default ``"test_*.py"``).
     excludes: Optional sequence of filenames, stems, relative paths, or globs to skip.
+    timings: Optional mapping of relative POSIX paths to recorded float seconds.
 
   Returns:
-    List of resolved ``Path`` objects ordered by descending byte size with
-    deterministic relative POSIX path tie-breaking.
+    List of resolved ``Path`` objects ordered by descending expected duration
+    or descending byte size with relative POSIX path tie-breaking.
 
   Raises:
     FileNotFoundError: If ``tests_dir`` does not exist or is not a directory.
@@ -337,27 +357,98 @@ def discover_test_modules(
       size_bytes = file_path.stat().st_size
       entries.append((-size_bytes, rel_posix, file_path))
 
+  if timings:
+    module_paths = [item[2] for item in entries]
+    weights = resolve_module_weights(module_paths, root, timings)
+    if weights:
+      weighted_entries = [
+          (-weights[item[2]], item[1], item[2]) for item in entries
+      ]
+      weighted_entries.sort(key=lambda item: (item[0], item[1]))
+      return [item[2] for item in weighted_entries]
+
   entries.sort(key=lambda item: (item[0], item[1]))
   return [item[2] for item in entries]
 
 
-def select_shard_modules(
-    modules: Sequence[Path], shard: ShardSpec
-) -> List[Path]:
-  """Selects a serpentine round-robin shard slice over ordered test modules.
+def _lookup_module_weight(
+    module_path: Path,
+    rel_label: str,
+    weights: Mapping[Union[Path, str], float],
+    *,
+    allow_basename: bool,
+) -> Optional[float]:
+  """Looks up a finite non-negative weight for ``module_path`` from ``weights``."""
+  candidates: List[Union[Path, str]] = [module_path, rel_label, module_path.as_posix()]
+  if allow_basename:
+    candidates.append(module_path.name)
+  for key in candidates:
+    if key in weights and _is_valid_duration(weights[key]):
+      return float(weights[key])
+  return None
 
-  Alternates assignment direction across consecutive ``shard.total``-sized
-  blocks (``0..N-1``, then ``N-1..0``) so size-sorted modules balance across
-  shards without front-shard bias or heavy-suite stacking (GH-640).
+
+def select_shard_modules(
+    modules: Sequence[Path],
+    shard: ShardSpec,
+    *,
+    weights: Optional[Mapping[Union[Path, str], float]] = None,
+    tests_dir: Optional[Union[str, Path]] = None,
+) -> List[Path]:
+  """Selects a shard slice using greedy LPT bin-packing or serpentine round-robin.
+
+  Uses greedy LPT bin-packing when ``weights`` supplies at least one valid weight (GH-679).
+  Assigns modules in descending weight order to the shard with the lowest total load.
+  Falls back to serpentine round-robin over ``shard.total`` blocks when ``weights`` is absent (GH-640).
 
   Args:
-    modules: Ordered sequence of discovered test module paths.
+    modules: Sequence of discovered test module paths.
     shard: Validated ``ShardSpec`` specifying 1-based index and shard total.
+    weights: Optional mapping of ``Path`` or relative POSIX path strings to
+      expected durations in seconds.
+    tests_dir: Optional root tests directory used to resolve relative POSIX keys.
 
   Returns:
-    List of module paths assigned to ``shard`` preserving input order.
+    List of module paths assigned to ``shard`` in descending weight order
+    (under LPT) or preserving input order (under serpentine fallback).
   """
   materialized = tuple(modules)
+  if not materialized:
+    return []
+
+  if weights:
+    resolved_root = Path(tests_dir).resolve() if tests_dir is not None else None
+    labels: List[str] = []
+    looked_up: List[Optional[float]] = []
+    matched_values: List[float] = []
+    for module_path in materialized:
+      rel_label = (
+          _relative_posix_label(module_path, resolved_root)
+          if resolved_root is not None
+          else Path(module_path).as_posix()
+      )
+      labels.append(rel_label)
+      found = _lookup_module_weight(
+          module_path,
+          rel_label,
+          weights,
+          allow_basename=resolved_root is None,
+      )
+      looked_up.append(found)
+      if found is not None:
+        matched_values.append(found)
+
+    if matched_values:
+      fallback_weight = statistics.median(matched_values)
+      weighted_items = [
+          (label, val if val is not None else fallback_weight)
+          for label, val in zip(labels, looked_up)
+      ]
+      indices = select_lpt_shard_indices(
+          weighted_items, shard.index, shard.total
+      )
+      return [materialized[idx] for idx in indices]
+
   target_slot = shard.index - 1
   selected: List[Path] = []
   for idx, module_path in enumerate(materialized):
@@ -776,10 +867,16 @@ class ParallelTestRunner:
       )
     else:
       self._host_pool = None
+    loaded_timings = (
+        load_test_timings(self.config.timings_file)
+        if self.config.timings_file is not None
+        else {}
+    )
     discovered = discover_test_modules(
         resolved_tests_dir,
         pattern=self.config.pattern,
         excludes=self.config.excludes,
+        timings=loaded_timings or None,
     )
     if not discovered:
       self.stderr.write(
@@ -798,7 +895,17 @@ class ParallelTestRunner:
       )
 
     if self.config.shard is not None:
-      selected = select_shard_modules(discovered, self.config.shard)
+      module_weights = (
+          resolve_module_weights(discovered, resolved_tests_dir, loaded_timings)
+          if loaded_timings
+          else {}
+      )
+      selected = select_shard_modules(
+          discovered,
+          self.config.shard,
+          weights=module_weights or None,
+          tests_dir=resolved_tests_dir,
+      )
     else:
       selected = discovered
 
@@ -908,6 +1015,19 @@ class ParallelTestRunner:
     else:
       exit_code = 0
 
+    if (
+        self.config.write_timings_file is not None
+        and exit_code == 0
+        and cancelled == 0
+        and self._interrupted_signal is None
+    ):
+      recorded_timings = {
+          res.module_label: res.duration_seconds
+          for res in collected
+          if not res.cancelled and math.isfinite(res.duration_seconds)
+      }
+      write_test_timings(self.config.write_timings_file, recorded_timings)
+
     return RunSummary(
         results=tuple(collected),
         total_discovered=len(discovered),
@@ -974,7 +1094,7 @@ class RunTestsScript(BaseScript):
     parser.add_argument(
         "--shard",
         default=None,
-        help="Optional 1-based shard specifier i/N using serpentine round-robin over size-sorted modules.",
+        help="Optional 1-based shard specifier i/N using greedy LPT with --timings-file or serpentine fallback.",
     )
     parser.add_argument(
         "--timings",
@@ -983,6 +1103,18 @@ class RunTestsScript(BaseScript):
         default=None,
         metavar="N",
         help="Print top N slowest completed modules (default 10 when flag is bare).",
+    )
+    parser.add_argument(
+        "--timings-file",
+        default=None,
+        metavar="PATH",
+        help="Optional JSON timing manifest mapping relative POSIX test paths to float seconds.",
+    )
+    parser.add_argument(
+        "--write-timings",
+        default=None,
+        metavar="PATH",
+        help="Write sorted 2-decimal JSON timings manifest after a clean full unsharded run.",
     )
     parser.add_argument(
         "--host-max-workers",
@@ -1052,6 +1184,24 @@ class RunTestsScript(BaseScript):
     if parsed.timings is not None:
       timings_limit = _parse_positive_int_flag(parsed.timings, "--timings")
 
+    timings_file: Optional[Path] = (
+        Path(parsed.timings_file) if parsed.timings_file else None
+    )
+    write_timings_file: Optional[Path] = None
+    if parsed.write_timings is not None:
+      stripped_write_path = parsed.write_timings.strip()
+      if not stripped_write_path:
+        raise ScriptArgumentError(
+            "--write-timings path must be non-empty",
+            exit_code=2,
+        )
+      write_timings_file = Path(stripped_write_path)
+    if write_timings_file is not None and shard is not None:
+      raise ScriptArgumentError(
+          "--write-timings cannot be combined with --shard. Run a full suite to refresh timings.",
+          exit_code=2,
+      )
+
     self.config = RunnerConfig(
         tests_dir=Path(parsed.tests_dir),
         pattern=parsed.pattern,
@@ -1060,6 +1210,8 @@ class RunTestsScript(BaseScript):
         excludes=tuple(parsed.exclude),
         shard=shard,
         timings_limit=timings_limit,
+        timings_file=timings_file,
+        write_timings_file=write_timings_file,
         python_executable=sys.executable,
         host_lock_dir=host_lock_dir,
         host_max_workers=host_max_workers,

@@ -11,8 +11,9 @@ PYTHON ?= python3
 JOBS ?= auto
 SHARD ?=
 TIMINGS ?=
+TIMINGS_FILE ?= $(TESTS_DIR)/test_timings.json
 SKIP_SEMGREP_RULE_VALIDATE ?= 0
-TEST_ENV := env -u MAKEFLAGS -u MFLAGS -u GNUMAKEFLAGS -u MAKEOVERRIDES -u SHARD -u TIMINGS MAKEFLOW_DISABLE_TERMINAL_TITLE=1 MAKEFLOW_DISABLE_ALERTS=1 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+TEST_ENV := env -u MAKEFLAGS -u MFLAGS -u GNUMAKEFLAGS -u MAKEOVERRIDES -u SHARD -u TIMINGS -u TIMINGS_FILE MAKEFLOW_DISABLE_TERMINAL_TITLE=1 MAKEFLOW_DISABLE_ALERTS=1 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 VENV_DIR ?= $(MKFILE_DIR)/.venv
 VENV_REQUIREMENTS ?= $(MKFILE_DIR)/requirements-dev.txt
 VENV_PYTHON := $(if $(and $(wildcard $(VENV_DIR)/bin/semgrep),$(wildcard $(VENV_DIR)/bin/python)),$(VENV_DIR)/bin/python,$(PYTHON))
@@ -32,7 +33,7 @@ define STAGE_TO_DIR
 )
 endef
 
-.PHONY: all validate install uninstall install-opencode uninstall-opencode setup-venv setup-hooks test test-shard test-static ast-lint semgrep-check test-semgrep test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars build-scars test-scar-candidate test-compat test-compat-cwd test-opencode test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog test-history-ledger docs docs-check test-docs check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
+.PHONY: all validate install uninstall install-opencode uninstall-opencode setup-venv setup-hooks test test-shard update-test-timings test-static ast-lint semgrep-check test-semgrep test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars build-scars test-scar-candidate test-compat test-compat-cwd test-opencode test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog test-history-ledger docs docs-check test-docs check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
 
 all: validate test
 
@@ -43,6 +44,7 @@ help:
 	@echo "  make setup-hooks        - Configure Git core.hooksPath to .githooks"
 	@echo "  make test               - Run all automated test suites in parallel (JOBS=auto|N) and plugin structure gates"
 	@echo "  make test-shard         - Run parallel test discovery shard (SHARD=i/N TIMINGS=10) without static or doc gates"
+	@echo "  make update-test-timings - Run full parallel test suite and refresh tests/test_timings.json baseline"
 	@echo "  make test-static        - Run pre-flight structural static analysis and Semgrep scar checks"
 	@echo "  make semgrep-check      - Validate MIT Semgrep scar rules and run offline Semgrep checks"
 	@echo "  make test-semgrep       - Test Semgrep automated-scar infrastructure and optional-tool UX (GH-525)"
@@ -385,7 +387,7 @@ test-docs:
 
 test: test-static
 	@echo "Running parallel test discovery across $(TESTS_DIR) (JOBS=$(JOBS))..."
-	@$(TEST_ENV) $(PYTHON) "$(SCRIPTS_DIR)/run_tests.py" --tests-dir "$(TESTS_DIR)" --jobs "$(JOBS)" --failfast --exclude test_static_analysis.py $(if $(SHARD),--shard "$(SHARD)",) $(if $(TIMINGS),--timings "$(TIMINGS)",) || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) "$(SCRIPTS_DIR)/run_tests.py" --tests-dir "$(TESTS_DIR)" --jobs "$(JOBS)" --failfast --exclude test_static_analysis.py $(if $(SHARD),--shard "$(SHARD)",) $(if $(TIMINGS),--timings "$(TIMINGS)",) $(if $(and $(TIMINGS_FILE),$(wildcard $(TIMINGS_FILE))),--timings-file "$(TIMINGS_FILE)",) || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id TEST-0009 \
 		--code TEST_DISCOVERY_SUITE_FAILED \
 		--trigger "Parallel test discovery across tests/test_*.py failed." \
@@ -412,12 +414,21 @@ setup-venv:
 
 test-shard:
 	@echo "Running parallel test shard across $(TESTS_DIR) (JOBS=$(JOBS) SHARD=$(if $(SHARD),$(SHARD),all))..."
-	@$(TEST_ENV) $(PYTHON) "$(SCRIPTS_DIR)/run_tests.py" --tests-dir "$(TESTS_DIR)" --jobs "$(JOBS)" --failfast --exclude test_static_analysis.py $(if $(SHARD),--shard "$(SHARD)",) $(if $(TIMINGS),--timings "$(TIMINGS)",) || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) "$(SCRIPTS_DIR)/run_tests.py" --tests-dir "$(TESTS_DIR)" --jobs "$(JOBS)" --failfast --exclude test_static_analysis.py $(if $(SHARD),--shard "$(SHARD)",) $(if $(TIMINGS),--timings "$(TIMINGS)",) $(if $(and $(TIMINGS_FILE),$(wildcard $(TIMINGS_FILE))),--timings-file "$(TIMINGS_FILE)",) || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id TEST-0009 \
 		--code TEST_DISCOVERY_SUITE_FAILED \
 		--trigger "Parallel test shard across tests/test_*.py failed." \
 		--rejected "Proceeding when any discovered test fails." \
 		--reflex "Run $(PYTHON) scripts/run_tests.py --tests-dir tests --jobs 1 --failfast directly, fix the failing test, and re-run make test-shard."
+
+update-test-timings:
+	@echo "Refreshing test timings manifest at $(TIMINGS_FILE) (JOBS=$(JOBS))..."
+	@$(TEST_ENV) $(PYTHON) "$(SCRIPTS_DIR)/run_tests.py" --tests-dir "$(TESTS_DIR)" --jobs "$(JOBS)" --failfast --exclude test_static_analysis.py $(if $(and $(TIMINGS_FILE),$(wildcard $(TIMINGS_FILE))),--timings-file "$(TIMINGS_FILE)",) --write-timings "$(TIMINGS_FILE)" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+		--scar-id TEST-0009 \
+		--code TEST_TIMINGS_UPDATE_FAILED \
+		--trigger "Refreshing test timings manifest at $(TIMINGS_FILE) failed." \
+		--rejected "Writing an incomplete or failed timing manifest." \
+		--reflex "Fix the failing test and re-run make update-test-timings."
 
 setup-hooks:
 	@git -C "$(REPO_ROOT)" config core.hooksPath .githooks

@@ -122,7 +122,8 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/state_reports.py`](lib/state_reports.md) | Canonical JSON subagent report registry, strict schema validators, and atomic dual writer (GH-281). |
 | [`lib/sync_state.py`](lib/sync_state.md) | Structured pre-Target-50 sync checkpoint and pending review action state (GH-425). |
 | [`lib/terminal_title.py`](lib/terminal_title.md) | Dynamically detects terminal capabilities and updates terminal titles (GH-103, GH-113, GH-224). |
-| [`lib/test_runner.py`](lib/test_runner.md) | Zero-dependency stdlib parallel unittest runner and CLI controller (GH-548). |
+| [`lib/test_runner.py`](lib/test_runner.md) | Zero-dependency stdlib parallel unittest runner and CLI controller (GH-548, GH-679). |
+| [`lib/test_timings.py`](lib/test_timings.md) | Timing manifest I/O, fallback weight estimation, and greedy LPT sharding (GH-679). |
 | [`lib/ticket_state.py`](lib/ticket_state.md) | Structured JSON ticket metadata modeling and persistence (GH-240). |
 | [`lib/trackers/__init__.py`](lib/trackers/__init__.md) | Pluggable issue tracker provider package (GH-314). |
 | [`lib/trackers/base.py`](lib/trackers/base.md) | Issue tracker provider base classes and immutable passive data models (GH-314). |

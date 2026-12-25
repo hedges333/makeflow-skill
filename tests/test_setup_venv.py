@@ -320,6 +320,34 @@ class TestSetupVenvMakefile(unittest.TestCase):
     self.assertEqual(proc.returncode, 0, proc.stderr)
     self.assertIn("make test-shard", proc.stdout)
 
+  def test_update_test_timings_in_phony_help_and_offline(self):
+    """Lists update-test-timings in .PHONY, documents it in `make help`, and keeps it offline (GH-679)."""
+    with open(MAKEFILE_PATH, "r", encoding="utf-8") as handle:
+      makefile_text = handle.read()
+
+    phony_match = re.search(r"^\.PHONY:(.*)$", makefile_text, re.MULTILINE)
+    self.assertIsNotNone(phony_match, "Makefile missing .PHONY declaration")
+    phony_targets = phony_match.group(1).split()
+    self.assertIn("update-test-timings", phony_targets)
+
+    target_match = re.search(
+        r"^update-test-timings:(.*)$", makefile_text, re.MULTILINE
+    )
+    self.assertIsNotNone(
+        target_match, "Makefile missing update-test-timings target"
+    )
+    self.assertNotIn("setup-venv", target_match.group(1).split())
+
+    proc = subprocess.run(
+        ["make", "-s", "-f", MAKEFILE_PATH, "help"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    self.assertEqual(proc.returncode, 0, proc.stderr)
+    self.assertIn("make update-test-timings", proc.stdout)
+
 
 _PINNED_ACTION_TAG_RE = re.compile(r"v([1-9][0-9]*)(?:\.[0-9]+(?:\.[0-9]+)?)?")
 _PINNED_ACTION_SHA_RE = re.compile(r"[0-9a-f]{40}")
