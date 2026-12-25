@@ -21946,5 +21946,106 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-663",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/663",
+    "title": "Preserve autopilot telemetry fidelity and add offline global automation-candidate ranker",
+    "request": "Separate autopilot_deferred regrets from human axis2, isolate unscoped scar_id IS NULL events in per-scar rollups, add read-only automation-candidates and deferred-regrets CLI subcommands, persist automationCandidates on Target 90 receipts, and print a non-blocking closing telemetry hint at make finish.",
+    "branch": "feat/663-autopilot-telemetry-ranker",
+    "subprojects": [
+      "root"
+    ],
+    "started_at": "2026-12-25T06:18:00Z",
+    "completed_at": "2026-12-25T08:14:54Z",
+    "commit_sha": "07bd1a10e3a654ba634a8653f666f39bedc888d8",
+    "pr_number": 676,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/676",
+    "closes_issue": true,
+    "tests_added": 11,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 6,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-DB-0003",
+          "SCAR-DB-0004",
+          "SCAR-LANG-PYTHON-DB-0001",
+          "SCAR-LANG-PYTHON-DB-0002",
+          "SCAR-SCHEMA-0006",
+          "SCAR-SEC-0014",
+          "SCAR-WIRE-0001"
+        ],
+        "returned_not_cited": [
+          "SCAR-API-0008",
+          "SCAR-ARCH-0012",
+          "SCAR-ARCH-0013",
+          "SCAR-ARCH-0022",
+          "SCAR-DB-0001",
+          "SCAR-DB-0002",
+          "SCAR-DB-0005",
+          "SCAR-DB-0006",
+          "SCAR-LANG-PYTHON-ARCH-0001",
+          "SCAR-LANG-PYTHON-ARCH-0002",
+          "SCAR-LANG-PYTHON-ARCH-0003",
+          "SCAR-LANG-PYTHON-CONC-0001",
+          "SCAR-LANG-PYTHON-ERR-0003",
+          "SCAR-LANG-PYTHON-INTEROP-0001",
+          "SCAR-LANG-PYTHON-SYS-0001",
+          "SCAR-LANG-PYTHON-SYS-0002",
+          "SCAR-LANG-PYTHON-SYS-0003",
+          "SCAR-SCHEMA-0001",
+          "SCAR-SCHEMA-0002",
+          "SCAR-SCHEMA-0003",
+          "SCAR-SCHEMA-0004",
+          "SCAR-SCHEMA-0005",
+          "SCAR-SCHEMA-0007",
+          "SCAR-SCHEMA-0008",
+          "SCAR-SCHEMA-0009",
+          "SCAR-SCHEMA-0010",
+          "SCAR-SEC-0003",
+          "SCAR-SEC-0009",
+          "SCAR-STORAGE-0001",
+          "SCAR-STORAGE-0002",
+          "SCAR-STORAGE-0005",
+          "SCAR-STORAGE-0014",
+          "SCAR-STORAGE-0017"
+        ],
+        "cited_not_returned": [
+          "SCAR-ARCH-0005",
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-ARCH-0010",
+          "SCAR-DATA-0007",
+          "SCAR-DATA-0012",
+          "SCAR-DOC-0016",
+          "SCAR-LANG-PYTHON-ERR-0004",
+          "SCAR-LANG-PYTHON-ERR-0005",
+          "SCAR-LANG-PYTHON-STORAGE-0002",
+          "SCAR-PROC-0102",
+          "SCAR-PROC-0108",
+          "SCAR-PROC-0159",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0045",
+          "SCAR-TEST-0050"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 5
+      },
+      "review_chat_templates": {
+        "total_checked": 2,
+        "conforming": 2,
+        "violations": 0
+      }
+    }
   }
 ]
