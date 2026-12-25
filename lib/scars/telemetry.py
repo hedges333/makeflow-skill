@@ -21,6 +21,7 @@ from lib.config.defaults import PLUGIN_ROOT
 from lib.config.normalizers import expand_user_path
 from lib.config.scar_locations import resolve_scar_locations
 from lib.scars.closeout import (
+    DEFERRED_AXIS,
     VALID_TRI_AXIS,
     ScarMiningReceipt,
 )
@@ -63,6 +64,7 @@ VALID_AXIS_DISPOSITIONS: Tuple[str, ...] = (
     "automated",
     "dismissed",
     "already_handled",
+    "autopilot_deferred",
     "upstream_bug",
 )
 
@@ -232,10 +234,21 @@ def init_telemetry_db_schema(conn: sqlite3.Connection) -> None:
           axis TEXT NOT NULL,
           disposition TEXT NOT NULL,
           recorded_at TEXT NOT NULL,
+          summary TEXT,
+          reference TEXT,
           FOREIGN KEY (run_id) REFERENCES ticket_runs(run_id) ON DELETE CASCADE
       )
       """
   )
+  # Idempotent additive migration for legacy scar_telemetry.db files (SCAR-SCHEMA-0006, SCAR-DB-0004).
+  cur.execute("PRAGMA table_info(axis_events)")
+  axis_cols = {
+      str(row[1]).strip().lower() for row in cur.fetchall() if len(row) > 1
+  }
+  if "summary" not in axis_cols:
+    cur.execute("ALTER TABLE axis_events ADD COLUMN summary TEXT")
+  if "reference" not in axis_cols:
+    cur.execute("ALTER TABLE axis_events ADD COLUMN reference TEXT")
   cur.execute(
       "CREATE INDEX IF NOT EXISTS idx_ticket_runs_ticket "
       "ON ticket_runs(ticket_id, completed_at)"
@@ -825,7 +838,9 @@ class ScarTelemetryStore:
         seen_exposures.add(key)
         exposures.append(key)
 
-    axis_rows: List[Tuple[Optional[str], Optional[str], str, str, str]] = []
+    axis_rows: List[
+        Tuple[Optional[str], Optional[str], str, str, str, Optional[str], Optional[str]]
+    ] = []
     first_axis: Optional[str] = None
     scar_entry_by_key: Dict[Tuple[str, str], Tuple[int, str, str]] = {}
     scar_id_disps = ("saved", "hybrid", "automated")
@@ -879,6 +894,8 @@ class ScarTelemetryStore:
                   ax_val,
                   disp_key,
                   completed_at,
+                  None,
+                  None,
               )
           )
           recorded_scar_keys.add((disp_key, norm_sid))
@@ -886,10 +903,31 @@ class ScarTelemetryStore:
     for idx, entry in enumerate(receipt.axis_triage):
       if idx in consumed_triage_indices:
         continue
+      disp = str(
+          entry.get("disposition") or receipt.disposition or "dismissed"
+      ).strip().lower()
+      is_deferred = (
+          disp == "autopilot_deferred"
+          or entry.get("autopilotDeferred") is True
+      )
+      entry_summary = str(entry.get("summary") or "").strip() or None
+      entry_ref = str(entry.get("reference") or "").strip() or None
+      if is_deferred:
+        axis_rows.append(
+            (
+                None,
+                None,
+                DEFERRED_AXIS,
+                "autopilot_deferred",
+                completed_at,
+                entry_summary,
+                entry_ref,
+            )
+        )
+        continue
       ax = str(entry.get("axis") or "").strip().lower()
       if ax not in VALID_TRI_AXIS:
         continue
-      disp = str(entry.get("disposition") or receipt.disposition or "dismissed").strip().lower()
       if disp not in VALID_AXIS_DISPOSITIONS:
         continue
       raw_sid = str(entry.get("scarId") or entry.get("scar_id") or "").strip().upper()
@@ -907,7 +945,9 @@ class ScarTelemetryStore:
           tiers_by_scar,
           core_md_ids=core_md_ids,
       )
-      axis_rows.append((sid_val, tier_val, ax, disp, completed_at))
+      axis_rows.append(
+          (sid_val, tier_val, ax, disp, completed_at, entry_summary, entry_ref)
+      )
 
     conn = self._connect_rw()
     try:
@@ -964,12 +1004,13 @@ class ScarTelemetryStore:
       cur.executemany(
           """
           INSERT INTO axis_events (
-              run_id, scar_id, source_tier, axis, disposition, recorded_at
-          ) VALUES (?, ?, ?, ?, ?, ?)
+              run_id, scar_id, source_tier, axis, disposition, recorded_at,
+              summary, reference
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
           """,
           [
-              (eff_run_id, sid, tier, ax, disp, rec_at)
-              for sid, tier, ax, disp, rec_at in axis_rows
+              (eff_run_id, sid, tier, ax, disp, rec_at, summ, ref)
+              for sid, tier, ax, disp, rec_at, summ, ref in axis_rows
           ],
       )
       eff_rel_deltas = (
@@ -1004,17 +1045,23 @@ class ScarTelemetryStore:
       scar_id: Optional[str] = None,
       source_tier: Optional[str] = None,
       recorded_at: Optional[str] = None,
+      summary: Optional[str] = None,
+      reference: Optional[str] = None,
   ) -> Dict[str, Any]:
     """Append one validated Tri-Axis event to ``axis_events`` for an existing run.
 
     Args:
       run_id: Target ``ticket_runs.run_id`` identifier.
-      axis: Canonical Tri-Axis value (``axis1``, ``axis2``, ``axis3a``, ``axis3b``).
+      axis: Canonical Tri-Axis value (``axis1``, ``axis2``, ``axis3a``, ``axis3b``),
+        or ``deferred`` strictly when ``disposition == "autopilot_deferred"``.
       disposition: Canonical disposition (``saved``, ``hybrid``, ``automated``,
-        ``dismissed``, ``already_handled``, or ``upstream_bug``).
+        ``dismissed``, ``already_handled``, ``autopilot_deferred``, or
+        ``upstream_bug``).
       scar_id: Optional associated scar identifier.
       source_tier: Optional associated source tier.
       recorded_at: Optional UTC ISO-8601 timestamp override.
+      summary: Optional concise plain-English summary text.
+      reference: Optional ticket or issue reference string.
 
     Returns:
       Dictionary summarizing the inserted axis event.
@@ -1023,17 +1070,27 @@ class ScarTelemetryStore:
       ValueError: If ``axis``, ``disposition``, ``source_tier``, or ``run_id``
         is invalid.
     """
-    clean_axis = str(axis or "").strip().lower()
-    if clean_axis not in VALID_TRI_AXIS:
-      raise ValueError(
-          f"Invalid axis '{axis}'. Expected one of: {', '.join(VALID_TRI_AXIS)}."
-      )
     clean_disp = str(disposition or "").strip().lower()
     if clean_disp not in VALID_AXIS_DISPOSITIONS:
       raise ValueError(
           f"Invalid disposition '{disposition}'. Expected one of: "
           f"{', '.join(VALID_AXIS_DISPOSITIONS)}."
       )
+    clean_axis = str(axis or "").strip().lower()
+    if clean_disp == "autopilot_deferred":
+      if clean_axis != DEFERRED_AXIS:
+        raise ValueError(
+            f"Invalid axis '{axis}' for disposition='autopilot_deferred'. "
+            f"Expected '{DEFERRED_AXIS}'."
+        )
+    elif clean_axis not in VALID_TRI_AXIS:
+      raise ValueError(
+          f"Invalid axis '{axis}'. Expected one of: {', '.join(VALID_TRI_AXIS)}."
+      )
+    clean_summary = str(summary).strip() if summary and str(summary).strip() else None
+    clean_reference = (
+        str(reference).strip() if reference and str(reference).strip() else None
+    )
     norm_sid = str(scar_id).strip().upper() if scar_id and str(scar_id).strip() else None
     norm_tier: Optional[str] = None
     if source_tier is not None and str(source_tier).strip():
@@ -1073,10 +1130,20 @@ class ScarTelemetryStore:
       cur.execute(
           """
           INSERT INTO axis_events (
-              run_id, scar_id, source_tier, axis, disposition, recorded_at
-          ) VALUES (?, ?, ?, ?, ?, ?)
+              run_id, scar_id, source_tier, axis, disposition, recorded_at,
+              summary, reference
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
           """,
-          (run_id, norm_sid, norm_tier, clean_axis, clean_disp, ts),
+          (
+              run_id,
+              norm_sid,
+              norm_tier,
+              clean_axis,
+              clean_disp,
+              ts,
+              clean_summary,
+              clean_reference,
+          ),
       )
       conn.commit()
     finally:
@@ -1216,6 +1283,7 @@ class ScarTelemetryStore:
     """Load ticket runs, exposures by kind, and axis events strictly read-only."""
     soak_outcomes: Dict[str, int] = {status: 0 for status in VALID_SOAK_STATUSES}
     axis_counts: Dict[str, int] = {ax: 0 for ax in VALID_TRI_AXIS}
+    autopilot_deferred_count = 0
     total_runs = 0
     total_critic_rounds = 0
     total_critic_blockers = 0
@@ -1288,6 +1356,10 @@ class ScarTelemetryStore:
           )
           for rid, sid, ev_tier, ax, disp in cur.fetchall():
             norm_ax = str(ax or "").strip().lower()
+            norm_disp = str(disp or "").strip().lower()
+            if norm_disp == "autopilot_deferred" or norm_ax == DEFERRED_AXIS:
+              autopilot_deferred_count += 1
+              continue
             if norm_ax in axis_counts:
               axis_counts[norm_ax] += 1
             norm_sid = str(sid).strip().upper() if sid and str(sid).strip() else None
@@ -1297,7 +1369,7 @@ class ScarTelemetryStore:
                 else None
             )
             axis_events_by_run.setdefault(str(rid), []).append(
-                (norm_sid, norm_ev_tier, norm_ax, str(disp or "").strip().lower())
+                (norm_sid, norm_ev_tier, norm_ax, norm_disp)
             )
       finally:
         conn.close()
@@ -1305,6 +1377,7 @@ class ScarTelemetryStore:
     return {
         "soak_outcomes": soak_outcomes,
         "axis_counts": axis_counts,
+        "autopilot_deferred_count": autopilot_deferred_count,
         "total_runs": total_runs,
         "total_critic_rounds": total_critic_rounds,
         "total_critic_blockers": total_critic_blockers,
@@ -1364,10 +1437,7 @@ class ScarTelemetryStore:
           for ev_sid, ev_tier, ax, _ in events:
             if ax != target_ax:
               continue
-            if ev_sid is None:
-              if ev_tier is None or ev_tier == source_tier:
-                return True
-            elif ev_sid == scar_id and ev_tier == source_tier:
+            if ev_sid is not None and ev_sid == scar_id and ev_tier == source_tier:
               return True
           return False
 
@@ -1503,6 +1573,7 @@ class ScarTelemetryStore:
             "zeroExposureCount": len(zero_exposure),
             "soakOutcomes": snapshot["soak_outcomes"],
             "axisCounts": axis_counts,
+            "autopilotDeferredCount": snapshot["autopilot_deferred_count"],
             "axis3aCount": axis_counts["axis3a"],
             "axis3bCount": axis_counts["axis3b"],
             "totalCriticRounds": snapshot["total_critic_rounds"],
@@ -1512,3 +1583,70 @@ class ScarTelemetryStore:
         "scars": scar_stats,
         "zeroExposureScars": zero_exposure,
     }
+
+  def list_deferred_regrets(
+      self,
+      *,
+      ticket_id: Optional[str] = None,
+  ) -> List[Dict[str, Any]]:
+    """List unreviewed autopilot-deferred regret summaries strictly read-only.
+
+    Supports legacy ``scar_telemetry.db`` files lacking ``summary`` or
+    ``reference`` columns on ``axis_events`` without mutating the database.
+
+    Args:
+      ticket_id: Optional ticket identifier filter (case-insensitive).
+
+    Returns:
+      List of deferred regret dictionaries ordered newest-run first.
+    """
+    conn = self._connect_ro()
+    if conn is None:
+      return []
+    try:
+      cur = conn.cursor()
+      cur.execute(
+          "SELECT name FROM sqlite_master WHERE type='table' "
+          "AND name IN ('axis_events', 'ticket_runs')"
+      )
+      present_tables = {str(row[0]) for row in cur.fetchall()}
+      if "axis_events" not in present_tables or "ticket_runs" not in present_tables:
+        return []
+      cur.execute("PRAGMA table_info(axis_events)")
+      cols = {str(row[1]).strip().lower() for row in cur.fetchall() if len(row) > 1}
+      summary_expr = "ae.summary" if "summary" in cols else "NULL"
+      ref_expr = "ae.reference" if "reference" in cols else "NULL"
+
+      where_parts = [
+          "(LOWER(ae.disposition) = ? OR LOWER(ae.axis) = ?)"
+      ]
+      params: List[Any] = ["autopilot_deferred", DEFERRED_AXIS]
+      if ticket_id is not None and str(ticket_id).strip():
+        clean_ticket = canonicalize_ticket_id(str(ticket_id).strip())
+        where_parts.append("UPPER(tr.ticket_id) = UPPER(?)")
+        params.append(clean_ticket)
+
+      sql = (
+          f"SELECT ae.run_id, tr.ticket_id, tr.completed_at, ae.recorded_at, "
+          f"ae.disposition, {summary_expr}, {ref_expr}, tr.soak_status "
+          f"FROM axis_events AS ae "
+          f"JOIN ticket_runs AS tr ON tr.run_id = ae.run_id "
+          f"WHERE {' AND '.join(where_parts)} "
+          f"ORDER BY tr.completed_at DESC, ae.id ASC"
+      )
+      cur.execute(sql, params)
+      results: List[Dict[str, Any]] = []
+      for row in cur.fetchall():
+        results.append({
+            "runId": str(row[0] or ""),
+            "ticketId": str(row[1] or ""),
+            "completedAt": str(row[2] or ""),
+            "recordedAt": str(row[3] or ""),
+            "disposition": str(row[4] or "autopilot_deferred").strip().lower(),
+            "summary": str(row[5] or "").strip(),
+            "reference": str(row[6] or "").strip(),
+            "soakStatus": str(row[7] or "pending").strip().lower(),
+        })
+      return results
+    finally:
+      conn.close()

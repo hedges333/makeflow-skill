@@ -28,6 +28,7 @@ SCAR_MINING_RECEIPT_FILENAME = "90_scar_mining_receipt.json"
 SCAR_MINING_RECEIPT_SCHEMA_VERSION = 1
 
 VALID_TRI_AXIS: Tuple[str, ...] = ("axis1", "axis2", "axis3a", "axis3b")
+DEFERRED_AXIS = "deferred"
 VALID_CLOSEOUT_DISPOSITIONS: Tuple[str, ...] = (
     "no_scars",
     "saved",
@@ -35,6 +36,7 @@ VALID_CLOSEOUT_DISPOSITIONS: Tuple[str, ...] = (
     "automated",
     "dismissed",
     "already_handled",
+    "autopilot_deferred",
 )
 VALID_CANDIDATE_DISPOSITIONS: Tuple[str, ...] = (
     "saved",
@@ -42,6 +44,7 @@ VALID_CANDIDATE_DISPOSITIONS: Tuple[str, ...] = (
     "automated",
     "dismissed",
     "already_handled",
+    "autopilot_deferred",
 )
 _SCAR_ID_DISPOSITIONS: Tuple[str, ...] = (
     "saved",
@@ -726,10 +729,11 @@ class ScarMiningReceipt:
     schema_version: Integer schema version (currently ``1``).
     ticket_id: Canonical ticket identifier bound to this closeout.
     disposition: Closeout outcome (``no_scars``, ``saved``, ``hybrid``,
-      ``automated``, ``dismissed``, or ``already_handled``).
+      ``automated``, ``dismissed``, ``already_handled``, or
+      ``autopilot_deferred``).
     reason: Concise explanation of the closeout decision.
     regret_signal_count: Number of objective regret signals present at audit.
-    axis_triage: Tuple of Tri-Axis classification records.
+    axis_triage: Tuple of Tri-Axis or ``autopilot_deferred`` classification records.
     saved_scar_ids: Tuple of scar IDs saved during Target 90.
     hybrid_scar_ids: Tuple of scar IDs transitioned to ``hybrid`` during Target 90.
     automated_scar_ids: Tuple of scar IDs transitioned to ``automated`` during Target 90.
@@ -741,6 +745,9 @@ class ScarMiningReceipt:
     tdd_forensic_anomalies: Observed TDD receipt forensic anomaly count.
     sealed_at: UTC ISO-8601 timestamp when the receipt was sealed.
     session_audit: Optional scoped session transcript audit summary (GH-419).
+    query_relevance_deltas: Optional per-query scar relevance deltas (GH-520).
+    automation_candidates: Optional threshold-crossing ``AutomationCandidate``
+      dictionaries persisted at closeout for ``make finish`` hints (GH-663).
   """
 
   schema_version: int
@@ -761,6 +768,7 @@ class ScarMiningReceipt:
   sealed_at: str = ""
   session_audit: Optional[Dict[str, Any]] = None
   query_relevance_deltas: Tuple[Dict[str, Any], ...] = ()
+  automation_candidates: Tuple[Dict[str, Any], ...] = ()
 
   def to_dict(self) -> Dict[str, Any]:
     """Serializes this receipt into a canonical JSON-ready dictionary.
@@ -775,7 +783,19 @@ class ScarMiningReceipt:
         and str(item.get("disposition") or self.disposition or "").strip().lower()
         == "already_handled"
     )
-    actionable_count = max(0, len(self.axis_triage) - already_handled_count)
+    deferred_count = sum(
+        1
+        for item in self.axis_triage
+        if isinstance(item, dict)
+        and (
+            str(item.get("disposition") or self.disposition or "").strip().lower()
+            == "autopilot_deferred"
+            or item.get("autopilotDeferred") is True
+        )
+    )
+    actionable_count = max(
+        0, len(self.axis_triage) - already_handled_count - deferred_count
+    )
     payload: Dict[str, Any] = {
         "schemaVersion": self.schema_version,
         "ticketId": self.ticket_id,
@@ -784,6 +804,7 @@ class ScarMiningReceipt:
         "regretSignalCount": self.regret_signal_count,
         "actionableCount": actionable_count,
         "alreadyHandledCount": already_handled_count,
+        "deferredCount": deferred_count,
         "axisTriage": [dict(item) for item in self.axis_triage],
         "savedScarIds": list(self.saved_scar_ids),
         "hybridScarIds": list(self.hybrid_scar_ids),
@@ -801,6 +822,10 @@ class ScarMiningReceipt:
     if self.query_relevance_deltas:
       payload["queryRelevanceDeltas"] = [
           dict(d) for d in self.query_relevance_deltas
+      ]
+    if self.automation_candidates:
+      payload["automationCandidates"] = [
+          dict(c) for c in self.automation_candidates
       ]
     return payload
 
@@ -841,6 +866,8 @@ class ScarMiningReceipt:
                 and isinstance(v, int)
                 and not isinstance(v, bool)
             ):
+              parsed_item[key_s] = v
+            elif key_s == "autopilotDeferred" and isinstance(v, bool):
               parsed_item[key_s] = v
             else:
               parsed_item[key_s] = str(v)
@@ -900,6 +927,13 @@ class ScarMiningReceipt:
               "irrelevant_delta": i_d,
           })
 
+    raw_auto_cands = data.get("automationCandidates")
+    auto_cands: List[Dict[str, Any]] = []
+    if isinstance(raw_auto_cands, list):
+      for item in raw_auto_cands:
+        if isinstance(item, dict) and str(item.get("scarId") or "").strip():
+          auto_cands.append(dict(item))
+
     return cls(
         schema_version=schema_version,
         ticket_id=str(data.get("ticketId") or "").strip(),
@@ -919,7 +953,79 @@ class ScarMiningReceipt:
         sealed_at=str(data.get("sealedAt") or "").strip(),
         session_audit=session_audit,
         query_relevance_deltas=tuple(rel_deltas),
+        automation_candidates=tuple(auto_cands),
     )
+
+
+def format_target90_closing_telemetry_hint(
+    receipt: Optional[ScarMiningReceipt],
+) -> str:
+  """Format a concise 2 to 4 line non-blocking closing telemetry summary for ``make finish``.
+
+  Returns an empty string when ``receipt`` contains neither threshold-crossing
+  ``automationCandidates`` nor ``autopilot_deferred`` regret items.
+
+  Args:
+    receipt: Loaded ``ScarMiningReceipt`` from ``90_scar_mining_receipt.json``.
+
+  Returns:
+    Concise 2 to 4 line Simple English summary string, or ``""`` when nothing
+    needs offline follow-up.
+  """
+  if receipt is None:
+    return ""
+
+  cand_ids: List[str] = []
+  for item in receipt.automation_candidates:
+    if isinstance(item, dict):
+      sid = str(item.get("scarId") or item.get("scar_id") or "").strip().upper()
+      if sid and sid not in cand_ids:
+        cand_ids.append(sid)
+
+  deferred_count = sum(
+      1
+      for item in receipt.axis_triage
+      if isinstance(item, dict)
+      and (
+          str(item.get("disposition") or receipt.disposition or "").strip().lower()
+          == "autopilot_deferred"
+          or item.get("autopilotDeferred") is True
+      )
+  )
+  if not cand_ids and deferred_count == 0:
+    return ""
+
+  lines: List[str] = []
+  if cand_ids:
+    preview = ", ".join(cand_ids[:5])
+    if len(cand_ids) > 5:
+      preview += f" (+{len(cand_ids) - 5} more)"
+    noun = "scar" if len(cand_ids) == 1 else "scars"
+    lines.append(
+        f"Telemetry hint: {len(cand_ids)} non-enforced {noun} crossed the "
+        f"automation threshold ({preview})."
+    )
+  if deferred_count > 0:
+    item_noun = "item" if deferred_count == 1 else "items"
+    lines.append(
+        f"Autopilot deferred {deferred_count} earlier-round regret {item_noun} "
+        "for optional offline review."
+    )
+  if deferred_count > 0:
+    lines.append(
+        "Run 'python3 scripts/maintain_scars.py automation-candidates' or "
+        "'python3 scripts/maintain_scars.py deferred-regrets' offline."
+    )
+  else:
+    lines.append(
+        "Run 'python3 scripts/maintain_scars.py automation-candidates' offline "
+        "to rank automation candidates."
+    )
+  lines.append(
+      "Run opt-in 'python3 scripts/scar_miner.py upstream-feedback --mode stats' "
+      "to preview bundled telemetry before any GitHub post."
+  )
+  return "\n".join(lines)
 
 
 def _extract_cited_scar_ids(state_dir: str) -> Tuple[str, ...]:
@@ -1683,10 +1789,18 @@ def parse_candidate_disposition_spec(raw: str) -> Dict[str, Any]:
         "Expected a positive ASCII integer starting at 1."
     )
   disp = raw_disp.lower()
-  if disp not in VALID_CANDIDATE_DISPOSITIONS:
+  if disp == "autopilot_deferred":
+    raise CloseoutValidationError(
+        f"Candidate disposition 'autopilot_deferred' in '--candidate {raw}' is "
+        "reserved for --autopilot closeout and cannot be supplied via --candidate."
+    )
+  manual_dispositions = tuple(
+      d for d in VALID_CANDIDATE_DISPOSITIONS if d != "autopilot_deferred"
+  )
+  if disp not in manual_dispositions:
     raise CloseoutValidationError(
         f"Invalid candidate disposition '{raw_disp}' in '--candidate {raw}'. "
-        f"Expected one of: {', '.join(VALID_CANDIDATE_DISPOSITIONS)}."
+        f"Expected one of: {', '.join(manual_dispositions)}."
     )
   axis = raw_axis.lower()
   if axis not in VALID_TRI_AXIS:
@@ -1840,29 +1954,38 @@ def _normalize_candidate_entries(
       )
 
     axis = str(raw.get("axis") or "").strip().lower()
-    if not axis and disp in _SCAR_ID_DISPOSITIONS:
-      axis = "axis1"
-    if axis not in VALID_TRI_AXIS:
-      raise CloseoutValidationError(
-          f"Invalid Tri-Axis value '{raw.get('axis')}' for candidate {raw_idx}. "
-          f"Expected one of: {', '.join(VALID_TRI_AXIS)}."
-      )
+    if disp == "autopilot_deferred":
+      if not axis:
+        axis = DEFERRED_AXIS
+      if axis != DEFERRED_AXIS:
+        raise CloseoutValidationError(
+            f"Candidate {raw_idx} with disposition='autopilot_deferred' must "
+            f"use axis '{DEFERRED_AXIS}', not '{raw.get('axis')}'."
+        )
+    else:
+      if not axis and disp in _SCAR_ID_DISPOSITIONS:
+        axis = "axis1"
+      if axis not in VALID_TRI_AXIS:
+        raise CloseoutValidationError(
+            f"Invalid Tri-Axis value '{raw.get('axis')}' for candidate {raw_idx}. "
+            f"Expected one of: {', '.join(VALID_TRI_AXIS)}."
+        )
 
     raw_scar = str(raw.get("scarId") or raw.get("scar_id") or "").strip().upper()
     if disp in _SCAR_ID_DISPOSITIONS and not raw_scar:
       raise CloseoutValidationError(
           f"Candidate {raw_idx} with disposition='{disp}' requires a non-empty scarId."
       )
-    if disp in ("dismissed", "already_handled") and raw_scar:
+    if disp in ("dismissed", "already_handled", "autopilot_deferred") and raw_scar:
       raise CloseoutValidationError(
           f"Candidate {raw_idx} with disposition='{disp}' must not specify scarId '{raw_scar}'."
       )
 
-    if disp == "already_handled":
+    if disp in ("already_handled", "autopilot_deferred"):
       entry_ref = str(raw.get("reference") or "").strip()
       if not entry_ref:
         raise CloseoutValidationError(
-            f"Candidate {raw_idx} with disposition='already_handled' requires a "
+            f"Candidate {raw_idx} with disposition='{disp}' requires a "
             "non-empty reference (PR/test path or open issue ID)."
         )
       entry_summary = str(
@@ -1870,18 +1993,25 @@ def _normalize_candidate_entries(
       ).strip()
       if not entry_summary:
         raise CloseoutValidationError(
-            f"Candidate {raw_idx} with disposition='already_handled' requires a "
+            f"Candidate {raw_idx} with disposition='{disp}' requires a "
             "non-empty plain-English summary."
         )
       explicit_reason = str(raw.get("reason") or "").strip()
+      prefix = (
+          "Autopilot deferred"
+          if disp == "autopilot_deferred"
+          else "Already handled"
+      )
       normalized: Dict[str, Any] = {
           "candidateIndex": raw_idx,
           "axis": axis,
           "disposition": disp,
           "summary": entry_summary,
           "reference": entry_ref,
-          "reason": explicit_reason or f"Already handled ({entry_ref}): {entry_summary}",
+          "reason": explicit_reason or f"{prefix} ({entry_ref}): {entry_summary}",
       }
+      if disp == "autopilot_deferred":
+        normalized["autopilotDeferred"] = True
       by_index[raw_idx] = normalized
       continue
 
@@ -1998,6 +2128,21 @@ def seal_scar_mining_receipt(
       canonicalize_ticket_id(ticket_id) if ticket_id else report.ticket_id
   )
 
+  has_deferred_candidate = candidates is not None and any(
+      isinstance(item, dict)
+      and str(item.get("disposition") or "").strip().lower()
+      == "autopilot_deferred"
+      for item in candidates
+  )
+  if not autopilot_mode and (
+      clean_disp == "autopilot_deferred" or has_deferred_candidate
+  ):
+    raise CloseoutCoverageError(
+        "BLOCKED: [SCAR-PROC-0102] TARGET90_AUTOPILOT_NOT_ARMED: Cannot seal"
+        " disposition='autopilot_deferred' without --autopilot and verified"
+        " human-armed Post-Commit Autopilot in .workflow/state/approvals.json."
+    )
+
   if autopilot_mode:
     from lib.guards.turn_boundary import is_verified_autopilot_armed
 
@@ -2017,19 +2162,19 @@ def seal_scar_mining_receipt(
               "Post-commit autopilot closeout (zero caught issues)."
           )
       else:
-        clean_disp = "already_handled"
+        clean_disp = "autopilot_deferred"
         if not clean_reason:
           clean_reason = (
-              "Post-commit autopilot closeout (earlier-round items resolved"
-              " before merge; interactive lesson triage skipped under autopilot"
-              " policy)."
+              "Post-commit autopilot closeout (earlier-round regret items"
+              " deferred for optional offline review under autopilot policy)."
           )
         ref_label = eff_ticket_id or "post-commit-autopilot"
         candidates = [
             {
                 "candidateIndex": idx,
-                "axis": "axis2",
-                "disposition": "already_handled",
+                "axis": DEFERRED_AXIS,
+                "disposition": "autopilot_deferred",
+                "autopilotDeferred": True,
                 "summary": (
                     _concise_signal_detail(sig)
                     or f"Earlier-round item {idx} resolved before merge."
@@ -2066,7 +2211,12 @@ def seal_scar_mining_receipt(
     )
     cand_disps = {entry["disposition"] for entry in axis_entries}
     if not clean_disp:
-      for pref in (*_SCAR_ID_DISPOSITIONS, "dismissed", "already_handled"):
+      for pref in (
+          *_SCAR_ID_DISPOSITIONS,
+          "dismissed",
+          "already_handled",
+          "autopilot_deferred",
+      ):
         if pref in cand_disps:
           clean_disp = pref
           break
@@ -2074,6 +2224,13 @@ def seal_scar_mining_receipt(
       raise CloseoutValidationError(
           "Top-level --already-handled cannot be combined with actionable "
           "saved, hybrid, automated, or dismissed candidates."
+      )
+    elif clean_disp == "autopilot_deferred" and cand_disps != {
+        "autopilot_deferred"
+    }:
+      raise CloseoutValidationError(
+          "Top-level autopilot_deferred requires every candidate entry to "
+          "have disposition='autopilot_deferred'."
       )
     elif clean_disp == "dismissed" and (
         any(d in cand_disps for d in _SCAR_ID_DISPOSITIONS)
@@ -2117,10 +2274,17 @@ def seal_scar_mining_receipt(
         "no_scars",
         "dismissed",
         "already_handled",
+        "autopilot_deferred",
     ):
       raise CloseoutValidationError(
           f"Closeout with --{clean_disp.replace('_', '-')} must not specify "
           "--scar-id, saved_scar_ids, hybrid_scar_ids, or automated_scar_ids."
+      )
+    if clean_disp == "autopilot_deferred":
+      raise CloseoutValidationError(
+          "Explicit aggregate disposition='autopilot_deferred' is not allowed "
+          "without per-candidate entries. Pass --autopilot without explicit "
+          "disposition flags so autopilot populates deferred candidates automatically."
       )
     if clean_disp in _SCAR_ID_DISPOSITIONS:
       for other_key in _SCAR_ID_DISPOSITIONS:
@@ -2212,7 +2376,8 @@ def seal_scar_mining_receipt(
   actionable_count = sum(
       1
       for entry in axis_entries
-      if str(entry.get("disposition") or "").strip().lower() != "already_handled"
+      if str(entry.get("disposition") or "").strip().lower()
+      not in ("already_handled", "autopilot_deferred")
   )
   has_dismissed_candidate = clean_disp == "dismissed" or any(
       str(entry.get("disposition") or "").strip().lower() == "dismissed"
@@ -2422,18 +2587,18 @@ def validate_scar_mining_receipt(
           receipt,
       )
 
-  if receipt.disposition == "already_handled":
+  if receipt.disposition in ("already_handled", "autopilot_deferred"):
     if has_any_scar_ids:
       return (
           False,
-          "Closeout receipt with disposition='already_handled' must not contain "
+          f"Closeout receipt with disposition='{receipt.disposition}' must not contain "
           "savedScarIds, hybridScarIds, or automatedScarIds.",
           receipt,
       )
     if not receipt.axis_triage:
       return (
           False,
-          "Closeout receipt with disposition='already_handled' requires non-empty "
+          f"Closeout receipt with disposition='{receipt.disposition}' requires non-empty "
           "axisTriage entries with summary and reference fields.",
           receipt,
       )
@@ -2447,10 +2612,10 @@ def validate_scar_mining_receipt(
         "objective regret signal(s) exist in .workflow/state/.",
         receipt,
     )
-  if receipt.disposition == "already_handled" and expected_count == 0:
+  if receipt.disposition in ("already_handled", "autopilot_deferred") and expected_count == 0:
     return (
         False,
-        "Closeout receipt claims 'already_handled', but zero objective regret "
+        f"Closeout receipt claims '{receipt.disposition}', but zero objective regret "
         "signals exist in .workflow/state/. Use --no-scars instead.",
         receipt,
     )
@@ -2474,13 +2639,6 @@ def validate_scar_mining_receipt(
             f"Closeout receipt axisTriage entry #{pos} must be a JSON object.",
             receipt,
         )
-      ax = str(item.get("axis") or "").strip().lower()
-      if ax not in VALID_TRI_AXIS:
-        return (
-            False,
-            f"Closeout receipt axisTriage entry #{pos} has invalid axis '{item.get('axis')}'.",
-            receipt,
-        )
       entry_disp = str(
           item.get("disposition") or receipt.disposition or ""
       ).strip().lower()
@@ -2488,6 +2646,21 @@ def validate_scar_mining_receipt(
         return (
             False,
             f"Closeout receipt axisTriage entry #{pos} has invalid disposition '{entry_disp}'.",
+            receipt,
+        )
+      ax = str(item.get("axis") or "").strip().lower()
+      if entry_disp == "autopilot_deferred":
+        if ax != DEFERRED_AXIS:
+          return (
+              False,
+              f"Closeout receipt axisTriage entry #{pos} with disposition='autopilot_deferred' "
+              f"must use axis '{DEFERRED_AXIS}', not '{item.get('axis')}'.",
+              receipt,
+          )
+      elif ax not in VALID_TRI_AXIS:
+        return (
+            False,
+            f"Closeout receipt axisTriage entry #{pos} has invalid axis '{item.get('axis')}'.",
             receipt,
         )
       seen_disps.add(entry_disp)
@@ -2518,25 +2691,25 @@ def validate_scar_mining_receipt(
               "requires a non-empty reason.",
               receipt,
           )
-      if entry_disp == "already_handled":
+      if entry_disp in ("already_handled", "autopilot_deferred"):
         if entry_scar_id:
           return (
               False,
-              f"Closeout receipt axisTriage entry #{pos} with disposition='already_handled' "
+              f"Closeout receipt axisTriage entry #{pos} with disposition='{entry_disp}' "
               f"must not specify scarId '{entry_scar_id}'.",
               receipt,
           )
         if not str(item.get("summary") or "").strip():
           return (
               False,
-              f"Closeout receipt axisTriage entry #{pos} with disposition='already_handled' "
+              f"Closeout receipt axisTriage entry #{pos} with disposition='{entry_disp}' "
               "requires a non-empty summary.",
               receipt,
           )
         if not str(item.get("reference") or "").strip():
           return (
               False,
-              f"Closeout receipt axisTriage entry #{pos} with disposition='already_handled' "
+              f"Closeout receipt axisTriage entry #{pos} with disposition='{entry_disp}' "
               "requires a non-empty reference.",
               receipt,
           )
@@ -2569,11 +2742,13 @@ def validate_scar_mining_receipt(
         )
       seen_indices.add(cand_idx)
 
-    if receipt.disposition == "already_handled" and seen_disps != {"already_handled"}:
+    if receipt.disposition in ("already_handled", "autopilot_deferred") and seen_disps != {
+        receipt.disposition
+    }:
       return (
           False,
-          "Closeout receipt with disposition='already_handled' requires every "
-          "axisTriage entry to have disposition='already_handled'.",
+          f"Closeout receipt with disposition='{receipt.disposition}' requires every "
+          f"axisTriage entry to have disposition='{receipt.disposition}'.",
           receipt,
       )
     if receipt.disposition == "dismissed" and (

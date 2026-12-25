@@ -2324,6 +2324,421 @@ class TestMaintainScarsCli(unittest.TestCase):
         + "\n".join(long_sentences),
     )
 
+  def test_deferred_regrets_subcommand_lists_unreviewed_autopilot_items_read_only(
+      self,
+  ) -> None:
+    """GH-663: maintain_scars.py deferred-regrets lists unreviewed autopilot regret items read-only in json and text."""
+    from lib.scars.closeout import ScarMiningReceipt
+    from lib.scars.telemetry import ScarTelemetryStore, compute_repo_fingerprint
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      tel_db = os.path.join(tmp_dir, "scar_telemetry.db")
+      store = ScarTelemetryStore(tel_db)
+      fp = compute_repo_fingerprint(os.path.join(tmp_dir, "repo"))
+      store.ingest_receipt(
+          ScarMiningReceipt(
+              schema_version=1,
+              ticket_id="GH-701",
+              disposition="autopilot_deferred",
+              reason="Autopilot deferred.",
+              regret_signal_count=1,
+              axis_triage=(
+                  {
+                      "candidateIndex": 1,
+                      "axis": "deferred",
+                      "disposition": "autopilot_deferred",
+                      "autopilotDeferred": True,
+                      "summary": "Round 1 schema validation gap.",
+                      "reference": "GH-701",
+                  },
+              ),
+              sealed_at="2026-12-24T10:00:00Z",
+          ),
+          repo_fingerprint=fp,
+          makeflow_version="1.0.0",
+      )
+      store.ingest_receipt(
+          ScarMiningReceipt(
+              schema_version=1,
+              ticket_id="GH-702",
+              disposition="dismissed",
+              reason="Human slip.",
+              regret_signal_count=1,
+              axis_triage=(
+                  {
+                      "candidateIndex": 1,
+                      "axis": "axis2",
+                      "disposition": "dismissed",
+                      "reason": "One-off slip.",
+                  },
+              ),
+              sealed_at="2026-12-24T11:00:00Z",
+          ),
+          repo_fingerprint=fp,
+          makeflow_version="1.0.0",
+      )
+      store.ingest_receipt(
+          ScarMiningReceipt(
+              schema_version=1,
+              ticket_id="GH-703",
+              disposition="autopilot_deferred",
+              reason="Autopilot deferred.",
+              regret_signal_count=1,
+              axis_triage=(
+                  {
+                      "candidateIndex": 1,
+                      "axis": "deferred",
+                      "disposition": "autopilot_deferred",
+                      "autopilotDeferred": True,
+                      "summary": "Round 2 flaky mock cleanup.",
+                      "reference": "GH-703",
+                  },
+              ),
+              sealed_at="2026-12-24T12:00:00Z",
+          ),
+          repo_fingerprint=fp,
+          makeflow_version="1.0.0",
+      )
+
+      before_bytes = open(tel_db, "rb").read()
+      out_j, err_j = io.StringIO(), io.StringIO()
+      rc_j = MaintainScarsScript().execute(
+          ["deferred-regrets", "--telemetry-db", tel_db, "--format", "json"],
+          stdout=out_j,
+          stderr=err_j,
+      )
+      self.assertEqual(rc_j, 0, err_j.getvalue())
+      data = json.loads(out_j.getvalue())
+      self.assertEqual(data["totalDeferred"], 2)
+      self.assertEqual([item["ticketId"] for item in data["items"]], ["GH-703", "GH-701"])
+
+      out_t, err_t = io.StringIO(), io.StringIO()
+      rc_t = MaintainScarsScript().execute(
+          [
+              "deferred-regrets",
+              "--telemetry-db",
+              tel_db,
+              "--ticket",
+              "GH-701",
+              "--format",
+              "text",
+          ],
+          stdout=out_t,
+          stderr=err_t,
+      )
+      self.assertEqual(rc_t, 0, err_t.getvalue())
+      text_out = out_t.getvalue()
+      self.assertIn("GH-701", text_out)
+      self.assertIn("Round 1 schema validation gap.", text_out)
+      self.assertNotIn("GH-703", text_out)
+      self.assertEqual(open(tel_db, "rb").read(), before_bytes)
+
+  def test_automation_candidates_subcommand_ranks_filters_sorts_and_excludes_fail_closed_read_only(
+      self,
+  ) -> None:
+    """GH-663: maintain_scars.py automation-candidates ranks non-enforced active SQLite scars strictly read-only."""
+    from lib.scars.closeout import ScarMiningReceipt
+    from lib.scars.indexing import init_scars_db_schema, upsert_scar
+    from lib.scars.telemetry import ScarTelemetryStore, compute_repo_fingerprint
+
+    def _seed_scar(
+        db_file: str,
+        scar_id: str,
+        *,
+        title: str,
+        category: str = "DB",
+        languages: tuple = ("python",),
+        lifecycle: str = "active",
+        enforced_by: str = None,
+        active: int = 1,
+    ) -> None:
+      os.makedirs(os.path.dirname(db_file), exist_ok=True)
+      conn = sqlite3.connect(db_file)
+      try:
+        init_scars_db_schema(conn)
+        upsert_scar(
+            db_file,
+            {
+                "id": scar_id,
+                "title": title,
+                "category": category,
+                "languages": list(languages),
+                "frameworks": [],
+                "diagnostic_codes": [],
+                "workflow_phases": ["Target 30: tdd"],
+                "mf_targets": [30],
+                "ss_targets": [],
+                "applies_when": "SQLite calls in Python",
+                "wound": "SQLite connection leaked without closing.",
+                "trap": "Relied on context manager to close connection.",
+                "circuit_breaker": "",
+                "reflex": "Close sqlite3 connection inside finally block.",
+                "socratic_probe": "Does every sqlite3 connection close in finally?",
+                "keywords": ["sqlite connection close"],
+                "source": "makeflow",
+                "active": active,
+                "vetted": 1,
+                "lifecycle": lifecycle,
+                "enforced_by": enforced_by,
+            },
+            conn=conn,
+            rebuild_fts=False,
+        )
+      finally:
+        conn.close()
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      ws_dir = os.path.join(tmp_dir, "workspace")
+      fake_home = os.path.join(tmp_dir, "home")
+      os.makedirs(ws_dir)
+      os.makedirs(fake_home)
+      bundled_db = os.path.join(tmp_dir, "bundled_scars.db")
+      project_db = os.path.join(ws_dir, ".workflow", "scars", "scars_registry.db")
+      tel_db = os.path.join(tmp_dir, "scar_telemetry.db")
+
+      # Seed bundled and project registries
+      _seed_scar(bundled_db, "SCAR-DB-0001", title="Bundled high exposure scar")
+      _seed_scar(bundled_db, "SCAR-DB-0002", title="Bundled high cited scar")
+      _seed_scar(bundled_db, "SCAR-DB-0003", title="Bundled high regression scar")
+      _seed_scar(bundled_db, "SCAR-DB-0004", title="Bundled below threshold scar")
+      _seed_scar(
+          bundled_db,
+          "SCAR-DB-0005",
+          title="Bundled hybrid scar",
+          lifecycle="hybrid",
+          enforced_by="ruff:E001",
+      )
+      _seed_scar(bundled_db, "SCAR-DB-0006", title="Bundled inactive scar", active=0)
+      _seed_scar(bundled_db, "SCAR-DB-0007", title="Bundled overridden by automated project scar")
+
+      _seed_scar(project_db, "SCAR-LOCAL-DB-0001", title="Project active scar")
+      _seed_scar(
+          project_db,
+          "SCAR-DB-0007",
+          title="Project automated override",
+          lifecycle="automated",
+          enforced_by="semgrep:.workflow/rules/python/SCAR-DB-0007.yaml",
+      )
+
+      store = ScarTelemetryStore(tel_db)
+      fp = compute_repo_fingerprint(ws_dir)
+
+      def _record_run(
+          ticket: str,
+          exposed: list,
+          cited: tuple = (),
+          soak: str = "healthy",
+          ts_hour: int = 10,
+      ) -> None:
+        store.ingest_receipt(
+            ScarMiningReceipt(
+                schema_version=1,
+                ticket_id=ticket,
+                disposition="no_scars",
+                reason="Seed run.",
+                regret_signal_count=0,
+                scars_exposed=tuple(exposed),
+                sealed_at=f"2026-12-24T{ts_hour:02d}:00:00Z",
+            ),
+            repo_fingerprint=fp,
+            makeflow_version="1.0.0",
+            cited_scar_ids=cited,
+        )
+        if soak != "pending":
+          store.update_soak(ticket_id=ticket, soak_status=soak, repo_fingerprint=fp)
+
+      # 5 runs for SCAR-DB-0001 (1 cited, 1 regression), 4 runs for SCAR-DB-0003 (0 cited, 2 regressions),
+      # 3 runs for SCAR-DB-0002 (3 cited, 1 regression), 3 runs for SCAR-LOCAL-DB-0001 (2 cited, 1 triggered, 1 regression),
+      # 2 runs for SCAR-DB-0004 (below threshold 3), 4+ runs for excluded/unresolved/core-md scars.
+      for idx in range(1, 7):
+        ex = [
+            {"scarId": "SCAR-DB-0005", "sourceTier": "bundled", "exposureKind": "queried"},
+            {"scarId": "SCAR-DB-0006", "sourceTier": "bundled", "exposureKind": "queried"},
+            {"scarId": "SCAR-DB-0007", "sourceTier": "bundled", "exposureKind": "queried"},
+            {"scarId": "SCAR-UNKNOWN-9999", "sourceTier": "bundled", "exposureKind": "queried"},
+            {"scarId": "SCAR-PROC-0102", "sourceTier": "core-md", "exposureKind": "triggered"},
+        ]
+        cited = []
+        soak = "healthy"
+        if idx != 4:
+          ex.append({"scarId": "SCAR-DB-0001", "sourceTier": "bundled", "exposureKind": "queried"})
+        if idx == 1:
+          cited.append("SCAR-DB-0001")
+        if idx <= 4:
+          ex.append({"scarId": "SCAR-DB-0003", "sourceTier": "bundled", "exposureKind": "queried"})
+        if idx <= 3:
+          ex.append({"scarId": "SCAR-DB-0002", "sourceTier": "bundled", "exposureKind": "queried"})
+          cited.append("SCAR-DB-0002")
+          ex.append({
+              "scarId": "SCAR-LOCAL-DB-0001",
+              "sourceTier": "project",
+              "exposureKind": "triggered" if idx == 1 else "queried",
+          })
+          if idx <= 2:
+            cited.append("SCAR-LOCAL-DB-0001")
+        if idx <= 2:
+          ex.append({"scarId": "SCAR-DB-0004", "sourceTier": "bundled", "exposureKind": "queried"})
+        if idx == 3:
+          soak = "hotfix"
+        elif idx == 4:
+          soak = "rollback"
+        _record_run(f"GH-80{idx}", ex, cited=tuple(cited), soak=soak, ts_hour=10 + idx)
+
+      tel_before = open(tel_db, "rb").read()
+      bundled_before = open(bundled_db, "rb").read()
+      project_before = open(project_db, "rb").read()
+
+      base_args = [
+          "automation-candidates",
+          "--telemetry-db",
+          tel_db,
+          "--db-path",
+          bundled_db,
+          "--workspace",
+          ws_dir,
+          "--home",
+          fake_home,
+      ]
+
+      # 1. Default sort (exposed) in JSON
+      out1, err1 = io.StringIO(), io.StringIO()
+      rc1 = MaintainScarsScript().execute(
+          base_args + ["--format", "json"], stdout=out1, stderr=err1
+      )
+      self.assertEqual(rc1, 0, err1.getvalue())
+      rep1 = json.loads(out1.getvalue())
+      self.assertEqual(
+          [c["scarId"] for c in rep1["automationCandidates"]],
+          ["SCAR-DB-0001", "SCAR-DB-0003", "SCAR-DB-0002", "SCAR-LOCAL-DB-0001"],
+      )
+      self.assertEqual(rep1["automationExcludedEnforcedCount"], 3)
+      self.assertEqual(rep1["automationExcludedUnresolvedCount"], 1)
+      self.assertEqual(rep1["automationBelowThresholdCount"], 1)
+      by_id = {c["scarId"]: c for c in rep1["automationCandidates"]}
+      self.assertEqual(by_id["SCAR-DB-0001"]["nExposed"], 5)
+      self.assertEqual(by_id["SCAR-DB-0001"]["nCited"], 1)
+      self.assertEqual(by_id["SCAR-LOCAL-DB-0001"]["nTriggered"], 1)
+      self.assertEqual(by_id["SCAR-DB-0003"]["axis1Regressions"], 2)
+
+      # 2. Sort by cited + --min-cited 2
+      out2, err2 = io.StringIO(), io.StringIO()
+      rc2 = MaintainScarsScript().execute(
+          base_args + ["--sort", "cited", "--min-cited", "2", "--format", "json"],
+          stdout=out2,
+          stderr=err2,
+      )
+      self.assertEqual(rc2, 0, err2.getvalue())
+      rep2 = json.loads(out2.getvalue())
+      self.assertEqual(
+          [c["scarId"] for c in rep2["automationCandidates"]],
+          ["SCAR-DB-0002", "SCAR-LOCAL-DB-0001"],
+      )
+
+      # 3. Sort by regressions
+      out3, err3 = io.StringIO(), io.StringIO()
+      rc3 = MaintainScarsScript().execute(
+          base_args + ["--sort", "regressions", "--format", "json"],
+          stdout=out3,
+          stderr=err3,
+      )
+      self.assertEqual(rc3, 0, err3.getvalue())
+      rep3 = json.loads(out3.getvalue())
+      self.assertEqual(
+          [c["scarId"] for c in rep3["automationCandidates"][:2]],
+          ["SCAR-DB-0003", "SCAR-DB-0001"],
+      )
+
+      # 4. Filter by --tier project and --threshold 2
+      out4, err4 = io.StringIO(), io.StringIO()
+      rc4 = MaintainScarsScript().execute(
+          base_args + ["--tier", "project", "--threshold", "2", "--format", "json"],
+          stdout=out4,
+          stderr=err4,
+      )
+      self.assertEqual(rc4, 0, err4.getvalue())
+      rep4 = json.loads(out4.getvalue())
+      self.assertEqual(
+          [c["scarId"] for c in rep4["automationCandidates"]],
+          ["SCAR-LOCAL-DB-0001"],
+      )
+
+      # 5. Text output includes metrics, soak counts, mechanism codes, and next CLI steps
+      out5, err5 = io.StringIO(), io.StringIO()
+      rc5 = MaintainScarsScript().execute(
+          base_args + ["--format", "text"], stdout=out5, stderr=err5
+      )
+      self.assertEqual(rc5, 0, err5.getvalue())
+      txt = out5.getvalue()
+      self.assertIn("SCAR-DB-0001", txt)
+      self.assertIn("SCAR-LOCAL-DB-0001", txt)
+      self.assertIn("N_exposed=5", txt)
+      self.assertIn("N_cited=1", txt)
+      self.assertIn("N_triggered=1", txt)
+      self.assertIn("hotfix=", txt)
+      self.assertIn("semgrep", txt)
+      self.assertIn("automate-plan", txt)
+
+      # Strictly read-only: zero bytes mutated across all SQLite files
+      self.assertEqual(open(tel_db, "rb").read(), tel_before)
+      self.assertEqual(open(bundled_db, "rb").read(), bundled_before)
+      self.assertEqual(open(project_db, "rb").read(), project_before)
+
+  def test_evaluate_global_validation_and_missing_telemetry_db_cli_paths(
+      self,
+  ) -> None:
+    """GH-663 NBO-2: evaluate_global validates bad inputs and new CLI subcommands handle missing telemetry DB read-only."""
+    from lib.scars.automation import SessionAutomationEvaluator
+
+    evaluator = SessionAutomationEvaluator(threshold=3)
+    with self.assertRaises(ValueError):
+      evaluator.evaluate_global(tier="core-md")
+    with self.assertRaises(ValueError):
+      evaluator.evaluate_global(min_cited=-1)
+    with self.assertRaises(ValueError):
+      evaluator.evaluate_global(min_cited=True)
+    with self.assertRaises(ValueError):
+      evaluator.evaluate_global(sort_by="invalid")
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      missing_db = os.path.join(tmp_dir, "does_not_exist.db")
+      fake_home = os.path.join(tmp_dir, "home")
+      os.makedirs(fake_home)
+
+      for fmt in ("text", "json"):
+        out_d, err_d = io.StringIO(), io.StringIO()
+        rc_d = MaintainScarsScript().execute(
+            ["deferred-regrets", "--telemetry-db", missing_db, "--format", fmt],
+            stdout=out_d,
+            stderr=err_d,
+        )
+        self.assertEqual(rc_d, 0, err_d.getvalue())
+        if fmt == "json":
+          self.assertEqual(json.loads(out_d.getvalue())["totalDeferred"], 0)
+        else:
+          self.assertIn("No autopilot-deferred regret items found.", out_d.getvalue())
+
+        out_a, err_a = io.StringIO(), io.StringIO()
+        rc_a = MaintainScarsScript().execute(
+            [
+                "automation-candidates",
+                "--telemetry-db",
+                missing_db,
+                "--home",
+                fake_home,
+                "--format",
+                fmt,
+            ],
+            stdout=out_a,
+            stderr=err_a,
+        )
+        self.assertEqual(rc_a, 0, err_a.getvalue())
+        if fmt == "json":
+          self.assertEqual(json.loads(out_a.getvalue())["automationCandidateCount"], 0)
+        else:
+          self.assertIn("No non-enforced SQLite scars matched", out_a.getvalue())
+
+      self.assertFalse(os.path.exists(missing_db))
+
 
 if __name__ == "__main__":
   unittest.main()

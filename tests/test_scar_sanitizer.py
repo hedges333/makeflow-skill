@@ -612,6 +612,51 @@ class TestUpstreamSubmitAirlockAndFeedback(unittest.TestCase):
       finally:
         os.chdir(prev_cwd)
 
+  def test_sanitized_telemetry_export_excludes_false_regressions_from_unscoped_axis_events(
+      self,
+  ) -> None:
+    """GH-663: Unscoped scar_id=None axis events update summary.axisCounts without inflating sanitized per-scar exports."""
+    from lib.scars.closeout import ScarMiningReceipt
+    from lib.scars.sanitizer import (
+        build_sanitized_telemetry_export,
+        validate_telemetry_export_payload,
+    )
+    from lib.scars.telemetry import ScarTelemetryStore, compute_repo_fingerprint
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+      db_path = os.path.join(tmp_root, "scar_telemetry.db")
+      store = ScarTelemetryStore(db_path)
+      fp = compute_repo_fingerprint(os.path.join(tmp_root, "repo"))
+      receipt = ScarMiningReceipt(
+          schema_version=1,
+          ticket_id="GH-663-SAN",
+          disposition="dismissed",
+          reason="Unscoped run-level events.",
+          regret_signal_count=2,
+          axis_triage=(
+              {"candidateIndex": 1, "axis": "axis1", "disposition": "dismissed", "reason": "Unscoped trap"},
+              {"candidateIndex": 2, "axis": "axis3b", "disposition": "dismissed", "reason": "Unscoped hook bug"},
+          ),
+          scars_exposed=(
+              {"scarId": "SCAR-A2UI-0001", "sourceTier": "bundled", "exposureKind": "queried"},
+          ),
+          sealed_at="2026-12-24T14:00:00Z",
+      )
+      store.ingest_receipt(receipt, repo_fingerprint=fp, makeflow_version="1.2.3")
+
+      stats = store.compute_stats(tier="all")
+      self.assertEqual(stats["summary"]["axisCounts"]["axis1"], 1)
+      self.assertEqual(stats["summary"]["axisCounts"]["axis3b"], 1)
+
+      export = build_sanitized_telemetry_export(store, makeflow_version="1.2.3")
+      self.assertEqual(validate_telemetry_export_payload(export), [])
+      self.assertEqual(len(export["scars"]), 1)
+      row = export["scars"][0]
+      self.assertEqual(row["scar_id"], "SCAR-A2UI-0001")
+      self.assertEqual(row["n_exposed"], 1)
+      self.assertEqual(row["axis1_regressions"], 0)
+      self.assertEqual(row["axis3b_harness"], 0)
+
 
 if __name__ == "__main__":
   unittest.main()

@@ -1,6 +1,6 @@
 """Deterministic CLI library for interactive synthetic scar maintenance and local telemetry (GH-357, GH-378, GH-391, GH-394, GH-507).
 
-Provides ``MaintainScarsScript`` (``BaseScript`` Template Method) with eight
+Provides ``MaintainScarsScript`` (``BaseScript`` Template Method) with eleven
 subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_upstream/``,
 ``skills/makeflow/data/scars_registry.db``, and user-local ``scar_telemetry.db``:
 
@@ -34,8 +34,15 @@ subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_upst
   ``rollback``) and optional monitored invariant in user-local
   ``scar_telemetry.db`` without dirtying consumer Git history.
 - ``stats``: Aggregates local cross-repo ``N_exposed``, ``W_soak`` outcomes,
-  Axis 1 failure rates, Axis 3a/3b counts, and zero-exposure scars across
-  tiers with zero network transfer.
+  Axis 1 failure rates, Axis 3a/3b counts, ``autopilotDeferredCount``, and
+  zero-exposure scars across tiers with zero network transfer.
+- ``automation-candidates``: Ranks all non-enforced active SQLite scars in
+  ``scar_telemetry.db`` strictly read-only with ``--tier``, ``--threshold``,
+  ``--min-cited``, ``--sort``, and ``--format`` options.
+- ``deferred-regrets``: Lists unreviewed autopilot-deferred regret summaries
+  from ``scar_telemetry.db`` strictly read-only for optional offline triage.
+- ``keyword-feedback``: Aggregates per-query scar relevance counters from
+  tracking issue comments or local telemetry to highlight noisy keywords.
 """
 
 import argparse
@@ -46,6 +53,16 @@ import subprocess
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from lib.base_script import BaseScript, ScriptArgumentParser
+from lib.config.agent_paths import PathContext
+from lib.config.loader import resolve_workflow_config
+from lib.config.scar_locations import resolve_scar_locations
+from lib.scars.automation import (
+    VALID_AUTOMATION_SORT_KEYS,
+    VALID_GLOBAL_AUTOMATION_TIERS,
+    SessionAutomationEvaluator,
+    render_automation_candidates_text,
+    resolve_automation_exposure_threshold,
+)
 from lib.scars.builder import (
     DEFAULT_SCARS_JSON_DIR,
     build_scars_db,
@@ -374,6 +391,21 @@ def _parse_positive_limit(value: str) -> int:
   if parsed < 1:
     raise argparse.ArgumentTypeError(
         f"--limit must be a positive integer >= 1, got {parsed}."
+    )
+  return parsed
+
+
+def _parse_non_negative_int(value: str) -> int:
+  """Validate a non-negative integer CLI count argument."""
+  try:
+    parsed = int(value)
+  except (TypeError, ValueError) as exc:
+    raise argparse.ArgumentTypeError(
+        f"Value must be a non-negative integer >= 0, got {value!r}."
+    ) from exc
+  if parsed < 0:
+    raise argparse.ArgumentTypeError(
+        f"Value must be a non-negative integer >= 0, got {parsed}."
     )
   return parsed
 
@@ -826,6 +858,13 @@ class MaintainScarsScript(BaseScript):
     self.kf_include_local_db: bool = False
     self.kf_min_irrelevant: int = 2
     self.kf_output_format: str = "json"
+    self.deferred_ticket: Optional[str] = None
+    self.deferred_output_format: str = "text"
+    self.ac_tier: str = "all"
+    self.ac_threshold: Optional[int] = None
+    self.ac_min_cited: int = 0
+    self.ac_sort: str = "exposed"
+    self.ac_output_format: str = "text"
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
     """Parse CLI subcommand and flags for ``maintain_scars.py``.
@@ -1087,6 +1126,65 @@ class MaintainScarsScript(BaseScript):
     stats_p.add_argument("--home", default=None, help="Optional home directory override.")
     stats_p.add_argument("--plugin-root", default=None, help="Optional Makeflow plugin root override.")
 
+    deferred_p = subparsers.add_parser(
+        "deferred-regrets",
+        help="List unreviewed autopilot-deferred regret summaries strictly read-only for optional offline triage.",
+    )
+    deferred_p.add_argument("--ticket", default=None, help="Optional ticket ID filter (for example GH-663).")
+    deferred_p.add_argument(
+        "--format",
+        dest="output_format",
+        choices=("text", "json"),
+        default="text",
+        help="Output format: text (default) or json.",
+    )
+    deferred_p.add_argument("--telemetry-db", default=None, help="Optional explicit scar_telemetry.db path.")
+    deferred_p.add_argument("--agent", default=None, help="Optional active agent override.")
+    deferred_p.add_argument("--home", default=None, help="Optional home directory override.")
+
+    ac_p = subparsers.add_parser(
+        "automation-candidates",
+        help="Rank all non-enforced active SQLite scars in scar_telemetry.db offline and read-only.",
+    )
+    ac_p.add_argument(
+        "--tier",
+        choices=VALID_GLOBAL_AUTOMATION_TIERS,
+        default="all",
+        help="SQLite tier filter: all (default), bundled, user, project, or custom.",
+    )
+    ac_p.add_argument(
+        "--threshold",
+        type=_parse_positive_limit,
+        default=None,
+        help="Optional exposure threshold override (defaults to scars.automationExposureThreshold).",
+    )
+    ac_p.add_argument(
+        "--min-cited",
+        dest="min_cited",
+        type=_parse_non_negative_int,
+        default=0,
+        help="Minimum N_cited count required to include a scar (default: 0).",
+    )
+    ac_p.add_argument(
+        "--sort",
+        choices=VALID_AUTOMATION_SORT_KEYS,
+        default="exposed",
+        help="Sort order: exposed (default), cited, or regressions.",
+    )
+    ac_p.add_argument(
+        "--format",
+        dest="output_format",
+        choices=("text", "json"),
+        default="text",
+        help="Output format: text (default) or json.",
+    )
+    ac_p.add_argument("--telemetry-db", default=None, help="Optional explicit scar_telemetry.db path.")
+    ac_p.add_argument("--db-path", default=None, help="Optional explicit bundled scars_registry.db path.")
+    ac_p.add_argument("--workspace", default=None, help="Optional repository root for project scar discovery.")
+    ac_p.add_argument("--agent", default=None, help="Optional active agent override.")
+    ac_p.add_argument("--home", default=None, help="Optional home directory override.")
+    ac_p.add_argument("--plugin-root", default=None, help="Optional Makeflow plugin root override.")
+
     kf_p = subparsers.add_parser(
         "keyword-feedback",
         help=(
@@ -1142,7 +1240,14 @@ class MaintainScarsScript(BaseScript):
     self.raw_db_path = getattr(parsed, "db_path", None)
     self.db_path = (
         resolve_scars_db_path(db_path=self.raw_db_path)
-        if self.command not in ("soak", "stats", "keyword-feedback")
+        if self.command
+        not in (
+            "soak",
+            "stats",
+            "keyword-feedback",
+            "deferred-regrets",
+            "automation-candidates",
+        )
         else (self.raw_db_path or "")
     )
     bundled_db = resolve_scars_db_path(db_path=None)
@@ -1204,6 +1309,15 @@ class MaintainScarsScript(BaseScript):
     self.agent = getattr(parsed, "agent", None)
     self.home_dir = getattr(parsed, "home", None)
     self.plugin_root = getattr(parsed, "plugin_root", None)
+    if self.command == "deferred-regrets":
+      self.deferred_ticket = getattr(parsed, "ticket", None)
+      self.deferred_output_format = str(getattr(parsed, "output_format", "text"))
+    elif self.command == "automation-candidates":
+      self.ac_tier = str(getattr(parsed, "tier", "all"))
+      self.ac_threshold = getattr(parsed, "threshold", None)
+      self.ac_min_cited = int(getattr(parsed, "min_cited", 0))
+      self.ac_sort = str(getattr(parsed, "sort", "exposed"))
+      self.ac_output_format = str(getattr(parsed, "output_format", "text"))
     if self.command == "keyword-feedback":
       self.kf_repo = str(getattr(parsed, "repo", "hedges333/makeflow-skill")).strip()
       self.kf_issue = getattr(parsed, "issue", None)
@@ -1584,6 +1698,115 @@ class MaintainScarsScript(BaseScript):
         known_scars_by_tier=known,
     )
     self.stdout.write(json.dumps(stats, indent=2, ensure_ascii=False) + "\n")
+    return 0
+
+  def _handle_deferred_regrets(self) -> int:
+    """List unreviewed autopilot-deferred regret items strictly read-only."""
+    telemetry_path = resolve_telemetry_db_path(
+        telemetry_db=self.telemetry_db,
+        agent=self.agent,
+        home_dir=self.home_dir,
+    )
+    items = ScarTelemetryStore(telemetry_path).list_deferred_regrets(
+        ticket_id=self.deferred_ticket,
+    )
+    if self.deferred_output_format == "json":
+      payload = {
+          "dbPath": telemetry_path,
+          "ticketFilter": self.deferred_ticket,
+          "totalDeferred": len(items),
+          "items": items,
+      }
+      self.stdout.write(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
+      return 0
+
+    lines: List[str] = [
+        f"Autopilot-Deferred Regret Items ({len(items)})",
+        f"Telemetry DB: {telemetry_path}",
+    ]
+    if self.deferred_ticket:
+      lines.append(f"Ticket Filter: {self.deferred_ticket}")
+    if not items:
+      lines.append("No autopilot-deferred regret items found.")
+    else:
+      for idx, item in enumerate(items, start=1):
+        summary_text = item["summary"] or "(No summary recorded in legacy row.)"
+        ref_suffix = f" [ref: {item['reference']}]" if item["reference"] else ""
+        lines.append(
+            f"{idx}. {item['ticketId']} ({item['completedAt']}, soak={item['soakStatus']}){ref_suffix}: {summary_text}"
+        )
+      lines.append(
+          "Next step: Save any generalizable lesson with 'python3 scripts/scar_miner.py save' "
+          "or inspect candidates via 'python3 scripts/maintain_scars.py automation-candidates'."
+      )
+    self.stdout.write("\n".join(lines) + "\n")
+    return 0
+
+  def _handle_automation_candidates(self) -> int:
+    """Rank all non-enforced active SQLite scars across scar_telemetry.db read-only."""
+    telemetry_path = resolve_telemetry_db_path(
+        telemetry_db=self.telemetry_db,
+        agent=self.agent,
+        home_dir=self.home_dir,
+    )
+    ctx = PathContext(
+        workspace_dir=self.workspace_dir if self.workspace_dir else "",
+        agent=self.agent,
+        home_dir=self.home_dir,
+        plugin_root=self.plugin_root,
+    )
+    cfg = resolve_workflow_config(context=ctx)
+    eff_threshold = resolve_automation_exposure_threshold(
+        cfg, override=self.ac_threshold
+    )
+    locations = resolve_scar_locations(context=ctx, config=cfg)
+
+    bundled_db = locations.bundled_db
+    db_paths: List[str] = list(locations.existing_databases)
+    if self.raw_db_path and str(self.raw_db_path).strip():
+      override_bundled = os.path.abspath(os.path.expanduser(str(self.raw_db_path).strip()))
+      orig_bundled_real = os.path.realpath(locations.bundled_db) if locations.bundled_db else ""
+      db_paths = [
+          p for p in db_paths if not orig_bundled_real or os.path.realpath(p) != orig_bundled_real
+      ]
+      if os.path.isfile(override_bundled):
+        db_paths.append(override_bundled)
+      bundled_db = override_bundled
+
+    telemetry_metrics = ScarTelemetryStore(telemetry_path).get_scar_exposure_metrics(
+        tier="all"
+    )
+    evaluator = SessionAutomationEvaluator(
+        threshold=eff_threshold,
+        db_paths=db_paths,
+        project_db=locations.project_db,
+        user_db=locations.user_db,
+        bundled_db=bundled_db,
+        telemetry_metrics=telemetry_metrics,
+    )
+    report = evaluator.evaluate_global(
+        tier=self.ac_tier,
+        min_cited=self.ac_min_cited,
+        sort_by=self.ac_sort,
+    )
+    if self.ac_output_format == "json":
+      payload = report.to_dict()
+      payload["dbPath"] = telemetry_path
+      payload["tier"] = self.ac_tier
+      payload["minCited"] = self.ac_min_cited
+      payload["sortBy"] = self.ac_sort
+      self.stdout.write(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
+      return 0
+
+    self.stdout.write(
+        render_automation_candidates_text(
+            report,
+            telemetry_db_path=telemetry_path,
+            tier=self.ac_tier,
+            min_cited=self.ac_min_cited,
+            sort_by=self.ac_sort,
+        )
+    )
     return 0
 
   def _fetch_tracking_issue_comments(self) -> Tuple[Optional[int], List[Dict[str, Any]]]:
@@ -2256,7 +2479,8 @@ class MaintainScarsScript(BaseScript):
 
     Opens SQLite strictly read-only for ``pending``, ``validate``, and ``query``.
     When ``upstream_dir`` is active, reads and writes per-scar JSON source files
-    and rebuilds SQLite deterministically. Routes ``soak`` and ``stats`` to
+    and rebuilds SQLite deterministically. Routes ``soak``, ``stats``,
+    ``deferred-regrets``, ``automation-candidates``, and ``keyword-feedback`` to
     user-local ``scar_telemetry.db`` independently of ``scars_registry.db``.
 
     Returns:
@@ -2266,6 +2490,10 @@ class MaintainScarsScript(BaseScript):
       return self._handle_soak()
     if self.command == "stats":
       return self._handle_stats()
+    if self.command == "deferred-regrets":
+      return self._handle_deferred_regrets()
+    if self.command == "automation-candidates":
+      return self._handle_automation_candidates()
     if self.command == "keyword-feedback":
       return self._handle_keyword_feedback()
 

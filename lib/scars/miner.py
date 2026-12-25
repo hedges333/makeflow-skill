@@ -8,7 +8,7 @@ issue upstreaming, and a BaseScript CLI controller with explicit subcommands
 """
 
 import argparse
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import json
 import os
 import re
@@ -2653,6 +2653,14 @@ class ScarMinerScript(BaseScript):
         config=cfg,
         current_run_id=ingest_result["runId"],
     )
+    if auto_report.candidates:
+      receipt = replace(
+          receipt,
+          automation_candidates=tuple(
+              cand.to_dict() for cand in auto_report.candidates
+          ),
+      )
+      Target90CloseoutStore(state_dir).save(receipt)
     payload.update(auto_report.to_dict())
     if ns.update_history:
       history_path = os.path.join(ws_anchor, ".workflow", "history.json")

@@ -26,6 +26,18 @@ from lib.scars.schema import (
 )
 
 _SQLITE_TIERS = frozenset({"bundled", "project", "user", "custom"})
+VALID_GLOBAL_AUTOMATION_TIERS: Tuple[str, ...] = (
+    "all",
+    "bundled",
+    "user",
+    "project",
+    "custom",
+)
+VALID_AUTOMATION_SORT_KEYS: Tuple[str, ...] = (
+    "exposed",
+    "cited",
+    "regressions",
+)
 
 _HOOK_SCRIPT_CATEGORIES = frozenset({
     "PROC",
@@ -748,6 +760,79 @@ class SessionAutomationEvaluator:
         return alt
     return {}
 
+  def _build_candidate(
+      self,
+      *,
+      sid: str,
+      meta: Mapping[str, Any],
+      effective_tier: str,
+      exposure_kind: str,
+      cited_in_session: bool,
+      n_exposed: int,
+      n_cited: int,
+      n_triggered: int,
+      soak_healthy: int,
+      soak_hotfix: int,
+      soak_rollback: int,
+      soak_pending: int,
+      axis1_regressions: int,
+  ) -> AutomationCandidate:
+    """Build a frozen ``AutomationCandidate`` from resolved metadata and metrics."""
+    title = meta["title"] or sid
+    category = meta["category"]
+    languages = meta["languages"]
+    db_path = meta["db_path"]
+    axis1_failure_rate = (
+        round(axis1_regressions / n_exposed, 4) if n_exposed > 0 else 0.0
+    )
+    mechanisms = classify_enforcement_mechanisms(
+        scar_id=sid,
+        category=category,
+        languages=languages,
+        title=title,
+        wound=meta["wound"],
+        trap=meta["trap"],
+        circuit_breaker=meta["circuit_breaker"],
+        reflex=meta["reflex"],
+        keywords=meta["keywords"],
+        source_tier=effective_tier,
+    )
+    action_kind, action_text = _build_recommended_action(
+        sid, effective_tier, db_path
+    )
+    crossover_context = (
+        f"Exposed in {n_exposed} session(s) and cited in {n_cited} "
+        f"(threshold {self.threshold}). "
+        f"Check {AUTOMATION_CROSSOVER_FORMULA} for future runs. "
+        "Automate this scar to automated or hybrid enforcement when D is lower."
+    )
+    return AutomationCandidate(
+        scar_id=sid,
+        title=title,
+        category=category,
+        source_tier=effective_tier,
+        lifecycle=meta["lifecycle"],
+        languages=languages,
+        exposure_kind=exposure_kind,
+        cited_in_session=cited_in_session,
+        n_exposed=n_exposed,
+        n_cited=n_cited,
+        n_triggered=n_triggered,
+        soak_healthy=soak_healthy,
+        soak_hotfix=soak_hotfix,
+        soak_rollback=soak_rollback,
+        soak_pending=soak_pending,
+        axis1_regressions=axis1_regressions,
+        axis1_failure_rate=axis1_failure_rate,
+        threshold=self.threshold,
+        crossover_formula=AUTOMATION_CROSSOVER_FORMULA,
+        crossover_context=crossover_context,
+        candidate_mechanisms=mechanisms,
+        recommended_action_kind=action_kind,
+        recommended_action=action_text,
+        db_path=db_path,
+    )
+
   def evaluate(
       self,
       exposed_scars: Sequence[Any],
@@ -821,15 +906,6 @@ class SessionAutomationEvaluator:
           bundled_db=self.bundled_db,
           fallback=entry_tier,
       )
-      title = meta["title"] or sid
-      category = meta["category"]
-      languages = meta["languages"]
-      wound = meta["wound"]
-      trap = meta["trap"]
-      circuit_breaker = meta["circuit_breaker"]
-      reflex = meta["reflex"]
-      keywords = meta["keywords"]
-      db_path = meta["db_path"]
 
       cited_in_session = exposure_kind == "cited" or sid in cited_set
       triggered_in_session = exposure_kind == "triggered"
@@ -857,43 +933,16 @@ class SessionAutomationEvaluator:
       soak_rollback = int(hist.get("soakRollback", 0))
       soak_pending = int(hist.get("soakPending", 0)) + (0 if already_ingested else 1)
       axis1_regressions = int(hist.get("axis1Regressions", 0))
-      axis1_failure_rate = (
-          round(axis1_regressions / n_exposed, 4) if n_exposed > 0 else 0.0
-      )
 
       if n_exposed < self.threshold:
         below_threshold += 1
         continue
 
-      mechanisms = classify_enforcement_mechanisms(
-          scar_id=sid,
-          category=category,
-          languages=languages,
-          title=title,
-          wound=wound,
-          trap=trap,
-          circuit_breaker=circuit_breaker,
-          reflex=reflex,
-          keywords=keywords,
-          source_tier=effective_tier,
-      )
-      action_kind, action_text = _build_recommended_action(
-          sid, effective_tier, db_path
-      )
-      crossover_context = (
-          f"Exposed in {n_exposed} session(s) and cited in {n_cited} "
-          f"(threshold {self.threshold}). "
-          f"Check {AUTOMATION_CROSSOVER_FORMULA} for future runs. "
-          "Automate this scar to automated or hybrid enforcement when D is lower."
-      )
       candidates.append(
-          AutomationCandidate(
-              scar_id=sid,
-              title=title,
-              category=category,
-              source_tier=effective_tier,
-              lifecycle=lifecycle,
-              languages=languages,
+          self._build_candidate(
+              sid=sid,
+              meta=meta,
+              effective_tier=effective_tier,
               exposure_kind=exposure_kind,
               cited_in_session=cited_in_session,
               n_exposed=n_exposed,
@@ -904,14 +953,6 @@ class SessionAutomationEvaluator:
               soak_rollback=soak_rollback,
               soak_pending=soak_pending,
               axis1_regressions=axis1_regressions,
-              axis1_failure_rate=axis1_failure_rate,
-              threshold=self.threshold,
-              crossover_formula=AUTOMATION_CROSSOVER_FORMULA,
-              crossover_context=crossover_context,
-              candidate_mechanisms=mechanisms,
-              recommended_action_kind=action_kind,
-              recommended_action=action_text,
-              db_path=db_path,
           )
       )
 
@@ -938,6 +979,234 @@ class SessionAutomationEvaluator:
         candidates=ordered_candidates,
         summary=summary,
     )
+
+  def evaluate_global(
+      self,
+      *,
+      tier: str = "all",
+      min_cited: int = 0,
+      sort_by: str = "exposed",
+  ) -> AutomationEvaluationReport:
+    """Rank all non-enforced active SQLite scars in ``telemetry_metrics`` offline.
+
+    Reuses shadowed metadata resolution, fail-closed exclusion of enforced,
+    inactive, and unresolved scars, and ``classify_enforcement_mechanisms()``
+    without incrementing exposure counts for a synthetic active session.
+
+    Args:
+      tier: SQLite tier filter (``all``, ``bundled``, ``user``, ``project``,
+        or ``custom``).
+      min_cited: Non-negative minimum ``N_cited`` filter (default ``0``).
+      sort_by: Ranking sort key (``exposed``, ``cited``, or ``regressions``).
+
+    Returns:
+      Frozen ``AutomationEvaluationReport`` containing ranked candidates.
+
+    Raises:
+      ValueError: If ``tier``, ``min_cited``, or ``sort_by`` is invalid.
+    """
+    clean_tier = str(tier or "all").strip().lower()
+    if clean_tier not in VALID_GLOBAL_AUTOMATION_TIERS:
+      raise ValueError(
+          f"Invalid tier filter '{tier}'. Expected one of: "
+          f"{', '.join(VALID_GLOBAL_AUTOMATION_TIERS)}."
+      )
+    if (
+        isinstance(min_cited, bool)
+        or not isinstance(min_cited, int)
+        or min_cited < 0
+    ):
+      raise ValueError("min_cited must be a non-negative integer.")
+    clean_sort = str(sort_by or "exposed").strip().lower()
+    if clean_sort not in VALID_AUTOMATION_SORT_KEYS:
+      raise ValueError(
+          f"Invalid sort key '{sort_by}'. Expected one of: "
+          f"{', '.join(VALID_AUTOMATION_SORT_KEYS)}."
+      )
+
+    # Deduplicate SQLite-tier telemetry rows by uppercase scar ID.
+    fallback_tier_by_id: Dict[str, str] = {}
+    for (raw_sid, raw_tier), row in sorted(self.telemetry_metrics.items()):
+      norm_sid = str(raw_sid or "").strip().upper()
+      norm_tier = str(raw_tier or "").strip().lower()
+      if not norm_sid or norm_tier not in _SQLITE_TIERS:
+        continue
+      if norm_sid not in fallback_tier_by_id:
+        fallback_tier_by_id[norm_sid] = norm_tier
+      else:
+        prev_row = self.telemetry_metrics.get(
+            (norm_sid, fallback_tier_by_id[norm_sid]), {}
+        )
+        if int(row.get("nExposed", 0)) > int(prev_row.get("nExposed", 0)):
+          fallback_tier_by_id[norm_sid] = norm_tier
+
+    metadata_by_id = self._resolve_shadowed_metadata(fallback_tier_by_id.keys())
+
+    inspected = 0
+    excluded_enforced = 0
+    excluded_unresolved = 0
+    below_threshold = 0
+    candidates: List[AutomationCandidate] = []
+
+    for sid, fallback_tier in sorted(fallback_tier_by_id.items()):
+      meta = metadata_by_id.get(sid)
+      if meta is None:
+        if clean_tier == "all" or fallback_tier == clean_tier:
+          inspected += 1
+          excluded_unresolved += 1
+        continue
+
+      effective_tier = _infer_tier_from_db_path(
+          meta["db_path"],
+          project_db=self.project_db,
+          user_db=self.user_db,
+          bundled_db=self.bundled_db,
+          fallback=fallback_tier,
+      )
+      if clean_tier != "all" and effective_tier != clean_tier:
+        continue
+
+      inspected += 1
+      if (
+          not bool(meta["active"])
+          or meta["lifecycle"] in ENFORCED_SCAR_LIFECYCLES
+          or meta["enforced_by"] is not None
+      ):
+        excluded_enforced += 1
+        continue
+
+      hist = self._lookup_telemetry_row(sid, effective_tier, fallback_tier)
+      n_exposed = int(hist.get("nExposed", 0))
+      n_cited = int(hist.get("nCited", 0))
+      n_triggered = int(hist.get("nTriggered", 0))
+      soak_healthy = int(hist.get("soakHealthy", 0))
+      soak_hotfix = int(hist.get("soakHotfix", 0))
+      soak_rollback = int(hist.get("soakRollback", 0))
+      soak_pending = int(hist.get("soakPending", 0))
+      axis1_regressions = int(hist.get("axis1Regressions", 0))
+
+      if n_exposed < self.threshold or n_cited < min_cited:
+        below_threshold += 1
+        continue
+
+      exposure_kind = (
+          "triggered"
+          if n_triggered > 0
+          else ("cited" if n_cited > 0 else "queried")
+      )
+      candidates.append(
+          self._build_candidate(
+              sid=sid,
+              meta=meta,
+              effective_tier=effective_tier,
+              exposure_kind=exposure_kind,
+              cited_in_session=False,
+              n_exposed=n_exposed,
+              n_cited=n_cited,
+              n_triggered=n_triggered,
+              soak_healthy=soak_healthy,
+              soak_hotfix=soak_hotfix,
+              soak_rollback=soak_rollback,
+              soak_pending=soak_pending,
+              axis1_regressions=axis1_regressions,
+          )
+      )
+
+    if clean_sort == "cited":
+      candidates.sort(
+          key=lambda c: (-c.n_cited, -c.n_exposed, -c.axis1_regressions, c.scar_id)
+      )
+    elif clean_sort == "regressions":
+      candidates.sort(
+          key=lambda c: (-c.axis1_regressions, -c.n_exposed, -c.n_cited, c.scar_id)
+      )
+    else:
+      candidates.sort(
+          key=lambda c: (-c.n_exposed, -c.n_cited, -c.axis1_regressions, c.scar_id)
+      )
+
+    ordered_candidates = tuple(candidates)
+    if ordered_candidates:
+      count = len(ordered_candidates)
+      noun = "scar" if count == 1 else "scars"
+      ids_preview = ", ".join(c.scar_id for c in ordered_candidates[:5])
+      if count > 5:
+        ids_preview += f" (+{count - 5} more)"
+      summary = (
+          f"{count} non-enforced SQLite {noun} matched offline ranking "
+          f"(tier={clean_tier}, threshold={self.threshold}, min_cited={min_cited}, "
+          f"sort={clean_sort}): {ids_preview}."
+      )
+    else:
+      summary = ""
+
+    return AutomationEvaluationReport(
+        threshold=self.threshold,
+        inspected_count=inspected,
+        excluded_enforced_count=excluded_enforced,
+        excluded_unresolved_count=excluded_unresolved,
+        below_threshold_count=below_threshold,
+        candidates=ordered_candidates,
+        summary=summary,
+    )
+
+
+def render_automation_candidates_text(
+    report: AutomationEvaluationReport,
+    *,
+    telemetry_db_path: str = "",
+    tier: str = "all",
+    min_cited: int = 0,
+    sort_by: str = "exposed",
+) -> str:
+  """Render an offline global automation-candidate ranking report as plain text.
+
+  Args:
+    report: Frozen ``AutomationEvaluationReport`` from ``evaluate_global()``.
+    telemetry_db_path: Optional resolved path to ``scar_telemetry.db``.
+    tier: Active SQLite tier filter label.
+    min_cited: Active minimum citation count filter.
+    sort_by: Active ranking sort key.
+
+  Returns:
+    Human-readable multi-line plain-text summary with metrics, enforcement
+    mechanisms, and next CLI steps.
+  """
+  lines: List[str] = [
+      (
+          f"Offline Automation Candidates ({len(report.candidates)} matched; "
+          f"tier={tier}, threshold={report.threshold}, min_cited={min_cited}, sort={sort_by})"
+      ),
+  ]
+  if telemetry_db_path:
+    lines.append(f"Telemetry DB: {telemetry_db_path}")
+  lines.append(
+      f"Inspected={report.inspected_count}, excluded_enforced={report.excluded_enforced_count}, "
+      f"excluded_unresolved={report.excluded_unresolved_count}, "
+      f"below_threshold={report.below_threshold_count}"
+  )
+  if not report.candidates:
+    lines.append("No non-enforced SQLite scars matched the current filters.")
+    return "\n".join(lines) + "\n"
+
+  for idx, cand in enumerate(report.candidates, start=1):
+    mechs = ", ".join(
+        f"{opt.mechanism} ({opt.label}: {opt.target_hint})"
+        for opt in cand.candidate_mechanisms
+    )
+    soak_str = (
+        f"healthy={cand.soak_healthy}, hotfix={cand.soak_hotfix}, "
+        f"rollback={cand.soak_rollback}, pending={cand.soak_pending}"
+    )
+    lines.append(f"{idx}. {cand.scar_id} [{cand.source_tier}] {cand.title}")
+    lines.append(
+        f"   Metrics: N_exposed={cand.n_exposed}, N_cited={cand.n_cited}, "
+        f"N_triggered={cand.n_triggered}, soak=({soak_str}), "
+        f"axis1Regressions={cand.axis1_regressions}"
+    )
+    lines.append(f"   Mechanisms: {mechs}")
+    lines.append(f"   Next step: {cand.recommended_action}")
+  return "\n".join(lines) + "\n"
 
 
 def render_automation_candidates_markdown(
