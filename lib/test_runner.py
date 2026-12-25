@@ -29,6 +29,7 @@ from lib.concurrency_gate import (
     resolve_default_lock_dir,
 )
 from lib.config.agent_paths import PathContext, safe_getcwd
+from lib.config.defaults import DISABLE_ALERTS_ENV_VAR
 from lib.config.loader import WorkflowConfigLoader
 from lib.signal_trap import SignalTrap
 
@@ -39,6 +40,7 @@ DEFAULT_AUTO_JOBS_CAP: int = 8
 DEFAULT_TIMINGS_COUNT: int = 10
 TEST_WORKERS_POOL_NAME: str = "test-workers"
 NESTED_HOST_POOL_ENV_VAR: str = "MAKEFLOW_TEST_RUNNER_IN_HOST_POOL"
+DISABLE_TERMINAL_TITLE_ENV_VAR: str = "MAKEFLOW_DISABLE_TERMINAL_TITLE"
 DEFAULT_HOST_LOCK_WAIT_SECONDS: float = 900.0
 _POSITIVE_INT_RE = re.compile(r"\A[0-9]+\Z")
 _SHARD_SPEC_RE = re.compile(r"\A([0-9]+)/([0-9]+)\Z")
@@ -517,9 +519,11 @@ class ParallelTestRunner:
     self._host_pool: Optional[AtomicSlotPool] = None
 
   def _build_child_env(self) -> Dict[str, str]:
-    """Builds the child process environment with bytecode writing disabled."""
+    """Builds the child process environment with bytecode, alerts, and title muted by default."""
     child_env = dict(self._base_env)
     child_env["PYTHONDONTWRITEBYTECODE"] = "1"
+    child_env.setdefault(DISABLE_ALERTS_ENV_VAR, "1")
+    child_env.setdefault(DISABLE_TERMINAL_TITLE_ENV_VAR, "1")
     if self.config.host_lock_dir is not None:
       child_env[NESTED_HOST_POOL_ENV_VAR] = "1"
     return child_env

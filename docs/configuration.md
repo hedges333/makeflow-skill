@@ -230,7 +230,8 @@ export MAKEFLOW_DISABLE_TERMINAL_TITLE="0"
 
 Makeflow hooks play a detached audio alert when control returns to the operator.
 This covers allowed `ask_question` calls, hook `"ask"` and `"force_ask"` confirmations, idle `Stop` pauses (including all six pause gates), and idle error stops.
-Hooks stay silent on `"deny"`, `"continue"`, `fullyIdle: false`, `"USER_CANCELED"`, and active subagent runs.
+Hooks stay silent on `"deny"`, `"continue"`, `fullyIdle: false`, `"USER_CANCELED"`, and `"TERMINAL_STEP_TYPE"`.
+They also stay silent on active subagents, non-human transcripts without `USER_INPUT`, and `run_workflow` turns calling `finish`.
 
 Configure alerts in `<agent_plugin_data>/config.json` (for example `~/.gemini/antigravity-cli/plugin_data/makeflow/config.json`) or `<workspace>/.workflow/config.json`:
 

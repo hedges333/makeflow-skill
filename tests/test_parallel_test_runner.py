@@ -1664,6 +1664,66 @@ class TestHostWorkerTokenPoolCoordination(unittest.TestCase):
       self.assertEqual(proc.returncode, 128 + signal.SIGTERM)
       self.assertEqual(list((lock_dir / "pools" / "test-workers").iterdir()), [])
 
+  def test_build_child_env_defaults_alert_and_terminal_title_disable_and_preserves_overrides(
+      self,
+  ) -> None:
+    """ParallelTestRunner._build_child_env defaults alert and title disable vars via setdefault (GH-657)."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      tests_dir = Path(tmp_dir) / "tests"
+      _write_text(
+          tests_dir / "test_env_defaults.py",
+          (
+              "import os, unittest\n"
+              "class TestEnvDefaults(unittest.TestCase):\n"
+              "  def test_flags(self):\n"
+              '    self.assertEqual(os.environ.get("MAKEFLOW_DISABLE_ALERTS"), "1")\n'
+              '    self.assertEqual(os.environ.get("MAKEFLOW_DISABLE_TERMINAL_TITLE"), "1")\n'
+          ),
+      )
+
+      base_clean = {"PATH": os.environ.get("PATH", "")}
+      runner_default = ParallelTestRunner(
+          RunnerConfig(
+              tests_dir=tests_dir,
+              jobs=1,
+              python_executable=sys.executable,
+              host_lock_dir=None,
+          ),
+          stdout=io.StringIO(),
+          stderr=io.StringIO(),
+          base_env=base_clean,
+          install_signal_handlers=False,
+      )
+      env_default = runner_default._build_child_env()
+      self.assertEqual(env_default.get("MAKEFLOW_DISABLE_ALERTS"), "1")
+      self.assertEqual(env_default.get("MAKEFLOW_DISABLE_TERMINAL_TITLE"), "1")
+      self.assertEqual(env_default.get("PYTHONDONTWRITEBYTECODE"), "1")
+
+      # Explicit overrides in base_env must be preserved (setdefault semantics)
+      runner_override = ParallelTestRunner(
+          RunnerConfig(
+              tests_dir=tests_dir,
+              jobs=1,
+              python_executable=sys.executable,
+              host_lock_dir=None,
+          ),
+          stdout=io.StringIO(),
+          stderr=io.StringIO(),
+          base_env={
+              "PATH": os.environ.get("PATH", ""),
+              "MAKEFLOW_DISABLE_ALERTS": "0",
+              "MAKEFLOW_DISABLE_TERMINAL_TITLE": "0",
+          },
+          install_signal_handlers=False,
+      )
+      env_override = runner_override._build_child_env()
+      self.assertEqual(env_override.get("MAKEFLOW_DISABLE_ALERTS"), "0")
+      self.assertEqual(env_override.get("MAKEFLOW_DISABLE_TERMINAL_TITLE"), "0")
+
+      # Child unittest process observes both default disable variables
+      summary = runner_default.run()
+      self.assertEqual(summary.exit_code, 0)
+
 
 if __name__ == "__main__":
   unittest.main()
