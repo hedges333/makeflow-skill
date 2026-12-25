@@ -34,7 +34,17 @@
     "ruby measure elapsed duration",
     "ruby request latency timer",
     "ruby retry deadline timer",
-    "ruby Time.now vs monotonic clock"
+    "ruby Time.now vs monotonic clock",
+    "ruby benchmark execution time",
+    "ruby timeout budget calculation",
+    "ruby polling loop deadline",
+    "ruby stopwatch elapsed seconds",
+    "ruby Time.now.utc timestamp",
+    "ruby monotonic clock milliseconds",
+    "ruby instrumentation timing metrics",
+    "ruby rate limiter time window",
+    "ruby backoff retry elapsed time",
+    "ruby CLOCK_MONOTONIC_RAW duration"
   ],
   "license": "BSD-2-Clause",
   "reference_source": "Official Ruby Documentation (ruby/ruby)",

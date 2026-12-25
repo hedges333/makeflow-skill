@@ -38,7 +38,16 @@
     "php coerce scalar parameter",
     "php caller strict mode",
     "php method signature type safety",
-    "php new class file template"
+    "php new class file template",
+    "php strict_types per file directive",
+    "php explicit type cast conversion",
+    "php phpstan strict typing rules",
+    "php return type declaration enforcement",
+    "php parse request string to int",
+    "php phpcs strict types sniff",
+    "php typed constructor arguments",
+    "php value object boundary casting",
+    "php php8 scalar parameter typing"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (Type Declarations - Strict Typing)",

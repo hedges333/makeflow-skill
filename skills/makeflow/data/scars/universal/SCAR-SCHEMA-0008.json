@@ -45,7 +45,16 @@
     "migration replay from scratch",
     "inline table definition migration",
     "activerecord migration model",
-    "decouple migration from app code"
+    "decouple migration from app code",
+    "django apps.get_model historical",
+    "alembic op.execute raw sql",
+    "sqlalchemy sa.table inline metadata",
+    "rails anonymous migration class",
+    "efcore MigrationBuilder Sql statement",
+    "frozen schema snapshot migration",
+    "long lived migration replayability",
+    "explicit SQL data backfill",
+    "isolated revision table schema"
   ],
   "license": "MIT",
   "reference_source": "Alembic Official Documentation: Operation Reference",

@@ -35,7 +35,17 @@
     "narrow caught exception typescript",
     "try catch clause typing typescript",
     "handle thrown value typescript",
-    "promise rejection unknown typescript"
+    "promise rejection unknown typescript",
+    "runtime type guard caught exception",
+    "extract message from thrown unknown",
+    "safe exception narrowing helper typescript",
+    "instanceof type narrowing catch block",
+    "avoid type assertion in catch",
+    "async try catch exception handling",
+    "typed exception formatting utility typescript",
+    "structured thrown object handling typescript",
+    "strict catch variable narrowing typescript",
+    "promise catch callback type guard"
   ],
   "license": "MIT",
   "reference_source": "TypeScript TSConfig Reference (useUnknownInCatchVariables)",

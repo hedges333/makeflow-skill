@@ -35,7 +35,17 @@
     "golang sync RWMutex field",
     "go struct thread safety",
     "golang mutex encapsulation",
-    "go exported struct locking"
+    "go exported struct locking",
+    "go unexported mu field",
+    "golang struct pointer receiver",
+    "go lock ordering discipline",
+    "golang private mutex struct",
+    "go struct embedding methods",
+    "golang synchronized struct design",
+    "go sync Mutex copy",
+    "golang RWMutex RLock RUnlock",
+    "go concurrent struct access",
+    "golang thread safe wrapper"
   ],
   "license": "Apache-2.0",
   "reference_source": "Uber Go Style Guide (uber-go/guide)",

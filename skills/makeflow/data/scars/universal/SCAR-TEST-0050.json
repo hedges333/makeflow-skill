@@ -37,7 +37,16 @@
     "verify input validation rule",
     "test hook policy deny decision",
     "assert specific exception type",
-    "negative test falsification"
+    "negative test falsification",
+    "pytest raises match message",
+    "assert exact rejection token",
+    "validate policy guard unit test",
+    "baseline passing test fixture",
+    "specific validation status assertion",
+    "authorization deny reason check",
+    "pre-tool guard test design",
+    "exact exception message matching",
+    "mutation proof negative test"
   ],
   "license": "MIT",
   "reference_source": null,

@@ -41,7 +41,17 @@
     "sqlite online backup api",
     "copy sqlite wal database",
     "snapshot sqlite database file",
-    "sqlite backup restore verification"
+    "sqlite backup restore verification",
+    "python sqlite3 connection backup",
+    "sqlite3_backup_init c api",
+    "sqlite3 cli .backup command",
+    "PRAGMA integrity_check sqlite",
+    "sqlite hot backup script",
+    "sqlite clone running database",
+    "sqlite wal safe backup",
+    "sqlite scheduled backup job",
+    "sqlite point in time snapshot",
+    "PRAGMA quick_check sqlite"
   ],
   "license": "Public-Domain",
   "reference_source": "SQLite Documentation: How To Corrupt An SQLite Database File (Backup While Active)",

@@ -40,7 +40,16 @@
     "sqlite connection factory setup",
     "sqlite REFERENCES constraint",
     "enable foreign keys sqlite",
-    "per connection pragma sqlite"
+    "per connection pragma sqlite",
+    "sqlite referential integrity setup",
+    "sqlite ON UPDATE CASCADE",
+    "sqlite ON DELETE SET NULL",
+    "sqlite child table constraint",
+    "PRAGMA foreign_key_check sqlite",
+    "sqlite connection startup hook",
+    "sqlite orm connection pragmas",
+    "sqlite deferred foreign keys",
+    "sqlite cascading delete schema"
   ],
   "license": "Public-Domain",
   "reference_source": "SQLite Documentation: SQLite Foreign Key Support",

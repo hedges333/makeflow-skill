@@ -37,7 +37,17 @@
     "functional index postgresql",
     "timestamptz date index postgres",
     "immutable wrapper function postgres",
-    "create index lower email postgres"
+    "create index lower email postgres",
+    "partial index where predicate",
+    "function volatility immutable stable",
+    "at time zone utc index",
+    "computed column postgresql",
+    "date_trunc index timestamptz",
+    "to_char expression index postgres",
+    "case insensitive unique index",
+    "jsonb field expression index",
+    "postgres function volatility categories",
+    "create index date cast postgres"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: Indexes on Expressions",

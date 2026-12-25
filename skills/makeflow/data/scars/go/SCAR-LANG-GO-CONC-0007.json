@@ -35,7 +35,17 @@
     "golang request cancellation propagation",
     "go context lifetime design",
     "golang service method signature",
-    "go WithTimeout defer cancel"
+    "go WithTimeout defer cancel",
+    "go context WithCancel",
+    "golang context WithDeadline",
+    "go rpc client context",
+    "golang repository method ctx",
+    "go request scoped context",
+    "golang http request Context",
+    "go context tracing spans",
+    "golang context Background TODO",
+    "go cancellable io method",
+    "golang context propagation pattern"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Google Go Style Guide Decisions (google/styleguide)",

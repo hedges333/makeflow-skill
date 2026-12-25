@@ -38,7 +38,16 @@
     "lua cond and false or true",
     "lua inline conditional selection",
     "lua optional boolean override",
-    "lua ternary false branch"
+    "lua ternary false branch",
+    "lua if then else expression",
+    "lua nullable value conditional selection",
+    "lua boolean toggle config merge",
+    "lua default parameter false nil",
+    "lua truthy falsy branch selection",
+    "lua options table boolean flag",
+    "lua safe conditional value assignment",
+    "lua feature flag override default",
+    "lua logical operator precedence"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (3.4.5 Logical Operators)",

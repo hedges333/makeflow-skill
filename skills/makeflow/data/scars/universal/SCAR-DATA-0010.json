@@ -40,7 +40,16 @@
     "immutable audit ledger",
     "financial transaction history table",
     "historical event log preservation",
-    "denormalized natural key snapshot"
+    "denormalized natural key snapshot",
+    "design audit trail SQL table",
+    "retain history after parent delete",
+    "foreign key referential action choice",
+    "accounting ledger schema foreign keys",
+    "soft delete vs hard delete",
+    "preserve compliance event log records",
+    "store snapshot identifier on ledger",
+    "SQL REFERENCES delete behavior",
+    "order history table entity deletion"
   ],
   "license": "MIT",
   "reference_source": null,

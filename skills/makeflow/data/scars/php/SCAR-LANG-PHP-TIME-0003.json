@@ -36,7 +36,17 @@
     "php strtotime timezone offset",
     "php dst daylight saving time",
     "php store utc timestamps database",
-    "php normalize server timezone"
+    "php normalize server timezone",
+    "php date_default_timezone_set ini",
+    "php convert utc to user timezone",
+    "php DateTimeImmutable now utc",
+    "php parse rfc3339 timestamp",
+    "php format timestamp display boundary",
+    "php cli web timezone consistency",
+    "php DateTimeZone IANA identifier",
+    "php parse date string explicit zone",
+    "php backend utc clock standard",
+    "php container timezone configuration"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (DateTimeImmutable::__construct)",

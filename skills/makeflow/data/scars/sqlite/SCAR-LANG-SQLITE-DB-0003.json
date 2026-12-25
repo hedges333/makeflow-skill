@@ -39,7 +39,17 @@
     "create table sqlite primary key",
     "INT vs INTEGER sqlite",
     "sqlite surrogate key definition",
-    "sqlite primary key column type"
+    "sqlite primary key column type",
+    "sqlite bigint primary key",
+    "sqlite primary key desc",
+    "sqlite 64 bit rowid",
+    "sqlite autoindex primary key",
+    "sqlite last_insert_rowid key",
+    "sqlite id column ddl",
+    "sqlite primary key not null",
+    "sqlite strict table primary key",
+    "sqlite table schema id",
+    "sqlite ascending primary key"
   ],
   "license": "Public-Domain",
   "reference_source": "SQLite Documentation: ROWIDs and the INTEGER PRIMARY KEY",

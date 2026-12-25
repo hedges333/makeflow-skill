@@ -39,7 +39,16 @@
     "autoscaling target capacity limits",
     "hardware rate command bounds",
     "finite non-NaN numeric precondition",
-    "safe parameter range clamping"
+    "safe parameter range clamping",
+    "validate payment amount before charge",
+    "assert numeric range before API",
+    "check NaN and Infinity floats",
+    "enforce quota threshold before dispatch",
+    "guard cloud provisioning instance count",
+    "validate rate limit parameter bounds",
+    "reject out-of-range billing input",
+    "clamp UI pagination backoff values",
+    "precondition check before external mutation"
   ],
   "license": "MIT",
   "reference_source": null,

@@ -40,7 +40,17 @@
     "php unset reference variable",
     "php transform array elements",
     "php iterate modify array",
-    "php array_map vs foreach"
+    "php array_map vs foreach",
+    "php foreach key value assignment",
+    "php modify nested array loop",
+    "php pass by reference foreach",
+    "php array_walk inplace callback",
+    "php loop normalization array fields",
+    "php sequential foreach loops",
+    "php array item enrichment loop",
+    "php reference binding scope",
+    "php clean up loop reference",
+    "php immutable array transformation"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (foreach)",

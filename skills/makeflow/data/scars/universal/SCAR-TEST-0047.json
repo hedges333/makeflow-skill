@@ -36,7 +36,17 @@
     "test double design",
     "injected boundary interface",
     "literal test expectation",
-    "refactor private helper"
+    "refactor private helper",
+    "behavioral unit test assertions",
+    "independent expected output values",
+    "stub external HTTP boundary",
+    "fake repository dependency injection",
+    "test public API contract",
+    "decouple tests from internals",
+    "refactoring safe unit tests",
+    "unittest.mock patch boundary",
+    "jest mock external client",
+    "black box domain logic testing"
   ],
   "license": "MIT",
   "reference_source": null,

@@ -45,7 +45,16 @@
     "deterministic index name",
     "unique constraint name sql",
     "check constraint identifier",
-    "portable ddl constraint naming"
+    "portable ddl constraint naming",
+    "SQLAlchemy MetaData naming_convention",
+    "ALTER TABLE DROP CONSTRAINT",
+    "CREATE INDEX explicit name",
+    "PRIMARY KEY constraint identifier",
+    "prisma map constraint name",
+    "liquibase constraintName attribute",
+    "cross engine DDL portability",
+    "named foreign key clause",
+    "schema metadata naming standard"
   ],
   "license": "MIT",
   "reference_source": "Alembic Official Documentation: The Importance of Naming Constraints",

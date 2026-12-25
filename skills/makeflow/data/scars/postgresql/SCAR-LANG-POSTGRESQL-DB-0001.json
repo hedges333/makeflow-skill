@@ -40,7 +40,17 @@
     "autovacuum tuning postgres",
     "pg_repack online vacuum",
     "vacuum analyze postgresql",
-    "shrink bloated table postgres"
+    "shrink bloated table postgres",
+    "pg_squeeze table compaction",
+    "postgres table rewrite maintenance",
+    "postgresql free disk space",
+    "pgstattuple bloat inspection",
+    "autovacuum_vacuum_scale_factor tuning",
+    "postgres routine vacuum strategy",
+    "table storage reclamation postgres",
+    "cluster command table rewrite",
+    "postgres disk volume capacity",
+    "dead tuple reuse postgres"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: VACUUM",

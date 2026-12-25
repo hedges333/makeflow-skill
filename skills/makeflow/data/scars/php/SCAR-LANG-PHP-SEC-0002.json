@@ -39,7 +39,17 @@
     "php verify api key secret",
     "php hash_hmac verification",
     "php signature check timing safe",
-    "php compare digest strings"
+    "php compare digest strings",
+    "php hash_equals known string first",
+    "php webhook payload signature validation",
+    "php constant time token comparison",
+    "php verify password reset digest",
+    "php bearer token secret comparison",
+    "php signed url mac verification",
+    "php sha256 hmac verification",
+    "php timing safe string comparison",
+    "php validate request signature header",
+    "php replace strcmp with hash_equals"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (hash_equals)",

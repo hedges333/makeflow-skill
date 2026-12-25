@@ -40,7 +40,17 @@
     "sqlite vacuum disk space",
     "PRAGMA temp_store memory",
     "sqlite create index temporary files",
-    "SQLITE_FULL vacuum"
+    "SQLITE_FULL vacuum",
+    "sqlite order by temp files",
+    "sqlite large query spill",
+    "sqlite docker tmpfs sizing",
+    "PRAGMA temp_store FILE",
+    "sqlite vacuum maintenance job",
+    "sqlite container tmp permissions",
+    "sqlite cte temporary storage",
+    "sqlite reindex disk space",
+    "sqlite temp_store_directory pragma",
+    "sqlite sort buffer storage"
   ],
   "license": "Public-Domain",
   "reference_source": "SQLite Documentation: Temporary Files Used By SQLite",

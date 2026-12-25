@@ -43,7 +43,15 @@
     "luajit c resource management",
     "luajit wrap malloc free",
     "luajit manual release ffi handle",
-    "luajit cdata finalizer registration"
+    "luajit cdata finalizer registration",
+    "luajit ffi.gc wrapper pattern",
+    "luajit ffi deterministic close",
+    "luajit ffi.metatype __gc destructor",
+    "luajit c handle lifecycle",
+    "luajit free native pointer safely",
+    "luajit ffi.C free wrapper",
+    "luajit unregister cdata finalizer",
+    "luajit ffi resource wrapper object"
   ],
   "license": "MIT",
   "reference_source": "LuaJIT Official Documentation (FFI Library API - ffi.gc)",

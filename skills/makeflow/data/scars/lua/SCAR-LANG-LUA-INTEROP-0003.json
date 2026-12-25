@@ -43,7 +43,15 @@
     "luajit ffi event handler",
     "luajit callback resource limit",
     "luajit avoid ffi callback hot loop",
-    "luajit jit callback stub"
+    "luajit jit callback stub",
+    "luajit ffi callback reuse pool",
+    "luajit ffi callback:free teardown",
+    "luajit jit trace compilation",
+    "luajit c api callback performance",
+    "luajit static ffi callback handle",
+    "luajit ffi.cast function type",
+    "luajit invert control c loop",
+    "luajit ffi callback lifecycle"
   ],
   "license": "MIT",
   "reference_source": "LuaJIT Official Documentation (FFI Semantics - Callbacks)",

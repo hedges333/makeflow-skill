@@ -37,7 +37,17 @@
     "go update slice elements in place",
     "golang for range value copy",
     "go slice struct loop update",
-    "golang range index vs value"
+    "golang range index vs value",
+    "go for i range slice",
+    "golang modify struct slice",
+    "go slice pointer elements",
+    "golang value semantics range",
+    "go loop edit slice",
+    "golang slice element address",
+    "go range loop iteration",
+    "golang struct slice transformation",
+    "go in place update",
+    "golang range copy semantics"
   ],
   "license": "BSD-3-Clause",
   "reference_source": "Go Language Specification (golang/go)",

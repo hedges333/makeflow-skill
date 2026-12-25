@@ -36,7 +36,17 @@
     "sqlite_sequence table",
     "sqlite auto increment primary key",
     "sqlite rowid key generation",
-    "create table sqlite primary key"
+    "create table sqlite primary key",
+    "sqlite monotonic id column",
+    "sqlite insert throughput optimization",
+    "sqlite sequential primary key",
+    "sqlite integer primary key autoincrement",
+    "sqlite id reuse semantics",
+    "sqlite high volume inserts",
+    "sqlite surrogate key performance",
+    "sqlite primary key ddl",
+    "sqlite rowid allocation strategy",
+    "sqlite key sequence overhead"
   ],
   "license": "Public-Domain",
   "reference_source": "SQLite Documentation: SQLite Autoincrement",

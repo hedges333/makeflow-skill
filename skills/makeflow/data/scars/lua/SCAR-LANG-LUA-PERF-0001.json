@@ -38,7 +38,16 @@
     "lua immutable string allocation",
     "lua template rendering performance",
     "lua append string array",
-    "lua csv json string assembly"
+    "lua csv json string assembly",
+    "lua double dot operator loop",
+    "lua accumulate multi line text",
+    "lua byte buffer string assembly",
+    "lua html markdown report builder",
+    "lua table.concat separator join",
+    "lua reduce gc churn strings",
+    "lua incremental log output buffer",
+    "lua format table rows csv",
+    "table.concat sequence append pattern"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (6.6 Table Manipulation - table.concat)",

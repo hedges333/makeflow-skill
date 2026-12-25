@@ -38,7 +38,17 @@
     "nodejs type module typescript setup",
     "module nodenext vs bundler typescript",
     "typescript relative import specifier nodejs",
-    "esm typescript build output"
+    "esm typescript build output",
+    "mjs cjs extension relative import",
+    "rewriteRelativeImportExtensions tsconfig",
+    "allowImportingTsExtensions tsconfig",
+    "nodejs esm module resolution typescript",
+    "migrate commonjs to esm typescript",
+    "typescript node16 module configuration",
+    "explicit file extension import typescript",
+    "tsc emit esm for nodejs",
+    "import from relative file typescript",
+    "typescript package type module config"
   ],
   "license": "MIT",
   "reference_source": "TypeScript Official Handbook (Modules Reference: File Extensions)",

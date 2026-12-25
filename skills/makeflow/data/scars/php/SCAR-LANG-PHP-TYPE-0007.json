@@ -37,7 +37,17 @@
     "php array_search result check",
     "php check string prefix suffix",
     "php string search offset zero",
-    "php stripos case insensitive search"
+    "php stripos case insensitive search",
+    "php str_ends_with suffix check",
+    "php strict false comparison check",
+    "php strrpos last occurrence index",
+    "php mb_stripos multibyte search",
+    "php check substring at start",
+    "php url path prefix matching",
+    "php find element position array",
+    "php parse token delimiter index",
+    "php php8 string helper functions",
+    "php falsy zero return check"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (strpos)",

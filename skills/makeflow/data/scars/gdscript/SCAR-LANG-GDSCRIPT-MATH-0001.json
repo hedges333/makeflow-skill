@@ -40,7 +40,16 @@
     "stat scaling formula",
     "int slash int float cast gdscript",
     "current_hp max_hp ratio gdscript",
-    "fractional scale division gdscript"
+    "fractional scale division gdscript",
+    "godot ProgressBar ratio calculation",
+    "godot TextureProgressBar fill percentage",
+    "gdscript float() cast before division",
+    "godot UI slider normalized value",
+    "gdscript experience bar level ratio",
+    "godot lerp weight ratio math",
+    "gdscript cooldown timer progress ratio",
+    "godot damage multiplier percentage math",
+    "gdscript numeric type promotion division"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: GDScript Reference (godotengine/godot-docs)",

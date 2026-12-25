@@ -61,14 +61,14 @@ This reference manual documents developer tooling, interaction patterns, prompt 
 
 ### SCAR-TOOL-0016: Prohibit Arbitrary Output Limits and Require Volume Triage Interview
 
-- **Wound**: An agent investigates or triages an information source and unilaterally restricts output with an arbitrary limit argument. The capped output omits vital records, leading to an incomplete assessment and flawed conclusions.
-- **Trap**: The agent assumes high output volume will exhaust context. It adds arbitrary limits instead of inspecting total volume or consulting the user.
-- **Circuit Breaker**: If you investigate or triage an information source, never append arbitrary limit arguments. If high volume threatens context limits, halt tool execution immediately and interview the user. `PreToolUse` enforces shell limits via `lib/guards/output_limit_guard.py` (`guards.outputLimitMode`).
-- **Permanent Reflex**: Never arbitrarily impose `--limit` or truncation flags before assessing the full dataset. `PreToolUse` (`lib/guards/output_limit_guard.py`) blocks unapproved `--limit`, `-L`, piped `head`/`tail`, bounded `git log`, and inline SQL `LIMIT` queries. Always state exact `M of N` coverage if a justified limit applies, and never report a capped task as complete. If you suspect output volume will crowd context or make the directive unfeasible, report the volume risk first. Interview the user to select one of four paths:
+- **Wound**: An agent restricts an ad-hoc query or one-off script with an arbitrary truncation cap. The capped run cuts off task completeness early, omits vital records, and yields flawed conclusions.
+- **Trap**: The agent assumes high output volume will exhaust context. It adds arbitrary limits instead of counting rows, paginating to completion, or consulting the user.
+- **Circuit Breaker**: Never append arbitrary truncation caps to agent queries or one-off scripts processing full datasets. If high volume threatens context limits, halt tool execution immediately and interview the user. `PreToolUse` enforces shell limits via `lib/guards/output_limit_guard.py` (`guards.outputLimitMode`).
+- **Permanent Reflex**: Never impose arbitrary `--limit` or truncation caps in agent queries or one-off scripts before assessing the full dataset. `PreToolUse` (`lib/guards/output_limit_guard.py`) blocks unapproved `--limit`, `-L`, piped `head`/`tail`, bounded `git log`, and inline SQL `LIMIT` queries. Per-page or per-batch limits in sequential paginated queries remain valid when loops run to full completion. Explicit fail-fast resource bounds in production application code do not violate `SCAR-TOOL-0016`. Always state exact `M of N` coverage if a justified limit applies, and never report a capped task as complete. If volume threatens context limits, report the risk first and interview the user for one of four paths:
   1. Revise the directive or filter criteria.
   2. Impose explicit user-approved limits.
   3. Count total rows first before reading detailed content.
   4. Proceed without limits.
-- **Socratic Probe**: Did you arbitrarily impose a `--limit` flag on an information source during triage? If output volume might crowd context, did you stop to count rows and interview the user before restricting data?
+- **Socratic Probe**: Did you impose an arbitrary `--limit` truncation cap on an agent query or one-off script instead of paginating to completion? If output volume might crowd context, did you stop to count rows and interview the user before restricting data?
 
 

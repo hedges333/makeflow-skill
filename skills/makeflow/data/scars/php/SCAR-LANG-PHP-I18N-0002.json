@@ -37,7 +37,17 @@
     "php setlocale formatting numbers",
     "php locale specific string format",
     "php format decimal currency locale",
-    "php multilingual web formatting"
+    "php multilingual web formatting",
+    "php ext-intl localization extension",
+    "NumberFormatter formatCurrency locale",
+    "IntlDateFormatter format datetime",
+    "php locale independent float serialization",
+    "php decimal separator comma dot",
+    "php thread safe locale formatting",
+    "php per request user locale",
+    "php localized price display formatting",
+    "php NumberFormatter PERCENT DECIMAL",
+    "php internationalized date time output"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (setlocale)",

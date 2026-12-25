@@ -37,7 +37,17 @@
     "postgresql cte optimization fence",
     "common table expression plan postgres",
     "volatile function inside cte",
-    "predicate pushdown cte postgres"
+    "predicate pushdown cte postgres",
+    "with clause query refactoring",
+    "postgres cte vs subquery",
+    "data modifying cte returning",
+    "recursive cte query postgres",
+    "explain analyze with query",
+    "cte inline query planner",
+    "multiple references cte postgres",
+    "sql query readability cte",
+    "with as materialized syntax",
+    "postgresql query optimization cte"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: WITH Queries (Common Table Expressions)",

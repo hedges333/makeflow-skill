@@ -37,7 +37,17 @@
     "design cross-module data contract",
     "refactor caller and callee flow",
     "simplify multi-layer validation logic",
-    "update shared subsystem interface"
+    "update shared subsystem interface",
+    "fix producer contract upstream",
+    "consolidate duplicate boundary validation",
+    "remove downstream adapter workaround",
+    "align producer and consumer schema",
+    "centralize input normalization layer",
+    "refactor cross-service contract invariant",
+    "clean up defensive fallback parsing",
+    "trace control flow across modules",
+    "enforce invariant at data source",
+    "eliminate redundant consumer guards"
   ],
   "license": "MIT",
   "reference_source": null,

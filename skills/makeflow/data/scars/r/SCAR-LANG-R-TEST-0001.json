@@ -40,7 +40,17 @@
     "testthat reproducible randomness",
     "scoped rng state r",
     "simulation helper seed r",
-    "avoid global set.seed r"
+    "avoid global set.seed r",
+    "withr::local_preserve_seed r",
+    "r monte carlo simulation seed",
+    "r reproducible sample rnorm test",
+    "testthat isolated random numbers",
+    "r restore rng kind state",
+    "r bootstrap resampling determinism",
+    "r helper function optional seed",
+    "r unit test stochastic model",
+    "r rng state isolation package",
+    "on.exit restore .Random.seed"
   ],
   "license": "MIT",
   "reference_source": "withr local_seed() Reference",

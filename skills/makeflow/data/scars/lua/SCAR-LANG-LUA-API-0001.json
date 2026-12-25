@@ -41,7 +41,16 @@
     "lua compat module shim",
     "lua table.getn migration",
     "lua multi version rockspec",
-    "lua deprecated 5.1 stdlib globals"
+    "lua deprecated 5.1 stdlib globals",
+    "lua getfenv migration _ENV",
+    "lua math.pow exponent operator",
+    "lua load string chunk env",
+    "luarocks cross version support",
+    "lua 5.2 5.3 upgrade",
+    "lua table.unpack array arguments",
+    "lua compat53 library usage",
+    "lua dynamic code loading",
+    "lua sandbox environment _ENV"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.2 Reference Manual (8 Incompatibilities with the Previous Version)",

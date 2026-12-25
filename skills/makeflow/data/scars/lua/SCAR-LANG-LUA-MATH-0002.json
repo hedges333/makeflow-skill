@@ -38,7 +38,15 @@
     "lua truncate division toward zero",
     "lua exact 64 bit integer truncation",
     "lua slash vs double slash division",
-    "lua signed 64 bit bounds"
+    "lua signed 64 bit bounds",
+    "lua integer division // operator",
+    "lua 64 bit integer scaling",
+    "lua math.type integer float",
+    "lua math.tointeger conversion",
+    "lua modulo operator negative numbers",
+    "lua integer range bounds check",
+    "lua 5.3 integer subtype semantics",
+    "lua safe counter arithmetic"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (3.4.1 Arithmetic Operators)",

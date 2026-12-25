@@ -39,7 +39,17 @@
     "SQL injection prevention",
     "NoSQL query caller input binding",
     "dynamic table column name validation",
-    "safe database query assembly"
+    "safe database query assembly",
+    "prepared statement placeholders",
+    "psycopg execute query params",
+    "sqlite3 question mark binding",
+    "database/sql QueryContext arguments",
+    "SQLAlchemy text bindparam",
+    "dynamic sort column whitelist",
+    "repository layer query sanitization",
+    "MongoDB query filter construction",
+    "safe table identifier lookup",
+    "JDBC PreparedStatement setString"
   ],
   "license": "MIT",
   "reference_source": null,

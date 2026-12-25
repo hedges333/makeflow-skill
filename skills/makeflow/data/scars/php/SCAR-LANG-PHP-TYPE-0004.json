@@ -38,7 +38,16 @@
     "php map id to value",
     "php array key normalization",
     "php string key vs int key",
-    "php canonical map index"
+    "php canonical map index",
+    "php SplObjectStorage WeakMap keys",
+    "php array_key_exists key lookup",
+    "php leading zero string key",
+    "php boolean null array key",
+    "php index records by external id",
+    "php group array by key",
+    "php prefix map key string",
+    "php hash map key preservation",
+    "php array_column reindex by id"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (Arrays)",

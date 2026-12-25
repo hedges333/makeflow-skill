@@ -35,7 +35,17 @@
     "golang wait for goroutines",
     "go concurrent batch coordination",
     "golang worker group lifecycle",
-    "go WaitGroup reuse"
+    "go WaitGroup reuse",
+    "go defer wg Done",
+    "golang wg Add before go",
+    "go parallel task synchronization",
+    "golang join multiple goroutines",
+    "go worker loop WaitGroup",
+    "golang batch processing goroutines",
+    "go sync WaitGroup pointer",
+    "golang fan out join pattern",
+    "go test race WaitGroup",
+    "golang goroutine completion barrier"
   ],
   "license": "BSD-3-Clause",
   "reference_source": "Go Standard Library sync Package (golang/go)",

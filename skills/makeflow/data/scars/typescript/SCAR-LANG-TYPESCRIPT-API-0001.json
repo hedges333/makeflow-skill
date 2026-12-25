@@ -38,7 +38,17 @@
     "declaration file function overloads",
     "union parameter vs function overload",
     "specific overload signature typescript",
-    "typescript overloaded return type"
+    "typescript overloaded return type",
+    "typescript overload signature list",
+    "function overload implementation signature",
+    "generic function vs overload typescript",
+    "conditional return type typescript",
+    "method overloading class typescript",
+    "d.ts ambient function overloads",
+    "narrow overload signature priority",
+    "typescript call signature ordering",
+    "polymorphic function typing typescript",
+    "refactor overloads to union types"
   ],
   "license": "MIT",
   "reference_source": "TypeScript Official Handbook (Declaration Files Do's and Don'ts: Ordering)",

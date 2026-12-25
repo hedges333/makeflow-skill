@@ -37,7 +37,17 @@
     "go sql Rows Next Scan",
     "golang rows Close rows Err",
     "go database connection pool rows",
-    "golang sql iteration pattern"
+    "golang sql iteration pattern",
+    "go defer rows Close",
+    "golang sql Query row scan",
+    "go database sql select",
+    "golang sql result set",
+    "go rows Next loop",
+    "golang postgres mysql query",
+    "go sql connection release",
+    "golang sql QueryRow vs Query",
+    "go database repository query",
+    "golang sql rows cleanup"
   ],
   "license": "BSD-3-Clause",
   "reference_source": "Go Standard Library database/sql Package (golang/go)",

@@ -41,7 +41,15 @@
     "lua bound closure method wrapper",
     "lua function M:method vs M.func",
     "lua receiver argument shift",
-    "lua method dispatch convention"
+    "lua method dispatch convention",
+    "lua class method definition",
+    "lua metatable __index methods",
+    "lua callback receiver closure",
+    "lua oop constructor self",
+    "lua method table api design",
+    "lua explicit self argument",
+    "lua event listener method binding",
+    "lua module function syntax"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (3.4.10 Function Calls)",

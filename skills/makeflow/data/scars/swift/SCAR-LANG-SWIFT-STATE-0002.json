@@ -35,7 +35,17 @@
     "swift capture list lifetime",
     "swift arc unowned reference",
     "swift async callback capture",
-    "swift closure memory management"
+    "swift closure memory management",
+    "swift unowned var property",
+    "swift urlsession completion capture",
+    "swift dispatchqueue asyncafter self",
+    "swift viewcontroller navigation callback",
+    "swift weak reference optional unwrap",
+    "swift reference lifetime guarantee",
+    "swift parent back reference",
+    "swift delayed timer capture list",
+    "swift safe closure capture",
+    "swift deallocation order arc"
   ],
   "license": "Apache-2.0",
   "reference_source": "The Swift Programming Language: Automatic Reference Counting (swiftlang/swift-book, Apache-2.0 with Swift Runtime Library Exception)",

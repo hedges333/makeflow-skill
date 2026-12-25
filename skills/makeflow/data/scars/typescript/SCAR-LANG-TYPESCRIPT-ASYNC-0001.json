@@ -35,7 +35,17 @@
     "capture narrowed value const typescript",
     "async callback mutable property narrowing",
     "typescript non null closure variable",
-    "event handler narrowed variable typescript"
+    "event handler narrowed variable typescript",
+    "array map filter callback narrowing",
+    "setTimeout closure type guard typescript",
+    "const binding type narrowing typescript",
+    "discriminated union closure typescript",
+    "promise then callback type guard",
+    "nullable property inside arrow function",
+    "avoid non null assertion operator",
+    "re narrow variable in callback",
+    "typescript strictNullChecks closure",
+    "async await mutable state narrowing"
   ],
   "license": "MIT",
   "reference_source": "TypeScript Official Handbook (Narrowing: Control Flow Analysis)",

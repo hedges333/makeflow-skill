@@ -38,7 +38,17 @@
     "sqlite check constraint length",
     "sqlite text column max length",
     "create table varchar sqlite",
-    "validate string length sqlite"
+    "validate string length sqlite",
+    "sqlite char column width",
+    "sqlite nvarchar column type",
+    "sqlite octet_length constraint",
+    "sqlite blob byte length",
+    "sqlite column check constraints",
+    "sqlite string size validation",
+    "sqlite text affinity ddl",
+    "sqlite fixed width string",
+    "sqlite ddl length enforcement",
+    "sqlite cast text blob"
   ],
   "license": "Public-Domain",
   "reference_source": "SQLite Documentation: Datatypes In SQLite (Column Length)",

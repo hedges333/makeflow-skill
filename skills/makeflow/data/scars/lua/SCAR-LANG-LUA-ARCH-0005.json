@@ -41,7 +41,15 @@
     "lua lexical scoping closure",
     "lua event handler loop closure",
     "lua upvalue snapshot value",
-    "lua anonymous function loop state"
+    "lua anonymous function loop state",
+    "lua repeat until loop closure",
+    "lua while loop callback list",
+    "lua for loop vs while upvalue",
+    "lua bind local inside loop",
+    "lua factory function closure scope",
+    "lua timer callback inside loop",
+    "lua capture iteration variable",
+    "lua closure variable lifetime"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (3.4.11 Function Definitions)",

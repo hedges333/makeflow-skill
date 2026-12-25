@@ -38,7 +38,16 @@
     "php switch case break",
     "php map code to handler",
     "php value dispatch expression",
-    "php strict branch comparison"
+    "php strict branch comparison",
+    "php backed enum match expression",
+    "php exhaustive match default arm",
+    "php refactor switch to match",
+    "php strict identity case matching",
+    "php http status code branching",
+    "php php8 match return value",
+    "php multi condition match arm",
+    "php command type router dispatch",
+    "php state machine transition match"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (match Expression)",

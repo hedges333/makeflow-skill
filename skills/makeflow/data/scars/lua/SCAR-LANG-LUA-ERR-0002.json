@@ -38,7 +38,15 @@
     "lua avoid allocation on success",
     "lua hot path precondition check",
     "lua lazy diagnostic message",
-    "lua assert concatenation overhead"
+    "lua assert concatenation overhead",
+    "lua assert performance optimization",
+    "lua inner loop validation check",
+    "lua reduce gc string allocations",
+    "lua fast path invariant check",
+    "lua stack level 2 diagnostic",
+    "lua precondition guard idiom",
+    "lua avoid string.format in assert",
+    "lua zero allocation guard"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (6.1 Basic Functions - assert)",

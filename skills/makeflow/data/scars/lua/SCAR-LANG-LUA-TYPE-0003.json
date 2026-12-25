@@ -38,7 +38,16 @@
     "lua return value truncation",
     "lua multi return assignment",
     "lua call arguments expansion",
-    "lua tuple return values"
+    "lua tuple return values",
+    "lua tail call multiple returns",
+    "lua expression list last element",
+    "lua capture all return values",
+    "lua wrap function multi return",
+    "lua bind local return tuple",
+    "lua single return value coercion",
+    "lua multi return function forwarding",
+    "lua table literal trailing call",
+    "lua return status value pair"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (3.4.12 Lists of Expressions and Adjustment)",

@@ -39,7 +39,16 @@
     "IS DISTINCT FROM SQL",
     "CASE WHEN NULL SQL",
     "filter nullable status column",
-    "not equal nullable field SQL"
+    "not equal nullable field SQL",
+    "IS NOT DISTINCT FROM SQL",
+    "CHECK constraint nullable column SQL",
+    "JOIN on nullable key SQL",
+    "COALESCE comparison in WHERE SQL",
+    "SQL optional parameter filter",
+    "nullable column equality predicate",
+    "change detection nullable columns SQL",
+    "diff two rows nullable fields",
+    "SQL ternary NULL predicate"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: Comparison Functions and Operators",

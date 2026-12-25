@@ -45,7 +45,16 @@
     "production schema rollback plan",
     "goose down migration",
     "destructive ddl staging",
-    "reversible schema migration"
+    "reversible schema migration",
+    "alembic downgrade command",
+    "flyway undo migration",
+    "prisma migrate resolve rollback",
+    "database snapshot backup restore",
+    "backward compatible release schema",
+    "point in time recovery plan",
+    "roll forward production recovery",
+    "safe schema release reversal",
+    "non destructive release rollback"
   ],
   "license": "Apache-2.0",
   "reference_source": "Liquibase Official Repository: Rollback Workflows and Constraints",

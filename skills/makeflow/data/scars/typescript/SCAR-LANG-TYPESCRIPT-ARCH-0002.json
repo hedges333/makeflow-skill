@@ -40,7 +40,17 @@
     "subclass method base class refactor",
     "abstract class template method typescript",
     "typescript inheritance method override",
-    "strict class hierarchy typescript"
+    "strict class hierarchy typescript",
+    "typescript extends class method",
+    "override modifier base class",
+    "composition over inheritance typescript",
+    "framework controller subclass typescript",
+    "rename base class method typescript",
+    "abstract method implementation typescript",
+    "strict compiler options tsconfig",
+    "class lifecycle hook override",
+    "typescript oop method refactoring",
+    "super method call subclass typescript"
   ],
   "license": "MIT",
   "reference_source": "TypeScript TSConfig Reference (noImplicitOverride)",

@@ -813,6 +813,85 @@ class TestBundledScarAndDocsSync(unittest.TestCase):
             f"SCAR-TOOL-0016.json {field} sentence exceeds 25 words ({len(words)}): {sent}",
         )
 
+  def test_scar_tool_0016_distinguishes_pagination_and_production_bounds(self):
+    """SCAR-TOOL-0016 distinguishes truncation caps from paginated loops and fail-fast bounds (GH-586)."""
+    import re
+    from lib.scars.candidate import (
+        ScarCandidateValidator,
+        validate_keywords,
+        validate_socratic_probe,
+    )
+    from lib.scars.db import query_scars
+    from tests.scar_contract_helpers import FORBIDDEN_KEYWORD_FAILURE_WORDS
+
+    scar_json_path = os.path.join(
+        REPO_ROOT,
+        "skills",
+        "makeflow",
+        "data",
+        "scars",
+        "universal",
+        "SCAR-TOOL-0016.json",
+    )
+    with open(scar_json_path, "r", encoding="utf-8") as fh:
+      scar_rec = json.load(fh)
+
+    self.assertEqual(
+        ScarCandidateValidator().validate(scar_rec, enforce_raw_parity=False),
+        [],
+    )
+    self.assertEqual(
+        validate_socratic_probe(scar_rec["socratic_probe"], "SCAR-TOOL-0016"),
+        [],
+    )
+    self.assertEqual(
+        validate_keywords(scar_rec["keywords"], "SCAR-TOOL-0016"), []
+    )
+    for kw in scar_rec["keywords"]:
+      for bad_word in FORBIDDEN_KEYWORD_FAILURE_WORDS:
+        self.assertNotIn(
+            bad_word,
+            kw.lower(),
+            f"SCAR-TOOL-0016 keyword '{kw}' must stay happy-path without '{bad_word}'",
+        )
+
+    reflex_lower = scar_rec["reflex"].lower()
+    self.assertIn("one-off", reflex_lower)
+    self.assertIn("sequential paginated", reflex_lower)
+    self.assertIn("per-page", reflex_lower)
+    self.assertIn("completion", reflex_lower)
+    self.assertIn("fail-fast", reflex_lower)
+    self.assertIn("production", reflex_lower)
+
+    spoke_path = os.path.join(
+        REPO_ROOT, "skills", "makeflow", "references", "scars", "tooling_and_hci.md"
+    )
+    with open(spoke_path, "r", encoding="utf-8") as fh:
+      spoke_text = fh.read()
+    sec_match = re.search(
+        r"(?ms)^###\s+SCAR-TOOL-0016\b.*?(?=^###\s+SCAR-|\Z)", spoke_text
+    )
+    self.assertIsNotNone(sec_match)
+    sec_lower = sec_match.group(0).lower()
+    self.assertIn("one-off", sec_lower)
+    self.assertIn("truncation", sec_lower)
+    self.assertIn("sequential paginated", sec_lower)
+    self.assertIn("per-page", sec_lower)
+    self.assertIn("completion", sec_lower)
+    self.assertIn("fail-fast", sec_lower)
+    self.assertIn("production", sec_lower)
+
+    bundled_db = os.path.join(
+        REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"
+    )
+    for query_text in (
+        "sequential paginated query",
+        "production resource bound",
+    ):
+      with self.subTest(query_text=query_text):
+        rows = query_scars(bundled_db, query=query_text, limit=25)
+        self.assertIn("SCAR-TOOL-0016", [r["id"] for r in rows])
+
 
 if __name__ == "__main__":
   unittest.main()

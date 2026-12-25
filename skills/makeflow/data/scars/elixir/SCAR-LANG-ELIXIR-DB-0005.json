@@ -43,7 +43,16 @@
     "elixir dynamic SQL Repo.query",
     "elixir prepared statement parameters Ecto",
     "elixir Repo.query! positional placeholders",
-    "elixir custom SQL report query Ecto"
+    "elixir custom SQL report query Ecto",
+    "elixir Ecto raw PostgreSQL query",
+    "elixir Ecto.Query fragment/1 parameters",
+    "elixir Repo.query/3 parameter list",
+    "elixir Ecto.Adapters.SQL.query!/4 bindings",
+    "elixir safe SQL query placeholders",
+    "elixir Ecto custom CTE query",
+    "elixir Postgrex positional bind params",
+    "elixir database query string binding",
+    "elixir Ecto.Repo raw SQL migration"
   ],
   "license": "Apache-2.0",
   "reference_source": "Ecto SQL Documentation (Ecto.Adapters.SQL.query/4)",

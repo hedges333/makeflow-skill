@@ -35,7 +35,17 @@
     "golang loopvar go 1.22",
     "go parallel loop goroutines",
     "golang range closure capture",
-    "go concurrent slice processing"
+    "go concurrent slice processing",
+    "go defer closure loop",
+    "golang anonymous func parameter",
+    "go range pointer slice",
+    "golang pass loop argument",
+    "go closure variable capture",
+    "golang go func parameter",
+    "go shared scratch buffer",
+    "golang concurrent batch loop",
+    "go test race closure",
+    "golang loop iteration snapshot"
   ],
   "license": "BSD-3-Clause",
   "reference_source": "Go Wiki CommonMistakes (golang/go)",

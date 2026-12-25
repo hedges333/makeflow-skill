@@ -39,7 +39,16 @@
     "expand and contract migration",
     "zero downtime schema change",
     "rolling deployment database migration",
-    "parallel change schema evolution"
+    "parallel change schema evolution",
+    "ALTER TABLE RENAME COLUMN",
+    "ALTER TABLE DROP COLUMN",
+    "dual write schema transition",
+    "multi release schema rollout",
+    "backward compatible database migration",
+    "blue green deployment schema",
+    "canary rollout column rename",
+    "deprecate live table safely",
+    "staged column backfill switchover"
   ],
   "license": "Apache-2.0",
   "reference_source": "Prisma Migrate Documentation: Expand and Contract Pattern",

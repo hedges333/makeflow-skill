@@ -42,7 +42,17 @@
     "automatic temp file cleanup r",
     "avoid tempdir filename collision r",
     "ephemeral test fixture path r",
-    "scoped temp folder r"
+    "scoped temp folder r",
+    "withr::with_tempdir scoped block",
+    "withr::defer unlink cleanup r",
+    "on.exit temp file removal r",
+    "r tempfile pattern fileext",
+    "testthat temporary file fixture",
+    "r write intermediate scratch csv",
+    "fs::file_temp temporary path r",
+    "r package test workspace cleanup",
+    "parallel test temp directory r",
+    "r clean up working directory"
   ],
   "license": "MIT",
   "reference_source": "withr local_tempfile() Reference",

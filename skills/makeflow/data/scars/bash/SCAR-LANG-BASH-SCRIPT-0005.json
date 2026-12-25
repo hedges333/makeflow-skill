@@ -38,7 +38,16 @@
     "shell script architecture threshold",
     "migrate shell script to python go",
     "complex retry logic shell script",
-    "thin wrapper shell orchestration"
+    "thin wrapper shell orchestration",
+    "build json payload in bash",
+    "shell script vs dart python",
+    "bash script maintainability guidelines",
+    "replace bash jq script python",
+    "structured data parsing cli tool",
+    "rewrite bash utility in go",
+    "stateful automation script language choice",
+    "unit testing cli automation scripts",
+    "bash wrapper around typed cli"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Google Shell Style Guide (google/styleguide)",

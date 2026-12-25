@@ -40,7 +40,17 @@
     "php 8.2 readonly class",
     "php domain model immutability",
     "php dto property types",
-    "php readonly datetimeimmutable"
+    "php readonly datetimeimmutable",
+    "php 8.1 readonly property syntax",
+    "php readonly class DateTime ArrayObject",
+    "php deep immutability value object",
+    "php cqrs command event dto",
+    "php immutable entity nested objects",
+    "php backed enum readonly dto",
+    "php defensive copy constructor dto",
+    "php readonly collection wrapper class",
+    "php 8.3 readonly clone",
+    "php immutable configuration object"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (Readonly Properties)",

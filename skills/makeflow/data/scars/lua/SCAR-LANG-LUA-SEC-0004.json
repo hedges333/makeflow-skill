@@ -41,7 +41,16 @@
     "lua create scratch file safely",
     "lua cross platform temp file",
     "lua ephemeral test directory",
-    "lua busted after_each temp cleanup"
+    "lua busted after_each temp cleanup",
+    "lua luaposix mkdtemp temp dir",
+    "lua luv fs_mkdtemp temporary directory",
+    "lua os.remove scratch file cleanup",
+    "lua anonymous auto deleted stream",
+    "lua windows posix temp path",
+    "lua exclusive temp file creation",
+    "lua unit test workspace directory",
+    "lua temporary artifact file lifecycle",
+    "io.tmpfile vs os.tmpname"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (6.9 Operating System Facilities - os.tmpname)",

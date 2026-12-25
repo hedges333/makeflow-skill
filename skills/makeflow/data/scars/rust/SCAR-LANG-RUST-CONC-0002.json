@@ -36,7 +36,17 @@
     "Ordering::Relaxed rust",
     "lock free synchronization rust",
     "atomic flag publication",
-    "cross thread memory ordering"
+    "cross thread memory ordering",
+    "Ordering::Acquire load rust",
+    "Ordering::Release store rust",
+    "Ordering::AcqRel compare_exchange",
+    "Ordering::SeqCst atomic rust",
+    "AtomicPtr thread handoff",
+    "std::sync::atomic::fence memory ordering",
+    "atomic counter fetch_add",
+    "arm64 weak memory model",
+    "publish shared data atomics",
+    "inter thread readiness flag"
   ],
   "license": "MIT",
   "reference_source": "The Rustonomicon (rust-lang/nomicon)",

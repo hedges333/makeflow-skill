@@ -43,7 +43,17 @@
     "cran package version lock r",
     "ci reproducible r builds",
     "isolate r package library",
-    "pin r dependencies"
+    "pin r dependencies",
+    "renv::status project sync",
+    "renv::install specific version",
+    "docker r project dependency cache",
+    "github actions r renv setup",
+    "posit package manager snapshot r",
+    "r project virtual environment",
+    "deterministic r analysis pipeline",
+    "manage r package upgrades renv",
+    "r dependency lockfile workflow",
+    "pak lockfile installation r"
   ],
   "license": "MIT",
   "reference_source": "renv Introduction Vignette",

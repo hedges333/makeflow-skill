@@ -37,7 +37,17 @@
     "lc_monetary postgres",
     "financial column type postgresql",
     "store prices in postgres",
-    "bigint minor units currency postgres"
+    "bigint minor units currency postgres",
+    "numeric precision scale postgres",
+    "decimal vs numeric postgresql",
+    "iso 4217 currency column",
+    "accounting ledger schema postgres",
+    "exact arithmetic decimal postgres",
+    "cents integer column price",
+    "multi currency schema design",
+    "monetary amount table postgres",
+    "billing amount column type",
+    "floating point vs numeric postgres"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: Monetary Types",

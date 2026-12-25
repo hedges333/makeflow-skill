@@ -40,7 +40,17 @@
     "parent delete sequential scan",
     "add foreign key postgres",
     "btree index foreign key",
-    "unindexed foreign keys pg"
+    "unindexed foreign keys pg",
+    "foreign key join performance",
+    "on delete cascade index postgres",
+    "postgresql schema indexing checklist",
+    "create index referencing column",
+    "postgres relational schema design",
+    "child table lookup index",
+    "pg_constraint foreign key audit",
+    "slow parent delete postgres",
+    "orm foreign key index migration",
+    "postgres join key indexing"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: Constraints (Foreign Keys)",

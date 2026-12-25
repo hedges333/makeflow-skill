@@ -38,7 +38,17 @@
     "microtask queue widget test",
     "controlled test clock Dart",
     "Flutter frame pumping",
-    "Timer callback testing"
+    "Timer callback testing",
+    "package fake_async elapse test",
+    "Flutter tester.pumpAndSettle animation",
+    "Dart Timer.periodic unit testing",
+    "Flutter debounce timer widget test",
+    "Dart scheduleMicrotask test flush",
+    "fakeAsync flushMicrotasks Dart test",
+    "Flutter WidgetTester pump duration",
+    "test Future.delayed in Dart",
+    "Flutter countdown timer widget test",
+    "Dart async clock elapse Duration"
   ],
   "license": "MIT",
   "reference_source": null,

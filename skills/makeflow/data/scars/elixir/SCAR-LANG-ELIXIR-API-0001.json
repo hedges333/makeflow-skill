@@ -43,7 +43,16 @@
     "elixir multi instance OTP library",
     "elixir passive library design",
     "elixir Finch Oban supervision pattern",
-    "elixir OTP application dependency startup"
+    "elixir OTP application dependency startup",
+    "elixir GenServer child_spec/1 design",
+    "elixir Hex package architecture",
+    "elixir Supervisor children list setup",
+    "elixir configurable worker pool library",
+    "elixir Application.start/2 library design",
+    "elixir Registry named worker instances",
+    "elixir client cache library supervision",
+    "elixir mix.exs application mod option",
+    "elixir dynamic worker startup order"
   ],
   "license": "Apache-2.0",
   "reference_source": "Official Elixir Library Guidelines (Avoid application configuration and hidden trees)",

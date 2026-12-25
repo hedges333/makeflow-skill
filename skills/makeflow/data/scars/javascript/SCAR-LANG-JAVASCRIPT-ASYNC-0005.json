@@ -35,7 +35,17 @@
     "sequential async array iteration",
     "for of loop await javascript",
     "Promise all map array async",
-    "iterate items asynchronously javascript"
+    "iterate items asynchronously javascript",
+    "array map async Promise allSettled",
+    "process array items sequentially",
+    "async iteration for await of",
+    "concurrent array batch processing",
+    "async reduce sequential promises",
+    "limit concurrency async map",
+    "await database queries loop",
+    "array filter async values",
+    "batch api calls array",
+    "ordered async loop javascript"
   ],
   "license": "MIT",
   "reference_source": "Airbnb JavaScript Style Guide (Iterators and Generators)",

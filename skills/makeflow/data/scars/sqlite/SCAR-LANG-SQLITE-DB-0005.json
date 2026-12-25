@@ -39,7 +39,17 @@
     "create virtual table fts5",
     "synchronize fts5 search index",
     "sqlite fts5 rebuild command",
-    "fts5 content_rowid setup"
+    "fts5 content_rowid setup",
+    "fts5 after insert trigger",
+    "fts5 after update trigger",
+    "fts5 after delete trigger",
+    "fts5 integrity check command",
+    "sqlite fts5 content option",
+    "sqlite fts5 delete command",
+    "sqlite fts5 contentless table",
+    "sqlite full text index sync",
+    "fts5 base table indexing",
+    "sqlite fts5 optimize merge"
   ],
   "license": "Public-Domain",
   "reference_source": "SQLite Documentation: FTS5 External Content Tables",

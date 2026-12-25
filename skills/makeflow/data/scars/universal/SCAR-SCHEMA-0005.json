@@ -39,7 +39,16 @@
     "narrow varchar length migration",
     "tighten schema constraint",
     "validate existing rows migration",
-    "constraint rollout populated table"
+    "constraint rollout populated table",
+    "ALTER TABLE ADD CONSTRAINT",
+    "ALTER COLUMN TYPE narrowing",
+    "pre migration data audit",
+    "batch data cleanup migration",
+    "legacy row validation query",
+    "enforce application write validation",
+    "staged database constraint rollout",
+    "check duplicate keys before unique",
+    "verify referential integrity rows"
   ],
   "license": "MIT",
   "reference_source": "Squawk Migration Safety Rules: Adding Constraints Safely",

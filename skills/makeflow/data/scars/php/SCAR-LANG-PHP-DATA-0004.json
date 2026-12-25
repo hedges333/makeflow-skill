@@ -40,7 +40,17 @@
     "php duplicate object properties",
     "php object graph aliasing",
     "php value object wither method",
-    "php clone datetime property"
+    "php clone datetime property",
+    "php clone keyword object duplication",
+    "php builder pattern clone instance",
+    "php psr7 immutable withHeader clone",
+    "php copy aggregate root entity",
+    "php clone array of objects",
+    "php prototype pattern php clone",
+    "php DateTimeImmutable value object",
+    "php isolate cloned object state",
+    "php copy request response object",
+    "php deep clone nested collection"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (Object Cloning)",

@@ -35,7 +35,17 @@
     "swift existential protocol parameter",
     "swift protocol generics performance",
     "swift primary associated type",
-    "swift protocol api design"
+    "swift protocol api design",
+    "swift opaque parameter syntax",
+    "swift heterogeneous protocol array",
+    "swift existential container boxing",
+    "swift generic specialization compiler",
+    "swift protocol associatedtype parameter",
+    "swiftui some view opaque return",
+    "swift any collection storage",
+    "swift type erasure alternatives",
+    "swift static dispatch generic constraint",
+    "swift protocol return type design"
   ],
   "license": "Apache-2.0",
   "reference_source": "Swift Evolution SE-0335: Introduce Existential any (swiftlang/swift-evolution, Apache-2.0 with Swift Runtime Library Exception)",

@@ -34,7 +34,17 @@
     "unique_lock named variable guard",
     "raii lock scope mutex cpp",
     "protect shared state lock_guard cpp",
-    "scoped_lock block lifetime cpp"
+    "scoped_lock block lifetime cpp",
+    "temporary lock_guard expression cpp",
+    "named local mutex lock variable",
+    "std shared_lock named guard cpp",
+    "ctad lock_guard mutex cpp17",
+    "critical section scope block cpp",
+    "nodiscard raii lock guard cpp",
+    "mutex guard variable declaration cpp",
+    "unlock mutex on block exit",
+    "raii guard temporary lifetime cpp",
+    "thread safe method mutex guard"
   ],
   "license": "MIT",
   "reference_source": "C++ Core Guidelines (isocpp/CppCoreGuidelines)",

@@ -38,7 +38,16 @@
     "lua long lived cache eviction",
     "lua setmetatable __mode k v",
     "lua bounded cache module",
-    "lua weak value object registry"
+    "lua weak value object registry",
+    "lua lru cache capacity bound",
+    "lua weak keys metatable __mode",
+    "lua weak values cache table",
+    "lua module level table retention",
+    "lua long running daemon memory",
+    "lua per instance private fields",
+    "lua side table object association",
+    "lua cache entry eviction policy",
+    "lua memory management weak references"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (2.5.4 Weak Tables)",

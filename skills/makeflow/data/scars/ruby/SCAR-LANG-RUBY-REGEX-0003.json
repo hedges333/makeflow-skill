@@ -34,7 +34,17 @@
     "ruby \\A \\z validation",
     "ruby url format regex",
     "ruby email identifier regex",
-    "ruby multiline regex anchor"
+    "ruby multiline regex anchor",
+    "ruby regex caret dollar anchor",
+    "ruby slug username regex check",
+    "ruby single line string validation",
+    "ruby validates format with regex",
+    "ruby String#match? full string",
+    "ruby regex start end boundary",
+    "ruby newline matching in regex",
+    "ruby regex \\z vs \\Z",
+    "ruby input format sanitizer",
+    "ruby uuid hex regex match"
   ],
   "license": "BSD-2-Clause",
   "reference_source": "Official Ruby Documentation (ruby/ruby)",

@@ -38,7 +38,17 @@
     "PRAGMA busy_timeout sqlite",
     "sqlite connection initialization pragmas",
     "sqlite concurrent access timeout",
-    "sqlite multi process configuration"
+    "sqlite multi process configuration",
+    "sqlite3_busy_timeout api",
+    "sqlite3_busy_handler callback",
+    "python sqlite3 connect timeout",
+    "sqlite web server setup",
+    "sqlite writer contention tuning",
+    "sqlite connection pool pragmas",
+    "sqlite lock wait duration",
+    "sqlite wal connection pragmas",
+    "sqlite concurrent request handling",
+    "sqlite database lock timeout"
   ],
   "license": "Public-Domain",
   "reference_source": "SQLite Documentation: PRAGMA busy_timeout",

@@ -35,7 +35,17 @@
     "golang loop resource cleanup",
     "go mutex unlock in loop",
     "golang defer function scope",
-    "go batch file processing"
+    "go batch file processing",
+    "go http resp Body Close",
+    "golang loop helper function",
+    "go anonymous closure defer",
+    "golang file descriptor management",
+    "go os Open loop iteration",
+    "golang per iteration teardown",
+    "go loop http client calls",
+    "golang sync Mutex loop locking",
+    "go scoped resource release",
+    "golang close reader loop"
   ],
   "license": "BSD-3-Clause",
   "reference_source": "Go Blog Defer, Panic, and Recover (golang/go)",

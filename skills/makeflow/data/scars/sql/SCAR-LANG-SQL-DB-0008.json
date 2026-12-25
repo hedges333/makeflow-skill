@@ -37,7 +37,17 @@
     "greatest-n-per-group SQL query",
     "GROUP BY strict mode portable SQL",
     "ROW_NUMBER partition by group",
-    "aggregate with detail columns SQL"
+    "aggregate with detail columns SQL",
+    "ONLY_FULL_GROUP_BY portable SQL",
+    "select full row with MAX",
+    "FIRST_VALUE window function SQL",
+    "DISTINCT ON portable alternative SQL",
+    "most recent record per user",
+    "GROUP BY functional dependency SQL",
+    "pick one row per category",
+    "ANSI SQL GROUP BY rules",
+    "PARTITION BY ORDER BY subquery",
+    "SQL aggregation with extra columns"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: The GROUP BY and HAVING Clauses",

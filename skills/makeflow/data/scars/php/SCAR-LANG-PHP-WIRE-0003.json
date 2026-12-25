@@ -38,7 +38,17 @@
     "php large integer json payload",
     "php decode 64 bit id api",
     "php json constants flags",
-    "php preserve precision json integer"
+    "php preserve precision json integer",
+    "php JSON_BIGINT_AS_STRING flag",
+    "php PHP_INT_MAX json decoding",
+    "php twitter discord snowflake id",
+    "php decode external api numeric id",
+    "php financial amount json decoding",
+    "php 32 bit integer json overflow",
+    "php json_decode depth flags",
+    "php exact integer identifier parsing",
+    "php json numeric string representation",
+    "php third party webhook id parsing"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (JSON Predefined Constants)",

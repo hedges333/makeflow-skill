@@ -37,7 +37,17 @@
     "sqlite column data types",
     "sqlite type affinity",
     "enforce column types sqlite",
-    "sqlite schema design"
+    "sqlite schema design",
+    "sqlite typeof check constraint",
+    "sqlite 3.37 strict mode",
+    "sqlite strict table types",
+    "sqlite ANY column type",
+    "sqlite strong typing ddl",
+    "sqlite dynamic typing rules",
+    "sqlite integer real text blob",
+    "sqlite typed table migration",
+    "sqlite domain schema validation",
+    "sqlite column type enforcement"
   ],
   "license": "Public-Domain",
   "reference_source": "SQLite Documentation: STRICT Tables",

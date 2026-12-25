@@ -32,7 +32,17 @@
     "improve code readability",
     "review diff comments",
     "explain design invariant",
-    "add explanatory code comment"
+    "add explanatory code comment",
+    "document non-obvious business constraint",
+    "write self-documenting variable names",
+    "record external API workaround rationale",
+    "clean up redundant line comments",
+    "document algorithm trade-off rationale",
+    "extract well-named helper function",
+    "add invariant comment before branch",
+    "review pull request comment quality",
+    "clarify subtle concurrency ordering note",
+    "annotate protocol compatibility constraint"
   ],
   "license": "MIT",
   "reference_source": null,

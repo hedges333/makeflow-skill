@@ -38,7 +38,17 @@
     "php write cache config safely",
     "php tempnam same directory rename",
     "php fsync fflush durable write",
-    "php concurrent file readers"
+    "php concurrent file readers",
+    "php write config file disk",
+    "php persist json state file",
+    "php replace file atomically",
+    "php temp file swap rename",
+    "php cache artifact generation",
+    "php fwrite fflush fclose sequence",
+    "php durable filesystem persistence",
+    "php update file without truncation",
+    "php atomic cache file write",
+    "php file_put_contents LOCK_EX"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (file_put_contents)",

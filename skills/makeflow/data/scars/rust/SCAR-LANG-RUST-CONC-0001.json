@@ -38,7 +38,17 @@
     "mutex poison into_inner",
     "multithreaded shared state rust",
     "critical section mutex rust",
-    "sync lock recovery rust"
+    "sync lock recovery rust",
+    "Arc Mutex multithreading rust",
+    "Mutex::lock result handling",
+    "RwLock::write result handling",
+    "Mutex::clear_poison rust",
+    "parking_lot Mutex alternative",
+    "lock invariant restoration rust",
+    "short critical section pattern",
+    "thread panic mutex handling",
+    "concurrent state guard rust",
+    "rust std::sync lock strategy"
   ],
   "license": "MIT",
   "reference_source": "Rust Standard Library Documentation (rust-lang/rust)",

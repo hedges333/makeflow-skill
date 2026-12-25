@@ -35,7 +35,17 @@
     "php iterator_to_array materialize stream",
     "php streaming csv database cursor",
     "php lazy collection",
-    "php iterable parameter contract"
+    "php iterable parameter contract",
+    "php single pass iterable processing",
+    "php Generator Traversable contract",
+    "php yield from pipeline streaming",
+    "php convert iterable to array",
+    "php iterator_to_array preserve keys false",
+    "php memory efficient repository stream",
+    "php consume generator once",
+    "php rewindable Iterator vs Generator",
+    "php phpstan iterable array type",
+    "php batch process lazy stream"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (Generators Overview)",

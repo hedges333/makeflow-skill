@@ -38,7 +38,17 @@
     "optional related records SQL query",
     "filter joined child table SQL",
     "LEFT JOIN status filter",
-    "outer join predicate placement"
+    "outer join predicate placement",
+    "LEFT JOIN ON compound condition",
+    "include parents with zero children",
+    "SQL LEFT JOIN active flag",
+    "conditional LEFT OUTER JOIN SQL",
+    "LEFT JOIN date range filter",
+    "right table condition outer join",
+    "LEFT JOIN with COUNT zero",
+    "keep all left table rows",
+    "SQL outer join filtering rules",
+    "LEFT JOIN soft deleted child"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: Table Expressions (Joined Tables)",

@@ -38,7 +38,17 @@
     "ROW_NUMBER OVER ORDER BY",
     "top N query SQL",
     "deterministic SQL pagination",
-    "tie-breaker primary key sort"
+    "tie-breaker primary key sort",
+    "stable sort order SQL query",
+    "DENSE_RANK RANK window function SQL",
+    "LIMIT OFFSET stable ordering SQL",
+    "SELECT TOP ORDER BY SQL",
+    "paginate feed by timestamp SQL",
+    "repeatable query row ordering SQL",
+    "window function ORDER BY tie",
+    "deduplicate with ROW_NUMBER SQL",
+    "recent items list ORDER BY",
+    "composite ORDER BY sort key"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: LIMIT and OFFSET",

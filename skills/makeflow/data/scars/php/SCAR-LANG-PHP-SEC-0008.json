@@ -39,7 +39,17 @@
     "php LIBXML_NOENT LIBXML_NONET",
     "php parse svg saml soap xml",
     "php libxml parser options",
-    "php xml entity handling"
+    "php xml entity handling",
+    "php DOMDocument loadHTML options",
+    "php simplexml_load_string flags",
+    "php LIBXML_DTDLOAD external dtd",
+    "php parse xml feed payload",
+    "php xml doctype validation",
+    "php xxe safe xml parsing",
+    "php soap saml xml ingestion",
+    "php svg upload xml parser",
+    "php XMLReader open stream",
+    "php libxml bitmask constants"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (Predefined libxml Constants)",

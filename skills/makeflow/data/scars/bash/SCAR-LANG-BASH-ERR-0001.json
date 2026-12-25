@@ -38,7 +38,16 @@
     "check shell command result",
     "save rc=$? immediately bash",
     "copy PIPESTATUS array variable",
-    "inspect tee pipeline exit code"
+    "inspect tee pipeline exit code",
+    "bash exit status variable $?",
+    "preserve $? before echo printf",
+    "shell pipeline diagnostic logging",
+    "bash subshell command return code",
+    "capture exit code with tee",
+    "bash conditional branch on $?",
+    "verify upstream pipe stage bash",
+    "bash pipeline exit status check",
+    "shell script status code propagation"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Google Shell Style Guide (google/styleguide)",

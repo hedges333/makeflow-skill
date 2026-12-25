@@ -35,7 +35,17 @@
     "swift optional value dictionary subscript",
     "swift nested optional some none",
     "swift dictionary remove key nil",
-    "swift json null patch dictionary"
+    "swift json null patch dictionary",
+    "swift dictionary updatevalue forkey",
+    "swift optional flattening flatmap",
+    "swift json merge patch",
+    "swift nullable field dictionary",
+    "swift dictionary key presence check",
+    "swift cache nil entry dictionary",
+    "swift optional none assignment",
+    "swift patch state enum",
+    "swift dictionary removevalue forkey",
+    "swift explicit null encoding"
   ],
   "license": "Apache-2.0",
   "reference_source": "The Swift Programming Language: Collection Types - Dictionaries (swiftlang/swift-book, Apache-2.0 with Swift Runtime Library Exception)",

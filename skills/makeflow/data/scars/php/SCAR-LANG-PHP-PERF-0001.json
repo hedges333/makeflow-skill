@@ -35,7 +35,17 @@
     "php accumulate paginated api results",
     "php array spread operator merge",
     "php append items foreach loop",
-    "php batch collection performance"
+    "php batch collection performance",
+    "php array_merge unpack chunks",
+    "php collect batch rows loop",
+    "php merge array list once",
+    "php array_push spread operator",
+    "php linear time array accumulation",
+    "php combine paginated query batches",
+    "php avoid repeated array allocation",
+    "php foreach loop array builder",
+    "php optimize large array merge",
+    "php memory efficient array flattening"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (array_merge)",

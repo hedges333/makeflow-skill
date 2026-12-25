@@ -39,7 +39,17 @@
     "separate ddl from data migration",
     "resumable idempotent backfill",
     "update millions of rows migration",
-    "background data backfill"
+    "background data backfill",
+    "ALTER TABLE add populated column",
+    "primary key range batch UPDATE",
+    "zero-downtime column backfill rollout",
+    "expand and contract database migration",
+    "split schema migration and backfill",
+    "throttled batch UPDATE worker job",
+    "checkpointed table data transformation",
+    "avoid long table lock DDL",
+    "online schema change data migration",
+    "short transaction batch row updates"
   ],
   "license": "MIT",
   "reference_source": "Squawk Migration Safety Rules: Separating DDL and Backfills",

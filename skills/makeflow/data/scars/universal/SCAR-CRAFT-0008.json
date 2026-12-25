@@ -34,7 +34,17 @@
     "prepare commit history",
     "run git bisect",
     "organize multi-commit branch",
-    "verify commit readiness"
+    "verify commit readiness",
+    "squash WIP commits before push",
+    "git rebase interactive clean history",
+    "atomic testable git commits",
+    "run tests before each commit",
+    "git commit amend local checkpoint",
+    "maintain clean branch commit log",
+    "verify build before git commit",
+    "split changes into atomic commits",
+    "prepare branch for PR review",
+    "git bisect regression hunting workflow"
   ],
   "license": "MIT",
   "reference_source": null,

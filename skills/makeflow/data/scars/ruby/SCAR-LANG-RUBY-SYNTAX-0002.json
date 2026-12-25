@@ -37,7 +37,17 @@
     "ruby stabby lambda callback",
     "ruby callable strategy object",
     "ruby Proc.new return",
-    "ruby closure arity check"
+    "ruby closure arity check",
+    "ruby Kernel#lambda callable",
+    "ruby block to proc conversion",
+    "ruby callback handler closure",
+    "ruby lambda? proc predicate",
+    "ruby Proc#call argument validation",
+    "ruby Proc#arity parameter count",
+    "ruby early return in block",
+    "ruby event hook callback",
+    "ruby functional pipeline callable",
+    "ruby define reusable lambda"
   ],
   "license": "BSD-2-Clause",
   "reference_source": "Official Ruby Documentation (ruby/ruby)",

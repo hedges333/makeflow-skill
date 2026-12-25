@@ -40,7 +40,17 @@
     "ruby Marshal.load serialization",
     "ruby parse yaml config",
     "ruby cache object serialization",
-    "ruby JSON.parse external payload"
+    "ruby JSON.parse external payload",
+    "ruby YAML.safe_load_file",
+    "ruby YAML.load config file",
+    "ruby Psych.safe_load aliases",
+    "ruby Marshal.dump session store",
+    "ruby redis cache serializer",
+    "ruby cookie session deserialization",
+    "ruby yaml permitted_symbols option",
+    "ruby load external yaml manifest",
+    "ruby webhook payload deserialization",
+    "ruby safe data serialization"
   ],
   "license": "BSD-2-Clause",
   "reference_source": "Official Ruby Documentation (ruby/ruby)",

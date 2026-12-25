@@ -38,7 +38,16 @@
     "perl logging unhandled exceptions",
     "perl eval safe signal hook",
     "perl daemon top-level handler",
-    "perl perlvar $^S check"
+    "perl perlvar $^S check",
+    "perl Try::Tiny exception handling",
+    "perl eval block exception catching",
+    "perl local $SIG{__DIE__} hook",
+    "perl $^S interpreter state flag",
+    "perl custom die handler logging",
+    "perl fatal exit stack trace",
+    "perl Devel::Confess stack trace",
+    "perl wrap die with Carp",
+    "perl compile time $^S undef"
   ],
   "license": "MIT",
   "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (SIG{__DIE__} and $^S parser state)",

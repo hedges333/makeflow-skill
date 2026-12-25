@@ -38,7 +38,16 @@
     "perl subroutine default argument",
     "perl handle undef default",
     "perl options hash defaults",
-    "perl numeric zero option"
+    "perl numeric zero option",
+    "perl defined-or assignment //=",
+    "perl falsy zero empty string",
+    "perl subroutine signature default value",
+    "perl hash lookup default value",
+    "perl logical or vs defined-or",
+    "perl optional config parameter undef",
+    "perl preserve empty string default",
+    "perl environment variable default //",
+    "perl 5.10 defined-or idiom"
   ],
   "license": "MIT",
   "reference_source": "Original Makeflow synthesis from public Perl 5 semantics (defined-or // and //= operators)",

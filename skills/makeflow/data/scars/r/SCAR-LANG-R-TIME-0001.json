@@ -39,7 +39,17 @@
     "normalize timestamp timezone r",
     "posixct tzone attribute r",
     "time series timezone alignment r",
-    "lubridate timezone handling"
+    "lubridate timezone handling",
+    "lubridate::with_tz display timezone",
+    "lubridate::force_tz clock time",
+    "r parse timestamp with tz",
+    "lubridate::ymd_hms tz parameter",
+    "r convert timezone for display",
+    "r join timestamps across timezones",
+    "base r attr tzone posixct",
+    "clock::date_time_set_zone r",
+    "r utc storage local formatting",
+    "r fix naive csv timestamp"
   ],
   "license": "MIT",
   "reference_source": "lubridate force_tz() Reference",

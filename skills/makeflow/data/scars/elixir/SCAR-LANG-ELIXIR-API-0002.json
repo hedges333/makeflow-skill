@@ -41,7 +41,16 @@
     "elixir dialyzer call graph",
     "elixir adapter pattern behaviour",
     "elixir avoid unnecessary apply",
-    "elixir pluggable backend module elixir"
+    "elixir pluggable backend module elixir",
+    "elixir Kernel.apply/3 dynamic call",
+    "elixir @behaviour @callback module contract",
+    "elixir module variable function invocation",
+    "elixir compiler undefined function check",
+    "elixir mix xref graph callers",
+    "elixir strategy pattern module dispatch",
+    "elixir configurable client adapter module",
+    "elixir protocol vs behaviour dispatch",
+    "elixir runtime module callback invocation"
   ],
   "license": "MIT",
   "reference_source": "Credo Check Rationale (Credo.Check.Refactor.Apply)",

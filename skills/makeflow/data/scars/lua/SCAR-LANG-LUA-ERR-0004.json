@@ -38,7 +38,15 @@
     "lua luajit vs puc lua 5.1",
     "lua forward args to xpcall",
     "lua multi version library",
-    "lua xpcall portable invocation"
+    "lua xpcall portable invocation",
+    "lua xpcall pass parameters",
+    "lua xpcall anonymous closure",
+    "lua varargs xpcall wrapper",
+    "lua 5.1 protected call args",
+    "lua cross runtime xpcall helper",
+    "lua compat xpcall shim",
+    "lua xpcall msgh argument forwarding",
+    "lua table.pack xpcall args"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.1 Reference Manual (5.1 Basic Functions - xpcall)",

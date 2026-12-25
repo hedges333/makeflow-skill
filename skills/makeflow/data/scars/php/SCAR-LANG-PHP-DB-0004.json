@@ -40,7 +40,17 @@
     "php pdo connection string format",
     "php set names vs dsn charset",
     "php mariadb utf8mb4 connection",
-    "php database character encoding"
+    "php database character encoding",
+    "php pdo mysql constructor dsn",
+    "mysql host dbname charset utf8mb4",
+    "php four byte utf8 mysql",
+    "PDO MYSQL_ATTR_INIT_COMMAND charset",
+    "php pdo client server encoding",
+    "php mysql collation utf8mb4 setup",
+    "php pdo database connection factory",
+    "php utf8 vs utf8mb4 mysql",
+    "php pdo international text storage",
+    "php libmysqlclient character set config"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (PDO_MYSQL DSN)",

@@ -40,7 +40,16 @@
     "sqlite durability configuration",
     "sqlite commit fsync settings",
     "configure sqlite wal pragmas",
-    "sqlite write performance tuning"
+    "sqlite write performance tuning",
+    "PRAGMA synchronous FULL",
+    "PRAGMA synchronous EXTRA",
+    "PRAGMA synchronous OFF",
+    "sqlite journal mode settings",
+    "sqlite write ahead logging",
+    "sqlite production pragma defaults",
+    "sqlite transaction flush mode",
+    "sqlite acid durability pragmas",
+    "sqlite disk sync tuning"
   ],
   "license": "Public-Domain",
   "reference_source": "SQLite Documentation: Write-Ahead Logging Performance and Durability",

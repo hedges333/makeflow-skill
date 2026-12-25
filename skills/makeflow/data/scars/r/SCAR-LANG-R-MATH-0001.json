@@ -40,7 +40,17 @@
     "compare doubles r",
     "all_equal_linter",
     "approximate numeric equality r",
-    "check float equality in if"
+    "check float equality in if",
+    "testthat::expect_equal numeric tolerance",
+    "r numeric assertion with tolerance",
+    "abs difference threshold comparison r",
+    "r scalar conditional float check",
+    "waldo::compare numeric values r",
+    "identical vs all.equal r",
+    "double precision comparison r",
+    "vectorized float tolerance check r",
+    "machine epsilon tolerance r",
+    "numeric convergence check r"
   ],
   "license": "MIT",
   "reference_source": "lintr all_equal_linter Documentation",

@@ -41,7 +41,17 @@
     "data variable vs env variable",
     "rlang::.data",
     "rlang::.env",
-    "avoid R CMD check global variable note"
+    "avoid R CMD check global variable note",
+    "dplyr filter mutate function variable",
+    "tidyverse package function column reference",
+    "disambiguate column and variable r",
+    "importFrom rlang .data .env",
+    "ggplot2 aes .data pronoun",
+    "data frame column lookup rlang",
+    "dplyr lexical scope pronoun",
+    "no visible binding global variable",
+    "tidyverse programming best practices r",
+    "r package dplyr helper scoping"
   ],
   "license": "MIT",
   "reference_source": "rlang Data Masking Programming Topic",

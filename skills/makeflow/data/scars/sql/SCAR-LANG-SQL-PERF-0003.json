@@ -35,7 +35,17 @@
     "escape percent underscore LIKE SQL",
     "SQL ESCAPE clause pattern",
     "user search box SQL LIKE",
-    "full-text vs LIKE SQL"
+    "full-text vs LIKE SQL",
+    "SQL contains search query optimization",
+    "prefix match LIKE B-tree index",
+    "sanitize user input LIKE pattern",
+    "trigram index substring search SQL",
+    "autocomplete search query SQL LIKE",
+    "ILIKE case-insensitive pattern SQL",
+    "literal percent search SQL LIKE",
+    "SQL pattern matching index scan",
+    "wildcard prefix suffix LIKE query",
+    "FTS full text search indexing"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: Pattern Matching (LIKE and ESCAPE)",

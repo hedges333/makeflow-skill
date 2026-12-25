@@ -42,7 +42,17 @@
     "php prepared statement execute parameters",
     "php pdo integer parameter binding",
     "php sql pagination query pdo",
-    "php pdo bindParam type constant"
+    "php pdo bindParam type constant",
+    "PDOStatement bindValue integer",
+    "PDO ATTR_EMULATE_PREPARES false",
+    "php pdo disable emulated prepares",
+    "PDO PARAM_INT limit placeholder",
+    "php sql offset pagination query",
+    "php pdo named placeholder binding",
+    "php pdo positional parameter types",
+    "php mysql native prepared statements",
+    "php repository paginate query results",
+    "PDOStatement execute typed parameters"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (PDOStatement::bindValue)",

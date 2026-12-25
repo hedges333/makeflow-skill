@@ -43,7 +43,15 @@
     "luajit idempotent ffi declarations",
     "luajit ffi library wrapper",
     "luajit c header binding",
-    "luajit typedef duplicate guard"
+    "luajit typedef duplicate guard",
+    "luajit pcall ffi.typeof check",
+    "luajit ffi.cdef global namespace",
+    "luajit reusable ffi binding module",
+    "luajit ffi enum struct header",
+    "luajit guard cdef redeclaration",
+    "luajit shared ffi definitions",
+    "luajit ffi.cdef timeval posix",
+    "luajit module reload ffi.cdef"
   ],
   "license": "MIT",
   "reference_source": "LuaJIT Official Documentation (FFI Library API - ffi.cdef)",

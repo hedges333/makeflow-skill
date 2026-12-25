@@ -38,7 +38,16 @@
     "lua string.byte loop speed",
     "lua tight loop micro optimization",
     "lua file scope local alias",
-    "lua bind stdlib local"
+    "lua bind stdlib local",
+    "puc-rio lua loop optimization",
+    "lua localize table.insert loop",
+    "lua localize math string functions",
+    "lua global lookup hash overhead",
+    "lua top level local bindings",
+    "lua inner loop upvalue access",
+    "lua optimize numeric for body",
+    "lua dotted global access cost",
+    "local floor math.floor idiom"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (3.3.7 Local Declarations)",

@@ -42,7 +42,17 @@
     "php echo html attribute value",
     "php ENT_QUOTES ENT_SUBSTITUTE",
     "php twig blade escaping",
-    "php psalm TaintedHtml"
+    "php psalm TaintedHtml",
+    "php htmlspecialchars utf8 encoding",
+    "php escape single quoted attribute",
+    "php htmlentities vs htmlspecialchars",
+    "php context aware output encoding",
+    "php html view template helper",
+    "php ENT_QUOTES ENT_HTML5 flags",
+    "php sanitize display output html",
+    "php render dynamic html content",
+    "php escape javascript url context",
+    "php plain php view escaping"
   ],
   "license": "MIT",
   "reference_source": "Psalm Security Analysis Documentation (TaintedHtml)",

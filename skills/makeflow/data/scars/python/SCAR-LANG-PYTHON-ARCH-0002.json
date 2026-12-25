@@ -41,7 +41,16 @@
     "reusable package logging",
     "library logging StreamHandler setup",
     "python root logger configuration",
-    "package __init__ logging handler"
+    "package __init__ logging handler",
+    "python library logging best practices",
+    "python addHandler logging.NullHandler",
+    "python module logger hierarchy",
+    "python CLI entrypoint logging config",
+    "python logging.config.dictConfig application",
+    "python prevent duplicate log records",
+    "python package root logger propagation",
+    "python sdk logging integration",
+    "python import time side effects"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (Logging HOWTO)",

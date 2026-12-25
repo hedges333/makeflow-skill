@@ -39,7 +39,16 @@
     "NOT EXISTS correlated subquery",
     "nullable foreign key filter",
     "three-valued NULL logic SQL",
-    "exclude IDs from table"
+    "exclude IDs from table",
+    "LEFT JOIN IS NULL anti-join",
+    "find rows missing from table",
+    "SQL set difference query",
+    "EXCEPT operator SQL query",
+    "WHERE id NOT IN SELECT",
+    "filter out existing records SQL",
+    "orphan records query SQL",
+    "IS NOT NULL inside subquery",
+    "SQL membership negation subquery"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: Subquery Expressions (NOT IN / NOT EXISTS)",

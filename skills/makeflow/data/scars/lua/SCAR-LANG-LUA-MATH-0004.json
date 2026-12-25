@@ -38,7 +38,16 @@
     "lua nonce session id generation",
     "lua random number generator",
     "lua urandom cryptographic entropy",
-    "lua api key generation"
+    "lua api key generation",
+    "lua read /dev/urandom bytes",
+    "lua csprng ffi random bindings",
+    "lua openssl rand bytes",
+    "lua jitter backoff random seed",
+    "lua auth secret key generation",
+    "lua isolated prng instance",
+    "lua shuffle randomized test data",
+    "lua csrf token entropy source",
+    "math.random non cryptographic usage"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (6.7 Mathematical Functions - math.randomseed)",

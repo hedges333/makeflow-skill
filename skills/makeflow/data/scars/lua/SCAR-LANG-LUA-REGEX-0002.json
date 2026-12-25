@@ -38,7 +38,16 @@
     "lua capture expansion replacement",
     "lua dynamic string replace",
     "lua double percent escape",
-    "lua safe placeholder substitution"
+    "lua safe placeholder substitution",
+    "lua string.gsub function callback",
+    "lua replace user input text",
+    "lua percent 20 url substitution",
+    "lua string.gsub literal replacement string",
+    "lua template interpolation escape percent",
+    "lua avoid capture group expansion",
+    "lua gsub replacement table lookup",
+    "lua format placeholder string replace",
+    "string.gsub repl function wrapper"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (6.4 String Manipulation - string.gsub)",

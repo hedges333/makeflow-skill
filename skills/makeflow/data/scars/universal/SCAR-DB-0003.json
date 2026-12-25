@@ -48,7 +48,17 @@
     "prisma migrate deploy",
     "startup schema migration",
     "concurrent migration execution",
-    "deployment pipeline migrations"
+    "deployment pipeline migrations",
+    "Kubernetes init container migration job",
+    "alembic upgrade head CI CD",
+    "django manage.py migrate release step",
+    "rails db:migrate pre-deploy hook",
+    "flyway liquibase distributed lock table",
+    "efcore database migration release pipeline",
+    "goose up deployment job script",
+    "dedicated migration job before rollout",
+    "Kubernetes Job schema upgrade step",
+    "single-runner database migration orchestration"
   ],
   "license": "Apache-2.0",
   "reference_source": "Prisma Migrate Documentation: Deploying Migrations in Production",

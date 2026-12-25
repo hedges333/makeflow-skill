@@ -1025,7 +1025,6 @@ class TestDualTierShadowingRegistryScars(unittest.TestCase):
     keywords = json.loads(row["keywords"])
     self.assertEqual(validate_keywords(keywords, "SCAR-DATA-0014"), [])
     self.assertGreaterEqual(len(keywords), 5)
-    self.assertLessEqual(len(keywords), 10)
     for kw in keywords:
       for bad_word in ("error", "bug", "leak", "deadlock", "crash", "fail"):
         self.assertNotIn(

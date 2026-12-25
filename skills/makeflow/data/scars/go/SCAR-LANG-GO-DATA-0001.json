@@ -38,7 +38,17 @@
     "golang three index slice expression",
     "go slice capacity aliasing",
     "golang slice prefix append",
-    "go slices Clone copy"
+    "go slices Clone copy",
+    "go full slice expression",
+    "golang slice cap len",
+    "go append shared slice",
+    "golang slice copy allocation",
+    "go slice windowing partition",
+    "golang independent slice copy",
+    "go make slice copy",
+    "golang slice mutation isolation",
+    "go append capacity growth",
+    "golang split slice safely"
   ],
   "license": "BSD-3-Clause",
   "reference_source": "Go Blog Slices: usage and internals (golang/go)",

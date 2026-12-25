@@ -38,7 +38,17 @@
     "golang strings Clone",
     "go regexp Find subslice",
     "golang cache byte slice",
-    "go backing array garbage collection"
+    "go backing array garbage collection",
+    "go slices Clone bytes",
+    "golang io ReadAll parsing",
+    "go substring memory management",
+    "golang zero copy buffer",
+    "go extract bytes buffer",
+    "golang copy byte slice",
+    "go heap memory optimization",
+    "golang parser token retention",
+    "go network read buffer",
+    "golang bytes Clone copy"
   ],
   "license": "BSD-3-Clause",
   "reference_source": "Go Blog Slices: usage and internals (golang/go)",

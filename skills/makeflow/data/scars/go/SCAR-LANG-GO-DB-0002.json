@@ -37,7 +37,17 @@
     "go SetMaxOpenConns SetConnMaxLifetime",
     "golang sql BeginTx Commit Rollback",
     "go database sql transaction",
-    "golang sql Open pool tuning"
+    "golang sql Open pool tuning",
+    "go SetMaxIdleConns SetConnMaxIdleTime",
+    "golang defer tx Rollback",
+    "go sql Tx ExecContext",
+    "golang database pool sizing",
+    "go multi statement transaction",
+    "golang sql DB singleton",
+    "go transaction rollback commit",
+    "golang database connection limits",
+    "go sql TxOptions isolation",
+    "golang sql DB configuration"
   ],
   "license": "BSD-3-Clause",
   "reference_source": "Go Standard Library database/sql Package (golang/go)",

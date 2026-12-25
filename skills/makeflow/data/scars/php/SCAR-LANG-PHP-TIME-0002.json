@@ -36,7 +36,17 @@
     "php add one month calendar math",
     "php last day of next month",
     "php monthly schedule date offset",
-    "php month end clamping date"
+    "php month end clamping date",
+    "php first day of next month",
+    "php invoice recurring billing date",
+    "php DateTimeImmutable add DateInterval",
+    "php calendar month arithmetic",
+    "php format t days in month",
+    "php anchor day monthly renewal",
+    "php february leap year date",
+    "php DatePeriod monthly recurrence",
+    "php quarterly annual date offset",
+    "php payment due date calculation"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (Relative Date Formats)",

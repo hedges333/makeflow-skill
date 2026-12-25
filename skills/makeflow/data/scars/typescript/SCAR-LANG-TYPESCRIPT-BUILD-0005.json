@@ -35,7 +35,17 @@
     "publish typescript package declarations",
     "check handwritten d.ts typescript",
     "typescript library declaration validation",
-    "tsconfig declaration build check"
+    "tsconfig declaration build check",
+    "arethetypeswrong attw cli check",
+    "ci typecheck declaration output",
+    "skipLibCheck false verification build",
+    "validate ambient declaration files",
+    "publint typescript package check",
+    "library consumer type compatibility test",
+    "tsc declaration emit verification",
+    "test d.ts files in ci",
+    "npm package types quality check",
+    "tsconfig strict declaration checking"
   ],
   "license": "MIT",
   "reference_source": "TypeScript TSConfig Reference (skipLibCheck)",

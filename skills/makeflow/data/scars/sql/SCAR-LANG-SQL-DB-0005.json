@@ -38,7 +38,17 @@
     "pre-aggregate CTE before join",
     "parent child totals SQL query",
     "order items payments SUM SQL",
-    "COUNT across joined tables"
+    "COUNT across joined tables",
+    "derived table subquery aggregation SQL",
+    "WITH CTE GROUP BY join",
+    "multiple child tables reporting SQL",
+    "SQL invoice subtotal and payments",
+    "avoid row multiplication SQL join",
+    "master detail summary query SQL",
+    "SQL fan-out join aggregation",
+    "correlated scalar subquery SUM SQL",
+    "combine two aggregations per parent",
+    "revenue and quantity report SQL"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: WITH Queries (Common Table Expressions)",

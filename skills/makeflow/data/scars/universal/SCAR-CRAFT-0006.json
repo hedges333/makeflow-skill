@@ -38,7 +38,17 @@
     "inspect neighboring files",
     "align with codebase conventions",
     "write new sibling module",
-    "review existing implementation patterns"
+    "review existing implementation patterns",
+    "add new feature module cleanly",
+    "adopt project architecture standards",
+    "audit legacy file conventions",
+    "implement new service beside legacy",
+    "isolate new code from debt",
+    "check repository coding guidelines",
+    "separate clean conventions from workarounds",
+    "scaffold new component in monolith",
+    "mirror module directory structure",
+    "avoid copying legacy global state"
   ],
   "license": "MIT",
   "reference_source": null,

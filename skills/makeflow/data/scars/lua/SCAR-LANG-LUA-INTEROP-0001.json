@@ -43,7 +43,15 @@
     "luajit c struct pointer ownership",
     "luajit garbage collection cdata",
     "luajit ffi memory management",
-    "luajit retain cdata pointer"
+    "luajit retain cdata pointer",
+    "luajit ffi pin buffer reference",
+    "luajit ffi c string pointer",
+    "luajit ffi wrapper table anchor",
+    "luajit ffi.new heap allocation",
+    "luajit c library async handle",
+    "luajit keep cdata alive",
+    "luajit ffi pointer lifetime table",
+    "luajit ffi struct field pointer"
   ],
   "license": "MIT",
   "reference_source": "LuaJIT Official Documentation (FFI Semantics - Garbage Collection)",

@@ -36,7 +36,17 @@
     "go typed nil interface",
     "go err interface return",
     "golang custom struct err",
-    "go nil interface comparison"
+    "go nil interface comparison",
+    "go interface dynamic type value",
+    "golang return literal nil interface",
+    "go custom status pointer type",
+    "golang nil pointer interface box",
+    "go function interface return pattern",
+    "golang concrete struct implements interface",
+    "go interface zero value nil",
+    "golang custom exception struct return",
+    "go unwrap interface nil behavior",
+    "golang idiomatic interface return"
   ],
   "license": "BSD-3-Clause",
   "reference_source": "Go FAQ (golang/go)",

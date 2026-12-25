@@ -38,7 +38,16 @@
     "python exception propagation finally",
     "continue statement inside finally",
     "PEP 765 finally control flow",
-    "try except finally return value"
+    "try except finally return value",
+    "python context manager resource cleanup",
+    "python with statement vs finally",
+    "python deterministic teardown try finally",
+    "python early return cleanup block",
+    "python loop cleanup break continue",
+    "python contextlib ExitStack teardown",
+    "python try except else finally",
+    "python safe cleanup exception handling",
+    "python file close finally block"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (The try statement)",

@@ -39,7 +39,17 @@
     "sqlite change column type",
     "PRAGMA foreign_key_check migration",
     "sqlite schema migration pattern",
-    "sqlite drop column workaround"
+    "sqlite drop column workaround",
+    "sqlite alter column constraint",
+    "sqlite table swap migration",
+    "PRAGMA foreign_keys OFF migration",
+    "sqlite rename table migration",
+    "sqlite modify check constraint",
+    "sqlite alembic batch_alter_table",
+    "sqlite copy rows new table",
+    "sqlite alter table add constraint",
+    "sqlite migration transaction safety",
+    "sqlite schema evolution script"
   ],
   "license": "Public-Domain",
   "reference_source": "SQLite Documentation: Making Other Kinds Of Table Schema Changes",

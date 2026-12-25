@@ -43,7 +43,17 @@
     "safe external binary call r",
     "avoid system paste r",
     "argument vector process launch r",
-    "spawn child process r"
+    "spawn child process r",
+    "processx::process background worker",
+    "r execute git cli command",
+    "sys::exec_wait command arguments",
+    "r capture command stdout output",
+    "system2 stdout TRUE arguments",
+    "r wrapper for external binary",
+    "pass user arguments subprocess r",
+    "r shell command parameterization",
+    "processx::run echo_cmd spinner",
+    "cross platform subprocess r"
   ],
   "license": "MIT",
   "reference_source": "processx run() Reference",

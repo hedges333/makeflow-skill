@@ -38,7 +38,17 @@
     "php grapheme_substr emoji text",
     "php mb_strtolower case folding",
     "php multibyte string functions",
-    "php international text handling"
+    "php international text handling",
+    "php strlen vs mb_strlen",
+    "php substr utf8 string slicing",
+    "php grapheme_strlen user perceived length",
+    "php mb_strtoupper mb_convert_case",
+    "php mb_strpos multibyte search",
+    "php ext-mbstring utf8 encoding",
+    "php utf8 string truncation json_encode",
+    "php byte vs character length",
+    "php trim slice unicode title",
+    "php validate username display length"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (Multibyte String)",

@@ -41,7 +41,17 @@
     "monetary ledger integer minor units",
     "empty aggregate set NULL handling",
     "database driver Decimal return type",
-    "statistical float coercion boundary"
+    "statistical float coercion boundary",
+    "SQL COALESCE aggregate default zero",
+    "convert SQL Decimal to float",
+    "currency arithmetic precision in SQL",
+    "handle NULL from SUM query",
+    "ORM Decimal column arithmetic conversion",
+    "map database NUMERIC to domain",
+    "PostgreSQL MySQL Decimal driver type",
+    "exact money calculation cents integer",
+    "aggregate query return type casting",
+    "avoid binary float monetary rounding"
   ],
   "license": "MIT",
   "reference_source": null,

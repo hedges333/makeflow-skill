@@ -40,7 +40,17 @@
     "php array union operator plus",
     "php merge entity id map",
     "php array spread operator unpack",
-    "php combine id indexed records"
+    "php combine id indexed records",
+    "php array_replace_recursive config merge",
+    "php array_merge_recursive nested arrays",
+    "php override default options array",
+    "php merge rows by id",
+    "php preserve integer array keys",
+    "php associative map key precedence",
+    "php combine lookup tables",
+    "php merge settings with defaults",
+    "php unpack arrays ellipsis syntax",
+    "php union arrays default fallback"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (array_merge)",

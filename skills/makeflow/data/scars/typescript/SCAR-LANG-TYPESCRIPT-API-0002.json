@@ -38,7 +38,17 @@
     "duplicate interface name typescript",
     "module augmentation interface typescript",
     "closed object type definition typescript",
-    "ambient interface collision typescript"
+    "ambient interface collision typescript",
+    "typescript declare module augmentation",
+    "type alias object shape typescript",
+    "namespace interface merging typescript",
+    "extend third party types typescript",
+    "shared config interface naming",
+    "scoped type definitions typescript",
+    "open vs closed type contract",
+    "union and tuple type alias",
+    "global interface extension typescript",
+    "typescript closed type alias definition"
   ],
   "license": "MIT",
   "reference_source": "TypeScript Official Handbook (Declaration Merging: Merging Interfaces)",

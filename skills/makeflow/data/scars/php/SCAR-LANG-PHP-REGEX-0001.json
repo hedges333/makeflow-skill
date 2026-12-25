@@ -36,7 +36,17 @@
     "php regex trailing newline check",
     "php validate header value regex",
     "php PCRE_DOLLAR_ENDONLY modifier",
-    "php regex input validation"
+    "php regex input validation",
+    "php regex anchor start end",
+    "php pcre D modifier exact",
+    "php regex strict end anchor",
+    "php validate filename with preg_match",
+    "php whole string regex pattern",
+    "php regex \\\\A \\\\z anchors",
+    "php multiline vs singleline regex anchor",
+    "php strict identifier regex validation",
+    "php sanitize http header regex",
+    "php exact string format preg_match"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (PCRE Pattern Modifiers - D)",

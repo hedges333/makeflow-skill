@@ -40,7 +40,17 @@
     "ALTER TABLE VALIDATE CONSTRAINT",
     "postgres constraint migration",
     "SHARE UPDATE EXCLUSIVE constraint",
-    "online constraint validation"
+    "online constraint validation",
+    "zero downtime foreign key",
+    "add not null check constraint",
+    "two phase constraint migration",
+    "alter table add constraint",
+    "large table schema validation",
+    "non blocking check constraint",
+    "pg_constraint convalidated status",
+    "postgres production schema change",
+    "safe constraint rollout postgresql",
+    "validate foreign key background"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: ALTER TABLE",

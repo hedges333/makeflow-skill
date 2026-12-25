@@ -38,7 +38,16 @@
     "php search enum role list",
     "php strict function calls phpstan",
     "php array lookup value",
-    "php check value in array"
+    "php check value in array",
+    "php in_array strict parameter true",
+    "php array_search strict mode",
+    "php array_keys filter value strict",
+    "php validate permission role list",
+    "php check status in allowed list",
+    "php array membership comparison",
+    "php needle haystack strict search",
+    "php check id in array",
+    "php array_flip isset fast lookup"
   ],
   "license": "MIT",
   "reference_source": "PHPStan Strict Rules Documentation (strictFunctionCalls)",

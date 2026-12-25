@@ -41,7 +41,17 @@
     "TS4023 exported variable cannot be named",
     "typescript library public api declarations",
     "monorepo d.ts generation typescript",
-    "declaration emit internal type typescript"
+    "declaration emit internal type typescript",
+    "tsc declaration emit public contract",
+    "explicit parameter return annotations typescript",
+    "eslint explicit module boundary types",
+    "composite project references d.ts emit",
+    "stable library api signature typescript",
+    "export internal helper types typescript",
+    "fast parallel declaration emit typescript",
+    "typescript api extractor public types",
+    "module boundary type annotations",
+    "exported public type declaration d.ts"
   ],
   "license": "MIT",
   "reference_source": "TypeScript TSConfig Reference (isolatedDeclarations)",

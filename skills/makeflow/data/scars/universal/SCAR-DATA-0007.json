@@ -37,7 +37,17 @@
     "primary key resolution",
     "external ID aliasing",
     "legacy alias precedence",
-    "tier override merge"
+    "tier override merge",
+    "merge hierarchical configuration layers",
+    "resolve canonical ID and aliases",
+    "layered catalog override precedence",
+    "deduplicate records across priority tiers",
+    "map legacy identifiers during lookup",
+    "separate primary and external keys",
+    "query user and workspace overrides",
+    "batch tier shadowing set update",
+    "implement fallback registry resolution",
+    "handle multi-key record precedence"
   ],
   "license": "MIT",
   "reference_source": null,

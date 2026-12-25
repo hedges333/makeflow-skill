@@ -38,7 +38,17 @@
     "golang constructor map parameter",
     "go maps Clone slices Clone",
     "golang encapsulate slice field",
-    "go API boundary collection"
+    "go API boundary collection",
+    "go immutable struct state",
+    "golang return copy slice",
+    "go snapshot internal map",
+    "golang getter return map",
+    "go clone struct fields",
+    "golang package boundary invariants",
+    "go copy constructor slice",
+    "golang safe collection accessor",
+    "go map copy helper",
+    "golang struct field encapsulation"
   ],
   "license": "Apache-2.0",
   "reference_source": "Uber Go Style Guide (uber-go/guide)",

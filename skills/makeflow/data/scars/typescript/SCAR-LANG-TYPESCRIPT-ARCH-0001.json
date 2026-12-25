@@ -38,7 +38,17 @@
     "export empty object d.ts typescript",
     "ambient declaration file scope typescript",
     "moduleDetection force tsconfig",
-    "typescript library global types"
+    "typescript library global types",
+    "es module declaration file typescript",
+    "tsconfig typeRoots types config",
+    "global window type extension typescript",
+    "library package d.ts isolation",
+    "top level export declaration file",
+    "ambient types.d.ts file setup",
+    "node global augmentation typescript",
+    "package declaration scope hygiene",
+    "typescript script mode vs module",
+    "local helper types in d.ts"
   ],
   "license": "MIT",
   "reference_source": "TypeScript Official Handbook (Modules Reference: Module Format Detection)",

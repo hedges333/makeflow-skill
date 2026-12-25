@@ -35,7 +35,17 @@
     "build data processing pipeline",
     "refactor nested loop",
     "normalize list data",
-    "compose transformation stages"
+    "compose transformation stages",
+    "chain map filter reduce operations",
+    "decompose complex imperative loop",
+    "group and summarize collection data",
+    "stream batch record transformations",
+    "extract pure stage helper functions",
+    "replace mutable accumulator variables",
+    "process iterable items in stages",
+    "flatten nested list processing logic",
+    "write functional collection pipeline",
+    "separate filtering from data aggregation"
   ],
   "license": "MIT",
   "reference_source": null,

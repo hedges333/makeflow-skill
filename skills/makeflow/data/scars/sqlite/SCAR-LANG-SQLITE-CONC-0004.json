@@ -38,7 +38,17 @@
     "sqlite cache=shared uri",
     "SQLITE_LOCKED table lock",
     "sqlite multi connection pool",
-    "sqlite private cache wal"
+    "sqlite private cache wal",
+    "sqlite mode=memory uri",
+    "sqlite in memory database",
+    "sqlite3_enable_shared_cache api",
+    "sqlite cache=private uri",
+    "sqlite multi threaded connections",
+    "sqlite test database tempdir",
+    "sqlite connection uri parameters",
+    "sqlite per connection cache",
+    "sqlite concurrent read pool",
+    "sqlite temporary file testing"
   ],
   "license": "Public-Domain",
   "reference_source": "SQLite Documentation: SQLite Shared-Cache Mode",

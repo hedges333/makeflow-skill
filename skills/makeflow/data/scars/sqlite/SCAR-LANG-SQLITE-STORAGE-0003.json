@@ -41,7 +41,17 @@
     "sqlite read only connection",
     "sqlite immutable=1 uri",
     "open sqlite database read only",
-    "sqlite uri filename encoding"
+    "sqlite uri filename encoding",
+    "SQLITE_OPEN_READONLY flag",
+    "python sqlite3 connect uri=True",
+    "PRAGMA query_only ON",
+    "sqlite static embedded database",
+    "sqlite read only filesystem",
+    "sqlite uri percent encoding",
+    "sqlite wal read only directory",
+    "sqlite bundled artifact database",
+    "sqlite read replica connection",
+    "sqlite3_open_v2 uri flags"
   ],
   "license": "Public-Domain",
   "reference_source": "SQLite Documentation: Uniform Resource Identifiers",

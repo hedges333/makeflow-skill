@@ -41,7 +41,17 @@
     "parking_lot Mutex async",
     "RwLockGuard async fn",
     "shared state across await",
-    "drop lock guard before await"
+    "drop lock guard before await",
+    "tokio::sync::RwLock async",
+    "Arc Mutex in async fn",
+    "RefCell borrow_mut async",
+    "tokio LocalSet RefCell",
+    "scoped lock block rust",
+    "clippy await_holding_lock",
+    "clippy await_holding_refcell_ref",
+    "async task shared cache",
+    "Send future MutexGuard rust",
+    "lock scoping async rust"
   ],
   "license": "MIT",
   "reference_source": "Clippy Lint Documentation (rust-lang/rust-clippy)",

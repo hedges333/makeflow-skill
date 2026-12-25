@@ -38,7 +38,16 @@
     "elixir split function by output",
     "elixir predictable tuple return",
     "elixir keyword option return format",
-    "elixir parse function return type"
+    "elixir parse function return type",
+    "elixir pattern matching return values",
+    "elixir @spec return type consistency",
+    "elixir keyword opts function design",
+    "elixir ok tuple return convention",
+    "elixir separate functions for formats",
+    "elixir bang vs tuple functions",
+    "elixir API design keyword flags",
+    "elixir caller pattern match ergonomics",
+    "elixir narrow Dialyzer typespec return"
   ],
   "license": "Apache-2.0",
   "reference_source": "Official Elixir Anti-Patterns Guide (Alternative return types)",

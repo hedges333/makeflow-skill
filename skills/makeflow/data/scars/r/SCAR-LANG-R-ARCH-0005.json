@@ -42,7 +42,17 @@
     "R CMD check internal call note",
     "upstream dependency stability r",
     "avoid private package internals r",
-    "public package contract r"
+    "public package contract r",
+    "r package exported functions list",
+    "getNamespaceExports public api r",
+    "cran check triple colon",
+    "package internal helper reuse r",
+    "r namespace visibility boundaries",
+    "double colon vs triple colon r",
+    "r dependency upgrade compatibility",
+    "self-contained package helper r",
+    "access internal package method r",
+    "r package api boundary design"
   ],
   "license": "MIT",
   "reference_source": "lintr undesirable_operator_linter Documentation",

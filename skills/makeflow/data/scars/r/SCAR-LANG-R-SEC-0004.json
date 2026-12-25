@@ -43,7 +43,17 @@
     "redact http headers r",
     "http client credentials r",
     "print httr2 request safely",
-    "oauth bearer token httr2"
+    "oauth bearer token httr2",
+    "httr2::req_auth_basic credentials",
+    "httr2::req_oauth_auth_code r",
+    "httr2::req_dry_run inspection",
+    "r custom x-api-key header",
+    "r Renviron api credentials",
+    "httr2::secret_encrypt_file r",
+    "r package api authentication",
+    "keyring secret management r",
+    "testthat snapshot httr2 request",
+    "httr2::req_headers sensitive token"
   ],
   "license": "MIT",
   "reference_source": "httr2 req_headers() Reference",

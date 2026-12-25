@@ -38,7 +38,16 @@
     "lua validate finite number",
     "lua division float subtype",
     "lua numeric serialization format",
-    "lua infinity finite guard"
+    "lua infinity finite guard",
+    "lua range bounds validation",
+    "lua integer floor division //",
+    "lua format numeric id string",
+    "lua json number key serialization",
+    "lua float to integer cast",
+    "lua number subtype lua 5.3",
+    "lua ieee 754 nan comparison",
+    "lua clamp numeric input range",
+    "math.tointeger string.format %d"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (6.7 Mathematical Functions - math.type)",

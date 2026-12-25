@@ -39,7 +39,17 @@
     "INSERT IGNORE ON CONFLICT DO NOTHING",
     "database unique constraint idempotency",
     "scheduled batch job incremental filtering",
-    "analytical database batch persistence"
+    "analytical database batch persistence",
+    "checkpoint cursor for ETL sync",
+    "process only modified records incrementally",
+    "track last processed timestamp ID",
+    "change data capture delta ingestion",
+    "cron worker incremental state table",
+    "avoid full table recomputation batch",
+    "upsert derived rows incrementally",
+    "watermark table for batch jobs",
+    "resumable data pipeline offset tracking",
+    "idempotent batch ingestion with cursor"
   ],
   "license": "MIT",
   "reference_source": null,

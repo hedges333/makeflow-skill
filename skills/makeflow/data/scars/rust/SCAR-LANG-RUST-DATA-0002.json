@@ -39,7 +39,17 @@
     "HashSet key interior mutability",
     "BTreeMap custom Ord",
     "derive Hash PartialEq rust",
-    "composite key HashMap rust"
+    "composite key HashMap rust",
+    "std::hash::Hash implementation",
+    "std::borrow::Borrow HashMap get",
+    "custom HashMap key struct",
+    "HashSet lookup borrowed key",
+    "PartialOrd Ord consistency rust",
+    "case insensitive HashMap key",
+    "newtype wrapper Hash Eq",
+    "HashMap entry key equality",
+    "RefCell Cell map key",
+    "custom key BTreeSet rust"
   ],
   "license": "MIT",
   "reference_source": "Rust Standard Library Documentation (rust-lang/rust)",

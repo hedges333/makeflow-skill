@@ -38,7 +38,17 @@
     "php store price in cents integer",
     "php invoice tax rounding calculation",
     "php float precision decimal",
-    "php BcMath Number php84"
+    "php BcMath Number php84",
+    "php bcsub bcdiv bccomp scale",
+    "php integer minor units money",
+    "php financial ledger balance math",
+    "php exact decimal currency conversion",
+    "php avoid float monetary arithmetic",
+    "php money value object pattern",
+    "php brick money bcmath library",
+    "php half up tax rounding",
+    "php billing subtotal calculation",
+    "php arbitrary precision decimal math"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (Floating Point Numbers)",

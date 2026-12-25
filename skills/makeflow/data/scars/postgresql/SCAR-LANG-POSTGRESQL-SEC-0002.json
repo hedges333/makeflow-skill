@@ -39,7 +39,17 @@
     "plpgsql execute using parameters",
     "quote_ident plpgsql function",
     "dynamic table name plpgsql",
-    "create procedure execute postgres"
+    "create procedure execute postgres",
+    "quote_literal plpgsql sql",
+    "format %L literal postgres",
+    "parameterized dynamic query plpgsql",
+    "execute format into variable",
+    "return query execute plpgsql",
+    "dynamic column sorting plpgsql",
+    "safe sql builder plpgsql",
+    "sql injection prevention plpgsql",
+    "plpgsql stored procedure parameters",
+    "dynamic ddl function postgres"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: PL/pgSQL Executing Dynamic Commands",

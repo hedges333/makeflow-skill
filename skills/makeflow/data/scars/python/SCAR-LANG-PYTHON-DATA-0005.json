@@ -41,7 +41,16 @@
     "parse numeric config flag",
     "reject boolean in int check python",
     "isinstance bool before int python",
-    "validate port count integer python"
+    "validate port count integer python",
+    "python runtime type checking int",
+    "python json payload schema validation",
+    "python isinstance not isinstance bool",
+    "python match case bool int",
+    "python singledispatch int vs bool",
+    "python check exact type int",
+    "python validate integer ID parameter",
+    "python yaml config integer parsing",
+    "python strict numeric argument guard"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (Data Model Standard Type Hierarchy)",

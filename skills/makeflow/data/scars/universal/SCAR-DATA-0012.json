@@ -39,7 +39,16 @@
     "magic numeric sentinel placeholder",
     "NOT NULL schema constraint design",
     "typed Option sealed lifecycle mapping",
-    "pending uncalculated measurement persistence"
+    "pending uncalculated measurement persistence",
+    "model optional numeric database field",
+    "store missing sensor metric NULL",
+    "SQL aggregate behavior with NULL",
+    "feature engineering missing value encoding",
+    "avoid default zero missing metric",
+    "data warehouse nullable fact column",
+    "map nullable SQL column Optional",
+    "distinguish zero from absent measurement",
+    "ETL schema missing numeric values"
   ],
   "license": "MIT",
   "reference_source": null,

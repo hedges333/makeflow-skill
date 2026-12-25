@@ -39,7 +39,17 @@
     "escape fts5 search query",
     "sqlite full text search input",
     "fts5 parameterized match query",
-    "sanitize fts5 user query"
+    "sanitize fts5 user query",
+    "sqlite fts5 double quotes",
+    "fts5 search box parsing",
+    "sqlite fts5 prefix wildcard",
+    "fts5 column filter syntax",
+    "fts5 boolean operators AND OR",
+    "sqlite fts5 NEAR operator",
+    "sqlite fts5 hyphen tokenization",
+    "sqlite search query builder",
+    "fts5 bind parameter escaping",
+    "sqlite fts5 safe tokenization"
   ],
   "license": "Public-Domain",
   "reference_source": "SQLite Documentation: FTS5 Full-Text Query Syntax",

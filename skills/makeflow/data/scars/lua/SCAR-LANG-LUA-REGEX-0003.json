@@ -38,7 +38,16 @@
     "lua string.gmatch parser",
     "lua regex migration to patterns",
     "lua match multiple alternatives",
-    "lua text validation pattern"
+    "lua text validation pattern",
+    "lua string.match backslash escape",
+    "lua regex pipe alternation syntax",
+    "lua lrexlib pcre regex binding",
+    "lua percent escape character class",
+    "lua token extractor string.gmatch",
+    "lua frontier pattern %f matching",
+    "lua balanced match %b pattern",
+    "lua input format validator pattern",
+    "lua pattern syntax differences regex"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (6.4.1 Patterns)",

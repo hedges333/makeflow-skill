@@ -35,7 +35,17 @@
     "sequence pull requests",
     "slice large feature ticket",
     "decouple refactor from feature",
-    "plan preparatory refactoring"
+    "plan preparatory refactoring",
+    "stack sequential pull requests",
+    "behavior-preserving refactor before feature",
+    "split large PR into phases",
+    "extract interface before adding behavior",
+    "stage mechanical code reorganization first",
+    "plan incremental migration pull requests",
+    "separate file moves from logic",
+    "isolate refactor commit for review",
+    "reduce pull request diff size",
+    "land clean foundation PR first"
   ],
   "license": "MIT",
   "reference_source": null,

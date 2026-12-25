@@ -43,7 +43,17 @@
     "random choice dynamic vector",
     "subset random indices r",
     "permutation vector r",
-    "sample_int_linter"
+    "sample_int_linter",
+    "shuffle numeric vector r",
+    "random id selection r",
+    "dplyr::slice_sample random rows",
+    "monte carlo resampling r",
+    "r sample without replacement",
+    "r sample with replacement",
+    "pick single element randomly r",
+    "random train test split r",
+    "weighted sampling sample.int prob",
+    "resample vector of unknown length"
   ],
   "license": "MIT",
   "reference_source": "lintr sample_int_linter Documentation",

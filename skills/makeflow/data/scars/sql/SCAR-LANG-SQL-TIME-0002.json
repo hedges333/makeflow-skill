@@ -36,7 +36,17 @@
     "timezone conversion SQL query",
     "daylight saving time SQL timestamp",
     "parse date string SQL",
-    "current timestamp timezone SQL"
+    "current timestamp timezone SQL",
+    "AT TIME ZONE conversion SQL",
+    "UTC timestamp column design SQL",
+    "TIMESTAMP WITH TIME ZONE SQL",
+    "portable date literal YYYY-MM-DD",
+    "CURRENT_TIMESTAMP UTC behavior SQL",
+    "date string comparison SQL WHERE",
+    "explicit offset ISO timestamp SQL",
+    "cross-locale date formatting SQL",
+    "audit timestamp UTC storage SQL",
+    "convert UTC to local display"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: Date/Time Types",

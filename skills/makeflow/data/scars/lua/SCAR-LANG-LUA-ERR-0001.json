@@ -38,7 +38,15 @@
     "lua worker boundary wrapper",
     "lua stack unwinding trace",
     "lua message handler xpcall",
-    "lua preserve call stack"
+    "lua preserve call stack",
+    "lua xpcall message handler function",
+    "lua cli entrypoint wrapper",
+    "lua rpc server request handler",
+    "lua stack frame diagnostics",
+    "lua pcall vs xpcall",
+    "lua traceback formatting logger",
+    "lua structured exception reporting",
+    "lua top level call guard"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (6.1 Basic Functions - xpcall)",

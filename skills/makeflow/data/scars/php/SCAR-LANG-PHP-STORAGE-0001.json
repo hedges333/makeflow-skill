@@ -38,7 +38,17 @@
     "php file_exists after write",
     "php fstat open stream handle",
     "php watch file change worker",
-    "php filesystem stat cache"
+    "php filesystem stat cache",
+    "php stat lstat is_file check",
+    "php filectime fileatime metadata",
+    "php SplFileInfo getSize getMTime",
+    "php long running worker file poll",
+    "php check file modified timestamp",
+    "php read updated file size",
+    "php realpath cache refresh",
+    "php stream metadata after fwrite",
+    "php monitor log file growth",
+    "php inspect file status loop"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official PHP Manual (clearstatcache)",

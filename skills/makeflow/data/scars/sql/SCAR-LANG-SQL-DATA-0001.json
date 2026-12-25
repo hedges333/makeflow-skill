@@ -38,7 +38,17 @@
     "count total rows GROUP BY",
     "COALESCE inside AVG SQL",
     "KPI aggregation nullable field",
-    "completion ratio SQL query"
+    "completion ratio SQL query",
+    "SQL aggregate functions with NULL",
+    "COUNT DISTINCT nullable column SQL",
+    "mean value with missing rows",
+    "reporting metrics SQL GROUP BY",
+    "SUM and COUNT nullable column",
+    "treat NULL as zero SQL",
+    "SQL summary statistics query",
+    "COALESCE default value aggregation",
+    "COUNT non-null values SQL",
+    "analytics dashboard SQL aggregation"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: Aggregate Functions",

@@ -41,7 +41,16 @@
     "lua safe environment allowlist",
     "lua game mod scripting sandbox",
     "lua prevent infinite loop script",
-    "lua lock __metatable field"
+    "lua lock __metatable field",
+    "lua rule engine script sandbox",
+    "lua cpu quota instruction hook",
+    "lua strip unsafe globals sandbox",
+    "lua isolate string library methods",
+    "lua protect host metatables sandbox",
+    "lua multi tenant script execution",
+    "lua restrict package loadfile dofile",
+    "lua bounded script runtime timeout",
+    "lua allowlist pure stdlib functions"
   ],
   "license": "MIT",
   "reference_source": "Official Lua 5.4 Reference Manual (6.10 The Debug Library)",

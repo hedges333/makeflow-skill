@@ -38,7 +38,16 @@
     "weakref method cache python",
     "lru_cache maxsize instance self",
     "per instance method cache python",
-    "pure helper function lru_cache"
+    "pure helper function lru_cache",
+    "python @functools.cache on method",
+    "python @functools.cached_property usage",
+    "python class method caching pattern",
+    "python instance lifecycle memory management",
+    "python garbage collection cached methods",
+    "python staticmethod lru_cache helper",
+    "python memoize expensive property calculation",
+    "python cachetools methodcache pattern",
+    "python instance dict attribute cache"
   ],
   "license": "MIT",
   "reference_source": "Ruff Linter Documentation (B019)",

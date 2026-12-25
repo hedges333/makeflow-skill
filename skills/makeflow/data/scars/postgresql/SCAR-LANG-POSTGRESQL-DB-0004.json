@@ -39,7 +39,17 @@
     "create materialized view postgres",
     "materialized view refresh schedule",
     "online materialized view update",
-    "postgresql reporting view refresh"
+    "postgresql reporting view refresh",
+    "materialized view background job",
+    "analytics cache view postgres",
+    "with no data materialized view",
+    "postgresql dashboard summary view",
+    "non blocking view refresh",
+    "pg_matviews catalog inspection",
+    "drop create materialized view",
+    "materialized view read concurrency",
+    "cron refresh materialized view",
+    "precomputed query view postgres"
   ],
   "license": "PostgreSQL",
   "reference_source": "PostgreSQL Documentation: REFRESH MATERIALIZED VIEW",

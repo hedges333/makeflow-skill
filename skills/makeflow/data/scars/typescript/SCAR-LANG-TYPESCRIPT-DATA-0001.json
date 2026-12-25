@@ -38,7 +38,17 @@
     "opaque type unique symbol typescript",
     "distinct domain id types typescript",
     "type alias string parameter order",
-    "distinct parameter types typescript"
+    "distinct parameter types typescript",
+    "flavoring vs branding typescript",
+    "tagged primitive type typescript",
+    "structural typing vs nominal typing",
+    "currency and unit types typescript",
+    "multi tenant id typing typescript",
+    "strongly typed entity ids typescript",
+    "parameter object domain seam typescript",
+    "unique symbol brand helper typescript",
+    "type safe uuid wrapper typescript",
+    "domain modeling primitive obsession typescript"
   ],
   "license": "MIT",
   "reference_source": "TypeScript Deep Dive (Type System: Nominal Typing)",

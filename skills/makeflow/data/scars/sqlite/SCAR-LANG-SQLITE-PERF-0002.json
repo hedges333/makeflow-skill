@@ -36,7 +36,17 @@
     "sqlite clustered index table",
     "sqlite composite primary key table",
     "sqlite junction table design",
-    "sqlite secondary index layout"
+    "sqlite secondary index layout",
+    "sqlite btree page layout",
+    "sqlite key value table",
+    "sqlite text primary key",
+    "sqlite uuid primary key",
+    "sqlite many to many table",
+    "sqlite table storage optimization",
+    "sqlite wide row table",
+    "sqlite covering index design",
+    "sqlite index storage overhead",
+    "sqlite primary key clustering"
   ],
   "license": "Public-Domain",
   "reference_source": "SQLite Documentation: Clustered Indexes and the WITHOUT ROWID Optimization",

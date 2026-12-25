@@ -44,7 +44,17 @@
     "system_file_linter",
     "nonportable_path_linter",
     "locate bundled fixture r",
-    "package data file path r"
+    "package data file path r",
+    "fs::path_package r package assets",
+    "r inst directory templates scripts",
+    "r read inst extdata csv",
+    "r windows linux path compatibility",
+    "r package bundled config file",
+    "testthat::test_path fixture lookup",
+    "r locate sql template package",
+    "r build portable directory path",
+    "r check package resource exists",
+    "normalizePath winslash portable r"
   ],
   "license": "MIT",
   "reference_source": "lintr nonportable_path_linter Documentation",
