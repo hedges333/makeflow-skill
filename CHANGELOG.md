@@ -130,6 +130,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-470: Add 57 Lua synthetic scars across 14 categories, rebuild skills/makeflow/data/scars_registry.db, expand skills/makeflow/references/polyglot/lua.md with Runner pattern and 72 idiomatic defaults, and add tests/test_lua_domain_scars.py.
 - GH-472: Add 56 Nim synthetic scars, Nim 2.x strict flags, six-stage Runner pattern, idiomatic defaults, docs/polyglot.md sync, and contract tests.
 - GH-467: Add 37 vetted PowerShell synthetic scars, six-stage Runner pattern, 69 Idiomatic Design Defaults, permissive lookup links, and hermetic contract tests.
+- GH-468: Add 47 vetted R synthetic scars, Runner pattern, 72 idiomatic defaults in r.md, docs/polyglot.md sync, and hermetic contract tests.
 
 ### Changed
 
