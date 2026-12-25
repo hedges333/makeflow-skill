@@ -132,6 +132,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-467: Add 37 vetted PowerShell synthetic scars, six-stage Runner pattern, 69 Idiomatic Design Defaults, permissive lookup links, and hermetic contract tests.
 - GH-468: Add 47 vetted R synthetic scars, Runner pattern, 72 idiomatic defaults in r.md, docs/polyglot.md sync, and hermetic contract tests.
 - GH-473: Add 24 BSL-1.0 D synthetic scars, rebuild scars_registry.db, expand dlang.md with BaseScript and 63 defaults, and add contract tests.
+- GH-474: Add 34 Odin synthetic scars, rebuild scars_registry.db, expand odin.md with Runner and 64 defaults, sync docs/polyglot.md, and add tests.
 
 ### Changed
 
