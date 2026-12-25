@@ -6,6 +6,7 @@ Re-exports all canonical scar database helpers from focused submodules under
 
 from lib.scars.indexing import (
     automate_scar_in_db,
+    delete_scar_from_db,
     enrich_scars_cursor,
     enrich_scars_database,
     populate_scars_fts,
@@ -132,6 +133,7 @@ __all__ = [
     "classify_upstream_lifecycle",
     "compute_raw_fields_hash",
     "count_scar_pipeline_status",
+    "delete_scar_from_db",
     "detect_active_ticket_id",
     "enrich_scars_cursor",
     "enrich_scars_database",

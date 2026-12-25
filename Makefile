@@ -33,7 +33,7 @@ define STAGE_TO_DIR
 )
 endef
 
-.PHONY: all validate install uninstall install-opencode uninstall-opencode setup-venv setup-hooks test test-shard update-test-timings test-static ast-lint semgrep-check test-semgrep test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars build-scars test-scar-candidate test-compat test-compat-cwd test-opencode test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog test-history-ledger docs docs-check test-docs check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
+.PHONY: all validate install uninstall install-opencode uninstall-opencode setup-venv setup-hooks test test-shard update-test-timings test-static ast-lint semgrep-check test-semgrep test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars build-scars test-scar-candidate test-manage-scars test-compat test-compat-cwd test-opencode test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog test-history-ledger docs docs-check test-docs check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
 
 all: validate test
 
@@ -54,6 +54,7 @@ help:
 	@echo "  make test-mcp           - Test Model Context Protocol (MCP) server over stdio"
 	@echo "  make test-sync-scars    - Test synthetic scars SQLite sync, query, and maintenance CLI"
 	@echo "  make test-scar-candidate - Test synthetic scar candidate validator (GH-146)"
+	@echo "  make test-manage-scars  - Test user-local and project-local scar DB manager CLI (GH-191)"
 	@echo "  make sync-scars         - Sync public synthetic scars registry into upstream JSON and bundled SQLite"
 	@echo "  make build-scars        - Validate and compile skills/makeflow/data/scars/**/*.json and scars_upstream/**/*.json into scars_registry.db"
 	@echo "  make test-compat        - Check Claude, Codex, Cursor, Copilot, ChatGPT, and OpenCode adapters"
@@ -212,6 +213,15 @@ test-scar-candidate:
 		--trigger "tests/test_validate_scar_candidate.py failed." \
 		--rejected "Failing synthetic scar candidate validation, sentence length checks, or span preservation." \
 		--reflex "Run $(PYTHON) -m unittest -v tests/test_validate_scar_candidate.py, fix failing tests, and re-run make test-scar-candidate."
+
+test-manage-scars:
+	@echo "Testing user-local and project-local scar DB manager CLI..."
+	@$(TEST_ENV) $(PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_manage_scars.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+		--scar-id ARCH-0005 \
+		--code MANAGE_SCARS_SUITE_FAILED \
+		--trigger "tests/test_manage_scars.py failed." \
+		--rejected "Breaking user-local or project-local SQLite scar editor, validation, or CRUD contracts." \
+		--reflex "Run $(PYTHON) -m unittest -v -f tests/test_manage_scars.py, fix failing tests, and re-run make test-manage-scars."
 
 test-compat:
 	@echo "Testing cross-agent compatibility..."

@@ -136,3 +136,28 @@ Automated test suites and agent commands must never touch live production system
 ## Request History Ledger
 
 At Target 90, the agent updates `.workflow/history.json` and `.workflow/history.md` via `scripts/history_ledger.py add` without reading either file into context. It inspects `CHANGELOG.md` via `scripts/changelog.py show-unreleased` and appends `- GH-<N>:` or `- LOCAL-<N>:` bullets via `scripts/changelog.py add`. It then runs `make test` and asks whether to cut a release. See [`12_request_history_ledger.md`](../skills/makeflow/references/12_request_history_ledger.md) for full release mechanics.
+
+## Managing User-Local and Project-Local Scar Databases
+
+Use `scripts/manage_scars.py` to manage scars in project-local (`.workflow/scars/scars_registry.db`), user-local (`<agent_plugin_data>/scars_registry.db`), or custom SQLite databases.
+Core Makeflow process scars stay in Markdown files under `skills/makeflow/references/scars/`.
+Domain and personal scars live in SQLite databases.
+The CLI opens scars as pretty-printed temporary JSON files in `$VISUAL`, `$EDITOR`, or `--editor`.
+It reads your edits back, validates schema and Simple English rules, and updates SQLite and `scars_fts` atomically:
+
+```bash
+python3 scripts/manage_scars.py paths
+python3 scripts/manage_scars.py list --tier project
+python3 scripts/manage_scars.py add --tier user --category DB
+python3 scripts/manage_scars.py edit SCAR-LOCAL-DB-0001 --tier project
+python3 scripts/manage_scars.py edit SCAR-DB-0001 --tier project --override
+python3 scripts/manage_scars.py show SCAR-LOCAL-DB-0001 --tier project
+python3 scripts/manage_scars.py delete SCAR-LOCAL-DB-0001 --tier project --yes
+python3 scripts/manage_scars.py export --tier user --output my_scars.json
+python3 scripts/manage_scars.py validate my_scars.json
+python3 scripts/manage_scars.py import my_scars.json --tier project
+```
+
+- **Safe editor recovery**: On interactive TTY terminals, errors print diagnostics and prompt `[r]e-edit` or `[a]bort` to preserve edits. Non-interactive runs fail closed with zero database writes.
+- **Bundled Tier 1 protection**: `scripts/manage_scars.py` blocks direct writes to `skills/makeflow/data/scars_registry.db`. Pass `--override` on `edit` to copy a lower-tier scar into your local database first.
+- **Zero accidental DB creation**: Read commands (`paths`, `list`, `show`, `export`, `validate`) open SQLite read-only and never create empty database files.

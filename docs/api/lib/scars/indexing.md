@@ -38,7 +38,7 @@ Returns:
   Summary dictionary with ``db_path``, ``enriched``, ``enriched_scars``, and
   ``total_scars``.
 
-### `upsert_scar(db_path: str, record: Dict[str, Any], *, conn: Optional[sqlite3.Connection] = None, rebuild_fts: bool = True, commit: bool = True) -> Dict[str, Any]`
+### `upsert_scar(db_path: str, record: Dict[str, Any], *, conn: Optional[sqlite3.Connection] = None, rebuild_fts: bool = True, commit: bool = True, preserve_explicit_targets: bool = False) -> Dict[str, Any]`
 
 Initializes schema, upserts one scar row, enriches metadata, and rebuilds FTS5.
 
@@ -59,6 +59,11 @@ Args:
     Set False inside caller-managed batch transactions that rebuild FTS5 once.
   commit: When True (default), commits the transaction and updates
     ``meta.db_size_bytes``. Set False inside caller-managed transactions.
+  preserve_explicit_targets: When True and ``record`` supplies non-empty
+    integer ``mf_targets``, preserves those explicit ``mf_targets`` and
+    matching ``workflow_phases`` after metadata enrichment. Derives phase
+    labels from ``TARGET_INT_TO_PHASE_LABEL`` when ``workflow_phases`` is
+    omitted or empty.
 
 Returns:
   Dictionary with ``id``, ``db_path``, ``category``, ``source``,
@@ -140,3 +145,29 @@ Raises:
     None), or if ``scar_id`` does not exist in ``scars``.
   sqlite3.OperationalError: If a caller-supplied ``conn`` already has an
     active transaction or another SQLite operational failure occurs.
+
+### `delete_scar_from_db(db_path: str, scar_id: str, *, conn: Optional[sqlite3.Connection] = None, vacuum: bool = False) -> Dict[str, Any]`
+
+Atomically delete one scar row, rebuild FTS5, and refresh DB size metadata.
+
+Acts as the single shared SQLite deletion path across all user and local scar
+CLIs so ``scars``, ``scars_fts``, and ``meta.db_size_bytes`` stay aligned.
+
+Args:
+  db_path: Filesystem path to the target SQLite scars database (or
+    ``":memory:"`` when supplying an open in-memory ``conn``).
+  scar_id: Existing canonical scar identifier to delete.
+  conn: Optional open SQLite connection owned by the caller. When provided,
+    this helper reuses it without closing it. The connection must not already
+    have an active transaction because this helper starts ``BEGIN TRANSACTION``.
+  vacuum: When True, runs ``VACUUM`` after committing and before recording
+    ``meta.db_size_bytes``.
+
+Returns:
+  Dictionary with ``id``, ``db_path``, ``deleted``, and ``db_size_bytes``.
+
+Raises:
+  ValueError: If ``db_path`` or ``scar_id`` is invalid, if ``db_path`` does
+    not exist on disk (when ``conn`` is None), or if ``scar_id`` is absent.
+  sqlite3.OperationalError: If SQLite fails during deletion or transaction
+    handling.

@@ -12,7 +12,10 @@ import sqlite3
 from typing import Any, Dict, List, Optional, Sequence
 
 from lib.scars.metadata import extract_scar_metadata
-from lib.scars.ontology import normalize_domain_category
+from lib.scars.ontology import (
+    TARGET_INT_TO_PHASE_LABEL,
+    normalize_domain_category,
+)
 from lib.scars.paths import resolve_scars_db_path
 from lib.scars.schema import (
     ENFORCED_SCAR_LIFECYCLES,
@@ -201,6 +204,7 @@ def upsert_scar(
     conn: Optional[sqlite3.Connection] = None,
     rebuild_fts: bool = True,
     commit: bool = True,
+    preserve_explicit_targets: bool = False,
 ) -> Dict[str, Any]:
   """Initializes schema, upserts one scar row, enriches metadata, and rebuilds FTS5.
 
@@ -221,6 +225,11 @@ def upsert_scar(
       Set False inside caller-managed batch transactions that rebuild FTS5 once.
     commit: When True (default), commits the transaction and updates
       ``meta.db_size_bytes``. Set False inside caller-managed transactions.
+    preserve_explicit_targets: When True and ``record`` supplies non-empty
+      integer ``mf_targets``, preserves those explicit ``mf_targets`` and
+      matching ``workflow_phases`` after metadata enrichment. Derives phase
+      labels from ``TARGET_INT_TO_PHASE_LABEL`` when ``workflow_phases`` is
+      omitted or empty.
 
   Returns:
     Dictionary with ``id``, ``db_path``, ``category``, ``source``,
@@ -380,6 +389,24 @@ def upsert_scar(
       if isinstance(raw_diag, (list, tuple))
       else []
   )
+  raw_mf_targets = record.get("mf_targets")
+  explicit_mf_targets = (
+      sorted({
+          int(x)
+          for x in raw_mf_targets
+          if not isinstance(x, bool) and isinstance(x, int)
+      })
+      if preserve_explicit_targets and isinstance(raw_mf_targets, (list, tuple))
+      else []
+  )
+  if explicit_mf_targets and workflow_phases_json == "[]":
+    derived_phases = [
+        TARGET_INT_TO_PHASE_LABEL[t]
+        for t in explicit_mf_targets
+        if t in TARGET_INT_TO_PHASE_LABEL
+    ]
+    if derived_phases:
+      workflow_phases_json = json.dumps(derived_phases)
 
   raw_wound = str(
       record.get("raw_wound")
@@ -535,6 +562,15 @@ def upsert_scar(
             "UPDATE scars SET frameworks = ?, diagnostic_codes = ? WHERE id = ?",
             (json.dumps(merged_fw), json.dumps(merged_diag), scar_id),
         )
+    if explicit_mf_targets:
+      cur.execute(
+          "UPDATE scars SET mf_targets = ?, workflow_phases = ? WHERE id = ?",
+          (
+              json.dumps(explicit_mf_targets),
+              workflow_phases_json,
+              scar_id,
+          ),
+      )
     if rebuild_fts and has_fts5:
       populate_scars_fts(cur)
     cur.execute(
@@ -749,3 +785,99 @@ def automate_scar_in_db(
       conn=conn,
       vacuum=vacuum,
   )
+
+
+def delete_scar_from_db(
+    db_path: str,
+    scar_id: str,
+    *,
+    conn: Optional[sqlite3.Connection] = None,
+    vacuum: bool = False,
+) -> Dict[str, Any]:
+  """Atomically delete one scar row, rebuild FTS5, and refresh DB size metadata.
+
+  Acts as the single shared SQLite deletion path across all user and local scar
+  CLIs so ``scars``, ``scars_fts``, and ``meta.db_size_bytes`` stay aligned.
+
+  Args:
+    db_path: Filesystem path to the target SQLite scars database (or
+      ``":memory:"`` when supplying an open in-memory ``conn``).
+    scar_id: Existing canonical scar identifier to delete.
+    conn: Optional open SQLite connection owned by the caller. When provided,
+      this helper reuses it without closing it. The connection must not already
+      have an active transaction because this helper starts ``BEGIN TRANSACTION``.
+    vacuum: When True, runs ``VACUUM`` after committing and before recording
+      ``meta.db_size_bytes``.
+
+  Returns:
+    Dictionary with ``id``, ``db_path``, ``deleted``, and ``db_size_bytes``.
+
+  Raises:
+    ValueError: If ``db_path`` or ``scar_id`` is invalid, if ``db_path`` does
+      not exist on disk (when ``conn`` is None), or if ``scar_id`` is absent.
+    sqlite3.OperationalError: If SQLite fails during deletion or transaction
+      handling.
+  """
+  if not isinstance(db_path, str) or not db_path.strip() or "\x00" in db_path:
+    raise ValueError("db_path must be a non-empty filesystem path.")
+  stripped_path = db_path.strip()
+  owns_conn = conn is None
+  if not owns_conn and stripped_path == ":memory:":
+    abs_db_path = ":memory:"
+  else:
+    abs_db_path = os.path.abspath(os.path.expanduser(stripped_path))
+  if owns_conn and not os.path.isfile(abs_db_path):
+    raise ValueError(f"Scars database not found at '{abs_db_path}'.")
+
+  if (
+      not isinstance(scar_id, str)
+      or not scar_id.strip()
+      or "\n" in scar_id
+      or "\r" in scar_id
+      or "\x00" in scar_id
+  ):
+    raise ValueError("Scar ID must be a non-empty single-line string.")
+  clean_id = scar_id.strip()
+
+  active_conn = sqlite3.connect(abs_db_path) if owns_conn else conn
+  assert active_conn is not None
+  try:
+    active_conn.execute("PRAGMA foreign_keys = ON")
+    cur = active_conn.cursor()
+    if owns_conn:
+      has_fts5 = init_scars_db_schema(active_conn)
+    else:
+      cur.execute(
+          "SELECT 1 FROM sqlite_master WHERE type='table' AND name='scars_fts'"
+      )
+      has_fts5 = cur.fetchone() is not None
+
+    cur.execute("SELECT 1 FROM scars WHERE id = ?", (clean_id,))
+    if cur.fetchone() is None:
+      raise ValueError(
+          f"Scar '{clean_id}' does not exist in '{abs_db_path}'."
+      )
+
+    cur.execute("BEGIN TRANSACTION")
+    try:
+      cur.execute("DELETE FROM scars WHERE id = ?", (clean_id,))
+      if has_fts5:
+        populate_scars_fts(cur)
+      active_conn.commit()
+    except Exception:
+      if active_conn.in_transaction:
+        active_conn.rollback()
+      raise
+
+    if vacuum:
+      active_conn.execute("VACUUM")
+    db_size = update_db_size_meta(active_conn, abs_db_path)
+    return {
+        "id": clean_id,
+        "db_path": abs_db_path,
+        "deleted": True,
+        "db_size_bytes": db_size,
+    }
+  finally:
+    if owns_conn:
+      active_conn.close()
