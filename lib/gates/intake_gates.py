@@ -13,7 +13,11 @@ import re
 import subprocess
 from typing import Callable, Optional, TextIO
 
-from lib.active_state import ActiveStateStore, COMPACTION_CURSOR_FILENAME
+from lib.active_state import (
+    ActiveStateStore,
+    COMPACTION_CURSOR_FILENAME,
+    FINISH_ALERT_PENDING_FILENAME,
+)
 from lib.config import resolve_workflow_config
 from lib.forges.registry import (
     detect_forge_from_remote_url,
@@ -409,7 +413,11 @@ def run_intake_gate(
         pass
 
   if os.path.isdir(state_dir):
-    for stale_name in ("active_subagent.json", COMPACTION_CURSOR_FILENAME):
+    for stale_name in (
+        "active_subagent.json",
+        COMPACTION_CURSOR_FILENAME,
+        FINISH_ALERT_PENDING_FILENAME,
+    ):
       stale_path = os.path.join(state_dir, stale_name)
       if os.path.isfile(stale_path):
         try:

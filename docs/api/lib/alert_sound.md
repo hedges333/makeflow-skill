@@ -42,6 +42,7 @@ Attributes:
   backend: Selected backend name, or ``""`` when skipped or unavailable.
   resolved_path: Resolved audio file path or ``"/dev/tty"``.
   reason: Short diagnostic note explaining success or skip reason.
+  flashed: True when an originating-terminal visual flash was triggered.
 
 ### `class PlayAlertScript(BaseScript)`
 
@@ -71,6 +72,74 @@ Returns:
   ``--test`` playback fails to play.
 
 ## Functions
+
+### `resolve_alert_log_path(raw_log_file: str, *, base_dir: Optional[str] = None, home_dir: Optional[str] = None, workspace_dir: Optional[str] = None) -> str`
+
+Resolves ``notifications.logFile`` into a normalized path or empty string.
+
+Args:
+  raw_log_file: Configured ``notifications.logFile`` string.
+  base_dir: Base directory for relative paths declared in config layers.
+  home_dir: Optional home directory override for tilde expansion.
+  workspace_dir: Optional workspace fallback when ``base_dir`` is omitted.
+
+Returns:
+  Normalized absolute alert log path, or ``""`` when disabled.
+
+### `append_alert_log_entry(log_path: str, record: Mapping[str, Any], *, env: Optional[Mapping[str, str]] = None, max_lines: int = ALERT_LOG_MAX_LINES, trim_to_lines: int = ALERT_LOG_TRIM_TO_LINES, max_bytes: int = ALERT_LOG_MAX_BYTES) -> bool`
+
+Appends one JSONL audit record to ``log_path`` with bounded rolling trim.
+
+Never writes to ``stdout`` or ``stderr`` and fails open silently on any
+filesystem error. Skips writes when ``MAKEFLOW_DISABLE_ALERTS=1`` is active.
+
+Args:
+  log_path: Target JSONL log file path.
+  record: Serializable dictionary of alert diagnostic fields.
+  env: Optional environment mapping override.
+  max_lines: Maximum retained lines before rolling trim triggers.
+  trim_to_lines: Target newest line count retained after a rolling trim.
+  max_bytes: Maximum log file byte size before rolling trim triggers.
+
+Returns:
+  True when the record was appended cleanly, else False.
+
+### `flash_terminal_detached(*, env: Optional[Mapping[str, str]] = None, duration_ms: int = DEFAULT_FLASH_DURATION_MS, pty_resolver: Optional[Callable[[], Optional[str]]] = None, popen_fn: Optional[Callable[..., Any]] = None, platform_name: Optional[str] = None) -> bool`
+
+Emits a detached DEC reverse-video visual bell pulse on the originating PTY.
+
+Resolves the outer ancestor PTY or ``/dev/tty`` inside the caller process,
+then spawns a detached Python child with an allowlisted minimal environment
+that writes ``\x1b[?5h``, sleeps ``duration_ms``, and restores ``\x1b[?5l``
+inside a ``finally`` block. Never writes escape bytes to ``stdout`` or
+``stderr`` and fails open silently when no PTY exists.
+
+Args:
+  env: Optional environment mapping override.
+  duration_ms: Reverse-video pulse duration in milliseconds (clamped 10..2000).
+  pty_resolver: Optional callback replacing ``resolve_direct_pty_path``.
+  popen_fn: Optional ``subprocess.Popen`` replacement for testing.
+  platform_name: Optional platform string override for testing.
+
+Returns:
+  True when the detached flash process was spawned, else False.
+
+### `flash_terminal_sync(*, env: Optional[Mapping[str, str]] = None, duration_ms: int = DEFAULT_FLASH_DURATION_MS, pty_resolver: Optional[Callable[[], Optional[str]]] = None, write_fn: Optional[Callable[[str, str], bool]] = None, sleep_fn: Optional[Callable[[float], None]] = None) -> bool`
+
+Emits a synchronous DEC reverse-video pulse for interactive ``--test`` diagnostics.
+
+Always writes ``\x1b[?5l`` inside a ``finally`` block after enabling reverse
+video so an interrupted flash never leaves the terminal inverted.
+
+Args:
+  env: Optional environment mapping override.
+  duration_ms: Reverse-video pulse duration in milliseconds (clamped 10..2000).
+  pty_resolver: Optional callback replacing ``resolve_direct_pty_path``.
+  write_fn: Optional direct-PTY writer replacing ``write_escape_to_pty``.
+  sleep_fn: Optional sleep function replacing ``time.sleep``.
+
+Returns:
+  True when the pulse started and completed on a valid PTY, else False.
 
 ### `resolve_sound_target(raw_sound_file: str, *, base_dir: Optional[str] = None, plugin_root: Optional[str] = None, home_dir: Optional[str] = None, workspace_dir: Optional[str] = None) -> ResolvedSoundTarget`
 
@@ -145,7 +214,35 @@ Args:
 Returns:
   ``PlaybackOutcome`` describing execution result and selected backend.
 
-### `maybe_play_pre_tool_alert(payload: Any, result: Any, *, env: Optional[Mapping[str, str]] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, which_fn: Optional[Callable[[str], Optional[str]]] = None, popen_fn: Optional[Callable[..., Any]] = None, tty_writer: Optional[Callable[[bytes], bool]] = None) -> PlaybackOutcome`
+### `write_finish_alert_marker(state_dir: str, ticket_id: str = '') -> bool`
+
+Atomically writes the one-shot Target 90 completion alert marker.
+
+Records ``.workflow/state/.finish_alert_pending`` so the closing Target 90
+``Stop`` hook plays ``notifications.finishSoundFile`` once even after
+``active_target.json`` transitions to ``COMPLETE``.
+
+Args:
+  state_dir: Path to the ``.workflow/state`` directory.
+  ticket_id: Optional completed ticket identifier.
+
+Returns:
+  True when the marker file was written, else False.
+
+### `consume_finish_alert_marker(state_dir: str) -> Optional[Dict[str, Any]]`
+
+Atomically consumes the one-shot Target 90 completion alert marker.
+
+Reads marker metadata and unlinks ``.finish_alert_pending`` so only the
+single hook process that wins the unlink plays the completion sound.
+
+Args:
+  state_dir: Path to the ``.workflow/state`` directory.
+
+Returns:
+  Parsed marker dictionary when this caller consumed the marker, else ``None``.
+
+### `maybe_play_pre_tool_alert(payload: Any, result: Any, *, env: Optional[Mapping[str, str]] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, which_fn: Optional[Callable[[str], Optional[str]]] = None, popen_fn: Optional[Callable[..., Any]] = None, tty_writer: Optional[Callable[[bytes], bool]] = None, pty_resolver: Optional[Callable[[], Optional[str]]] = None, flash_fn: Optional[Callable[[], bool]] = None) -> PlaybackOutcome`
 
 Evaluates ``PreToolUse`` alert gates and spawns detached playback when warranted.
 
@@ -153,7 +250,9 @@ Plays only when ``notifications.onAskQuestion`` is True and either:
 - The tool is ``ask_question`` (or ``question``) with final decision ``"allow"``.
 - Any guarded tool returns final decision ``"ask"`` or ``"force_ask"``.
 Never plays on ``"deny"``, speculative ``readOnly``/``checkOnly`` checks, or
-inactive tickets when ``activeTicketOnly`` is True.
+inactive tickets when ``activeTicketOnly`` is True. Triggers a detached
+terminal flash when ``played`` and ``notifications.flashTerminal`` are True,
+and appends a rolling JSONL log entry when ``notifications.logFile`` is set.
 
 Args:
   payload: Decoded Antigravity ``PreToolUse`` hook payload dictionary.
@@ -165,11 +264,13 @@ Args:
   which_fn: Optional ``shutil.which`` override for testing.
   popen_fn: Optional ``subprocess.Popen`` override for testing.
   tty_writer: Optional ``/dev/tty`` writer override for testing.
+  pty_resolver: Optional direct PTY resolver override for testing.
+  flash_fn: Optional terminal flash callback override for testing.
 
 Returns:
-  ``PlaybackOutcome`` indicating whether detached playback started.
+  ``PlaybackOutcome`` indicating whether detached playback and flash started.
 
-### `maybe_play_stop_alert(payload: Any, result: Any, *, env: Optional[Mapping[str, str]] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, which_fn: Optional[Callable[[str], Optional[str]]] = None, popen_fn: Optional[Callable[..., Any]] = None, tty_writer: Optional[Callable[[bytes], bool]] = None) -> PlaybackOutcome`
+### `maybe_play_stop_alert(payload: Any, result: Any, *, env: Optional[Mapping[str, str]] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, which_fn: Optional[Callable[[str], Optional[str]]] = None, popen_fn: Optional[Callable[..., Any]] = None, tty_writer: Optional[Callable[[bytes], bool]] = None, pty_resolver: Optional[Callable[[], Optional[str]]] = None, flash_fn: Optional[Callable[[], bool]] = None) -> PlaybackOutcome`
 
 Evaluates ``Stop`` hook alert gates and spawns detached playback when warranted.
 
@@ -178,13 +279,16 @@ Requires every precondition:
 2. ``fullyIdle`` is ``True``.
 3. ``terminationReason`` is a normal human-facing stop (excluding
    ``"USER_CANCELED"`` and ``"TERMINAL_STEP_TYPE"``) or an error/limit stop.
-4. No subagent is active or pending wakeup in ``active_subagent.json``.
+4. No subagent payload markers or active subagent wait exist.
 5. When ``transcriptPath`` is readable and non-empty, it contains at least one
-   human ``USER_INPUT`` step. The final ``PLANNER_RESPONSE`` step in the
-   current turn did not invoke the ``finish`` tool.
+   human operator ``USER_INPUT`` step, the final ``PLANNER_RESPONSE`` step in
+   the current turn did not invoke ``finish``, and no background
+   ``run_command`` task ID in the current turn remains unresolved.
 6. Matching ``onStop`` (normal stop reasons) or ``onError`` (error/limit
    stop reasons) toggle is True.
-7. Active ticket exists when ``activeTicketOnly`` is True.
+7. Either a one-shot Target 90 ``.finish_alert_pending`` marker is consumed
+   (playing ``notifications.finishSoundFile``) or an active ticket exists when
+   ``activeTicketOnly`` is True (playing ``notifications.soundFile``).
 
 Args:
   payload: Decoded Antigravity ``Stop`` hook payload dictionary.
@@ -196,9 +300,11 @@ Args:
   which_fn: Optional ``shutil.which`` override for testing.
   popen_fn: Optional ``subprocess.Popen`` override for testing.
   tty_writer: Optional ``/dev/tty`` writer override for testing.
+  pty_resolver: Optional direct PTY resolver override for testing.
+  flash_fn: Optional terminal flash callback override for testing.
 
 Returns:
-  ``PlaybackOutcome`` indicating whether detached playback started.
+  ``PlaybackOutcome`` indicating whether detached playback and flash started.
 
 ### `main(args: Optional[Sequence[str]] = None, stdout: Optional[TextIO] = None, stderr: Optional[TextIO] = None, stdin: Optional[TextIO] = None) -> int`
 

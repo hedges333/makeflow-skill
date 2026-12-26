@@ -2401,6 +2401,50 @@ class TestDirectTtyHookTitleDelivery(unittest.TestCase):
     self.assertFalse(ok)
     self.assertEqual(applied, "")
 
+  def test_resolve_direct_pty_path_and_write_escape_to_pty(self):
+    """GH-692: Shared direct-PTY helpers respect MAKEFLOW_DISABLE_TERMINAL_TITLE and reject non-TTYs."""
+    from lib.terminal_title import resolve_direct_pty_path, write_escape_to_pty
+
+    # 1. Opt-out via MAKEFLOW_DISABLE_TERMINAL_TITLE=1 returns None
+    with patch("lib.terminal_title.find_ancestor_pty", return_value="/dev/pts/9"):
+      self.assertIsNone(
+          resolve_direct_pty_path(env={"MAKEFLOW_DISABLE_TERMINAL_TITLE": "1"})
+      )
+      self.assertEqual(
+          resolve_direct_pty_path(env={}),
+          "/dev/pts/9",
+      )
+
+    # 2. Falls back to /dev/tty when ancestor PTY is absent and _probe_dev_tty is True
+    with (
+        patch("lib.terminal_title.find_ancestor_pty", return_value=None),
+        patch("lib.terminal_title._probe_dev_tty", return_value=True),
+    ):
+      self.assertEqual(resolve_direct_pty_path(env={}), "/dev/tty")
+
+    # 3. Returns None when neither ancestor PTY nor /dev/tty is available
+    with (
+        patch("lib.terminal_title.find_ancestor_pty", return_value=None),
+        patch("lib.terminal_title._probe_dev_tty", return_value=False),
+    ):
+      self.assertIsNone(resolve_direct_pty_path(env={}))
+
+    # 4. write_escape_to_pty writes cleanly to a real PTY slave and rejects regular files
+    master_fd, slave_fd = os.openpty()
+    try:
+      slave_name = os.ttyname(slave_fd)
+      ok = write_escape_to_pty(slave_name, "\x1b[?5h")
+      self.assertTrue(ok)
+      self.assertEqual(self._read_pty_nonblocking(master_fd), "\x1b[?5h")
+    finally:
+      os.close(slave_fd)
+      os.close(master_fd)
+
+    regular_file = os.path.join(self.temp_dir, "plain.txt")
+    with open(regular_file, "w", encoding="utf-8") as fh:
+      fh.write("")
+    self.assertFalse(write_escape_to_pty(regular_file, "\x1b[?5h"))
+
 
 if __name__ == "__main__":
   unittest.main()

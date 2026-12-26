@@ -16,6 +16,7 @@ from typing import Any, Dict, FrozenSet, List, Optional, Tuple, Union
 ACTIVE_TARGET_FILENAME = "active_target.json"
 COMPACTION_CURSOR_FILENAME = "compaction_cursor.json"
 TICKET_JSON_FILENAME = "10_ticket.json"
+FINISH_ALERT_PENDING_FILENAME = ".finish_alert_pending"
 
 VALID_ACTIVE_STATUSES: FrozenSet[str] = frozenset({
     "ACTIVE",

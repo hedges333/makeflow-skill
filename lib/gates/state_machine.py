@@ -2234,6 +2234,13 @@ def _finalize_completed_ticket(
       )
   )
 
+  try:
+    from lib.alert_sound import write_finish_alert_marker
+
+    write_finish_alert_marker(state_dir, ticket_id=ticket_id)
+  except (ImportError, OSError):
+    pass
+
   if os.path.isdir(ws):
     try:
       mutex = WorkspaceMutex(repo_root=ws)

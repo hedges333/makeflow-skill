@@ -83,8 +83,11 @@
     "promptOnFinish": true
   },
   "notifications": {
-    "$comment": "Optional audio alert notifications for ask_question, hook ask/force_ask gates, and idle Stop turns. Set soundFile to a bundled CC0 sound name (ui_interaction_bell default, bell_hit, horns_tada, satisfy_fx, synth_trumpet_reverb, victory_fanfare), a file path (absolute, ~, or relative), 'bell' for /dev/tty terminal bell, or ''/'off'/'none' to disable. Env overrides: MAKEFILE_WORKFLOW_NOTIFICATIONS_SOUND_FILE, MAKEFILE_WORKFLOW_NOTIFICATIONS_ON_ASK_QUESTION, MAKEFILE_WORKFLOW_NOTIFICATIONS_ON_STOP, MAKEFILE_WORKFLOW_NOTIFICATIONS_ON_ERROR, MAKEFILE_WORKFLOW_NOTIFICATIONS_ACTIVE_TICKET_ONLY, and MAKEFLOW_DISABLE_ALERTS.",
+    "$comment": "Optional audio alert notifications, Target 90 completion chime, rolling audit log, and originating-PTY terminal flash. Set soundFile (default ui_interaction_bell) or finishSoundFile (default horns_tada) to a bundled CC0 sound name (ui_interaction_bell, bell_hit, horns_tada, satisfy_fx, synth_trumpet_reverb, victory_fanfare), a file path (absolute, ~, or relative), 'bell' for /dev/tty terminal bell, or ''/'off'/'none' to disable. Set logFile (default ~/.workflow/alerts.log) to a log path or ''/'off'/'none' to disable JSONL audit logs. Set flashTerminal (default true) to emit a detached DEC reverse-video pulse on the originating PTY when an alert plays. Env overrides: MAKEFILE_WORKFLOW_NOTIFICATIONS_SOUND_FILE, MAKEFILE_WORKFLOW_NOTIFICATIONS_FINISH_SOUND_FILE, MAKEFILE_WORKFLOW_NOTIFICATIONS_LOG_FILE, MAKEFILE_WORKFLOW_NOTIFICATIONS_FLASH_TERMINAL, MAKEFILE_WORKFLOW_NOTIFICATIONS_ON_ASK_QUESTION, MAKEFILE_WORKFLOW_NOTIFICATIONS_ON_STOP, MAKEFILE_WORKFLOW_NOTIFICATIONS_ON_ERROR, MAKEFILE_WORKFLOW_NOTIFICATIONS_ACTIVE_TICKET_ONLY, and MAKEFLOW_DISABLE_ALERTS.",
     "soundFile": "ui_interaction_bell",
+    "finishSoundFile": "horns_tada",
+    "logFile": "~/.workflow/alerts.log",
+    "flashTerminal": true,
     "onAskQuestion": true,
     "onStop": true,
     "onError": true,

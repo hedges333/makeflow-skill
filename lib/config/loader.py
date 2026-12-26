@@ -6,7 +6,7 @@ mapping so tests run hermetically without mutating ``os.environ``.
 """
 
 import copy
-from dataclasses import replace
+from dataclasses import dataclass, replace
 import json
 import os
 from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
@@ -21,6 +21,8 @@ from lib.config.agent_paths import (
 from lib.config.defaults import (
     DB_ENV_MAPPINGS,
     DEFAULT_WORKFLOW_CONFIG,
+    NOTIFICATIONS_FINISH_SOUND_FILE_ENV_VAR,
+    NOTIFICATIONS_LOG_FILE_ENV_VAR,
     NOTIFICATIONS_SOUND_FILE_ENV_VAR,
     PLANNING_BDD_MODE_ENV_VAR,
     PLUGIN_ROOT,
@@ -222,6 +224,35 @@ def load_default_config(plugin_root=None):
       except (OSError, json.JSONDecodeError, UnicodeDecodeError):
         pass
   return copy.deepcopy(DEFAULT_WORKFLOW_CONFIG)
+
+
+@dataclass(frozen=True)
+class NotificationsConfigBundle:
+  """Immutable cascaded notifications settings paired with per-field base directories.
+
+  Attributes:
+    config: Normalized ``notifications`` configuration dictionary.
+    sound_base_dir: Base directory for relative ``notifications.soundFile`` paths.
+    finish_sound_base_dir: Base directory for relative
+      ``notifications.finishSoundFile`` paths.
+    log_base_dir: Base directory for relative ``notifications.logFile`` paths.
+    source: Human-readable label describing the active config layers and env overrides.
+  """
+
+  config: Dict[str, Any]
+  sound_base_dir: str
+  finish_sound_base_dir: str
+  log_base_dir: str
+  source: str
+
+
+def _layer_base_dir(layer_kind: str, cfg_path: str) -> Optional[str]:
+  """Returns the declaring base directory for a cascaded config layer."""
+  if layer_kind == "user_global":
+    return os.path.dirname(cfg_path)
+  if layer_kind == "project_local":
+    return os.path.dirname(os.path.dirname(cfg_path))
+  return None
 
 
 class WorkflowConfigLoader:
@@ -502,21 +533,21 @@ class WorkflowConfigLoader:
     cfg, _ = self.get_workflow_config(workspace_paths)
     return cfg["guards"]["schedulePollMode"]
 
-  def load_notifications_config(
+  def load_notifications_bundle(
       self, payload: Optional[Mapping[str, Any]] = None
-  ) -> Tuple[Dict[str, Any], str, str]:
-    """Loads cascaded ``notifications`` settings, sound base dir, and source label.
+  ) -> NotificationsConfigBundle:
+    """Loads cascaded ``notifications`` settings with per-field declaring base dirs.
 
-    Tracks which configuration layer declared ``notifications.soundFile`` so
-    relative paths anchor to the user-global config directory when set in
-    user-global config, or to the workspace root when set in project-local
-    ``.workflow/config.json`` or ``MAKEFILE_WORKFLOW_NOTIFICATIONS_SOUND_FILE``.
+    Tracks which configuration layer declared ``soundFile``, ``finishSoundFile``,
+    and ``logFile`` so relative paths anchor to the declaring config directory
+    or workspace root for environment overrides.
 
     Args:
       payload: Optional hook payload dictionary containing ``workspacePaths``.
 
     Returns:
-      Tuple of ``(notifications_dict, sound_base_dir, config_source_label)``.
+      ``NotificationsConfigBundle`` containing normalized settings, per-field
+      base directories, and the config source label.
     """
     ctx = self.context
     env_map = self.env
@@ -544,18 +575,24 @@ class WorkflowConfigLoader:
     )
 
     sound_base_dir = eff_plugin_root
+    finish_sound_base_dir = eff_plugin_root
+    log_base_dir = eff_plugin_root
     for (layer_kind, layer_data), (cfg_path, _) in zip(
         loaded_layers, loaded_sources
     ):
       merged_cfg = deep_merge(merged_cfg, layer_data)
       raw_notif = layer_data.get("notifications")
-      if isinstance(raw_notif, dict) and isinstance(
-          raw_notif.get("soundFile"), str
-      ):
-        if layer_kind == "user_global":
-          sound_base_dir = os.path.dirname(cfg_path)
-        elif layer_kind == "project_local":
-          sound_base_dir = os.path.dirname(os.path.dirname(cfg_path))
+      if not isinstance(raw_notif, dict):
+        continue
+      decl_base = _layer_base_dir(layer_kind, cfg_path)
+      if not decl_base:
+        continue
+      if isinstance(raw_notif.get("soundFile"), str):
+        sound_base_dir = decl_base
+      if isinstance(raw_notif.get("finishSoundFile"), str):
+        finish_sound_base_dir = decl_base
+      if isinstance(raw_notif.get("logFile"), str):
+        log_base_dir = decl_base
 
     notifications_cfg = _normalize_notifications_config(
         merged_cfg.get("notifications")
@@ -563,14 +600,20 @@ class WorkflowConfigLoader:
     env_applied = _apply_notifications_env_overrides(
         notifications_cfg, env=env_map
     )
-    if any(var == NOTIFICATIONS_SOUND_FILE_ENV_VAR for var, _ in env_applied):
-      if ws_paths:
-        sound_base_dir = safe_abspath(
-            expand_user_path(ws_paths[0], home_dir=ctx.home_dir)
-        )
-      else:
-        cwd = safe_getcwd()
-        sound_base_dir = cwd if cwd else eff_plugin_root
+    env_vars_applied = {var for var, _ in env_applied}
+    if ws_paths:
+      env_base_dir = safe_abspath(
+          expand_user_path(ws_paths[0], home_dir=ctx.home_dir)
+      )
+    else:
+      cwd = safe_getcwd()
+      env_base_dir = cwd if cwd else eff_plugin_root
+    if NOTIFICATIONS_SOUND_FILE_ENV_VAR in env_vars_applied:
+      sound_base_dir = env_base_dir
+    if NOTIFICATIONS_FINISH_SOUND_FILE_ENV_VAR in env_vars_applied:
+      finish_sound_base_dir = env_base_dir
+    if NOTIFICATIONS_LOG_FILE_ENV_VAR in env_vars_applied:
+      log_base_dir = env_base_dir
 
     source = None
     if len(loaded_sources) == 1:
@@ -580,7 +623,32 @@ class WorkflowConfigLoader:
     if env_applied:
       env_label = "env (" + ", ".join(var for var, _ in env_applied) + ")"
       source = (source + " + " + env_label) if source else env_label
-    return notifications_cfg, sound_base_dir, source or "defaults"
+    return NotificationsConfigBundle(
+        config=notifications_cfg,
+        sound_base_dir=sound_base_dir,
+        finish_sound_base_dir=finish_sound_base_dir,
+        log_base_dir=log_base_dir,
+        source=source or "defaults",
+    )
+
+  def load_notifications_config(
+      self, payload: Optional[Mapping[str, Any]] = None
+  ) -> Tuple[Dict[str, Any], str, str]:
+    """Loads cascaded ``notifications`` settings, sound base dir, and source label.
+
+    Tracks which configuration layer declared ``notifications.soundFile`` so
+    relative paths anchor to the user-global config directory when set in
+    user-global config, or to the workspace root when set in project-local
+    ``.workflow/config.json`` or ``MAKEFILE_WORKFLOW_NOTIFICATIONS_SOUND_FILE``.
+
+    Args:
+      payload: Optional hook payload dictionary containing ``workspacePaths``.
+
+    Returns:
+      Tuple of ``(notifications_dict, sound_base_dir, config_source_label)``.
+    """
+    bundle = self.load_notifications_bundle(payload)
+    return bundle.config, bundle.sound_base_dir, bundle.source
 
   def resolve_workflow_config(self) -> Dict[str, Any]:
     """Resolves full cascaded workflow configuration including ``agyModelTiers``.
@@ -852,6 +920,40 @@ def load_schedule_poll_mode(payload=None, agent=None, home_dir=None) -> str:
   """
   ctx = PathContext(agent=agent, home_dir=home_dir)
   return WorkflowConfigLoader(context=ctx).load_schedule_poll_mode(payload)
+
+
+def load_notifications_bundle(
+    payload=None,
+    agent=None,
+    home_dir=None,
+    plugin_root=None,
+    workspace_dir=None,
+    *,
+    env: Optional[Mapping[str, str]] = None,
+) -> NotificationsConfigBundle:
+  """Loads cascaded ``notifications`` settings with per-field base directories.
+
+  Args:
+    payload: Optional hook payload dictionary containing ``workspacePaths``.
+    agent: Optional agent profile name for resolving user-global config.
+    home_dir: Optional home directory override for tests.
+    plugin_root: Optional Makeflow plugin root directory override.
+    workspace_dir: Optional workspace directory override.
+    env: Optional environment mapping override.
+
+  Returns:
+    ``NotificationsConfigBundle`` with normalized settings, per-field base
+    directories, and the active config source label.
+  """
+  ctx = PathContext(
+      workspace_dir=workspace_dir,
+      agent=agent,
+      home_dir=home_dir,
+      plugin_root=plugin_root,
+  )
+  return WorkflowConfigLoader(context=ctx, env=env).load_notifications_bundle(
+      payload
+  )
 
 
 def load_notifications_config(
