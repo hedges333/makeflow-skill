@@ -141,9 +141,15 @@
     "promptOnFinish": true
   },
   "notifications": {
-    "$comment": "Audio alert settings for human input pauses",
+    "$comment": "Audio alert, log, and terminal flash settings",
     "$comment_soundFile": "Bundled sound name, file path, 'bell', or ''",
     "soundFile": "ui_interaction_bell",
+    "$comment_finishSoundFile": "Target 90 finish sound name, path, 'bell', or ''",
+    "finishSoundFile": "horns_tada",
+    "$comment_logFile": "Rolling JSONL alert log path, or ''/'off'",
+    "logFile": "~/.workflow/alerts.log",
+    "$comment_flashTerminal": "Flash originating terminal PTY when alert plays",
+    "flashTerminal": true,
     "$comment_onAskQuestion": "Play alert on ask_question and hook prompts",
     "onAskQuestion": true,
     "$comment_onStop": "Play alert when agent stops idle for input",

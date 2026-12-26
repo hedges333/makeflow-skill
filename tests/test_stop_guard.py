@@ -750,7 +750,14 @@ class TestStopHookAlertNotifications(unittest.TestCase):
          mock.patch("lib.alert_sound.subprocess.Popen", side_effect=_fake_popen), \
          mock.patch("lib.alert_sound.sys.platform", "linux"), \
          mock.patch("lib.alert_sound._is_wsl", return_value=False), \
-         mock.patch.dict(os.environ, {}, clear=False):
+         mock.patch.dict(
+             os.environ,
+             {
+                 "MAKEFLOW_DISABLE_TERMINAL_TITLE": "1",
+                 "MAKEFILE_WORKFLOW_NOTIFICATIONS_LOG_FILE": "",
+             },
+             clear=False,
+         ):
       os.environ.pop("MAKEFLOW_DISABLE_ALERTS", None)
       rc = StopGuardScript().execute(
           args=[],
@@ -1431,6 +1438,1020 @@ class TestStopHookAlertNotifications(unittest.TestCase):
           )
           self.assertEqual(dec, {"decision": "allow"})
           self.assertEqual(len(spawned), 1)
+
+  def test_stop_guard_suppresses_pending_background_run_command_and_resumes_after_completion(
+      self,
+  ) -> None:
+    """Suppresses Stop alert while background run_command tasks are unresolved and resumes on completion (GH-692)."""
+    from lib.alert_sound import maybe_play_stop_alert
+
+    with _isolated_workspace(target="T70") as (ws_dir, _state_dir, tr_path, home_dir):
+      sound_file = os.path.join(ws_dir, "chime.mp3")
+      with open(sound_file, "wb") as f:
+        f.write(b"ID3dummy")
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          "w",
+          encoding="utf-8",
+      ) as f:
+        json.dump(
+            {
+                "notifications": {
+                    "soundFile": sound_file,
+                    "logFile": "",
+                    "flashTerminal": False,
+                    "onStop": True,
+                    "onError": True,
+                    "activeTicketOnly": True,
+                }
+            },
+            f,
+        )
+
+      def _eval_stop():
+        spawned = []
+        outcome = maybe_play_stop_alert(
+            {
+                "workspacePaths": [ws_dir],
+                "transcriptPath": tr_path,
+                "fullyIdle": True,
+                "terminationReason": "NO_TOOL_CALL",
+            },
+            {"decision": "allow"},
+            env={},
+            home_dir=home_dir,
+            which_fn=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None,
+            popen_fn=lambda argv, **kw: spawned.append((argv, kw)),
+        )
+        return outcome, spawned
+
+      # 1. Single unresolved background run_command suppresses with pending_background_task
+      _write_jsonl(
+          tr_path,
+          [
+              {"step_index": 0, "type": "USER_INPUT", "content": "Poll CI"},
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "",
+                  "tool_calls": [
+                      {"name": "run_command", "args": {"CommandLine": "wait_ci.py"}}
+                  ],
+              },
+              {
+                  "step_index": 2,
+                  "type": "GENERIC",
+                  "content": (
+                      "Created At: 2026-12-25T13:51:42Z\n"
+                      "Completed At: 2026-12-25T13:51:42Z\n"
+                      "Tool is running as a background task with task id: bg-ci-42"
+                  ),
+              },
+              {
+                  "step_index": 3,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Waiting for wait_ci.py to finish.",
+                  "tool_calls": [],
+              },
+          ],
+      )
+      outcome, spawned = _eval_stop()
+      self.assertFalse(outcome.played)
+      self.assertEqual(outcome.reason, "pending_background_task")
+      self.assertEqual(spawned, [])
+
+      # 2. Partial completion (bg-1 finishes, bg-2 still pending; Reminder does not clear bg-2)
+      _write_jsonl(
+          tr_path,
+          [
+              {"step_index": 0, "type": "USER_INPUT", "content": "Run checks"},
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "",
+                  "tool_calls": [
+                      {"name": "run_command", "args": {"CommandLine": "cmd1"}},
+                      {"name": "run_command", "args": {"CommandLine": "cmd2"}},
+                  ],
+              },
+              {
+                  "step_index": 2,
+                  "type": "GENERIC",
+                  "content": "Tool is running as a background task with task id: bg-1",
+              },
+              {
+                  "step_index": 3,
+                  "type": "GENERIC",
+                  "content": "Tool is running as a background task with task id: bg-2",
+              },
+              {
+                  "step_index": 4,
+                  "type": "SYSTEM_MESSAGE",
+                  "content": "Background task bg-1 exited with code 0.",
+              },
+              {
+                  "step_index": 5,
+                  "type": "SYSTEM_MESSAGE",
+                  "content": "Reminder: background task bg-2 is still running.",
+              },
+              {
+                  "step_index": 6,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Still waiting for bg-2.",
+                  "tool_calls": [],
+              },
+          ],
+      )
+      outcome, spawned = _eval_stop()
+      self.assertFalse(outcome.played)
+      self.assertEqual(outcome.reason, "pending_background_task")
+      self.assertEqual(spawned, [])
+
+      # 3. Once bg-2 completion SYSTEM_MESSAGE arrives, legitimate human pause plays normally
+      _write_jsonl(
+          tr_path,
+          [
+              {"step_index": 0, "type": "USER_INPUT", "content": "Run checks"},
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "",
+                  "tool_calls": [
+                      {"name": "run_command", "args": {"CommandLine": "cmd2"}}
+                  ],
+              },
+              {
+                  "step_index": 2,
+                  "type": "GENERIC",
+                  "content": "Tool is running as a background task with task id: bg-2",
+              },
+              {
+                  "step_index": 3,
+                  "type": "SYSTEM_MESSAGE",
+                  "content": "Background task bg-2 finished with exit code 0.",
+              },
+              {
+                  "step_index": 4,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "CI checks passed. Ready for landing approval.",
+                  "tool_calls": [],
+              },
+          ],
+      )
+      outcome, spawned = _eval_stop()
+      self.assertTrue(outcome.played)
+      self.assertEqual(len(spawned), 1)
+
+      # 4. Synchronous command output, read_file, or prose quoting the phrase does not suppress
+      _write_jsonl(
+          tr_path,
+          [
+              {"step_index": 0, "type": "USER_INPUT", "content": "Read issue"},
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "",
+                  "tool_calls": [
+                      {"name": "run_command", "args": {"CommandLine": "gh issue view 692"}},
+                      {"name": "read_file", "args": {"Path": "lib/alert_sound.py"}},
+                  ],
+              },
+              {
+                  "step_index": 2,
+                  "type": "GENERIC",
+                  "content": (
+                      "Command exited with code 0.\n\nCommand output:\n"
+                      "Tool is running as a background task with task id: doc-example-1"
+                  ),
+              },
+              {
+                  "step_index": 3,
+                  "type": "GENERIC",
+                  "content": (
+                      "Showing lines 1-3 of 3\n"
+                      "Tool is running as a background task with task id: read-file-2"
+                  ),
+              },
+              {
+                  "step_index": 4,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Tool is running as a background task with task id: prose-3",
+                  "tool_calls": [],
+              },
+          ],
+      )
+      outcome, spawned = _eval_stop()
+      self.assertTrue(outcome.played)
+      self.assertEqual(len(spawned), 1)
+
+      # 5. Explicitly killing a background task via manage_task clears pending suppression
+      _write_jsonl(
+          tr_path,
+          [
+              {"step_index": 0, "type": "USER_INPUT", "content": "Cancel task"},
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "",
+                  "tool_calls": [
+                      {"name": "run_command", "args": {"CommandLine": "sleep 999"}}
+                  ],
+              },
+              {
+                  "step_index": 2,
+                  "type": "GENERIC",
+                  "content": "Tool is running as a background task with task id: bg-kill-1",
+              },
+              {
+                  "step_index": 3,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "",
+                  "tool_calls": [
+                      {
+                          "name": "manage_task",
+                          "args": {"Action": "kill", "TaskId": "bg-kill-1"},
+                      }
+                  ],
+              },
+              {
+                  "step_index": 4,
+                  "type": "GENERIC",
+                  "content": "Task bg-kill-1 terminated.",
+              },
+              {
+                  "step_index": 5,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Stopped the task. How should we proceed?",
+                  "tool_calls": [],
+              },
+          ],
+      )
+      outcome, spawned = _eval_stop()
+      self.assertTrue(outcome.played)
+      self.assertEqual(len(spawned), 1)
+
+  def test_stop_guard_hardens_post_wakeup_child_subagent_stop_races(
+      self,
+  ) -> None:
+    """Suppresses child Stop races via payload fields, mismatched transcriptPath, and non-human USER_INPUT source (GH-692)."""
+    from lib.alert_sound import maybe_play_stop_alert
+    from lib.guards.turn_boundary import record_active_subagent
+
+    with _isolated_workspace(target="T40") as (ws_dir, state_dir, tr_path, home_dir):
+      sound_file = os.path.join(ws_dir, "chime.mp3")
+      with open(sound_file, "wb") as f:
+        f.write(b"ID3dummy")
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          "w",
+          encoding="utf-8",
+      ) as f:
+        json.dump(
+            {
+                "notifications": {
+                    "soundFile": sound_file,
+                    "logFile": "",
+                    "flashTerminal": False,
+                    "onStop": True,
+                    "onError": True,
+                    "activeTicketOnly": True,
+                }
+            },
+            f,
+        )
+
+      # 1. Payload subagent metadata suppresses even without active_subagent.json or transcript
+      for extra in (
+          {"isSubagent": True},
+          {"parentConversationId": "parent-cid-1"},
+          {"subagentType": "adversarial-critic"},
+      ):
+        with self.subTest(payload_extra=extra):
+          spawned = []
+          payload = {
+              "workspacePaths": [ws_dir],
+              "fullyIdle": True,
+              "terminationReason": "NO_TOOL_CALL",
+              **extra,
+          }
+          outcome = maybe_play_stop_alert(
+              payload,
+              {"decision": "allow"},
+              env={},
+              home_dir=home_dir,
+              which_fn=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None,
+              popen_fn=lambda argv, **kw: spawned.append((argv, kw)),
+          )
+          self.assertFalse(outcome.played)
+          self.assertEqual(outcome.reason, "subagent_payload")
+          self.assertEqual(spawned, [])
+
+      # 2. Mismatched transcriptPath with omitted conversationId while active_subagent.json exists
+      sup_tr = os.path.join(ws_dir, "supervisor_transcript.jsonl")
+      child_tr = os.path.join(ws_dir, "child_transcript.jsonl")
+      _write_jsonl(
+          sup_tr,
+          [
+              {"step_index": 0, "type": "USER_INPUT", "content": "Review"},
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "",
+                  "tool_calls": [
+                      {
+                          "name": "invoke_subagent",
+                          "args": {"TypeName": "adversarial-critic"},
+                      }
+                  ],
+              },
+          ],
+      )
+      _write_jsonl(
+          child_tr,
+          [
+              {"step_index": 0, "type": "USER_INPUT", "content": "Audit diff"},
+              {
+                  "step_index": 5,
+                  "type": "SYSTEM_MESSAGE",
+                  "content": "Internal child message.",
+              },
+              {
+                  "step_index": 6,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Done.",
+                  "tool_calls": [],
+              },
+          ],
+      )
+      record_active_subagent(
+          state_dir,
+          "sup-cid-1",
+          "adversarial-critic",
+          transcript_path=sup_tr,
+      )
+      spawned = []
+      outcome = maybe_play_stop_alert(
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": child_tr,
+              "fullyIdle": True,
+              "terminationReason": "NO_TOOL_CALL",
+          },
+          {"decision": "allow"},
+          env={},
+          home_dir=home_dir,
+          which_fn=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None,
+          popen_fn=lambda argv, **kw: spawned.append((argv, kw)),
+      )
+      self.assertFalse(outcome.played)
+      self.assertEqual(outcome.reason, "subagent_active")
+      self.assertEqual(spawned, [])
+
+      # Clear active_subagent.json to simulate post-wakeup child Stop race
+      os.unlink(os.path.join(state_dir, "active_subagent.json"))
+
+      # 3. Non-human USER_INPUT sources (SUBAGENT, AGENT, WORKFLOW) suppress as non_human_transcript
+      for src in ("SUBAGENT", "AGENT", "TOOL", "WORKFLOW"):
+        with self.subTest(user_input_source=src):
+          _write_jsonl(
+              tr_path,
+              [
+                  {
+                      "step_index": 0,
+                      "type": "USER_INPUT",
+                      "source": src,
+                      "content": "Run adversarial review.",
+                  },
+                  {
+                      "step_index": 1,
+                      "type": "PLANNER_RESPONSE",
+                      "content": "Review sent to supervisor.",
+                      "tool_calls": [],
+                  },
+              ],
+          )
+          spawned = []
+          outcome = maybe_play_stop_alert(
+              {
+                  "workspacePaths": [ws_dir],
+                  "transcriptPath": tr_path,
+                  "fullyIdle": True,
+                  "terminationReason": "NO_TOOL_CALL",
+              },
+              {"decision": "allow"},
+              env={},
+              home_dir=home_dir,
+              which_fn=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None,
+              popen_fn=lambda argv, **kw: spawned.append((argv, kw)),
+          )
+          self.assertFalse(outcome.played)
+          self.assertEqual(outcome.reason, "non_human_transcript")
+          self.assertEqual(spawned, [])
+
+  def test_stop_guard_plays_one_shot_finish_sound_after_make_finish_under_active_ticket_only(
+      self,
+  ) -> None:
+    """make finish writes one-shot finish marker; closing Stop plays finishSoundFile once then stays silent (GH-692)."""
+    from lib.active_state import FINISH_ALERT_PENDING_FILENAME
+    from lib.alert_sound import maybe_play_stop_alert
+    from lib.config.agent_paths import AgentPathRegistry
+    from lib.gates.state_machine import _finalize_completed_ticket
+
+    with _isolated_workspace(target="T90") as (ws_dir, state_dir, tr_path, home_dir):
+      with open(
+          os.path.join(state_dir, "10_ticket.json"), "w", encoding="utf-8"
+      ) as f:
+        json.dump({"ticket_id": "GH-692", "title": "Alert bells"}, f)
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          "w",
+          encoding="utf-8",
+      ) as f:
+        json.dump(
+            {
+                "notifications": {
+                    "logFile": "",
+                    "flashTerminal": False,
+                    "onStop": True,
+                    "activeTicketOnly": True,
+                }
+            },
+            f,
+        )
+      _write_jsonl(
+          tr_path,
+          [
+              {"step_index": 0, "type": "USER_INPUT", "content": "Finish ticket"},
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "GH-692 complete.",
+                  "tool_calls": [],
+              },
+          ],
+      )
+
+      _finalize_completed_ticket(state_dir, ws_dir, "T90")
+      marker_path = os.path.join(state_dir, FINISH_ALERT_PENDING_FILENAME)
+      self.assertTrue(os.path.isfile(marker_path))
+
+      # 1. Closing Target 90 Stop consumes marker and plays default horns_tada.mp3
+      spawned = []
+      outcome = maybe_play_stop_alert(
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "NO_TOOL_CALL",
+          },
+          {"decision": "allow"},
+          env={},
+          home_dir=home_dir,
+          which_fn=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None,
+          popen_fn=lambda argv, **kw: spawned.append((argv, kw)),
+      )
+      self.assertTrue(outcome.played)
+      self.assertTrue(outcome.resolved_path.endswith("horns_tada.mp3"))
+      self.assertEqual(len(spawned), 1)
+      self.assertFalse(os.path.exists(marker_path))
+
+      # 2. Subsequent idle Stop in completed workspace stays silent
+      spawned.clear()
+      outcome2 = maybe_play_stop_alert(
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "NO_TOOL_CALL",
+          },
+          {"decision": "allow"},
+          env={},
+          home_dir=home_dir,
+          which_fn=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None,
+          popen_fn=lambda argv, **kw: spawned.append((argv, kw)),
+      )
+      self.assertFalse(outcome2.played)
+      self.assertEqual(outcome2.reason, "no_active_ticket")
+      self.assertEqual(spawned, [])
+
+      # 3. Disabling finishSoundFile independently silences completion chime
+      _finalize_completed_ticket(state_dir, ws_dir, "T90")
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          "w",
+          encoding="utf-8",
+      ) as f:
+        json.dump(
+            {
+                "notifications": {
+                    "finishSoundFile": "off",
+                    "logFile": "",
+                    "flashTerminal": False,
+                    "onStop": True,
+                    "activeTicketOnly": True,
+                }
+            },
+            f,
+        )
+      outcome_off = maybe_play_stop_alert(
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "NO_TOOL_CALL",
+          },
+          {"decision": "allow"},
+          env={},
+          home_dir=home_dir,
+          which_fn=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None,
+          popen_fn=lambda argv, **kw: spawned.append((argv, kw)),
+      )
+      self.assertFalse(outcome_off.played)
+      self.assertEqual(outcome_off.reason, "disabled")
+      self.assertFalse(os.path.exists(marker_path))
+
+      # 4. Relative finishSoundFile resolves against its declaring config layer
+      profile = AgentPathRegistry(home_dir=home_dir).get_profile("gemini")
+      global_dir = os.path.dirname(profile.global_config_path)
+      os.makedirs(global_dir, exist_ok=True)
+      custom_tada = os.path.join(global_dir, "my_tada.mp3")
+      with open(custom_tada, "wb") as f:
+        f.write(b"ID3tada")
+      with open(profile.global_config_path, "w", encoding="utf-8") as f:
+        json.dump({"notifications": {"finishSoundFile": "my_tada.mp3"}}, f)
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          "w",
+          encoding="utf-8",
+      ) as f:
+        json.dump(
+            {
+                "notifications": {
+                    "soundFile": "local_only.mp3",
+                    "logFile": "",
+                    "flashTerminal": False,
+                    "onStop": True,
+                    "activeTicketOnly": True,
+                }
+            },
+            f,
+        )
+      _finalize_completed_ticket(state_dir, ws_dir, "T90")
+      spawned.clear()
+      outcome_rel = maybe_play_stop_alert(
+          {
+              "workspacePaths": [ws_dir],
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "NO_TOOL_CALL",
+          },
+          {"decision": "allow"},
+          agent="gemini",
+          env={},
+          home_dir=home_dir,
+          which_fn=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None,
+          popen_fn=lambda argv, **kw: spawned.append((argv, kw)),
+      )
+      self.assertTrue(outcome_rel.played)
+      self.assertEqual(
+          os.path.normpath(outcome_rel.resolved_path),
+          os.path.normpath(custom_tada),
+      )
+
+  def test_stop_guard_tracks_slash_task_ids_and_logs_and_flashes_on_ring(
+      self,
+  ) -> None:
+    """Tracks Antigravity slash task IDs, logs 14-field JSONL records, and flashes terminal on ring (GH-692)."""
+    from lib.alert_sound import maybe_play_stop_alert
+
+    with _isolated_workspace(target="T70") as (ws_dir, _state_dir, tr_path, home_dir):
+      sound_file = os.path.join(ws_dir, "chime.mp3")
+      with open(sound_file, "wb") as f:
+        f.write(b"ID3dummy")
+      log_file = os.path.join(ws_dir, "alerts.log")
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          "w",
+          encoding="utf-8",
+      ) as f:
+        json.dump(
+            {
+                "notifications": {
+                    "soundFile": sound_file,
+                    "logFile": log_file,
+                    "flashTerminal": True,
+                    "onStop": True,
+                    "activeTicketOnly": True,
+                }
+            },
+            f,
+        )
+
+      # 1. Two Antigravity slash task IDs sharing one conversation UUID prefix
+      _write_jsonl(
+          tr_path,
+          [
+              {"step_index": 0, "type": "USER_INPUT", "content": "Run two jobs"},
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "",
+                  "tool_calls": [
+                      {"name": "run_command", "args": {"CommandLine": "job1"}},
+                      {"name": "run_command", "args": {"CommandLine": "job2"}},
+                  ],
+              },
+              {
+                  "step_index": 2,
+                  "type": "GENERIC",
+                  "content": "Tool is running as a background task with task id: cid-123/task-1",
+              },
+              {
+                  "step_index": 3,
+                  "type": "GENERIC",
+                  "content": "Tool is running as a background task with task id: cid-123/task-2",
+              },
+              {
+                  "step_index": 4,
+                  "type": "SYSTEM_MESSAGE",
+                  "content": '[Message] sender=cid-123/task-1 content=Task id "cid-123/task-1" finished.',
+              },
+              {
+                  "step_index": 5,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Waiting for task-2.",
+                  "tool_calls": [],
+              },
+          ],
+      )
+      spawned = []
+      flashes = []
+      out_suppressed = maybe_play_stop_alert(
+          {
+              "workspacePaths": [ws_dir],
+              "conversationId": "cid-123",
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "NO_TOOL_CALL",
+          },
+          {"decision": "allow"},
+          env={},
+          home_dir=home_dir,
+          which_fn=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None,
+          popen_fn=lambda argv, **kw: spawned.append((argv, kw)),
+          flash_fn=lambda: flashes.append("flash") or True,
+      )
+      self.assertFalse(out_suppressed.played)
+      self.assertFalse(out_suppressed.flashed)
+      self.assertEqual(out_suppressed.reason, "pending_background_task")
+      self.assertEqual(flashes, [])
+
+      # 2. Once task-2 completes, playback rings, flashes terminal, and appends JSONL record
+      _write_jsonl(
+          tr_path,
+          [
+              {"step_index": 0, "type": "USER_INPUT", "content": "Run two jobs"},
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "",
+                  "tool_calls": [
+                      {"name": "run_command", "args": {"CommandLine": "job2"}}
+                  ],
+              },
+              {
+                  "step_index": 2,
+                  "type": "GENERIC",
+                  "content": "Tool is running as a background task with task id: cid-123/task-2",
+              },
+              {
+                  "step_index": 3,
+                  "type": "SYSTEM_MESSAGE",
+                  "content": '[Message] sender=cid-123/task-2 content=Task id "cid-123/task-2" finished.',
+              },
+              {
+                  "step_index": 4,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "All done.",
+                  "tool_calls": [],
+              },
+          ],
+      )
+      out_played = maybe_play_stop_alert(
+          {
+              "workspacePaths": [ws_dir],
+              "conversationId": "cid-123",
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "NO_TOOL_CALL",
+          },
+          {"decision": "allow"},
+          env={},
+          home_dir=home_dir,
+          which_fn=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None,
+          popen_fn=lambda argv, **kw: spawned.append((argv, kw)),
+          flash_fn=lambda: flashes.append("flash") or True,
+      )
+      self.assertTrue(out_played.played)
+      self.assertTrue(out_played.flashed)
+      self.assertEqual(len(flashes), 1)
+
+      with open(log_file, "r", encoding="utf-8") as fh:
+        records = [json.loads(line) for line in fh if line.strip()]
+      self.assertEqual(len(records), 2)
+      required_keys = {
+          "timestamp",
+          "hook",
+          "ticketId",
+          "workspace",
+          "conversationId",
+          "target",
+          "toolName",
+          "decision",
+          "terminationReason",
+          "fullyIdle",
+          "played",
+          "backend",
+          "flashed",
+          "reason",
+      }
+      for rec in records:
+        self.assertTrue(required_keys.issubset(rec.keys()))
+      self.assertEqual(records[0]["hook"], "Stop")
+      self.assertFalse(records[0]["played"])
+      self.assertEqual(records[0]["reason"], "pending_background_task")
+      self.assertTrue(records[1]["played"])
+      self.assertTrue(records[1]["flashed"])
+      self.assertEqual(records[1]["conversationId"], "cid-123")
+      self.assertEqual(records[1]["target"], "T70")
+
+      # 3. MAKEFLOW_DISABLE_ALERTS=1 skips playback, flash, and log writes
+      prev_count = len(records)
+      out_disabled = maybe_play_stop_alert(
+          {
+              "workspacePaths": [ws_dir],
+              "conversationId": "cid-123",
+              "transcriptPath": tr_path,
+              "fullyIdle": True,
+              "terminationReason": "NO_TOOL_CALL",
+          },
+          {"decision": "allow"},
+          env={"MAKEFLOW_DISABLE_ALERTS": "1"},
+          home_dir=home_dir,
+          which_fn=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None,
+          popen_fn=lambda argv, **kw: spawned.append((argv, kw)),
+          flash_fn=lambda: flashes.append("flash") or True,
+      )
+      self.assertFalse(out_disabled.played)
+      self.assertFalse(out_disabled.flashed)
+      with open(log_file, "r", encoding="utf-8") as fh:
+        after_records = [json.loads(line) for line in fh if line.strip()]
+      self.assertEqual(len(after_records), prev_count)
+
+  def test_stop_guard_handles_out_of_order_parallel_tools_and_quoted_grep_and_prefix_task_ids(
+      self,
+  ) -> None:
+    """Handles out-of-order parallel [run_command, read_file], ignores grep quotes, and enforces task-ID token boundaries (GH-692 Round 1 BLOCKER-1/BLOCKER-2)."""
+    from lib.alert_sound import maybe_play_stop_alert
+
+    with _isolated_workspace(target="T30") as (ws_dir, _state_dir, tr_path, home_dir):
+      sound_file = os.path.join(ws_dir, "chime.mp3")
+      with open(sound_file, "wb") as f:
+        f.write(b"ID3dummy")
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          "w",
+          encoding="utf-8",
+      ) as f:
+        json.dump(
+            {
+                "notifications": {
+                    "soundFile": sound_file,
+                    "logFile": "",
+                    "flashTerminal": False,
+                    "onStop": True,
+                    "activeTicketOnly": True,
+                }
+            },
+            f,
+        )
+
+      def _eval_stop():
+        spawned = []
+        outcome = maybe_play_stop_alert(
+            {
+                "workspacePaths": [ws_dir],
+                "transcriptPath": tr_path,
+                "fullyIdle": True,
+                "terminationReason": "NO_TOOL_CALL",
+            },
+            {"decision": "allow"},
+            env={},
+            home_dir=home_dir,
+            which_fn=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None,
+            popen_fn=lambda argv, **kw: spawned.append((argv, kw)),
+        )
+        return outcome, spawned
+
+      # BLOCKER-1(a): Out-of-order parallel [run_command(bg), read_file] where read_file completes FIRST
+      _write_jsonl(
+          tr_path,
+          [
+              {"step_index": 0, "type": "USER_INPUT", "content": "Run tests and read file"},
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "",
+                  "tool_calls": [
+                      {"name": "run_command", "args": {"CommandLine": "make test"}},
+                      {"name": "read_file", "args": {"Path": "README.md"}},
+                  ],
+              },
+              {
+                  "step_index": 2,
+                  "type": "GENERIC",
+                  "content": "Showing lines 1-10 of 10\n# Makeflow",
+              },
+              {
+                  "step_index": 3,
+                  "type": "GENERIC",
+                  "content": (
+                      "Created At: 2026-12-25T23:55:00Z\n"
+                      "Tool is running as a background task with task id: cid-par/task-7\n"
+                      "Task logs are available at: /tmp/task-7.log"
+                  ),
+              },
+              {
+                  "step_index": 4,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Waiting for background test run.",
+                  "tool_calls": [],
+              },
+          ],
+      )
+      out_par, spawned = _eval_stop()
+      self.assertFalse(out_par.played)
+      self.assertEqual(out_par.reason, "pending_background_task")
+      self.assertEqual(spawned, [])
+
+      # BLOCKER-1(b): Multi-line output from call_mcp_tool / grep_search quoting the phrase does not suppress
+      _write_jsonl(
+          tr_path,
+          [
+              {"step_index": 0, "type": "USER_INPUT", "content": "Search repo"},
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "",
+                  "tool_calls": [
+                      {"name": "call_mcp_tool", "args": {"ToolName": "workflow_repo_grep"}},
+                      {"name": "grep_search", "args": {"Query": "background task"}},
+                  ],
+              },
+              {
+                  "step_index": 2,
+                  "type": "GENERIC",
+                  "content": (
+                      '{"matches": ["lib/alert_sound.py:99"]}\n'
+                      "Tool is running as a background task with task id: phantom-mcp-1"
+                  ),
+              },
+              {
+                  "step_index": 3,
+                  "type": "GENERIC",
+                  "content": (
+                      "Tool is running as a background task with task id: phantom-grep-2"
+                  ),
+              },
+              {
+                  "step_index": 4,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Found two matches. Ready for review.",
+                  "tool_calls": [],
+              },
+          ],
+      )
+      out_grep, spawned = _eval_stop()
+      self.assertTrue(out_grep.played)
+      self.assertEqual(len(spawned), 1)
+
+      # BLOCKER-1(c): Even alongside run_command, unanchored line 2+ quote does not suppress
+      _write_jsonl(
+          tr_path,
+          [
+              {"step_index": 0, "type": "USER_INPUT", "content": "Check log"},
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "",
+                  "tool_calls": [
+                      {"name": "run_command", "args": {"CommandLine": "echo hi"}},
+                      {"name": "call_mcp_tool", "args": {"ToolName": "workflow_repo_grep"}},
+                  ],
+              },
+              {
+                  "step_index": 2,
+                  "type": "GENERIC",
+                  "content": (
+                      "Match header:\n"
+                      "Tool is running as a background task with task id: unanchored-3"
+                  ),
+              },
+              {
+                  "step_index": 3,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Done.",
+                  "tool_calls": [],
+              },
+          ],
+      )
+      out_unanchored, spawned = _eval_stop()
+      self.assertTrue(out_unanchored.played)
+      self.assertEqual(len(spawned), 1)
+
+      # BLOCKER-2: Completing cid-123/task-10 and bg-10 must NOT clear still-running cid-123/task-1 and bg-1
+      _write_jsonl(
+          tr_path,
+          [
+              {"step_index": 0, "type": "USER_INPUT", "content": "Run 10 jobs"},
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "",
+                  "tool_calls": [
+                      {"name": "run_command", "args": {"CommandLine": "job1"}},
+                      {"name": "run_command", "args": {"CommandLine": "job10"}},
+                      {"name": "run_command", "args": {"CommandLine": "bg1"}},
+                      {"name": "run_command", "args": {"CommandLine": "bg10"}},
+                  ],
+              },
+              {
+                  "step_index": 2,
+                  "type": "GENERIC",
+                  "content": "Tool is running as a background task with task id: cid-123/task-1",
+              },
+              {
+                  "step_index": 3,
+                  "type": "GENERIC",
+                  "content": "Tool is running as a background task with task id: cid-123/task-10",
+              },
+              {
+                  "step_index": 4,
+                  "type": "GENERIC",
+                  "content": "Tool is running as a background task with task id: bg-1",
+              },
+              {
+                  "step_index": 5,
+                  "type": "GENERIC",
+                  "content": "Tool is running as a background task with task id: bg-10",
+              },
+              {
+                  "step_index": 6,
+                  "type": "SYSTEM_MESSAGE",
+                  "content": (
+                      '[Message] sender=cid-123/task-10 content=Task id "cid-123/task-10" finished.'
+                  ),
+              },
+              {
+                  "step_index": 7,
+                  "type": "SYSTEM_MESSAGE",
+                  "content": 'Background task bg-10 exited with code 0.',
+              },
+              {
+                  "step_index": 8,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Waiting for task-1 and bg-1.",
+                  "tool_calls": [],
+              },
+          ],
+      )
+      out_prefix, spawned = _eval_stop()
+      self.assertFalse(out_prefix.played)
+      self.assertEqual(out_prefix.reason, "pending_background_task")
+      self.assertEqual(spawned, [])
+
+      # Once cid-123/task-1 and bg-1 complete, playback resumes
+      with open(tr_path, "a", encoding="utf-8") as fh:
+        fh.write(
+            json.dumps({
+                "step_index": 9,
+                "type": "SYSTEM_MESSAGE",
+                "content": 'Task id "cid-123/task-1" finished; bg-1 finished.',
+            })
+            + "\n"
+        )
+        fh.write(
+            json.dumps({
+                "step_index": 10,
+                "type": "PLANNER_RESPONSE",
+                "content": "All jobs done.",
+                "tool_calls": [],
+            })
+            + "\n"
+        )
+      out_done, spawned = _eval_stop()
+      self.assertTrue(out_done.played)
+      self.assertEqual(len(spawned), 1)
 
 
 if __name__ == "__main__":

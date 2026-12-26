@@ -5501,6 +5501,78 @@ class TestCanonicalJsonApprovalLifecycle(unittest.TestCase):
       self.assertTrue(out2.ok, out2.message)
       self.assertNotIn("Session audit:", out2.message)
 
+  def test_finalize_completed_ticket_writes_finish_alert_marker_excluded_from_state_cards(
+      self,
+  ) -> None:
+    """_finalize_completed_ticket writes .finish_alert_pending outside state card enumeration (GH-692)."""
+    from lib.active_state import (
+        FINISH_ALERT_PENDING_FILENAME,
+        list_state_card_files,
+    )
+    from lib.gates.state_machine import _finalize_completed_ticket
+
+    with tempfile.TemporaryDirectory() as repo:
+      state_dir = os.path.join(repo, ".workflow", "state")
+      os.makedirs(state_dir)
+      _write_file(
+          os.path.join(state_dir, "10_ticket.json"),
+          json.dumps({"ticket_id": "GH-692", "title": "Alert alerts"}) + "\n",
+      )
+      _finalize_completed_ticket(state_dir, repo, "T90")
+      marker = os.path.join(state_dir, FINISH_ALERT_PENDING_FILENAME)
+      self.assertTrue(os.path.isfile(marker))
+      with open(marker, "r", encoding="utf-8") as fh:
+        data = json.load(fh)
+      self.assertEqual(data.get("ticketId"), "GH-692")
+      self.assertNotIn(
+          FINISH_ALERT_PENDING_FILENAME, list_state_card_files(state_dir)
+      )
+
+  def test_run_intake_gate_unlinks_stale_finish_alert_marker(self) -> None:
+    """run_intake_gate removes any stale .finish_alert_pending marker on new ticket intake (GH-692 Round 1 NBO-1)."""
+    from lib.active_state import FINISH_ALERT_PENDING_FILENAME
+    from lib.alert_sound import write_finish_alert_marker
+    from lib.gates.intake_gates import IntakeGateRequest, run_intake_gate
+
+    with (
+        tempfile.TemporaryDirectory() as ws_dir,
+        tempfile.TemporaryDirectory() as lock_dir,
+    ):
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir)
+      self.assertTrue(write_finish_alert_marker(state_dir, ticket_id="GH-691"))
+      marker_path = os.path.join(state_dir, FINISH_ALERT_PENDING_FILENAME)
+      self.assertTrue(os.path.isfile(marker_path))
+
+      def _fake_git(*args):
+        if args[:2] == ("status", "--porcelain"):
+          return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+        if args[:2] == ("check-ignore", "-q"):
+          return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+        if args[:2] == ("rev-parse", "--abbrev-ref"):
+          return subprocess.CompletedProcess(args, 0, stdout="main\n", stderr="")
+        return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+
+      fake_mutex = mock.MagicMock()
+      fake_mutex.acquire.return_value = {"acquired": True, "reentrant": False}
+      fake_mutex.check_remote.return_value = {"conflict": False}
+      fake_mutex.check_dependencies.return_value = {"blocked": False}
+      fake_mutex.last_remote_issue = None
+
+      with mock.patch(
+          "lib.workspace_mutex.WorkspaceMutex", return_value=fake_mutex
+      ):
+        failure = run_intake_gate(
+            IntakeGateRequest(
+                repo_root=ws_dir,
+                ticket="LOCAL-99",
+                lock_dir=lock_dir,
+            ),
+            git_runner=_fake_git,
+        )
+      self.assertIsNone(failure)
+      self.assertFalse(os.path.exists(marker_path))
+
 
 if __name__ == "__main__":
   unittest.main()

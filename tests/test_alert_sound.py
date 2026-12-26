@@ -34,6 +34,9 @@ class TestNotificationsConfigCascade(unittest.TestCase):
     self.assertEqual(DEFAULT_NOTIFICATIONS_SOUND_FILE, "ui_interaction_bell")
     expected = {
         "soundFile": "ui_interaction_bell",
+        "finishSoundFile": "horns_tada",
+        "logFile": "~/.workflow/alerts.log",
+        "flashTerminal": True,
         "onAskQuestion": True,
         "onStop": True,
         "onError": True,
@@ -93,6 +96,9 @@ class TestNotificationsConfigCascade(unittest.TestCase):
           cfg["notifications"],
           {
               "soundFile": "sounds/global.mp3",
+              "finishSoundFile": "horns_tada",
+              "logFile": "~/.workflow/alerts.log",
+              "flashTerminal": True,
               "onAskQuestion": True,
               "onStop": False,
               "onError": False,
@@ -116,6 +122,9 @@ class TestNotificationsConfigCascade(unittest.TestCase):
       # 3. Environment overrides including explicit empty string soundFile to silence
       env_overrides = {
           "MAKEFILE_WORKFLOW_NOTIFICATIONS_SOUND_FILE": "",
+          "MAKEFILE_WORKFLOW_NOTIFICATIONS_FINISH_SOUND_FILE": "victory_fanfare",
+          "MAKEFILE_WORKFLOW_NOTIFICATIONS_LOG_FILE": "off",
+          "MAKEFILE_WORKFLOW_NOTIFICATIONS_FLASH_TERMINAL": "false",
           "MAKEFILE_WORKFLOW_NOTIFICATIONS_ON_ASK_QUESTION": "false",
           "MAKEFILE_WORKFLOW_NOTIFICATIONS_ON_STOP": "true",
           "MAKEFILE_WORKFLOW_NOTIFICATIONS_ON_ERROR": "1",
@@ -132,6 +141,9 @@ class TestNotificationsConfigCascade(unittest.TestCase):
           cfg_env["notifications"],
           {
               "soundFile": "",
+              "finishSoundFile": "victory_fanfare",
+              "logFile": "off",
+              "flashTerminal": False,
               "onAskQuestion": False,
               "onStop": True,
               "onError": True,
@@ -140,6 +152,18 @@ class TestNotificationsConfigCascade(unittest.TestCase):
       )
       self.assertIn(
           "MAKEFILE_WORKFLOW_NOTIFICATIONS_SOUND_FILE=",
+          cfg_env["envOverrides"],
+      )
+      self.assertIn(
+          "MAKEFILE_WORKFLOW_NOTIFICATIONS_FINISH_SOUND_FILE=victory_fanfare",
+          cfg_env["envOverrides"],
+      )
+      self.assertIn(
+          "MAKEFILE_WORKFLOW_NOTIFICATIONS_LOG_FILE=off",
+          cfg_env["envOverrides"],
+      )
+      self.assertIn(
+          "MAKEFILE_WORKFLOW_NOTIFICATIONS_FLASH_TERMINAL=False",
           cfg_env["envOverrides"],
       )
       self.assertIn(
@@ -164,6 +188,9 @@ class TestNotificationsConfigCascade(unittest.TestCase):
             {
                 "notifications": {
                     "soundFile": 12345,
+                    "finishSoundFile": ["bad"],
+                    "logFile": 999,
+                    "flashTerminal": "yes",
                     "onAskQuestion": "maybe",
                     "onStop": 1,
                     "onError": None,
@@ -255,6 +282,95 @@ class TestNotificationsConfigCascade(unittest.TestCase):
       )
       self.assertEqual(notif_d["soundFile"], "env/chime.wav")
       self.assertEqual(os.path.normpath(base_d), os.path.normpath(ws_dir))
+
+  def test_load_notifications_bundle_tracks_independent_finish_and_log_base_dirs(
+      self,
+  ) -> None:
+    """load_notifications_bundle tracks separate declaring base dirs for soundFile, finishSoundFile, and logFile (GH-692)."""
+    from lib.config import (
+        DEFAULT_NOTIFICATIONS_FINISH_SOUND_FILE,
+        DEFAULT_NOTIFICATIONS_FLASH_TERMINAL,
+        DEFAULT_NOTIFICATIONS_LOG_FILE,
+        NotificationsConfigBundle,
+        load_notifications_bundle,
+    )
+
+    self.assertEqual(DEFAULT_NOTIFICATIONS_FINISH_SOUND_FILE, "horns_tada")
+    self.assertEqual(DEFAULT_NOTIFICATIONS_LOG_FILE, "~/.workflow/alerts.log")
+    self.assertIs(DEFAULT_NOTIFICATIONS_FLASH_TERMINAL, True)
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      home_dir = os.path.join(tmpdir, "home")
+      ws_dir = os.path.join(tmpdir, "repo")
+      os.makedirs(os.path.join(ws_dir, ".workflow"), exist_ok=True)
+      profile = AgentPathRegistry(home_dir=home_dir).get_profile("gemini")
+      global_dir = os.path.dirname(profile.global_config_path)
+      os.makedirs(global_dir, exist_ok=True)
+
+      # Global declares finishSoundFile and logFile; local overrides only soundFile
+      with open(profile.global_config_path, "w", encoding="utf-8") as f:
+        json.dump(
+            {
+                "notifications": {
+                    "finishSoundFile": "global_sounds/tada.wav",
+                    "logFile": "logs/alerts.jsonl",
+                }
+            },
+            f,
+        )
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          "w",
+          encoding="utf-8",
+      ) as f:
+        json.dump({"notifications": {"soundFile": "local/ping.wav"}}, f)
+
+      bundle = load_notifications_bundle(
+          {"workspacePaths": [ws_dir]},
+          agent="gemini",
+          home_dir=home_dir,
+          plugin_root=_REPO_ROOT,
+          env={},
+      )
+      self.assertIsInstance(bundle, NotificationsConfigBundle)
+      self.assertEqual(bundle.config["soundFile"], "local/ping.wav")
+      self.assertEqual(
+          bundle.config["finishSoundFile"], "global_sounds/tada.wav"
+      )
+      self.assertEqual(bundle.config["logFile"], "logs/alerts.jsonl")
+      self.assertEqual(
+          os.path.normpath(bundle.sound_base_dir), os.path.normpath(ws_dir)
+      )
+      self.assertEqual(
+          os.path.normpath(bundle.finish_sound_base_dir),
+          os.path.normpath(global_dir),
+      )
+      self.assertEqual(
+          os.path.normpath(bundle.log_base_dir), os.path.normpath(global_dir)
+      )
+
+      # Env override for finishSoundFile and logFile anchors to workspace root
+      bundle_env = load_notifications_bundle(
+          {"workspacePaths": [ws_dir]},
+          agent="gemini",
+          home_dir=home_dir,
+          plugin_root=_REPO_ROOT,
+          env={
+              "MAKEFILE_WORKFLOW_NOTIFICATIONS_FINISH_SOUND_FILE": "env/done.mp3",
+              "MAKEFILE_WORKFLOW_NOTIFICATIONS_LOG_FILE": "env/alerts.log",
+              "MAKEFILE_WORKFLOW_NOTIFICATIONS_FLASH_TERMINAL": "0",
+          },
+      )
+      self.assertEqual(bundle_env.config["finishSoundFile"], "env/done.mp3")
+      self.assertEqual(bundle_env.config["logFile"], "env/alerts.log")
+      self.assertIs(bundle_env.config["flashTerminal"], False)
+      self.assertEqual(
+          os.path.normpath(bundle_env.finish_sound_base_dir),
+          os.path.normpath(ws_dir),
+      )
+      self.assertEqual(
+          os.path.normpath(bundle_env.log_base_dir), os.path.normpath(ws_dir)
+      )
 
 
 class TestBundledSoundsAndPathResolution(unittest.TestCase):
@@ -886,7 +1002,7 @@ class TestAudioPlayerSelectionAndPlayback(unittest.TestCase):
            mock.patch("lib.alert_sound.subprocess.run", side_effect=_fake_run), \
            mock.patch("lib.alert_sound.sys.platform", "linux"), \
            mock.patch("lib.alert_sound._is_wsl", return_value=False), \
-           mock.patch.dict(os.environ, {}, clear=False):
+           mock.patch.dict(os.environ, {"MAKEFLOW_DISABLE_TERMINAL_TITLE": "1"}, clear=False):
         os.environ.pop("MAKEFLOW_DISABLE_ALERTS", None)
         rc = PlayAlertScript().execute(
             args=["--test", "--sound-file", sound_file, "--workspace", tmpdir],
@@ -916,6 +1032,350 @@ class TestAudioPlayerSelectionAndPlayback(unittest.TestCase):
     for stem in BUNDLED_SOUNDS:
       self.assertIn(stem, text)
     self.assertNotIn("school_bell", text)
+
+  def test_alert_log_appends_bounded_jsonl_respects_disable_and_fails_open(
+      self,
+  ) -> None:
+    """Rolling alert log appends bounded JSONL, trims above cap, skips on disable, and fails open (GH-692)."""
+    from lib.alert_sound import append_alert_log_entry, resolve_alert_log_path
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      home_dir = os.path.join(tmpdir, "home")
+      ws_dir = os.path.join(tmpdir, "ws")
+      os.makedirs(ws_dir, exist_ok=True)
+
+      # Disabled tokens return empty path
+      for tok in ("", "off", "NONE", "  "):
+        self.assertEqual(
+            resolve_alert_log_path(tok, home_dir=home_dir, workspace_dir=ws_dir),
+            "",
+        )
+
+      # Default tilde path resolves under home_dir
+      resolved = resolve_alert_log_path(
+          "~/.workflow/alerts.log", home_dir=home_dir, workspace_dir=ws_dir
+      )
+      self.assertEqual(
+          os.path.normpath(resolved),
+          os.path.normpath(os.path.join(home_dir, ".workflow", "alerts.log")),
+      )
+
+      # MAKEFLOW_DISABLE_ALERTS=1 skips writing completely
+      self.assertFalse(
+          append_alert_log_entry(
+              resolved,
+              {"hook": "Stop", "played": True, "reason": "ok"},
+              env={"MAKEFLOW_DISABLE_ALERTS": "1"},
+          )
+      )
+      self.assertFalse(os.path.exists(resolved))
+
+      # Bounded rolling trim keeps newest lines when cap is exceeded
+      for idx in range(12):
+        ok = append_alert_log_entry(
+            resolved,
+            {"seq": idx, "hook": "Stop", "played": True, "reason": "ok"},
+            env={},
+            max_lines=10,
+            trim_to_lines=6,
+        )
+        self.assertTrue(ok)
+
+      with open(resolved, "r", encoding="utf-8") as fh:
+        lines = [json.loads(line) for line in fh if line.strip()]
+      self.assertLessEqual(len(lines), 10)
+      self.assertEqual(lines[-1]["seq"], 11)
+      self.assertGreaterEqual(lines[0]["seq"], 5)
+
+      # Fail-open when log path points to an existing directory
+      bad_dir = os.path.join(tmpdir, "not_a_file")
+      os.makedirs(bad_dir)
+      self.assertFalse(
+          append_alert_log_entry(bad_dir, {"hook": "Stop"}, env={})
+      )
+
+      # NBO-2: max_bytes rolling trim retains newest records within byte cap
+      byte_log = os.path.join(tmpdir, "bytes.log")
+      for idx in range(8):
+        self.assertTrue(
+            append_alert_log_entry(
+                byte_log,
+                {"seq": idx, "msg": "x" * 40},
+                env={},
+                max_lines=0,
+                trim_to_lines=8,
+                max_bytes=180,
+            )
+        )
+      self.assertLessEqual(os.path.getsize(byte_log), 180)
+      with open(byte_log, "r", encoding="utf-8") as fh:
+        byte_records = [json.loads(line) for line in fh if line.strip()]
+      self.assertGreaterEqual(len(byte_records), 1)
+      self.assertEqual(byte_records[-1]["seq"], 7)
+
+      # NBO-2: max_lines=0 and max_bytes=0 skips unnecessary read-back
+      unbounded_log = os.path.join(tmpdir, "unbounded.log")
+      self.assertTrue(
+          append_alert_log_entry(
+              unbounded_log,
+              {"seq": 1},
+              env={},
+              max_lines=0,
+              max_bytes=0,
+          )
+      )
+
+  def test_flash_terminal_detached_and_sync_restore_video_and_isolate_env(
+      self,
+  ) -> None:
+    """Detached flash isolates child env and respects opt-outs; sync flash restores normal video in finally (GH-692)."""
+    from unittest import mock
+    from lib.alert_sound import (
+        FLASH_REVERSE_OFF,
+        FLASH_REVERSE_ON,
+        flash_terminal_detached,
+        flash_terminal_sync,
+    )
+
+    spawned = []
+
+    def _fake_popen(argv, **kwargs):
+      spawned.append((argv, kwargs))
+      return mock.MagicMock()
+
+    # 1. Suppressed by MAKEFLOW_DISABLE_ALERTS=1 or MAKEFLOW_DISABLE_TERMINAL_TITLE=1
+    self.assertFalse(
+        flash_terminal_detached(
+            env={"MAKEFLOW_DISABLE_ALERTS": "1"},
+            pty_resolver=lambda: "/dev/pts/4",
+            popen_fn=_fake_popen,
+        )
+    )
+    self.assertFalse(
+        flash_terminal_detached(
+            env={"MAKEFLOW_DISABLE_TERMINAL_TITLE": "1"},
+            pty_resolver=lambda: "/dev/pts/4",
+            popen_fn=_fake_popen,
+        )
+    )
+    self.assertFalse(
+        flash_terminal_detached(
+            env={},
+            pty_resolver=lambda: None,
+            popen_fn=_fake_popen,
+        )
+    )
+    self.assertEqual(spawned, [])
+
+    # 2. Spawns detached Python child with shell=False and allowlisted env (no secrets leaked)
+    ok = flash_terminal_detached(
+        env={"PATH": "/usr/bin", "SUPER_SECRET_TOKEN": "shh-do-not-leak"},
+        pty_resolver=lambda: "/dev/pts/7",
+        popen_fn=_fake_popen,
+        platform_name="linux",
+    )
+    self.assertTrue(ok)
+    self.assertEqual(len(spawned), 1)
+    argv, kwargs = spawned[0]
+    self.assertEqual(argv[0], sys.executable)
+    self.assertEqual(argv[1], "-c")
+    self.assertFalse(kwargs.get("shell"))
+    self.assertTrue(kwargs.get("start_new_session"))
+    child_env = kwargs.get("env") or {}
+    self.assertEqual(child_env.get("MAKEFLOW_FLASH_PTY_PATH"), "/dev/pts/7")
+    self.assertNotIn("SUPER_SECRET_TOKEN", child_env)
+
+    # 3. Sync flash always restores normal video (\x1b[?5l) inside finally even on interruption
+    writes = []
+
+    def _fake_write(path: str, seq: str) -> bool:
+      writes.append((path, seq))
+      return True
+
+    with self.assertRaises(KeyboardInterrupt):
+      flash_terminal_sync(
+          env={},
+          pty_resolver=lambda: "/dev/pts/7",
+          write_fn=_fake_write,
+          sleep_fn=lambda _s: (_ for _ in ()).throw(KeyboardInterrupt()),
+      )
+    self.assertEqual(
+        writes,
+        [("/dev/pts/7", FLASH_REVERSE_ON), ("/dev/pts/7", FLASH_REVERSE_OFF)],
+    )
+
+  def test_play_alert_cli_test_and_finish_flags_report_all_settings_and_flash(
+      self,
+  ) -> None:
+    """scripts/play_alert.py --test --finish reports all settings, plays finishSoundFile, and flashes (GH-692)."""
+    import io
+    import subprocess
+    from unittest import mock
+    from lib.alert_sound import PlayAlertScript
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      ws_dir = os.path.join(tmpdir, "repo")
+      os.makedirs(os.path.join(ws_dir, ".workflow"), exist_ok=True)
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          "w",
+          encoding="utf-8",
+      ) as fh:
+        json.dump(
+            {
+                "notifications": {
+                    "soundFile": "ui_interaction_bell",
+                    "finishSoundFile": "horns_tada",
+                    "logFile": "~/.workflow/alerts.log",
+                    "flashTerminal": True,
+                }
+            },
+            fh,
+        )
+
+      out = io.StringIO()
+      err = io.StringIO()
+      ran_cmds = []
+      flashed_calls = []
+
+      def _fake_run(argv, **kwargs):
+        ran_cmds.append((argv, kwargs))
+        return subprocess.CompletedProcess(argv, 0)
+
+      with mock.patch("lib.alert_sound.shutil.which", side_effect=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None), \
+           mock.patch("lib.alert_sound.subprocess.run", side_effect=_fake_run), \
+           mock.patch("lib.alert_sound.flash_terminal_sync", side_effect=lambda **kw: flashed_calls.append(kw) or True), \
+           mock.patch("lib.alert_sound.sys.platform", "linux"), \
+           mock.patch("lib.alert_sound._is_wsl", return_value=False), \
+           mock.patch.dict(os.environ, {}, clear=False):
+        os.environ.pop("MAKEFLOW_DISABLE_ALERTS", None)
+        rc = PlayAlertScript().execute(
+            args=["--test", "--finish", "--workspace", ws_dir],
+            stdout=out,
+            stderr=err,
+        )
+
+      self.assertEqual(rc, 0, f"stderr={err.getvalue()}")
+      self.assertEqual(len(ran_cmds), 1)
+      self.assertIn("horns_tada.mp3", " ".join(ran_cmds[0][0]))
+      self.assertEqual(len(flashed_calls), 1)
+      text = out.getvalue()
+      self.assertIn("soundFile", text)
+      self.assertIn("finishSoundFile", text)
+      self.assertIn("logFile", text)
+      self.assertIn("flashTerminal", text)
+      self.assertIn("horns_tada", text)
+
+  @unittest.skipUnless(os.name == "posix", "POSIX PTY required")
+  def test_flash_terminal_inline_script_executes_against_real_pty_and_restores_on_sigterm(
+      self,
+  ) -> None:
+    """Executes _FLASH_TERMINAL_SCRIPT against a hermetic POSIX PTY verifying pulse, SIGTERM restore, and non-TTY rejection (GH-692 Round 1 BLOCKER-3)."""
+    import select
+    import subprocess
+    from lib.alert_sound import (
+        FLASH_REVERSE_OFF,
+        FLASH_REVERSE_ON,
+        _FLASH_TERMINAL_SCRIPT,
+    )
+
+    def _drain_pty(master_fd: int, expected_substr: str, timeout: float = 3.0) -> str:
+      import time as _time
+
+      buf = bytearray()
+      deadline = _time.monotonic() + timeout
+      while _time.monotonic() < deadline:
+        rem = max(0.01, deadline - _time.monotonic())
+        rlist, _, _ = select.select([master_fd], [], [], min(0.05, rem))
+        if not rlist:
+          if expected_substr and expected_substr in buf.decode("utf-8", errors="replace"):
+            break
+          continue
+        try:
+          chunk = os.read(master_fd, 4096)
+        except OSError:
+          break
+        if not chunk:
+          break
+        buf.extend(chunk)
+        if expected_substr and expected_substr in buf.decode("utf-8", errors="replace"):
+          break
+      return buf.decode("utf-8", errors="replace")
+
+    # 1. Normal pulse emits FLASH_REVERSE_ON then FLASH_REVERSE_OFF
+    master_fd, slave_fd = os.openpty()
+    try:
+      slave_name = os.ttyname(slave_fd)
+      proc = subprocess.run(
+          [sys.executable, "-c", _FLASH_TERMINAL_SCRIPT],
+          env={
+              "PATH": os.environ.get("PATH", ""),
+              "MAKEFLOW_FLASH_PTY_PATH": slave_name,
+              "MAKEFLOW_FLASH_DURATION_MS": "25",
+          },
+          capture_output=True,
+          check=False,
+          timeout=5,
+      )
+      self.assertEqual(proc.returncode, 0, f"stderr={proc.stderr!r}")
+      captured = _drain_pty(master_fd, FLASH_REVERSE_OFF)
+      self.assertIn(FLASH_REVERSE_ON, captured)
+      self.assertIn(FLASH_REVERSE_OFF, captured)
+      self.assertLess(
+          captured.index(FLASH_REVERSE_ON), captured.index(FLASH_REVERSE_OFF)
+      )
+    finally:
+      os.close(slave_fd)
+      os.close(master_fd)
+
+    # 2. SIGTERM during sleep still runs finally and writes FLASH_REVERSE_OFF
+    master_fd2, slave_fd2 = os.openpty()
+    try:
+      slave_name2 = os.ttyname(slave_fd2)
+      child = subprocess.Popen(
+          [sys.executable, "-c", _FLASH_TERMINAL_SCRIPT],
+          env={
+              "PATH": os.environ.get("PATH", ""),
+              "MAKEFLOW_FLASH_PTY_PATH": slave_name2,
+              "MAKEFLOW_FLASH_DURATION_MS": "2000",
+          },
+          stdout=subprocess.DEVNULL,
+          stderr=subprocess.DEVNULL,
+      )
+      try:
+        before_sig = _drain_pty(master_fd2, FLASH_REVERSE_ON, timeout=3.0)
+        self.assertIn(FLASH_REVERSE_ON, before_sig)
+        child.terminate()
+        rc = child.wait(timeout=5)
+        self.assertEqual(rc, 0)
+        after_sig = before_sig + _drain_pty(master_fd2, FLASH_REVERSE_OFF, timeout=3.0)
+        self.assertIn(FLASH_REVERSE_OFF, after_sig)
+      finally:
+        if child.poll() is None:
+          child.kill()
+          child.wait(timeout=2)
+    finally:
+      os.close(slave_fd2)
+      os.close(master_fd2)
+
+    # 3. Non-TTY regular file path writes zero bytes
+    with tempfile.TemporaryDirectory() as tmpdir:
+      reg_file = os.path.join(tmpdir, "not_a_tty.txt")
+      with open(reg_file, "w", encoding="utf-8") as fh:
+        fh.write("")
+      proc_reg = subprocess.run(
+          [sys.executable, "-c", _FLASH_TERMINAL_SCRIPT],
+          env={
+              "PATH": os.environ.get("PATH", ""),
+              "MAKEFLOW_FLASH_PTY_PATH": reg_file,
+              "MAKEFLOW_FLASH_DURATION_MS": "25",
+          },
+          capture_output=True,
+          check=False,
+          timeout=5,
+      )
+      self.assertEqual(proc_reg.returncode, 0)
+      self.assertEqual(os.path.getsize(reg_file), 0)
 
 
 if __name__ == "__main__":

@@ -214,6 +214,9 @@ Copy [`.workflow/config.json.example`](../../../.workflow/config.json.example) t
   },
   "notifications": {
     "soundFile": "ui_interaction_bell",
+    "finishSoundFile": "horns_tada",
+    "logFile": "~/.workflow/alerts.log",
+    "flashTerminal": true,
     "onAskQuestion": true,
     "onStop": true,
     "onError": true,

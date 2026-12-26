@@ -12,6 +12,18 @@ mapping so tests run hermetically without mutating ``os.environ``.
 
 ## Classes
 
+### `class NotificationsConfigBundle`
+
+Immutable cascaded notifications settings paired with per-field base directories.
+
+Attributes:
+  config: Normalized ``notifications`` configuration dictionary.
+  sound_base_dir: Base directory for relative ``notifications.soundFile`` paths.
+  finish_sound_base_dir: Base directory for relative
+    ``notifications.finishSoundFile`` paths.
+  log_base_dir: Base directory for relative ``notifications.logFile`` paths.
+  source: Human-readable label describing the active config layers and env overrides.
+
 ### `class WorkflowConfigLoader`
 
 Composes ``PathContext`` and an injectable ``env`` mapping to resolve workflow config.
@@ -74,6 +86,21 @@ Args:
 Returns:
   Validated schedule-polling guard mode (``"approve"``, ``"reason"``,
   ``"strict"``, or ``"allow"``).
+
+#### `WorkflowConfigLoader.load_notifications_bundle(self, payload: Optional[Mapping[str, Any]] = None) -> NotificationsConfigBundle`
+
+Loads cascaded ``notifications`` settings with per-field declaring base dirs.
+
+Tracks which configuration layer declared ``soundFile``, ``finishSoundFile``,
+and ``logFile`` so relative paths anchor to the declaring config directory
+or workspace root for environment overrides.
+
+Args:
+  payload: Optional hook payload dictionary containing ``workspacePaths``.
+
+Returns:
+  ``NotificationsConfigBundle`` containing normalized settings, per-field
+  base directories, and the config source label.
 
 #### `WorkflowConfigLoader.load_notifications_config(self, payload: Optional[Mapping[str, Any]] = None) -> Tuple[Dict[str, Any], str, str]`
 
@@ -163,6 +190,22 @@ Args:
 Returns:
   Validated guard mode string (``"approve"``, ``"reason"``, ``"strict"``, or
   ``"allow"``).
+
+### `load_notifications_bundle(payload = None, agent = None, home_dir = None, plugin_root = None, workspace_dir = None, *, env: Optional[Mapping[str, str]] = None) -> NotificationsConfigBundle`
+
+Loads cascaded ``notifications`` settings with per-field base directories.
+
+Args:
+  payload: Optional hook payload dictionary containing ``workspacePaths``.
+  agent: Optional agent profile name for resolving user-global config.
+  home_dir: Optional home directory override for tests.
+  plugin_root: Optional Makeflow plugin root directory override.
+  workspace_dir: Optional workspace directory override.
+  env: Optional environment mapping override.
+
+Returns:
+  ``NotificationsConfigBundle`` with normalized settings, per-field base
+  directories, and the active config source label.
 
 ### `load_notifications_config(payload = None, agent = None, home_dir = None, plugin_root = None, workspace_dir = None, *, env: Optional[Mapping[str, str]] = None) -> Tuple[Dict[str, Any], str, str]`
 

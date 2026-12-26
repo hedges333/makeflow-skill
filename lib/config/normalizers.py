@@ -18,6 +18,9 @@ from lib.config.defaults import (
     DEFAULT_CI_HUMAN_COMMENT_POLICY,
     DEFAULT_GUARDS_OUTPUT_LIMIT_MODE,
     DEFAULT_GUARDS_SCHEDULE_POLL_MODE,
+    DEFAULT_NOTIFICATIONS_FINISH_SOUND_FILE,
+    DEFAULT_NOTIFICATIONS_FLASH_TERMINAL,
+    DEFAULT_NOTIFICATIONS_LOG_FILE,
     DEFAULT_NOTIFICATIONS_SOUND_FILE,
     DEFAULT_PACKS_ENFORCEMENT,
     DEFAULT_REVIEW_AUTO_REMEDIATE,
@@ -42,6 +45,8 @@ from lib.config.defaults import (
     GUARDS_OUTPUT_LIMIT_MODE_ENV_VAR,
     GUARDS_SCHEDULE_POLL_MODE_ENV_VAR,
     NOTIFICATIONS_BOOL_ENV_MAPPINGS,
+    NOTIFICATIONS_FINISH_SOUND_FILE_ENV_VAR,
+    NOTIFICATIONS_LOG_FILE_ENV_VAR,
     NOTIFICATIONS_SOUND_FILE_ENV_VAR,
     PACKS_DISABLED_ENV_VAR,
     PACKS_ENABLED_ENV_VAR,
@@ -990,7 +995,30 @@ def _normalize_notifications_config(raw_notifications):
       if isinstance(raw_sound, str)
       else DEFAULT_NOTIFICATIONS_SOUND_FILE
   )
-  normalized = {"soundFile": sound_file}
+  raw_finish = notif_dict.get("finishSoundFile")
+  finish_sound_file = (
+      raw_finish.strip()
+      if isinstance(raw_finish, str)
+      else DEFAULT_NOTIFICATIONS_FINISH_SOUND_FILE
+  )
+  raw_log = notif_dict.get("logFile")
+  log_file = (
+      raw_log.strip()
+      if isinstance(raw_log, str)
+      else DEFAULT_NOTIFICATIONS_LOG_FILE
+  )
+  raw_flash = notif_dict.get("flashTerminal")
+  flash_terminal = (
+      raw_flash
+      if isinstance(raw_flash, bool)
+      else DEFAULT_NOTIFICATIONS_FLASH_TERMINAL
+  )
+  normalized = {
+      "soundFile": sound_file,
+      "finishSoundFile": finish_sound_file,
+      "logFile": log_file,
+      "flashTerminal": flash_terminal,
+  }
   for key in ("onAskQuestion", "onStop", "onError", "activeTicketOnly"):
     raw_flag = notif_dict.get(key)
     normalized[key] = raw_flag if isinstance(raw_flag, bool) else True
@@ -1003,12 +1031,17 @@ def _apply_notifications_env_overrides(
   """Applies validated ``notifications`` environment overrides onto ``notifications_cfg``."""
   source = os.environ if env is None else env
   applied = []
-  if NOTIFICATIONS_SOUND_FILE_ENV_VAR in source:
-    raw_sound = source.get(NOTIFICATIONS_SOUND_FILE_ENV_VAR)
-    if isinstance(raw_sound, str):
-      cleaned = raw_sound.strip()
-      notifications_cfg["soundFile"] = cleaned
-      applied.append((NOTIFICATIONS_SOUND_FILE_ENV_VAR, cleaned))
+  for env_var, key in (
+      (NOTIFICATIONS_SOUND_FILE_ENV_VAR, "soundFile"),
+      (NOTIFICATIONS_FINISH_SOUND_FILE_ENV_VAR, "finishSoundFile"),
+      (NOTIFICATIONS_LOG_FILE_ENV_VAR, "logFile"),
+  ):
+    if env_var in source:
+      raw_val = source.get(env_var)
+      if isinstance(raw_val, str):
+        cleaned = raw_val.strip()
+        notifications_cfg[key] = cleaned
+        applied.append((env_var, cleaned))
   for env_var, key in NOTIFICATIONS_BOOL_ENV_MAPPINGS.items():
     parsed = _parse_bool_env(source.get(env_var))
     if parsed is not None:

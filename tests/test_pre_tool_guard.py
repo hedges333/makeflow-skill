@@ -8669,7 +8669,14 @@ class TestPreToolUseAlertNotifications(unittest.TestCase):
            mock.patch("lib.alert_sound.subprocess.Popen", side_effect=_fake_popen), \
            mock.patch("lib.alert_sound.sys.platform", "linux"), \
            mock.patch("lib.alert_sound._is_wsl", return_value=False), \
-           mock.patch.dict(os.environ, {}, clear=False):
+           mock.patch.dict(
+               os.environ,
+               {
+                   "MAKEFLOW_DISABLE_TERMINAL_TITLE": "1",
+                   "MAKEFILE_WORKFLOW_NOTIFICATIONS_LOG_FILE": "",
+               },
+               clear=False,
+           ):
         os.environ.pop("MAKEFLOW_DISABLE_ALERTS", None)
 
         # 1. Allowed ask_question plays detached alert and keeps stdout valid JSON
@@ -8794,7 +8801,14 @@ class TestPreToolUseAlertNotifications(unittest.TestCase):
            mock.patch("lib.alert_sound.subprocess.Popen", side_effect=_fake_popen), \
            mock.patch("lib.alert_sound.sys.platform", "linux"), \
            mock.patch("lib.alert_sound._is_wsl", return_value=False), \
-           mock.patch.dict(os.environ, {}, clear=False):
+           mock.patch.dict(
+               os.environ,
+               {
+                   "MAKEFLOW_DISABLE_TERMINAL_TITLE": "1",
+                   "MAKEFILE_WORKFLOW_NOTIFICATIONS_LOG_FILE": "",
+               },
+               clear=False,
+           ):
         os.environ.pop("MAKEFLOW_DISABLE_ALERTS", None)
 
         # Inactive ticket with activeTicketOnly=True -> silent
@@ -8915,7 +8929,14 @@ class TestPreToolUseAlertNotifications(unittest.TestCase):
            mock.patch("lib.alert_sound.subprocess.Popen", side_effect=_fake_popen), \
            mock.patch("lib.alert_sound.sys.platform", "linux"), \
            mock.patch("lib.alert_sound._is_wsl", return_value=False), \
-           mock.patch.dict(os.environ, {}, clear=False):
+           mock.patch.dict(
+               os.environ,
+               {
+                   "MAKEFLOW_DISABLE_TERMINAL_TITLE": "1",
+                   "MAKEFILE_WORKFLOW_NOTIFICATIONS_LOG_FILE": "",
+               },
+               clear=False,
+           ):
         os.environ.pop("MAKEFLOW_DISABLE_ALERTS", None)
 
         # 1. checkOnly=True suppresses alert
@@ -8997,6 +9018,55 @@ class TestPreToolUseAlertNotifications(unittest.TestCase):
         )
       self.assertEqual(rc, 0)
       self.assertEqual(json.loads(out.getvalue()), {"decision": "allow"})
+
+  def test_pre_tool_alert_logs_jsonl_and_flashes_terminal_on_ring(self):
+    """PreToolUse alert writes 14-field JSONL log record and flashes terminal on ring (GH-692)."""
+    from lib.alert_sound import maybe_play_pre_tool_alert
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      sound_file = os.path.join(tmpdir, "ding.mp3")
+      with open(sound_file, "wb") as f:
+        f.write(b"ID3dummy")
+      log_file = os.path.join(tmpdir, "alerts.log")
+      ws_dir = self._make_active_workspace(
+          tmpdir,
+          config_obj={
+              "notifications": {
+                  "soundFile": sound_file,
+                  "logFile": log_file,
+                  "flashTerminal": True,
+              }
+          },
+      )
+      spawned = []
+      flashes = []
+      outcome = maybe_play_pre_tool_alert(
+          {
+              "workspacePaths": [ws_dir],
+              "conversationId": "pre-cid-1",
+              "toolCall": {"name": "ask_question", "args": {}},
+          },
+          {"decision": "allow"},
+          env={},
+          home_dir=tmpdir,
+          which_fn=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None,
+          popen_fn=lambda argv, **kw: spawned.append((argv, kw)),
+          flash_fn=lambda: flashes.append("flash") or True,
+      )
+      self.assertTrue(outcome.played)
+      self.assertTrue(outcome.flashed)
+      self.assertEqual(len(spawned), 1)
+      self.assertEqual(len(flashes), 1)
+
+      with open(log_file, "r", encoding="utf-8") as fh:
+        recs = [json.loads(line) for line in fh if line.strip()]
+      self.assertEqual(len(recs), 1)
+      self.assertEqual(recs[0]["hook"], "PreToolUse")
+      self.assertEqual(recs[0]["toolName"], "ask_question")
+      self.assertEqual(recs[0]["decision"], "allow")
+      self.assertTrue(recs[0]["played"])
+      self.assertTrue(recs[0]["flashed"])
+      self.assertEqual(recs[0]["conversationId"], "pre-cid-1")
 
   def test_pre_tool_guard_enforces_scar_tool_0025_fanout_confirmation(self):
     """GH-658: PreToolUse gates run_workflow and swarm on turn-local ask_question confirmation."""

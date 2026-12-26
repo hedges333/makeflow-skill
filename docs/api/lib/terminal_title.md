@@ -214,6 +214,33 @@ Args:
 Returns:
   Validated outer pseudo-terminal path (for example '/dev/pts/8'), or None.
 
+### `resolve_direct_pty_path(env: Optional[Mapping[str, str]] = None) -> Optional[str]`
+
+Resolves an outer ancestor PTY or controlling ``/dev/tty`` device path.
+
+Respects ``MAKEFLOW_DISABLE_TERMINAL_TITLE`` opt-out and never falls back to
+``stdout`` or ``stderr``.
+
+Args:
+  env: Optional environment variable mapping override. Defaults to
+    ``os.environ``.
+
+Returns:
+  Validated pseudo-terminal device path (such as ``"/dev/pts/8"`` or
+  ``"/dev/tty"``), or ``None`` when disabled or unavailable.
+
+### `write_escape_to_pty(path: str, seq: str) -> bool`
+
+Writes an escape sequence directly to a validated TTY device non-blockingly.
+
+Args:
+  path: Target pseudo-terminal device path.
+  seq: Escape sequence text to encode as UTF-8 and write.
+
+Returns:
+  True if the complete sequence was written to an interactive TTY descriptor,
+  else False.
+
 ### `set_terminal_title(title: Optional[str] = None, repo_root: Optional[str] = None, ticket_id: Optional[str] = None, dir_name: Optional[str] = None, issue_tag: Optional[str] = None, stream: Optional[TextIO] = None, env: Optional[Dict[str, str]] = None, *, direct_tty_only: bool = False) -> Tuple[bool, str]`
 
 Detects capability, formats title, and applies terminal escape sequence.

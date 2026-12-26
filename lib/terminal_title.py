@@ -13,7 +13,7 @@ import stat
 import subprocess
 import sys
 import tempfile
-from typing import Any, Callable, Dict, List, Optional, TextIO, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, TextIO, Tuple
 
 from lib.config.agent_paths import safe_abspath, safe_getcwd
 from lib.base_script import BaseScript, SilentArgumentParser
@@ -874,6 +874,52 @@ def _write_escape_to_pty(path: str, seq: str) -> bool:
         os.close(fd)
       except OSError:
         pass
+
+
+def resolve_direct_pty_path(
+    env: Optional[Mapping[str, str]] = None,
+) -> Optional[str]:
+  """Resolves an outer ancestor PTY or controlling ``/dev/tty`` device path.
+
+  Respects ``MAKEFLOW_DISABLE_TERMINAL_TITLE`` opt-out and never falls back to
+  ``stdout`` or ``stderr``.
+
+  Args:
+    env: Optional environment variable mapping override. Defaults to
+      ``os.environ``.
+
+  Returns:
+    Validated pseudo-terminal device path (such as ``"/dev/pts/8"`` or
+    ``"/dev/tty"``), or ``None`` when disabled or unavailable.
+  """
+  target_env = os.environ if env is None else env
+  disabled = (
+      str(target_env.get("MAKEFLOW_DISABLE_TERMINAL_TITLE", "") or "")
+      .strip()
+      .lower()
+  )
+  if disabled in ("1", "true", "yes", "on"):
+    return None
+  target_pty = find_ancestor_pty()
+  if target_pty:
+    return target_pty
+  if os.name == "posix" and _probe_dev_tty():
+    return _DEV_TTY_PATH
+  return None
+
+
+def write_escape_to_pty(path: str, seq: str) -> bool:
+  """Writes an escape sequence directly to a validated TTY device non-blockingly.
+
+  Args:
+    path: Target pseudo-terminal device path.
+    seq: Escape sequence text to encode as UTF-8 and write.
+
+  Returns:
+    True if the complete sequence was written to an interactive TTY descriptor,
+    else False.
+  """
+  return _write_escape_to_pty(path, seq)
 
 
 def set_terminal_title(

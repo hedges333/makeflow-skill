@@ -2654,6 +2654,107 @@ class TestPathContextBoundary(unittest.TestCase):
       ).resolve_workflow_config()
       self.assertIs(mcp_bad_file["review"]["mirrorArtifact"], True)
 
+  def test_notifications_finish_sound_log_file_and_flash_terminal_cascade(
+      self,
+  ) -> None:
+    """Cascades notifications.finishSoundFile, logFile, and flashTerminal across layers (GH-692)."""
+    from lib.config import (
+        NOTIFICATIONS_FINISH_SOUND_FILE_ENV_VAR,
+        NOTIFICATIONS_LOG_FILE_ENV_VAR,
+        WorkflowConfigLoader,
+    )
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      fake_home = os.path.join(tmpdir, "home")
+      ws_dir = os.path.join(tmpdir, "ws")
+      os.makedirs(os.path.join(ws_dir, ".workflow"), exist_ok=True)
+      profile = AgentPathRegistry(home_dir=fake_home).get_profile("gemini")
+      os.makedirs(os.path.dirname(profile.global_config_path), exist_ok=True)
+      local_cfg = os.path.join(ws_dir, ".workflow", "config.json")
+      ctx = PathContext(
+          workspace_dir=ws_dir,
+          agent="gemini",
+          home_dir=fake_home,
+          plugin_root=REPO_ROOT,
+      )
+
+      # Defaults
+      mcp_def = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).resolve_workflow_config()
+      self.assertEqual(
+          mcp_def["notifications"]["finishSoundFile"], "horns_tada"
+      )
+      self.assertEqual(
+          mcp_def["notifications"]["logFile"], "~/.workflow/alerts.log"
+      )
+      self.assertIs(mcp_def["notifications"]["flashTerminal"], True)
+
+      # Global layer overrides defaults
+      with open(profile.global_config_path, "w", encoding="utf-8") as fh:
+        json.dump(
+            {
+                "notifications": {
+                    "finishSoundFile": "victory_fanfare",
+                    "logFile": "~/custom-alerts.log",
+                    "flashTerminal": False,
+                }
+            },
+            fh,
+        )
+      mcp_global = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).resolve_workflow_config()
+      self.assertEqual(
+          mcp_global["notifications"]["finishSoundFile"], "victory_fanfare"
+      )
+      self.assertEqual(
+          mcp_global["notifications"]["logFile"], "~/custom-alerts.log"
+      )
+      self.assertIs(mcp_global["notifications"]["flashTerminal"], False)
+
+      # Project-local overrides global
+      with open(local_cfg, "w", encoding="utf-8") as fh:
+        json.dump(
+            {
+                "notifications": {
+                    "finishSoundFile": "bell",
+                    "flashTerminal": True,
+                }
+            },
+            fh,
+        )
+      mcp_local = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).resolve_workflow_config()
+      self.assertEqual(mcp_local["notifications"]["finishSoundFile"], "bell")
+      self.assertEqual(
+          mcp_local["notifications"]["logFile"], "~/custom-alerts.log"
+      )
+      self.assertIs(mcp_local["notifications"]["flashTerminal"], True)
+
+      # Env overrides beat project-local (including empty strings to disable)
+      env_map = _isolated_env(
+          fake_home,
+          {
+              NOTIFICATIONS_FINISH_SOUND_FILE_ENV_VAR: "",
+              NOTIFICATIONS_LOG_FILE_ENV_VAR: "",
+              "MAKEFILE_WORKFLOW_NOTIFICATIONS_FLASH_TERMINAL": "false",
+          },
+      )
+      mcp_env = WorkflowConfigLoader(
+          context=ctx, env=env_map
+      ).resolve_workflow_config()
+      hook_env, hook_src = WorkflowConfigLoader(
+          context=ctx, env=env_map
+      ).get_workflow_config([ws_dir])
+      self.assertEqual(mcp_env["notifications"]["finishSoundFile"], "")
+      self.assertEqual(mcp_env["notifications"]["logFile"], "")
+      self.assertIs(mcp_env["notifications"]["flashTerminal"], False)
+      self.assertEqual(hook_env["notifications"], mcp_env["notifications"])
+      self.assertIn(NOTIFICATIONS_FINISH_SOUND_FILE_ENV_VAR, hook_src or "")
+      self.assertIn(NOTIFICATIONS_LOG_FILE_ENV_VAR, hook_src or "")
+
 
 if __name__ == "__main__":
   unittest.main()
