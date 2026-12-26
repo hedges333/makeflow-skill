@@ -253,6 +253,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-657: Suppress spurious audio alerts from workflow workers, direct test runs, and zero-USER_INPUT subagent Stop races.
 - GH-658: Guard run_workflow and swarm calls behind mandatory turn-local ask_question confirmation in lib/guards/fanout_guard.py, add SCAR-TOOL-0025, and sync rules and docs.
 - GH-677: Replace hardcoded actions/setup-python@v5 and actions/cache@v4 assertions in tests/test_setup_venv.py with pinned major-version floor and 40-character lowercase SHA validation.
+- GH-692: Fix background-task and Target 90 finish audio alerts, add rolling JSONL alert logging, and flash the originating PTY.
 
 ### Removed
 
