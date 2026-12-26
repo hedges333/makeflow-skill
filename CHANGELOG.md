@@ -148,6 +148,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-681: Add per-scar version scope schema, auto-mounted Scar Pack SQLite registries, and auto-mounted pack Semgrep rules with strict or advisory enforcement.
 - GH-693: Enforce SCAR-LANG-PYTHON-ARCH-0003 missing __init__.py checks during --repo-root Git-diff ast-lint scans, exempt legacy directories, and normalize symlink paths in check_missing_package_init().
 - GH-690: Add universal scars SCAR-API-0011, SCAR-DATA-0015, and SCAR-DATA-0016, rebuild scars_registry.db, and raise deferred-regret summary cap to 300 chars.
+- GH-673: Enforce SCAR-SH-0001 via PreToolUse and MCP inline script guard (lib/guards/inline_script_guard.py, guards.inlineScriptMode) and retire SCAR-TOOL-0007 as a [RETIRED] tombstone.
 
 ### Changed
 

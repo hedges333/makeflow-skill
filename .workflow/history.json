@@ -23209,5 +23209,67 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-673",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/673",
+    "title": "Enforce SCAR-SH-0001 via PreToolUse inline script guard and retire SCAR-TOOL-0007 Dart preference",
+    "request": "Add deterministic PreToolUse and MCP inline script guard enforcing SCAR-SH-0001 with configurable guards.inlineScriptMode and retire SCAR-TOOL-0007 as a [RETIRED] tombstone",
+    "branch": "feat/gh-673-inline-script-guard-retire-dart-scar",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-26T05:20:30Z",
+    "completed_at": "2026-12-26T07:00:06Z",
+    "commit_sha": "a24f94ff3a5ee44c6b7533a65cb81c7e381c10d4",
+    "pr_number": 701,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/701",
+    "closes_issue": true,
+    "tests_added": 12,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 6,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0022",
+          "SCAR-ARCH-0024",
+          "SCAR-LANG-PYTHON-SYS-0002",
+          "SCAR-LANG-PYTHON-SYS-0006"
+        ],
+        "returned_not_cited": [],
+        "cited_not_returned": [
+          "SCAR-ARCH-0005",
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-DOC-0016",
+          "SCAR-PROC-0159",
+          "SCAR-SH-0001",
+          "SCAR-SH-0003",
+          "SCAR-SYS-0007",
+          "SCAR-SYS-0008",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0012",
+          "SCAR-TEST-0045",
+          "SCAR-TEST-0050",
+          "SCAR-TOOL-0007"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 2,
+        "conforming": 2,
+        "violations": 0
+      }
+    }
   }
 ]
