@@ -1217,6 +1217,508 @@ class TestPackageInitCheck(unittest.TestCase):
           f"Repository package '{pkg_name}' should have __init__.py in every subpackage",
       )
 
+  def test_check_missing_package_init_normalizes_symlinked_paths_and_documents_scar(self):
+    """Symlinked repo paths normalize via realpath and module docstring notes SCAR-LANG-PYTHON-ARCH-0003 (GH-693)."""
+    from lib.guards.ast_scrub import check_missing_package_init
+
+    self.assertIn("SCAR-LANG-PYTHON-ARCH-0003", ast_scrub.__doc__ or "")
+    with tempfile.TemporaryDirectory() as tmpdir:
+      real_repo = os.path.join(tmpdir, "real_repo")
+      link_repo = os.path.join(tmpdir, "link_repo")
+      os.makedirs(real_repo, exist_ok=True)
+      os.symlink(real_repo, link_repo)
+
+      exempt_sub = os.path.join(real_repo, "scripts", "sub")
+      self._write(os.path.join(exempt_sub, "tool.py"))
+      self.assertEqual(
+          check_missing_package_init(
+              os.path.join(link_repo, "scripts", "sub"),
+              repo_root=real_repo,
+          ),
+          [],
+          "Symlinked subdir inside scripts/ must normalize via realpath and remain exempt",
+      )
+
+      pkg_dir = os.path.join(real_repo, "mypkg")
+      self._write(os.path.join(pkg_dir, "core.py"))
+      hits = check_missing_package_init(
+          os.path.join(link_repo, "mypkg"),
+          repo_root=real_repo,
+      )
+      self.assertEqual(len(hits), 1)
+      self.assertEqual(hits[0].code, "MISSING_PACKAGE_INIT")
+      self.assertEqual(hits[0].scar_id, "SCAR-LANG-PYTHON-ARCH-0003")
+
+  def test_check_git_missing_package_init_flags_new_packages_and_exempts_legacy(self):
+    """Git-diff package init check flags new packages and exempts legacy, src/, scripts/, and tests/ dirs (GH-693)."""
+    from lib.guards.ast_scrub import check_git_missing_package_init
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      TestAstScrubConsumerLayouts._init_git_repo(tmpdir)
+      # Seed a legacy non-package dir (app/) and a regular package (lib/existing/).
+      legacy_file = os.path.join(tmpdir, "app", "views.py")
+      existing_pkg_init = os.path.join(tmpdir, "lib", "existing", "__init__.py")
+      existing_pkg_core = os.path.join(tmpdir, "lib", "existing", "core.py")
+      self._write(legacy_file)
+      self._write(existing_pkg_init, "")
+      self._write(existing_pkg_core)
+      subprocess.run(
+          ["git", "add", "."],
+          cwd=tmpdir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+      subprocess.run(
+          ["git", "commit", "-q", "-m", "chore: seed legacy app and regular package"],
+          cwd=tmpdir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+
+      # Empty targets produce zero violations.
+      self.assertEqual(check_git_missing_package_init(tmpdir, []), [])
+
+      # Modifying legacy app/views.py, root manage.py, src/bootstrap.py, scripts/, tests/, test-only dirs stays exempt.
+      self._write(legacy_file, "def ok() -> int:\n    return 2\n")
+      legacy_sibling = os.path.join(tmpdir, "app", "routes.py")
+      root_file = os.path.join(tmpdir, "manage.py")
+      src_file = os.path.join(tmpdir, "src", "bootstrap.py")
+      scripts_file = os.path.join(tmpdir, "scripts", "tool.py")
+      tests_file = os.path.join(tmpdir, "tests", "helper.py")
+      test_only_file = os.path.join(tmpdir, "checks", "test_only.py")
+      for fpath in (
+          legacy_sibling,
+          root_file,
+          src_file,
+          scripts_file,
+          tests_file,
+          test_only_file,
+      ):
+        self._write(fpath)
+
+      exempt_targets = [
+          legacy_file,
+          legacy_sibling,
+          root_file,
+          src_file,
+          scripts_file,
+          tests_file,
+          test_only_file,
+      ]
+      self.assertEqual(
+          check_git_missing_package_init(tmpdir, exempt_targets),
+          [],
+          "Legacy app/, root, src/, scripts/, tests/, and test-only dirs must stay exempt",
+      )
+
+      # Untracked new top-level package and nested PEP 517 src/newpkg/ are flagged.
+      new_pkg_file = os.path.join(tmpdir, "newpkg", "core.py")
+      src_newpkg_file = os.path.join(tmpdir, "src", "newpkg", "service.py")
+      self._write(new_pkg_file)
+      self._write(src_newpkg_file)
+      hits = check_git_missing_package_init(
+          tmpdir,
+          [legacy_file, new_pkg_file, src_newpkg_file],
+      )
+      hit_dirs = sorted(os.path.abspath(v.file_path) for v in hits)
+      self.assertEqual(
+          hit_dirs,
+          sorted([
+              os.path.abspath(os.path.join(tmpdir, "newpkg")),
+              os.path.abspath(os.path.join(tmpdir, "src", "newpkg")),
+          ]),
+      )
+      for v in hits:
+        self.assertEqual(v.code, "MISSING_PACKAGE_INIT")
+        self.assertEqual(v.scar_id, "SCAR-LANG-PYTHON-ARCH-0003")
+
+      # Adding __init__.py clears both violations.
+      self._write(os.path.join(tmpdir, "newpkg", "__init__.py"), "")
+      self._write(os.path.join(tmpdir, "src", "newpkg", "__init__.py"), "")
+      self.assertEqual(
+          check_git_missing_package_init(tmpdir, [new_pkg_file, src_newpkg_file]),
+          [],
+      )
+
+      # Deleting __init__.py from a previously regular package is caught on edit.
+      os.remove(existing_pkg_init)
+      self._write(existing_pkg_core, "def ok() -> int:\n    return 3\n")
+      deleted_hits = check_git_missing_package_init(tmpdir, [existing_pkg_core])
+      self.assertEqual(len(deleted_hits), 1)
+      self.assertEqual(
+          os.path.abspath(deleted_hits[0].file_path),
+          os.path.abspath(os.path.join(tmpdir, "lib", "existing")),
+      )
+      self._write(existing_pkg_init, "")
+
+      # Feature branch committing a new package without __init__.py is caught.
+      subprocess.run(
+          ["git", "checkout", "-q", "-b", "feat/add-billing"],
+          cwd=tmpdir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+      billing_file = os.path.join(tmpdir, "billing", "invoice.py")
+      self._write(billing_file)
+      subprocess.run(
+          ["git", "add", "billing/invoice.py"],
+          cwd=tmpdir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+      subprocess.run(
+          ["git", "commit", "-q", "-m", "feat: add billing package"],
+          cwd=tmpdir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+      branch_hits = check_git_missing_package_init(tmpdir, [billing_file])
+      self.assertEqual(len(branch_hits), 1)
+      self.assertEqual(branch_hits[0].code, "MISSING_PACKAGE_INIT")
+      self.assertEqual(branch_hits[0].scar_id, "SCAR-LANG-PYTHON-ARCH-0003")
+      self.assertEqual(
+          os.path.abspath(branch_hits[0].file_path),
+          os.path.abspath(os.path.join(tmpdir, "billing")),
+      )
+
+    # Non-Git directory returns empty list.
+    with tempfile.TemporaryDirectory() as non_git_dir:
+      f = os.path.join(non_git_dir, "mypkg", "core.py")
+      self._write(f)
+      self.assertEqual(check_git_missing_package_init(non_git_dir, [f]), [])
+
+  def test_ast_scrub_script_repo_root_git_diff_enforces_package_init(self):
+    """AstScrubScript --repo-root --strict catches new missing-init packages while exempting legacy dirs (GH-693)."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      TestAstScrubConsumerLayouts._init_git_repo(tmpdir)
+      legacy_file = os.path.join(tmpdir, "app", "views.py")
+      self._write(legacy_file)
+      subprocess.run(
+          ["git", "add", "."],
+          cwd=tmpdir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+      subprocess.run(
+          ["git", "commit", "-q", "-m", "chore: seed legacy app"],
+          cwd=tmpdir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+
+      # Modifying legacy app/views.py passes --repo-root --strict with exit 0.
+      self._write(legacy_file, "def ok() -> int:\n    return 2\n")
+      out_leg = io.StringIO()
+      err_leg = io.StringIO()
+      code_leg = AstScrubScript().execute(
+          args=["--repo-root", tmpdir, "--strict"],
+          stdout=out_leg,
+          stderr=err_leg,
+      )
+      self.assertEqual(code_leg, 0, err_leg.getvalue())
+
+      # Adding untracked newpkg/core.py without __init__.py fails with exit 2.
+      self._write(os.path.join(tmpdir, "newpkg", "core.py"))
+      out_new = io.StringIO()
+      err_new = io.StringIO()
+      code_new = AstScrubScript().execute(
+          args=["--repo-root", tmpdir, "--strict"],
+          stdout=out_new,
+          stderr=err_new,
+      )
+      self.assertEqual(code_new, 2)
+      self.assertIn("MISSING_PACKAGE_INIT", err_new.getvalue())
+      self.assertIn("SCAR-ID: LANG-PYTHON-ARCH-0003", err_new.getvalue())
+      self.assertIn("newpkg", err_new.getvalue())
+      self.assertNotIn(os.path.join(tmpdir, "app"), err_new.getvalue())
+
+      # JSON output carries canonical SCAR-LANG-PYTHON-ARCH-0003 payload.
+      out_json = io.StringIO()
+      err_json = io.StringIO()
+      code_json = AstScrubScript().execute(
+          args=["--repo-root", tmpdir, "--strict", "--json"],
+          stdout=out_json,
+          stderr=err_json,
+      )
+      self.assertEqual(code_json, 2)
+      payload = json.loads(err_json.getvalue().strip().splitlines()[0])
+      self.assertEqual(payload["scar_id"], "SCAR-LANG-PYTHON-ARCH-0003")
+      self.assertEqual(payload["violation_code"], "MISSING_PACKAGE_INIT")
+
+      # Adding newpkg/__init__.py clears the violation.
+      self._write(os.path.join(tmpdir, "newpkg", "__init__.py"), "")
+      out_ok = io.StringIO()
+      err_ok = io.StringIO()
+      code_ok = AstScrubScript().execute(
+          args=["--repo-root", tmpdir, "--strict"],
+          stdout=out_ok,
+          stderr=err_ok,
+      )
+      self.assertEqual(code_ok, 0, err_ok.getvalue())
+
+      # Branch-committed PEP 517 src/newsub/mod.py fails while src/bootstrap.py stays exempt.
+      subprocess.run(
+          ["git", "checkout", "-q", "-b", "feat/src-layout"],
+          cwd=tmpdir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+      self._write(os.path.join(tmpdir, "src", "bootstrap.py"))
+      self._write(os.path.join(tmpdir, "src", "newsub", "mod.py"))
+      subprocess.run(
+          ["git", "add", "src/bootstrap.py", "src/newsub/mod.py"],
+          cwd=tmpdir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+      subprocess.run(
+          ["git", "commit", "-q", "-m", "feat: add src/newsub package"],
+          cwd=tmpdir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+      out_src = io.StringIO()
+      err_src = io.StringIO()
+      code_src = AstScrubScript().execute(
+          args=["--repo-root", tmpdir, "--strict"],
+          stdout=out_src,
+          stderr=err_src,
+      )
+      self.assertEqual(code_src, 2)
+      self.assertIn("MISSING_PACKAGE_INIT", err_src.getvalue())
+      self.assertIn(os.path.join("src", "newsub"), err_src.getvalue())
+      self.assertNotIn(
+          f"{os.path.join(tmpdir, 'src')}: Python package directory lacks __init__.py",
+          err_src.getvalue(),
+      )
+
+  def test_ast_scrub_script_catches_standalone_deleted_init_uncommitted_and_branch_committed(self):
+    """Standalone __init__.py deletion triggers MISSING_PACKAGE_INIT under --repo-root --strict (GH-693)."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      TestAstScrubConsumerLayouts._init_git_repo(tmpdir)
+      pkg_init = os.path.join(tmpdir, "lib", "existing", "__init__.py")
+      pkg_core = os.path.join(tmpdir, "lib", "existing", "core.py")
+      tests_init = os.path.join(tmpdir, "tests", "__init__.py")
+      tests_mod = os.path.join(tmpdir, "tests", "helper.py")
+      only_tests_init = os.path.join(tmpdir, "only_tests", "__init__.py")
+      only_tests_mod = os.path.join(tmpdir, "only_tests", "test_one.py")
+      self._write(pkg_init, "")
+      self._write(pkg_core)
+      self._write(tests_init, "")
+      self._write(tests_mod)
+      self._write(only_tests_init, "")
+      self._write(only_tests_mod)
+      subprocess.run(
+          ["git", "add", "."],
+          cwd=tmpdir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+      subprocess.run(
+          ["git", "commit", "-q", "-m", "chore: seed regular package and exempt dirs"],
+          cwd=tmpdir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+
+      # 1. Unstaged deletion of __init__.py alone (no sibling .py edit) fails with exit 2.
+      os.remove(pkg_init)
+      out_unstaged = io.StringIO()
+      err_unstaged = io.StringIO()
+      code_unstaged = AstScrubScript().execute(
+          args=["--repo-root", tmpdir, "--strict"],
+          stdout=out_unstaged,
+          stderr=err_unstaged,
+      )
+      self.assertEqual(code_unstaged, 2)
+      self.assertIn("MISSING_PACKAGE_INIT", err_unstaged.getvalue())
+      self.assertIn("SCAR-ID: LANG-PYTHON-ARCH-0003", err_unstaged.getvalue())
+      self.assertIn(os.path.join("lib", "existing"), err_unstaged.getvalue())
+
+      # 2. Staged deletion (git rm) of __init__.py alone fails with exit 2.
+      subprocess.run(
+          ["git", "rm", "-q", "lib/existing/__init__.py"],
+          cwd=tmpdir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+      out_staged = io.StringIO()
+      err_staged = io.StringIO()
+      code_staged = AstScrubScript().execute(
+          args=["--repo-root", tmpdir, "--strict"],
+          stdout=out_staged,
+          stderr=err_staged,
+      )
+      self.assertEqual(code_staged, 2)
+      self.assertIn("MISSING_PACKAGE_INIT", err_staged.getvalue())
+
+      # 3. Feature-branch committed deletion of __init__.py alone fails with exit 2.
+      subprocess.run(
+          ["git", "checkout", "-q", "-b", "feat/drop-init"],
+          cwd=tmpdir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+      subprocess.run(
+          ["git", "commit", "-q", "-m", "chore: drop package init"],
+          cwd=tmpdir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+      out_branch = io.StringIO()
+      err_branch = io.StringIO()
+      code_branch = AstScrubScript().execute(
+          args=["--repo-root", tmpdir, "--strict"],
+          stdout=out_branch,
+          stderr=err_branch,
+      )
+      self.assertEqual(code_branch, 2)
+      self.assertIn("MISSING_PACKAGE_INIT", err_branch.getvalue())
+      self.assertIn(os.path.join("lib", "existing"), err_branch.getvalue())
+
+      # 4. Deleting the entire package directory emits zero violations.
+      subprocess.run(
+          ["git", "rm", "-q", "lib/existing/core.py"],
+          cwd=tmpdir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+      subprocess.run(
+          ["git", "commit", "-q", "-m", "chore: remove entire package"],
+          cwd=tmpdir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+      out_removed = io.StringIO()
+      err_removed = io.StringIO()
+      code_removed = AstScrubScript().execute(
+          args=["--repo-root", tmpdir, "--strict"],
+          stdout=out_removed,
+          stderr=err_removed,
+      )
+      self.assertEqual(code_removed, 0, err_removed.getvalue())
+
+      # 5. Deleting __init__.py from exempt tests/ or test-only directory emits zero violations.
+      os.remove(tests_init)
+      os.remove(only_tests_init)
+      out_exempt = io.StringIO()
+      err_exempt = io.StringIO()
+      code_exempt = AstScrubScript().execute(
+          args=["--repo-root", tmpdir, "--strict"],
+          stdout=out_exempt,
+          stderr=err_exempt,
+      )
+      self.assertEqual(code_exempt, 0, err_exempt.getvalue())
+
+  def test_check_git_missing_package_init_resolves_repo_relative_paths_and_fails_open_on_git_error(self):
+    """Repo-relative target_files resolve against repo_root and Git errors fail open while unborn HEAD flags new packages (GH-693)."""
+    from unittest import mock
+
+    from lib.guards.ast_scrub import check_git_missing_package_init
+
+    # Unborn Git repo (zero commits) with repo-relative target_files still flags newpkg.
+    with tempfile.TemporaryDirectory() as tmpdir:
+      TestAstScrubConsumerLayouts._init_git_repo(tmpdir)
+      self._write(os.path.join(tmpdir, "newpkg", "core.py"))
+      hits = check_git_missing_package_init(tmpdir, ["newpkg/core.py"])
+      self.assertEqual(len(hits), 1)
+      self.assertEqual(hits[0].code, "MISSING_PACKAGE_INIT")
+      self.assertEqual(
+          os.path.abspath(hits[0].file_path),
+          os.path.abspath(os.path.join(tmpdir, "newpkg")),
+      )
+
+      # Transient Git subprocess error fails open (returns []) to avoid false positives on legacy dirs.
+      with mock.patch(
+          "lib.guards.ast_scrub.subprocess.run",
+          side_effect=subprocess.TimeoutExpired(cmd=["git"], timeout=5),
+      ):
+        self.assertEqual(
+            check_git_missing_package_init(tmpdir, ["newpkg/core.py"]),
+            [],
+        )
+
+  def test_ast_scrub_script_catches_branch_committed_init_rename(self):
+    """Branch-committed git mv of __init__.py across packages triggers MISSING_PACKAGE_INIT on source dir (GH-693)."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      TestAstScrubConsumerLayouts._init_git_repo(tmpdir)
+      self._write(os.path.join(tmpdir, "pkg_a", "__init__.py"), '"""Package."""\n')
+      self._write(os.path.join(tmpdir, "pkg_a", "core.py"))
+      subprocess.run(
+          ["git", "add", "."],
+          cwd=tmpdir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+      subprocess.run(
+          ["git", "commit", "-q", "-m", "chore: seed pkg_a"],
+          cwd=tmpdir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+
+      subprocess.run(
+          ["git", "checkout", "-q", "-b", "feat/move-init"],
+          cwd=tmpdir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+      os.makedirs(os.path.join(tmpdir, "pkg_b"), exist_ok=True)
+      subprocess.run(
+          ["git", "mv", "pkg_a/__init__.py", "pkg_b/__init__.py"],
+          cwd=tmpdir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+      self._write(os.path.join(tmpdir, "pkg_b", "mod.py"))
+      subprocess.run(
+          ["git", "add", "pkg_b/mod.py"],
+          cwd=tmpdir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+      subprocess.run(
+          ["git", "commit", "-q", "-m", "refactor: move __init__.py to pkg_b"],
+          cwd=tmpdir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+
+      out = io.StringIO()
+      err = io.StringIO()
+      code = AstScrubScript().execute(
+          args=["--repo-root", tmpdir, "--strict"],
+          stdout=out,
+          stderr=err,
+      )
+      self.assertEqual(code, 2, out.getvalue() + err.getvalue())
+      self.assertIn("MISSING_PACKAGE_INIT", err.getvalue())
+      self.assertIn("SCAR-ID: LANG-PYTHON-ARCH-0003", err.getvalue())
+      self.assertIn("pkg_a", err.getvalue())
+
 
 class TestAstScrubPerformanceBenchmark(unittest.TestCase):
   """Benchmarks execution speed to assert sub-20ms execution on repo files."""

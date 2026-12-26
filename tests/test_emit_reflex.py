@@ -2414,6 +2414,142 @@ class TestCliAndMakefileIntegration(unittest.TestCase):
       self.assertEqual(p_non_py.returncode, 0, p_non_py.stderr)
       self.assertEqual(p_non_py.stderr, "")
 
+  def test_synthesized_ast_lint_enforces_missing_package_init_on_new_packages(self):
+    """Synthesized .workflow/state/Makefile ast-lint catches new missing-init packages while exempting legacy dirs (GH-693)."""
+    clean_env = {
+        k: v
+        for k, v in os.environ.items()
+        if k not in ("MAKEFLAGS", "GNUMAKEFLAGS", "MFLAGS", "MAKELEVEL", "SRC_DIR")
+    }
+
+    def _write(path: str, content: str) -> None:
+      os.makedirs(os.path.dirname(path), exist_ok=True)
+      with open(path, "w", encoding="utf-8") as handle:
+        handle.write(content)
+
+    with tempfile.TemporaryDirectory() as base_tmp:
+      repo_dir = os.path.join(base_tmp, "consumer_pkg_init")
+      os.makedirs(repo_dir, exist_ok=True)
+      _init_git_repo(repo_dir)
+      _write(
+          os.path.join(repo_dir, "app", "views.py"),
+          "def view() -> str:\n    return 'ok'\n",
+      )
+      _write(
+          os.path.join(repo_dir, "manage.py"),
+          "def main() -> int:\n    return 0\n",
+      )
+      subprocess.run(
+          ["git", "add", "."],
+          cwd=repo_dir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+      subprocess.run(
+          ["git", "commit", "-q", "-m", "chore: seed legacy consumer repo"],
+          cwd=repo_dir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+      out_i = io.StringIO()
+      err_i = io.StringIO()
+      rc_init = WorkflowGatesScript().execute(
+          args=["--repo-root", repo_dir, "init-makefile"],
+          stdout=out_i,
+          stderr=err_i,
+      )
+      self.assertEqual(rc_init, 0, err_i.getvalue())
+      mk_path = os.path.join(repo_dir, ".workflow", "state", "Makefile")
+
+      # Editing legacy app/views.py keeps ast-lint passing.
+      _write(
+          os.path.join(repo_dir, "app", "views.py"),
+          "def view() -> str:\n    return 'v2'\n",
+      )
+      p_legacy = subprocess.run(
+          ["make", "-s", "-f", mk_path, "ast-lint", f"PYTHON={sys.executable}"],
+          cwd=repo_dir,
+          env=clean_env,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(p_legacy.returncode, 0, p_legacy.stderr)
+
+      # Adding a new Python library package without __init__.py fails ast-lint with exit 2.
+      _write(
+          os.path.join(repo_dir, "billing", "invoice.py"),
+          "def total() -> int:\n    return 10\n",
+      )
+      p_missing = subprocess.run(
+          ["make", "-s", "-f", mk_path, "ast-lint", f"PYTHON={sys.executable}"],
+          cwd=repo_dir,
+          env=clean_env,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(p_missing.returncode, 2, p_missing.stdout + p_missing.stderr)
+      self.assertIn("MISSING_PACKAGE_INIT", p_missing.stderr)
+      self.assertIn("SCAR-ID: LANG-PYTHON-ARCH-0003", p_missing.stderr)
+      self.assertIn("billing", p_missing.stderr)
+      self.assertNotIn(os.path.join(repo_dir, "app"), p_missing.stderr)
+
+      # Adding billing/__init__.py plus exempt scripts/, tests/, and src/ files makes ast-lint exit 0.
+      _write(os.path.join(repo_dir, "billing", "__init__.py"), "")
+      _write(
+          os.path.join(repo_dir, "scripts", "cli.py"),
+          "def run() -> int:\n    return 0\n",
+      )
+      _write(
+          os.path.join(repo_dir, "tests", "test_billing.py"),
+          "def test_ok() -> None:\n    assert True\n",
+      )
+      _write(
+          os.path.join(repo_dir, "src", "bootstrap.py"),
+          "def boot() -> int:\n    return 0\n",
+      )
+      p_fixed = subprocess.run(
+          ["make", "-s", "-f", mk_path, "ast-lint", f"PYTHON={sys.executable}"],
+          cwd=repo_dir,
+          env=clean_env,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(p_fixed.returncode, 0, p_fixed.stderr)
+
+      # Committing billing/ then deleting only billing/__init__.py fails ast-lint with exit 2.
+      subprocess.run(
+          ["git", "add", "billing/__init__.py", "billing/invoice.py"],
+          cwd=repo_dir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+      subprocess.run(
+          ["git", "commit", "-q", "-m", "feat: commit regular billing package"],
+          cwd=repo_dir,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
+      os.remove(os.path.join(repo_dir, "billing", "__init__.py"))
+      p_deleted = subprocess.run(
+          ["make", "-s", "-f", mk_path, "ast-lint", f"PYTHON={sys.executable}"],
+          cwd=repo_dir,
+          env=clean_env,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(p_deleted.returncode, 2, p_deleted.stdout + p_deleted.stderr)
+      self.assertIn("MISSING_PACKAGE_INIT", p_deleted.stderr)
+      self.assertIn("SCAR-ID: LANG-PYTHON-ARCH-0003", p_deleted.stderr)
+      self.assertIn("billing", p_deleted.stderr)
+
   def test_consumer_workspace_init_makefile_and_isolated_gates(self):
     consumer_makefile_bytes = b"build:\n\t@echo consumer-build\n"
     with tempfile.TemporaryDirectory() as base_tmp:

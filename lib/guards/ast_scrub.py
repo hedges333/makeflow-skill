@@ -1,13 +1,16 @@
-"""Structural AST scrubber gate (SCAR-AST-0001, SCAR-TEST-0045, GH-56, GH-215).
+"""Structural AST scrubber gate (SCAR-AST-0001, SCAR-TEST-0045, SCAR-LANG-PYTHON-ARCH-0003, GH-56, GH-215, GH-693).
 
 Prevents autonomous coding agents from bypassing failing tests by silencing errors
-in production code or creating unsafe temporary fixtures in tests. Enforces
-deterministic AST checks that reject:
+in production code, creating unsafe temporary fixtures in tests, or introducing
+PEP 420 namespace packages lacking ``__init__.py``. Enforces deterministic AST
+and structural checks that reject:
 1. Silent exception handlers (bare except:, broad except Exception: with pass/ellipsis/continue).
 2. Trivial fallback returns in broad handlers (return None, {}, [], "", 0, False without logging/re-raising).
 3. Production mock leakage (importing unittest.mock, MagicMock, mock, pytest in non-test code).
 4. Unsafe temporary test fixtures (mkdtemp, mkstemp, mktemp, NamedTemporaryFile(delete=False),
    and fixed /tmp/ or /var/tmp/ filesystem writes in test files under SCAR-TEST-0045).
+5. Python library package directories missing ``__init__.py`` (PEP 420 namespace
+   shadowing risk under SCAR-LANG-PYTHON-ARCH-0003).
 
 Emits Vector 4 Reflex recovery directives on stderr with exit code 2.
 """
@@ -665,6 +668,81 @@ def scrub_file(filepath: str) -> List[Violation]:
   return scrub_source(content, filename=filepath)
 
 
+def _is_library_py_filename(fname: str) -> bool:
+  """Returns True when ``fname`` is a non-test Python library module filename."""
+  return (
+      fname.endswith(".py")
+      and fname not in _NON_PACKAGE_PY_FILES
+      and not fname.startswith("test_")
+      and not fname.endswith("_test.py")
+  )
+
+
+def _is_excluded_package_tree(real_dir: str, real_repo: Optional[str]) -> bool:
+  """Returns True when ``real_dir`` lies inside an exempt non-package or ignored tree."""
+  if real_repo is not None and real_dir == real_repo:
+    return False
+  base_name = os.path.basename(real_dir)
+  if (
+      base_name in _NON_PACKAGE_DIR_NAMES
+      or base_name in _SKIP_SCAN_DIRS
+      or base_name.startswith(".")
+  ):
+    return True
+  if real_repo is not None:
+    try:
+      rel = os.path.relpath(real_dir, real_repo)
+    except ValueError:
+      rel = ""
+    if rel and not rel.startswith(".."):
+      rel_parts = [
+          p for p in rel.replace(os.sep, "/").split("/") if p and p != "."
+      ]
+      if any(
+          part in _NON_PACKAGE_DIR_NAMES
+          or part in _SKIP_SCAN_DIRS
+          or part.startswith(".")
+          for part in rel_parts
+      ):
+        return True
+  return False
+
+
+def _is_exempt_single_package_dir(
+    real_dir: str,
+    real_repo: Optional[str],
+) -> bool:
+  """Returns True when ``real_dir`` itself does not require ``__init__.py``."""
+  if real_repo is not None and real_dir == real_repo:
+    return True
+  if os.path.basename(real_dir) in _SOURCE_CONTAINER_DIR_NAMES:
+    return True
+  return _is_excluded_package_tree(real_dir, real_repo)
+
+
+def _build_missing_package_init_violation(dir_path: str) -> Violation:
+  """Builds a canonical ``MISSING_PACKAGE_INIT`` violation for ``dir_path``."""
+  return Violation(
+      code="MISSING_PACKAGE_INIT",
+      file_path=dir_path,
+      line_number=1,
+      trigger=(
+          f"{dir_path}: Python package directory lacks __init__.py"
+          " (PEP 420 namespace shadowing risk)."
+      ),
+      rejected=(
+          "Omitting __init__.py in a library Python package allows"
+          " site-packages to shadow local imports inside virtual"
+          " environments."
+      ),
+      reflex=(
+          "Add an __init__.py file to this Python package directory so"
+          " local imports resolve ahead of site-packages."
+      ),
+      scar_id=PACKAGE_INIT_SCAR_ID,
+  )
+
+
 def check_missing_package_init(
     src_dir: str,
     repo_root: Optional[str] = None,
@@ -691,24 +769,8 @@ def check_missing_package_init(
   real_repo = os.path.realpath(abs_repo) if abs_repo else None
   real_src = os.path.realpath(abs_src)
 
-  if real_repo is None or real_src != real_repo:
-    base_name = os.path.basename(abs_src)
-    if base_name in _NON_PACKAGE_DIR_NAMES or base_name in _SKIP_SCAN_DIRS:
-      return []
-    if abs_repo is not None:
-      try:
-        rel = os.path.relpath(abs_src, abs_repo)
-      except ValueError:
-        rel = ""
-      if rel and not rel.startswith(".."):
-        rel_parts = [p for p in rel.replace(os.sep, "/").split("/") if p and p != "."]
-        if any(
-            part in _NON_PACKAGE_DIR_NAMES
-            or part in _SKIP_SCAN_DIRS
-            or part.startswith(".")
-            for part in rel_parts
-        ):
-          return []
+  if _is_excluded_package_tree(real_src, real_repo):
+    return []
 
   violations: List[Violation] = []
   for current_root, dirs, files in os.walk(abs_src, followlinks=False):
@@ -719,69 +781,235 @@ def check_missing_package_init(
         and d not in _NON_PACKAGE_DIR_NAMES
         and not d.startswith(".")
     )
-    if real_repo is not None and os.path.realpath(current_root) == real_repo:
+    real_current = os.path.realpath(current_root)
+    if real_repo is not None and real_current == real_repo:
       continue
-    if os.path.basename(current_root) in _SOURCE_CONTAINER_DIR_NAMES:
+    if os.path.basename(real_current) in _SOURCE_CONTAINER_DIR_NAMES:
       continue
 
-    has_library_py = any(
-        fname.endswith(".py")
-        and fname not in _NON_PACKAGE_PY_FILES
-        and not fname.startswith("test_")
-        and not fname.endswith("_test.py")
-        for fname in files
-    )
+    has_library_py = any(_is_library_py_filename(fname) for fname in files)
     if has_library_py and "__init__.py" not in files:
-      violations.append(
-          Violation(
-              code="MISSING_PACKAGE_INIT",
-              file_path=current_root,
-              line_number=1,
-              trigger=(
-                  f"{current_root}: Python package directory lacks __init__.py"
-                  " (PEP 420 namespace shadowing risk)."
-              ),
-              rejected=(
-                  "Omitting __init__.py in a library Python package allows"
-                  " site-packages to shadow local imports inside virtual"
-                  " environments."
-              ),
-              reflex=(
-                  "Add an __init__.py file to this Python package directory so"
-                  " local imports resolve ahead of site-packages."
-              ),
-              scar_id=PACKAGE_INIT_SCAR_ID,
-          )
-      )
+      violations.append(_build_missing_package_init_violation(current_root))
 
   return violations
 
 
-def get_git_modified_files(repo_root: str, src_dir: str) -> Optional[List[str]]:
-  """Discovers git modified or untracked Python files inside src_dir.
-
-  Args:
-    repo_root: Repository root directory path.
-    src_dir: Target directory path (absolute or relative to ``repo_root``).
+def _resolve_git_base_commit(
+    abs_repo: str,
+    fallback_head: bool = False,
+) -> Optional[str]:
+  """Resolves the Git merge-base commit for diff and legacy-directory comparisons.
 
   Returns:
-    Sorted list of modified or untracked ``.py`` paths, or ``None`` when
-    ``repo_root`` is not a Git repository.
+    Commit SHA string when resolved, empty string when Git succeeded on an
+    unborn repository with no matching refs, or ``None`` when Git execution
+    failed with a subprocess or OS error.
   """
-  abs_repo = os.path.abspath(repo_root)
-  abs_src = os.path.abspath(src_dir if os.path.isabs(src_dir) else os.path.join(abs_repo, src_dir))
+  for ref in ("origin/main", "main", "origin/master", "master"):
+    try:
+      proc = subprocess.run(
+          ["git", "merge-base", "HEAD", ref],
+          cwd=abs_repo,
+          capture_output=True,
+          text=True,
+          check=False,
+          timeout=5,
+      )
+      if proc.returncode == 0 and proc.stdout.strip():
+        return proc.stdout.strip()
+    except (subprocess.SubprocessError, OSError):
+      return None
+  if fallback_head:
+    try:
+      head_proc = subprocess.run(
+          ["git", "rev-parse", "--verify", "HEAD"],
+          cwd=abs_repo,
+          capture_output=True,
+          text=True,
+          check=False,
+          timeout=5,
+      )
+      if head_proc.returncode == 0 and head_proc.stdout.strip():
+        return head_proc.stdout.strip()
+    except (subprocess.SubprocessError, OSError):
+      return None
+  return ""
 
-  # Check if repo_root is a git repository
+
+def _get_legacy_non_package_dirs(
+    abs_repo: str,
+    base_commit: str,
+    rel_dirs: List[str],
+) -> Set[str]:
+  """Returns ``rel_dirs`` that already contained library ``.py`` files without ``__init__.py`` at ``base_commit``."""
+  if not base_commit or not rel_dirs:
+    return set()
+  pathspecs = [f"{rel_dir}/" for rel_dir in rel_dirs]
+  try:
+    proc = subprocess.run(
+        [
+            "git",
+            "-c",
+            "core.quotepath=false",
+            "ls-tree",
+            "-z",
+            "--name-only",
+            base_commit,
+            "--",
+            *pathspecs,
+        ],
+        cwd=abs_repo,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=10,
+    )
+  except (subprocess.SubprocessError, OSError):
+    return set(rel_dirs)
+  if proc.returncode != 0:
+    return set(rel_dirs)
+
+  children_by_dir: dict[str, Set[str]] = {}
+  for entry in proc.stdout.split("\0"):
+    if not entry or "/" not in entry:
+      continue
+    parent, child = entry.rsplit("/", 1)
+    children_by_dir.setdefault(parent, set()).add(child)
+
+  legacy: Set[str] = set()
+  for rel_dir in rel_dirs:
+    children = children_by_dir.get(rel_dir)
+    if not children or "__init__.py" in children:
+      continue
+    if any(_is_library_py_filename(name) for name in children):
+      legacy.add(rel_dir)
+  return legacy
+
+
+def check_git_missing_package_init(
+    repo_root: str,
+    target_files: List[str],
+) -> List[Violation]:
+  """Detects newly introduced Python package directories missing ``__init__.py`` in a Git diff (SCAR-LANG-PYTHON-ARCH-0003).
+
+  Inspects only parent directories of ``target_files`` inside ``repo_root``.
+  Exempts repository root, PEP 517 ``src/`` container directories,
+  ``scripts/``, ``tests/``, ignored tooling directories, test-only directories,
+  and pre-existing legacy non-package directories present at the Git base commit.
+
+  Args:
+    repo_root: Git repository root directory path.
+    target_files: Changed, untracked, or deleted Python file paths (absolute or
+      relative to ``repo_root``) resolved by Git diff.
+
+  Returns:
+    List of ``MISSING_PACKAGE_INIT`` ``Violation`` records tagged with
+    ``SCAR-LANG-PYTHON-ARCH-0003``.
+  """
+  if not target_files:
+    return []
+
+  abs_repo = os.path.abspath(repo_root)
+  if not os.path.exists(os.path.join(abs_repo, ".git")):
+    return []
+  real_repo = os.path.realpath(abs_repo)
+
+  unique_dirs = sorted({
+      os.path.abspath(
+          os.path.dirname(
+              path if os.path.isabs(path) else os.path.join(abs_repo, path)
+          )
+      )
+      for path in target_files
+      if path
+  })
+  missing_candidates: List[tuple[str, str]] = []
+  seen_rel_dirs: Set[str] = set()
+
+  for cand_dir in unique_dirs:
+    if not os.path.isdir(cand_dir):
+      continue
+    real_dir = os.path.realpath(cand_dir)
+    if _is_exempt_single_package_dir(real_dir, real_repo):
+      continue
+    try:
+      rel_dir = os.path.relpath(real_dir, real_repo).replace(os.sep, "/")
+    except ValueError:
+      continue
+    if not rel_dir or rel_dir == "." or rel_dir.startswith(".."):
+      continue
+    if rel_dir in seen_rel_dirs:
+      continue
+    try:
+      entries = os.listdir(cand_dir)
+    except OSError:
+      continue
+    files = [
+        name for name in entries if os.path.isfile(os.path.join(cand_dir, name))
+    ]
+    if "__init__.py" in files:
+      continue
+    if not any(_is_library_py_filename(name) for name in files):
+      continue
+    seen_rel_dirs.add(rel_dir)
+    missing_candidates.append((cand_dir, rel_dir))
+
+  if not missing_candidates:
+    return []
+
+  base_commit = _resolve_git_base_commit(abs_repo, fallback_head=True)
+  if base_commit is None:
+    return []
+  legacy_dirs = _get_legacy_non_package_dirs(
+      abs_repo,
+      base_commit,
+      [rel_dir for _, rel_dir in missing_candidates],
+  )
+  return [
+      _build_missing_package_init_violation(cand_dir)
+      for cand_dir, rel_dir in missing_candidates
+      if rel_dir not in legacy_dirs
+  ]
+
+
+def _unquote_porcelain_path(path_part: str) -> str:
+  """Strips surrounding quotes emitted by Git porcelain output for paths with spaces."""
+  stripped = path_part.strip()
+  if len(stripped) >= 2 and stripped[0] == '"' and stripped[-1] == '"':
+    return stripped[1:-1]
+  return stripped
+
+
+def _collect_git_changed_paths(
+    repo_root: str,
+    src_dir: str,
+) -> Optional[tuple[List[str], List[str]]]:
+  """Collects modified/untracked Python files and deleted ``__init__.py`` paths."""
+  abs_repo = os.path.abspath(repo_root)
+  abs_src = os.path.abspath(
+      src_dir if os.path.isabs(src_dir) else os.path.join(abs_repo, src_dir)
+  )
+
   git_dir = os.path.join(abs_repo, ".git")
   if not os.path.exists(git_dir):
     return None
 
   modified_files: Set[str] = set()
+  deleted_init_paths: Set[str] = set()
+
+  def _record_deleted_init(raw_path: str) -> None:
+    full_path = os.path.abspath(
+        raw_path if os.path.isabs(raw_path) else os.path.join(abs_repo, raw_path)
+    )
+    if _has_ignored_dir_segment(abs_repo, full_path):
+      return
+    if os.path.basename(full_path) == "__init__.py" and not os.path.exists(full_path):
+      deleted_init_paths.add(full_path)
 
   # 1. Uncommitted and untracked files
   try:
     proc = subprocess.run(
-        ["git", "status", "--porcelain", "--", abs_src],
+        ["git", "-c", "core.quotepath=false", "status", "--porcelain", "--", abs_src],
         cwd=abs_repo,
         capture_output=True,
         text=True,
@@ -793,9 +1021,13 @@ def get_git_modified_files(repo_root: str, src_dir: str) -> Optional[List[str]]:
         if not line.strip():
           continue
         # Status code is first 2 chars
-        path_part = line[3:].strip()
-        if " -> " in path_part:
-          path_part = path_part.split(" -> ")[1].strip()
+        raw_part = line[3:].strip()
+        if " -> " in raw_part:
+          old_part, new_part = raw_part.split(" -> ", 1)
+          _record_deleted_init(_unquote_porcelain_path(old_part))
+          path_part = _unquote_porcelain_path(new_part)
+        else:
+          path_part = _unquote_porcelain_path(raw_part)
         full_path = (
             path_part
             if os.path.isabs(path_part)
@@ -808,34 +1040,28 @@ def get_git_modified_files(repo_root: str, src_dir: str) -> Optional[List[str]]:
         elif os.path.isdir(full_path):
           for py_file in collect_python_files(full_path):
             modified_files.add(py_file)
+        else:
+          _record_deleted_init(full_path)
   except (subprocess.SubprocessError, OSError):
     pass
 
   # 2. Branch committed changes relative to merge-base with main/origin
   try:
-    base_proc = subprocess.run(
-        ["git", "merge-base", "HEAD", "origin/main"],
-        cwd=abs_repo,
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=5,
-    )
-    base_commit = base_proc.stdout.strip() if base_proc.returncode == 0 else ""
-    if not base_commit:
-      base_proc2 = subprocess.run(
-          ["git", "merge-base", "HEAD", "main"],
-          cwd=abs_repo,
-          capture_output=True,
-          text=True,
-          check=False,
-          timeout=5,
-      )
-      base_commit = base_proc2.stdout.strip() if base_proc2.returncode == 0 else ""
-
+    base_commit = _resolve_git_base_commit(abs_repo, fallback_head=False)
     if base_commit:
       diff_proc = subprocess.run(
-          ["git", "diff", "--name-only", base_commit, "HEAD", "--", abs_src],
+          [
+              "git",
+              "-c",
+              "core.quotepath=false",
+              "diff",
+              "--no-renames",
+              "--name-only",
+              base_commit,
+              "HEAD",
+              "--",
+              abs_src,
+          ],
           cwd=abs_repo,
           capture_output=True,
           text=True,
@@ -851,10 +1077,29 @@ def get_git_modified_files(repo_root: str, src_dir: str) -> Optional[List[str]]:
               continue
             if os.path.isfile(full_path):
               modified_files.add(full_path)
+            else:
+              _record_deleted_init(full_path)
   except (subprocess.SubprocessError, OSError):
     pass
 
-  return sorted(list(modified_files))
+  return sorted(list(modified_files)), sorted(list(deleted_init_paths))
+
+
+def get_git_modified_files(repo_root: str, src_dir: str) -> Optional[List[str]]:
+  """Discovers git modified or untracked Python files inside src_dir.
+
+  Args:
+    repo_root: Repository root directory path.
+    src_dir: Target directory path (absolute or relative to ``repo_root``).
+
+  Returns:
+    Sorted list of modified or untracked ``.py`` paths, or ``None`` when
+    ``repo_root`` is not a Git repository.
+  """
+  changes = _collect_git_changed_paths(repo_root, src_dir)
+  if changes is None:
+    return None
+  return changes[0]
 
 
 class AstScrubScript(BaseScript):
@@ -879,7 +1124,10 @@ class AstScrubScript(BaseScript):
     super().parse_args(args)
     parser = SilentArgumentParser(
         prog="ast_scrub.py",
-        description="Structural AST scrubber gate (SCAR-AST-0001, SCAR-TEST-0045, GH-56, GH-215).",
+        description=(
+            "Structural AST scrubber gate (SCAR-AST-0001, SCAR-TEST-0045,"
+            " SCAR-LANG-PYTHON-ARCH-0003, GH-56, GH-215, GH-693)."
+        ),
         epilog=(
             "Examples:\n"
             "  python3 scripts/ast_scrub.py --src-dir lib --strict\n"
@@ -948,6 +1196,8 @@ class AstScrubScript(BaseScript):
       Zero when no violations are found, or ``REFLEX_EXIT_CODE`` on violations.
     """
     targets: List[str] = []
+    deleted_init_paths: List[str] = []
+    git_scan_repo_root = False
 
     if self.files:
       for f in self.files:
@@ -962,12 +1212,27 @@ class AstScrubScript(BaseScript):
       )
       targets = self._resolve_directory_targets(src_abs)
     else:
-      targets = self._resolve_directory_targets(self.repo_root)
+      if self.all_files:
+        targets = collect_python_files(self.repo_root)
+      else:
+        git_changes = _collect_git_changed_paths(self.repo_root, self.repo_root)
+        if git_changes is not None:
+          targets, deleted_init_paths = git_changes
+          git_scan_repo_root = True
+        else:
+          targets = collect_python_files(self.repo_root)
 
     all_violations: List[Violation] = []
     if not self.files and self.src_dir:
       all_violations.extend(
           check_missing_package_init(src_abs, repo_root=self.repo_root)
+      )
+    elif git_scan_repo_root:
+      all_violations.extend(
+          check_git_missing_package_init(
+              self.repo_root,
+              sorted(set(targets) | set(deleted_init_paths)),
+          )
       )
     for target_path in targets:
       violations = scrub_file(target_path)
