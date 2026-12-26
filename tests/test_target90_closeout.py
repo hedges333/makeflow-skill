@@ -2887,5 +2887,184 @@ class TestFourDigitCloseoutExposure(unittest.TestCase):
       )
 
 
+class TestConciseSignalDetailSummaryCap(unittest.TestCase):
+  """Tests _concise_signal_detail() 300-character summary cap and truncation (GH-690)."""
+
+  def test_concise_signal_detail_preserves_up_to_300_chars(self) -> None:
+    """GH-690: Default max_chars=300 preserves 180-char and exact 300-char summaries verbatim."""
+    from lib.scars.closeout import RegretSignal, _concise_signal_detail
+
+    body_180 = (
+        "Batch import loop queried committed database rows inside each record "
+        "iteration and collided with explicit caller IDs later in the same "
+        "transaction payload during bulk migration"
+    )
+    self.assertGreater(len(body_180), 120)
+    self.assertLess(len(body_180), 300)
+    sig_180 = RegretSignal(
+        source="40_critic_review_round1.json",
+        signal_type="critic_blocker",
+        summary="Short fallback.",
+        wound=f"`{body_180}`. Second sentence ignored.",
+    )
+    self.assertEqual(_concise_signal_detail(sig_180), body_180)
+
+    body_300 = "x" * 300
+    sig_300 = RegretSignal(
+        source="40_critic_review_round1.json",
+        signal_type="critic_blocker",
+        summary="Fallback.",
+        wound=f"{body_300}.",
+    )
+    res_300 = _concise_signal_detail(sig_300)
+    self.assertEqual(len(res_300), 300)
+    self.assertEqual(res_300, body_300)
+    self.assertFalse(res_300.endswith("..."))
+
+  def test_concise_signal_detail_truncates_cleanly_above_300_chars(
+      self,
+  ) -> None:
+    """GH-690: Signals over 300 chars truncate cleanly with ellipsis and strip trailing spaces."""
+    from lib.scars.closeout import RegretSignal, _concise_signal_detail
+
+    body_301 = "a" * 301
+    sig_301 = RegretSignal(
+        source="40_critic_review_round1.json",
+        signal_type="critic_blocker",
+        summary="",
+        wound=body_301,
+    )
+    res_301 = _concise_signal_detail(sig_301)
+    self.assertEqual(len(res_301), 300)
+    self.assertEqual(res_301, ("a" * 297) + "...")
+
+    # Single space right before the 297-character cutoff must be stripped before '...'.
+    spaced_body = ("b" * 296) + " " + ("c" * 30)
+    sig_spaced = RegretSignal(
+        source="40_critic_review_round1.json",
+        signal_type="critic_blocker",
+        summary=spaced_body,
+        wound=None,
+    )
+    res_spaced = _concise_signal_detail(sig_spaced)
+    self.assertEqual(res_spaced, ("b" * 296) + "...")
+    self.assertLessEqual(len(res_spaced), 300)
+    self.assertNotIn(" ...", res_spaced)
+
+    # Explicit max_chars argument continues to override the default cleanly.
+    self.assertEqual(_concise_signal_detail(sig_301, max_chars=20), ("a" * 17) + "...")
+
+  def test_autopilot_closeout_preserves_long_deferred_regret_summary_in_telemetry(
+      self,
+  ) -> None:
+    """GH-690: Autopilot closeout preserves >120-char defect context in axis_events.summary."""
+    from lib.active_state import ActiveStateStore, ActiveTargetState
+    from lib.approval_state import ApprovalStateStore
+    from lib.scars.closeout import seal_scar_mining_receipt
+    from lib.scars.telemetry import ScarTelemetryStore
+    from lib.ticket_state import TicketMetadata, TicketStateStore
+
+    long_wound = (
+        "Option parser checked optional output path flags with truthiness "
+        "so passing an explicit empty string flag or empty Makefile path "
+        "variable silently skipped writing the requested manifest and exited "
+        "zero without reporting the error"
+    )
+    self.assertGreater(len(long_wound), 200)
+    self.assertLessEqual(len(long_wound), 300)
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir)
+      tr_path = os.path.join(ws_dir, "transcript.jsonl")
+      _write_jsonl(
+          tr_path,
+          [
+              {
+                  "step_index": 0,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Entering Target 50",
+                  "tool_calls": [
+                      {
+                          "name": "run_command",
+                          "args": {
+                              "CommandLine": (
+                                  "make -f .workflow/state/Makefile commit APPROVED=1"
+                              )
+                          },
+                      }
+                  ],
+              },
+              {
+                  "step_index": 1,
+                  "type": "USER_INPUT",
+                  "content": "Commit approved with autopilot to make finish.",
+              },
+          ],
+      )
+      TicketStateStore(state_dir).save(
+          TicketMetadata(
+              ticket_id="GH-690",
+              title="Deferred regret summary cap",
+              branch="feat/690-deferred-regret-scars-summary-cap",
+          )
+      )
+      ActiveStateStore(state_dir).save(
+          ActiveTargetState(
+              target="T90",
+              target_name="codified-scars-consolidated",
+              previous_target="T80",
+              status="ACTIVE",
+              ticket_id="GH-690",
+              branch="feat/690-deferred-regret-scars-summary-cap",
+          )
+      )
+      approvals = ApprovalStateStore(state_dir)
+      approvals.record_plan_approval("a" * 64, ())
+      approvals.record_review_approval(1, "f" * 40)
+      approvals.arm_autopilot(
+          ticket_id="GH-690",
+          human_turn_step_index=1,
+          transcript_path=tr_path,
+      )
+      _write_json(
+          os.path.join(state_dir, "40_critic_review_round1.json"),
+          {
+              "round": 1,
+              "verdict": "REJECTED",
+              "blockers": [
+                  {
+                      "id": "BLK-1",
+                      "pillar": "Verification",
+                      "location": "lib/runner.py:42",
+                      "wound": f"{long_wound}.",
+                      "trap": "Used truthiness check.",
+                      "diagnostic_invariant": "Check is None vs blank.",
+                  }
+              ],
+              "non_blocking_observations": [],
+          },
+      )
+
+      receipt = seal_scar_mining_receipt(
+          state_dir,
+          autopilot_mode=True,
+          transcript_path=tr_path,
+      )
+      self.assertEqual(receipt.disposition, "autopilot_deferred")
+      self.assertEqual(len(receipt.axis_triage), 1)
+      self.assertEqual(receipt.axis_triage[0]["summary"], long_wound)
+
+      telemetry_db = os.path.join(ws_dir, "scar_telemetry.db")
+      store = ScarTelemetryStore(telemetry_db)
+      store.ingest_receipt(
+          receipt,
+          repo_fingerprint="test-repo-gh690",
+      )
+      deferred = store.list_deferred_regrets(ticket_id="GH-690")
+      self.assertEqual(len(deferred), 1)
+      self.assertEqual(deferred[0]["summary"], long_wound)
+
+
 if __name__ == "__main__":
   unittest.main()

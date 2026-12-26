@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-DATA-0016",
+  "original_id": null,
+  "title": "Aliased Dual-Field Normalization Must Not Silently Clobber Canonical Edits",
+  "category": "DATA",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Normalizing persisted or edited schemas that keep both a canonical field and a synced legacy alias field.",
+  "wound": "Users edit the canonical field while leaving the synced legacy mirror intact, yet normalization overwrites their edit and returns success.",
+  "trap": "Normalizers unconditionally re-derive the canonical field whenever the legacy alias field is non-empty. This silently discards explicit updates to the primary field during round-trip edits.",
+  "circuit_breaker": "If normalization overwrites a populated canonical field from a legacy alias without conflict checks, stop immediately.",
+  "reflex": "Reject conflicting dual-field edits with an explicit validation error, or apply documented canonical precedence. Never drop an explicit edit to the primary field silently. Test round-trip edits modifying only the canonical field alongside an unchanged legacy mirror.",
+  "socratic_probe": "What happens when a caller edits the canonical field while the synced legacy alias still holds prior values? If normalization overwrites a populated canonical field from a legacy mirror, will you stop and enforce conflict detection?",
+  "keywords": [
+    "canonical field legacy alias normalization",
+    "dual field schema synchronization",
+    "deprecated mirror field precedence",
+    "aliased config field round trip",
+    "primary and legacy field reconciliation",
+    "schema field alias mapping",
+    "backward compatible field mirror",
+    "dual key record update normalization",
+    "legacy synonym field migration parser",
+    "canonical attribute precedence resolver"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
