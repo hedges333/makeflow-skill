@@ -145,6 +145,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-680: Add core Scar Pack manifest schema, packs configuration cascade, opt-in discovery, precedence stacking, polyglot ticket-scoped activation, and Target 15 validation in lib/packs/ and lib/config/.
 - GH-665: Upgrade 16 bundled scars to 15 offline Semgrep YAML rules and one AST check, rebuild scars_registry.db, and fix surfaced repo defects.
 - GH-687: Add ci.humanCommentPolicy, surface human PR comments and review bodies, disarm autopilot on unreviewed notes, and gate Target 80 merge freshness.
+- GH-681: Add per-scar version scope schema, auto-mounted Scar Pack SQLite registries, and auto-mounted pack Semgrep rules with strict or advisory enforcement.
 
 ### Changed
 
