@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-DATA-0015",
+  "original_id": null,
+  "title": "In-Memory ID Reservation During Batch Sequential Allocation",
+  "category": "DATA",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Allocating sequential identifiers inside batch import loops that combine auto-generated IDs with explicit caller-supplied IDs before committing.",
+  "wound": "Batch imports mint duplicate sequential IDs or collide with explicit IDs later in the same payload. Collisions abort the transaction or overwrite sibling records inside the batch.",
+  "trap": "Import loops query committed database state on each record to compute the next sequential ID. Uncommitted minted IDs and explicit IDs later in the batch stay invisible to those queries.",
+  "circuit_breaker": "If a batch loop computes sequential IDs from database queries per row, stop and reserve IDs in memory.",
+  "reflex": "Seed one in-memory reserved ID set from committed database rows and all explicit IDs in the batch. Advance past reserved numbers and insert each newly minted ID into the set before writing. Test multi-record auto-ID batches mixed with out-of-order explicit IDs.",
+  "socratic_probe": "Does this batch importer reserve committed IDs and explicit batch IDs in memory before minting new identifiers? If the loop queries database state per record for next IDs, will you stop and add in-memory reservation?",
+  "keywords": [
+    "batch import sequential id allocation",
+    "auto generated id batch insert",
+    "mixed explicit and auto id import",
+    "bulk record identifier allocator",
+    "next sequential identifier loop",
+    "in memory id reservation set",
+    "batch upsert identifier assignment",
+    "sequential primary key batch loader",
+    "reserve explicit ids before minting",
+    "multi record auto numbering import"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

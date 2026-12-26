@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-API-0011",
+  "original_id": null,
+  "title": "Explicit Empty-String CLI and Makefile Path Flags Must Fail Fast",
+  "category": "API",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Parsing optional CLI output-path flags or Makefile file-path variables that control writing files or manifests.",
+  "wound": "Passing an empty output path like `--output \"\"` or `make target OUTPUT=` skips file creation and exits zero. Callers trust exit zero and miss lost artifacts.",
+  "trap": "Option handlers test optional path arguments with truthiness (`if path:`). Truthiness conflates an omitted flag (`None`) with an explicit empty or whitespace path (`\"\"`).",
+  "circuit_breaker": "If optional path parsing uses truthiness instead of checking `is None`, stop and add empty-string rejection.",
+  "reflex": "Distinguish omitted flags (`None`) from explicit empty or whitespace strings (`\"\"`). Fail fast with a non-zero exit code when a caller supplies a blank path. Test explicit empty-string CLI flags and empty Makefile variable overrides directly.",
+  "socratic_probe": "Does this CLI parser or Makefile recipe distinguish omitted `None` flags from explicit empty path strings? If path validation relies on truthiness (`if path:`), will you stop and reject blank values non-zero?",
+  "keywords": [
+    "optional cli output path flag",
+    "argparse output file argument",
+    "makefile variable file path override",
+    "cli write file flag parsing",
+    "optional path argument validation",
+    "makefile target output path parameter",
+    "command line manifest output option",
+    "explicit blank path flag check",
+    "cli flag omitted versus empty string",
+    "make command line variable assignment"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

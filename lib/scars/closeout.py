@@ -443,7 +443,7 @@ class CloseoutAuditReport:
     return base_payload
 
 
-def _concise_signal_detail(sig: RegretSignal, max_chars: int = 120) -> str:
+def _concise_signal_detail(sig: RegretSignal, max_chars: int = 300) -> str:
   """Returns a single-sentence plain-English snippet without backtick clutter."""
   raw = (sig.wound or sig.summary or "").strip()
   collapsed = " ".join(raw.replace("`", "").split())
