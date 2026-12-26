@@ -13,7 +13,7 @@ import json
 import os
 from pathlib import Path
 import re
-from typing import Any, Dict, List, Mapping, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Set, Tuple
 
 from lib.config.defaults import PLUGIN_ROOT
 from lib.python_files import SKIP_SCAN_DIRS
@@ -70,6 +70,7 @@ SEMGREP_LANGUAGE_ALIASES: Dict[str, Tuple[str, ...]] = {
 GENERIC_SEMGREP_LANGUAGES = frozenset({"generic", "regex", "none"})
 
 EXTERNAL_NON_RULE_DIRS = frozenset({"mappings", ".github", "stats"}) | SKIP_SCAN_DIRS
+PACK_NON_RULE_DIRS = EXTERNAL_NON_RULE_DIRS | frozenset({"tests", "test", "fixtures"})
 
 _INLINE_LANGS_RE = re.compile(r"(?m)^\s*languages\s*:\s*\[([^\]]*)\]")
 _BLOCK_LANG_ITEM_RE = re.compile(r"^\s*-\s*['\"]?([A-Za-z0-9_+#-]+)['\"]?\s*(?:#.*)?$")
@@ -289,20 +290,34 @@ def load_yaml_document(text: str) -> Dict[str, Any]:
 
 def discover_semgrep_rule_files(
     rules_dir: str = DEFAULT_RULES_DIR,
+    *,
+    exclude_dirs: Optional[Iterable[str]] = None,
 ) -> List[str]:
   """Returns sorted absolute paths to all ``*.yaml`` / ``*.yml`` rule files.
 
   Args:
-    rules_dir: Root directory containing ``<lang>/<SCAR-ID>.yaml`` files.
+    rules_dir: Root directory containing Semgrep YAML rule files.
+    exclude_dirs: Optional iterable of directory names to prune recursively
+      during discovery (for example ``PACK_NON_RULE_DIRS``).
 
   Returns:
     Sorted list of absolute rule file paths (empty when directory is absent).
   """
   if not rules_dir or not os.path.isdir(rules_dir):
     return []
+  excluded_lower = (
+      {str(d).strip().lower() for d in exclude_dirs if str(d).strip()}
+      if exclude_dirs is not None
+      else set()
+  )
   found: List[str] = []
   for current_root, dirs, files in os.walk(rules_dir, followlinks=False):
-    dirs.sort()
+    if excluded_lower:
+      dirs[:] = sorted(
+          d for d in dirs if d.lower() not in excluded_lower
+      )
+    else:
+      dirs.sort()
     files.sort()
     for fname in files:
       if fname.endswith((".yaml", ".yml")):
@@ -453,6 +468,7 @@ def _validate_rule_entry(
     mit_license_context: str,
     id_pattern: Optional[re.Pattern] = None,
     uppercase_meta_scar_id: bool = False,
+    require_metadata: bool = True,
 ) -> Tuple[Optional[SemgrepRuleSummary], List[str]]:
   """Validates one Semgrep rule mapping entry shared by directory and single-file checks."""
   errors: List[str] = []
@@ -517,6 +533,8 @@ def _validate_rule_entry(
     )
 
   metadata = rule.get("metadata")
+  if metadata is None and not require_metadata:
+    metadata = {}
   if not isinstance(metadata, dict):
     errors.append(f"{loc} missing required 'metadata' mapping.")
     return None, errors
@@ -888,6 +906,118 @@ def validate_single_semgrep_rule_file(
 
   return SemgrepValidationResult(
       rules_dir=parent_dir,
+      rules=tuple(summaries),
+      errors=tuple(errors),
+      parser_backend=parser_backend,
+  )
+
+
+def validate_pack_semgrep_rules(
+    rules_dir: str,
+    *,
+    allow_empty: bool = False,
+) -> SemgrepValidationResult:
+  """Validates Scar Pack Semgrep YAML rule files across flexible pack layouts.
+
+  Supports ``rules/<lang>/*.yaml``, ``rules/common/*.yaml``, and flat
+  ``rules/*.yaml`` layouts while skipping non-rule fixture directories
+  (``PACK_NON_RULE_DIRS``). Allows custom rule IDs and non-MIT pack licenses
+  while enforcing YAML syntax, non-empty ``rules`` lists, unique rule IDs,
+  valid ``languages``, ``severity``, ``message``, and pattern clauses.
+
+  Args:
+    rules_dir: Path to a Scar Pack ``rules/`` directory.
+    allow_empty: When True, returns a valid empty result if ``rules_dir``
+      contains zero ``*.yaml`` / ``*.yml`` rule files.
+
+  Returns:
+    Immutable ``SemgrepValidationResult`` containing validated rule summaries,
+    errors, or a skip reason when no YAML parser is installed.
+  """
+  abs_rules_dir = os.path.abspath(rules_dir)
+  if not os.path.isdir(abs_rules_dir):
+    return SemgrepValidationResult(
+        rules_dir=abs_rules_dir,
+        errors=(f"Pack Semgrep rules directory not found: '{abs_rules_dir}'.",),
+    )
+
+  rule_files = discover_semgrep_rule_files(
+      abs_rules_dir, exclude_dirs=PACK_NON_RULE_DIRS
+  )
+  if not rule_files:
+    if allow_empty:
+      return SemgrepValidationResult(
+          rules_dir=abs_rules_dir,
+          rules=(),
+          errors=(),
+      )
+    return SemgrepValidationResult(
+        rules_dir=abs_rules_dir,
+        errors=(f"No Semgrep *.yaml rule files found in '{abs_rules_dir}'.",),
+    )
+
+  parser_backend = detect_yaml_parser()
+  if parser_backend is None:
+    return SemgrepValidationResult(
+        rules_dir=abs_rules_dir,
+        skipped_reason=(
+            "No YAML parser (ruamel.yaml or PyYAML) is installed. "
+            "Run 'make setup-venv' to enable local Semgrep rule validation."
+        ),
+    )
+
+  errors: List[str] = []
+  summaries: List[SemgrepRuleSummary] = []
+  seen_rule_ids: Dict[str, str] = {}
+
+  for abs_path in rule_files:
+    rel_to_rules = os.path.relpath(abs_path, abs_rules_dir).replace(os.sep, "/")
+    parts = rel_to_rules.split("/")
+    lang_dir = parts[0] if len(parts) > 1 else "root"
+
+    try:
+      with open(abs_path, "r", encoding="utf-8") as handle:
+        raw_text = handle.read()
+    except (OSError, UnicodeDecodeError) as exc:
+      errors.append(f"Failed to read pack rule file '{rel_to_rules}': {exc}")
+      continue
+
+    try:
+      doc = load_yaml_document(raw_text)
+    except YamlParseError as exc:
+      errors.append(f"Pack rule '{rel_to_rules}' YAML parse error: {exc}")
+      continue
+
+    raw_rules = doc.get("rules")
+    if not isinstance(raw_rules, list) or not raw_rules:
+      errors.append(
+          f"Pack rule '{rel_to_rules}' must declare a non-empty top-level 'rules' list."
+      )
+      continue
+
+    for idx, rule in enumerate(raw_rules):
+      loc = f"{rel_to_rules}[rules[{idx}]]"
+      summary, entry_errors = _validate_rule_entry(
+          rule,
+          loc=loc,
+          rel_path=abs_path,
+          lang_dir=lang_dir,
+          seen_rule_ids=seen_rule_ids,
+          file_label=rel_to_rules,
+          expected_scar_id=None,
+          allowed_semgrep_langs=None,
+          lang_mismatch_label="",
+          require_mit_license=False,
+          mit_license_context="Scar Pack Semgrep rules",
+          id_pattern=None,
+          require_metadata=False,
+      )
+      errors.extend(entry_errors)
+      if summary is not None:
+        summaries.append(summary)
+
+  return SemgrepValidationResult(
+      rules_dir=abs_rules_dir,
       rules=tuple(summaries),
       errors=tuple(errors),
       parser_backend=parser_backend,

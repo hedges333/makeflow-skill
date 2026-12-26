@@ -87,6 +87,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/packs/__init__.py`](lib/packs/__init__.md) | Unified Scar Pack manifest, discovery, stacking, and polyglot scoping package (GH-680). |
 | [`lib/packs/discovery.py`](lib/packs/discovery.md) | Opt-in Scar Pack discovery, ticket_packs.json loading, and precedence stacking (GH-680). |
 | [`lib/packs/manifest.py`](lib/packs/manifest.md) | Unified Scar Pack manifest schema, path containment, and SHA-256 hashing (GH-680). |
+| [`lib/packs/mounting.py`](lib/packs/mounting.md) | Active Scar Pack database mounting, parity validation, and Semgrep rule resolution (GH-681). |
 | [`lib/packs/scoping.py`](lib/packs/scoping.md) | Polyglot ticket-scoped Scar Pack activation and Target 15 validation (GH-680). |
 | [`lib/parking_state.py`](lib/parking_state.md) | Structured JSON parking state modeling, persistence, and renderers (GH-47). |
 | [`lib/post_tool_use.py`](lib/post_tool_use.md) | PostToolUse hook that restores the Makeflow terminal title (GH-565). |

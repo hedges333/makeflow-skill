@@ -174,16 +174,18 @@ Raises:
 Formats one internal scar row dictionary for MCP ``workflow_query_scars`` responses.
 
 Emits only the essential agent-facing fields by default (``id``, ``title``,
-``wound``, ``trap``, non-empty ``circuit_breaker``, ``reflex``, and
-``socratic_probe``) with zero ``keywords`` and zero duplicate camelCase keys.
-When ``include_metadata`` is ``True``, emits all 27 canonical snake_case
-fields with fresh list copies and zero duplicate camelCase keys.
+``wound``, ``trap``, non-empty ``circuit_breaker``, ``reflex``,
+``socratic_probe``, and non-empty ``applies_versions`` or ``superseded_in``)
+with zero ``keywords`` and zero duplicate camelCase keys. When
+``include_metadata`` is ``True``, emits all 29 canonical snake_case fields
+with fresh list copies and zero duplicate camelCase keys.
 
 Args:
   scar: Full internal scar dictionary produced by ``query_scars()`` or
     ``_format_scar_row()``.
-  include_metadata: When True, include taxonomy, targeting, lifecycle, and
-    provenance metadata fields using canonical snake_case keys.
+  include_metadata: When True, include taxonomy, targeting, lifecycle,
+    version scope, and provenance metadata fields using canonical snake_case
+    keys.
 
 Returns:
   New dictionary formatted for the MCP wire boundary without mutating

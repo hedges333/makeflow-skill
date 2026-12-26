@@ -286,6 +286,69 @@ def validate_provenance_fields(
   return errors
 
 
+def normalize_version_scope_field(value: Any, field_name: str) -> Optional[str]:
+  """Normalize an optional single-line version scope field.
+
+  Args:
+    value: Candidate version scope value (``applies_versions`` or
+      ``superseded_in``).
+    field_name: Column name used in error diagnostics.
+
+  Returns:
+    Stripped non-empty string, or None when ``value`` is None or whitespace.
+
+  Raises:
+    ValueError: If ``value`` is neither None nor a string.
+  """
+  if value is None:
+    return None
+  if not isinstance(value, str):
+    raise ValueError(
+        f"Field '{field_name}' must be a string or null, got {type(value).__name__}."
+    )
+  stripped = value.strip()
+  return stripped if stripped else None
+
+
+def validate_version_scope_fields(
+    applies_versions: Any,
+    superseded_in: Any,
+    *,
+    scar_id: Optional[str] = None,
+) -> List[str]:
+  """Validate optional per-scar version scope fields.
+
+  Accepts ``None``, empty/whitespace strings (normalized to ``None``), or
+  single-line version expression strings without control characters.
+
+  Args:
+    applies_versions: Optional version range expression string or None.
+    superseded_in: Optional superseding version string or None.
+    scar_id: Optional scar ID used to prefix diagnostic messages.
+
+  Returns:
+    List of diagnostic error strings (empty when valid).
+  """
+  prefix = f"Scar '{scar_id}' " if scar_id else ""
+  errors: List[str] = []
+  for field_name, raw_val in (
+      ("applies_versions", applies_versions),
+      ("superseded_in", superseded_in),
+  ):
+    if raw_val is None:
+      continue
+    if not isinstance(raw_val, str):
+      errors.append(
+          f"{prefix}field '{field_name}' must be a string or null, got {type(raw_val).__name__}."
+      )
+      continue
+    if "\n" in raw_val or "\r" in raw_val or "\x00" in raw_val:
+      errors.append(
+          f"{prefix}field '{field_name}' must be a single line without control characters."
+      )
+  return errors
+
+
 def validate_lifecycle_enforcement(
     lifecycle: Any,
     enforced_by: Any,
@@ -461,6 +524,11 @@ _PROVENANCE_COLUMN_DEFS: Tuple[Tuple[str, str], ...] = (
     ("reference_url", "TEXT"),
 )
 
+_VERSION_SCOPE_COLUMN_DEFS: Tuple[Tuple[str, str], ...] = (
+    ("applies_versions", "TEXT"),
+    ("superseded_in", "TEXT"),
+)
+
 _SCARS_COLUMN_DEFS: Tuple[Tuple[str, str], ...] = (
     ("id", "TEXT NOT NULL PRIMARY KEY"),
     ("ss_id", "TEXT"),
@@ -491,6 +559,7 @@ _SCARS_COLUMN_DEFS: Tuple[Tuple[str, str], ...] = (
     ("diagnostic_codes", "TEXT"),
     *_CURATION_COLUMN_DEFS,
     *_PROVENANCE_COLUMN_DEFS,
+    *_VERSION_SCOPE_COLUMN_DEFS,
 )
 
 _SIMPLE_ENGLISH_COMPLETE_SQL = (

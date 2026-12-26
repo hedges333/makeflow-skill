@@ -33,6 +33,18 @@ from lib.packs.manifest import (
     normalize_pack_language,
     validate_pack_manifest_dict,
 )
+from lib.packs.mounting import (
+    PACK_RULES_DIRNAME,
+    PACK_SCARS_DB_FILENAME,
+    PACK_SCARS_DIRNAME,
+    MountedPackRules,
+    resolve_active_pack_scar_databases,
+    resolve_active_pack_semgrep_rules,
+    resolve_pack_rules_dir,
+    resolve_pack_scars_db_path,
+    validate_pack_scars_parity,
+    validate_pack_semgrep_rules_for_target15,
+)
 from lib.packs.scoping import (
     PACK_EXTENSION_TO_LANGUAGE,
     SKIP_REASON_DISABLED,
@@ -53,9 +65,13 @@ from lib.packs.scoping import (
 __all__ = [
     "ActivePack",
     "DiscoveredPack",
+    "MountedPackRules",
     "PACK_EXTENSION_TO_LANGUAGE",
     "PACK_LANGUAGE_ALIASES",
     "PACK_MANIFEST_FILENAME",
+    "PACK_RULES_DIRNAME",
+    "PACK_SCARS_DB_FILENAME",
+    "PACK_SCARS_DIRNAME",
     "PackActivationResult",
     "PackDiscoveryResult",
     "PackGateSpec",
@@ -85,8 +101,14 @@ __all__ = [
     "load_ticket_packs",
     "match_include_glob",
     "normalize_pack_language",
+    "resolve_active_pack_scar_databases",
+    "resolve_active_pack_semgrep_rules",
     "resolve_active_packs",
+    "resolve_pack_rules_dir",
+    "resolve_pack_scars_db_path",
     "resolve_stacked_packs",
     "validate_configured_packs_for_target15",
     "validate_pack_manifest_dict",
+    "validate_pack_scars_parity",
+    "validate_pack_semgrep_rules_for_target15",
 ]

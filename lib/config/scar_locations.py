@@ -7,7 +7,7 @@ user-wide agent, custom configured, environment, and bundled locations.
 
 from dataclasses import dataclass, replace
 import os
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from lib.config.agent_paths import (
     AgentPathRegistry,
@@ -47,6 +47,8 @@ class ScarLocations:
       workspace directory was supplied.
     user_db: Active agent user-wide SQLite scar database path.
     bundled_db: Built-in bundled SQLite scar database path under ``plugin_root``.
+    pack_databases: Ordered, deduplicated tuple of existing active Scar Pack
+      ``scars_registry.db`` paths prepended ahead of ``scars.databases``.
   """
 
   process_scars_dir: str
@@ -56,13 +58,15 @@ class ScarLocations:
   project_db: Optional[str]
   user_db: str
   bundled_db: str
+  pack_databases: Tuple[str, ...] = ()
 
   def to_dict(self) -> Dict[str, Any]:
     """Serialize resolved scar locations into a JSON-friendly dictionary.
 
     Returns:
       Dictionary exposing built-in process scar paths, canonical tier paths,
-      and ordered configured/existing SQLite database lists.
+      active pack databases, and ordered configured/existing SQLite database
+      lists.
     """
     return {
         "process_scars_dir": self.process_scars_dir,
@@ -70,6 +74,7 @@ class ScarLocations:
         "project_db": self.project_db,
         "user_db": self.user_db,
         "bundled_db": self.bundled_db,
+        "pack_databases": list(self.pack_databases),
         "configured_databases": list(self.databases),
         "existing_databases": list(self.existing_databases),
     }
@@ -109,14 +114,21 @@ def resolve_scar_locations(
     config: Optional[Dict[str, Any]] = None,
     *,
     context: Optional[PathContext] = None,
+    ticket_files: Optional[Iterable[str]] = None,
+    scope_phase: str = "auto",
+    target_languages: Optional[Iterable[str]] = None,
+    include_packs: bool = True,
+    state_dir: Optional[str] = None,
 ) -> ScarLocations:
   """Resolve all built-in process scar files and ordered SQLite scar databases.
 
   Standard configuration cascade supplies ``scars.databases`` from the
-  highest-precedence config layer defining it. ``MAKEFILE_WORKFLOW_SCAR_DBS``
-  inserts immediately before the bundled registry entry (or appends when the
-  bundled entry was omitted). ``MAKEFLOW_SCARS_DB`` prepends as the highest
-  precedence database when set.
+  highest-precedence config layer defining it. Active matching Scar Pack
+  ``scars_registry.db`` files prepend automatically ahead of ``scars.databases``
+  in pack precedence order. ``MAKEFILE_WORKFLOW_SCAR_DBS`` inserts immediately
+  before the bundled registry entry (or appends when the bundled entry was
+  omitted). ``MAKEFLOW_SCARS_DB`` prepends as the highest precedence database
+  when set.
 
   Args:
     workspace_dir: Optional project repository root directory.
@@ -125,6 +137,15 @@ def resolve_scar_locations(
     plugin_root: Optional Makeflow plugin root directory override.
     config: Optional pre-resolved workflow configuration dictionary.
     context: Optional bundled ``PathContext`` overriding legacy path kwargs.
+    ticket_files: Optional explicit ticket-scoped file paths for polyglot pack
+      activation.
+    scope_phase: Automatic ticket file collection mode (``"auto"``, ``"plan"``,
+      or ``"diff"``) when ``ticket_files`` is omitted.
+    target_languages: Optional queried language filter(s) used as Target 15
+      fallback when no ticket files exist yet.
+    include_packs: When True (default), prepends active matching Scar Pack
+      ``scars_registry.db`` files ahead of ``scars.databases``.
+    state_dir: Optional ``.workflow/state`` directory path override.
 
   Returns:
     Frozen ``ScarLocations`` instance with canonical process and SQLite paths.
@@ -204,6 +225,22 @@ def resolve_scar_locations(
         os.path.abspath(expand_user_path(env_single_db, home_dir=ctx.home_dir))
     )
 
+  pack_databases: Tuple[str, ...] = ()
+  if include_packs and (
+      ws_abs is not None or ticket_files is not None or target_languages
+  ):
+    from lib.packs.mounting import resolve_active_pack_scar_databases
+
+    pack_databases = resolve_active_pack_scar_databases(
+        ticket_files=ticket_files,
+        scope_phase=scope_phase,
+        target_languages=target_languages,
+        config=cfg,
+        state_dir=state_dir,
+        context=effective_ctx,
+    )
+    candidates.extend(pack_databases)
+
   for raw in raw_dbs:
     resolved = expand_scar_database_path(raw, context=effective_ctx)
     if resolved:
@@ -228,6 +265,7 @@ def resolve_scar_locations(
       project_db=project_db,
       user_db=user_db,
       bundled_db=bundled_db,
+      pack_databases=pack_databases,
   )
 
 

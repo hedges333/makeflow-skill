@@ -105,6 +105,7 @@ from lib.scars.db import (
     normalize_enforced_by,
     normalize_lifecycle,
     normalize_provenance_field,
+    normalize_version_scope_field,
     populate_scars_fts,
     resolve_scars_db_path,
     select_scar_row_by_id,
@@ -115,6 +116,7 @@ from lib.scars.db import (
     upsert_scar,
     validate_lifecycle_enforcement,
     validate_provenance_fields,
+    validate_version_scope_fields,
 )
 from lib.scars.query import _query_scars_connection
 from lib.scars.telemetry import (
@@ -177,6 +179,8 @@ ALLOWED_CANDIDATE_KEYS = frozenset(
         "license",
         "reference_source",
         "reference_url",
+        "applies_versions",
+        "superseded_in",
         *IMMUTABLE_UPSTREAM_COLUMNS,
     )
 )
@@ -611,6 +615,30 @@ def _validate_single_record(
       if not provenance_errs
       else existing.get("reference_url")
   )
+  raw_applies_ver = (
+      record.get("applies_versions")
+      if "applies_versions" in record
+      else existing.get("applies_versions")
+  )
+  raw_superseded = (
+      record.get("superseded_in")
+      if "superseded_in" in record
+      else existing.get("superseded_in")
+  )
+  version_errs = validate_version_scope_fields(
+      raw_applies_ver, raw_superseded, scar_id=scar_id
+  )
+  errors.extend(version_errs)
+  norm_applies_ver = (
+      normalize_version_scope_field(raw_applies_ver, "applies_versions")
+      if not version_errs
+      else existing.get("applies_versions")
+  )
+  norm_superseded = (
+      normalize_version_scope_field(raw_superseded, "superseded_in")
+      if not version_errs
+      else existing.get("superseded_in")
+  )
 
   if active == 0:
     if vetted != 1:
@@ -768,6 +796,8 @@ def _validate_single_record(
       "license": norm_license,
       "reference_source": norm_ref_source,
       "reference_url": norm_ref_url,
+      "applies_versions": norm_applies_ver,
+      "superseded_in": norm_superseded,
   }, []
 
 
@@ -1473,6 +1503,8 @@ class MaintainScarsScript(BaseScript):
             "license = ?",
             "reference_source = ?",
             "reference_url = ?",
+            "applies_versions = ?",
+            "superseded_in = ?",
         ]
         params: List[Any] = [
             upd["wound"],
@@ -1489,6 +1521,8 @@ class MaintainScarsScript(BaseScript):
             upd["license"],
             upd["reference_source"],
             upd["reference_url"],
+            upd["applies_versions"],
+            upd["superseded_in"],
         ]
 
         if upd["keywords"] is not None:
@@ -2157,6 +2191,8 @@ class MaintainScarsScript(BaseScript):
               "license": upd["license"],
               "reference_source": upd["reference_source"],
               "reference_url": upd["reference_url"],
+              "applies_versions": upd["applies_versions"],
+              "superseded_in": upd["superseded_in"],
           })
           if upd["keywords"] is not None:
             updated["keywords"] = list(upd["keywords"])
@@ -2244,6 +2280,8 @@ class MaintainScarsScript(BaseScript):
               "license": upd["license"],
               "reference_source": upd["reference_source"],
               "reference_url": upd["reference_url"],
+              "applies_versions": upd["applies_versions"],
+              "superseded_in": upd["superseded_in"],
           })
           if upd["keywords"] is not None:
             updated_mf["keywords"] = list(upd["keywords"])

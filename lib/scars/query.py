@@ -302,7 +302,15 @@ def _pending_lifecycle_cols_sql(cur: sqlite3.Cursor) -> str:
   url_sql = (
       "reference_url" if "reference_url" in cols else "NULL AS reference_url"
   )
-  return f"{lc_sql}, {enf_sql}, {lic_sql}, {src_sql}, {url_sql}"
+  av_sql = (
+      "applies_versions"
+      if "applies_versions" in cols
+      else "NULL AS applies_versions"
+  )
+  sup_sql = (
+      "superseded_in" if "superseded_in" in cols else "NULL AS superseded_in"
+  )
+  return f"{lc_sql}, {enf_sql}, {lic_sql}, {src_sql}, {url_sql}, {av_sql}, {sup_sql}"
 
 
 def select_scars_needing_processing(
@@ -425,7 +433,13 @@ def select_scar_row_by_id(
     )
   if "enforced_by" not in result:
     result["enforced_by"] = None
-  for prov_col in ("license", "reference_source", "reference_url"):
+  for prov_col in (
+      "license",
+      "reference_source",
+      "reference_url",
+      "applies_versions",
+      "superseded_in",
+  ):
     if prov_col not in result:
       result[prov_col] = None
   return result
@@ -838,6 +852,18 @@ def _format_scar_row(row: Any) -> Dict[str, Any]:
       if raw_ref_url is not None and str(raw_ref_url).strip()
       else None
   )
+  raw_applies_ver = row[27] if len(row) > 27 and row[27] is not None else None
+  applies_versions = (
+      str(raw_applies_ver).strip()
+      if raw_applies_ver is not None and str(raw_applies_ver).strip()
+      else None
+  )
+  raw_superseded = row[28] if len(row) > 28 and row[28] is not None else None
+  superseded_in = (
+      str(raw_superseded).strip()
+      if raw_superseded is not None and str(raw_superseded).strip()
+      else None
+  )
 
   return {
       "id": row[0],
@@ -861,6 +887,10 @@ def _format_scar_row(row: Any) -> Dict[str, Any]:
       "reference_source": reference_source,
       "referenceUrl": reference_url,
       "reference_url": reference_url,
+      "appliesVersions": applies_versions,
+      "applies_versions": applies_versions,
+      "supersededIn": superseded_in,
+      "superseded_in": superseded_in,
       "wound": row[8],
       "trap": row[9],
       "circuitBreaker": row[10],
@@ -888,16 +918,18 @@ def format_mcp_scar(
   """Formats one internal scar row dictionary for MCP ``workflow_query_scars`` responses.
 
   Emits only the essential agent-facing fields by default (``id``, ``title``,
-  ``wound``, ``trap``, non-empty ``circuit_breaker``, ``reflex``, and
-  ``socratic_probe``) with zero ``keywords`` and zero duplicate camelCase keys.
-  When ``include_metadata`` is ``True``, emits all 27 canonical snake_case
-  fields with fresh list copies and zero duplicate camelCase keys.
+  ``wound``, ``trap``, non-empty ``circuit_breaker``, ``reflex``,
+  ``socratic_probe``, and non-empty ``applies_versions`` or ``superseded_in``)
+  with zero ``keywords`` and zero duplicate camelCase keys. When
+  ``include_metadata`` is ``True``, emits all 29 canonical snake_case fields
+  with fresh list copies and zero duplicate camelCase keys.
 
   Args:
     scar: Full internal scar dictionary produced by ``query_scars()`` or
       ``_format_scar_row()``.
-    include_metadata: When True, include taxonomy, targeting, lifecycle, and
-      provenance metadata fields using canonical snake_case keys.
+    include_metadata: When True, include taxonomy, targeting, lifecycle,
+      version scope, and provenance metadata fields using canonical snake_case
+      keys.
 
   Returns:
     New dictionary formatted for the MCP wire boundary without mutating
@@ -915,6 +947,26 @@ def format_mcp_scar(
       else scar.get("socraticProbe")
   )
   socratic_probe = "" if socratic_probe_raw is None else str(socratic_probe_raw)
+  applies_versions_raw = (
+      scar.get("applies_versions")
+      if "applies_versions" in scar
+      else scar.get("appliesVersions")
+  )
+  applies_versions = (
+      str(applies_versions_raw).strip()
+      if applies_versions_raw is not None and str(applies_versions_raw).strip()
+      else None
+  )
+  superseded_in_raw = (
+      scar.get("superseded_in")
+      if "superseded_in" in scar
+      else scar.get("supersededIn")
+  )
+  superseded_in = (
+      str(superseded_in_raw).strip()
+      if superseded_in_raw is not None and str(superseded_in_raw).strip()
+      else None
+  )
 
   if not include_metadata:
     slim: Dict[str, Any] = {
@@ -927,6 +979,10 @@ def format_mcp_scar(
       slim["circuit_breaker"] = circuit_breaker
     slim["reflex"] = scar.get("reflex", "")
     slim["socratic_probe"] = socratic_probe
+    if applies_versions:
+      slim["applies_versions"] = applies_versions
+    if superseded_in:
+      slim["superseded_in"] = superseded_in
     return slim
 
   def _first_val(snake_key: str, camel_key: str, default: Any = None) -> Any:
@@ -960,6 +1016,8 @@ def format_mcp_scar(
           "reference_source", "referenceSource", None
       ),
       "reference_url": _first_val("reference_url", "referenceUrl", None),
+      "applies_versions": applies_versions,
+      "superseded_in": superseded_in,
       "wound": scar.get("wound", ""),
       "trap": scar.get("trap", ""),
       "circuit_breaker": circuit_breaker,
@@ -1034,6 +1092,8 @@ def _inspect_scars_table_capabilities(
       "has_license": "license" in cols,
       "has_reference_source": "reference_source" in cols,
       "has_reference_url": "reference_url" in cols,
+      "has_applies_versions": "applies_versions" in cols,
+      "has_superseded_in": "superseded_in" in cols,
   }
   cb_expr = "COALESCE(s.circuit_breaker, '')" if caps["has_cb"] else "''"
   source_col = "s.source" if caps["has_source"] else "'upstream' AS source"
@@ -1083,6 +1143,16 @@ def _inspect_scars_table_capabilities(
       if caps["has_reference_url"]
       else "NULL AS reference_url"
   )
+  applies_versions_col = (
+      "s.applies_versions"
+      if caps["has_applies_versions"]
+      else "NULL AS applies_versions"
+  )
+  superseded_in_col = (
+      "s.superseded_in"
+      if caps["has_superseded_in"]
+      else "NULL AS superseded_in"
+  )
 
   caps["select_fields"] = (
       "s.id, s.title, s.category, s.category_slug, s.visibility,"
@@ -1092,7 +1162,8 @@ def _inspect_scars_table_capabilities(
       f" {keywords_col}, {languages_col}, {frameworks_col}, {diag_codes_col},"
       f" {ss_targets_col}, {mf_targets_col},"
       f" {lifecycle_col}, {enforced_by_col},"
-      f" {license_col}, {reference_source_col}, {reference_url_col} "
+      f" {license_col}, {reference_source_col}, {reference_url_col},"
+      f" {applies_versions_col}, {superseded_in_col} "
   )
   return caps
 

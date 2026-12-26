@@ -35,8 +35,10 @@ from lib.scars.schema import (
     normalize_enforced_by,
     normalize_lifecycle,
     normalize_provenance_field,
+    normalize_version_scope_field,
     validate_lifecycle_enforcement,
     validate_provenance_fields,
+    validate_version_scope_fields,
 )
 
 DEFAULT_UPSTREAM_SCARS_JSON_DIR = os.path.join(
@@ -82,7 +84,14 @@ CANONICAL_UPSTREAM_SCAR_JSON_FIELDS: Tuple[str, ...] = (
     "reference_url",
 )
 
-_ALLOWED_UPSTREAM_SCAR_JSON_KEYS = frozenset(CANONICAL_UPSTREAM_SCAR_JSON_FIELDS)
+OPTIONAL_UPSTREAM_SCAR_JSON_FIELDS: Tuple[str, ...] = (
+    "applies_versions",
+    "superseded_in",
+)
+
+_ALLOWED_UPSTREAM_SCAR_JSON_KEYS = frozenset(
+    CANONICAL_UPSTREAM_SCAR_JSON_FIELDS
+) | frozenset(OPTIONAL_UPSTREAM_SCAR_JSON_FIELDS)
 _CANONICAL_SCAR_ID_RE = re.compile(
     r"^SCAR-(?:LANG-[A-Z0-9]+-)?[A-Z0-9]+-\d{4}$"
 )
@@ -387,7 +396,7 @@ def format_canonical_upstream_scar_json(row: Dict[str, Any]) -> Dict[str, Any]:
   raw_vis = row.get("visibility")
   visibility = str(raw_vis).strip() if raw_vis is not None else "public"
 
-  return {
+  payload = {
       "id": str(row["id"]).strip(),
       "ss_id": ss_id,
       "original_id": original_id,
@@ -439,6 +448,17 @@ def format_canonical_upstream_scar_json(row: Dict[str, Any]) -> Dict[str, Any]:
           row.get("reference_url"), "reference_url"
       ),
   }
+  applies_versions = normalize_version_scope_field(
+      row.get("applies_versions"), "applies_versions"
+  )
+  superseded_in = normalize_version_scope_field(
+      row.get("superseded_in"), "superseded_in"
+  )
+  if applies_versions is not None:
+    payload["applies_versions"] = applies_versions
+  if superseded_in is not None:
+    payload["superseded_in"] = superseded_in
+  return payload
 
 
 def validate_upstream_scar_json_record(
@@ -776,6 +796,13 @@ def validate_upstream_scar_json_record(
           scar_id=scar_id,
       )
   )
+  errors.extend(
+      validate_version_scope_fields(
+          record.get("applies_versions"),
+          record.get("superseded_in"),
+          scar_id=scar_id,
+      )
+  )
 
   # Check target/phase alignment against canonical extract_scar_metadata()
   if (
@@ -1081,6 +1108,12 @@ def compile_upstream_scar_record(record: Dict[str, Any]) -> Dict[str, Any]:
   reference_url = normalize_provenance_field(
       record.get("reference_url"), "reference_url"
   )
+  applies_versions = normalize_version_scope_field(
+      record.get("applies_versions"), "applies_versions"
+  )
+  superseded_in = normalize_version_scope_field(
+      record.get("superseded_in"), "superseded_in"
+  )
   active = 1 if record.get("active") is None else int(record["active"])
   vetted = 0 if record.get("vetted") is None else int(record["vetted"])
   override = 0 if record.get("override") is None else int(record["override"])
@@ -1128,6 +1161,8 @@ def compile_upstream_scar_record(record: Dict[str, Any]) -> Dict[str, Any]:
       "license": license_val,
       "reference_source": reference_source,
       "reference_url": reference_url,
+      "applies_versions": applies_versions,
+      "superseded_in": superseded_in,
   }
 
 

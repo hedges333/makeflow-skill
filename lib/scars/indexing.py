@@ -27,11 +27,15 @@ from lib.scars.schema import (
     normalize_enforced_by,
     normalize_lifecycle,
     normalize_provenance_field,
+    normalize_version_scope_field,
     populate_scars_fts,
     update_db_size_meta,
     validate_lifecycle_enforcement,
     validate_provenance_fields,
+    validate_version_scope_fields,
 )
+
+_UNSET = object()
 
 
 def enrich_scars_cursor(
@@ -348,6 +352,28 @@ def upsert_scar(
   )
   reference_url = normalize_provenance_field(raw_ref_url, "reference_url")
 
+  raw_applies_versions = (
+      record.get("applies_versions")
+      if "applies_versions" in record
+      else record.get("appliesVersions")
+  )
+  raw_superseded_in = (
+      record.get("superseded_in")
+      if "superseded_in" in record
+      else record.get("supersededIn")
+  )
+  version_errors = validate_version_scope_fields(
+      raw_applies_versions, raw_superseded_in, scar_id=scar_id
+  )
+  if version_errors:
+    raise ValueError("; ".join(version_errors))
+  applies_versions = normalize_version_scope_field(
+      raw_applies_versions, "applies_versions"
+  )
+  superseded_in = normalize_version_scope_field(
+      raw_superseded_in, "superseded_in"
+  )
+
   raw_ss_id = record.get("ss_id") if "ss_id" in record else record.get("ssId")
   ss_id = (
       str(raw_ss_id).strip()
@@ -477,8 +503,9 @@ def upsert_scar(
             raw_wound, raw_trap, raw_circuit_breaker, raw_reflex, raw_hash,
             wound, trap, circuit_breaker, reflex, socratic_probe,
             source, original_id, keywords, languages, active, vetted, override,
-            override_notes, lifecycle, enforced_by, license, reference_source, reference_url
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            override_notes, lifecycle, enforced_by, license, reference_source, reference_url,
+            applies_versions, superseded_in
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
             ss_id = excluded.ss_id,
             title = excluded.title,
@@ -510,7 +537,9 @@ def upsert_scar(
             enforced_by = excluded.enforced_by,
             license = excluded.license,
             reference_source = excluded.reference_source,
-            reference_url = excluded.reference_url
+            reference_url = excluded.reference_url,
+            applies_versions = excluded.applies_versions,
+            superseded_in = excluded.superseded_in
         """,
         (
             scar_id,
@@ -546,6 +575,8 @@ def upsert_scar(
             license_val,
             reference_source,
             reference_url,
+            applies_versions,
+            superseded_in,
         ),
     )
     enrich_scars_cursor(cur, scar_ids=[scar_id])
@@ -590,6 +621,8 @@ def upsert_scar(
         "license": license_val,
         "reference_source": reference_source,
         "reference_url": reference_url,
+        "applies_versions": applies_versions,
+        "superseded_in": superseded_in,
         "raw_hash": raw_hash,
         "updated": existed,
     }
@@ -604,6 +637,7 @@ def set_scar_lifecycle_in_db(
     lifecycle: str,
     *,
     enforced_by: Optional[str] = None,
+    superseded_in: Any = _UNSET,
     conn: Optional[sqlite3.Connection] = None,
     vacuum: bool = False,
 ) -> Dict[str, Any]:
@@ -613,6 +647,8 @@ def set_scar_lifecycle_in_db(
   across all scar CLIs and stores so ``scars``, ``scars_fts``, and
   ``meta.db_size_bytes`` never drift. Sets ``vetted = 1`` automatically when
   transitioning to ``lifecycle = 'automated'`` or ``lifecycle = 'hybrid'``.
+  Preserves existing ``applies_versions`` and ``superseded_in`` history unless
+  ``superseded_in`` is explicitly supplied.
 
   Args:
     db_path: Filesystem path to the target SQLite scars database (or
@@ -623,6 +659,9 @@ def set_scar_lifecycle_in_db(
     enforced_by: Deterministic enforcement reference (required when
       ``lifecycle`` is ``hybrid`` or ``automated``; must be empty or None
       otherwise).
+    superseded_in: Optional superseding version string recorded without
+      deleting history when retiring a scar to ``dormant``. Leave omitted to
+      preserve the existing stored value.
     conn: Optional open SQLite connection owned by the caller. When provided,
       this helper reuses it without closing it. The connection must not already
       have an active transaction (``conn.in_transaction`` must be False)
@@ -632,12 +671,13 @@ def set_scar_lifecycle_in_db(
 
   Returns:
     Dictionary with ``id``, ``db_path``, ``lifecycle``, ``enforced_by``, and
-    ``db_size_bytes``.
+    ``db_size_bytes``, plus ``superseded_in`` when ``superseded_in`` is
+    explicitly supplied.
 
   Raises:
-    ValueError: If ``db_path``, ``scar_id``, ``lifecycle``, or ``enforced_by``
-      is invalid, if ``db_path`` does not exist on disk (when ``conn`` is None),
-      or if ``scar_id`` does not exist in ``scars``.
+    ValueError: If ``db_path``, ``scar_id``, ``lifecycle``, ``enforced_by``,
+      or ``superseded_in`` is invalid, if ``db_path`` does not exist on disk
+      (when ``conn`` is None), or if ``scar_id`` does not exist in ``scars``.
     sqlite3.OperationalError: If a caller-supplied ``conn`` already has an
       active transaction or another SQLite operational failure occurs.
   """
@@ -665,10 +705,20 @@ def set_scar_lifecycle_in_db(
   errors = validate_lifecycle_enforcement(
       lifecycle, enforced_by, scar_id=clean_id
   )
+  if superseded_in is not _UNSET:
+    errors.extend(
+        validate_version_scope_fields(None, superseded_in, scar_id=clean_id)
+    )
   if errors:
     raise ValueError("; ".join(errors))
   norm_lifecycle = normalize_lifecycle(lifecycle)
   norm_enforced = normalize_enforced_by(enforced_by)
+  update_superseded = superseded_in is not _UNSET
+  norm_superseded = (
+      normalize_version_scope_field(superseded_in, "superseded_in")
+      if update_superseded
+      else None
+  )
 
   active_conn = sqlite3.connect(abs_db_path) if owns_conn else conn
   assert active_conn is not None
@@ -682,30 +732,65 @@ def set_scar_lifecycle_in_db(
       )
       has_fts5 = cur.fetchone() is not None
 
-    cur.execute("SELECT 1 FROM scars WHERE id = ?", (clean_id,))
-    if cur.fetchone() is None:
+    cur.execute("PRAGMA table_info(scars)")
+    existing_cols = {r[1] for r in cur.fetchall()}
+    has_superseded_col = "superseded_in" in existing_cols
+    if update_superseded and not has_superseded_col:
+      raise ValueError(
+          f"Cannot persist 'superseded_in' on '{abs_db_path}': table 'scars' "
+          "is missing the 'superseded_in' column. Run init_scars_db_schema() first."
+      )
+    if has_superseded_col:
+      cur.execute("SELECT superseded_in FROM scars WHERE id = ?", (clean_id,))
+    else:
+      cur.execute("SELECT 1 FROM scars WHERE id = ?", (clean_id,))
+    existing_row = cur.fetchone()
+    if existing_row is None:
       raise ValueError(
           f"Scar '{clean_id}' does not exist in '{abs_db_path}'."
       )
+    stored_superseded = existing_row[0] if has_superseded_col else None
+    effective_superseded = (
+        norm_superseded if update_superseded else stored_superseded
+    )
 
     cur.execute("BEGIN TRANSACTION")
     try:
       if norm_lifecycle in ENFORCED_SCAR_LIFECYCLES:
-        cur.execute(
-            """
-            UPDATE scars
-            SET lifecycle = ?,
-                enforced_by = ?,
-                vetted = 1
-            WHERE id = ?
-            """,
-            (norm_lifecycle, norm_enforced, clean_id),
-        )
+        if update_superseded and has_superseded_col:
+          cur.execute(
+              """
+              UPDATE scars
+              SET lifecycle = ?,
+                  enforced_by = ?,
+                  vetted = 1,
+                  superseded_in = ?
+              WHERE id = ?
+              """,
+              (norm_lifecycle, norm_enforced, norm_superseded, clean_id),
+          )
+        else:
+          cur.execute(
+              """
+              UPDATE scars
+              SET lifecycle = ?,
+                  enforced_by = ?,
+                  vetted = 1
+              WHERE id = ?
+              """,
+              (norm_lifecycle, norm_enforced, clean_id),
+          )
       else:
-        cur.execute(
-            "UPDATE scars SET lifecycle = ?, enforced_by = ? WHERE id = ?",
-            (norm_lifecycle, norm_enforced, clean_id),
-        )
+        if update_superseded and has_superseded_col:
+          cur.execute(
+              "UPDATE scars SET lifecycle = ?, enforced_by = ?, superseded_in = ? WHERE id = ?",
+              (norm_lifecycle, norm_enforced, norm_superseded, clean_id),
+          )
+        else:
+          cur.execute(
+              "UPDATE scars SET lifecycle = ?, enforced_by = ? WHERE id = ?",
+              (norm_lifecycle, norm_enforced, clean_id),
+          )
       if has_fts5:
         populate_scars_fts(cur)
       active_conn.commit()
@@ -717,13 +802,16 @@ def set_scar_lifecycle_in_db(
     if vacuum:
       active_conn.execute("VACUUM")
     db_size = update_db_size_meta(active_conn, abs_db_path)
-    return {
+    result_payload: Dict[str, Any] = {
         "id": clean_id,
         "db_path": abs_db_path,
         "lifecycle": norm_lifecycle,
         "enforced_by": norm_enforced,
         "db_size_bytes": db_size,
     }
+    if update_superseded:
+      result_payload["superseded_in"] = effective_superseded
+    return result_payload
   finally:
     if owns_conn:
       active_conn.close()

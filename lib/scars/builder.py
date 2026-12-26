@@ -41,10 +41,12 @@ from lib.scars.schema import (
     normalize_enforced_by,
     normalize_lifecycle,
     normalize_provenance_field,
+    normalize_version_scope_field,
     populate_scars_fts,
     update_db_size_meta,
     validate_lifecycle_enforcement,
     validate_provenance_fields,
+    validate_version_scope_fields,
 )
 from lib.scars.upstream_json import (
     DEFAULT_UPSTREAM_SCARS_JSON_DIR,
@@ -92,9 +94,19 @@ CANONICAL_SCAR_JSON_FIELDS: Tuple[str, ...] = (
     "vetted",
 )
 
-_ALLOWED_SCAR_JSON_KEYS = frozenset(CANONICAL_SCAR_JSON_FIELDS)
+OPTIONAL_SCAR_JSON_FIELDS: Tuple[str, ...] = (
+    "applies_versions",
+    "superseded_in",
+)
+
+_ALLOWED_SCAR_JSON_KEYS = frozenset(CANONICAL_SCAR_JSON_FIELDS) | frozenset(
+    OPTIONAL_SCAR_JSON_FIELDS
+)
 _CANONICAL_SCAR_ID_RE = re.compile(
     r"^SCAR-(?:LANG-[A-Z0-9]+-)?[A-Z0-9]+-\d{4}$"
+)
+_PACK_SCAR_ID_RE = re.compile(
+    r"^SCAR-(?:[A-Z0-9]+-)+\d{4}$"
 )
 _SQLITE_IN_CHUNK_SIZE = 500
 
@@ -201,15 +213,19 @@ def validate_scar_json_record(
     file_path: Optional[str] = None,
     scars_dir: Optional[str] = None,
     validator: Optional[ScarCandidateValidator] = None,
+    pack_mode: bool = False,
 ) -> List[str]:
-  """Validate one Makeflow JSON scar object against schema, ontology, and prose rules.
+  """Validate one Makeflow or Scar Pack JSON scar object against schema, ontology, and prose rules.
 
   Args:
-    record: Decoded JSON object representing one Makeflow synthetic scar.
+    record: Decoded JSON object representing one synthetic scar.
     file_path: Optional path to the JSON source file for filename-to-ID parity.
-    scars_dir: Optional root ``skills/makeflow/data/scars`` directory for
-      primary-language subdirectory parity.
+    scars_dir: Optional root scars directory for primary-language subdirectory
+      parity when ``pack_mode`` is False.
     validator: Optional shared ``ScarCandidateValidator`` instance.
+    pack_mode: When True, validates external/custom Scar Pack records (allowing
+      flat ``scars/<SCAR-ID>.json`` or nested layouts, pack-scoped
+      ``SCAR-<PREFIX>-<NNNN>`` IDs, and non-permissive pack licenses).
 
   Returns:
     List of actionable validation error strings (empty when valid).
@@ -243,7 +259,13 @@ def validate_scar_json_record(
   ns_lang: Optional[str] = None
   ns_domain: Optional[str] = None
   if scar_id != "<unknown>":
-    if not _CANONICAL_SCAR_ID_RE.match(scar_id):
+    if pack_mode:
+      if not _PACK_SCAR_ID_RE.match(scar_id):
+        errors.append(
+            f"Scar '{scar_id}' has invalid pack scar ID format. Expected "
+            "'SCAR-<NAMESPACE>-<NNNN>'."
+        )
+    elif not _CANONICAL_SCAR_ID_RE.match(scar_id):
       errors.append(
           f"Scar '{scar_id}' has invalid canonical ID format. Expected "
           "'SCAR-{DOMAIN}-{NNNN}' or 'SCAR-LANG-{LANG}-{DOMAIN}-{NNNN}'."
@@ -318,7 +340,12 @@ def validate_scar_json_record(
           f"Scar '{scar_id}' filename mismatch: expected '{expected_name}', "
           f"got '{actual_name}'."
       )
-    if scars_dir is not None and norm_langs is not None and norm_category is not None:
+    if (
+        not pack_mode
+        and scars_dir is not None
+        and norm_langs is not None
+        and norm_category is not None
+    ):
       expected_dir = primary_lang or "universal"
       rel_path = os.path.relpath(
           os.path.abspath(file_path), os.path.abspath(scars_dir)
@@ -381,6 +408,8 @@ def validate_scar_json_record(
       "raw_trap": trap_str,
       "raw_circuit_breaker": cb_for_validator,
       "raw_reflex": reflex_str,
+      "applies_versions": record.get("applies_versions"),
+      "superseded_in": record.get("superseded_in"),
   }
   errors.extend(
       active_validator.validate(prose_candidate, enforce_raw_parity=True)
@@ -395,7 +424,7 @@ def validate_scar_json_record(
           record.get("reference_source"),
           record.get("reference_url"),
           scar_id=scar_id,
-          require_permissive_license=True,
+          require_permissive_license=not pack_mode,
       )
   )
   errors.extend(
@@ -415,6 +444,8 @@ def validate_scar_json_record(
 
 def load_scar_json_files(
     scars_dir: str,
+    *,
+    pack_mode: bool = False,
 ) -> Tuple[List[Tuple[str, Dict[str, Any]]], List[str]]:
   """Load and validate all per-scar JSON files under ``scars_dir`` deterministically.
 
@@ -423,7 +454,9 @@ def load_scar_json_files(
   parity, and SPDX license provenance rules, and rejects duplicate IDs.
 
   Args:
-    scars_dir: Directory containing ``<lang>/<SCAR-ID>.json`` scar source files.
+    scars_dir: Directory containing scar JSON source files.
+    pack_mode: When True, validates Scar Pack records without bundled directory
+      or permissive-only license restrictions.
 
   Returns:
     Tuple of ``(loaded_entries, errors)`` where ``loaded_entries`` is a list of
@@ -463,6 +496,7 @@ def load_scar_json_files(
         file_path=abs_path,
         scars_dir=scars_dir,
         validator=validator,
+        pack_mode=pack_mode,
     )
     if rec_errors:
       errors.extend(rec_errors)
@@ -484,15 +518,20 @@ def load_scar_json_files(
   return loaded, errors
 
 
-def compile_scar_record(record: Dict[str, Any]) -> Dict[str, Any]:
+def compile_scar_record(
+    record: Dict[str, Any],
+    *,
+    source: str = "makeflow",
+) -> Dict[str, Any]:
   """Compile a validated JSON scar record into canonical SQLite column values.
 
-  Produces deterministic ``source = 'makeflow'`` column values, ``4fields-v1``
-  ``raw_hash``, preserved curated ``languages`` and ``keywords``, and enriched
-  metadata fields ready for ``upsert_scar`` and drift parity checks.
+  Produces deterministic column values, ``4fields-v1`` ``raw_hash``, preserved
+  curated ``languages`` and ``keywords``, optional version scope fields, and
+  enriched metadata fields ready for ``upsert_scar`` and drift parity checks.
 
   Args:
-    record: Validated Makeflow JSON scar dictionary.
+    record: Validated Makeflow or Scar Pack JSON scar dictionary.
+    source: Stored SQLite ``source`` label (defaults to ``"makeflow"``).
 
   Returns:
     Dictionary containing canonical SQLite column values for ``scars``.
@@ -587,8 +626,15 @@ def compile_scar_record(record: Dict[str, Any]) -> Dict[str, Any]:
   reference_url = normalize_provenance_field(
       record.get("reference_url"), "reference_url"
   )
+  applies_versions = normalize_version_scope_field(
+      record.get("applies_versions"), "applies_versions"
+  )
+  superseded_in = normalize_version_scope_field(
+      record.get("superseded_in"), "superseded_in"
+  )
   active = 1 if record.get("active") is None else int(record["active"])
   vetted = 1 if record.get("vetted") is None else int(record["vetted"])
+  norm_source = str(source or "makeflow").strip().lower() or "makeflow"
 
   return {
       "id": scar_id,
@@ -613,7 +659,7 @@ def compile_scar_record(record: Dict[str, Any]) -> Dict[str, Any]:
       "circuit_breaker": circuit_breaker,
       "reflex": reflex,
       "socratic_probe": socratic_probe,
-      "source": "makeflow",
+      "source": norm_source,
       "keywords": meta["keywords"],
       "languages": meta["languages"],
       "frameworks": frameworks,
@@ -627,6 +673,8 @@ def compile_scar_record(record: Dict[str, Any]) -> Dict[str, Any]:
       "license": license_val,
       "reference_source": reference_source,
       "reference_url": reference_url,
+      "applies_versions": applies_versions,
+      "superseded_in": superseded_in,
   }
 
 
@@ -803,6 +851,8 @@ _PARITY_COMPARE_COLS: Tuple[str, ...] = (
     "license",
     "reference_source",
     "reference_url",
+    "applies_versions",
+    "superseded_in",
 )
 
 
@@ -841,6 +891,7 @@ def _check_fts_parity(
     compiled_by_id: Dict[str, Dict[str, Any]],
     *,
     include_upstream: bool = False,
+    expected_source: str = "makeflow",
 ) -> Tuple[str, ...]:
   """Compare ``scars_fts`` entries read-only against compiled records."""
   cur.execute(
@@ -849,21 +900,29 @@ def _check_fts_parity(
   if cur.fetchone() is None:
     return tuple(sorted(compiled_by_id.keys()))
 
-  where_sql = (
-      "LOWER(COALESCE(source, 'upstream')) IN ('makeflow', 'upstream')"
-      if include_upstream
-      else "LOWER(COALESCE(source, '')) = 'makeflow'"
-  )
-  cur.execute(
-      f"""
-      SELECT id, title, category, applies_when,
-             wound, trap, reflex, socratic_probe,
-             keywords, languages, frameworks, diagnostic_codes,
-             workflow_phases, original_id
-      FROM scars_fts
-      WHERE {where_sql}
-      """
-  )
+  if include_upstream:
+    cur.execute(
+        """
+        SELECT id, title, category, applies_when,
+               wound, trap, reflex, socratic_probe,
+               keywords, languages, frameworks, diagnostic_codes,
+               workflow_phases, original_id
+        FROM scars_fts
+        WHERE LOWER(COALESCE(source, 'upstream')) IN ('makeflow', 'upstream')
+        """
+    )
+  else:
+    cur.execute(
+        """
+        SELECT id, title, category, applies_when,
+               wound, trap, reflex, socratic_probe,
+               keywords, languages, frameworks, diagnostic_codes,
+               workflow_phases, original_id
+        FROM scars_fts
+        WHERE LOWER(COALESCE(source, '')) = ?
+        """,
+        (expected_source.strip().lower(),),
+    )
   fts_rows: Dict[str, Dict[str, Any]] = {}
   drifted: Set[str] = set()
   for row in cur.fetchall():
@@ -942,19 +1001,23 @@ def check_scars_db_parity(
     scars_dir: str,
     *,
     upstream_dir: Optional[str] = None,
+    pack_mode: bool = False,
 ) -> ScarParityReport:
   """Verify 1-to-1 parity between JSON source files and SQLite read-only.
 
   Opens ``db_path`` strictly with SQLite ``?mode=ro`` URI semantics so checking
   drift never creates or mutates the database file. When ``upstream_dir`` is
   provided, verifies 1-to-1 parity across both Makeflow and upstream scar trees
-  and all corresponding ``scars_fts`` entries.
+  and all corresponding ``scars_fts`` entries. When ``pack_mode`` is True,
+  validates and compares Scar Pack JSON sources against ``source = 'pack'``
+  SQLite rows.
 
   Args:
     db_path: Filesystem path to the SQLite scars registry database.
-    scars_dir: Directory containing ``<lang>/<SCAR-ID>.json`` Makeflow scars.
+    scars_dir: Directory containing Makeflow or Scar Pack JSON scar files.
     upstream_dir: Optional directory containing ``<lang>/<SCAR-ID>.json``
       upstream scars.
+    pack_mode: When True, checks Scar Pack JSON files against pack DB rows.
 
   Returns:
     Frozen ``ScarParityReport`` detailing validation, row, and FTS5 parity.
@@ -967,7 +1030,7 @@ def check_scars_db_parity(
       else None
   )
 
-  loaded, errors = load_scar_json_files(abs_scars_dir)
+  loaded, errors = load_scar_json_files(abs_scars_dir, pack_mode=pack_mode)
   up_loaded: List[Tuple[str, Dict[str, Any]]] = []
   if abs_upstream_dir is not None:
     up_loaded, up_errors = load_upstream_scar_json_files(abs_upstream_dir)
@@ -997,7 +1060,10 @@ def check_scars_db_parity(
         upstream_json_count=len(up_loaded),
     )
 
-  compiled_records = [compile_scar_record(rec) for _, rec in loaded]
+  expected_source = "pack" if pack_mode else "makeflow"
+  compiled_records = [
+      compile_scar_record(rec, source=expected_source) for _, rec in loaded
+  ]
   compiled_by_id = {rec["id"]: rec for rec in compiled_records}
   up_compiled_by_id: Dict[str, Dict[str, Any]] = {}
   cross_collisions: List[str] = []
@@ -1010,6 +1076,8 @@ def check_scars_db_parity(
           f"Cross-tree ID collision: scar '{dup_id}' exists in both Makeflow and upstream JSON directories."
       )
     collisions = tuple(cross_collisions)
+  elif pack_mode:
+    collisions = ()
   else:
     collisions = tuple(
         _find_non_makeflow_collisions(abs_db_path, sorted(compiled_by_id.keys()))
@@ -1034,10 +1102,13 @@ def check_scars_db_parity(
           upstream_json_count=len(up_compiled_by_id),
       )
 
-    cur.execute(
-        "SELECT * FROM scars WHERE LOWER(COALESCE(source, '')) = 'makeflow' "
-        "ORDER BY id ASC"
-    )
+    if pack_mode:
+      cur.execute("SELECT * FROM scars ORDER BY id ASC")
+    else:
+      cur.execute(
+          "SELECT * FROM scars WHERE LOWER(COALESCE(source, '')) = 'makeflow' "
+          "ORDER BY id ASC"
+      )
     db_rows = {str(row["id"]): dict(row) for row in cur.fetchall()}
     missing_in_db, stale_in_db, mismatched = _diff_row_sets(
         compiled_by_id, db_rows
@@ -1092,7 +1163,12 @@ def check_scars_db_parity(
       combined_expected = {**compiled_by_id, **up_compiled_by_id}
       fts_drift = _check_fts_parity(cur, combined_expected, include_upstream=True)
     else:
-      fts_drift = _check_fts_parity(cur, compiled_by_id, include_upstream=False)
+      fts_drift = _check_fts_parity(
+          cur,
+          compiled_by_id,
+          include_upstream=False,
+          expected_source=expected_source,
+      )
   finally:
     conn.close()
 
@@ -1200,23 +1276,26 @@ def build_scars_db(
     upstream_dir: Optional[str] = None,
     vacuum: bool = True,
     allow_empty_upstream: bool = False,
+    pack_mode: bool = False,
 ) -> ScarBuildResult:
   """Validate JSON scars and deterministically compile them into SQLite.
 
   When ``upstream_dir`` is provided, compiles a complete database from scratch
   out of both Makeflow and upstream JSON trees into an atomic temporary SQLite
   file and promotes it via ``os.replace``, even if ``db_path`` does not exist
-  yet. When ``upstream_dir`` is None, compiles Makeflow scars in place while
-  preserving existing ``source = 'upstream'`` rows untouched.
+  yet. When ``upstream_dir`` is None, compiles Makeflow scars (or Scar Pack
+  scars when ``pack_mode`` is True) while keeping rows and FTS5 synchronized.
 
   Args:
     db_path: Filesystem path to the target SQLite scars registry database.
-    scars_dir: Directory containing ``<lang>/<SCAR-ID>.json`` Makeflow scars.
+    scars_dir: Directory containing Makeflow or Scar Pack JSON scar files.
     upstream_dir: Optional directory containing ``<lang>/<SCAR-ID>.json``
       upstream scars and optional ``_sync_meta.json``.
     vacuum: When True (default), executes SQLite ``VACUUM`` before updating
       ``meta.db_size_bytes``.
     allow_empty_upstream: When True, permits zero JSON files in ``upstream_dir``.
+    pack_mode: When True, compiles Scar Pack JSON files with ``source='pack'``
+      and relaxes bundled-only layout and permissive-license restrictions.
 
   Returns:
     Frozen ``ScarBuildResult`` summarizing upserted, pruned, and final DB stats.
@@ -1232,7 +1311,7 @@ def build_scars_db(
       else None
   )
 
-  loaded, errors = load_scar_json_files(abs_scars_dir)
+  loaded, errors = load_scar_json_files(abs_scars_dir, pack_mode=pack_mode)
   up_loaded: List[Tuple[str, Dict[str, Any]]] = []
   if abs_upstream_dir is not None:
     up_loaded, up_errors = load_upstream_scar_json_files(
@@ -1242,7 +1321,10 @@ def build_scars_db(
   if errors:
     raise ValueError("\n".join(errors))
 
-  compiled_records = [compile_scar_record(rec) for _, rec in loaded]
+  target_source = "pack" if pack_mode else "makeflow"
+  compiled_records = [
+      compile_scar_record(rec, source=target_source) for _, rec in loaded
+  ]
   compiled_ids = [rec["id"] for rec in compiled_records]
 
   if abs_upstream_dir is not None:
@@ -1351,9 +1433,10 @@ def build_scars_db(
           pass
       raise
 
-  collision_errors = _find_non_makeflow_collisions(abs_db_path, compiled_ids)
-  if collision_errors:
-    raise ValueError("\n".join(collision_errors))
+  if not pack_mode:
+    collision_errors = _find_non_makeflow_collisions(abs_db_path, compiled_ids)
+    if collision_errors:
+      raise ValueError("\n".join(collision_errors))
 
   parent_dir = os.path.dirname(abs_db_path)
   if parent_dir:
@@ -1374,10 +1457,13 @@ def build_scars_db(
             commit=False,
         )
 
-      cur.execute(
-          "SELECT id FROM scars "
-          "WHERE LOWER(COALESCE(source, '')) = 'makeflow' ORDER BY id ASC"
-      )
+      if pack_mode:
+        cur.execute("SELECT id FROM scars ORDER BY id ASC")
+      else:
+        cur.execute(
+            "SELECT id FROM scars "
+            "WHERE LOWER(COALESCE(source, '')) = 'makeflow' ORDER BY id ASC"
+        )
       existing_makeflow_ids = [str(row[0]) for row in cur.fetchall()]
       compiled_id_set = set(compiled_ids)
       pruned_ids = tuple(
@@ -1387,11 +1473,17 @@ def build_scars_db(
         for start in range(0, len(pruned_ids), _SQLITE_IN_CHUNK_SIZE):
           chunk = pruned_ids[start : start + _SQLITE_IN_CHUNK_SIZE]
           placeholders = ", ".join(["?"] * len(chunk))
-          cur.execute(
-              f"DELETE FROM scars WHERE LOWER(COALESCE(source, '')) = 'makeflow' "
-              f"AND id IN ({placeholders})",
-              chunk,
-          )
+          if pack_mode:
+            cur.execute(
+                f"DELETE FROM scars WHERE id IN ({placeholders})",
+                chunk,
+            )
+          else:
+            cur.execute(
+                f"DELETE FROM scars WHERE LOWER(COALESCE(source, '')) = 'makeflow' "
+                f"AND id IN ({placeholders})",
+                chunk,
+            )
 
       if has_fts5:
         populate_scars_fts(cur)
@@ -1454,7 +1546,7 @@ def format_canonical_scar_json(row: Dict[str, Any]) -> Dict[str, Any]:
       if raw_orig is not None and str(raw_orig).strip()
       else None
   )
-  return {
+  payload = {
       "id": str(row["id"]).strip(),
       "original_id": original_id,
       "title": str(row.get("title") or "").strip(),
@@ -1488,6 +1580,17 @@ def format_canonical_scar_json(row: Dict[str, Any]) -> Dict[str, Any]:
       "active": int(1 if row.get("active") is None else row["active"]),
       "vetted": int(1 if row.get("vetted") is None else row["vetted"]),
   }
+  applies_versions = normalize_version_scope_field(
+      row.get("applies_versions"), "applies_versions"
+  )
+  superseded_in = normalize_version_scope_field(
+      row.get("superseded_in"), "superseded_in"
+  )
+  if applies_versions is not None:
+    payload["applies_versions"] = applies_versions
+  if superseded_in is not None:
+    payload["superseded_in"] = superseded_in
+  return payload
 
 
 def write_makeflow_scar_json(scars_dir: str, row: Dict[str, Any]) -> str:

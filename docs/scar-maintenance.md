@@ -64,8 +64,11 @@ Each file under `skills/makeflow/data/scars/<lang>/<SCAR-ID>.json` uses the cano
 This authoring schema is separate from the `maintain_scars.py` Candidate JSON Schema used for upstream curation (`override`, `override_notes`, `target_namespace`).
 
 - Required fields: `id`, `title`, `category`, `languages`, `mf_targets` or `workflow_phases`, `wound`, `trap`, `circuit_breaker` (`""` when unused), `reflex`, `socratic_probe`, `keywords`, and permissive SPDX `license`.
-- Optional metadata fields: `original_id` (`null`), `frameworks` (`[]`), `diagnostic_codes` (`[]`), `ss_targets`, and `applies_when` (`""`).
+- Optional metadata fields: `original_id` (`null`), `frameworks` (`[]`), `diagnostic_codes` (`[]`), `ss_targets`, `applies_when` (`""`), `applies_versions` (`null`), and `superseded_in` (`null`).
 - Optional provenance and curation fields: `reference_source` (`null`), `reference_url` (`null`), `lifecycle` (`"active"`), `enforced_by` (`null`), `active` (`1`), and `vetted` (`1`).
+
+Use `applies_versions` (for example `">=4.2 <6.0"`) and `superseded_in` (for example `"6.0"`) when tool or library versions coexist.
+Retire fixed traps by setting `lifecycle: "dormant"` and `superseded_in` instead of deleting scar history.
 
 ```json
 {
