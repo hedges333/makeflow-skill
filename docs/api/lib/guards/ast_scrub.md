@@ -4,16 +4,19 @@
 
 [Back to API Reference](../../index.md)
 
-Structural AST scrubber gate (SCAR-AST-0001, SCAR-TEST-0045, GH-56, GH-215).
+Structural AST scrubber gate (SCAR-AST-0001, SCAR-TEST-0045, SCAR-LANG-PYTHON-ARCH-0003, GH-56, GH-215, GH-693).
 
 Prevents autonomous coding agents from bypassing failing tests by silencing errors
-in production code or creating unsafe temporary fixtures in tests. Enforces
-deterministic AST checks that reject:
+in production code, creating unsafe temporary fixtures in tests, or introducing
+PEP 420 namespace packages lacking ``__init__.py``. Enforces deterministic AST
+and structural checks that reject:
 1. Silent exception handlers (bare except:, broad except Exception: with pass/ellipsis/continue).
 2. Trivial fallback returns in broad handlers (return None, {}, [], "", 0, False without logging/re-raising).
 3. Production mock leakage (importing unittest.mock, MagicMock, mock, pytest in non-test code).
 4. Unsafe temporary test fixtures (mkdtemp, mkstemp, mktemp, NamedTemporaryFile(delete=False),
    and fixed /tmp/ or /var/tmp/ filesystem writes in test files under SCAR-TEST-0045).
+5. Python library package directories missing ``__init__.py`` (PEP 420 namespace
+   shadowing risk under SCAR-LANG-PYTHON-ARCH-0003).
 
 Emits Vector 4 Reflex recovery directives on stderr with exit code 2.
 
@@ -131,6 +134,24 @@ Args:
   src_dir: Source package directory to inspect recursively.
   repo_root: Optional repository root directory used to avoid requiring
     ``__init__.py`` at the repository root itself.
+
+Returns:
+  List of ``MISSING_PACKAGE_INIT`` ``Violation`` records tagged with
+  ``SCAR-LANG-PYTHON-ARCH-0003``.
+
+### `check_git_missing_package_init(repo_root: str, target_files: List[str]) -> List[Violation]`
+
+Detects newly introduced Python package directories missing ``__init__.py`` in a Git diff (SCAR-LANG-PYTHON-ARCH-0003).
+
+Inspects only parent directories of ``target_files`` inside ``repo_root``.
+Exempts repository root, PEP 517 ``src/`` container directories,
+``scripts/``, ``tests/``, ignored tooling directories, test-only directories,
+and pre-existing legacy non-package directories present at the Git base commit.
+
+Args:
+  repo_root: Git repository root directory path.
+  target_files: Changed, untracked, or deleted Python file paths (absolute or
+    relative to ``repo_root``) resolved by Git diff.
 
 Returns:
   List of ``MISSING_PACKAGE_INIT`` ``Violation`` records tagged with

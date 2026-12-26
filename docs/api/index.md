@@ -61,7 +61,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/git_index.py`](lib/git_index.md) | Native Git plumbing helper for ephemeral GIT_INDEX_FILE seeding (GH-249). |
 | [`lib/gnu_make.py`](lib/gnu_make.md) | Shared GNU Make 3.81+ detection, gmake fallback, and install guidance (GH-401). |
 | [`lib/guards/__init__.py`](lib/guards/__init__.md) | Runtime safety, PreToolUse and Stop hooks, TDD anchoring, and static analysis guard subpackage (GH-317, GH-479). |
-| [`lib/guards/ast_scrub.py`](lib/guards/ast_scrub.md) | Structural AST scrubber gate (SCAR-AST-0001, SCAR-TEST-0045, GH-56, GH-215). |
+| [`lib/guards/ast_scrub.py`](lib/guards/ast_scrub.md) | Structural AST scrubber gate (SCAR-AST-0001, SCAR-TEST-0045, SCAR-LANG-PYTHON-ARCH-0003, GH-56, GH-215, GH-693). |
 | [`lib/guards/db_safety.py`](lib/guards/db_safety.md) | Structured database connection-target extraction and safety evaluation (GH-384). |
 | [`lib/guards/fanout_guard.py`](lib/guards/fanout_guard.md) | Deterministic PreToolUse multi-agent fan-out guard for SCAR-TOOL-0025 (GH-658). |
 | [`lib/guards/git_safety.py`](lib/guards/git_safety.md) | Shared Git and GitHub CLI command safety classification helpers (GH-213). |
