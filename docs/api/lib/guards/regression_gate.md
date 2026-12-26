@@ -70,7 +70,22 @@ Returns:
 Raises:
   ValueError: If ``subproject`` is invalid or escapes ``repo_root``.
 
-### `compute_regression_seal(*, schema_version: int, subproject: str, regression_cmd: str, exit_code: int, verified: bool, tree_hash: str, head_sha: str, toolchain_hash: str, makefile_sha256: str, static_checks_included: Optional[bool] = None) -> str`
+### `format_regression_success_summary(receipt: Mapping[str, Any]) -> str`
+
+Formats the concise stdout summary emitted by ``verify-regression``.
+
+Returns ``"Regression verified."`` on clean or zero-pack runs, and appends an
+explicit ``ADVISORY_PACK_REPORT`` notice when a sealed advisory report was
+generated so agents surface advisory crashes and warnings directly in chat.
+
+Args:
+  receipt: Sealed regression receipt dictionary returned by
+    ``run_verify_regression``.
+
+Returns:
+  Single-line summary string for gate stdout output.
+
+### `compute_regression_seal(*, schema_version: int, subproject: str, regression_cmd: str, exit_code: int, verified: bool, tree_hash: str, head_sha: str, toolchain_hash: str, makefile_sha256: str, static_checks_included: Optional[bool] = None, pack_compliance: Optional[Dict[str, Any]] = None, advisory_report_sha256: Optional[str] = None) -> str`
 
 Computes canonical SHA-256 seal over regression receipt fields.
 
@@ -87,6 +102,12 @@ Args:
   static_checks_included: Optional boolean indicating whether the regression
     command already executed Makeflow static checks (``ast-lint`` and
     ``semgrep-check`` via ``test-static``). Included in the seal when not None.
+  pack_compliance: Optional Scar Pack compliance metadata dictionary.
+    Included in the seal only when packs are active (omitted on empty-config
+    fast no-op path for byte-identical seals).
+  advisory_report_sha256: Optional SHA-256 digest of deterministic
+    ``.workflow/state/30_advisory_pack_report.md``. Included in the seal only
+    when advisory diagnostics are present.
 
 Returns:
   Hexadecimal SHA-256 digest string.

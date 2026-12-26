@@ -7,6 +7,7 @@ packs in deterministic precedence order (``ticket_packs.json`` > ``packs.paths``
 and short-circuits via a fast no-op path when zero packs are configured.
 """
 
+import copy
 from dataclasses import dataclass
 import json
 import os
@@ -60,21 +61,30 @@ class TicketPacksSpec:
     disabled: Ordered tuple of pack IDs explicitly suppressed for this ticket.
     paths: Ordered tuple of explicit pack directory paths for this ticket.
     overrides: Tuple of ``(pack_id, PackOverrideSpec)`` per-ticket overrides.
+    waivers: Tuple of structured deviation and waiver dictionaries for this ticket.
   """
 
   enabled: Tuple[str, ...] = ()
   disabled: Tuple[str, ...] = ()
   paths: Tuple[str, ...] = ()
   overrides: Tuple[Tuple[str, PackOverrideSpec], ...] = ()
+  waivers: Tuple[Dict[str, Any], ...] = ()
 
   @property
   def is_empty(self) -> bool:
     """Returns True when zero ticket-level pack entries are configured.
 
     Returns:
-      True if ``enabled``, ``disabled``, ``paths``, and ``overrides`` are empty.
+      True if ``enabled``, ``disabled``, ``paths``, ``overrides``, and
+      ``waivers`` are empty.
     """
-    return not (self.enabled or self.disabled or self.paths or self.overrides)
+    return not (
+        self.enabled
+        or self.disabled
+        or self.paths
+        or self.overrides
+        or self.waivers
+    )
 
   def override_for(self, pack_id: str) -> Optional[PackOverrideSpec]:
     """Looks up the ticket-level override for ``pack_id`` if present.
@@ -236,6 +246,26 @@ def _parse_str_list_strict(
   return tuple(items)
 
 
+def _parse_waiver_list(
+    raw_waivers: object, *, source_label: str
+) -> Tuple[Dict[str, Any], ...]:
+  """Validates optional ``waivers`` entries inside ``ticket_packs.json``."""
+  if raw_waivers is None:
+    return ()
+  if not isinstance(raw_waivers, list):
+    raise PackValidationError(
+        f"Invalid '{source_label}': field 'waivers' must be a list of waiver objects."
+    )
+  parsed: List[Dict[str, Any]] = []
+  for idx, entry in enumerate(raw_waivers):
+    if not isinstance(entry, Mapping):
+      raise PackValidationError(
+          f"Invalid '{source_label}': field 'waivers[{idx}]' must be a JSON object."
+      )
+    parsed.append(copy.deepcopy(dict(entry)))
+  return tuple(parsed)
+
+
 def load_ticket_packs(
     state_dir: Optional[Union[str, os.PathLike]],
 ) -> TicketPacksSpec:
@@ -293,11 +323,15 @@ def load_ticket_packs(
   overrides = _parse_override_map(
       raw_data.get("overrides"), source_label=TICKET_PACKS_FILENAME
   )
+  waivers = _parse_waiver_list(
+      raw_data.get("waivers"), source_label=TICKET_PACKS_FILENAME
+  )
   return TicketPacksSpec(
       enabled=enabled,
       disabled=disabled,
       paths=paths,
       overrides=overrides,
+      waivers=waivers,
   )
 
 

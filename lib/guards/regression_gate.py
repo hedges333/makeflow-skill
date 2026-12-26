@@ -19,7 +19,7 @@ import shutil
 import signal
 import subprocess
 import tempfile
-from typing import Any, Dict, Optional, Set, Tuple
+from typing import Any, Dict, Mapping, Optional, Set, Tuple
 
 from lib.config import resolve_workflow_config, sanitize_make_subprocess_env
 from lib.git_index import ephemeral_git_index
@@ -28,8 +28,12 @@ from lib.gnu_make import resolve_gnu_make
 DEFAULT_REGRESSION_RECEIPT_REL = os.path.join(
     ".workflow", "state", "30_regression_receipt.json"
 )
+DEFAULT_ADVISORY_PACK_REPORT_REL = os.path.join(
+    ".workflow", "state", "30_advisory_pack_report.md"
+)
 DEFAULT_REGRESSION_TIMEOUT_SECONDS = 300.0
 RECEIPT_SCHEMA_VERSION = 1
+_SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
 
 _MAKEFILE_TEST_TARGET_RE = re.compile(r"(?m)^test\s*:")
 _MAKEFILE_RULE_RE = re.compile(
@@ -473,6 +477,38 @@ def resolve_regression_command(
   return abs_sub, rel_sub, ""
 
 
+def format_regression_success_summary(receipt: Mapping[str, Any]) -> str:
+  """Formats the concise stdout summary emitted by ``verify-regression``.
+
+  Returns ``"Regression verified."`` on clean or zero-pack runs, and appends an
+  explicit ``ADVISORY_PACK_REPORT`` notice when a sealed advisory report was
+  generated so agents surface advisory crashes and warnings directly in chat.
+
+  Args:
+    receipt: Sealed regression receipt dictionary returned by
+      ``run_verify_regression``.
+
+  Returns:
+    Single-line summary string for gate stdout output.
+  """
+  report_rel = receipt.get("advisoryReportPath")
+  report_sha = receipt.get("advisoryReportSha256")
+  if not (isinstance(report_rel, str) and report_rel and isinstance(report_sha, str) and report_sha):
+    return "Regression verified."
+  compliance = receipt.get("packCompliance")
+  diags = (
+      compliance.get("advisoryDiagnostics")
+      if isinstance(compliance, Mapping)
+      else None
+  )
+  count = len(diags) if isinstance(diags, list) else 0
+  return (
+      f"Regression verified. ADVISORY_PACK_REPORT: {report_rel} "
+      f"({count} advisory diagnostic(s); mirror verbatim to <brain>/advisory_pack_report.md "
+      "and summarize every advisory crash or warning in chat)."
+  )
+
+
 def compute_regression_seal(
     *,
     schema_version: int,
@@ -485,6 +521,8 @@ def compute_regression_seal(
     toolchain_hash: str,
     makefile_sha256: str,
     static_checks_included: Optional[bool] = None,
+    pack_compliance: Optional[Dict[str, Any]] = None,
+    advisory_report_sha256: Optional[str] = None,
 ) -> str:
   """Computes canonical SHA-256 seal over regression receipt fields.
 
@@ -501,6 +539,12 @@ def compute_regression_seal(
     static_checks_included: Optional boolean indicating whether the regression
       command already executed Makeflow static checks (``ast-lint`` and
       ``semgrep-check`` via ``test-static``). Included in the seal when not None.
+    pack_compliance: Optional Scar Pack compliance metadata dictionary.
+      Included in the seal only when packs are active (omitted on empty-config
+      fast no-op path for byte-identical seals).
+    advisory_report_sha256: Optional SHA-256 digest of deterministic
+      ``.workflow/state/30_advisory_pack_report.md``. Included in the seal only
+      when advisory diagnostics are present.
 
   Returns:
     Hexadecimal SHA-256 digest string.
@@ -518,6 +562,10 @@ def compute_regression_seal(
   }
   if static_checks_included is not None:
     payload["static_checks_included"] = static_checks_included
+  if pack_compliance is not None:
+    payload["packCompliance"] = pack_compliance
+  if advisory_report_sha256 is not None:
+    payload["advisoryReportSha256"] = advisory_report_sha256
   canonical = json.dumps(
       payload,
       sort_keys=True,
@@ -910,6 +958,89 @@ def run_verify_regression(
         ),
     )
 
+  from lib.packs.compliance import evaluate_pack_compliance
+
+  pack_eval = evaluate_pack_compliance(
+      workspace_dir=abs_repo,
+      phase="diff",
+      run_gates=True,
+  )
+  pack_compliance_payload: Optional[Dict[str, Any]] = None
+  if not pack_eval.is_noop:
+    if not pack_eval.ok:
+      _unlink_receipt(receipt_path)
+      err_code = pack_eval.error_code or "PACK_GATE_FAILED"
+      err_detail = "; ".join(pack_eval.errors) or "Active Scar Pack verification failed."
+      return False, _failure_payload(
+          scar_id="TEST-0010",
+          code=err_code,
+          trigger=err_detail,
+          rejected="Sealing 30_regression_receipt.json while strict Scar Pack gates or waiver policies fail.",
+          reflex=(
+              "Fix failing strict pack gates or invalid waivers in .workflow/state/ticket_packs.json,"
+              " then re-run verify-regression."
+          ),
+      )
+    try:
+      after_gates_tree_hash = compute_working_tree_hash(abs_repo)
+    except (RuntimeError, OSError) as exc:
+      _unlink_receipt(receipt_path)
+      return False, _failure_payload(
+          scar_id="TEST-0012",
+          code="REGRESSION_SUITE_FAILED",
+          trigger=f"Failed to compute working-tree hash after pack gates: {exc}",
+          rejected="Sealing a regression receipt when post-gate tree verification fails.",
+          reflex="Ensure Git repository metadata remains intact during pack gates and re-run verify-regression.",
+      )
+    if after_gates_tree_hash != before_tree_hash:
+      _unlink_receipt(receipt_path)
+      return False, _failure_payload(
+          scar_id="TEST-0012",
+          code="REGRESSION_WORKSPACE_MUTATED",
+          trigger=(
+              f"Active Scar Pack gates mutated workspace files"
+              f" (before={before_tree_hash}, after={after_gates_tree_hash})."
+          ),
+          rejected="Sealing a regression receipt when custom pack gates mutate workspace files.",
+          reflex="Keep custom pack gates read-only, clean leaked files, and re-run verify-regression.",
+      )
+    pack_compliance_payload = pack_eval.payload
+
+  advisory_report_path = os.path.join(abs_repo, DEFAULT_ADVISORY_PACK_REPORT_REL)
+  advisory_report_sha256: Optional[str] = None
+  raw_adv_diags = (
+      pack_compliance_payload.get("advisoryDiagnostics")
+      if isinstance(pack_compliance_payload, dict)
+      else None
+  )
+  if isinstance(raw_adv_diags, list) and raw_adv_diags:
+    from lib.active_state import atomic_write_text
+    from lib.report_renderers import render_advisory_pack_report_markdown
+
+    report_md = render_advisory_pack_report_markdown(
+        pack_compliance_payload,
+        tree_hash=before_tree_hash,
+        head_sha=head_sha,
+    )
+    try:
+      atomic_write_text(advisory_report_path, report_md)
+    except OSError as exc:
+      return False, _failure_payload(
+          scar_id="TEST-0012",
+          code="REGRESSION_SUITE_FAILED",
+          trigger=f"Could not write advisory pack report to {advisory_report_path}: {exc}",
+          rejected="Proceeding without a persisted deterministic advisory Scar Pack report.",
+          reflex="Check write permissions on .workflow/state/ and re-run verify-regression.",
+      )
+    advisory_report_sha256 = hashlib.sha256(
+        report_md.encode("utf-8")
+    ).hexdigest()
+  elif os.path.isfile(advisory_report_path):
+    try:
+      os.unlink(advisory_report_path)
+    except OSError:
+      pass
+
   toolchain_hash = compute_toolchain_hash(abs_repo)
   static_checks_included = _command_includes_static_checks(abs_sub, resolved_cmd)
   seal = compute_regression_seal(
@@ -923,6 +1054,8 @@ def run_verify_regression(
       toolchain_hash=toolchain_hash,
       makefile_sha256=makefile_sha256,
       static_checks_included=static_checks_included,
+      pack_compliance=pack_compliance_payload,
+      advisory_report_sha256=advisory_report_sha256,
   )
   receipt: Dict[str, Any] = {
       "exit_code": 0,
@@ -938,6 +1071,11 @@ def run_verify_regression(
       "verified": True,
       "verified_at": datetime.now(timezone.utc).isoformat(),
   }
+  if pack_compliance_payload is not None:
+    receipt["packCompliance"] = pack_compliance_payload
+  if advisory_report_sha256 is not None:
+    receipt["advisoryReportPath"] = DEFAULT_ADVISORY_PACK_REPORT_REL
+    receipt["advisoryReportSha256"] = advisory_report_sha256
   write_err = _write_receipt_atomic(receipt_path, receipt)
   if write_err is not None:
     return False, _failure_payload(
@@ -1035,6 +1173,24 @@ def verify_regression_receipt(
   has_static_flag = "static_checks_included" in receipt
   raw_static_flag = receipt.get("static_checks_included")
   static_flag_valid = (not has_static_flag) or isinstance(raw_static_flag, bool)
+  has_pack_compliance = "packCompliance" in receipt
+  raw_pack_compliance = receipt.get("packCompliance")
+  pack_compliance_valid = (not has_pack_compliance) or isinstance(
+      raw_pack_compliance, dict
+  )
+  has_adv_path = "advisoryReportPath" in receipt
+  has_adv_sha = "advisoryReportSha256" in receipt
+  raw_adv_path = receipt.get("advisoryReportPath")
+  raw_adv_sha = receipt.get("advisoryReportSha256")
+  adv_fields_valid = (has_adv_path == has_adv_sha) and (
+      (not has_adv_sha)
+      or (
+          isinstance(raw_adv_path, str)
+          and raw_adv_path == DEFAULT_ADVISORY_PACK_REPORT_REL
+          and isinstance(raw_adv_sha, str)
+          and bool(_SHA256_HEX_RE.match(raw_adv_sha))
+      )
+  )
 
   fields_valid = (
       not isinstance(schema_version, bool)
@@ -1057,6 +1213,8 @@ def verify_regression_receipt(
       and isinstance(actual_seal, str)
       and bool(actual_seal.strip())
       and static_flag_valid
+      and pack_compliance_valid
+      and adv_fields_valid
   )
   if not fields_valid:
     return False, _failure_payload(
@@ -1102,6 +1260,8 @@ def verify_regression_receipt(
       toolchain_hash=toolchain_hash,
       makefile_sha256=makefile_sha256,
       static_checks_included=raw_static_flag if has_static_flag else None,
+      pack_compliance=raw_pack_compliance if has_pack_compliance else None,
+      advisory_report_sha256=raw_adv_sha if has_adv_sha else None,
   )
   if not hmac.compare_digest(actual_seal, expected_seal):
     return False, _failure_payload(
@@ -1111,6 +1271,39 @@ def verify_regression_receipt(
         rejected="Forging or modifying .workflow/state/30_regression_receipt.json directly.",
         reflex="Re-run 'make -f .workflow/state/Makefile verify-regression' to produce a valid sealed receipt.",
     )
+
+  if has_adv_sha:
+    adv_report_abs = os.path.join(abs_repo, DEFAULT_ADVISORY_PACK_REPORT_REL)
+    if not os.path.isfile(adv_report_abs):
+      return False, _failure_payload(
+          scar_id="TEST-0012",
+          code="REGRESSION_RECEIPT_TAMPERED",
+          trigger=f"Missing sealed advisory Scar Pack report at {adv_report_abs}.",
+          rejected="Accepting a regression receipt whose sealed advisory Scar Pack report is missing.",
+          reflex="Re-run 'make -f .workflow/state/Makefile verify-regression' to regenerate .workflow/state/30_advisory_pack_report.md.",
+      )
+    try:
+      with open(adv_report_abs, "rb") as afh:
+        live_adv_sha = hashlib.sha256(afh.read()).hexdigest()
+    except OSError as exc:
+      return False, _failure_payload(
+          scar_id="TEST-0012",
+          code="REGRESSION_RECEIPT_TAMPERED",
+          trigger=f"Could not read sealed advisory Scar Pack report {adv_report_abs}: {exc}",
+          rejected="Accepting a regression receipt with an unreadable advisory Scar Pack report.",
+          reflex="Restore permissions and re-run 'make -f .workflow/state/Makefile verify-regression'.",
+      )
+    if not hmac.compare_digest(live_adv_sha, raw_adv_sha):
+      return False, _failure_payload(
+          scar_id="TEST-0012",
+          code="REGRESSION_RECEIPT_TAMPERED",
+          trigger=(
+              f"Sealed advisoryReportSha256 mismatch for {adv_report_abs}"
+              f" (sealed={raw_adv_sha}, live={live_adv_sha})."
+          ),
+          rejected="Accepting a modified or hand-edited .workflow/state/30_advisory_pack_report.md.",
+          reflex="Re-run 'make -f .workflow/state/Makefile verify-regression' without editing 30_advisory_pack_report.md.",
+      )
 
   if norm_expected_sub is not None and not hmac.compare_digest(
       subproject, norm_expected_sub

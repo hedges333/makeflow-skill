@@ -40,6 +40,8 @@ Attributes:
     matched from detected subproject languages.
   domain_manuals: Ordered tuple of resolved cross-cutting domain manual paths
     (such as ``database_migrations.md``) matched from manifest markers.
+  pack_critic_rubrics: Ordered tuple of resolved absolute ``critic_rubric.md``
+    paths from active matching Scar Packs anchored verbatim at ``T40``.
 
 #### `ManualBreadcrumbs.to_dict(self, *, include_polyglot: bool = False) -> Dict[str, Any]`
 
@@ -51,24 +53,24 @@ Args:
 
 Returns:
   Dictionary containing ``phaseManual``, ``companionManuals``, optional
-  ``nextAfterApprovalManual``, optional ``polyglotManuals``, and optional
-  ``domainManuals``.
+  ``nextAfterApprovalManual``, optional ``polyglotManuals``, optional
+  ``domainManuals``, and optional ``packCriticRubrics``.
 
 #### `ManualBreadcrumbs.format_inline(self) -> str`
 
 Formats a single-line Simple English breadcrumb string for CLI and hooks.
 
 Returns:
-  Concise inline summary containing resolved primary, companion, and
-  optional next-after-approval manual paths.
+  Concise inline summary containing resolved primary, companion, optional
+  next-after-approval, and optional active pack critic rubric paths.
 
 #### `ManualBreadcrumbs.format_markdown_lines(self) -> List[str]`
 
 Formats deterministic Markdown bullet lines for ``99_next_action.md``.
 
 Returns:
-  List of Markdown bullet lines listing primary, companion, and optional
-  next-after-approval manual paths.
+  List of Markdown bullet lines listing primary, companion, optional active
+  pack critic rubrics, and optional next-after-approval manual paths.
 
 ## Functions
 
@@ -173,7 +175,7 @@ Returns:
   Ordered deduplicated tuple of absolute ``PLUGIN_ROOT``-resolved domain
   manual paths.
 
-### `resolve_target_breadcrumbs(target: str, *, plugin_root: Optional[str] = None, critic_mode: Optional[str] = None, detected_languages: Sequence[str] = ()) -> ManualBreadcrumbs`
+### `resolve_target_breadcrumbs(target: str, *, plugin_root: Optional[str] = None, critic_mode: Optional[str] = None, detected_languages: Sequence[str] = (), pack_critic_rubrics: Sequence[str] = ()) -> ManualBreadcrumbs`
 
 Resolves ``PLUGIN_ROOT``-anchored reference breadcrumbs for a target.
 
@@ -188,11 +190,14 @@ Args:
   detected_languages: Optional detected subproject descriptions, language
     names, or cross-cutting manifest markers used to append
     ``polyglot/<lang>.md`` and domain manuals at ``T15``.
+  pack_critic_rubrics: Optional active matching Scar Pack ``critic_rubric.md``
+    paths anchored verbatim at ``T40`` alongside
+    ``04_six_pillars_adversarial_review.md`` (SCAR-PROC-0105).
 
 Returns:
   Immutable ``ManualBreadcrumbs`` instance with ``PLUGIN_ROOT``-resolved paths.
 
-### `resolve_gate_breadcrumbs(gate_name: str, *, plugin_root: Optional[str] = None, critic_mode: Optional[str] = None, detected_languages: Sequence[str] = ()) -> ManualBreadcrumbs`
+### `resolve_gate_breadcrumbs(gate_name: str, *, plugin_root: Optional[str] = None, critic_mode: Optional[str] = None, detected_languages: Sequence[str] = (), pack_critic_rubrics: Sequence[str] = ()) -> ManualBreadcrumbs`
 
 Resolves reference breadcrumbs for an auxiliary Make gate or target name.
 
@@ -202,6 +207,8 @@ Args:
   plugin_root: Optional plugin installation root override.
   critic_mode: Optional critic worker mode for ``verify-regression`` / ``T40``.
   detected_languages: Optional detected subproject languages for ``T15``.
+  pack_critic_rubrics: Optional active matching Scar Pack ``critic_rubric.md``
+    paths anchored verbatim at ``T40``.
 
 Returns:
   Immutable ``ManualBreadcrumbs`` resolved against ``plugin_root``.

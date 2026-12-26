@@ -740,6 +740,29 @@ def _register_check_plan_subparser(subparsers: Any) -> None:
   )
 
 
+def _register_pack_gates_subparser(subparsers: Any) -> None:
+  """Registers the pack-gates subparser for custom deterministic Scar Pack gates."""
+  p_pg = subparsers.add_parser(
+      "pack-gates",
+      help="Run active matching Scar Pack custom gates (strict fails closed, advisory non-blocking).",
+      description="Execute pack-declared gates/ checks strictly for active packs matching ticket scope and includePaths globs.",
+      epilog="Example:\n  python3 scripts/workflow_gates.py --repo-root . pack-gates",
+      formatter_class=argparse.RawDescriptionHelpFormatter,
+  )
+  p_pg.add_argument(
+      "--json",
+      action="store_true",
+      dest="sub_json",
+      help="Emit output or Vector 4 Reflex errors as JSON.",
+  )
+  p_pg.add_argument(
+      "--make-env",
+      action="store_true",
+      dest="sub_make_env",
+      help="Hydrate Make environment variables when invoked via .workflow/state/Makefile.",
+  )
+
+
 def _register_check_report_subparser(subparsers: Any) -> None:
   """Registers the check-report subparser for canonical stage report JSON validation."""
   p_rep = subparsers.add_parser(
@@ -1140,6 +1163,7 @@ def build_workflow_gates_parser(
   _register_sync_plan_subparser(subparsers)
   _register_check_plan_subparser(subparsers)
   _register_check_report_subparser(subparsers)
+  _register_pack_gates_subparser(subparsers)
   return parser
 
 
@@ -1316,7 +1340,7 @@ def parse_workflow_gates_args(
         "agents-budget, intake, sync-plan, check-plan, check-report, approved-tree, commit-msg, post-commit, main-sync, "
         "prepare-sync, complete-sync, rebuild-artifacts, relock-artifacts, "
         "relock-nbo-remediation, arm-autopilot, disarm-autopilot, "
-        "verify-regression, check-regression, verify-trial-merge, repo-tree, git-ancestry, promote-review, "
+        "verify-regression, check-regression, verify-trial-merge, pack-gates, repo-tree, git-ancestry, promote-review, "
         "park-session, resume-parked, terminal-title, release-intake, "
         "release-lock, read-init-d, or advance."
     )

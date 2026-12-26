@@ -1316,27 +1316,65 @@ def run_semgrep_scan(
 
   mounted_scar_packs: Tuple[Any, ...] = ()
   skipped_pack_ids: Tuple[str, ...] = ()
+  waived_pack_keys: Set[Tuple[str, str]] = set()
   if include_packs:
+    from lib.packs.compliance import (
+        is_semgrep_finding_waived,
+        validate_pack_waivers,
+    )
+    from lib.packs.discovery import load_ticket_packs
     from lib.packs.manifest import PackValidationError
     from lib.packs.mounting import resolve_active_pack_semgrep_rules
+    from lib.packs.scoping import resolve_active_packs
 
     eff_ticket_files = (
         ticket_files
         if ticket_files is not None
         else _derive_explicit_ticket_files(target_list, active_root)
     )
+    eff_pack_state_dir = (
+        state_dir
+        if state_dir is not None
+        else os.path.join(active_root, ".workflow", "state")
+    )
     try:
       mounted_scar_packs, skipped_pack_ids = resolve_active_pack_semgrep_rules(
           ticket_files=eff_ticket_files,
           phase="diff",
           config=config,
-          state_dir=state_dir,
+          state_dir=eff_pack_state_dir,
           workspace_dir=active_root,
           agent=agent,
           home_dir=effective_home,
           plugin_root=plugin_root,
           env=env,
       )
+      if mounted_scar_packs and eff_pack_state_dir:
+        ticket_spec = load_ticket_packs(eff_pack_state_dir)
+        if ticket_spec.waivers:
+          activation = resolve_active_packs(
+              ticket_files=eff_ticket_files,
+              phase="diff",
+              config=config,
+              state_dir=eff_pack_state_dir,
+              workspace_dir=active_root,
+              agent=agent,
+              home_dir=effective_home,
+              plugin_root=plugin_root,
+              env=env,
+          )
+          w_ok, valid_waivers, w_errs = validate_pack_waivers(
+              ticket_spec.waivers, activation.active_packs
+          )
+          if not w_ok:
+            return SemgrepRunResult(
+                status="ERROR",
+                languages=detected_langs,
+                errors=w_errs,
+                extra_configs=remote_configs,
+                pro_enabled=bool(enable_pro),
+            )
+          waived_pack_keys = {(w.pack_id, w.rule_id) for w in valid_waivers}
     except PackValidationError as exc:
       return SemgrepRunResult(
           status="ERROR",
@@ -1488,6 +1526,7 @@ def run_semgrep_scan(
   blocking_findings: List[SemgrepFinding] = []
   advisory_findings: List[SemgrepFinding] = []
   all_engine_errors: List[str] = []
+  advisory_engine_errors: List[str] = []
   had_nonzero_exit = False
 
   if core_packs or remote_configs:
@@ -1519,23 +1558,42 @@ def run_semgrep_scan(
         mp.target_files,
         allow_auth=bool(enable_pro),
     )
-    if pack_fatal is not None:
-      return SemgrepRunResult(
-          status="ERROR",
-          languages=detected_langs,
-          rule_packs=packs,
-          findings=tuple(blocking_findings),
-          advisory_findings=tuple(advisory_findings),
-          errors=pack_eng_errs if pack_eng_errs else (pack_fatal,),
-          semgrep_path=resolved_semgrep,
-          extra_configs=remote_configs,
-          pro_enabled=bool(enable_pro),
-          active_packs=active_pack_ids,
-          skipped_packs=skipped_pack_ids,
-      )
-    if pack_rc != 0:
-      had_nonzero_exit = True
-    all_engine_errors.extend(pack_eng_errs)
+    if mp.enforcement == "advisory":
+      if pack_fatal is not None:
+        adv_items = pack_eng_errs if pack_eng_errs else (pack_fatal,)
+        advisory_engine_errors.extend(
+            f"[ADVISORY][{mp.pack_id}] {err}" for err in adv_items
+        )
+        continue
+      if pack_eng_errs:
+        advisory_engine_errors.extend(
+            f"[ADVISORY][{mp.pack_id}] {err}" for err in pack_eng_errs
+        )
+      elif pack_rc != 0:
+        advisory_engine_errors.append(
+            f"[ADVISORY][{mp.pack_id}] semgrep exited with status {pack_rc}."
+        )
+    else:
+      if pack_fatal is not None:
+        fatal_items = pack_eng_errs if pack_eng_errs else (pack_fatal,)
+        return SemgrepRunResult(
+            status="ERROR",
+            languages=detected_langs,
+            rule_packs=packs,
+            findings=tuple(blocking_findings),
+            advisory_findings=tuple(advisory_findings),
+            errors=tuple(all_engine_errors)
+            + tuple(fatal_items)
+            + tuple(advisory_engine_errors),
+            semgrep_path=resolved_semgrep,
+            extra_configs=remote_configs,
+            pro_enabled=bool(enable_pro),
+            active_packs=active_pack_ids,
+            skipped_packs=skipped_pack_ids,
+        )
+      if pack_rc != 0:
+        had_nonzero_exit = True
+      all_engine_errors.extend(pack_eng_errs)
     for finding in pack_found:
       tagged = SemgrepFinding(
           rule_id=finding.rule_id,
@@ -1548,9 +1606,16 @@ def run_semgrep_scan(
           enforcement=mp.enforcement,
       )
       if mp.enforcement == "strict" and tagged.severity == "ERROR":
-        blocking_findings.append(tagged)
+        if waived_pack_keys and is_semgrep_finding_waived(
+            mp.pack_id, tagged.rule_id, tagged.scar_id, waived_pack_keys
+        ):
+          advisory_findings.append(tagged)
+        else:
+          blocking_findings.append(tagged)
       else:
         advisory_findings.append(tagged)
+
+  combined_errors = tuple(all_engine_errors) + tuple(advisory_engine_errors)
 
   if blocking_findings:
     return SemgrepRunResult(
@@ -1559,7 +1624,7 @@ def run_semgrep_scan(
         rule_packs=packs,
         findings=tuple(blocking_findings),
         advisory_findings=tuple(advisory_findings),
-        errors=tuple(all_engine_errors),
+        errors=combined_errors,
         semgrep_path=resolved_semgrep,
         extra_configs=remote_configs,
         pro_enabled=bool(enable_pro),
@@ -1574,7 +1639,7 @@ def run_semgrep_scan(
         rule_packs=packs,
         findings=(),
         advisory_findings=tuple(advisory_findings),
-        errors=tuple(all_engine_errors) or ("semgrep exited with a non-zero status.",),
+        errors=combined_errors or ("semgrep exited with a non-zero status.",),
         semgrep_path=resolved_semgrep,
         extra_configs=remote_configs,
         pro_enabled=bool(enable_pro),
@@ -1588,7 +1653,7 @@ def run_semgrep_scan(
       rule_packs=packs,
       findings=(),
       advisory_findings=tuple(advisory_findings),
-      errors=(),
+      errors=tuple(advisory_engine_errors),
       semgrep_path=resolved_semgrep,
       extra_configs=remote_configs,
       pro_enabled=bool(enable_pro),
@@ -2068,6 +2133,12 @@ class SemgrepCheckScript(BaseScript):
               f"  [ADVISORY]{pack_tag} {finding.path}:{finding.line}: "
               f"[{finding.severity}][{finding.scar_id}] {finding.message}\n"
           )
+      if result.errors:
+        self.stderr.write(
+            f"ADVISORY: Semgrep reported {len(result.errors)} non-blocking Scar Pack engine error(s):\n"
+        )
+        for err in result.errors:
+          self.stderr.write(f"  - {err}\n")
       lang_str = ", ".join(result.languages) if result.languages else "generic/config"
       if result.pro_enabled:
         mode_str = "pro/online"
@@ -2112,6 +2183,8 @@ class SemgrepCheckScript(BaseScript):
             f"  [ADVISORY]{pack_tag} {finding.path}:{finding.line}: "
             f"[{finding.severity}][{finding.scar_id}] {finding.message}\n"
         )
+      for err in result.errors:
+        self.stderr.write(f"  {err}\n")
       if self.strict:
         emit_reflex(
             scar_id="SCAR-TEST-0010",

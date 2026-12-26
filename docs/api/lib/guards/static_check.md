@@ -28,10 +28,11 @@ Args:
 
 #### `StaticCheckScript.run(self) -> int`
 
-Executes static analysis against configured targets or repository root.
+Executes static analysis and active Scar Pack gates against repository root.
 
 Returns:
-  Zero on success, or non-zero when syntax or linter errors are detected.
+  Zero on success, or non-zero when syntax, linter, or strict pack gate
+  errors are detected.
 
 ## Functions
 

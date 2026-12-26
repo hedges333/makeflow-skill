@@ -360,13 +360,33 @@ Configure packs under `packs` in user-global config, project-local `.workflow/co
 
 Packs stack in deterministic precedence order (`ticket_packs.json` > `packs.paths` > `packs.enabled`), subtracting `packs.disabled`.
 Active matching packs automatically prepend their compiled `scars_registry.db` files ahead of `scars.databases` with same-ID shadowing preserved (`SCAR-DATA-0007`).
-Active matching packs also auto-mount their `rules/` directories into offline Semgrep checks.
-Strict packs fail closed on `ERROR` findings, while advisory packs report non-blocking findings.
-Target 15 pack validation fails fast when a configured pack has uncompiled JSON-to-SQLite drift or invalid Semgrep YAML rules.
+Active matching packs auto-mount `rules/` directories into offline Semgrep checks.
+They also run pack-declared `gates/` checks across `static_check.py`, `pack-gates`, `test-static`, and `verify-regression`.
+Strict packs fail closed on `ERROR` Semgrep findings and unwaived failing gates.
+Advisory packs report non-blocking findings.
+At Target 40, Makeflow anchors each active pack `critic_rubric.md` path verbatim alongside `04_six_pillars_adversarial_review.md` (`SCAR-PROC-0105`).
+Skipped and inactive packs never inject `critic_rubric.md`.
+When packs are active, `.workflow/state/30_regression_receipt.json`, `.workflow/state/40_critic_review.md`, and `.workflow/state/approvals.json` record `packCompliance`:
+
+- `activePacks`: Pack ID, version, enforcement mode, manifest SHA-256 digest, Semgrep summary, and gate exit codes.
+- `skippedPacks`: Skipped or disabled pack IDs with explicit skip reasons.
+- `languageCoverage`: Per-language coverage levels distinguishing `Semgrep AST` from `gates` and `scars + critic_rubric`.
+- `advisoryDiagnostics`: Structured advisory Semgrep crashes, advisory Semgrep findings, and failing advisory gates (omitted when empty).
+- `waivers`: Human-approved waivers from `.workflow/state/ticket_packs.json` validated against `waiverPolicy`.
+
+When `advisoryDiagnostics` is non-empty, `verify-regression` writes `.workflow/state/30_advisory_pack_report.md` and seals `advisoryReportSha256` inside `30_regression_receipt.json`.
+`check-regression` fails closed if that report is missing or modified.
+Target 42 and Target 45 templates direct agents to copy the sealed report verbatim to `<brain>/advisory_pack_report.md` and summarize every advisory failure in chat.
+
+Target 15 pack validation fails fast on uncompiled JSON-to-SQLite drift or invalid Semgrep YAML rules.
+When a ticket names an installed unconfigured pack, Target 15 suggests opt-in activation.
+Operators can enable packs for one ticket in `ticket_packs.json` or persistently in `.workflow/config.json`, then record the choice in `20_plan.md`.
+At Target 90, maintainers can run `python3 scripts/scar_miner.py pack-feedback` to flag stale or contradicted mounted pack items.
+That command records `.workflow/state/90_pack_feedback.json` and emits a refresh note or ticket draft without creating remote issues.
 Activation evaluates planned files at Target 15 and Target 20.
 At Target 30, Target 40, and Target 50, activation evaluates changed Git diff files intersected with `includePaths` globs.
 Untouched repository languages never activate packs.
-When zero packs are configured, resolution takes a fast no-op path with zero directory scans.
+When zero packs are configured, resolution takes a fast no-op path with zero directory scans and zero receipt or `approvals.json` schema churn.
 
 ---
 

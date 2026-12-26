@@ -8,6 +8,7 @@ Markdown views, and exposes shared JSON-first readers so downstream modules
 never scrape Markdown prose (SCAR-ARCH-0010, SCAR-TOOL-0013, SCAR-API-0006).
 """
 
+import copy
 from dataclasses import dataclass
 import json
 import os
@@ -798,6 +799,16 @@ def validate_critic_review_payload(
           "Field 'targetTreeSha' is required when 'auditScope' is 'incremental'."
       )
 
+  raw_pack_compliance = payload.get("packCompliance")
+  norm_pack_compliance: Optional[Dict[str, Any]] = None
+  if raw_pack_compliance is not None:
+    if not isinstance(raw_pack_compliance, dict):
+      errors.append(
+          "Field 'packCompliance' must be an object when provided."
+      )
+    else:
+      norm_pack_compliance = copy.deepcopy(raw_pack_compliance)
+
   if errors:
     return ReportValidationResult(valid=False, errors=tuple(errors))
 
@@ -818,6 +829,8 @@ def validate_critic_review_payload(
     normalized["baseTreeSha"] = norm_base_sha
   if norm_target_sha is not None:
     normalized["targetTreeSha"] = norm_target_sha
+  if norm_pack_compliance is not None:
+    normalized["packCompliance"] = norm_pack_compliance
   return ReportValidationResult(valid=True, normalized_payload=normalized)
 
 
@@ -1307,6 +1320,15 @@ class StateReportStore:
       )
 
     normalized = validation.normalized_payload
+    if spec.report_type == "critic_review" and "packCompliance" not in normalized:
+      reg_receipt = load_json_report(self.state_dir, "30_regression_receipt.json")
+      if (
+          isinstance(reg_receipt, dict)
+          and isinstance(reg_receipt.get("packCompliance"), dict)
+          and reg_receipt["packCompliance"]
+      ):
+        normalized = dict(normalized)
+        normalized["packCompliance"] = copy.deepcopy(reg_receipt["packCompliance"])
     json_name, md_name = spec.resolve_filenames(normalized)
     json_text = json.dumps(normalized, indent=2) + "\n"
     md_text = spec.renderer(normalized)

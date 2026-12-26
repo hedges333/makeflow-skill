@@ -1148,7 +1148,7 @@ class TestRound1BlockerAndNboRegressions(unittest.TestCase):
   """Regression tests covering Round 1 blockers (BLOCKER-1..5) and NBOs (GH-681)."""
 
   def test_blocker1_advisory_finding_with_engine_error_fails_closed(self) -> None:
-    """BLOCKER-1: Engine errors or non-zero exit alongside advisory findings must return status=ERROR."""
+    """BLOCKER-1 (GH-681) + NBO-2 (GH-682): Strict warning + engine error fails closed; advisory pack engine crash stays isolated."""
     import io
     from unittest import mock
     from lib.guards.semgrep_guard import SemgrepCheckScript, run_semgrep_scan
@@ -1164,6 +1164,21 @@ class TestRound1BlockerAndNboRegressions(unittest.TestCase):
       (ws / "src" / "app.py").write_text("print('hi')\n", encoding="utf-8")
 
       _create_pack_with_rules(
+          ws / ".workflow" / "packs" / "strict-warn-pack",
+          pack_id="strict-warn-pack",
+          languages=["python"],
+          rule_files={
+              "python/no-print.yaml": (
+                  "rules:\n"
+                  "  - id: py-no-print\n"
+                  "    languages: [python]\n"
+                  "    severity: WARNING\n"
+                  "    message: 'Avoid print.'\n"
+                  "    pattern: print(...)\n"
+              ),
+          },
+      )
+      _create_pack_with_rules(
           ws / ".workflow" / "packs" / "adv-pack",
           pack_id="adv-pack",
           languages=["python"],
@@ -1178,39 +1193,42 @@ class TestRound1BlockerAndNboRegressions(unittest.TestCase):
               ),
           },
       )
-      cfg = {"packs": {"enabled": ["adv-pack"], "enforcement": "advisory"}}
-      _write_json(ws / ".workflow" / "config.json", cfg)
 
       stub_eng_err = _write_executable(
-          tmp_path / "bin" / "semgrep-adv-err",
+          tmp_path / "bin" / "semgrep-pack-err",
           "#!/usr/bin/env python3\n"
           "import json, sys\n"
+          "sev = 'WARNING' if any('strict-warn-pack' in a for a in sys.argv) else 'ERROR'\n"
           "print(json.dumps({\n"
           "  'results': [{\n"
           "    'check_id': 'py-no-print',\n"
           "    'path': 'src/app.py',\n"
           "    'start': {'line': 1},\n"
-          "    'extra': {'severity': 'ERROR', 'message': 'Avoid print.'}\n"
+          "    'extra': {'severity': sev, 'message': 'Avoid print.'}\n"
           "  }],\n"
           "  'errors': [{'message': 'Engine crash during pack scan'}]\n"
           "}))\n"
           "sys.exit(2)\n",
       )
-      res = run_semgrep_scan(
+
+      # Strict pack with non-blocking WARNING finding + engine error MUST fail closed (GH-681 BLOCKER-1)
+      strict_cfg = {"packs": {"enabled": ["strict-warn-pack"], "enforcement": "strict"}}
+      _write_json(ws / ".workflow" / "config.json", strict_cfg)
+      res_strict = run_semgrep_scan(
           [str(ws / "src" / "app.py")],
           repo_root=str(ws),
           rules_dir=str(empty_bundled),
           semgrep_path=stub_eng_err,
           home_dir=str(home),
-          config=cfg,
+          config=strict_cfg,
           include_default_tiers=False,
           use_host_pool=False,
       )
-      self.assertEqual(res.status, "ERROR")
-      self.assertEqual(len(res.advisory_findings), 1)
+      self.assertEqual(res_strict.status, "ERROR")
+      self.assertEqual(len(res_strict.advisory_findings), 1)
       self.assertTrue(
-          any("Engine crash during pack scan" in err for err in res.errors),
-          res.errors,
+          any("Engine crash during pack scan" in err for err in res_strict.errors),
+          res_strict.errors,
       )
 
       out_buf = io.StringIO()
@@ -1220,7 +1238,7 @@ class TestRound1BlockerAndNboRegressions(unittest.TestCase):
             "lib.guards.semgrep_guard.find_optional_tool",
             return_value=stub_eng_err,
         ):
-          rc = SemgrepCheckScript().execute(
+          rc_strict = SemgrepCheckScript().execute(
               args=[
                   "--repo-root",
                   str(ws),
@@ -1232,7 +1250,49 @@ class TestRound1BlockerAndNboRegressions(unittest.TestCase):
               stdout=out_buf,
               stderr=err_buf,
           )
-      self.assertEqual(rc, 2)
+      self.assertEqual(rc_strict, 2)
+
+      # Advisory pack engine crash stays isolated as non-blocking (GH-682 NBO-2)
+      adv_cfg = {"packs": {"enabled": ["adv-pack"], "enforcement": "advisory"}}
+      _write_json(ws / ".workflow" / "config.json", adv_cfg)
+      res_adv = run_semgrep_scan(
+          [str(ws / "src" / "app.py")],
+          repo_root=str(ws),
+          rules_dir=str(empty_bundled),
+          semgrep_path=stub_eng_err,
+          home_dir=str(home),
+          config=adv_cfg,
+          include_default_tiers=False,
+          use_host_pool=False,
+      )
+      self.assertEqual(res_adv.status, "PASSED")
+      self.assertEqual(len(res_adv.advisory_findings), 1)
+      self.assertTrue(
+          any("adv-pack" in err and "Engine crash during pack scan" in err for err in res_adv.errors),
+          res_adv.errors,
+      )
+
+      adv_out = io.StringIO()
+      adv_err = io.StringIO()
+      with mock.patch.dict(os.environ, {"HOME": str(home)}, clear=False):
+        with mock.patch(
+            "lib.guards.semgrep_guard.find_optional_tool",
+            return_value=stub_eng_err,
+        ):
+          rc_adv = SemgrepCheckScript().execute(
+              args=[
+                  "--repo-root",
+                  str(ws),
+                  "--rules-dir",
+                  str(empty_bundled),
+                  "--strict",
+                  str(ws / "src" / "app.py"),
+              ],
+              stdout=adv_out,
+              stderr=adv_err,
+          )
+      self.assertEqual(rc_adv, 0)
+      self.assertIn("Engine crash during pack scan", adv_err.getvalue())
 
   def test_blocker2_universal_pack_mounts_matched_language_and_generic_rules(
       self,

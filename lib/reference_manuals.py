@@ -70,6 +70,8 @@ class ManualBreadcrumbs:
       matched from detected subproject languages.
     domain_manuals: Ordered tuple of resolved cross-cutting domain manual paths
       (such as ``database_migrations.md``) matched from manifest markers.
+    pack_critic_rubrics: Ordered tuple of resolved absolute ``critic_rubric.md``
+      paths from active matching Scar Packs anchored verbatim at ``T40``.
   """
 
   target: str
@@ -78,6 +80,7 @@ class ManualBreadcrumbs:
   next_after_approval_manual: Optional[str] = None
   polyglot_manuals: Tuple[str, ...] = ()
   domain_manuals: Tuple[str, ...] = ()
+  pack_critic_rubrics: Tuple[str, ...] = ()
 
   def to_dict(self, *, include_polyglot: bool = False) -> Dict[str, Any]:
     """Serializes breadcrumbs into additive camelCase JSON fields.
@@ -88,8 +91,8 @@ class ManualBreadcrumbs:
 
     Returns:
       Dictionary containing ``phaseManual``, ``companionManuals``, optional
-      ``nextAfterApprovalManual``, optional ``polyglotManuals``, and optional
-      ``domainManuals``.
+      ``nextAfterApprovalManual``, optional ``polyglotManuals``, optional
+      ``domainManuals``, and optional ``packCriticRubrics``.
     """
     payload: Dict[str, Any] = {
         "phaseManual": self.phase_manual,
@@ -101,18 +104,24 @@ class ManualBreadcrumbs:
       payload["polyglotManuals"] = list(self.polyglot_manuals)
     if self.domain_manuals:
       payload["domainManuals"] = list(self.domain_manuals)
+    if self.pack_critic_rubrics:
+      payload["packCriticRubrics"] = list(self.pack_critic_rubrics)
     return payload
 
   def format_inline(self) -> str:
     """Formats a single-line Simple English breadcrumb string for CLI and hooks.
 
     Returns:
-      Concise inline summary containing resolved primary, companion, and
-      optional next-after-approval manual paths.
+      Concise inline summary containing resolved primary, companion, optional
+      next-after-approval, and optional active pack critic rubric paths.
     """
     parts = [f"Reference manual: {self.phase_manual}."]
     if self.companion_manuals:
       parts.append(f"Companion manuals: {', '.join(self.companion_manuals)}.")
+    if self.pack_critic_rubrics:
+      parts.append(
+          f"Active pack critic rubrics: {', '.join(self.pack_critic_rubrics)}."
+      )
     if self.next_after_approval_manual:
       parts.append(
           f"Next after approval: {self.next_after_approval_manual}."
@@ -123,13 +132,18 @@ class ManualBreadcrumbs:
     """Formats deterministic Markdown bullet lines for ``99_next_action.md``.
 
     Returns:
-      List of Markdown bullet lines listing primary, companion, and optional
-      next-after-approval manual paths.
+      List of Markdown bullet lines listing primary, companion, optional active
+      pack critic rubrics, and optional next-after-approval manual paths.
     """
     lines = [f"- Reference Manual: `{self.phase_manual}`"]
     if self.companion_manuals:
       joined = ", ".join(f"`{path}`" for path in self.companion_manuals)
       lines.append(f"- Companion Manuals: {joined}")
+    if self.pack_critic_rubrics:
+      joined_rubrics = ", ".join(
+          f"`{path}`" for path in self.pack_critic_rubrics
+      )
+      lines.append(f"- Active Pack Critic Rubrics: {joined_rubrics}")
     if self.next_after_approval_manual:
       lines.append(
           f"- Next After Approval Manual: `{self.next_after_approval_manual}`"
@@ -709,6 +723,7 @@ def resolve_target_breadcrumbs(
     plugin_root: Optional[str] = None,
     critic_mode: Optional[str] = None,
     detected_languages: Sequence[str] = (),
+    pack_critic_rubrics: Sequence[str] = (),
 ) -> ManualBreadcrumbs:
   """Resolves ``PLUGIN_ROOT``-anchored reference breadcrumbs for a target.
 
@@ -723,6 +738,9 @@ def resolve_target_breadcrumbs(
     detected_languages: Optional detected subproject descriptions, language
       names, or cross-cutting manifest markers used to append
       ``polyglot/<lang>.md`` and domain manuals at ``T15``.
+    pack_critic_rubrics: Optional active matching Scar Pack ``critic_rubric.md``
+      paths anchored verbatim at ``T40`` alongside
+      ``04_six_pillars_adversarial_review.md`` (SCAR-PROC-0105).
 
   Returns:
     Immutable ``ManualBreadcrumbs`` instance with ``PLUGIN_ROOT``-resolved paths.
@@ -769,6 +787,19 @@ def resolve_target_breadcrumbs(
       if domain_guide not in companions:
         companions.append(domain_guide)
 
+  anchored_rubrics: Tuple[str, ...] = ()
+  if normalized == "T40" and pack_critic_rubrics:
+    dedup_rubrics: List[str] = []
+    seen_rubrics: Set[str] = set()
+    for raw_rubric in pack_critic_rubrics:
+      if not isinstance(raw_rubric, str) or not raw_rubric.strip():
+        continue
+      cleaned = os.path.abspath(raw_rubric.strip())
+      if cleaned not in seen_rubrics:
+        seen_rubrics.add(cleaned)
+        dedup_rubrics.append(cleaned)
+    anchored_rubrics = tuple(dedup_rubrics)
+
   next_hint = (
       resolve_manual_path(spec.next_after_approval, plugin_root=plugin_root)
       if spec.next_after_approval
@@ -782,6 +813,7 @@ def resolve_target_breadcrumbs(
       next_after_approval_manual=next_hint,
       polyglot_manuals=polyglot_manuals,
       domain_manuals=domain_manuals,
+      pack_critic_rubrics=anchored_rubrics,
   )
 
 
@@ -791,6 +823,7 @@ def resolve_gate_breadcrumbs(
     plugin_root: Optional[str] = None,
     critic_mode: Optional[str] = None,
     detected_languages: Sequence[str] = (),
+    pack_critic_rubrics: Sequence[str] = (),
 ) -> ManualBreadcrumbs:
   """Resolves reference breadcrumbs for an auxiliary Make gate or target name.
 
@@ -800,6 +833,8 @@ def resolve_gate_breadcrumbs(
     plugin_root: Optional plugin installation root override.
     critic_mode: Optional critic worker mode for ``verify-regression`` / ``T40``.
     detected_languages: Optional detected subproject languages for ``T15``.
+    pack_critic_rubrics: Optional active matching Scar Pack ``critic_rubric.md``
+      paths anchored verbatim at ``T40``.
 
   Returns:
     Immutable ``ManualBreadcrumbs`` resolved against ``plugin_root``.
@@ -809,6 +844,7 @@ def resolve_gate_breadcrumbs(
       plugin_root=plugin_root,
       critic_mode=critic_mode,
       detected_languages=detected_languages,
+      pack_critic_rubrics=pack_critic_rubrics,
   )
 
 

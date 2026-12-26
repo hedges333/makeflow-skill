@@ -1198,9 +1198,25 @@ def _resolve_mcp_breadcrumbs(
 ):
   """Resolves PLUGIN_ROOT-anchored reference manual breadcrumbs for MCP tools."""
   critic_mode = None
+  pack_critic_rubrics = ()
   if target == "T40":
     ctx = PathContext(workspace_dir=ws or None, plugin_root=_REPO_ROOT)
-    critic_mode = extract_critic_mode(resolve_workflow_config(context=ctx))
+    cfg = resolve_workflow_config(context=ctx)
+    critic_mode = extract_critic_mode(cfg)
+    if ws and os.path.isdir(ws):
+      try:
+        from lib.packs.manifest import PackValidationError
+        from lib.packs.mounting import resolve_active_pack_critic_rubrics
+
+        pack_critic_rubrics = resolve_active_pack_critic_rubrics(
+            workspace_dir=ws,
+            state_dir=state_dir or None,
+            config=cfg,
+            plugin_root=_REPO_ROOT,
+            phase="diff",
+        )
+      except (PackValidationError, OSError, ValueError):
+        pack_critic_rubrics = ()
 
   detected_languages = []
   if subprojects is not None:
@@ -1219,6 +1235,7 @@ def _resolve_mcp_breadcrumbs(
       plugin_root=_REPO_ROOT,
       critic_mode=critic_mode,
       detected_languages=detected_languages,
+      pack_critic_rubrics=pack_critic_rubrics,
   )
 
 

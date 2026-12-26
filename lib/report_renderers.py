@@ -7,7 +7,7 @@ SCAR-LOCAL-DATA-0001. This is a pure leaf module with zero upward imports.
 """
 
 import re
-from typing import Any, List, Mapping, Optional, Tuple
+from typing import Any, List, Mapping, Optional, Sequence, Tuple
 
 CANONICAL_SIX_PILLAR_HEADINGS: Tuple[str, ...] = (
     "### 1. Intent",
@@ -92,6 +92,234 @@ def _single_line_cell(value: Any) -> str:
   """
   cleaned = " ".join(str(value or "").splitlines()).strip()
   return cleaned.replace("|", "\\|")
+
+
+def _append_advisory_diagnostics_table(
+    lines: List[str],
+    diagnostics: Sequence[Mapping[str, Any]],
+    *,
+    heading: str,
+) -> None:
+  """Appends a Markdown table summarizing non-blocking advisory diagnostics."""
+  valid = [d for d in diagnostics if isinstance(d, Mapping)]
+  if not valid:
+    return
+  lines.extend([
+      heading,
+      "",
+      "| Pack ID | Kind | Source | Detail |",
+      "| :--- | :--- | :--- | :--- |",
+  ])
+  for diag in valid:
+    pack_id = _single_line_cell(diag.get("packId"))
+    kind = _single_line_cell(diag.get("kind"))
+    if kind == "semgrep_finding":
+      loc = f"{diag.get('path') or ''}:{diag.get('line') or 0}"
+      rule_id = str(diag.get("ruleId") or "")
+      source = f"{rule_id} ({loc})" if rule_id else loc
+      detail = str(diag.get("message") or "")
+    elif kind == "gate_failure":
+      gate_id = str(diag.get("gateId") or "")
+      exit_code = diag.get("exitCode")
+      suffix = " (timed out)" if diag.get("timedOut") else f" (exit {exit_code})"
+      source = f"{gate_id}{suffix}"
+      detail = str(diag.get("detail") or "")
+    else:
+      source = "semgrep"
+      detail = str(diag.get("detail") or "")
+    lines.append(
+        f"| `{pack_id}` "
+        f"| `{kind}` "
+        f"| `{_single_line_cell(source)}` "
+        f"| {_single_line_cell(detail)} |"
+    )
+  lines.append("")
+
+
+def render_advisory_pack_report_markdown(
+    pack_compliance: Mapping[str, Any],
+    *,
+    tree_hash: str = "",
+    head_sha: str = "",
+) -> str:
+  """Renders a deterministic advisory Scar Pack report from compliance JSON.
+
+  Produces ``.workflow/state/30_advisory_pack_report.md`` directly from sealed
+  ``packCompliance`` diagnostics so agents mirror the verified file instead of
+  rewriting advisory errors from chat context.
+
+  Args:
+    pack_compliance: Structured ``packCompliance`` dictionary containing
+      non-empty ``advisoryDiagnostics``.
+    tree_hash: Optional Git working-tree Merkle hash sealed in the receipt.
+    head_sha: Optional Git HEAD commit SHA sealed in the receipt.
+
+  Returns:
+    Canonical Markdown document ending with a trailing newline.
+  """
+  raw_diags = pack_compliance.get("advisoryDiagnostics")
+  diagnostics = (
+      [d for d in raw_diags if isinstance(d, Mapping)]
+      if isinstance(raw_diags, list)
+      else []
+  )
+  semgrep_errors = [d for d in diagnostics if d.get("kind") == "semgrep_error"]
+  gate_failures = [d for d in diagnostics if d.get("kind") == "gate_failure"]
+  semgrep_findings = [
+      d for d in diagnostics if d.get("kind") == "semgrep_finding"
+  ]
+
+  lines: List[str] = [
+      "# 30_advisory_pack_report: Advisory Scar Pack Warnings and Crashes",
+      "",
+      "This report records non-blocking Scar Pack diagnostics captured during `verify-regression`.",
+      "Its SHA-256 digest is sealed inside `.workflow/state/30_regression_receipt.json`.",
+      "",
+      f"- **Total Advisory Diagnostics**: {len(diagnostics)}",
+      f"- **Semgrep Engine Crashes**: {len(semgrep_errors)}",
+      f"- **Advisory Custom Gate Failures**: {len(gate_failures)}",
+      f"- **Advisory Semgrep Findings**: {len(semgrep_findings)}",
+  ]
+  if tree_hash:
+    lines.append(f"- **Sealed Tree Hash**: `{_single_line_cell(tree_hash)}`")
+  if head_sha:
+    lines.append(f"- **Sealed HEAD SHA**: `{_single_line_cell(head_sha)}`")
+  lines.append("")
+  for heading, group in (
+      ("## Semgrep Engine Crashes", semgrep_errors),
+      ("## Advisory Custom Gate Failures", gate_failures),
+      ("## Advisory Semgrep Findings", semgrep_findings),
+  ):
+    if group:
+      _append_advisory_diagnostics_table(lines, group, heading=heading)
+
+  lines.extend([
+      "## Recommended Follow-Up",
+      "",
+      "- Review each advisory crash or finding above before committing.",
+      "- To flag stale or broken pack rules at Target 90, run `python3 scripts/scar_miner.py pack-feedback`.",
+      "- Full pack compliance tables also appear under `## Pack Compliance Audit` in `.workflow/state/40_critic_review.md`.",
+  ])
+  return "\n".join(lines).rstrip() + "\n"
+
+
+def _append_pack_compliance_section(
+    lines: List[str], payload: Mapping[str, Any]
+) -> None:
+  """Appends an optional ``## Pack Compliance Audit`` section when packs are active."""
+  compliance = payload.get("packCompliance")
+  if not isinstance(compliance, Mapping) or not compliance:
+    return
+  active_packs = compliance.get("activePacks") or []
+  skipped_packs = compliance.get("skippedPacks") or []
+  lang_coverage = compliance.get("languageCoverage") or []
+  waivers = compliance.get("waivers") or []
+  advisory_diags = compliance.get("advisoryDiagnostics") or []
+  if not (
+      active_packs or skipped_packs or lang_coverage or waivers or advisory_diags
+  ):
+    return
+
+  lines.extend(["", "## Pack Compliance Audit", ""])
+
+  if isinstance(active_packs, list) and active_packs:
+    lines.extend([
+        "### Active Packs",
+        "",
+        "| Pack ID | Version | Enforcement | Manifest SHA-256 | Semgrep Summary | Gate Exit Codes |",
+        "| :--- | :--- | :--- | :--- | :--- | :--- |",
+    ])
+    for ap in active_packs:
+      if not isinstance(ap, Mapping):
+        continue
+      sem = ap.get("semgrep") if isinstance(ap.get("semgrep"), Mapping) else {}
+      sem_status = str(sem.get("status") or "N/A")
+      sem_rules = sem.get("rulesCount", 0)
+      sem_block = sem.get("blockingFindings", 0)
+      sem_adv = sem.get("advisoryFindings", 0)
+      sem_cell = f"{sem_status} (rules={sem_rules}, blocking={sem_block}, advisory={sem_adv})"
+
+      gates = ap.get("gates") if isinstance(ap.get("gates"), list) else []
+      gate_parts: List[str] = []
+      for g in gates:
+        if not isinstance(g, Mapping):
+          continue
+        gid = str(g.get("id") or "")
+        gstat = str(g.get("status") or "")
+        gexit = g.get("exitCode")
+        gate_parts.append(f"{gid}:{gstat}({gexit})")
+      gates_cell = ", ".join(gate_parts) if gate_parts else "none"
+
+      lines.append(
+          f"| `{_single_line_cell(ap.get('id'))}` "
+          f"| `{_single_line_cell(ap.get('version'))}` "
+          f"| `{_single_line_cell(ap.get('enforcement'))}` "
+          f"| `{_single_line_cell(ap.get('manifestSha256'))}` "
+          f"| {_single_line_cell(sem_cell)} "
+          f"| `{_single_line_cell(gates_cell)}` |"
+      )
+    lines.append("")
+
+  if isinstance(skipped_packs, list) and skipped_packs:
+    lines.extend([
+        "### Skipped Packs",
+        "",
+        "| Pack ID | Reason Code | Reason |",
+        "| :--- | :--- | :--- |",
+    ])
+    for sp in skipped_packs:
+      if not isinstance(sp, Mapping):
+        continue
+      lines.append(
+          f"| `{_single_line_cell(sp.get('id'))}` "
+          f"| `{_single_line_cell(sp.get('reasonCode'))}` "
+          f"| {_single_line_cell(sp.get('reason'))} |"
+      )
+    lines.append("")
+
+  if isinstance(lang_coverage, list) and lang_coverage:
+    lines.extend([
+        "### Per-Language Enforcement Coverage",
+        "",
+        "| Language | Semgrep AST | Gates | Scars | Critic Rubric | Coverage Disclosure |",
+        "| :--- | :--- | :--- | :--- | :--- | :--- |",
+    ])
+    for cov in lang_coverage:
+      if not isinstance(cov, Mapping):
+        continue
+      lines.append(
+          f"| `{_single_line_cell(cov.get('language'))}` "
+          f"| `{'yes' if cov.get('hasSemgrepAst') else 'no'}` "
+          f"| `{'yes' if cov.get('hasGates') else 'no'}` "
+          f"| `{'yes' if cov.get('hasScars') else 'no'}` "
+          f"| `{'yes' if cov.get('hasCriticRubric') else 'no'}` "
+          f"| {_single_line_cell(cov.get('disclosure'))} |"
+      )
+    lines.append("")
+
+  if isinstance(advisory_diags, list) and advisory_diags:
+    _append_advisory_diagnostics_table(
+        lines,
+        advisory_diags,
+        heading="### Advisory Pack Warnings and Crashes",
+    )
+
+  if isinstance(waivers, list) and waivers:
+    lines.extend([
+        "### Approved Deviations and Waivers",
+        "",
+        "| Pack ID | Rule ID | Rationale | Approving Human Authority |",
+        "| :--- | :--- | :--- | :--- |",
+    ])
+    for w in waivers:
+      if not isinstance(w, Mapping):
+        continue
+      lines.append(
+          f"| `{_single_line_cell(w.get('packId'))}` "
+          f"| `{_single_line_cell(w.get('ruleId'))}` "
+          f"| {_single_line_cell(w.get('rationale'))} "
+          f"| {_single_line_cell(w.get('approver'))} |"
+      )
 
 
 def _append_scar_relevance_section(
@@ -400,6 +628,7 @@ def render_critic_review_markdown(payload: Mapping[str, Any]) -> str:
             f"- **{heading.replace('### ', '')}**: {_single_line_cell(summary_val)}"
         )
 
+  _append_pack_compliance_section(lines, payload)
   _append_scar_relevance_section(lines, payload)
 
   return "\n".join(lines) + "\n"

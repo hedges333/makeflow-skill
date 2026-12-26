@@ -1947,6 +1947,63 @@ class ScarMinerScript(BaseScript):
         help="Explicit human approval confirmation required before calling gh issue create.",
     )
 
+    pack_fb_p = subparsers.add_parser(
+        "pack-feedback",
+        help="Flag a mounted Scar Pack scar, rule, gate, or rubric as stale or contradicted at Target 90.",
+    )
+    pack_fb_p.add_argument(
+        "--pack",
+        required=True,
+        dest="pack_id",
+        help="Canonical Scar Pack identifier.",
+    )
+    pack_fb_p.add_argument(
+        "--item-id",
+        required=True,
+        dest="item_id",
+        help="Flagged scar ID, Semgrep rule ID, gate ID, or rubric section.",
+    )
+    pack_fb_p.add_argument(
+        "--item-kind",
+        choices=("scar", "rule", "gate", "rubric"),
+        default="scar",
+        dest="item_kind",
+        help="Kind of mounted pack item being flagged (default 'scar').",
+    )
+    pack_fb_p.add_argument(
+        "--status",
+        choices=("stale", "contradicted"),
+        default="stale",
+        help="Divergence status: 'stale' or 'contradicted'.",
+    )
+    pack_fb_p.add_argument(
+        "--summary",
+        required=True,
+        help="Concise Simple English summary of how live tool behavior diverged.",
+    )
+    pack_fb_p.add_argument(
+        "--observed-behavior",
+        default="",
+        dest="observed_behavior",
+        help="Optional observed live tool behavior details.",
+    )
+    pack_fb_p.add_argument(
+        "--tool-version",
+        default="",
+        dest="tool_version",
+        help="Optional live tool version observed during the session.",
+    )
+    pack_fb_p.add_argument(
+        "--output-mode",
+        choices=("note", "ticket-draft"),
+        default="note",
+        dest="output_mode",
+        help="Render a refresh 'note' (default) or 'ticket-draft' without creating remote issues.",
+    )
+    pack_fb_p.add_argument("--workspace", default=None, help="Project root directory.")
+    pack_fb_p.add_argument("--state-dir", default=None, help="Explicit .workflow/state directory.")
+    pack_fb_p.add_argument("--home", default=None, help="Optional home directory override.")
+
     audit_p = subparsers.add_parser(
         "audit",
         help="Audit .workflow/state/ for Target 90 regret signals, exposed scars, and Tri-Axis options.",
@@ -2674,6 +2731,49 @@ class ScarMinerScript(BaseScript):
     self._emit_json(payload)
     return 0
 
+  def _run_pack_feedback(self) -> int:
+    """Flags a mounted Scar Pack scar, rule, gate, or rubric as stale or contradicted."""
+    from lib.packs.compliance import (
+        format_pack_feedback_draft,
+        record_pack_feedback,
+    )
+
+    ns = self.parsed_args
+    state_dir = self._resolve_closeout_state_dir(ns)
+    os.makedirs(state_dir, exist_ok=True)
+    ws_anchor = (
+        safe_abspath(expand_user_path(ns.workspace, home_dir=ns.home))
+        if ns.workspace
+        else os.path.dirname(os.path.dirname(state_dir))
+    )
+    try:
+      record, json_path = record_pack_feedback(
+          state_dir,
+          pack_id=ns.pack_id,
+          item_id=ns.item_id,
+          item_kind=ns.item_kind,
+          status=ns.status,
+          summary=ns.summary,
+          observed_behavior=ns.observed_behavior,
+          tool_version=ns.tool_version,
+          workspace_dir=ws_anchor if os.path.isdir(ws_anchor) else None,
+          home_dir=ns.home,
+      )
+    except ValueError as exc:
+      self.stderr.write(f"ERROR: {exc}\n")
+      return 2
+
+    draft = format_pack_feedback_draft(record, output_mode=ns.output_mode)
+    self._emit_json({
+        "ok": True,
+        "feedbackPath": json_path,
+        "outputMode": ns.output_mode,
+        "record": record.to_dict(),
+        "draft": draft,
+        "autoCreatedIssue": False,
+    })
+    return 0
+
   def run(self) -> int:
     """Dispatch the selected subcommand and return its integer exit code.
 
@@ -2690,6 +2790,7 @@ class ScarMinerScript(BaseScript):
         "upstream-check": self._run_upstream_check,
         "upstream-submit": self._run_upstream_submit,
         "upstream-feedback": self._run_upstream_feedback,
+        "pack-feedback": self._run_pack_feedback,
         "audit": self._run_audit,
         "closeout": self._run_closeout,
     }

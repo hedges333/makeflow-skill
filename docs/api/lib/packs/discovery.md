@@ -31,13 +31,15 @@ Attributes:
   disabled: Ordered tuple of pack IDs explicitly suppressed for this ticket.
   paths: Ordered tuple of explicit pack directory paths for this ticket.
   overrides: Tuple of ``(pack_id, PackOverrideSpec)`` per-ticket overrides.
+  waivers: Tuple of structured deviation and waiver dictionaries for this ticket.
 
 #### `TicketPacksSpec.is_empty(self) -> bool`
 
 Returns True when zero ticket-level pack entries are configured.
 
 Returns:
-  True if ``enabled``, ``disabled``, ``paths``, and ``overrides`` are empty.
+  True if ``enabled``, ``disabled``, ``paths``, ``overrides``, and
+  ``waivers`` are empty.
 
 #### `TicketPacksSpec.override_for(self, pack_id: str) -> Optional[PackOverrideSpec]`
 
