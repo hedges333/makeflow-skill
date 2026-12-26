@@ -40,8 +40,17 @@ class TestInterpreterInvocation(unittest.TestCase):
         "chmod +x" in section.lower() or "executable permission" in section.lower() or "executable bit" in section.lower(),
         "SCAR-SH-0001 must document eliminating reliance on chmod +x / executable permissions",
     )
-    self.assertIn("dart", section.lower(), "SCAR-SH-0001 must specify Dart")
     self.assertIn("python3", section.lower(), "SCAR-SH-0001 must specify python3")
+    self.assertIn(
+        "lib/guards/inline_script_guard.py",
+        section,
+        "SCAR-SH-0001 must reference PreToolUse lib/guards/inline_script_guard.py",
+    )
+    self.assertNotIn(
+        "dart",
+        section.lower(),
+        "SCAR-SH-0001 must remain language-neutral without Dart preference",
+    )
 
     # Explicit interpreter command pattern or description
     self.assertTrue(
@@ -174,16 +183,24 @@ class TestInterpreterInvocation(unittest.TestCase):
     with open(agents_path, "r", encoding="utf-8") as f:
       agents_text = f.read()
     sec_3_1 = agents_text.split("### 3.1 Temporary Script and Automation Rules")[1].split("## 4.")[0]
-    item_5_lines = [line for line in sec_3_1.splitlines() if line.strip().startswith("5.")]
-    self.assertEqual(len(item_5_lines), 1, "Expected Item 5 in rules/AGENTS.md Section 3.1")
-    item_5_body = re.sub(r"^\s*5\.\s*", "", item_5_lines[0])
-    masked_item_5 = mask_code_and_math_spans(item_5_body)
-    for sentence in split_into_sentences(masked_item_5):
+    arch_item_lines = [
+        line
+        for line in sec_3_1.splitlines()
+        if "SCAR-ARCH-0005" in line and re.match(r"^\s*\d+\.\s+", line)
+    ]
+    self.assertEqual(
+        len(arch_item_lines),
+        1,
+        "Expected SCAR-ARCH-0005 numbered item in rules/AGENTS.md Section 3.1",
+    )
+    item_body = re.sub(r"^\s*\d+\.\s*", "", arch_item_lines[0])
+    masked_item = mask_code_and_math_spans(item_body)
+    for sentence in split_into_sentences(masked_item):
       wcount = count_words_in_sentence(sentence)
       self.assertLessEqual(
           wcount,
           20,
-          f"rules/AGENTS.md Section 3.1 Item 5 sentence exceeds 20 words ({wcount} words): '{sentence}'",
+          f"rules/AGENTS.md Section 3.1 SCAR-ARCH-0005 sentence exceeds 20 words ({wcount} words): '{sentence}'",
       )
 
     # Verify the two GH-357 scar maintenance scripts exist as thin entrypoints

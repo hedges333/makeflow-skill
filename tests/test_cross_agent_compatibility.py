@@ -564,8 +564,8 @@ def _collect_compatibility_errors():
       errors.append(f"{ref_09_rel} must document SCAR-TEST-0008")
     if "SCAR-TEST-0009" not in r09_text:
       errors.append(f"{ref_09_rel} must document SCAR-TEST-0009")
-    if "SCAR-TOOL-0007" not in r09_text:
-      errors.append(f"{ref_09_rel} must document SCAR-TOOL-0007")
+    if "SCAR-TOOL-0007" in r09_text:
+      errors.append(f"{ref_09_rel} must not route retired SCAR-TOOL-0007")
     if "SCAR-TEST-0010" not in r09_text:
       errors.append(f"{ref_09_rel} must document SCAR-TEST-0010")
     if "SCAR-SYS-0005" not in r09_text:
@@ -687,19 +687,6 @@ def _collect_compatibility_errors():
     for d_scar in ("SCAR-LANG-DART-01", "SCAR-LANG-DART-02", "SCAR-LANG-DART-03", "SCAR-LANG-DART-04"):
       if d_scar in cat_09_text:
         errors.append(f"{cat_09_rel} must not index {d_scar} in static Markdown routing table")
-
-  for scratch_doc_rel in (
-      "skills/makeflow/references/scars/tooling_and_hci.md",
-      "skills/makeflow/references/scars/git_and_shell.md",
-      "skills/makeflow/references/10_security_and_data_isolation.md",
-      "rules/AGENTS.md",
-  ):
-    scratch_doc_path = repo_path(scratch_doc_rel)
-    if os.path.exists(scratch_doc_path):
-      with open(scratch_doc_path, encoding="utf-8") as f:
-        sd_text = f.read()
-      if "workflow_query_scars" not in sd_text:
-        errors.append(f"{scratch_doc_rel} must direct calling workflow_query_scars for temporary script language")
 
   for stage_doc_rel in (
       "skills/makeflow/SKILL.md",
@@ -908,8 +895,10 @@ def _collect_compatibility_errors():
       r10_text = f.read()
     if "git reset --hard" not in r10_text or "git rebase" not in r10_text:
       errors.append(f"{ref_10_rel} must document destructive Git command protections")
-    if "SCAR-TOOL-0007" not in r10_text or "prefer dart" not in r10_text.lower():
-      errors.append(f"{ref_10_rel} must document Dart scratch script and temporary directory rules")
+    if "SCAR-TOOL-0007" in r10_text or "prefer dart" in r10_text.lower():
+      errors.append(f"{ref_10_rel} must remove retired SCAR-TOOL-0007 and Dart-over-Python rules")
+    if "SCAR-SH-0001" not in r10_text or "lib/guards/inline_script_guard.py" not in r10_text:
+      errors.append(f"{ref_10_rel} must document SCAR-SH-0001 and lib/guards/inline_script_guard.py")
     if "SCAR-SYS-0005" not in r10_text or "copyfile" not in r10_text.lower():
       errors.append(f"{ref_10_rel} Section 5 must document SCAR-SYS-0005 and cross-user file promotion")
     if "SCAR-SYS-0006" not in r10_text or "TMPDIR" not in r10_text:
@@ -978,10 +967,10 @@ def _collect_compatibility_errors():
   else:
     with open(agents_md, encoding="utf-8") as f:
       a_text = f.read()
-    if "prefer Dart over Python" not in a_text:
-      errors.append(f"{agents_rel} must specify preference for Dart over Python for scratch scripts")
-    if "never attempt to install dart" not in a_text.lower():
-      errors.append(f"{agents_rel} must forbid attempting to install Dart")
+    if "SCAR-TOOL-0007" in a_text or "prefer dart over python" in a_text.lower():
+      errors.append(f"{agents_rel} must remove retired SCAR-TOOL-0007 Dart-over-Python preference")
+    if "lib/guards/inline_script_guard.py" not in a_text:
+      errors.append(f"{agents_rel} Section 3.1 must document lib/guards/inline_script_guard.py enforcement")
     if "temporary directory" not in a_text:
       errors.append(f"{agents_rel} must specify writing temporary scripts to temporary directories")
     if "SCAR-PROC-0104" not in a_text or "targeted test loops" not in a_text.lower():
@@ -1327,7 +1316,6 @@ class TestOpenCodeCrossAgentParity(unittest.TestCase):
         "SCAR-SH-0001",
         "SCAR-ARCH-0005",
         "SCAR-ARCH-0008",
-        "SCAR-TOOL-0007",
         "SCAR-TOOL-0016",
         "SCAR-PROC-0095",
         "SCAR-PROC-0124",
@@ -1344,6 +1332,7 @@ class TestOpenCodeCrossAgentParity(unittest.TestCase):
     ):
       self.assertIn(required_token, oc_agents)
     self.assertNotIn("<brain>", oc_agents)
+    self.assertNotIn("SCAR-TOOL-0007", oc_agents)
 
     for rel in (
         "adapters/opencode/opencode.json",

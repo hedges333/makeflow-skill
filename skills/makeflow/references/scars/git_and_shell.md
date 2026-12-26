@@ -22,10 +22,11 @@ This reference manual documents Git operations and shell execution scars (`SCAR-
 
 ### SCAR-SH-0001: Prefer Temporary Script Files Over Complex Shell Quoting
 
-- **Wound**: An agent attempts complex multiline or quoted shell invocations (`bash -c "..."` or inline pipes), leading to syntax errors, unescaped variable expansion, or corrupted arguments.
-- **Trap**: Trying to escape quote layers inline inside shell command strings, or relying on `chmod +x` file execution permissions on `noexec` mounts.
-- **Permanent Reflex**: If shell commands require complex string escaping or nested quotes, write the script in a temporary directory. Pass the script path to the runtime interpreter command (`dart /path/to/script.dart` or `python3 /path/to/script.py`). Prefer Dart when available, falling back to Python. Before writing the script, call `workflow_query_scars` for the selected language (`dart` or `python`). Explicit interpreter invocation bypasses `noexec` mount restrictions and eliminates reliance on `chmod +x` executable file permissions.
-- **Socratic Probe**: Does this command involve fragile nested quotes that need a temporary script file? Did you call `workflow_query_scars` for the selected temporary script language, and will invoking the runtime interpreter bypass `noexec` and `chmod +x` issues?
+- **Wound**: An agent runs multiline or complex quoted inline commands (`python3 -c '...'` or `bash -c "..."`). Shell escaping breaks syntax and wastes retry turns.
+- **Trap**: Escaping nested quotes inline inside shell command strings, or relying on `chmod +x` executable permissions on `noexec` mounts.
+- **Circuit Breaker**: Never run multiline, oversized (`> 240` chars), or fragile-escape inline `-c` or `-e` scripts directly in shell commands. `PreToolUse` enforces this rule via `lib/guards/inline_script_guard.py` (`guards.inlineScriptMode`).
+- **Permanent Reflex**: If a script needs complex string escaping, nested quotes, or multiple lines, write it to `<brain>/scratch/` or a temporary directory. Pass the script path directly to the runtime interpreter (`python3 /path/to/script.py`). Explicit interpreter invocation bypasses `noexec` mount restrictions and removes reliance on `chmod +x` executable permissions. Keep inline `-c` and `-e` commands restricted to short, clean one-line probes.
+- **Socratic Probe**: Does this inline `-c` or `-e` command have multiple lines, over 240 characters, or fragile quote escapes? Will writing a temporary script file and invoking the runtime interpreter avoid shell syntax errors and `noexec` failures?
 
 ### SCAR-SH-0003: Shell Redirection and Comment Stripping
 

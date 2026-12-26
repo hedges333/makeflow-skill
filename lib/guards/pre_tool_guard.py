@@ -27,6 +27,7 @@ from lib.config import (
     is_plugin_dir,
     is_ticket_active,
     load_database_config,
+    load_inline_script_mode,
     load_output_limit_mode,
     load_schedule_poll_mode,
     resolve_state_dir,
@@ -52,6 +53,9 @@ from lib.guards.git_safety import (
     classify_git_tokens,
     has_wildcard_push_flags,
     is_push_to_default_branch,
+)
+from lib.guards.inline_script_guard import (
+    evaluate_inline_script_safety,
 )
 from lib.guards.output_limit_guard import (
     evaluate_output_limit_safety,
@@ -1180,6 +1184,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "lib/guards/fanout_guard.py",
     "lib/guards/git_safety.py",
     "lib/guards/harness_boundary.py",
+    "lib/guards/inline_script_guard.py",
     "lib/guards/output_limit_guard.py",
     "lib/guards/pre_tool_guard.py",
     "lib/guards/regression_gate.py",
@@ -2072,6 +2077,18 @@ def evaluate_tool_call(payload):
         "decision": "deny",
         "reason": limit_reason,
     }
+
+  # 6. Complex inline script guard (SCAR-SH-0001)
+  inline_script_mode = load_inline_script_mode(payload)
+  inline_dec, inline_reason = evaluate_inline_script_safety(
+      cmd, mode=inline_script_mode
+  )
+  if inline_dec == "deny":
+    return {
+        "decision": "deny",
+        "reason": inline_reason,
+    }
+
   if enters_pause_gate and limit_dec == "force_ask":
     return {
         "decision": "deny",
@@ -2090,6 +2107,11 @@ def evaluate_tool_call(payload):
 
   if shell_adv_calls and not read_only:
     _commit_advance_calls_state(shell_adv_calls, state_dir, transcript_path)
+  if inline_dec == "warn" and git_res.get("decision") == "allow":
+    return {
+        "decision": "allow",
+        "reason": inline_reason,
+    }
   return git_res
 
 

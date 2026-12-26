@@ -9223,5 +9223,90 @@ class TestPreToolUseAlertNotifications(unittest.TestCase):
       self.assertIn("CONCURRENT_SUPERVISOR_TOOL_CALL", res_airlock.get("reason", ""))
 
 
+class TestInlineScriptGuardPreToolIntegration(unittest.TestCase):
+  """Tests SCAR-SH-0001 inline_script_guard wiring in PreToolUse (GH-673)."""
+
+  def test_evaluate_tool_call_enforces_deny_warn_allow_and_git_precedence(self):
+    """PreToolUse enforces guards.inlineScriptMode without downgrading Git force_ask."""
+    from lib.guards.inline_script_guard import VIOLATION_CODE
+
+    helium_cmd = (
+        """python3 -c 'c = {"scarId": "SCAR-1"}; print(f"id={c[\\"scarId\\"]}")'"""
+    )
+    with tempfile.TemporaryDirectory() as ws_dir:
+      cfg_path = os.path.join(ws_dir, ".workflow", "config.json")
+      os.makedirs(os.path.dirname(cfg_path), exist_ok=True)
+      with open(cfg_path, "w", encoding="utf-8") as fh:
+        json.dump({"guards": {"inlineScriptMode": "deny"}}, fh)
+
+      with mock.patch.dict(os.environ, {}, clear=False):
+        os.environ.pop("MAKEFILE_WORKFLOW_GUARDS_INLINE_SCRIPT_MODE", None)
+        res_deny = evaluate_tool_call({
+            "workspacePaths": [ws_dir],
+            "toolCall": {
+                "name": "run_command",
+                "args": {"CommandLine": helium_cmd},
+            },
+        })
+        self.assertEqual(res_deny["decision"], "deny", res_deny)
+        self.assertIn(VIOLATION_CODE, res_deny.get("reason", ""))
+        self.assertNotIn("dart", res_deny.get("reason", "").lower())
+
+        # Short one-line probe remains allowed
+        res_probe = evaluate_tool_call({
+            "workspacePaths": [ws_dir],
+            "toolCall": {
+                "name": "run_command",
+                "args": {
+                    "CommandLine": 'python3 -c "import sys; print(sys.version)"'
+                },
+            },
+        })
+        self.assertEqual(res_probe["decision"], "allow", res_probe)
+
+      # Env override to warn returns allow with SCAR-SH-0001 warning reason
+      with mock.patch.dict(
+          os.environ,
+          {"MAKEFILE_WORKFLOW_GUARDS_INLINE_SCRIPT_MODE": "warn"},
+          clear=False,
+      ):
+        res_warn = evaluate_tool_call({
+            "workspacePaths": [ws_dir],
+            "toolCall": {
+                "name": "run_command",
+                "args": {"CommandLine": helium_cmd},
+            },
+        })
+        self.assertEqual(res_warn["decision"], "allow", res_warn)
+        self.assertIn("SCAR-SH-0001", res_warn.get("reason", ""))
+
+        # warn mode must NOT downgrade a Git force_ask (git rebase) to allow
+        res_git_warn = evaluate_tool_call({
+            "workspacePaths": [ws_dir],
+            "toolCall": {
+                "name": "run_command",
+                "args": {
+                    "CommandLine": f"git rebase origin/main && {helium_cmd}"
+                },
+            },
+        })
+        self.assertEqual(res_git_warn["decision"], "force_ask", res_git_warn)
+
+      # Env override to allow bypasses completely
+      with mock.patch.dict(
+          os.environ,
+          {"MAKEFILE_WORKFLOW_GUARDS_INLINE_SCRIPT_MODE": "allow"},
+          clear=False,
+      ):
+        res_allow = evaluate_tool_call({
+            "workspacePaths": [ws_dir],
+            "toolCall": {
+                "name": "run_command",
+                "args": {"CommandLine": helium_cmd},
+            },
+        })
+        self.assertEqual(res_allow, {"decision": "allow"})
+
+
 if __name__ == "__main__":
   unittest.main()

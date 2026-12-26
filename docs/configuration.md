@@ -102,7 +102,8 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
   },
   "guards": {
     "outputLimitMode": "approve",
-    "schedulePollMode": "approve"
+    "schedulePollMode": "approve",
+    "inlineScriptMode": "deny"
   },
   "state": {
     "completedCardAction": "unlink"
@@ -197,6 +198,7 @@ export MAKEFILE_WORKFLOW_TEST_DBS="billing_sandbox,myapp_test"
 export MAKEFILE_WORKFLOW_PROD_HOSTS="db.company.internal"
 export MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE="approve"
 export MAKEFILE_WORKFLOW_GUARDS_SCHEDULE_POLL_MODE="approve"
+export MAKEFILE_WORKFLOW_GUARDS_INLINE_SCRIPT_MODE="deny"
 export MAKEFILE_WORKFLOW_SCAR_DBS="/path/to/team_scars.db"
 export MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT="unlimited"
 export MAKEFILE_WORKFLOW_SCARS_INCLUDE_DORMANT="true"
@@ -314,6 +316,16 @@ Configure opt-in behavior under `review` in `.workflow/config.json`, user-global
 - `"reason"` (unattended opt-in): Denies first, then allows retries with a non-trivial `MAKEFLOW_TIMER_REASON` in `Prompt` after a turn-local `SCAR-TOOL-0024` denial bump.
 - `"strict"`: Always denies matching `schedule` calls with zero agent-side override.
 - `"allow"`: Operator-level environment or config bypass permitting `schedule` calls without denial.
+
+---
+
+## Inline-Script Guard Modes (`guards.inlineScriptMode`, `SCAR-SH-0001`)
+
+`PreToolUse` (`lib/guards/inline_script_guard.py`) and MCP `workflow_safety_check` inspect inline interpreter flags (`python`/`python3 -c`, `bash`/`sh`/`zsh`/`dash`/`ksh -c`, `node -e`, `ruby -e`, `perl -e`). They flag multiline payloads (`>= 3` non-empty lines or `>= 2` newlines), long payloads (`> 240` chars), and fragile inline Python quote-escape traps. Short one-line probes (such as `python3 -c "import sys; print(sys.version)"`) remain allowed. Configure enforcement via `guards.inlineScriptMode` or `MAKEFILE_WORKFLOW_GUARDS_INLINE_SCRIPT_MODE`:
+
+- `"deny"` (default): Blocks complex inline scripts with a `SCAR-SH-0001` reflex directing temp-file execution (`<brain>/scratch/` or a temporary directory).
+- `"warn"`: Allows execution while returning a `SCAR-SH-0001` warning reason.
+- `"allow"`: Operator bypass permitting inline scripts without denial or warning.
 
 ---
 

@@ -583,7 +583,66 @@ class TestTier1FourDigitContract(unittest.TestCase):
     self.assertIn("SCAR-PROC-0102", core_ids)
     self.assertIn("SCAR-TEST-0050", core_ids)
     self.assertIn("SCAR-GIT-0025", core_ids)
+    self.assertIn("SCAR-TOOL-0007", core_ids)
     self.assertNotIn("SCAR-PROC-102", core_ids)
+
+  def test_retired_scar_heading_excluded_from_active_parity_and_blocks_catalog_routing(
+      self,
+  ) -> None:
+    """GH-673: [RETIRED] spoke headings preserve ID history without active routing or Four-Part Anatomy."""
+    catalog_text, spoke_texts = _load_live_catalog_and_spokes()
+
+    spoke_map, spoke_errs = extract_spoke_scars(spoke_texts)
+    self.assertEqual(spoke_errs, [])
+    self.assertNotIn("SCAR-TOOL-0007", spoke_map)
+
+    catalog_map, catalog_errs = extract_master_routing_table_scars(catalog_text)
+    self.assertEqual(catalog_errs, [])
+    self.assertNotIn("SCAR-TOOL-0007", catalog_map)
+
+    # Routing a retired scar in the active Master Routing Table must fail
+    anchor_row = (
+        "| `SCAR-TOOL-0013` | Single State Writer Isolation | Tooling & HCI |"
+        " [`scars/tooling_and_hci.md`](./scars/tooling_and_hci.md) |"
+    )
+    self.assertIn(anchor_row, catalog_text)
+    retired_row = (
+        "| `SCAR-TOOL-0007` | Prefer Dart Over Python for Scratch Scripts |"
+        " Tooling & HCI | [`scars/tooling_and_hci.md`](./scars/tooling_and_hci.md) |"
+    )
+    mut_catalog = catalog_text.replace(
+        anchor_row, f"{retired_row}\n{anchor_row}", 1
+    )
+    errs_routed = validate_tier1_spoke_catalog_parity(mut_catalog, spoke_texts)
+    self.assertEqual(len(errs_routed), 1, f"Expected 1 error, got: {errs_routed}")
+    self.assertIn("SCAR-TOOL-0007", errs_routed[0])
+    self.assertIn("retired", errs_routed[0].lower())
+
+    # Reusing a retired scar ID as an active heading must fail as duplicate
+    mut_spokes = dict(spoke_texts)
+    mut_spokes["tooling_and_hci.md"] = (
+        mut_spokes["tooling_and_hci.md"] + _sample_scar_block("SCAR-TOOL-0007")
+    )
+    errs_dup = validate_tier1_spoke_catalog_parity(catalog_text, mut_spokes)
+    self.assertTrue(
+        any("Duplicate" in e and "SCAR-TOOL-0007" in e for e in errs_dup),
+        f"Expected duplicate retired ID error, got: {errs_dup}",
+    )
+
+    # Empty-body [RETIRED] tombstone must fail with missing retirement rationale
+    mut_empty_retired = dict(spoke_texts)
+    mut_empty_retired["tooling_and_hci.md"] = re.sub(
+        r"(?ms)^###\s+SCAR-TOOL-0007\s+\[RETIRED\][^\n]*\n.*?(?=^###\s+SCAR-|\Z)",
+        "### SCAR-TOOL-0007 [RETIRED]: Prefer Dart Over Python for Scratch Scripts\n\n",
+        mut_empty_retired["tooling_and_hci.md"],
+        count=1,
+    )
+    errs_empty = validate_tier1_spoke_catalog_parity(
+        catalog_text, mut_empty_retired
+    )
+    self.assertEqual(len(errs_empty), 1, f"Expected 1 error, got: {errs_empty}")
+    self.assertIn("SCAR-TOOL-0007", errs_empty[0])
+    self.assertIn("missing retirement rationale", errs_empty[0])
 
 
 if __name__ == "__main__":

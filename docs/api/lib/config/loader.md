@@ -87,6 +87,17 @@ Returns:
   Validated schedule-polling guard mode (``"approve"``, ``"reason"``,
   ``"strict"``, or ``"allow"``).
 
+#### `WorkflowConfigLoader.load_inline_script_mode(self, payload: Optional[Mapping[str, Any]] = None) -> str`
+
+Loads cascaded ``guards.inlineScriptMode`` from global, workspace, and env layers.
+
+Args:
+  payload: Optional hook payload dictionary containing ``workspacePaths``.
+
+Returns:
+  Validated inline-script guard mode (``"deny"``, ``"warn"``, or
+  ``"allow"``).
+
 #### `WorkflowConfigLoader.load_notifications_bundle(self, payload: Optional[Mapping[str, Any]] = None) -> NotificationsConfigBundle`
 
 Loads cascaded ``notifications`` settings with per-field declaring base dirs.
@@ -190,6 +201,18 @@ Args:
 Returns:
   Validated guard mode string (``"approve"``, ``"reason"``, ``"strict"``, or
   ``"allow"``).
+
+### `load_inline_script_mode(payload = None, agent = None, home_dir = None) -> str`
+
+Loads cascaded ``guards.inlineScriptMode`` from global config, workspace config, and env.
+
+Args:
+  payload: Optional hook payload dictionary containing ``workspacePaths``.
+  agent: Optional agent profile name for resolving user-global config.
+  home_dir: Optional home directory override for tests.
+
+Returns:
+  Validated guard mode string (``"deny"``, ``"warn"``, or ``"allow"``).
 
 ### `load_notifications_bundle(payload = None, agent = None, home_dir = None, plugin_root = None, workspace_dir = None, *, env: Optional[Mapping[str, str]] = None) -> NotificationsConfigBundle`
 

@@ -39,13 +39,11 @@ Dart and Flutter failure vaccines live in the SQLite synthetic scars registry (`
 
 ## 5. One-Off Scratch Scripts and Automation Utilities
 
-Follow these rules for temporary scripts (`SCAR-TOOL-0007`):
+When you write standalone Dart scripts in a Dart or Flutter workspace, follow these rules:
 
-1. For one-off scripts and automation tasks where the language is not specified, prefer Dart over Python if Dart is installed.
-2. If Dart is not installed, use Python. Never attempt to install Dart.
-3. Before writing a temporary script, call `workflow_query_scars` with `language: "dart"` (or `language: "python"`) to load language failure vaccines.
-4. Run standalone scripts directly with `dart <script_path>` without virtual environments.
-5. Use core libraries (`dart:io`, `dart:convert`, `dart:async`) for file operations, JSON parsing, and process execution without external dependencies.
+1. Run standalone scripts directly with `dart <script_path>` without extra build steps.
+2. Use core libraries (`dart:io`, `dart:convert`, `dart:async`) for file operations, JSON parsing, and process execution without external dependencies.
+3. For complex scratch scripts in any language, write the script to a temporary directory and invoke the runtime interpreter directly (`SCAR-SH-0001`).
 
 ## Idiomatic Directory and Module Structure
 

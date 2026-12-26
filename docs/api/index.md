@@ -66,6 +66,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/guards/fanout_guard.py`](lib/guards/fanout_guard.md) | Deterministic PreToolUse multi-agent fan-out guard for SCAR-TOOL-0025 (GH-658). |
 | [`lib/guards/git_safety.py`](lib/guards/git_safety.md) | Shared Git and GitHub CLI command safety classification helpers (GH-213). |
 | [`lib/guards/harness_boundary.py`](lib/guards/harness_boundary.md) | Black-box harness boundary guard for Makeflow dogfooding (GH-222, SCAR-PROC-0124). |
+| [`lib/guards/inline_script_guard.py`](lib/guards/inline_script_guard.md) | Deterministic PreToolUse and MCP inline-script guard for SCAR-SH-0001 (GH-673). |
 | [`lib/guards/output_limit_guard.py`](lib/guards/output_limit_guard.md) | Deterministic PreToolUse and MCP output-limit guard for SCAR-TOOL-0016 (GH-521). |
 | [`lib/guards/pre_tool_guard.py`](lib/guards/pre_tool_guard.md) | PreToolUse safety hook library for Antigravity (SCAR-ARCH-0005). |
 | [`lib/guards/regression_gate.py`](lib/guards/regression_gate.md) | Deterministic Target 30 full subproject regression gate (GH-233, SCAR-TEST-0012). |

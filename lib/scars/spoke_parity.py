@@ -39,6 +39,9 @@ REQUIRED_SCAR_ANATOMY_FIELDS: Tuple[str, ...] = (
 
 _SPOKE_SPLIT_RE = re.compile(r"(?m)(?=^###\s+SCAR-)")
 _SPOKE_HEADING_RE = re.compile(r"^###\s+(SCAR-[A-Z0-9-]+)\b")
+_RETIRED_SPOKE_HEADING_RE = re.compile(
+    r"^###\s+(SCAR-[A-Z0-9-]+)\s+\[RETIRED\](?:\s*:|\s*$)"
+)
 _CANONICAL_TIER1_SCAR_ID_RE = re.compile(r"\ASCAR-[A-Z0-9]+-\d{4}\Z")
 _MASTER_ROUTING_SECTION_RE = re.compile(
     r"(?m)^##\s+(?:\d+\.\s+)?Master Routing Table\b[^\n]*\n?"
@@ -72,10 +75,11 @@ def _extract_spoke_scars_with_locations(
     *,
     scars_dir_rel: str,
     required_spokes: Sequence[str],
-) -> Tuple[Dict[str, str], Dict[str, List[str]], List[str]]:
-  """Parse spoke headings, track all spoke occurrences per scar ID, and check anatomy."""
+) -> Tuple[Dict[str, str], Dict[str, str], Dict[str, List[str]], List[str]]:
+  """Parse spoke headings, track active and retired scar IDs, and check anatomy."""
   errors: List[str] = []
   spoke_map: Dict[str, str] = {}
+  retired_map: Dict[str, str] = {}
   all_locations: Dict[str, List[str]] = {}
 
   for spoke_file in required_spokes:
@@ -91,27 +95,38 @@ def _extract_spoke_scars_with_locations(
     for block in _SPOKE_SPLIT_RE.split(spoke_text):
       if not block:
         continue
-      first_line = block.split("\n", 1)[0]
+      first_line, _, rest_body = block.partition("\n")
       heading_match = _SPOKE_HEADING_RE.match(first_line)
       if not heading_match:
         continue
       scar_id = heading_match.group(1)
+      is_retired = _RETIRED_SPOKE_HEADING_RE.match(first_line) is not None
       if not _CANONICAL_TIER1_SCAR_ID_RE.match(scar_id):
         errors.append(
             f"{spoke_rel} heading {scar_id} must use 4-digit padded format"
             " (SCAR-<DOMAIN>-NNNN)"
         )
-      if scar_id in spoke_map:
-        first_spoke = spoke_map[scar_id]
+      first_spoke = spoke_map.get(scar_id) or retired_map.get(scar_id)
+      if first_spoke is not None:
         first_rel = posixpath.join(scars_dir_rel, first_spoke)
         errors.append(
             f"Duplicate Tier 1 spoke heading for {scar_id} in {spoke_rel}"
             f" (already defined in {first_rel})"
         )
         all_locations[scar_id].append(spoke_file)
+      elif is_retired:
+        retired_map[scar_id] = spoke_file
+        all_locations[scar_id] = [spoke_file]
       else:
         spoke_map[scar_id] = spoke_file
         all_locations[scar_id] = [spoke_file]
+
+      if is_retired:
+        if not rest_body.strip():
+          errors.append(
+              f"{spoke_rel} retired scar {scar_id} missing retirement rationale"
+          )
+        continue
 
       for field in REQUIRED_SCAR_ANATOMY_FIELDS:
         field_match = re.search(
@@ -122,7 +137,7 @@ def _extract_spoke_scars_with_locations(
               f"{spoke_rel} {scar_id} missing non-empty '**{field}**:'"
           )
 
-  return spoke_map, all_locations, errors
+  return spoke_map, retired_map, all_locations, errors
 
 
 def extract_spoke_scars(
@@ -131,7 +146,10 @@ def extract_spoke_scars(
     scars_dir_rel: str = "skills/makeflow/references/scars",
     required_spokes: Sequence[str] = TIER1_SCAR_SPOKE_FILES,
 ) -> Tuple[Dict[str, str], List[str]]:
-  """Extract Tier 1 scar IDs and validate Four-Part Anatomy across category spokes.
+  """Extract active Tier 1 scar IDs and validate Four-Part Anatomy across category spokes.
+
+  ``[RETIRED]`` tombstone headings are validated for 4-digit ID format,
+  uniqueness, and non-empty rationale, then excluded from the active map.
 
   Args:
     spoke_texts: Mapping of spoke filenames (for example ``testing.md``) to
@@ -141,14 +159,16 @@ def extract_spoke_scars(
     required_spokes: Ordered tuple of spoke filenames that must be present.
 
   Returns:
-    Tuple ``(scar_to_spoke, errors)`` mapping each unique scar ID to its
+    Tuple ``(scar_to_spoke, errors)`` mapping each active unique scar ID to its
     category spoke filename alongside any missing-file, duplicate, or anatomy
     diagnostic messages.
   """
-  spoke_map, _all_locations, errors = _extract_spoke_scars_with_locations(
-      spoke_texts,
-      scars_dir_rel=scars_dir_rel,
-      required_spokes=required_spokes,
+  spoke_map, _retired_map, _all_locations, errors = (
+      _extract_spoke_scars_with_locations(
+          spoke_texts,
+          scars_dir_rel=scars_dir_rel,
+          required_spokes=required_spokes,
+      )
   )
   return spoke_map, errors
 
@@ -262,10 +282,12 @@ def validate_tier1_spoke_catalog_parity(
   Returns:
     List of diagnostic error strings. Empty list when all invariants hold.
   """
-  spoke_map, all_locations, errors = _extract_spoke_scars_with_locations(
-      spoke_texts,
-      scars_dir_rel=scars_dir_rel,
-      required_spokes=required_spokes,
+  spoke_map, retired_map, all_locations, errors = (
+      _extract_spoke_scars_with_locations(
+          spoke_texts,
+          scars_dir_rel=scars_dir_rel,
+          required_spokes=required_spokes,
+      )
   )
 
   if len(spoke_map) < min_floor:
@@ -302,6 +324,12 @@ def validate_tier1_spoke_catalog_parity(
       )
 
   for scar_id in sorted(catalog_map.keys()):
+    if scar_id in retired_map:
+      errors.append(
+          f"{catalog_rel} Master Routing Table must not route retired scar"
+          f" {scar_id} (retired in scars/{retired_map[scar_id]})"
+      )
+      continue
     if scar_id not in spoke_map:
       routed_spoke = catalog_map[scar_id]
       route_hint = (
