@@ -146,6 +146,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-665: Upgrade 16 bundled scars to 15 offline Semgrep YAML rules and one AST check, rebuild scars_registry.db, and fix surfaced repo defects.
 - GH-687: Add ci.humanCommentPolicy, surface human PR comments and review bodies, disarm autopilot on unreviewed notes, and gate Target 80 merge freshness.
 - GH-681: Add per-scar version scope schema, auto-mounted Scar Pack SQLite registries, and auto-mounted pack Semgrep rules with strict or advisory enforcement.
+- GH-693: Enforce SCAR-LANG-PYTHON-ARCH-0003 missing __init__.py checks during --repo-root Git-diff ast-lint scans, exempt legacy directories, and normalize symlink paths in check_missing_package_init().
 
 ### Changed
 
