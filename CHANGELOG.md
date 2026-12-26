@@ -149,6 +149,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-693: Enforce SCAR-LANG-PYTHON-ARCH-0003 missing __init__.py checks during --repo-root Git-diff ast-lint scans, exempt legacy directories, and normalize symlink paths in check_missing_package_init().
 - GH-690: Add universal scars SCAR-API-0011, SCAR-DATA-0015, and SCAR-DATA-0016, rebuild scars_registry.db, and raise deferred-regret summary cap to 300 chars.
 - GH-673: Enforce SCAR-SH-0001 via PreToolUse and MCP inline script guard (lib/guards/inline_script_guard.py, guards.inlineScriptMode) and retire SCAR-TOOL-0007 as a [RETIRED] tombstone.
+- GH-682: Add custom Scar Pack gates, Target 40 critic rubric anchoring, sealed compliance and advisory reports, Target 15 hints, and Target 90 pack feedback.
 
 ### Changed
 

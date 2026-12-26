@@ -23271,5 +23271,119 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-682",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/682",
+    "title": "[FEAT][SCAR-PACKS] Custom pack gates, Target 40 critic rubric anchoring, compliance receipts, and Target 90 feedback",
+    "request": "Add deterministic custom pack gates, Target 40 active critic_rubric.md anchoring, sealed packCompliance and 30_advisory_pack_report.md receipts, advisory Semgrep crash isolation, Target 15 pack suggestions, and Target 90 pack-feedback hooks",
+    "branch": "feat/682-pack-gates-rubrics-receipts",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-26T00:00:00Z",
+    "completed_at": "2026-12-26T20:37:52Z",
+    "commit_sha": "4c912c00d0b2c14cade21b4f5d6eda620fa83154",
+    "pr_number": 704,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/704",
+    "closes_issue": true,
+    "tests_added": 21,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 9,
+      "hit_calls": 9,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0008",
+          "SCAR-LANG-PYTHON-DATA-0003",
+          "SCAR-LANG-PYTHON-STORAGE-0002",
+          "SCAR-LANG-PYTHON-SYS-0003",
+          "SCAR-LANG-PYTHON-SYS-0006",
+          "SCAR-TEST-0045",
+          "SCAR-WIRE-0001"
+        ],
+        "returned_not_cited": [
+          "SCAR-API-0002",
+          "SCAR-ARCH-0006",
+          "SCAR-ARCH-0017",
+          "SCAR-ARCH-0022",
+          "SCAR-ARCH-0023",
+          "SCAR-ASYNC-0001",
+          "SCAR-ASYNC-0009",
+          "SCAR-ASYNC-0011",
+          "SCAR-ASYNC-0013",
+          "SCAR-ASYNC-0019",
+          "SCAR-CRAFT-0002",
+          "SCAR-CRAFT-0006",
+          "SCAR-CRAFT-0008",
+          "SCAR-DATA-0005",
+          "SCAR-DATA-0010",
+          "SCAR-DB-0002",
+          "SCAR-DB-0004",
+          "SCAR-DOC-0021",
+          "SCAR-GENUI-0002",
+          "SCAR-GENUI-0003",
+          "SCAR-GEOM-0004",
+          "SCAR-LANG-PYTHON-ARCH-0003",
+          "SCAR-LANG-PYTHON-ASYNC-0002",
+          "SCAR-LANG-PYTHON-ASYNC-0003",
+          "SCAR-LANG-PYTHON-CONC-0002",
+          "SCAR-LANG-PYTHON-ERR-0003",
+          "SCAR-LANG-PYTHON-SYS-0002",
+          "SCAR-LANG-PYTHON-TIME-0002",
+          "SCAR-SCHEMA-0001",
+          "SCAR-SCHEMA-0003",
+          "SCAR-SCHEMA-0008",
+          "SCAR-SEC-0002",
+          "SCAR-SEC-0005",
+          "SCAR-SEC-0009",
+          "SCAR-STATE-0018",
+          "SCAR-STATE-0021",
+          "SCAR-STATE-0023",
+          "SCAR-STORAGE-0001",
+          "SCAR-STORAGE-0003",
+          "SCAR-STORAGE-0006",
+          "SCAR-STORAGE-0014",
+          "SCAR-STORAGE-0015",
+          "SCAR-STORAGE-0016",
+          "SCAR-STORAGE-0017",
+          "SCAR-TEST-0029",
+          "SCAR-TEST-0050"
+        ],
+        "cited_not_returned": [
+          "SCAR-ARCH-0005",
+          "SCAR-ARCH-0009",
+          "SCAR-ARCH-0010",
+          "SCAR-BUILD-0003",
+          "SCAR-DB-0006",
+          "SCAR-DOC-0016",
+          "SCAR-FAIL-0001",
+          "SCAR-GENUI-0005",
+          "SCAR-LANG-PYTHON-STORAGE-0001",
+          "SCAR-PROC-0105",
+          "SCAR-PROC-0108",
+          "SCAR-PROC-0159",
+          "SCAR-SSR-0003",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0012",
+          "SCAR-UI-0005"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 3,
+        "conforming": 3,
+        "violations": 0
+      }
+    }
   }
 ]
