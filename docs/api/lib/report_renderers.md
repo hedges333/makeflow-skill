@@ -31,6 +31,23 @@ Returns:
   Normalized prose string with balanced code fences and no trailing blank
   padding.
 
+### `render_advisory_pack_report_markdown(pack_compliance: Mapping[str, Any], *, tree_hash: str = '', head_sha: str = '') -> str`
+
+Renders a deterministic advisory Scar Pack report from compliance JSON.
+
+Produces ``.workflow/state/30_advisory_pack_report.md`` directly from sealed
+``packCompliance`` diagnostics so agents mirror the verified file instead of
+rewriting advisory errors from chat context.
+
+Args:
+  pack_compliance: Structured ``packCompliance`` dictionary containing
+    non-empty ``advisoryDiagnostics``.
+  tree_hash: Optional Git working-tree Merkle hash sealed in the receipt.
+  head_sha: Optional Git HEAD commit SHA sealed in the receipt.
+
+Returns:
+  Canonical Markdown document ending with a trailing newline.
+
 ### `render_archaeology_markdown(payload: Mapping[str, Any]) -> str`
 
 Renders ``15_archaeology_receipt.md`` from a validated archaeology payload.

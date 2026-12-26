@@ -50,7 +50,7 @@ Returns:
   ``"table"`` when ``raw_format`` normalizes to ``"table"``, otherwise
   ``"list"``.
 
-### `render_t42_chat_template(nbo_display_format: str = 'list', *, round_num: Optional[int] = None, blockers_count: Optional[int] = None, has_nbos: Optional[bool] = None, mirror_artifact: bool = True) -> str`
+### `render_t42_chat_template(nbo_display_format: str = 'list', *, round_num: Optional[int] = None, blockers_count: Optional[int] = None, has_nbos: Optional[bool] = None, mirror_artifact: bool = True, advisory_diagnostics: Optional[Sequence[Mapping[str, Any]]] = None) -> str`
 
 Renders the canonical Target 42 four-section Blocker Digest chat template.
 
@@ -62,12 +62,14 @@ Args:
   has_nbos: Optional flag indicating whether NBOs exist in the review report.
   mirror_artifact: Whether ``review.mirrorArtifact`` is enabled (default
     ``True``) to mirror ``40_critic_review.md`` to ``<brain>/critic_review.md``.
+  advisory_diagnostics: Optional sequence of non-blocking Scar Pack diagnostic
+    mappings from ``packCompliance.advisoryDiagnostics``.
 
 Returns:
   Markdown template string following Section 5.2 of
   ``04_six_pillars_adversarial_review.md`` without uppercase ``COMPLETE``.
 
-### `render_t45_chat_template(nbo_display_format: str = 'list', *, has_nbos: Optional[bool] = None, mirror_artifact: bool = True, round_num: Optional[int] = None, auto_remediate_records: Optional[Sequence[Mapping[str, Any]]] = None) -> str`
+### `render_t45_chat_template(nbo_display_format: str = 'list', *, has_nbos: Optional[bool] = None, mirror_artifact: bool = True, round_num: Optional[int] = None, auto_remediate_records: Optional[Sequence[Mapping[str, Any]]] = None, advisory_diagnostics: Optional[Sequence[Mapping[str, Any]]] = None) -> str`
 
 Renders the canonical Target 45 six-pillar review sign-off chat template.
 
@@ -85,6 +87,8 @@ Args:
     auto-applied NBO annotations to the current round.
   auto_remediate_records: Optional sequence of applied remediation record
     mappings from ``.workflow/state/40_auto_remediate_state.json``.
+  advisory_diagnostics: Optional sequence of non-blocking Scar Pack diagnostic
+    mappings from ``packCompliance.advisoryDiagnostics``.
 
 Returns:
   Markdown template string following Sections 6.2 and 6.3 of

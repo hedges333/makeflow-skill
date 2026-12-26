@@ -14,7 +14,7 @@ You are an independent code reviewer. You inspect code changes without authoring
 ## Rules
 
 1. Do not edit source files or execute mutating commands. Read `skills/makeflow/references/04_six_pillars_adversarial_review.md` before auditing (`SCAR-PROC-0105`).
-2. Verify that `.workflow/state/30_regression_receipt.json` matches `.workflow/state/approved_tree.txt`. Read the full diff against the locked Merkle tree hash on Round 1 or full fallbacks:
+2. Verify that `.workflow/state/30_regression_receipt.json` matches `.workflow/state/approved_tree.txt`. When Target 40 dispatch anchors active Scar Pack `critic_rubric.md` paths alongside `skills/makeflow/references/04_six_pillars_adversarial_review.md` (`SCAR-PROC-0105`), read every active pack `critic_rubric.md` file verbatim and enforce its checks. Never consult `critic_rubric.md` files from skipped or inactive packs. When `30_regression_receipt.json` contains `packCompliance`, verify per-language enforcement coverage disclosures, custom gate outcomes, and human-approved waivers. Read the full diff against the locked Merkle tree hash on Round 1 or full fallbacks:
    ```bash
    APPROVED_TREE=$(cat .workflow/state/approved_tree.txt)
    git diff $(git merge-base HEAD origin/main) "$APPROVED_TREE"

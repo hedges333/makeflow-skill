@@ -162,7 +162,7 @@ def generate_state_makefile(repo_root: str) -> str:
       "check-post-commit check-main-sync prepare-sync complete-sync rebuild-artifacts relock-artifacts relock-nbo-remediation "
       "arm-autopilot disarm-autopilot verify-regression check-regression verify-trial-merge "
       "repo-tree git-ancestry promote-review park-session resume-parked "
-      "witness-red verify-green verify-citation ast-lint semgrep-check test-static"
+      "witness-red verify-green verify-citation ast-lint semgrep-check pack-gates test-static"
   )
   recipes = _workflow_target_recipes(gates_script, quoted_root)
   return (
@@ -286,5 +286,8 @@ def generate_state_makefile(repo_root: str) -> str:
       "semgrep-check:\n"
       f'\t@$(PYTHON) {semgrep_script} --repo-root {quoted_root}$(if $(SRC_DIR), --src-dir "$(SRC_DIR)",) --strict'
       f' || (rc=$$?; $(PYTHON) {gates_script} --repo-root {quoted_root} disarm-autopilot --reason "semgrep-check failed (exit $$rc)" >/dev/null 2>&1 || true; exit $$rc)\n\n'
-      "test-static: ast-lint semgrep-check\n"
+      "pack-gates:\n"
+      f'\t@$(PYTHON) {gates_script} --repo-root {quoted_root} pack-gates --make-env'
+      f' || (rc=$$?; $(PYTHON) {gates_script} --repo-root {quoted_root} disarm-autopilot --reason "pack-gates failed (exit $$rc)" >/dev/null 2>&1 || true; exit $$rc)\n\n'
+      "test-static: ast-lint semgrep-check pack-gates\n"
   )

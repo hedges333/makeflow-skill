@@ -290,16 +290,17 @@ class StaticCheckScript(BaseScript):
     self.targets = list(parsed.targets or [])
 
   def run(self) -> int:
-    """Executes static analysis against configured targets or repository root.
+    """Executes static analysis and active Scar Pack gates against repository root.
 
     Returns:
-      Zero on success, or non-zero when syntax or linter errors are detected.
+      Zero on success, or non-zero when syntax, linter, or strict pack gate
+      errors are detected.
     """
     targets = list(self.targets) if self.targets else [self.repo_root]
 
     tool_name, tool_path = find_linter(repo_root=self.repo_root)
     if tool_name and tool_path:
-      return run_external_linter(
+      rc = run_external_linter(
           tool_name,
           tool_path,
           targets,
@@ -307,12 +308,41 @@ class StaticCheckScript(BaseScript):
           stderr=self.stderr,
           repo_root=self.repo_root,
       )
-    return run_ast_fallback(
-        targets,
-        stdout=self.stdout,
-        stderr=self.stderr,
-        repo_root=self.repo_root,
+    else:
+      rc = run_ast_fallback(
+          targets,
+          stdout=self.stdout,
+          stderr=self.stderr,
+          repo_root=self.repo_root,
+      )
+    if rc != 0:
+      return rc
+
+    from lib.packs.compliance import evaluate_pack_compliance
+    from lib.packs.gates import format_pack_gates_summary
+
+    pack_eval = evaluate_pack_compliance(
+        workspace_dir=self.repo_root, phase="diff", run_gates=True
     )
+    if pack_eval.is_noop:
+      return 0
+    gate_result = pack_eval.gate_suite
+    summary = (
+        format_pack_gates_summary(gate_result) if gate_result is not None else ""
+    )
+    if not pack_eval.ok:
+      self.stderr.write("❌ Active Scar Pack gate check failed:\n")
+      if pack_eval.errors:
+        for err in pack_eval.errors:
+          self.stderr.write(f"  {err}\n")
+      if summary:
+        self.stderr.write(f"{summary}\n")
+      return 1
+    if gate_result is not None and gate_result.advisory_findings and summary:
+      self.stderr.write(f"Advisory Scar Pack gate findings (non-blocking):\n{summary}\n")
+    elif summary:
+      self.stdout.write(f"✔ Scar Pack gates PASSED:\n{summary}\n")
+    return 0
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:

@@ -42,6 +42,7 @@ from lib.scars.upstream_json import readonly_sqlite_uri
 PACK_SCARS_DIRNAME = "scars"
 PACK_SCARS_DB_FILENAME = "scars_registry.db"
 PACK_RULES_DIRNAME = "rules"
+PACK_CRITIC_RUBRIC_FILENAME = "critic_rubric.md"
 
 
 @dataclass(frozen=True)
@@ -104,6 +105,133 @@ def resolve_pack_rules_dir(
     return candidate if os.path.isdir(candidate) else None
   conventional = os.path.abspath(os.path.join(pack_dir, PACK_RULES_DIRNAME))
   return conventional if os.path.isdir(conventional) else None
+
+
+def resolve_pack_critic_rubric_path(
+    pack: Union[DiscoveredPack, ActivePack],
+) -> Optional[str]:
+  """Returns the existing Target 40 ``critic_rubric.md`` path inside ``pack``.
+
+  Honors ``pack.manifest.critic_rubric`` when declared and falls back to the
+  conventional ``<pack_dir>/critic_rubric.md`` file when present strictly
+  inside ``pack.pack_dir`` without symlink escape.
+
+  Args:
+    pack: Resolved ``DiscoveredPack`` or ``ActivePack`` instance.
+
+  Returns:
+    Resolved absolute path to the critic rubric Markdown file, or ``None``.
+  """
+  root_real = os.path.realpath(pack.pack_dir)
+  rel_candidate = pack.manifest.critic_rubric or PACK_CRITIC_RUBRIC_FILENAME
+  joined = os.path.abspath(os.path.join(pack.pack_dir, rel_candidate))
+  if not os.path.isfile(joined):
+    return None
+  real_candidate = os.path.realpath(joined)
+  try:
+    if os.path.commonpath([root_real, real_candidate]) != root_real:
+      return None
+  except ValueError:
+    return None
+  return real_candidate
+
+
+def resolve_active_pack_critic_rubrics(
+    *,
+    ticket_files: Optional[Iterable[str]] = None,
+    phase: str = "diff",
+    config: Optional[Mapping[str, Any]] = None,
+    state_dir: Optional[Union[str, os.PathLike]] = None,
+    workspace_dir: Optional[str] = None,
+    agent: Optional[str] = None,
+    home_dir: Optional[str] = None,
+    plugin_root: Optional[str] = None,
+    context: Optional[PathContext] = None,
+    env: Optional[Mapping[str, str]] = None,
+) -> Tuple[str, ...]:
+  """Resolves verbatim Target 40 ``critic_rubric.md`` paths for active matching packs.
+
+  Short-circuits immediately when zero packs are configured. Never injects
+  ``critic_rubric.md`` paths for skipped, disabled, language-mismatched, or
+  ``includePaths``-unmatched packs (SCAR-PROC-0105).
+
+  Args:
+    ticket_files: Optional explicit ticket-scoped file paths.
+    phase: Scope source when ``ticket_files`` is omitted (``"diff"`` or ``"plan"``).
+    config: Optional pre-resolved workflow config dictionary.
+    state_dir: Optional ``.workflow/state`` directory path.
+    workspace_dir: Optional project repository root directory.
+    agent: Optional active agent override.
+    home_dir: Optional home directory override for hermetic testing.
+    plugin_root: Optional Makeflow plugin root override.
+    context: Optional bundled ``PathContext`` overriding legacy path kwargs.
+    env: Optional environment mapping override.
+
+  Returns:
+    Deduplicated tuple of resolved absolute ``critic_rubric.md`` paths in
+    active pack precedence order.
+  """
+  ctx = resolve_path_context(
+      context,
+      workspace_dir=workspace_dir,
+      agent=agent,
+      home_dir=home_dir,
+      plugin_root=plugin_root,
+  )
+  activation: PackActivationResult = resolve_active_packs(
+      ticket_files=ticket_files,
+      phase=phase,
+      config=config,
+      state_dir=state_dir,
+      context=ctx,
+      env=env,
+  )
+  if activation.is_noop:
+    return ()
+
+  rubrics: List[str] = []
+  seen_real: Set[str] = set()
+  for active_pack in activation.active_packs:
+    rubric_path = resolve_pack_critic_rubric_path(active_pack)
+    if not rubric_path:
+      continue
+    if rubric_path not in seen_real:
+      seen_real.add(rubric_path)
+      rubrics.append(rubric_path)
+  return tuple(rubrics)
+
+
+def resolve_active_pack_critic_rubrics_safe(
+    workspace_dir: Optional[str],
+    *,
+    state_dir: Optional[Union[str, os.PathLike]] = None,
+    config: Optional[Mapping[str, Any]] = None,
+    plugin_root: Optional[str] = None,
+) -> Tuple[str, ...]:
+  """Resolves active pack ``critic_rubric.md`` paths without raising on invalid config.
+
+  Args:
+    workspace_dir: Optional project repository root directory.
+    state_dir: Optional ``.workflow/state`` directory path.
+    config: Optional pre-resolved workflow config dictionary.
+    plugin_root: Optional Makeflow plugin root override.
+
+  Returns:
+    Tuple of resolved absolute active pack rubric paths, or ``()`` on empty or
+    unreadable config.
+  """
+  if not workspace_dir or not os.path.isdir(workspace_dir):
+    return ()
+  try:
+    return resolve_active_pack_critic_rubrics(
+        workspace_dir=workspace_dir,
+        state_dir=state_dir,
+        config=config,
+        plugin_root=plugin_root,
+        phase="diff",
+    )
+  except (PackValidationError, OSError, ValueError):
+    return ()
 
 
 def _pack_scars_json_files(scars_dir: str) -> List[str]:

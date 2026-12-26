@@ -7,6 +7,7 @@ leaf module imports only the Python standard library and
 ``lib.active_state.atomic_write_text``.
 """
 
+import copy
 from dataclasses import dataclass
 import datetime
 import hashlib
@@ -372,18 +373,22 @@ class AutopilotApproval:
 
 @dataclass(frozen=True)
 class ApprovalState:
-  """Immutable aggregate holding plan, review, and autopilot approvals in ``approvals.json``.
+  """Immutable aggregate holding plan, review, autopilot, and optional pack compliance in ``approvals.json``.
 
   Attributes:
     plan: Optional ``PlanApproval`` recorded when Target 20 approval passes.
     review: Optional ``ReviewApproval`` recorded when Target 45 approval passes.
     autopilot: Optional ``AutopilotApproval`` recorded when Target 50 human
       autopilot authorization passes (GH-590).
+    pack_compliance: Optional Scar Pack compliance metadata dictionary persisted
+      strictly when packs are active (GH-682). Omitted from serialized JSON when
+      None to preserve byte-identical empty-config schemas.
   """
 
   plan: Optional[PlanApproval] = None
   review: Optional[ReviewApproval] = None
   autopilot: Optional[AutopilotApproval] = None
+  pack_compliance: Optional[Dict[str, Any]] = None
 
   @classmethod
   def from_dict(cls, data: Any) -> "ApprovalState":
@@ -397,10 +402,13 @@ class ApprovalState:
     """
     if not isinstance(data, dict):
       return cls()
+    raw_pc = data.get("packCompliance")
+    norm_pc = copy.deepcopy(raw_pc) if isinstance(raw_pc, dict) and raw_pc else None
     return cls(
         plan=PlanApproval.from_dict(data.get("plan")),
         review=ReviewApproval.from_dict(data.get("review")),
         autopilot=AutopilotApproval.from_dict(data.get("autopilot")),
+        pack_compliance=norm_pc,
     )
 
   def has_plan_approval(self) -> bool:
@@ -433,35 +441,45 @@ class ApprovalState:
     )
 
   def is_empty(self) -> bool:
-    """Checks whether no plan, review, or autopilot approval is recorded.
+    """Checks whether no plan, review, autopilot, or pack compliance record is stored.
 
     Returns:
-      True when ``plan``, ``review``, and ``autopilot`` are all None.
+      True when ``plan``, ``review``, ``autopilot``, and ``pack_compliance`` are all None.
     """
-    return self.plan is None and self.review is None and self.autopilot is None
+    return (
+        self.plan is None
+        and self.review is None
+        and self.autopilot is None
+        and self.pack_compliance is None
+    )
 
   def to_dict(self) -> Dict[str, Any]:
     """Serializes this aggregate into a JSON-compatible dictionary.
 
     Returns:
-      Dictionary with ``plan``, ``review``, and ``autopilot`` keys.
+      Dictionary with ``plan``, ``review``, ``autopilot``, and optional
+      ``packCompliance`` (only when packs are active).
     """
-    return {
+    payload: Dict[str, Any] = {
         "autopilot": (
             self.autopilot.to_dict() if self.autopilot is not None else None
         ),
         "plan": self.plan.to_dict() if self.plan is not None else None,
         "review": self.review.to_dict() if self.review is not None else None,
     }
+    if self.pack_compliance is not None:
+      payload["packCompliance"] = copy.deepcopy(self.pack_compliance)
+    return payload
 
   def summary_dict(self) -> Dict[str, Any]:
     """Returns a compact camelCase approval summary for ``workflow_get_state``.
 
     Returns:
-      Dictionary containing plan, review, and post-commit autopilot fields.
+      Dictionary containing plan, review, post-commit autopilot, and optional
+      pack compliance fields.
     """
     auto = self.autopilot
-    return {
+    payload: Dict[str, Any] = {
         "planApproved": self.plan is not None,
         "planSha256": self.plan.plan_sha256 if self.plan is not None else "",
         "authorizedGovernanceFiles": (
@@ -488,6 +506,9 @@ class ApprovalState:
             auto.disarmed_reason if auto is not None else ""
         ),
     }
+    if self.pack_compliance is not None:
+      payload["packCompliance"] = copy.deepcopy(self.pack_compliance)
+    return payload
 
 
 class ApprovalStateStore:
@@ -586,6 +607,7 @@ class ApprovalStateStore:
       plan_sha256: str,
       authorized_governance_files: Sequence[str],
       approved_at: str = "",
+      pack_compliance: Optional[Dict[str, Any]] = None,
   ) -> ApprovalState:
     """Atomically records a Target 20 plan approval while clearing stale review approval.
 
@@ -593,6 +615,8 @@ class ApprovalStateStore:
       plan_sha256: Lowercase 64-character SHA-256 hex digest of ``20_plan.md``.
       authorized_governance_files: Sequence of authorized repository-relative paths.
       approved_at: Optional UTC ISO-8601 timestamp (defaults to current UTC time).
+      pack_compliance: Optional Scar Pack compliance metadata dictionary when
+        packs are active.
 
     Returns:
       Persisted immutable ``ApprovalState``.
@@ -609,7 +633,14 @@ class ApprovalStateStore:
       raise ValueError(
           "PlanApproval requires a valid 64-character hex plan_sha256."
       )
-    updated = ApprovalState(plan=plan, review=None, autopilot=None)
+    norm_pc = (
+        copy.deepcopy(pack_compliance)
+        if isinstance(pack_compliance, dict) and pack_compliance
+        else None
+    )
+    updated = ApprovalState(
+        plan=plan, review=None, autopilot=None, pack_compliance=norm_pc
+    )
     self.save(updated)
     return updated
 
@@ -618,6 +649,7 @@ class ApprovalStateStore:
       review_round: int,
       locked_tree_sha: str,
       approved_at: str = "",
+      pack_compliance: Optional[Dict[str, Any]] = None,
   ) -> ApprovalState:
     """Atomically records a Target 45 review approval while preserving plan and autopilot.
 
@@ -625,6 +657,8 @@ class ApprovalStateStore:
       review_round: Positive integer review round from ``40_critic_review.json``.
       locked_tree_sha: Locked Git tree SHA from ``approved_tree.txt``.
       approved_at: Optional UTC ISO-8601 timestamp (defaults to current UTC time).
+      pack_compliance: Optional Scar Pack compliance metadata dictionary when
+        packs are active.
 
     Returns:
       Persisted immutable ``ApprovalState``.
@@ -642,10 +676,16 @@ class ApprovalStateStore:
           "ReviewApproval requires a positive integer review_round."
       )
     existing = self.load()
+    norm_pc = (
+        copy.deepcopy(pack_compliance)
+        if isinstance(pack_compliance, dict) and pack_compliance
+        else existing.pack_compliance
+    )
     updated = ApprovalState(
         plan=existing.plan,
         review=review,
         autopilot=existing.autopilot,
+        pack_compliance=norm_pc,
     )
     self.save(updated)
     return updated
@@ -693,6 +733,7 @@ class ApprovalStateStore:
         plan=existing.plan,
         review=existing.review,
         autopilot=autopilot,
+        pack_compliance=existing.pack_compliance,
     )
     self.save(updated)
     return updated
@@ -733,6 +774,7 @@ class ApprovalStateStore:
         plan=existing.plan,
         review=existing.review,
         autopilot=disarmed,
+        pack_compliance=existing.pack_compliance,
     )
     self.save(updated)
     return updated
@@ -750,6 +792,7 @@ class ApprovalStateStore:
         plan=existing.plan,
         review=existing.review,
         autopilot=None,
+        pack_compliance=existing.pack_compliance,
     )
     if updated.is_empty():
       self.clear_all()
@@ -770,6 +813,7 @@ class ApprovalStateStore:
         plan=existing.plan,
         review=None,
         autopilot=existing.autopilot,
+        pack_compliance=existing.pack_compliance,
     )
     if updated.is_empty():
       self.clear_all()

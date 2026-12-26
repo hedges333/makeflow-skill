@@ -9,7 +9,7 @@ import json
 import os
 import re
 import subprocess
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from lib.base_script import BaseScript
 from lib.config import resolve_workflow_config
@@ -195,9 +195,9 @@ class WorkflowGatesScript(BaseScript):
 
   def _emit_gate_success(
       self, gate_name: str, summary: str, json_payload: Dict[str, Any],
-      *, critic_mode: Optional[str] = None,
+      *, critic_mode: Optional[str] = None, pack_critic_rubrics: Tuple[str, ...] = (),
   ) -> int:
-    bc = resolve_gate_breadcrumbs(gate_name, critic_mode=critic_mode)
+    bc = resolve_gate_breadcrumbs(gate_name, critic_mode=critic_mode, pack_critic_rubrics=pack_critic_rubrics)
     if self.as_json:
       self.stdout.write(json.dumps({**json_payload, **bc.to_dict()}) + "\n")
     else:
@@ -431,7 +431,7 @@ class WorkflowGatesScript(BaseScript):
 
   def _verify_regression(self) -> int:
     """Runs the active subproject full regression suite and seals the receipt."""
-    from lib.guards.regression_gate import run_verify_regression
+    from lib.guards.regression_gate import format_regression_success_summary, run_verify_regression
 
     ok, payload = run_verify_regression(
         self.repo_root,
@@ -448,11 +448,10 @@ class WorkflowGatesScript(BaseScript):
           payload["scar_id"], payload["code"], payload["trigger"],
           payload["rejected"], payload["reflex"], target="T40",
       )
+    from lib.packs.mounting import resolve_active_pack_critic_rubrics_safe
     return self._emit_gate_success(
-        "verify-regression",
-        "Regression verified.",
-        payload,
-        critic_mode=self._resolve_critic_mode(),
+        "verify-regression", format_regression_success_summary(payload), payload, critic_mode=self._resolve_critic_mode(),
+        pack_critic_rubrics=resolve_active_pack_critic_rubrics_safe(self.repo_root),
     )
 
   def _verify_trial_merge(self) -> int:
@@ -754,6 +753,10 @@ class WorkflowGatesScript(BaseScript):
         self.stdout.write(f"WARNING: {warning}\n")
     return 0
 
+  def _pack_gates(self) -> int:
+    from lib.packs.gates import dispatch_pack_gates_gate
+    return dispatch_pack_gates_gate(self)
+
   def _check_report(self) -> int:
     """Validates a canonical JSON stage report in .workflow/state/ (GH-372)."""
     failure, payload = run_check_report_gate(self.repo_root, self.report_type)
@@ -780,16 +783,15 @@ class WorkflowGatesScript(BaseScript):
         "main-sync": self._check_main_sync, "prepare-sync": self._run_sync_gate,
         "complete-sync": self._run_sync_gate, "rebuild-artifacts": self._run_artifact_gate,
         "relock-artifacts": self._run_artifact_gate, "relock-nbo-remediation": lambda: dispatch_nbo_relock_gate(self),
-        "arm-autopilot": self._run_autopilot_gate,
-        "disarm-autopilot": self._run_autopilot_gate, "verify-regression": self._verify_regression,
-        "check-regression": self._check_regression, "verify-trial-merge": self._verify_trial_merge,
-        "repo-tree": self._repo_tree, "git-ancestry": self._git_ancestry,
-        "promote-review": self._promote_review, "park-session": self._park_session,
-        "resume-parked": self._resume_parked, "sync-plan": lambda: dispatch_sync_plan_gate(self),
-        "check-plan": self._check_plan,
-        "check-report": self._check_report, "terminal-title": self._gate_terminal_title,
-        "release-intake": self._release_intake, "release-lock": self._release_intake,
-        "read-init-d": self._read_init_d, "advance": self._advance,
+        "arm-autopilot": self._run_autopilot_gate, "disarm-autopilot": self._run_autopilot_gate,
+        "verify-regression": self._verify_regression, "check-regression": self._check_regression,
+        "verify-trial-merge": self._verify_trial_merge, "repo-tree": self._repo_tree,
+        "git-ancestry": self._git_ancestry, "promote-review": self._promote_review,
+        "park-session": self._park_session, "resume-parked": self._resume_parked,
+        "sync-plan": lambda: dispatch_sync_plan_gate(self), "check-plan": self._check_plan,
+        "check-report": self._check_report, "pack-gates": self._pack_gates,
+        "terminal-title": self._gate_terminal_title, "release-intake": self._release_intake,
+        "release-lock": self._release_intake, "read-init-d": self._read_init_d, "advance": self._advance,
     }
     handler = handlers.get(self.gate)
     if handler is None:

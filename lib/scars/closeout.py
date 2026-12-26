@@ -376,6 +376,7 @@ class CloseoutAuditReport:
   cited_scar_ids: Tuple[str, ...] = ()
   automation_evaluation: Optional[Any] = None
   query_relevance_deltas: Tuple[Dict[str, Any], ...] = ()
+  mounted_packs: Tuple[Dict[str, Any], ...] = ()
 
   @property
   def regret_signal_count(self) -> int:
@@ -439,6 +440,19 @@ class CloseoutAuditReport:
               "automationCandidates": [],
               "automationSummary": "",
           }
+      )
+    if self.mounted_packs:
+      base_payload["mountedPacks"] = [dict(p) for p in self.mounted_packs]
+      pack_ids = ", ".join(
+          str(p.get("id") or "") for p in self.mounted_packs if p.get("id")
+      )
+      base_payload["packFeedbackGuidance"] = (
+          f"Active mounted Scar Pack(s) in this session: {pack_ids}. "
+          "If any pack scar, rule, gate, or rubric contradicted live tool "
+          "behavior, run 'python3 scripts/scar_miner.py pack-feedback --pack <id> "
+          "--item-id <scar-or-rule-id> --item-kind <scar|rule|gate|rubric> "
+          "--status <stale|contradicted> --summary \"<details>\"' to generate a "
+          "refresh note or ticket draft."
       )
     return base_payload
 
@@ -769,6 +783,7 @@ class ScarMiningReceipt:
   session_audit: Optional[Dict[str, Any]] = None
   query_relevance_deltas: Tuple[Dict[str, Any], ...] = ()
   automation_candidates: Tuple[Dict[str, Any], ...] = ()
+  pack_feedback: Tuple[Dict[str, Any], ...] = ()
 
   def to_dict(self) -> Dict[str, Any]:
     """Serializes this receipt into a canonical JSON-ready dictionary.
@@ -827,6 +842,8 @@ class ScarMiningReceipt:
       payload["automationCandidates"] = [
           dict(c) for c in self.automation_candidates
       ]
+    if self.pack_feedback:
+      payload["packFeedback"] = [dict(item) for item in self.pack_feedback]
     return payload
 
   @classmethod
@@ -934,6 +951,13 @@ class ScarMiningReceipt:
         if isinstance(item, dict) and str(item.get("scarId") or "").strip():
           auto_cands.append(dict(item))
 
+    raw_pack_fb = data.get("packFeedback")
+    pack_fb_items: List[Dict[str, Any]] = []
+    if isinstance(raw_pack_fb, list):
+      for item in raw_pack_fb:
+        if isinstance(item, dict) and str(item.get("packId") or "").strip():
+          pack_fb_items.append(dict(item))
+
     return cls(
         schema_version=schema_version,
         ticket_id=str(data.get("ticketId") or "").strip(),
@@ -954,6 +978,7 @@ class ScarMiningReceipt:
         session_audit=session_audit,
         query_relevance_deltas=tuple(rel_deltas),
         automation_candidates=tuple(auto_cands),
+        pack_feedback=tuple(pack_fb_items),
     )
 
 
@@ -1495,6 +1520,37 @@ def _audit_target90_core(
   )
 
 
+def _load_session_mounted_packs(state_dir: str) -> Tuple[Dict[str, Any], ...]:
+  """Reads active mounted pack metadata from session receipts without scanning disks."""
+  if not state_dir or not os.path.isdir(state_dir):
+    return ()
+  for fname in ("30_regression_receipt.json", "approvals.json"):
+    fpath = os.path.join(state_dir, fname)
+    if not os.path.isfile(fpath):
+      continue
+    try:
+      with open(fpath, "r", encoding="utf-8") as fh:
+        data = json.load(fh)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError):
+      continue
+    pc = data.get("packCompliance") if isinstance(data, dict) else None
+    active = pc.get("activePacks") if isinstance(pc, dict) else None
+    if isinstance(active, list) and active:
+      items = [
+          {
+              "id": str(ap.get("id") or ""),
+              "version": str(ap.get("version") or ""),
+              "enforcement": str(ap.get("enforcement") or ""),
+              "manifestSha256": str(ap.get("manifestSha256") or ""),
+          }
+          for ap in active
+          if isinstance(ap, dict) and str(ap.get("id") or "").strip()
+      ]
+      if items:
+        return tuple(items)
+  return ()
+
+
 def audit_target90_state(
     state_dir: str,
     workspace_dir: Optional[str] = None,
@@ -1553,6 +1609,8 @@ def audit_target90_state(
       config=config,
   )
 
+  mounted_packs = _load_session_mounted_packs(state_dir)
+
   return CloseoutAuditReport(
       ticket_id=core_report.ticket_id,
       regret_signals=core_report.regret_signals,
@@ -1567,6 +1625,7 @@ def audit_target90_state(
       cited_scar_ids=core_report.cited_scar_ids,
       automation_evaluation=automation_evaluation,
       query_relevance_deltas=core_report.query_relevance_deltas,
+      mounted_packs=mounted_packs,
   )
 
 
@@ -2392,6 +2451,12 @@ def seal_scar_mining_receipt(
     if not verified:
       raise CloseoutCoverageError(err_msg)
 
+  from lib.packs.compliance import load_pack_feedback
+
+  recorded_pack_feedback = tuple(
+      item.to_dict() for item in load_pack_feedback(state_dir)
+  )
+
   sealed_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
   receipt = ScarMiningReceipt(
       schema_version=SCAR_MINING_RECEIPT_SCHEMA_VERSION,
@@ -2412,6 +2477,7 @@ def seal_scar_mining_receipt(
       sealed_at=sealed_at,
       session_audit=report.session_audit,
       query_relevance_deltas=report.query_relevance_deltas,
+      pack_feedback=recorded_pack_feedback,
   )
   Target90CloseoutStore(state_dir).save(receipt)
   return receipt

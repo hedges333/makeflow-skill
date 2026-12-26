@@ -877,6 +877,7 @@ def _resolve_state_breadcrumbs(
 ) -> ManualBreadcrumbs:
   """Resolves PLUGIN_ROOT reference breadcrumbs using active workspace config and archaeology."""
   critic_mode: Optional[str] = None
+  pack_critic_rubrics: Tuple[str, ...] = ()
   if target == "T40":
     eff_ws = _resolve_effective_workspace(
         workspace_dir, state_dir, require_git=False
@@ -885,6 +886,19 @@ def _resolve_state_breadcrumbs(
         workspace_dir=eff_ws if eff_ws and os.path.isdir(eff_ws) else None
     )
     critic_mode = extract_critic_mode(cfg)
+    if eff_ws and os.path.isdir(eff_ws):
+      try:
+        from lib.packs.manifest import PackValidationError
+        from lib.packs.mounting import resolve_active_pack_critic_rubrics
+
+        pack_critic_rubrics = resolve_active_pack_critic_rubrics(
+            workspace_dir=eff_ws,
+            state_dir=state_dir or None,
+            config=cfg,
+            phase="diff",
+        )
+      except (PackValidationError, OSError, ValueError):
+        pack_critic_rubrics = ()
 
   detected_languages: List[str] = []
   if target == "T15" and state_dir and os.path.isdir(state_dir):
@@ -898,6 +912,7 @@ def _resolve_state_breadcrumbs(
       target,
       critic_mode=critic_mode,
       detected_languages=detected_languages,
+      pack_critic_rubrics=pack_critic_rubrics,
   )
 
 
@@ -2144,6 +2159,60 @@ def _run_target90_closing_telemetry_hint(state_dir: str) -> str:
   return ""
 
 
+def _resolve_target15_pack_suggestion_notice(
+    state_dir: str, workspace_dir: str
+) -> str:
+  """Returns non-blocking Target 15 guidance when ticket text names an installed pack."""
+  eff_ws = _resolve_effective_workspace(
+      workspace_dir, state_dir, require_git=False
+  )
+  if not eff_ws or not os.path.isdir(eff_ws):
+    return ""
+  ticket_meta = _parse_metadata_from_files(state_dir, workspace_dir=eff_ws)
+  ticket_text = " ".join(
+      str(ticket_meta.get(key) or "")
+      for key in ("title", "issue_tag", "ticket_id")
+  ).strip()
+  ticket_md = os.path.join(state_dir, "10_ticket.md")
+  if os.path.isfile(ticket_md):
+    try:
+      with open(ticket_md, "r", encoding="utf-8", errors="replace") as fh:
+        ticket_text = (ticket_text + "\n" + fh.read()).strip()
+    except OSError:
+      pass
+  if not ticket_text:
+    return ""
+  cfg = resolve_workflow_config(workspace_dir=eff_ws)
+  packs_cfg = cfg.get("packs") if isinstance(cfg, dict) else None
+  configured: List[str] = []
+  if isinstance(packs_cfg, dict):
+    configured.extend(
+        str(x) for x in (packs_cfg.get("enabled") or ()) if isinstance(x, str)
+    )
+    configured.extend(
+        str(x) for x in (packs_cfg.get("disabled") or ()) if isinstance(x, str)
+    )
+  try:
+    from lib.packs.compliance import (
+        format_target15_pack_activation_guidance,
+        suggest_installed_packs_for_text,
+    )
+    from lib.packs.discovery import load_ticket_packs
+
+    t_spec = load_ticket_packs(state_dir)
+    configured.extend(t_spec.enabled)
+    configured.extend(t_spec.disabled)
+    suggested = suggest_installed_packs_for_text(
+        ticket_text,
+        configured_pack_ids=configured,
+        workspace_dir=eff_ws,
+    )
+    guidance = format_target15_pack_activation_guidance(suggested)
+    return f" {guidance}" if guidance else ""
+  except (OSError, ValueError):
+    return ""
+
+
 def _finalize_completed_ticket(
     state_dir: str,
     workspace_dir: str,
@@ -2188,8 +2257,11 @@ def _finalize_completed_ticket(
       in (
           "30_tdd_receipt.json",
           "30_regression_receipt.json",
+          "30_advisory_pack_report.md",
+          "90_pack_feedback.json",
           "90_scar_mining_receipt.json",
           "loaded_scars.json",
+          "ticket_packs.json",
       )
   ]
   for fname in sorted(removable):
@@ -2484,7 +2556,28 @@ def _sync_transition_approvals(
       authorized = extract_planned_edit_paths(
           plan_text, plugin_root=workspace_dir or None
       )
-      store.record_plan_approval(plan_sha, authorized)
+      plan_pack_compliance: Optional[Dict[str, Any]] = None
+      eff_ws = _resolve_effective_workspace(
+          workspace_dir, state_dir, require_git=False
+      )
+      if eff_ws and os.path.isdir(eff_ws):
+        try:
+          from lib.packs.compliance import evaluate_pack_compliance
+
+          plan_eval = evaluate_pack_compliance(
+              ticket_files=authorized,
+              phase="plan",
+              run_gates=False,
+              workspace_dir=eff_ws,
+              state_dir=state_dir,
+          )
+          if not plan_eval.is_noop and plan_eval.payload:
+            plan_pack_compliance = plan_eval.payload
+        except (OSError, ValueError):
+          plan_pack_compliance = None
+      store.record_plan_approval(
+          plan_sha, authorized, pack_compliance=plan_pack_compliance
+      )
   elif (previous_target, active_target) == ("T45", "T50"):
     review_data = load_critic_review(state_dir)
     raw_review_round = (
@@ -2504,7 +2597,25 @@ def _sync_transition_approvals(
           locked_tree_sha = fh.read().strip()
       except OSError:
         locked_tree_sha = ""
-    store.record_review_approval(review_round, locked_tree_sha)
+    review_pack_compliance: Optional[Dict[str, Any]] = None
+    reg_data = load_json_report(state_dir, "30_regression_receipt.json")
+    if (
+        isinstance(reg_data, dict)
+        and isinstance(reg_data.get("packCompliance"), dict)
+        and reg_data["packCompliance"]
+    ):
+      review_pack_compliance = reg_data["packCompliance"]
+    elif (
+        isinstance(review_data, dict)
+        and isinstance(review_data.get("packCompliance"), dict)
+        and review_data["packCompliance"]
+    ):
+      review_pack_compliance = review_data["packCompliance"]
+    store.record_review_approval(
+        review_round,
+        locked_tree_sha,
+        pack_compliance=review_pack_compliance,
+    )
   elif active_target in ("T15", "T20"):
     store.clear_all()
   elif active_target == "T42":
@@ -3172,11 +3283,16 @@ def advance_workflow_target_outcome(
       previous_target=current,
   )
   template_suffix = f"\n\n{template_block}" if template_block else ""
+  pack_hint = (
+      _resolve_target15_pack_suggestion_notice(state_dir, eff_ws)
+      if next_t == "T15" and state_dir and os.path.isdir(state_dir)
+      else ""
+  )
   return TransitionOutcome(
       ok=True,
       message=(
           f"SUCCESS: Target transition {current} -> {next_t} passed."
-          f" {breadcrumbs.format_inline()}{sync_msg}{wip_squash_notice}"
+          f" {breadcrumbs.format_inline()}{pack_hint}{sync_msg}{wip_squash_notice}"
           f"{pre_merge_comment_notice}"
           f"{audit_notice}{stash_notice}{telemetry_hint}{incremental_notice}{template_suffix}"
       ),

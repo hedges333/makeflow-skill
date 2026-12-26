@@ -488,8 +488,11 @@ def cleanup_tdd_receipt(
   json_artifacts = [
       "30_tdd_receipt.json",
       "30_regression_receipt.json",
+      "30_advisory_pack_report.md",
       "75_trial_merge_receipt.json",
       "loaded_scars.json",
+      "ticket_packs.json",
+      "90_pack_feedback.json",
   ]
   if not ticket_active:
     json_artifacts.append("90_scar_mining_receipt.json")

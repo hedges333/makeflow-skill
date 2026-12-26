@@ -154,13 +154,16 @@ Returns:
 
 ### `class ApprovalState`
 
-Immutable aggregate holding plan, review, and autopilot approvals in ``approvals.json``.
+Immutable aggregate holding plan, review, autopilot, and optional pack compliance in ``approvals.json``.
 
 Attributes:
   plan: Optional ``PlanApproval`` recorded when Target 20 approval passes.
   review: Optional ``ReviewApproval`` recorded when Target 45 approval passes.
   autopilot: Optional ``AutopilotApproval`` recorded when Target 50 human
     autopilot authorization passes (GH-590).
+  pack_compliance: Optional Scar Pack compliance metadata dictionary persisted
+    strictly when packs are active (GH-682). Omitted from serialized JSON when
+    None to preserve byte-identical empty-config schemas.
 
 #### `ApprovalState.from_dict(cls, data: Any) -> 'ApprovalState'`
 
@@ -198,24 +201,26 @@ Returns:
 
 #### `ApprovalState.is_empty(self) -> bool`
 
-Checks whether no plan, review, or autopilot approval is recorded.
+Checks whether no plan, review, autopilot, or pack compliance record is stored.
 
 Returns:
-  True when ``plan``, ``review``, and ``autopilot`` are all None.
+  True when ``plan``, ``review``, ``autopilot``, and ``pack_compliance`` are all None.
 
 #### `ApprovalState.to_dict(self) -> Dict[str, Any]`
 
 Serializes this aggregate into a JSON-compatible dictionary.
 
 Returns:
-  Dictionary with ``plan``, ``review``, and ``autopilot`` keys.
+  Dictionary with ``plan``, ``review``, ``autopilot``, and optional
+  ``packCompliance`` (only when packs are active).
 
 #### `ApprovalState.summary_dict(self) -> Dict[str, Any]`
 
 Returns a compact camelCase approval summary for ``workflow_get_state``.
 
 Returns:
-  Dictionary containing plan, review, and post-commit autopilot fields.
+  Dictionary containing plan, review, post-commit autopilot, and optional
+  pack compliance fields.
 
 ### `class ApprovalStateStore`
 
@@ -279,7 +284,7 @@ Raises:
   TypeError: If ``state`` is neither ``ApprovalState`` nor ``dict``.
   OSError: If atomic persistence fails.
 
-#### `ApprovalStateStore.record_plan_approval(self, plan_sha256: str, authorized_governance_files: Sequence[str], approved_at: str = '') -> ApprovalState`
+#### `ApprovalStateStore.record_plan_approval(self, plan_sha256: str, authorized_governance_files: Sequence[str], approved_at: str = '', pack_compliance: Optional[Dict[str, Any]] = None) -> ApprovalState`
 
 Atomically records a Target 20 plan approval while clearing stale review approval.
 
@@ -287,6 +292,8 @@ Args:
   plan_sha256: Lowercase 64-character SHA-256 hex digest of ``20_plan.md``.
   authorized_governance_files: Sequence of authorized repository-relative paths.
   approved_at: Optional UTC ISO-8601 timestamp (defaults to current UTC time).
+  pack_compliance: Optional Scar Pack compliance metadata dictionary when
+    packs are active.
 
 Returns:
   Persisted immutable ``ApprovalState``.
@@ -294,7 +301,7 @@ Returns:
 Raises:
   ValueError: If ``plan_sha256`` is not a valid 64-character hex digest.
 
-#### `ApprovalStateStore.record_review_approval(self, review_round: int, locked_tree_sha: str, approved_at: str = '') -> ApprovalState`
+#### `ApprovalStateStore.record_review_approval(self, review_round: int, locked_tree_sha: str, approved_at: str = '', pack_compliance: Optional[Dict[str, Any]] = None) -> ApprovalState`
 
 Atomically records a Target 45 review approval while preserving plan and autopilot.
 
@@ -302,6 +309,8 @@ Args:
   review_round: Positive integer review round from ``40_critic_review.json``.
   locked_tree_sha: Locked Git tree SHA from ``approved_tree.txt``.
   approved_at: Optional UTC ISO-8601 timestamp (defaults to current UTC time).
+  pack_compliance: Optional Scar Pack compliance metadata dictionary when
+    packs are active.
 
 Returns:
   Persisted immutable ``ApprovalState``.

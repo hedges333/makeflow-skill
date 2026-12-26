@@ -53,6 +53,58 @@ Args:
 Returns:
   Absolute path to the pack's rules directory when present, or ``None``.
 
+### `resolve_pack_critic_rubric_path(pack: Union[DiscoveredPack, ActivePack]) -> Optional[str]`
+
+Returns the existing Target 40 ``critic_rubric.md`` path inside ``pack``.
+
+Honors ``pack.manifest.critic_rubric`` when declared and falls back to the
+conventional ``<pack_dir>/critic_rubric.md`` file when present strictly
+inside ``pack.pack_dir`` without symlink escape.
+
+Args:
+  pack: Resolved ``DiscoveredPack`` or ``ActivePack`` instance.
+
+Returns:
+  Resolved absolute path to the critic rubric Markdown file, or ``None``.
+
+### `resolve_active_pack_critic_rubrics(*, ticket_files: Optional[Iterable[str]] = None, phase: str = 'diff', config: Optional[Mapping[str, Any]] = None, state_dir: Optional[Union[str, os.PathLike]] = None, workspace_dir: Optional[str] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, context: Optional[PathContext] = None, env: Optional[Mapping[str, str]] = None) -> Tuple[str, ...]`
+
+Resolves verbatim Target 40 ``critic_rubric.md`` paths for active matching packs.
+
+Short-circuits immediately when zero packs are configured. Never injects
+``critic_rubric.md`` paths for skipped, disabled, language-mismatched, or
+``includePaths``-unmatched packs (SCAR-PROC-0105).
+
+Args:
+  ticket_files: Optional explicit ticket-scoped file paths.
+  phase: Scope source when ``ticket_files`` is omitted (``"diff"`` or ``"plan"``).
+  config: Optional pre-resolved workflow config dictionary.
+  state_dir: Optional ``.workflow/state`` directory path.
+  workspace_dir: Optional project repository root directory.
+  agent: Optional active agent override.
+  home_dir: Optional home directory override for hermetic testing.
+  plugin_root: Optional Makeflow plugin root override.
+  context: Optional bundled ``PathContext`` overriding legacy path kwargs.
+  env: Optional environment mapping override.
+
+Returns:
+  Deduplicated tuple of resolved absolute ``critic_rubric.md`` paths in
+  active pack precedence order.
+
+### `resolve_active_pack_critic_rubrics_safe(workspace_dir: Optional[str], *, state_dir: Optional[Union[str, os.PathLike]] = None, config: Optional[Mapping[str, Any]] = None, plugin_root: Optional[str] = None) -> Tuple[str, ...]`
+
+Resolves active pack ``critic_rubric.md`` paths without raising on invalid config.
+
+Args:
+  workspace_dir: Optional project repository root directory.
+  state_dir: Optional ``.workflow/state`` directory path.
+  config: Optional pre-resolved workflow config dictionary.
+  plugin_root: Optional Makeflow plugin root override.
+
+Returns:
+  Tuple of resolved absolute active pack rubric paths, or ``()`` on empty or
+  unreadable config.
+
 ### `validate_pack_scars_parity(pack_dir: Union[str, os.PathLike], *, pack_id: str = '') -> Optional[ScarParityReport]`
 
 Verifies read-only JSON-to-SQLite parity for one Scar Pack fail-fast.

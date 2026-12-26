@@ -391,6 +391,55 @@ def _render_t45_body_lines(
   return lines
 
 
+def _extract_advisory_diagnostics(
+    review_data: Optional[Mapping[str, Any]],
+) -> List[Mapping[str, Any]]:
+  """Returns structured advisory Scar Pack diagnostics from review JSON when present."""
+  if not isinstance(review_data, Mapping):
+    return []
+  compliance = review_data.get("packCompliance")
+  if not isinstance(compliance, Mapping):
+    return []
+  raw = compliance.get("advisoryDiagnostics")
+  if not isinstance(raw, list):
+    return []
+  return [item for item in raw if isinstance(item, Mapping)]
+
+
+def _render_advisory_pack_warnings_block(
+    advisory_diagnostics: Sequence[Mapping[str, Any]],
+    *,
+    mirror_artifact: bool = True,
+) -> List[str]:
+  """Renders the additive chat guidance block for non-blocking advisory pack warnings/crashes."""
+  items = [d for d in advisory_diagnostics if isinstance(d, Mapping)]
+  if not items:
+    return []
+  mirror_hint = (
+      "Copy `.workflow/state/30_advisory_pack_report.md` verbatim to `<brain>/advisory_pack_report.md` (do not rewrite from context) and summarize every item in chat."
+      if mirror_artifact
+      else "Link `.workflow/state/30_advisory_pack_report.md` and summarize every item in chat."
+  )
+  block: List[str] = [
+      "",
+      "### Advisory Pack Warnings and Crashes",
+      "",
+      f"Sealed report: `.workflow/state/30_advisory_pack_report.md`. {mirror_hint}",
+  ]
+  for item in items:
+    pack_id = str(item.get("packId") or "unknown-pack").strip()
+    kind = str(item.get("kind") or "diagnostic").strip()
+    if kind == "semgrep_finding":
+      loc = f"{item.get('path') or ''}:{item.get('line') or 0}"
+      detail = f"{item.get('ruleId') or ''} at {loc}: {item.get('message') or ''}".strip()
+    elif kind == "gate_failure":
+      detail = f"gate {item.get('gateId') or ''} (exit {item.get('exitCode')}): {item.get('detail') or ''}".strip()
+    else:
+      detail = str(item.get("detail") or "Semgrep engine error.").strip()
+    block.append(f"- `{pack_id}` (`{kind}`): {detail}")
+  return block
+
+
 def render_t42_chat_template(
     nbo_display_format: str = "list",
     *,
@@ -398,6 +447,7 @@ def render_t42_chat_template(
     blockers_count: Optional[int] = None,
     has_nbos: Optional[bool] = None,
     mirror_artifact: bool = True,
+    advisory_diagnostics: Optional[Sequence[Mapping[str, Any]]] = None,
 ) -> str:
   """Renders the canonical Target 42 four-section Blocker Digest chat template.
 
@@ -409,6 +459,8 @@ def render_t42_chat_template(
     has_nbos: Optional flag indicating whether NBOs exist in the review report.
     mirror_artifact: Whether ``review.mirrorArtifact`` is enabled (default
       ``True``) to mirror ``40_critic_review.md`` to ``<brain>/critic_review.md``.
+    advisory_diagnostics: Optional sequence of non-blocking Scar Pack diagnostic
+      mappings from ``packCompliance.advisoryDiagnostics``.
 
   Returns:
     Markdown template string following Section 5.2 of
@@ -449,6 +501,12 @@ def render_t42_chat_template(
           has_nbos=has_nbos,
       ),
   ]
+  if advisory_diagnostics:
+    lines.extend(
+        _render_advisory_pack_warnings_block(
+            advisory_diagnostics, mirror_artifact=mirror_artifact
+        )
+    )
   return "\n".join(lines)
 
 
@@ -459,6 +517,7 @@ def render_t45_chat_template(
     mirror_artifact: bool = True,
     round_num: Optional[int] = None,
     auto_remediate_records: Optional[Sequence[Mapping[str, Any]]] = None,
+    advisory_diagnostics: Optional[Sequence[Mapping[str, Any]]] = None,
 ) -> str:
   """Renders the canonical Target 45 six-pillar review sign-off chat template.
 
@@ -476,6 +535,8 @@ def render_t45_chat_template(
       auto-applied NBO annotations to the current round.
     auto_remediate_records: Optional sequence of applied remediation record
       mappings from ``.workflow/state/40_auto_remediate_state.json``.
+    advisory_diagnostics: Optional sequence of non-blocking Scar Pack diagnostic
+      mappings from ``packCompliance.advisoryDiagnostics``.
 
   Returns:
     Markdown template string following Sections 6.2 and 6.3 of
@@ -510,6 +571,12 @@ def render_t45_chat_template(
   ]
   if records:
     lines.extend(_render_auto_remediate_applied_block(records))
+  if advisory_diagnostics:
+    lines.extend(
+        _render_advisory_pack_warnings_block(
+            advisory_diagnostics, mirror_artifact=mirror_artifact
+        )
+    )
   return "\n".join(lines)
 
 
@@ -552,6 +619,8 @@ def render_review_gate_template(
     if isinstance(raw_nbos, list):
       has_nbos = len(raw_nbos) > 0
 
+  advisory_diagnostics = _extract_advisory_diagnostics(review_data)
+
   if norm_target == "T42":
     return render_t42_chat_template(
         nbo_display_format,
@@ -559,6 +628,7 @@ def render_review_gate_template(
         blockers_count=blockers_count,
         has_nbos=has_nbos,
         mirror_artifact=mirror_artifact,
+        advisory_diagnostics=advisory_diagnostics or None,
     )
   if norm_target == "T45":
     return render_t45_chat_template(
@@ -567,6 +637,7 @@ def render_review_gate_template(
         mirror_artifact=mirror_artifact,
         round_num=round_num,
         auto_remediate_records=auto_remediate_records,
+        advisory_diagnostics=advisory_diagnostics or None,
     )
   return ""
 
