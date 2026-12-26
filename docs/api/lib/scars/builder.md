@@ -93,21 +93,24 @@ Returns:
 
 ## Functions
 
-### `validate_scar_json_record(record: Any, *, file_path: Optional[str] = None, scars_dir: Optional[str] = None, validator: Optional[ScarCandidateValidator] = None) -> List[str]`
+### `validate_scar_json_record(record: Any, *, file_path: Optional[str] = None, scars_dir: Optional[str] = None, validator: Optional[ScarCandidateValidator] = None, pack_mode: bool = False) -> List[str]`
 
-Validate one Makeflow JSON scar object against schema, ontology, and prose rules.
+Validate one Makeflow or Scar Pack JSON scar object against schema, ontology, and prose rules.
 
 Args:
-  record: Decoded JSON object representing one Makeflow synthetic scar.
+  record: Decoded JSON object representing one synthetic scar.
   file_path: Optional path to the JSON source file for filename-to-ID parity.
-  scars_dir: Optional root ``skills/makeflow/data/scars`` directory for
-    primary-language subdirectory parity.
+  scars_dir: Optional root scars directory for primary-language subdirectory
+    parity when ``pack_mode`` is False.
   validator: Optional shared ``ScarCandidateValidator`` instance.
+  pack_mode: When True, validates external/custom Scar Pack records (allowing
+    flat ``scars/<SCAR-ID>.json`` or nested layouts, pack-scoped
+    ``SCAR-<PREFIX>-<NNNN>`` IDs, and non-permissive pack licenses).
 
 Returns:
   List of actionable validation error strings (empty when valid).
 
-### `load_scar_json_files(scars_dir: str) -> Tuple[List[Tuple[str, Dict[str, Any]]], List[str]]`
+### `load_scar_json_files(scars_dir: str, *, pack_mode: bool = False) -> Tuple[List[Tuple[str, Dict[str, Any]]], List[str]]`
 
 Load and validate all per-scar JSON files under ``scars_dir`` deterministically.
 
@@ -116,62 +119,70 @@ Walks ``scars_dir`` in sorted directory and filename order, validates every
 parity, and SPDX license provenance rules, and rejects duplicate IDs.
 
 Args:
-  scars_dir: Directory containing ``<lang>/<SCAR-ID>.json`` scar source files.
+  scars_dir: Directory containing scar JSON source files.
+  pack_mode: When True, validates Scar Pack records without bundled directory
+    or permissive-only license restrictions.
 
 Returns:
   Tuple of ``(loaded_entries, errors)`` where ``loaded_entries`` is a list of
   ``(relative_posix_path, scar_dict)`` tuples sorted by ``scar_id`` ascending.
 
-### `compile_scar_record(record: Dict[str, Any]) -> Dict[str, Any]`
+### `compile_scar_record(record: Dict[str, Any], *, source: str = 'makeflow') -> Dict[str, Any]`
 
 Compile a validated JSON scar record into canonical SQLite column values.
 
-Produces deterministic ``source = 'makeflow'`` column values, ``4fields-v1``
-``raw_hash``, preserved curated ``languages`` and ``keywords``, and enriched
-metadata fields ready for ``upsert_scar`` and drift parity checks.
+Produces deterministic column values, ``4fields-v1`` ``raw_hash``, preserved
+curated ``languages`` and ``keywords``, optional version scope fields, and
+enriched metadata fields ready for ``upsert_scar`` and drift parity checks.
 
 Args:
-  record: Validated Makeflow JSON scar dictionary.
+  record: Validated Makeflow or Scar Pack JSON scar dictionary.
+  source: Stored SQLite ``source`` label (defaults to ``"makeflow"``).
 
 Returns:
   Dictionary containing canonical SQLite column values for ``scars``.
 
-### `check_scars_db_parity(db_path: str, scars_dir: str, *, upstream_dir: Optional[str] = None) -> ScarParityReport`
+### `check_scars_db_parity(db_path: str, scars_dir: str, *, upstream_dir: Optional[str] = None, pack_mode: bool = False) -> ScarParityReport`
 
 Verify 1-to-1 parity between JSON source files and SQLite read-only.
 
 Opens ``db_path`` strictly with SQLite ``?mode=ro`` URI semantics so checking
 drift never creates or mutates the database file. When ``upstream_dir`` is
 provided, verifies 1-to-1 parity across both Makeflow and upstream scar trees
-and all corresponding ``scars_fts`` entries.
+and all corresponding ``scars_fts`` entries. When ``pack_mode`` is True,
+validates and compares Scar Pack JSON sources against ``source = 'pack'``
+SQLite rows.
 
 Args:
   db_path: Filesystem path to the SQLite scars registry database.
-  scars_dir: Directory containing ``<lang>/<SCAR-ID>.json`` Makeflow scars.
+  scars_dir: Directory containing Makeflow or Scar Pack JSON scar files.
   upstream_dir: Optional directory containing ``<lang>/<SCAR-ID>.json``
     upstream scars.
+  pack_mode: When True, checks Scar Pack JSON files against pack DB rows.
 
 Returns:
   Frozen ``ScarParityReport`` detailing validation, row, and FTS5 parity.
 
-### `build_scars_db(db_path: str, scars_dir: str, *, upstream_dir: Optional[str] = None, vacuum: bool = True, allow_empty_upstream: bool = False) -> ScarBuildResult`
+### `build_scars_db(db_path: str, scars_dir: str, *, upstream_dir: Optional[str] = None, vacuum: bool = True, allow_empty_upstream: bool = False, pack_mode: bool = False) -> ScarBuildResult`
 
 Validate JSON scars and deterministically compile them into SQLite.
 
 When ``upstream_dir`` is provided, compiles a complete database from scratch
 out of both Makeflow and upstream JSON trees into an atomic temporary SQLite
 file and promotes it via ``os.replace``, even if ``db_path`` does not exist
-yet. When ``upstream_dir`` is None, compiles Makeflow scars in place while
-preserving existing ``source = 'upstream'`` rows untouched.
+yet. When ``upstream_dir`` is None, compiles Makeflow scars (or Scar Pack
+scars when ``pack_mode`` is True) while keeping rows and FTS5 synchronized.
 
 Args:
   db_path: Filesystem path to the target SQLite scars registry database.
-  scars_dir: Directory containing ``<lang>/<SCAR-ID>.json`` Makeflow scars.
+  scars_dir: Directory containing Makeflow or Scar Pack JSON scar files.
   upstream_dir: Optional directory containing ``<lang>/<SCAR-ID>.json``
     upstream scars and optional ``_sync_meta.json``.
   vacuum: When True (default), executes SQLite ``VACUUM`` before updating
     ``meta.db_size_bytes``.
   allow_empty_upstream: When True, permits zero JSON files in ``upstream_dir``.
+  pack_mode: When True, compiles Scar Pack JSON files with ``source='pack'``
+    and relaxes bundled-only layout and permissive-license restrictions.
 
 Returns:
   Frozen ``ScarBuildResult`` summarizing upserted, pruned, and final DB stats.

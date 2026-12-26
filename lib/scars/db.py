@@ -70,6 +70,7 @@ from lib.scars.schema import (
     _SIMPLE_ENGLISH_COMPLETE_SQL,
     _TIER_SCOPE_PREFIXES,
     _UNVETTED_COMPLETE_SQL,
+    _VERSION_SCOPE_COLUMN_DEFS,
     _migrate_missing_curation_columns,
     _rebuild_scars_not_null_table,
     _serialize_json_list_field,
@@ -83,9 +84,11 @@ from lib.scars.schema import (
     normalize_enforced_by,
     normalize_lifecycle,
     normalize_provenance_field,
+    normalize_version_scope_field,
     update_db_size_meta,
     validate_lifecycle_enforcement,
     validate_provenance_fields,
+    validate_version_scope_fields,
 )
 from lib.scars.session import (
     _IN_MEMORY_LOADED_SCARS,
@@ -148,6 +151,7 @@ __all__ = [
     "normalize_enforced_by",
     "normalize_lifecycle",
     "normalize_provenance_field",
+    "normalize_version_scope_field",
     "partition_session_scars",
     "populate_scars_fts",
     "query_scars",
@@ -167,5 +171,6 @@ __all__ = [
     "upsert_scar",
     "validate_lifecycle_enforcement",
     "validate_provenance_fields",
+    "validate_version_scope_fields",
     "verify_scar_transformation",
 ]

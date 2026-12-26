@@ -41,10 +41,12 @@ from lib.scars.schema import (
     normalize_enforced_by,
     normalize_lifecycle,
     normalize_provenance_field,
+    normalize_version_scope_field,
     populate_scars_fts,
     update_db_size_meta,
     validate_lifecycle_enforcement,
     validate_provenance_fields,
+    validate_version_scope_fields,
 )
 from lib.scars.upstream_json import (
     has_control_chars,
@@ -78,7 +80,14 @@ USER_SCAR_JSON_FIELDS: Tuple[str, ...] = (
     "active",
 )
 
-_ALLOWED_USER_SCAR_KEYS = frozenset(USER_SCAR_JSON_FIELDS)
+OPTIONAL_USER_SCAR_JSON_FIELDS: Tuple[str, ...] = (
+    "applies_versions",
+    "superseded_in",
+)
+
+_ALLOWED_USER_SCAR_KEYS = frozenset(USER_SCAR_JSON_FIELDS) | frozenset(
+    OPTIONAL_USER_SCAR_JSON_FIELDS
+)
 _PHASE_TARGET_RE = re.compile(r"\btarget\s+(\d+)\b", re.IGNORECASE)
 _SEARCH_TOKEN_RE = re.compile(r"[A-Za-z0-9_-]+")
 
@@ -220,7 +229,7 @@ def format_user_scar_json(row: Mapping[str, Any]) -> Dict[str, Any]:
   raw_active = row.get("active")
   active_val = 1 if raw_active is None else int(raw_active)
 
-  return {
+  formatted = {
       "id": clean_id,
       "title": str(row.get("title") or "").strip(),
       "category": str(row.get("category") or "").strip().upper(),
@@ -251,6 +260,17 @@ def format_user_scar_json(row: Mapping[str, Any]) -> Dict[str, Any]:
       "enforced_by": normalize_enforced_by(row.get("enforced_by")),
       "active": active_val,
   }
+  applies_versions = normalize_version_scope_field(
+      row.get("applies_versions"), "applies_versions"
+  )
+  superseded_in = normalize_version_scope_field(
+      row.get("superseded_in"), "superseded_in"
+  )
+  if applies_versions is not None:
+    formatted["applies_versions"] = applies_versions
+  if superseded_in is not None:
+    formatted["superseded_in"] = superseded_in
+  return formatted
 
 
 def build_new_scar_template(
@@ -445,6 +465,13 @@ def validate_user_scar_payload(
           payload.get("reference_url"),
           scar_id=scar_id,
           require_permissive_license=False,
+      )
+  )
+  errors.extend(
+      validate_version_scope_fields(
+          payload.get("applies_versions"),
+          payload.get("superseded_in"),
+          scar_id=scar_id,
       )
   )
 
@@ -811,6 +838,12 @@ def _build_upsert_record(
       "reference_url": normalize_provenance_field(
           payload.get("reference_url"), "reference_url"
       ),
+      "applies_versions": normalize_version_scope_field(
+          payload.get("applies_versions"), "applies_versions"
+      ),
+      "superseded_in": normalize_version_scope_field(
+          payload.get("superseded_in"), "superseded_in"
+      ),
       "lifecycle": normalize_lifecycle(payload.get("lifecycle", LIFECYCLE_ACTIVE)),
       "enforced_by": normalize_enforced_by(payload.get("enforced_by")),
       "active": active_val,
@@ -891,6 +924,7 @@ class UserScarDatabaseManager:
         agent=agent,
         home_dir=home_dir,
         plugin_root=plugin_root,
+        include_packs=False,
     )
     if self.tier == "project":
       if not self.locations.project_db:

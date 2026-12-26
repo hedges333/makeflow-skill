@@ -30,6 +30,8 @@ Attributes:
     workspace directory was supplied.
   user_db: Active agent user-wide SQLite scar database path.
   bundled_db: Built-in bundled SQLite scar database path under ``plugin_root``.
+  pack_databases: Ordered, deduplicated tuple of existing active Scar Pack
+    ``scars_registry.db`` paths prepended ahead of ``scars.databases``.
 
 #### `ScarLocations.to_dict(self) -> Dict[str, Any]`
 
@@ -37,19 +39,22 @@ Serialize resolved scar locations into a JSON-friendly dictionary.
 
 Returns:
   Dictionary exposing built-in process scar paths, canonical tier paths,
-  and ordered configured/existing SQLite database lists.
+  active pack databases, and ordered configured/existing SQLite database
+  lists.
 
 ## Functions
 
-### `resolve_scar_locations(workspace_dir: Optional[str] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, config: Optional[Dict[str, Any]] = None, *, context: Optional[PathContext] = None) -> ScarLocations`
+### `resolve_scar_locations(workspace_dir: Optional[str] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, config: Optional[Dict[str, Any]] = None, *, context: Optional[PathContext] = None, ticket_files: Optional[Iterable[str]] = None, scope_phase: str = 'auto', target_languages: Optional[Iterable[str]] = None, include_packs: bool = True, state_dir: Optional[str] = None) -> ScarLocations`
 
 Resolve all built-in process scar files and ordered SQLite scar databases.
 
 Standard configuration cascade supplies ``scars.databases`` from the
-highest-precedence config layer defining it. ``MAKEFILE_WORKFLOW_SCAR_DBS``
-inserts immediately before the bundled registry entry (or appends when the
-bundled entry was omitted). ``MAKEFLOW_SCARS_DB`` prepends as the highest
-precedence database when set.
+highest-precedence config layer defining it. Active matching Scar Pack
+``scars_registry.db`` files prepend automatically ahead of ``scars.databases``
+in pack precedence order. ``MAKEFILE_WORKFLOW_SCAR_DBS`` inserts immediately
+before the bundled registry entry (or appends when the bundled entry was
+omitted). ``MAKEFLOW_SCARS_DB`` prepends as the highest precedence database
+when set.
 
 Args:
   workspace_dir: Optional project repository root directory.
@@ -58,6 +63,15 @@ Args:
   plugin_root: Optional Makeflow plugin root directory override.
   config: Optional pre-resolved workflow configuration dictionary.
   context: Optional bundled ``PathContext`` overriding legacy path kwargs.
+  ticket_files: Optional explicit ticket-scoped file paths for polyglot pack
+    activation.
+  scope_phase: Automatic ticket file collection mode (``"auto"``, ``"plan"``,
+    or ``"diff"``) when ``ticket_files`` is omitted.
+  target_languages: Optional queried language filter(s) used as Target 15
+    fallback when no ticket files exist yet.
+  include_packs: When True (default), prepends active matching Scar Pack
+    ``scars_registry.db`` files ahead of ``scars.databases``.
+  state_dir: Optional ``.workflow/state`` directory path override.
 
 Returns:
   Frozen ``ScarLocations`` instance with canonical process and SQLite paths.

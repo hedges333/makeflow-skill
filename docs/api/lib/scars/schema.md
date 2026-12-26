@@ -96,6 +96,36 @@ Args:
 Returns:
   List of diagnostic error strings (empty when valid).
 
+### `normalize_version_scope_field(value: Any, field_name: str) -> Optional[str]`
+
+Normalize an optional single-line version scope field.
+
+Args:
+  value: Candidate version scope value (``applies_versions`` or
+    ``superseded_in``).
+  field_name: Column name used in error diagnostics.
+
+Returns:
+  Stripped non-empty string, or None when ``value`` is None or whitespace.
+
+Raises:
+  ValueError: If ``value`` is neither None nor a string.
+
+### `validate_version_scope_fields(applies_versions: Any, superseded_in: Any, *, scar_id: Optional[str] = None) -> List[str]`
+
+Validate optional per-scar version scope fields.
+
+Accepts ``None``, empty/whitespace strings (normalized to ``None``), or
+single-line version expression strings without control characters.
+
+Args:
+  applies_versions: Optional version range expression string or None.
+  superseded_in: Optional superseding version string or None.
+  scar_id: Optional scar ID used to prefix diagnostic messages.
+
+Returns:
+  List of diagnostic error strings (empty when valid).
+
 ### `validate_lifecycle_enforcement(lifecycle: Any, enforced_by: Any, *, scar_id: Optional[str] = None) -> List[str]`
 
 Validate invariants between ``lifecycle`` and ``enforced_by``.

@@ -10,6 +10,7 @@ import re
 import string
 from typing import Any, Dict, List, Optional
 
+from lib.scars.schema import validate_version_scope_fields
 from lib.scars.spans import (
     _strip_protected_and_inline_code,
     extract_protected_spans,
@@ -331,5 +332,13 @@ class ScarCandidateValidator:
       errors.extend(
           _check_socratic_probe_questions(probe_val.strip(), scar_id)
       )
+
+    errors.extend(
+        validate_version_scope_fields(
+            candidate.get("applies_versions"),
+            candidate.get("superseded_in"),
+            scar_id=scar_id,
+        )
+    )
 
     return errors

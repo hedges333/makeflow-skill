@@ -2076,15 +2076,30 @@ def handle_tools_call(request_id, tool_name, arguments):
         }
       db_paths = [explicit_abs]
     else:
-      db_paths = (
-          resolve_scars_db_paths(
-              db_path=None,
-              config=cfg,
-              context=ctx,
+      phase_lower = str(workflow_phase or "").strip().lower()
+      scope_phase = (
+          "plan"
+          if (
+              mf_target in (15, 20)
+              or any(tok in phase_lower for tok in ("15", "20", "archaeology", "plan"))
           )
-          if resolve_scars_db_paths is not None
-          else []
+          else "auto"
       )
+      target_langs = (language,) if language else None
+      try:
+        db_paths = (
+            resolve_scars_db_paths(
+                db_path=None,
+                config=cfg,
+                context=ctx,
+                scope_phase=scope_phase,
+                target_languages=target_langs,
+            )
+            if resolve_scars_db_paths is not None
+            else []
+        )
+      except ValueError as exc:
+        return _error_result(request_id, str(exc))
 
     if not db_paths:
       fallback_path = resolve_scars_db_path(

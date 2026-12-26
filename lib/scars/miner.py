@@ -2190,13 +2190,15 @@ class ScarMinerScript(BaseScript):
               workspace_dir=ws,
               agent=ns.agent,
               home_dir=ns.home,
-          )
+          ),
+          include_packs=False,
       )
       assert locations.project_db is not None
       return locations.project_db
     if ns.tier == "user":
       locations = resolve_scar_locations(
-          context=PathContext(agent=ns.agent, home_dir=ns.home)
+          context=PathContext(agent=ns.agent, home_dir=ns.home),
+          include_packs=False,
       )
       return locations.user_db
     if not ns.custom_db or not ns.custom_db.strip():

@@ -76,7 +76,7 @@ Raises:
     points to an existing directory, or lifecycle/provenance/curation flags
     fail validation.
 
-### `set_scar_lifecycle_in_db(db_path: str, scar_id: str, lifecycle: str, *, enforced_by: Optional[str] = None, conn: Optional[sqlite3.Connection] = None, vacuum: bool = False) -> Dict[str, Any]`
+### `set_scar_lifecycle_in_db(db_path: str, scar_id: str, lifecycle: str, *, enforced_by: Optional[str] = None, superseded_in: Any = _UNSET, conn: Optional[sqlite3.Connection] = None, vacuum: bool = False) -> Dict[str, Any]`
 
 Atomically update a scar's operational lifecycle, rebuild FTS5, and refresh DB size metadata.
 
@@ -84,6 +84,8 @@ Acts as the single shared SQLite mutation path for lifecycle transitions
 across all scar CLIs and stores so ``scars``, ``scars_fts``, and
 ``meta.db_size_bytes`` never drift. Sets ``vetted = 1`` automatically when
 transitioning to ``lifecycle = 'automated'`` or ``lifecycle = 'hybrid'``.
+Preserves existing ``applies_versions`` and ``superseded_in`` history unless
+``superseded_in`` is explicitly supplied.
 
 Args:
   db_path: Filesystem path to the target SQLite scars database (or
@@ -94,6 +96,9 @@ Args:
   enforced_by: Deterministic enforcement reference (required when
     ``lifecycle`` is ``hybrid`` or ``automated``; must be empty or None
     otherwise).
+  superseded_in: Optional superseding version string recorded without
+    deleting history when retiring a scar to ``dormant``. Leave omitted to
+    preserve the existing stored value.
   conn: Optional open SQLite connection owned by the caller. When provided,
     this helper reuses it without closing it. The connection must not already
     have an active transaction (``conn.in_transaction`` must be False)
@@ -103,12 +108,13 @@ Args:
 
 Returns:
   Dictionary with ``id``, ``db_path``, ``lifecycle``, ``enforced_by``, and
-  ``db_size_bytes``.
+  ``db_size_bytes``, plus ``superseded_in`` when ``superseded_in`` is
+  explicitly supplied.
 
 Raises:
-  ValueError: If ``db_path``, ``scar_id``, ``lifecycle``, or ``enforced_by``
-    is invalid, if ``db_path`` does not exist on disk (when ``conn`` is None),
-    or if ``scar_id`` does not exist in ``scars``.
+  ValueError: If ``db_path``, ``scar_id``, ``lifecycle``, ``enforced_by``,
+    or ``superseded_in`` is invalid, if ``db_path`` does not exist on disk
+    (when ``conn`` is None), or if ``scar_id`` does not exist in ``scars``.
   sqlite3.OperationalError: If a caller-supplied ``conn`` already has an
     active transaction or another SQLite operational failure occurs.
 

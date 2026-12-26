@@ -96,12 +96,14 @@ Raises:
   YamlParseError: When the YAML text is syntactically invalid or does not
     decode to a mapping object.
 
-### `discover_semgrep_rule_files(rules_dir: str = DEFAULT_RULES_DIR) -> List[str]`
+### `discover_semgrep_rule_files(rules_dir: str = DEFAULT_RULES_DIR, *, exclude_dirs: Optional[Iterable[str]] = None) -> List[str]`
 
 Returns sorted absolute paths to all ``*.yaml`` / ``*.yml`` rule files.
 
 Args:
-  rules_dir: Root directory containing ``<lang>/<SCAR-ID>.yaml`` files.
+  rules_dir: Root directory containing Semgrep YAML rule files.
+  exclude_dirs: Optional iterable of directory names to prune recursively
+    during discovery (for example ``PACK_NON_RULE_DIRS``).
 
 Returns:
   Sorted list of absolute rule file paths (empty when directory is absent).
@@ -167,3 +169,22 @@ Args:
 Returns:
   Immutable ``SemgrepValidationResult`` containing validated rule summaries,
   actionable error diagnostics, or a skip reason when no YAML parser is installed.
+
+### `validate_pack_semgrep_rules(rules_dir: str, *, allow_empty: bool = False) -> SemgrepValidationResult`
+
+Validates Scar Pack Semgrep YAML rule files across flexible pack layouts.
+
+Supports ``rules/<lang>/*.yaml``, ``rules/common/*.yaml``, and flat
+``rules/*.yaml`` layouts while skipping non-rule fixture directories
+(``PACK_NON_RULE_DIRS``). Allows custom rule IDs and non-MIT pack licenses
+while enforcing YAML syntax, non-empty ``rules`` lists, unique rule IDs,
+valid ``languages``, ``severity``, ``message``, and pattern clauses.
+
+Args:
+  rules_dir: Path to a Scar Pack ``rules/`` directory.
+  allow_empty: When True, returns a valid empty result if ``rules_dir``
+    contains zero ``*.yaml`` / ``*.yml`` rule files.
+
+Returns:
+  Immutable ``SemgrepValidationResult`` containing validated rule summaries,
+  errors, or a skip reason when no YAML parser is installed.

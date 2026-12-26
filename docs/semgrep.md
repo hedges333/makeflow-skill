@@ -8,9 +8,9 @@ You can add local rule directories, third-party packs, Semgrep Registry packs, a
 
 ---
 
-## 1. Four-Tier Rule Discovery Architecture
+## 1. Five-Tier Rule Discovery Architecture
 
-Makeflow resolves Semgrep rule packs across four tiers:
+Makeflow resolves Semgrep rule packs across five tiers:
 
 1. **Project-local tier (auto-discovered)**: `<workspace>/.workflow/rules/<lang>/<SCAR-ID>.yaml` (plus optional `universal/`).
    Commit this directory in your repository for project-specific or team-wide rules.
@@ -19,9 +19,12 @@ Makeflow resolves Semgrep rule packs across four tiers:
 3. **Custom configured packs and opt-in Pro/Registry rules**: `semgrep.extraRuleDirs`, `semgrep.extraConfigs`, and `semgrep.enablePro`.
    Both `extraRuleDirs` and `extraConfigs` union across user-global config, project-local `.workflow/config.json`, and `MAKEFILE_WORKFLOW_SEMGREP_*` environment variables.
 4. **Bundled Tier 1 MIT rules**: `<plugin_root>/skills/makeflow/data/rules/<lang>/<SCAR-ID>.yaml`.
+5. **Active Scar Pack rules (opt-in)**: `<pack-dir>/rules/` from active matching Scar Packs configured under `packs.*` or `.workflow/state/ticket_packs.json`.
 
 Auto-discovered tiers (`.workflow/rules/` and `<agent_plugin_data>/rules/`) load automatically when present and skip quietly when absent.
 Configured paths in `semgrep.extraRuleDirs` and local entries in `semgrep.extraConfigs` fail closed with status `ERROR` if any path does not exist on disk.
+Active Scar Packs honor per-pack and global `packs.enforcement`: `"strict"` fails closed on `ERROR`-severity pack findings, while `"advisory"` (and non-`ERROR` strict findings) report without blocking progression.
+Inactive, language-mismatched, or `includePaths`-excluded packs contribute zero Semgrep rules.
 
 ---
 

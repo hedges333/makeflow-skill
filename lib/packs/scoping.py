@@ -744,4 +744,23 @@ def validate_configured_packs_for_target15(
     PackValidationError: If any configured pack fails validation.
   """
   ctx = resolve_path_context(context, workspace_dir=workspace_dir)
-  return resolve_stacked_packs(state_dir=state_dir, context=ctx, env=env)
+  discovery = resolve_stacked_packs(state_dir=state_dir, context=ctx, env=env)
+  if discovery.is_noop:
+    return discovery
+
+  from lib.packs.mounting import (
+      validate_pack_scars_parity,
+      validate_pack_semgrep_rules_for_target15,
+  )
+
+  eff_ws = (
+      safe_abspath(expand_user_path(ctx.workspace_dir, home_dir=ctx.home_dir))
+      if ctx.workspace_dir
+      else None
+  )
+  for pack in discovery.stacked_packs:
+    validate_pack_scars_parity(pack.pack_dir, pack_id=pack.manifest.id)
+    validate_pack_semgrep_rules_for_target15(
+        pack, repo_root=eff_ws, env=env
+    )
+  return discovery

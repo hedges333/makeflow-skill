@@ -25,6 +25,9 @@ Attributes:
   line: 1-based starting line number of the match.
   severity: Diagnostic severity (``ERROR``, ``WARNING``, or ``INFO``).
   message: Human-readable rule violation message.
+  pack_id: Optional owning Scar Pack ID when emitted by an active Scar Pack.
+  enforcement: Optional effective enforcement mode (``"strict"`` or
+    ``"advisory"``) when emitted by an active Scar Pack.
 
 #### `SemgrepFinding.to_dict(self) -> Dict[str, Any]`
 
@@ -32,7 +35,7 @@ Serializes this finding to a JSON-ready dictionary.
 
 Returns:
   Dictionary containing ``rule_id``, ``scar_id``, ``path``, ``line``,
-  ``severity``, and ``message``.
+  ``severity``, ``message``, and optional pack attribution keys.
 
 ### `class SemgrepRunResult`
 
@@ -43,21 +46,26 @@ Attributes:
     ``SKIPPED_MISSING_SEMGREP``, or ``ERROR``).
   languages: Sorted tuple of detected target languages.
   rule_packs: Sorted tuple of local rule pack paths selected for scanning.
-  findings: Tuple of detected ``SemgrepFinding`` records.
+  findings: Tuple of blocking ``SemgrepFinding`` records.
   errors: Tuple of execution or engine error messages.
   semgrep_path: Resolved ``semgrep`` executable path, or empty string.
   install_instructions: Actionable install instructions when ``semgrep`` is
     missing.
   extra_configs: Tuple of opt-in remote Registry or Pro ``--config`` specs.
   pro_enabled: True when Semgrep Pro Engine (``--pro``) was explicitly enabled.
+  advisory_findings: Tuple of non-blocking Scar Pack ``SemgrepFinding``
+    records (advisory packs or non-ERROR findings in strict packs).
+  active_packs: Tuple of active Scar Pack IDs whose rules mounted for this scan.
+  skipped_packs: Tuple of skipped or disabled Scar Pack IDs.
 
 #### `SemgrepRunResult.to_dict(self) -> Dict[str, Any]`
 
 Serializes this scan result to a JSON-ready dictionary.
 
 Returns:
-  Dictionary with status, detected languages, rule packs, findings, errors,
-  executable path, install instructions, extra configs, and Pro toggle.
+  Dictionary with status, detected languages, rule packs, blocking and
+  advisory findings, pack summaries, errors, executable path, install
+  instructions, extra configs, and Pro toggle.
 
 ### `class SemgrepCheckScript(BaseScript)`
 
@@ -226,16 +234,20 @@ Returns:
   Sorted tuple of absolute language pack directory paths containing at least
   one ``*.yaml`` or ``*.yml`` rule file.
 
-### `run_semgrep_scan(targets: Union[str, os.PathLike, Iterable[Union[str, os.PathLike]]], *, repo_root: Optional[str] = None, rules_dir: str = DEFAULT_RULES_DIR, languages: Optional[Sequence[str]] = None, semgrep_path: Optional[str] = None, env: Optional[Mapping[str, str]] = None, timeout: float = DEFAULT_SEMGREP_TIMEOUT_SECONDS, extra_rule_dirs: Sequence[str] = (), extra_configs: Sequence[str] = (), enable_pro: bool = False, include_default_tiers: bool = True, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, jobs: Optional[Union[str, int]] = None, max_concurrent_runs: Optional[Union[str, int]] = None, rule_timeout_seconds: Optional[float] = None, lock_wait_seconds: Optional[float] = None, lock_dir: Optional[str] = None, use_host_pool: bool = True) -> SemgrepRunResult`
+### `run_semgrep_scan(targets: Union[str, os.PathLike, Iterable[Union[str, os.PathLike]]], *, repo_root: Optional[str] = None, rules_dir: str = DEFAULT_RULES_DIR, languages: Optional[Sequence[str]] = None, semgrep_path: Optional[str] = None, env: Optional[Mapping[str, str]] = None, timeout: float = DEFAULT_SEMGREP_TIMEOUT_SECONDS, extra_rule_dirs: Sequence[str] = (), extra_configs: Sequence[str] = (), enable_pro: bool = False, include_default_tiers: bool = True, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, jobs: Optional[Union[str, int]] = None, max_concurrent_runs: Optional[Union[str, int]] = None, rule_timeout_seconds: Optional[float] = None, lock_wait_seconds: Optional[float] = None, lock_dir: Optional[str] = None, use_host_pool: bool = True, config: Optional[Mapping[str, Any]] = None, include_packs: bool = True, ticket_files: Optional[Iterable[str]] = None, state_dir: Optional[str] = None) -> SemgrepRunResult`
 
-Executes Makeflow Semgrep automated-scar and user-configured rules against ``targets``.
+Executes Makeflow Semgrep automated-scar, Scar Pack, and user-configured rules against ``targets``.
 
 Defaults to offline execution across ``.workflow/rules``,
-``<agent_plugin_data>/rules``, bundled Tier 1 rules, and configured
-``extra_rule_dirs``. Applies hardware-scaled ``-j`` and explicit ``--timeout``
-flags and forces ``-j 1`` for 4 or fewer target files. Launches ``semgrep``
-via ``subprocess.Popen`` under the host-wide ``pools/semgrep`` atomic pool and
-a scoped main-thread ``SignalTrap``. Terminates and reaps the child process
+``<agent_plugin_data>/rules``, bundled Tier 1 rules, configured
+``extra_rule_dirs``, and active matching Scar Pack ``rules/`` directories.
+Active packs respect per-pack and global ``packs.enforcement``: ``"strict"``
+fails closed on ``ERROR``-severity pack findings while ``"advisory"`` (and
+non-``ERROR`` strict findings) report without blocking progression.
+Applies hardware-scaled ``-j`` and explicit ``--timeout`` flags and forces
+``-j 1`` for 4 or fewer target files. Launches ``semgrep`` via
+``subprocess.Popen`` under the host-wide ``pools/semgrep`` atomic pool and a
+scoped main-thread ``SignalTrap``. Terminates and reaps the child process
 with ``SIGKILL`` escalation before releasing the slot. Restores prior OS
 ``SIGINT`` and ``SIGTERM`` handlers on return. Opt-in ``enable_pro`` and
 remote Registry ``extra_configs`` pass ``--pro`` and allowlisted Semgrep auth
@@ -269,12 +281,19 @@ Args:
   lock_dir: Optional root lock directory override for ``pools/semgrep``.
   use_host_pool: When True, acquires a host-wide ``pools/semgrep`` slot before
     spawning ``semgrep``.
+  config: Optional pre-resolved workflow configuration dictionary used for
+    active Scar Pack discovery.
+  include_packs: When True (default), auto-mounts active matching Scar Pack
+    ``rules/`` directories with strict vs advisory enforcement.
+  ticket_files: Optional explicit ticket-scoped relative file paths for pack
+    activation.
+  state_dir: Optional ``.workflow/state`` directory path for pack discovery.
 
 Returns:
-  Immutable ``SemgrepRunResult`` capturing scan status, findings, or safe
-  missing-tool fallback guidance.
+  Immutable ``SemgrepRunResult`` capturing scan status, blocking and advisory
+  findings, active/skipped packs, or safe missing-tool fallback guidance.
 
-### `validate_rules_with_semgrep(rules_dir: str = DEFAULT_RULES_DIR, *, repo_root: Optional[str] = None, semgrep_path: Optional[str] = None, env: Optional[Mapping[str, str]] = None, timeout: float = DEFAULT_SEMGREP_TIMEOUT_SECONDS, max_concurrent_runs: Optional[Union[str, int]] = None, rule_timeout_seconds: Optional[float] = None, lock_wait_seconds: Optional[float] = None, lock_dir: Optional[str] = None, use_host_pool: bool = True) -> Tuple[str, Tuple[str, ...]]`
+### `validate_rules_with_semgrep(rules_dir: str = DEFAULT_RULES_DIR, *, repo_root: Optional[str] = None, semgrep_path: Optional[str] = None, env: Optional[Mapping[str, str]] = None, timeout: float = DEFAULT_SEMGREP_TIMEOUT_SECONDS, max_concurrent_runs: Optional[Union[str, int]] = None, rule_timeout_seconds: Optional[float] = None, lock_wait_seconds: Optional[float] = None, lock_dir: Optional[str] = None, use_host_pool: bool = True, exclude_non_rule_dirs: bool = False) -> Tuple[str, Tuple[str, ...]]`
 
 Compiles and validates local Semgrep rule packs or a single rule file offline via ``semgrep scan``.
 
@@ -286,8 +305,8 @@ the child process with ``SIGKILL`` escalation before releasing the slot.
 Restores prior OS ``SIGINT`` and ``SIGTERM`` handlers when validation returns.
 
 Args:
-  rules_dir: Root directory containing ``<lang>/<SCAR-ID>.yaml`` files, or a
-    single ``*.yaml`` / ``*.yml`` Semgrep rule file path.
+  rules_dir: Root directory containing Semgrep YAML rule files, or a single
+    ``*.yaml`` / ``*.yml`` Semgrep rule file path.
   repo_root: Optional repository root directory checked for ``.venv/bin``.
   semgrep_path: Optional explicit path to the ``semgrep`` executable.
   env: Optional environment mapping overriding ``os.environ``.
@@ -298,6 +317,10 @@ Args:
   lock_dir: Optional root lock directory override for ``pools/semgrep``.
   use_host_pool: When True, acquires a host-wide ``pools/semgrep`` slot before
     spawning ``semgrep``.
+  exclude_non_rule_dirs: When True on a directory, excludes non-rule fixture
+    subdirectories (``PACK_NON_RULE_DIRS``) and passes discovered rule files
+    explicitly to ``--config`` so Scar Pack test fixtures do not break
+    offline compilation.
 
 Returns:
   Tuple ``(status, errors)`` where ``status`` is ``"PASSED"``,

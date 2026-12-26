@@ -50,9 +50,11 @@ from lib.guards.semgrep_rules import (
     EXTERNAL_LANGUAGE_DIR_ALIASES,
     EXTERNAL_NON_RULE_DIRS,
     GENERIC_SEMGREP_LANGUAGES,
+    PACK_NON_RULE_DIRS,
     SEMGREP_LANGUAGE_ALIASES,
     discover_semgrep_rule_files,
     extract_rule_file_languages,
+    validate_pack_semgrep_rules,
     validate_semgrep_rules,
 )
 from lib.optional_tools import (
@@ -357,6 +359,9 @@ class SemgrepFinding:
     line: 1-based starting line number of the match.
     severity: Diagnostic severity (``ERROR``, ``WARNING``, or ``INFO``).
     message: Human-readable rule violation message.
+    pack_id: Optional owning Scar Pack ID when emitted by an active Scar Pack.
+    enforcement: Optional effective enforcement mode (``"strict"`` or
+      ``"advisory"``) when emitted by an active Scar Pack.
   """
 
   rule_id: str
@@ -365,15 +370,17 @@ class SemgrepFinding:
   line: int
   severity: str
   message: str
+  pack_id: str = ""
+  enforcement: str = ""
 
   def to_dict(self) -> Dict[str, Any]:
     """Serializes this finding to a JSON-ready dictionary.
 
     Returns:
       Dictionary containing ``rule_id``, ``scar_id``, ``path``, ``line``,
-      ``severity``, and ``message``.
+      ``severity``, ``message``, and optional pack attribution keys.
     """
-    return {
+    payload: Dict[str, Any] = {
         "rule_id": self.rule_id,
         "scar_id": self.scar_id,
         "path": self.path,
@@ -381,6 +388,11 @@ class SemgrepFinding:
         "severity": self.severity,
         "message": self.message,
     }
+    if self.pack_id:
+      payload["pack_id"] = self.pack_id
+    if self.enforcement:
+      payload["enforcement"] = self.enforcement
+    return payload
 
 
 @dataclass(frozen=True)
@@ -392,13 +404,17 @@ class SemgrepRunResult:
       ``SKIPPED_MISSING_SEMGREP``, or ``ERROR``).
     languages: Sorted tuple of detected target languages.
     rule_packs: Sorted tuple of local rule pack paths selected for scanning.
-    findings: Tuple of detected ``SemgrepFinding`` records.
+    findings: Tuple of blocking ``SemgrepFinding`` records.
     errors: Tuple of execution or engine error messages.
     semgrep_path: Resolved ``semgrep`` executable path, or empty string.
     install_instructions: Actionable install instructions when ``semgrep`` is
       missing.
     extra_configs: Tuple of opt-in remote Registry or Pro ``--config`` specs.
     pro_enabled: True when Semgrep Pro Engine (``--pro``) was explicitly enabled.
+    advisory_findings: Tuple of non-blocking Scar Pack ``SemgrepFinding``
+      records (advisory packs or non-ERROR findings in strict packs).
+    active_packs: Tuple of active Scar Pack IDs whose rules mounted for this scan.
+    skipped_packs: Tuple of skipped or disabled Scar Pack IDs.
   """
 
   status: str
@@ -410,19 +426,26 @@ class SemgrepRunResult:
   install_instructions: str = ""
   extra_configs: Tuple[str, ...] = ()
   pro_enabled: bool = False
+  advisory_findings: Tuple[SemgrepFinding, ...] = ()
+  active_packs: Tuple[str, ...] = ()
+  skipped_packs: Tuple[str, ...] = ()
 
   def to_dict(self) -> Dict[str, Any]:
     """Serializes this scan result to a JSON-ready dictionary.
 
     Returns:
-      Dictionary with status, detected languages, rule packs, findings, errors,
-      executable path, install instructions, extra configs, and Pro toggle.
+      Dictionary with status, detected languages, rule packs, blocking and
+      advisory findings, pack summaries, errors, executable path, install
+      instructions, extra configs, and Pro toggle.
     """
     return {
         "status": self.status,
         "languages": list(self.languages),
         "rule_packs": list(self.rule_packs),
         "findings": [f.to_dict() for f in self.findings],
+        "advisory_findings": [f.to_dict() for f in self.advisory_findings],
+        "active_packs": list(self.active_packs),
+        "skipped_packs": list(self.skipped_packs),
         "errors": list(self.errors),
         "semgrep_path": self.semgrep_path,
         "install_instructions": self.install_instructions,
@@ -1106,6 +1129,34 @@ def _run_semgrep_subprocess(
         lease.release()
 
 
+def _derive_explicit_ticket_files(
+    target_list: Sequence[str],
+    active_root: str,
+) -> Optional[Tuple[str, ...]]:
+  """Returns normalized repo-relative POSIX paths when ``target_list`` contains only explicit files."""
+  if not target_list:
+    return None
+  resolved_root = os.path.realpath(active_root)
+  rel_files: List[str] = []
+  for raw_target in target_list:
+    abs_target = (
+        os.path.abspath(raw_target)
+        if os.path.isabs(raw_target)
+        else os.path.abspath(os.path.join(active_root, raw_target))
+    )
+    if not os.path.isfile(abs_target):
+      return None
+    real_target = os.path.realpath(abs_target)
+    try:
+      rel = os.path.relpath(real_target, resolved_root).replace(os.sep, "/")
+    except ValueError:
+      return None
+    if rel == ".." or rel.startswith("../"):
+      return None
+    rel_files.append(rel)
+  return tuple(sorted(set(rel_files))) if rel_files else None
+
+
 def run_semgrep_scan(
     targets: Union[str, os.PathLike, Iterable[Union[str, os.PathLike]]],
     *,
@@ -1128,15 +1179,23 @@ def run_semgrep_scan(
     lock_wait_seconds: Optional[float] = None,
     lock_dir: Optional[str] = None,
     use_host_pool: bool = True,
+    config: Optional[Mapping[str, Any]] = None,
+    include_packs: bool = True,
+    ticket_files: Optional[Iterable[str]] = None,
+    state_dir: Optional[str] = None,
 ) -> SemgrepRunResult:
-  """Executes Makeflow Semgrep automated-scar and user-configured rules against ``targets``.
+  """Executes Makeflow Semgrep automated-scar, Scar Pack, and user-configured rules against ``targets``.
 
   Defaults to offline execution across ``.workflow/rules``,
-  ``<agent_plugin_data>/rules``, bundled Tier 1 rules, and configured
-  ``extra_rule_dirs``. Applies hardware-scaled ``-j`` and explicit ``--timeout``
-  flags and forces ``-j 1`` for 4 or fewer target files. Launches ``semgrep``
-  via ``subprocess.Popen`` under the host-wide ``pools/semgrep`` atomic pool and
-  a scoped main-thread ``SignalTrap``. Terminates and reaps the child process
+  ``<agent_plugin_data>/rules``, bundled Tier 1 rules, configured
+  ``extra_rule_dirs``, and active matching Scar Pack ``rules/`` directories.
+  Active packs respect per-pack and global ``packs.enforcement``: ``"strict"``
+  fails closed on ``ERROR``-severity pack findings while ``"advisory"`` (and
+  non-``ERROR`` strict findings) report without blocking progression.
+  Applies hardware-scaled ``-j`` and explicit ``--timeout`` flags and forces
+  ``-j 1`` for 4 or fewer target files. Launches ``semgrep`` via
+  ``subprocess.Popen`` under the host-wide ``pools/semgrep`` atomic pool and a
+  scoped main-thread ``SignalTrap``. Terminates and reaps the child process
   with ``SIGKILL`` escalation before releasing the slot. Restores prior OS
   ``SIGINT`` and ``SIGTERM`` handlers on return. Opt-in ``enable_pro`` and
   remote Registry ``extra_configs`` pass ``--pro`` and allowlisted Semgrep auth
@@ -1170,10 +1229,17 @@ def run_semgrep_scan(
     lock_dir: Optional root lock directory override for ``pools/semgrep``.
     use_host_pool: When True, acquires a host-wide ``pools/semgrep`` slot before
       spawning ``semgrep``.
+    config: Optional pre-resolved workflow configuration dictionary used for
+      active Scar Pack discovery.
+    include_packs: When True (default), auto-mounts active matching Scar Pack
+      ``rules/`` directories with strict vs advisory enforcement.
+    ticket_files: Optional explicit ticket-scoped relative file paths for pack
+      activation.
+    state_dir: Optional ``.workflow/state`` directory path for pack discovery.
 
   Returns:
-    Immutable ``SemgrepRunResult`` capturing scan status, findings, or safe
-    missing-tool fallback guidance.
+    Immutable ``SemgrepRunResult`` capturing scan status, blocking and advisory
+    findings, active/skipped packs, or safe missing-tool fallback guidance.
   """
   active_root = os.path.abspath(repo_root) if repo_root else PLUGIN_ROOT
   target_list = normalize_targets(targets)
@@ -1248,7 +1314,49 @@ def run_semgrep_scan(
       seen_real.add(real_key)
       combined_packs.append(extra_pack)
 
-  packs = tuple(combined_packs)
+  mounted_scar_packs: Tuple[Any, ...] = ()
+  skipped_pack_ids: Tuple[str, ...] = ()
+  if include_packs:
+    from lib.packs.manifest import PackValidationError
+    from lib.packs.mounting import resolve_active_pack_semgrep_rules
+
+    eff_ticket_files = (
+        ticket_files
+        if ticket_files is not None
+        else _derive_explicit_ticket_files(target_list, active_root)
+    )
+    try:
+      mounted_scar_packs, skipped_pack_ids = resolve_active_pack_semgrep_rules(
+          ticket_files=eff_ticket_files,
+          phase="diff",
+          config=config,
+          state_dir=state_dir,
+          workspace_dir=active_root,
+          agent=agent,
+          home_dir=effective_home,
+          plugin_root=plugin_root,
+          env=env,
+      )
+    except PackValidationError as exc:
+      return SemgrepRunResult(
+          status="ERROR",
+          languages=detected_langs,
+          errors=(str(exc),),
+          extra_configs=remote_configs,
+          pro_enabled=bool(enable_pro),
+      )
+
+  core_packs = tuple(combined_packs)
+  all_mounted_rule_paths: List[str] = list(core_packs)
+  for mp in mounted_scar_packs:
+    for rp in mp.rule_paths:
+      real_key = os.path.realpath(rp)
+      if real_key not in seen_real:
+        seen_real.add(real_key)
+        all_mounted_rule_paths.append(rp)
+
+  packs = tuple(all_mounted_rule_paths)
+  active_pack_ids = tuple(mp.pack_id for mp in mounted_scar_packs)
   if not packs and not remote_configs:
     return SemgrepRunResult(
         status="NO_MATCHING_RULES",
@@ -1256,6 +1364,8 @@ def run_semgrep_scan(
         rule_packs=(),
         extra_configs=(),
         pro_enabled=bool(enable_pro),
+        active_packs=active_pack_ids,
+        skipped_packs=skipped_pack_ids,
     )
 
   resolved_semgrep = semgrep_path or find_optional_tool(
@@ -1273,6 +1383,8 @@ def run_semgrep_scan(
         install_instructions=instructions,
         extra_configs=remote_configs,
         pro_enabled=bool(enable_pro),
+        active_packs=active_pack_ids,
+        skipped_packs=skipped_pack_ids,
     )
 
   try:
@@ -1294,132 +1406,194 @@ def run_semgrep_scan(
         semgrep_path=resolved_semgrep,
         extra_configs=remote_configs,
         pro_enabled=bool(enable_pro),
+        active_packs=active_pack_ids,
+        skipped_packs=skipped_pack_ids,
     )
 
-  effective_jobs = (
-      1
-      if _is_small_target_scan(target_list, repo_root=active_root)
-      else resolved_jobs
-  )
+  def _execute_one_scan(
+      cfg_specs: Sequence[str],
+      scan_target_paths: Sequence[str],
+      *,
+      allow_auth: bool,
+  ) -> Tuple[Tuple[SemgrepFinding, ...], Tuple[str, ...], Optional[str], int]:
+    eff_jobs = (
+        1
+        if _is_small_target_scan(scan_target_paths, repo_root=active_root)
+        else resolved_jobs
+    )
+    cmd: List[str] = [
+        resolved_semgrep,
+        "scan",
+        "--metrics=off",
+        "--disable-version-check",
+        "--json",
+        "-j",
+        str(eff_jobs),
+        "--timeout",
+        _format_semgrep_timeout_flag(resolved_rule_timeout),
+    ]
+    if enable_pro:
+      cmd.append("--pro")
+    for cfg_spec in cfg_specs:
+      cmd.extend(["--config", cfg_spec])
+    for ignored in sorted(SKIP_SCAN_DIRS):
+      cmd.extend(["--exclude", ignored])
+    cmd.append("--")
+    cmd.extend(scan_target_paths)
 
-  cmd: List[str] = [
-      resolved_semgrep,
-      "scan",
-      "--metrics=off",
-      "--disable-version-check",
-      "--json",
-      "-j",
-      str(effective_jobs),
-      "--timeout",
-      _format_semgrep_timeout_flag(resolved_rule_timeout),
-  ]
-  if enable_pro:
-    cmd.append("--pro")
-  for pack in packs:
-    cmd.extend(["--config", pack])
-  for remote_cfg in remote_configs:
-    cmd.extend(["--config", remote_cfg])
-  for ignored in sorted(SKIP_SCAN_DIRS):
-    cmd.extend(["--exclude", ignored])
-  cmd.append("--")
-  cmd.extend(target_list)
-
-  allow_auth_env = bool(enable_pro or remote_configs)
-
-  pool = (
-      AtomicSlotPool(
-          SEMGREP_POOL_NAME,
-          max_slots=resolved_max_conc,
-          lock_dir=lock_dir,
-          workspace_path=active_root,
-          wait_seconds=resolved_lock_wait,
-          register_signal_trap=False,
-          env=env,
-          home_dir=effective_home,
+    pool = (
+        AtomicSlotPool(
+            SEMGREP_POOL_NAME,
+            max_slots=resolved_max_conc,
+            lock_dir=lock_dir,
+            workspace_path=active_root,
+            wait_seconds=resolved_lock_wait,
+            register_signal_trap=False,
+            env=env,
+            home_dir=effective_home,
+        )
+        if use_host_pool
+        else None
+    )
+    try:
+      returncode, stdout_text, stderr_text = _run_semgrep_subprocess(
+          cmd,
+          cwd=active_root,
+          env=_build_semgrep_env(env, allow_auth_env=allow_auth),
+          timeout=timeout,
+          pool=pool,
       )
-      if use_host_pool
-      else None
-  )
+    except ConcurrencyGateTimeoutError as exc:
+      return (), (), str(exc), 1
+    except (OSError, subprocess.SubprocessError) as exc:
+      return (), (), f"Failed to execute semgrep: {exc}", 1
 
-  try:
-    returncode, stdout_text, stderr_text = _run_semgrep_subprocess(
-        cmd,
-        cwd=active_root,
-        env=_build_semgrep_env(env, allow_auth_env=allow_auth_env),
-        timeout=timeout,
-        pool=pool,
-    )
-  except ConcurrencyGateTimeoutError as exc:
-    return SemgrepRunResult(
-        status="ERROR",
-        languages=detected_langs,
-        rule_packs=packs,
-        errors=(str(exc),),
-        semgrep_path=resolved_semgrep,
-        extra_configs=remote_configs,
-        pro_enabled=bool(enable_pro),
-    )
-  except (OSError, subprocess.SubprocessError) as exc:
-    return SemgrepRunResult(
-        status="ERROR",
-        languages=detected_langs,
-        rule_packs=packs,
-        errors=(f"Failed to execute semgrep: {exc}",),
-        semgrep_path=resolved_semgrep,
-        extra_configs=remote_configs,
-        pro_enabled=bool(enable_pro),
-    )
+    try:
+      found, eng_errs = _parse_semgrep_json_output(stdout_text)
+    except (ValueError, json.JSONDecodeError) as exc:
+      err_detail = stderr_text.strip() or str(exc)
+      return (), (), f"Failed to parse semgrep JSON output: {err_detail}", returncode or 1
 
-  try:
-    findings, engine_errors = _parse_semgrep_json_output(stdout_text)
-  except (ValueError, json.JSONDecodeError) as exc:
-    err_detail = stderr_text.strip() or str(exc)
-    return SemgrepRunResult(
-        status="ERROR",
-        languages=detected_langs,
-        rule_packs=packs,
-        errors=(f"Failed to parse semgrep JSON output: {err_detail}",),
-        semgrep_path=resolved_semgrep,
-        extra_configs=remote_configs,
-        pro_enabled=bool(enable_pro),
-    )
-
-  if findings:
-    return SemgrepRunResult(
-        status="VIOLATIONS",
-        languages=detected_langs,
-        rule_packs=packs,
-        findings=findings,
-        errors=engine_errors,
-        semgrep_path=resolved_semgrep,
-        extra_configs=remote_configs,
-        pro_enabled=bool(enable_pro),
-    )
-
-  if returncode != 0 or engine_errors:
-    err_msgs = list(engine_errors)
-    if not err_msgs:
+    err_msgs = list(eng_errs)
+    if returncode != 0 and not err_msgs:
       cleaned_stderr = stderr_text.strip()
       err_msgs.append(
           cleaned_stderr or f"semgrep exited with status {returncode}."
       )
+
+    if not found and (returncode != 0 or err_msgs):
+      return (), tuple(err_msgs), err_msgs[0], returncode
+    return found, tuple(err_msgs), None, returncode
+
+  blocking_findings: List[SemgrepFinding] = []
+  advisory_findings: List[SemgrepFinding] = []
+  all_engine_errors: List[str] = []
+  had_nonzero_exit = False
+
+  if core_packs or remote_configs:
+    core_found, core_eng_errs, core_fatal, core_rc = _execute_one_scan(
+        (*core_packs, *remote_configs),
+        target_list,
+        allow_auth=bool(enable_pro or remote_configs),
+    )
+    if core_fatal is not None:
+      return SemgrepRunResult(
+          status="ERROR",
+          languages=detected_langs,
+          rule_packs=packs,
+          errors=core_eng_errs if core_eng_errs else (core_fatal,),
+          semgrep_path=resolved_semgrep,
+          extra_configs=remote_configs,
+          pro_enabled=bool(enable_pro),
+          active_packs=active_pack_ids,
+          skipped_packs=skipped_pack_ids,
+      )
+    if core_rc != 0:
+      had_nonzero_exit = True
+    blocking_findings.extend(core_found)
+    all_engine_errors.extend(core_eng_errs)
+
+  for mp in mounted_scar_packs:
+    pack_found, pack_eng_errs, pack_fatal, pack_rc = _execute_one_scan(
+        mp.rule_paths,
+        mp.target_files,
+        allow_auth=bool(enable_pro),
+    )
+    if pack_fatal is not None:
+      return SemgrepRunResult(
+          status="ERROR",
+          languages=detected_langs,
+          rule_packs=packs,
+          findings=tuple(blocking_findings),
+          advisory_findings=tuple(advisory_findings),
+          errors=pack_eng_errs if pack_eng_errs else (pack_fatal,),
+          semgrep_path=resolved_semgrep,
+          extra_configs=remote_configs,
+          pro_enabled=bool(enable_pro),
+          active_packs=active_pack_ids,
+          skipped_packs=skipped_pack_ids,
+      )
+    if pack_rc != 0:
+      had_nonzero_exit = True
+    all_engine_errors.extend(pack_eng_errs)
+    for finding in pack_found:
+      tagged = SemgrepFinding(
+          rule_id=finding.rule_id,
+          scar_id=finding.scar_id,
+          path=finding.path,
+          line=finding.line,
+          severity=finding.severity,
+          message=finding.message,
+          pack_id=mp.pack_id,
+          enforcement=mp.enforcement,
+      )
+      if mp.enforcement == "strict" and tagged.severity == "ERROR":
+        blocking_findings.append(tagged)
+      else:
+        advisory_findings.append(tagged)
+
+  if blocking_findings:
+    return SemgrepRunResult(
+        status="VIOLATIONS",
+        languages=detected_langs,
+        rule_packs=packs,
+        findings=tuple(blocking_findings),
+        advisory_findings=tuple(advisory_findings),
+        errors=tuple(all_engine_errors),
+        semgrep_path=resolved_semgrep,
+        extra_configs=remote_configs,
+        pro_enabled=bool(enable_pro),
+        active_packs=active_pack_ids,
+        skipped_packs=skipped_pack_ids,
+    )
+
+  if all_engine_errors or had_nonzero_exit:
     return SemgrepRunResult(
         status="ERROR",
         languages=detected_langs,
         rule_packs=packs,
-        errors=tuple(err_msgs),
+        findings=(),
+        advisory_findings=tuple(advisory_findings),
+        errors=tuple(all_engine_errors) or ("semgrep exited with a non-zero status.",),
         semgrep_path=resolved_semgrep,
         extra_configs=remote_configs,
         pro_enabled=bool(enable_pro),
+        active_packs=active_pack_ids,
+        skipped_packs=skipped_pack_ids,
     )
 
   return SemgrepRunResult(
       status="PASSED",
       languages=detected_langs,
       rule_packs=packs,
+      findings=(),
+      advisory_findings=tuple(advisory_findings),
+      errors=(),
       semgrep_path=resolved_semgrep,
       extra_configs=remote_configs,
       pro_enabled=bool(enable_pro),
+      active_packs=active_pack_ids,
+      skipped_packs=skipped_pack_ids,
   )
 
 
@@ -1435,6 +1609,7 @@ def validate_rules_with_semgrep(
     lock_wait_seconds: Optional[float] = None,
     lock_dir: Optional[str] = None,
     use_host_pool: bool = True,
+    exclude_non_rule_dirs: bool = False,
 ) -> Tuple[str, Tuple[str, ...]]:
   """Compiles and validates local Semgrep rule packs or a single rule file offline via ``semgrep scan``.
 
@@ -1446,8 +1621,8 @@ def validate_rules_with_semgrep(
   Restores prior OS ``SIGINT`` and ``SIGTERM`` handlers when validation returns.
 
   Args:
-    rules_dir: Root directory containing ``<lang>/<SCAR-ID>.yaml`` files, or a
-      single ``*.yaml`` / ``*.yml`` Semgrep rule file path.
+    rules_dir: Root directory containing Semgrep YAML rule files, or a single
+      ``*.yaml`` / ``*.yml`` Semgrep rule file path.
     repo_root: Optional repository root directory checked for ``.venv/bin``.
     semgrep_path: Optional explicit path to the ``semgrep`` executable.
     env: Optional environment mapping overriding ``os.environ``.
@@ -1458,6 +1633,10 @@ def validate_rules_with_semgrep(
     lock_dir: Optional root lock directory override for ``pools/semgrep``.
     use_host_pool: When True, acquires a host-wide ``pools/semgrep`` slot before
       spawning ``semgrep``.
+    exclude_non_rule_dirs: When True on a directory, excludes non-rule fixture
+      subdirectories (``PACK_NON_RULE_DIRS``) and passes discovered rule files
+      explicitly to ``--config`` so Scar Pack test fixtures do not break
+      offline compilation.
 
   Returns:
     Tuple ``(status, errors)`` where ``status`` is ``"PASSED"``,
@@ -1465,17 +1644,30 @@ def validate_rules_with_semgrep(
   """
   active_root = os.path.abspath(repo_root) if repo_root else PLUGIN_ROOT
   abs_rules_dir = os.path.abspath(rules_dir)
+  config_args: List[str] = []
   if os.path.isfile(abs_rules_dir):
     if not abs_rules_dir.lower().endswith((".yaml", ".yml")):
       return (
           "ERROR",
           (f"Semgrep rule file '{abs_rules_dir}' must end with .yaml or .yml.",),
       )
-  elif not os.path.isdir(abs_rules_dir) or not discover_semgrep_rule_files(abs_rules_dir):
+    config_args = [abs_rules_dir]
+  elif not os.path.isdir(abs_rules_dir):
     return (
         "ERROR",
         (f"No Semgrep *.yaml rule files found in '{abs_rules_dir}'.",),
     )
+  else:
+    discovered = discover_semgrep_rule_files(
+        abs_rules_dir,
+        exclude_dirs=PACK_NON_RULE_DIRS if exclude_non_rule_dirs else None,
+    )
+    if not discovered:
+      return (
+          "ERROR",
+          (f"No Semgrep *.yaml rule files found in '{abs_rules_dir}'.",),
+      )
+    config_args = discovered if exclude_non_rule_dirs else [abs_rules_dir]
 
   resolved_semgrep = semgrep_path or find_optional_tool(
       "semgrep", repo_root=active_root, env=env
@@ -1508,11 +1700,10 @@ def validate_rules_with_semgrep(
         "1",
         "--timeout",
         _format_semgrep_timeout_flag(resolved_rule_timeout),
-        "--config",
-        abs_rules_dir,
-        "--",
-        empty_target_dir,
     ]
+    for cfg_item in config_args:
+      cmd.extend(["--config", cfg_item])
+    cmd.extend(["--", empty_target_dir])
     pool = (
         AtomicSlotPool(
             SEMGREP_POOL_NAME,
@@ -1810,6 +2001,7 @@ class SemgrepCheckScript(BaseScript):
     cfg_max_conc: Optional[Union[str, int]] = None
     cfg_rule_timeout: Optional[float] = None
     cfg_lock_wait: Optional[float] = None
+    loaded_cfg: Optional[Dict[str, Any]] = None
     home_dir = os.environ.get("HOME")
     if not self.no_config:
       loaded_cfg = WorkflowConfigLoader(
@@ -1845,6 +2037,8 @@ class SemgrepCheckScript(BaseScript):
         max_concurrent_runs=cfg_max_conc,
         rule_timeout_seconds=cfg_rule_timeout,
         lock_wait_seconds=cfg_lock_wait,
+        config=loaded_cfg,
+        include_packs=not self.no_config,
     )
 
     if self.as_json:
@@ -1864,6 +2058,16 @@ class SemgrepCheckScript(BaseScript):
       return 0
 
     if result.status == "PASSED":
+      if result.advisory_findings:
+        self.stderr.write(
+            f"ADVISORY: Semgrep reported {len(result.advisory_findings)} non-blocking Scar Pack finding(s):\n"
+        )
+        for finding in result.advisory_findings:
+          pack_tag = f"[{finding.pack_id}]" if finding.pack_id else ""
+          self.stderr.write(
+              f"  [ADVISORY]{pack_tag} {finding.path}:{finding.line}: "
+              f"[{finding.severity}][{finding.scar_id}] {finding.message}\n"
+          )
       lang_str = ", ".join(result.languages) if result.languages else "generic/config"
       if result.pro_enabled:
         mode_str = "pro/online"
@@ -1898,8 +2102,15 @@ class SemgrepCheckScript(BaseScript):
 
     if result.status == "VIOLATIONS":
       for finding in result.findings:
+        pack_tag = f"[{finding.pack_id}] " if finding.pack_id else ""
         self.stderr.write(
-            f"  {finding.path}:{finding.line}: [{finding.scar_id}] {finding.message}\n"
+            f"  {pack_tag}{finding.path}:{finding.line}: [{finding.scar_id}] {finding.message}\n"
+        )
+      for finding in result.advisory_findings:
+        pack_tag = f"[{finding.pack_id}]" if finding.pack_id else ""
+        self.stderr.write(
+            f"  [ADVISORY]{pack_tag} {finding.path}:{finding.line}: "
+            f"[{finding.severity}][{finding.scar_id}] {finding.message}\n"
         )
       if self.strict:
         emit_reflex(

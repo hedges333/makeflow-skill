@@ -336,6 +336,10 @@ Configure packs under `packs` in user-global config, project-local `.workflow/co
 - `packs.overrides`: Optional per-pack map setting per-pack `enforcement` (`"strict"` or `"advisory"`) and `includePaths` globs (for example `["firmware/**"]`). Merges recursively across config layers.
 
 Packs stack in deterministic precedence order (`ticket_packs.json` > `packs.paths` > `packs.enabled`), subtracting `packs.disabled`.
+Active matching packs automatically prepend their compiled `scars_registry.db` files ahead of `scars.databases` with same-ID shadowing preserved (`SCAR-DATA-0007`).
+Active matching packs also auto-mount their `rules/` directories into offline Semgrep checks.
+Strict packs fail closed on `ERROR` findings, while advisory packs report non-blocking findings.
+Target 15 pack validation fails fast when a configured pack has uncompiled JSON-to-SQLite drift or invalid Semgrep YAML rules.
 Activation evaluates planned files at Target 15 and Target 20.
 At Target 30, Target 40, and Target 50, activation evaluates changed Git diff files intersected with `includePaths` globs.
 Untouched repository languages never activate packs.

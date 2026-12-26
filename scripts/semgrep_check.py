@@ -18,10 +18,12 @@ from lib.guards.semgrep_guard import (  # noqa: E402
     run_semgrep_scan,
     select_extra_rule_configs,
     select_rule_packs,
+    validate_rules_with_semgrep,
 )
 from lib.guards.semgrep_rules import (  # noqa: E402
     DEFAULT_RULES_DIR,
     extract_rule_file_languages,
+    validate_pack_semgrep_rules,
     validate_semgrep_rules,
 )
 
@@ -37,6 +39,8 @@ __all__ = [
     "run_semgrep_scan",
     "select_extra_rule_configs",
     "select_rule_packs",
+    "validate_pack_semgrep_rules",
+    "validate_rules_with_semgrep",
     "validate_semgrep_rules",
 ]
 
