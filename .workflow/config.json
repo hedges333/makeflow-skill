@@ -69,9 +69,10 @@
     "prodHosts": []
   },
   "guards": {
-    "$comment": "SCAR-TOOL-0016 outputLimitMode ('approve', 'reason', 'strict'; env MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE) and SCAR-TOOL-0024 schedulePollMode ('approve' default; deny timer polling without MAKEFLOW_TIMER_REASON, then force_ask; 'reason' unattended speed-bump; 'strict' always deny; 'allow' operator bypass; env MAKEFILE_WORKFLOW_GUARDS_SCHEDULE_POLL_MODE).",
+    "$comment": "SCAR-TOOL-0016 outputLimitMode ('approve', 'reason', 'strict'; env MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE), SCAR-TOOL-0024 schedulePollMode ('approve' default; deny timer polling without MAKEFLOW_TIMER_REASON, then force_ask; 'reason' unattended speed-bump; 'strict' always deny; 'allow' operator bypass; env MAKEFILE_WORKFLOW_GUARDS_SCHEDULE_POLL_MODE), and SCAR-SH-0001 inlineScriptMode ('deny' default, 'warn', 'allow'; env MAKEFILE_WORKFLOW_GUARDS_INLINE_SCRIPT_MODE).",
     "outputLimitMode": "approve",
-    "schedulePollMode": "approve"
+    "schedulePollMode": "approve",
+    "inlineScriptMode": "deny"
   },
   "state": {
     "completedCardAction": "unlink"

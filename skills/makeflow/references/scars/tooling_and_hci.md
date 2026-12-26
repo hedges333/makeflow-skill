@@ -6,7 +6,6 @@ This reference manual documents developer tooling, interaction patterns, prompt 
 
 | ID | Title | Scope |
 | :--- | :--- | :--- |
-| `SCAR-TOOL-0007` | Prefer Dart Over Python for Scratch Scripts | Temporary Scripts & Escaping |
 | `SCAR-TOOL-0013` | Single State Writer Isolation | Subagent State File Concurrency |
 | `SCAR-TOOL-0014` | Programmatic Tool Polling vs Subagent Scrape Loops | Remote Polling & Subagent Latency |
 | `SCAR-TOOL-0015` | Anchored State Marker Detection vs Substring Matching | Workflow State Parsing |
@@ -17,12 +16,11 @@ This reference manual documents developer tooling, interaction patterns, prompt 
 
 ---
 
-### SCAR-TOOL-0007: Prefer Installed Dart and Temporary Files for Scratch Scripts
+### SCAR-TOOL-0007 [RETIRED]: Prefer Dart Over Python for Scratch Scripts
 
-- **Wound**: Inline shell scripts with nested quoting fail or corrupt strings, and Python scratch scripts fail on missing packages or virtual environment restrictions.
-- **Trap**: Defaulting blindly to inline multiline Python commands with complex shell escapes instead of checking for installed Dart or using script files.
-- **Permanent Reflex**: If Dart is installed and the language is not specified, prefer Dart over Python for scratch scripts. If Dart is not installed, use Python without attempting to install Dart. If shell commands require complex string escaping, write the script to a file in a temporary directory. Before writing the temporary script, call `workflow_query_scars` for the selected language (`dart` or `python`).
-- **Socratic Probe**: Will long inline scripts run directly in a shell risk string escape defects or environment conflicts? Did you call `workflow_query_scars` for the selected temporary script language (`dart` or `python`) before writing the script?
+- **Status**: Retired by GH-673. Never reuse ID `SCAR-TOOL-0007`.
+- **Rationale**: Requiring Dart over Python for scratch scripts caused a token-burn bounce tax against model Python reflexes. Standalone Dart scripts also lack built-in `sqlite3` and cannot import Python repository modules without a `pubspec.yaml` project.
+- **Replacement**: Language-neutral `SCAR-SH-0001` in [`scars/git_and_shell.md`](./git_and_shell.md), enforced by `PreToolUse` via `lib/guards/inline_script_guard.py` (`guards.inlineScriptMode`).
 
 ### SCAR-TOOL-0013: Single State Writer Isolation
 

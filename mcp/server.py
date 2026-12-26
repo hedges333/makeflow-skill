@@ -78,6 +78,9 @@ from lib.guards.git_safety import (
     _evaluate_git_tokens_safety,
     evaluate_git_safety,
 )
+from lib.guards.inline_script_guard import (
+    evaluate_inline_script_safety,
+)
 from lib.guards.output_limit_guard import (
     evaluate_output_limit_safety,
 )
@@ -1779,6 +1782,17 @@ def handle_tools_call(request_id, tool_name, arguments):
         is_safe, reason = False, limit_reason
       elif limit_dec == "force_ask" and reason == "OK":
         reason = limit_reason
+    if is_safe:
+      inline_script_mode = cfg.get("guards", {}).get(
+          "inlineScriptMode", "deny"
+      )
+      inline_dec, inline_reason = evaluate_inline_script_safety(
+          cmd, mode=inline_script_mode
+      )
+      if inline_dec == "deny":
+        is_safe, reason = False, inline_reason
+      elif inline_dec == "warn" and reason == "OK":
+        reason = inline_reason
     return {
         "jsonrpc": "2.0",
         "id": request_id,

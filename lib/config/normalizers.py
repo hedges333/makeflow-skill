@@ -16,6 +16,7 @@ from lib.config.defaults import (
     CI_ENV_MAPPINGS,
     CI_STR_ENV_MAPPINGS,
     DEFAULT_CI_HUMAN_COMMENT_POLICY,
+    DEFAULT_GUARDS_INLINE_SCRIPT_MODE,
     DEFAULT_GUARDS_OUTPUT_LIMIT_MODE,
     DEFAULT_GUARDS_SCHEDULE_POLL_MODE,
     DEFAULT_NOTIFICATIONS_FINISH_SOUND_FILE,
@@ -42,6 +43,7 @@ from lib.config.defaults import (
     DEFAULT_WORKFLOW_CONFIG,
     ENV_MAPPINGS,
     FORGE_STR_ENV_MAPPINGS,
+    GUARDS_INLINE_SCRIPT_MODE_ENV_VAR,
     GUARDS_OUTPUT_LIMIT_MODE_ENV_VAR,
     GUARDS_SCHEDULE_POLL_MODE_ENV_VAR,
     NOTIFICATIONS_BOOL_ENV_MAPPINGS,
@@ -75,6 +77,7 @@ from lib.config.defaults import (
     TRACKER_BOOL_ENV_MAPPINGS,
     TRACKER_STR_ENV_MAPPINGS,
     VALID_CI_HUMAN_COMMENT_POLICIES,
+    VALID_GUARDS_INLINE_SCRIPT_MODES,
     VALID_GUARDS_OUTPUT_LIMIT_MODES,
     VALID_GUARDS_SCHEDULE_POLL_MODES,
     VALID_PACKS_ENFORCEMENT_MODES,
@@ -858,6 +861,12 @@ def _normalize_guards_config(raw_guards):
   cleaned_sched = (
       raw_sched_mode.strip().lower() if isinstance(raw_sched_mode, str) else ""
   )
+  raw_inline_mode = guards_dict.get("inlineScriptMode")
+  cleaned_inline = (
+      raw_inline_mode.strip().lower()
+      if isinstance(raw_inline_mode, str)
+      else ""
+  )
   return {
       "outputLimitMode": (
           cleaned
@@ -868,6 +877,11 @@ def _normalize_guards_config(raw_guards):
           cleaned_sched
           if cleaned_sched in VALID_GUARDS_SCHEDULE_POLL_MODES
           else DEFAULT_GUARDS_SCHEDULE_POLL_MODE
+      ),
+      "inlineScriptMode": (
+          cleaned_inline
+          if cleaned_inline in VALID_GUARDS_INLINE_SCRIPT_MODES
+          else DEFAULT_GUARDS_INLINE_SCRIPT_MODE
       ),
   }
 
@@ -890,6 +904,12 @@ def _apply_guards_env_overrides(
     if cleaned_sched in VALID_GUARDS_SCHEDULE_POLL_MODES:
       guards_cfg["schedulePollMode"] = cleaned_sched
       applied.append((GUARDS_SCHEDULE_POLL_MODE_ENV_VAR, cleaned_sched))
+  raw_inline_mode = source.get(GUARDS_INLINE_SCRIPT_MODE_ENV_VAR)
+  if raw_inline_mode is not None:
+    cleaned_inline = raw_inline_mode.strip().lower()
+    if cleaned_inline in VALID_GUARDS_INLINE_SCRIPT_MODES:
+      guards_cfg["inlineScriptMode"] = cleaned_inline
+      applied.append((GUARDS_INLINE_SCRIPT_MODE_ENV_VAR, cleaned_inline))
   return applied
 
 

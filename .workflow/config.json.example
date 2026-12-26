@@ -128,7 +128,9 @@
     "$comment_outputLimitMode": "Output-limit guard: approve, reason, or strict",
     "outputLimitMode": "approve",
     "$comment_schedulePollMode": "Timer-poll guard: approve, reason, strict, allow",
-    "schedulePollMode": "approve"
+    "schedulePollMode": "approve",
+    "$comment_inlineScriptMode": "Inline script guard: deny, warn, or allow",
+    "inlineScriptMode": "deny"
   },
   "state": {
     "$comment": "Workflow state card retention settings",

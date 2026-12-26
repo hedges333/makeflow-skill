@@ -120,13 +120,10 @@ Never connect tests or commands to live production databases or mutable producti
 8. Automatic documentation sync (`SCAR-PROC-0159`, `SCAR-DOC-0016`): Inventory affected docs at Target 15, disclose in `20_plan.md`, update in Target 30, and verify builds at Targets 40 and 50.
 9. Semgrep discovery: On `"Please add my semgrep libraries to makeflow-skill config"`, run `scripts/discover_semgrep_rules.py --json`, list results, prompt with `ask_question` for `.workflow/config.json` or global config, and save via `--add --scope`.
 
-### 3.1 Temporary Script and Automation Rules (`SCAR-SH-0001`, `SCAR-TOOL-0007`, `SCAR-ARCH-0005`)
+### 3.1 Temporary Script and Automation Rules (`SCAR-SH-0001`, `SCAR-ARCH-0005`)
 
-1. For unspecified scratch scripts, prefer Dart over Python if Dart is installed.
-2. If Dart is not installed, use Python.
-3. Never attempt to install Dart.
-4. If shell commands need complex quoting, write the script to a temporary directory. Pass its path to the runtime interpreter (`dart` or `python3`, `SCAR-SH-0001`).
-5. Encapsulate CLI script logic in `BaseScript` subclasses (`SCAR-ARCH-0005`). Place shared modules in `lib/` without shebangs. Keep thin wrappers in `scripts/` without cross-script imports. Put unit tests in `tests/`.
+1. Write complex or multiline scripts to `<brain>/scratch/` or a temporary directory (`SCAR-SH-0001`). Pass the file path to the runtime interpreter (`python3 /path/to/script.py`). `PreToolUse` enforces this via `lib/guards/inline_script_guard.py`.
+2. Encapsulate CLI script logic in `BaseScript` subclasses (`SCAR-ARCH-0005`). Place shared modules in `lib/` without shebangs. Keep thin wrappers in `scripts/` without cross-script imports. Put unit tests in `tests/`.
 
 ## 4. Simple English Documentation Rules
 

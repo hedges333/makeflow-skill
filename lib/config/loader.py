@@ -533,6 +533,22 @@ class WorkflowConfigLoader:
     cfg, _ = self.get_workflow_config(workspace_paths)
     return cfg["guards"]["schedulePollMode"]
 
+  def load_inline_script_mode(
+      self, payload: Optional[Mapping[str, Any]] = None
+  ) -> str:
+    """Loads cascaded ``guards.inlineScriptMode`` from global, workspace, and env layers.
+
+    Args:
+      payload: Optional hook payload dictionary containing ``workspacePaths``.
+
+    Returns:
+      Validated inline-script guard mode (``"deny"``, ``"warn"``, or
+      ``"allow"``).
+    """
+    workspace_paths = (payload or {}).get("workspacePaths") or []
+    cfg, _ = self.get_workflow_config(workspace_paths)
+    return cfg["guards"]["inlineScriptMode"]
+
   def load_notifications_bundle(
       self, payload: Optional[Mapping[str, Any]] = None
   ) -> NotificationsConfigBundle:
@@ -920,6 +936,21 @@ def load_schedule_poll_mode(payload=None, agent=None, home_dir=None) -> str:
   """
   ctx = PathContext(agent=agent, home_dir=home_dir)
   return WorkflowConfigLoader(context=ctx).load_schedule_poll_mode(payload)
+
+
+def load_inline_script_mode(payload=None, agent=None, home_dir=None) -> str:
+  """Loads cascaded ``guards.inlineScriptMode`` from global config, workspace config, and env.
+
+  Args:
+    payload: Optional hook payload dictionary containing ``workspacePaths``.
+    agent: Optional agent profile name for resolving user-global config.
+    home_dir: Optional home directory override for tests.
+
+  Returns:
+    Validated guard mode string (``"deny"``, ``"warn"``, or ``"allow"``).
+  """
+  ctx = PathContext(agent=agent, home_dir=home_dir)
+  return WorkflowConfigLoader(context=ctx).load_inline_script_mode(payload)
 
 
 def load_notifications_bundle(

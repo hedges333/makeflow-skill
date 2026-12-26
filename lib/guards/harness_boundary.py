@@ -138,6 +138,7 @@ HARNESS_INTERNAL_RELPATHS: FrozenSet[str] = frozenset({
     "lib/guards/fanout_guard.py",
     "lib/guards/git_safety.py",
     "lib/guards/harness_boundary.py",
+    "lib/guards/inline_script_guard.py",
     "lib/guards/output_limit_guard.py",
     "lib/guards/pre_tool_guard.py",
     "lib/guards/regression_gate.py",

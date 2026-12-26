@@ -2323,7 +2323,11 @@ class TestPathContextBoundary(unittest.TestCase):
     )
     self.assertEqual(
         DEFAULT_WORKFLOW_CONFIG["guards"],
-        {"outputLimitMode": "approve", "schedulePollMode": "approve"},
+        {
+            "outputLimitMode": "approve",
+            "schedulePollMode": "approve",
+            "inlineScriptMode": "deny",
+        },
     )
     self.assertEqual(
         load_default_config()["guards"]["outputLimitMode"], "approve"
@@ -2367,7 +2371,12 @@ class TestPathContextBoundary(unittest.TestCase):
       with self.subTest(invalid_val=invalid_val):
         norm = _normalize_guards_config({"outputLimitMode": invalid_val})
         self.assertEqual(
-            norm, {"outputLimitMode": "approve", "schedulePollMode": "approve"}
+            norm,
+            {
+                "outputLimitMode": "approve",
+                "schedulePollMode": "approve",
+                "inlineScriptMode": "deny",
+            },
         )
 
     for valid_val in ("approve", " REASON ", "Strict"):
@@ -2754,6 +2763,175 @@ class TestPathContextBoundary(unittest.TestCase):
       self.assertEqual(hook_env["notifications"], mcp_env["notifications"])
       self.assertIn(NOTIFICATIONS_FINISH_SOUND_FILE_ENV_VAR, hook_src or "")
       self.assertIn(NOTIFICATIONS_LOG_FILE_ENV_VAR, hook_src or "")
+
+  def test_guards_inline_script_mode_defaults_cascade_and_env_override(self):
+    """GH-673: Verifies guards.inlineScriptMode defaults to deny, cascades, honors env override, and documents modes."""
+    from lib.config import (
+        DEFAULT_GUARDS_INLINE_SCRIPT_MODE,
+        GUARDS_INLINE_SCRIPT_MODE_ENV_VAR,
+        VALID_GUARDS_INLINE_SCRIPT_MODES,
+        WorkflowConfigLoader,
+        _normalize_guards_config,
+        load_inline_script_mode,
+    )
+
+    self.assertEqual(DEFAULT_GUARDS_INLINE_SCRIPT_MODE, "deny")
+    self.assertEqual(
+        VALID_GUARDS_INLINE_SCRIPT_MODES, ("deny", "warn", "allow")
+    )
+    self.assertEqual(
+        GUARDS_INLINE_SCRIPT_MODE_ENV_VAR,
+        "MAKEFILE_WORKFLOW_GUARDS_INLINE_SCRIPT_MODE",
+    )
+    self.assertEqual(
+        DEFAULT_WORKFLOW_CONFIG["guards"]["inlineScriptMode"], "deny"
+    )
+    self.assertEqual(
+        load_default_config()["guards"]["inlineScriptMode"], "deny"
+    )
+
+    for rel_path in (
+        "default_config.json",
+        os.path.join(".workflow", "config.json.example"),
+    ):
+      with open(os.path.join(REPO_ROOT, rel_path), "r", encoding="utf-8") as fh:
+        data = json.load(fh)
+      self.assertEqual(
+          data["guards"]["inlineScriptMode"],
+          "deny",
+          msg=f"Missing guards.inlineScriptMode in {rel_path}",
+      )
+      if rel_path == "default_config.json":
+        comment = str(data["guards"].get("$comment") or "")
+        for tok in (
+            "inlineScriptMode",
+            "deny",
+            "warn",
+            "allow",
+            "MAKEFILE_WORKFLOW_GUARDS_INLINE_SCRIPT_MODE",
+        ):
+          self.assertIn(
+              tok,
+              comment,
+              msg=f"{rel_path} guards.$comment missing '{tok}'",
+          )
+      else:
+        field_comment = str(
+            data["guards"].get("$comment_inlineScriptMode") or ""
+        )
+        self.assertLessEqual(len(field_comment), 50)
+        for tok in ("deny", "warn", "allow"):
+          self.assertIn(
+              tok,
+              field_comment,
+              msg=f"{rel_path} guards.$comment_inlineScriptMode missing '{tok}'",
+          )
+
+    for invalid_val in (None, "", "   ", "strict", True, 42, ["deny"]):
+      with self.subTest(invalid_val=invalid_val):
+        norm = _normalize_guards_config({"inlineScriptMode": invalid_val})
+        self.assertEqual(norm["inlineScriptMode"], "deny")
+
+    for valid_val in ("deny", " WARN ", "Allow"):
+      with self.subTest(valid_val=valid_val):
+        norm = _normalize_guards_config({"inlineScriptMode": valid_val})
+        self.assertEqual(norm["inlineScriptMode"], valid_val.strip().lower())
+
+    with (
+        tempfile.TemporaryDirectory() as ws_dir,
+        tempfile.TemporaryDirectory() as fake_home,
+    ):
+      registry = AgentPathRegistry(home_dir=fake_home)
+      global_cfg = registry.get_profile("gemini").global_config_path
+      os.makedirs(os.path.dirname(global_cfg), exist_ok=True)
+      with open(global_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"guards": {"inlineScriptMode": "warn"}}, fh)
+
+      ctx = PathContext(
+          workspace_dir=ws_dir,
+          agent="gemini",
+          home_dir=fake_home,
+          plugin_root=REPO_ROOT,
+      )
+      mcp_global = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).resolve_workflow_config()
+      hook_global, _ = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).get_workflow_config([ws_dir])
+      self.assertEqual(mcp_global["guards"]["inlineScriptMode"], "warn")
+      self.assertEqual(hook_global["guards"]["inlineScriptMode"], "warn")
+
+      local_cfg = os.path.join(ws_dir, ".workflow", "config.json")
+      os.makedirs(os.path.dirname(local_cfg), exist_ok=True)
+      with open(local_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"guards": {"inlineScriptMode": "allow"}}, fh)
+
+      mcp_local = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).resolve_workflow_config()
+      hook_local, _ = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).get_workflow_config([ws_dir])
+      self.assertEqual(mcp_local["guards"]["inlineScriptMode"], "allow")
+      self.assertEqual(hook_local["guards"]["inlineScriptMode"], "allow")
+      self.assertEqual(
+          WorkflowConfigLoader(
+              context=ctx, env=_isolated_env(fake_home)
+          ).load_inline_script_mode({"workspacePaths": [ws_dir]}),
+          "allow",
+      )
+
+      env_valid = _isolated_env(
+          fake_home,
+          {"MAKEFILE_WORKFLOW_GUARDS_INLINE_SCRIPT_MODE": " warn "},
+      )
+      mcp_env = WorkflowConfigLoader(
+          context=ctx, env=env_valid
+      ).resolve_workflow_config()
+      hook_env, hook_src = WorkflowConfigLoader(
+          context=ctx, env=env_valid
+      ).get_workflow_config([ws_dir])
+      self.assertEqual(mcp_env["guards"]["inlineScriptMode"], "warn")
+      self.assertEqual(hook_env["guards"]["inlineScriptMode"], "warn")
+      self.assertIn(
+          "MAKEFILE_WORKFLOW_GUARDS_INLINE_SCRIPT_MODE=warn",
+          mcp_env["envOverrides"],
+      )
+      self.assertIn(
+          "MAKEFILE_WORKFLOW_GUARDS_INLINE_SCRIPT_MODE", hook_src or ""
+      )
+      self.assertEqual(
+          WorkflowConfigLoader(
+              context=ctx, env=env_valid
+          ).load_inline_script_mode({"workspacePaths": [ws_dir]}),
+          "warn",
+      )
+
+      env_bad = _isolated_env(
+          fake_home,
+          {"MAKEFILE_WORKFLOW_GUARDS_INLINE_SCRIPT_MODE": "bogus"},
+      )
+      mcp_bad = WorkflowConfigLoader(
+          context=ctx, env=env_bad
+      ).resolve_workflow_config()
+      self.assertEqual(mcp_bad["guards"]["inlineScriptMode"], "allow")
+      self.assertFalse(
+          any(
+              item.startswith("MAKEFILE_WORKFLOW_GUARDS_INLINE_SCRIPT_MODE=")
+              for item in mcp_bad["envOverrides"]
+          )
+      )
+
+      with mock.patch.dict(os.environ, _isolated_env(fake_home), clear=True):
+        self.assertEqual(
+            load_inline_script_mode(
+                {"workspacePaths": [ws_dir]},
+                agent="gemini",
+                home_dir=fake_home,
+            ),
+            "allow",
+        )
 
 
 if __name__ == "__main__":

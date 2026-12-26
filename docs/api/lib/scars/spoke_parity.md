@@ -18,7 +18,10 @@ count.
 
 ### `extract_spoke_scars(spoke_texts: Mapping[str, str], *, scars_dir_rel: str = 'skills/makeflow/references/scars', required_spokes: Sequence[str] = TIER1_SCAR_SPOKE_FILES) -> Tuple[Dict[str, str], List[str]]`
 
-Extract Tier 1 scar IDs and validate Four-Part Anatomy across category spokes.
+Extract active Tier 1 scar IDs and validate Four-Part Anatomy across category spokes.
+
+``[RETIRED]`` tombstone headings are validated for 4-digit ID format,
+uniqueness, and non-empty rationale, then excluded from the active map.
 
 Args:
   spoke_texts: Mapping of spoke filenames (for example ``testing.md``) to
@@ -28,7 +31,7 @@ Args:
   required_spokes: Ordered tuple of spoke filenames that must be present.
 
 Returns:
-  Tuple ``(scar_to_spoke, errors)`` mapping each unique scar ID to its
+  Tuple ``(scar_to_spoke, errors)`` mapping each active unique scar ID to its
   category spoke filename alongside any missing-file, duplicate, or anatomy
   diagnostic messages.
 

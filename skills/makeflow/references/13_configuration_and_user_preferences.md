@@ -23,6 +23,7 @@ When a session starts or `workflow_get_config` runs, Makeflow cascades configura
    - `MAKEFILE_WORKFLOW_PROD_HOSTS` for comma-separated live database hosts to block.
    - `MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE` for `SCAR-TOOL-0016` output-limit guard enforcement (`approve` default, `reason` unattended speed-bump, or `strict` no-override).
    - `MAKEFILE_WORKFLOW_GUARDS_SCHEDULE_POLL_MODE` for `SCAR-TOOL-0024` `schedule` timer-polling guard enforcement (`approve` default, `reason` unattended speed-bump, `strict` no agent override, or `allow` operator bypass).
+   - `MAKEFILE_WORKFLOW_GUARDS_INLINE_SCRIPT_MODE` for `SCAR-SH-0001` inline-script guard enforcement (`deny` default, `warn` warning reason, or `allow` operator bypass).
    - `MAKEFILE_WORKFLOW_SCAR_DBS` for comma-separated SQLite synthetic scar database paths inserted before the bundled database.
    - `MAKEFLOW_SCARS_DB` for prepending a single highest-precedence SQLite synthetic scar database path.
    - `MAKEFILE_WORKFLOW_WORKSPACE` for setting the active workspace root directory override.
@@ -113,6 +114,7 @@ Canonical defaults in `./default_config.json`:
    - Per-ticket overrides live in `.workflow/state/ticket_packs.json`. Packs stack in order (`ticket_packs.json` > `packs.paths` > `packs.enabled`), subtract `packs.disabled`, and activate strictly against ticket-scoped planned or Git diff files. Zero configured packs execute a fast no-op path.
    - `guards.outputLimitMode`: `"approve"` (default). Controls `SCAR-TOOL-0016` shell output-limit enforcement in `lib/guards/output_limit_guard.py`. `"approve"` denies without `MAKEFLOW_LIMIT_REASON` and escalates justified retries to `force_ask`. `"reason"` allows unattended retries with a non-trivial `MAKEFLOW_LIMIT_REASON` after a turn-local bump or volume check. `"strict"` always denies with zero env-var override. Invalid values fall back safely to `"approve"`.
    - `guards.schedulePollMode`: `"approve"` (default). Controls `SCAR-TOOL-0024` `schedule` timer-polling enforcement in `lib/guards/schedule_poll_guard.py`. Intercepts `DurationSeconds` timers and short-interval crons (`< 15` min) while allowing long-horizon crons (`>= 15` min). `"approve"` denies without `MAKEFLOW_TIMER_REASON` in `Prompt` and escalates justified retries to `force_ask`. `"reason"` allows unattended retries with `MAKEFLOW_TIMER_REASON` after a turn-local denial bump. `"strict"` always denies agents. `"allow"` bypasses the guard for operator workflows. Invalid values fall back safely to `"approve"`.
+   - `guards.inlineScriptMode`: `"deny"` (default). Controls `SCAR-SH-0001` inline interpreter enforcement in `lib/guards/inline_script_guard.py`. Inspects `python`/`python3 -c`, `bash`/`sh`/`zsh`/`dash`/`ksh -c`, `node -e`, `ruby -e`, and `perl -e` for multiline payloads (`>= 3` lines or `>= 2` newlines), length `> 240` chars, or fragile Python quote escapes. `"deny"` blocks with a temp-file reflex. `"warn"` allows with a warning reason. `"allow"` bypasses the guard. Override with `MAKEFILE_WORKFLOW_GUARDS_INLINE_SCRIPT_MODE`. Invalid values fall back safely to `"deny"`.
    - `notifications`: `{"soundFile": "ui_interaction_bell", "onAskQuestion": true, "onStop": true, "onError": true, "activeTicketOnly": true}`. Plays detached audio alerts on allowed `ask_question`, hook `"ask"`/`"force_ask"`, and idle `Stop` events. Supports bundled CC0 sound names (`ui_interaction_bell`, `bell_hit`, `horns_tada`, `satisfy_fx`, `synth_trumpet_reverb`, `victory_fanfare`), file paths (relative to declaring config layer or `~`/absolute), `"bell"` (`/dev/tty`), or `""`/`"off"`/`"none"` to disable. Run `python3 scripts/play_alert.py --test` to verify.
    - Database guard: blocks standalone `prod` and `production` names automatically.
 
@@ -192,7 +194,8 @@ Copy [`.workflow/config.json.example`](../../../.workflow/config.json.example) t
   },
   "guards": {
     "outputLimitMode": "approve",
-    "schedulePollMode": "approve"
+    "schedulePollMode": "approve",
+    "inlineScriptMode": "deny"
   },
   "state": {
     "completedCardAction": "unlink"

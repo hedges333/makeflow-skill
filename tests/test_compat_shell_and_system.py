@@ -62,16 +62,25 @@ def validate_temporary_script_quoting_scar():
           "temporary directory",
           "complex string escaping",
           "quotes",
-          "Dart",
-          "Python",
+          "python3",
           "noexec",
           "chmod +x",
           "interpreter",
+          "lib/guards/inline_script_guard.py",
+          "guards.inlineScriptMode",
       ):
         if invariant.lower() not in scar_section.lower():
           errors.append(
               f"{sh_spoke_rel} SCAR-SH-0001 missing invariant '{invariant}'"
           )
+      if "dart" in scar_section.lower():
+        errors.append(
+            f"{sh_spoke_rel} SCAR-SH-0001 must remain language-neutral without Dart preference"
+        )
+      if "workflow_query_scars" in scar_section:
+        errors.append(
+            f"{sh_spoke_rel} SCAR-SH-0001 must not require pre-script workflow_query_scars"
+        )
       if "execute that file directly" in scar_section.lower():
         errors.append(
             f"{sh_spoke_rel} SCAR-SH-0001 must not specify 'execute that file directly'"
@@ -294,62 +303,94 @@ DART_SCRATCH_SCRIPT_RULE_FILES = (
     "skills/makeflow/references/10_security_and_data_isolation.md",
     "skills/makeflow/references/09_synthetic_scars_catalog.md",
     "skills/makeflow/references/scars/tooling_and_hci.md",
+    "skills/makeflow/references/scars/git_and_shell.md",
     "skills/makeflow/references/polyglot/dart_flutter.md",
     *DART_SCRATCH_SCRIPT_ADAPTER_FILES,
 )
 
 
-def check_dart_scratch_script_priority_contract(
+def check_scar_tool_0007_retirement_and_inline_guard_contract(
     files_map: dict[str, str],
 ) -> list[str]:
-  """Validates GH-40 SCAR-TOOL-0007 Dart scratch script priority rules across rules, manuals, and adapters."""
+  """Validates GH-673 SCAR-TOOL-0007 retirement and SCAR-SH-0001 guard enforcement across rules, manuals, and adapters."""
   errs: list[str] = []
 
-  # 1. skills/makeflow/references/09_synthetic_scars_catalog.md routing
+  # 1. skills/makeflow/references/09_synthetic_scars_catalog.md must NOT route SCAR-TOOL-0007
   cat_rel = "skills/makeflow/references/09_synthetic_scars_catalog.md"
   cat_text = files_map.get(cat_rel, "")
-  if not check_scar_catalog_routing(cat_text, "SCAR-TOOL-0007", "tooling_and_hci.md"):
+  if "SCAR-TOOL-0007" in cat_text:
     errs.append(
-        f"{cat_rel} must route SCAR-TOOL-0007 to scars/tooling_and_hci.md"
+        f"{cat_rel} must remove retired SCAR-TOOL-0007 from active catalog routing"
+    )
+  if not check_scar_catalog_routing(cat_text, "SCAR-SH-0001", "git_and_shell.md"):
+    errs.append(
+        f"{cat_rel} must route SCAR-SH-0001 to scars/git_and_shell.md"
     )
 
-  # 2. skills/makeflow/references/scars/tooling_and_hci.md SCAR-TOOL-0007 anatomy
+  # 2. skills/makeflow/references/scars/tooling_and_hci.md retired tombstone
   hci_rel = "skills/makeflow/references/scars/tooling_and_hci.md"
   hci_text = files_map.get(hci_rel, "")
-  if "### SCAR-TOOL-0007" not in hci_text:
-    errs.append(f"{hci_rel} missing SCAR-TOOL-0007 section")
+  table_sec = hci_text.split("---", 1)[0] if "---" in hci_text else ""
+  if "SCAR-TOOL-0007" in table_sec:
+    errs.append(
+        f"{hci_rel} must remove retired SCAR-TOOL-0007 from its active category table"
+    )
+  if "### SCAR-TOOL-0007 [RETIRED]" not in hci_text:
+    errs.append(f"{hci_rel} missing '### SCAR-TOOL-0007 [RETIRED]' tombstone")
   else:
-    scar_sec = hci_text.split("### SCAR-TOOL-0007")[1].split("### SCAR-")[0]
+    retired_sec = hci_text.split("### SCAR-TOOL-0007 [RETIRED]")[1].split("### SCAR-")[0]
+    retired_lower = retired_sec.lower()
+    for tok in ("gh-673", "scar-sh-0001", "lib/guards/inline_script_guard.py", "sqlite3"):
+      if tok not in retired_lower:
+        errs.append(
+            f"{hci_rel} SCAR-TOOL-0007 [RETIRED] missing rationale token '{tok}'"
+        )
+    errs.extend(
+        _check_section_simple_english(f"{hci_rel}#SCAR-TOOL-0007", retired_sec)
+    )
+
+  # 3. skills/makeflow/references/scars/git_and_shell.md language-neutral SCAR-SH-0001
+  sh_rel = "skills/makeflow/references/scars/git_and_shell.md"
+  sh_text = files_map.get(sh_rel, "")
+  if "### SCAR-SH-0001" not in sh_text:
+    errs.append(f"{sh_rel} missing SCAR-SH-0001 section")
+  else:
+    sh_sec = sh_text.split("### SCAR-SH-0001")[1].split("### SCAR-")[0]
     extracted: dict[str, str] = {}
     for field in ("Wound", "Trap", "Permanent Reflex", "Socratic Probe"):
-      match = re.search(rf"\*\*{re.escape(field)}\*\*:[ \t]*([^\n\r]+)", scar_sec)
+      match = re.search(rf"\*\*{re.escape(field)}\*\*:[ \t]*([^\n\r]+)", sh_sec)
       val = match.group(1).strip() if match else ""
       extracted[field] = val
       if not val:
-        errs.append(f"{hci_rel} SCAR-TOOL-0007 missing non-empty '**{field}**:'")
-    scar_lower = scar_sec.lower()
+        errs.append(f"{sh_rel} SCAR-SH-0001 missing non-empty '**{field}**:'")
+    sh_lower = sh_sec.lower()
     for invariant in (
-        "prefer dart over python",
-        "without attempting to install dart",
+        "lib/guards/inline_script_guard.py",
+        "guards.inlinescriptmode",
         "temporary directory",
+        "noexec",
+        "chmod +x",
+        "python3",
     ):
-      if invariant not in scar_lower:
+      if invariant not in sh_lower:
         errs.append(
-            f"{hci_rel} SCAR-TOOL-0007 missing required invariant '{invariant}'"
+            f"{sh_rel} SCAR-SH-0001 missing required invariant '{invariant}'"
         )
-    if "workflow_query_scars" not in extracted.get("Permanent Reflex", ""):
+    if "dart" in sh_lower:
+      errs.append(f"{sh_rel} SCAR-SH-0001 must not prefer or require Dart")
+    if "workflow_query_scars" in sh_sec:
       errs.append(
-          f"{hci_rel} SCAR-TOOL-0007 Permanent Reflex missing required invariant 'workflow_query_scars'"
+          f"{sh_rel} SCAR-SH-0001 must not require pre-script workflow_query_scars"
       )
     if extracted.get("Socratic Probe"):
       errs.extend(
           validate_socratic_probe(
-              extracted["Socratic Probe"], scar_id="SCAR-TOOL-0007"
+              extracted["Socratic Probe"], scar_id="SCAR-SH-0001"
           )
       )
-    errs.extend(_check_section_simple_english(f"{hci_rel}#SCAR-TOOL-0007", scar_sec))
+    errs.extend(_check_section_simple_english(f"{sh_rel}#SCAR-SH-0001", sh_sec))
 
-  # 3. rules/AGENTS.md Section 3.1
+  # 4. rules/AGENTS.md Section 3.1
   agents_rel = "rules/AGENTS.md"
   agents_text = files_map.get(agents_rel, "")
   sec31 = (
@@ -364,27 +405,13 @@ def check_dart_scratch_script_priority_contract(
     errs.append(f"{agents_rel} missing Section 3.1")
   else:
     sec31_lower = sec31.lower()
-    if "SCAR-TOOL-0007" not in sec31:
-      errs.append(f"{agents_rel} Section 3.1 must reference SCAR-TOOL-0007")
-    if "prefer dart over python" not in sec31_lower:
-      errs.append(
-          f"{agents_rel} Section 3.1 must mandate preferring Dart over Python"
-      )
-    if "if dart is not installed, use python" not in sec31_lower:
-      errs.append(
-          f"{agents_rel} Section 3.1 must mandate Python fallback when Dart is absent"
-      )
-    if "never attempt to install dart" not in sec31_lower:
-      errs.append(
-          f"{agents_rel} Section 3.1 must forbid attempting to install Dart"
-      )
-    if "temporary directory" not in sec31_lower:
-      errs.append(
-          f"{agents_rel} Section 3.1 must require temporary directory script files"
-      )
-    for interp in ("`dart`", "`python3`"):
-      if interp not in sec31:
-        errs.append(f"{agents_rel} Section 3.1 must reference {interp}")
+    if "SCAR-TOOL-0007" in sec31:
+      errs.append(f"{agents_rel} Section 3.1 must not reference retired SCAR-TOOL-0007")
+    if "dart" in sec31_lower:
+      errs.append(f"{agents_rel} Section 3.1 must not contain Dart-over-Python preference")
+    for token in ("SCAR-SH-0001", "SCAR-ARCH-0005", "lib/guards/inline_script_guard.py", "temporary directory", "interpreter"):
+      if token.lower() not in sec31_lower:
+        errs.append(f"{agents_rel} Section 3.1 missing '{token}'")
     errs.extend(_check_section_simple_english(f"{agents_rel}#3.1", sec31))
     errs.extend(
         _check_lines_procedural_word_limit(
@@ -392,7 +419,7 @@ def check_dart_scratch_script_priority_contract(
         )
     )
 
-  # 4. skills/makeflow/references/10_security_and_data_isolation.md Section 2
+  # 5. skills/makeflow/references/10_security_and_data_isolation.md Section 2
   sec10_rel = "skills/makeflow/references/10_security_and_data_isolation.md"
   sec10_text = files_map.get(sec10_rel, "")
   sec2 = (
@@ -404,29 +431,17 @@ def check_dart_scratch_script_priority_contract(
     errs.append(f"{sec10_rel} missing Section 2 Safe Shell Execution")
   else:
     sec2_lower = sec2.lower()
-    if "SCAR-TOOL-0007" not in sec2:
-      errs.append(f"{sec10_rel} Section 2 must reference SCAR-TOOL-0007")
-    if "prefer dart over python" not in sec2_lower:
-      errs.append(
-          f"{sec10_rel} Section 2 must mandate preferring Dart over Python"
-      )
-    if "without attempting to install dart" not in sec2_lower:
-      errs.append(
-          f"{sec10_rel} Section 2 must forbid attempting to install Dart"
-      )
-    if "temporary directory" not in sec2_lower:
-      errs.append(
-          f"{sec10_rel} Section 2 must require writing complex scripts to a temporary directory"
-      )
-    if "workflow_query_scars" not in sec2:
-      errs.append(
-          f"{sec10_rel} Section 2 must require calling workflow_query_scars"
-      )
-    for interp in ("`dart`", "`python3`"):
-      if interp not in sec2:
-        errs.append(f"{sec10_rel} Section 2 must reference {interp}")
+    if "SCAR-TOOL-0007" in sec2:
+      errs.append(f"{sec10_rel} Section 2 must not reference retired SCAR-TOOL-0007")
+    if "prefer dart" in sec2_lower or "without attempting to install dart" in sec2_lower:
+      errs.append(f"{sec10_rel} Section 2 must remove Dart-over-Python preference")
+    if "workflow_query_scars" in sec2:
+      errs.append(f"{sec10_rel} Section 2 must remove pre-script workflow_query_scars requirement")
+    for token in ("SCAR-SH-0001", "temporary directory", "noexec", "interpreter", "lib/guards/inline_script_guard.py"):
+      if token.lower() not in sec2_lower:
+        errs.append(f"{sec10_rel} Section 2 missing '{token}'")
 
-  # 5. skills/makeflow/references/polyglot/dart_flutter.md Section 5
+  # 6. skills/makeflow/references/polyglot/dart_flutter.md Section 5
   dart_rel = "skills/makeflow/references/polyglot/dart_flutter.md"
   dart_text = files_map.get(dart_rel, "")
   sec5 = (
@@ -438,77 +453,58 @@ def check_dart_scratch_script_priority_contract(
     errs.append(f"{dart_rel} missing Section 5 One-Off Scratch Scripts")
   else:
     sec5_lower = sec5.lower()
-    if "SCAR-TOOL-0007" not in sec5:
-      errs.append(f"{dart_rel} Section 5 must reference SCAR-TOOL-0007")
-    if "prefer dart over python" not in sec5_lower:
-      errs.append(
-          f"{dart_rel} Section 5 must mandate preferring Dart over Python"
-      )
-    if "if dart is not installed, use python" not in sec5_lower:
-      errs.append(
-          f"{dart_rel} Section 5 must mandate Python fallback when Dart is absent"
-      )
-    if "never attempt to install dart" not in sec5_lower:
-      errs.append(
-          f"{dart_rel} Section 5 must forbid attempting to install Dart"
-      )
-    if "workflow_query_scars" not in sec5:
-      errs.append(
-          f"{dart_rel} Section 5 must require calling workflow_query_scars"
-      )
+    if "SCAR-TOOL-0007" in sec5:
+      errs.append(f"{dart_rel} Section 5 must not reference retired SCAR-TOOL-0007")
+    if "prefer dart over python" in sec5_lower:
+      errs.append(f"{dart_rel} Section 5 must remove global Dart-over-Python preference")
+    if "workflow_query_scars" in sec5:
+      errs.append(f"{dart_rel} Section 5 must remove pre-script workflow_query_scars mandate")
 
-  # 6. All cross-agent adapters
+  # 7. All 6 cross-agent adapters
   for adapter_rel in DART_SCRATCH_SCRIPT_ADAPTER_FILES:
     adapter_text = files_map.get(adapter_rel, "")
     if not adapter_text:
       errs.append(f"Missing {adapter_rel}")
       continue
-    if "SCAR-TOOL-0007" not in adapter_text:
-      errs.append(f"{adapter_rel} must reference SCAR-TOOL-0007")
-      continue
+    if "SCAR-TOOL-0007" in adapter_text:
+      errs.append(f"{adapter_rel} must not reference retired SCAR-TOOL-0007")
+    if "prefer installed dart over python" in adapter_text.lower() or "prefer dart over python" in adapter_text.lower():
+      errs.append(f"{adapter_rel} must remove Dart-over-Python scratch script rule")
     lines = [
-        line for line in adapter_text.splitlines() if "SCAR-TOOL-0007" in line
+        line for line in adapter_text.splitlines() if "SCAR-SH-0001" in line
     ]
+    if not lines:
+      errs.append(f"{adapter_rel} must reference SCAR-SH-0001")
+      continue
     joined = " ".join(lines).lower()
-    if not re.search(
-        r"\bprefer\b[^.\n]*\binstalled\s+dart\b[^.\n]*\bover\b[^.\n]*\bpython\b",
-        joined,
-    ):
-      errs.append(
-          f"{adapter_rel} SCAR-TOOL-0007 rule must mandate preferring installed Dart over Python"
-      )
-    if "never install dart" not in joined and "never attempt to install dart" not in joined:
-      errs.append(
-          f"{adapter_rel} SCAR-TOOL-0007 rule must forbid installing Dart"
-      )
     if "temporary" not in joined:
       errs.append(
-          f"{adapter_rel} SCAR-TOOL-0007 rule must mandate temporary files for complex scripts"
+          f"{adapter_rel} SCAR-SH-0001 rule must mandate temporary files for complex scripts"
       )
     if "interpreter" not in joined and "runtime" not in joined:
       errs.append(
-          f"{adapter_rel} SCAR-TOOL-0007 rule must specify runtime interpreter invocation"
+          f"{adapter_rel} SCAR-SH-0001 rule must specify runtime interpreter invocation"
       )
     if "execute that file directly" in joined:
       errs.append(
-          f"{adapter_rel} SCAR-TOOL-0007 rule must prohibit direct file execution"
+          f"{adapter_rel} SCAR-SH-0001 rule must prohibit direct file execution"
       )
     errs.extend(
         _check_section_simple_english(
-            f"{adapter_rel}#SCAR-TOOL-0007", "\n".join(lines)
+            f"{adapter_rel}#SCAR-SH-0001", "\n".join(lines)
         )
     )
     errs.extend(
         _check_lines_procedural_word_limit(
-            f"{adapter_rel}#SCAR-TOOL-0007", lines, max_words=20
+            f"{adapter_rel}#SCAR-SH-0001", lines, max_words=20
         )
     )
 
   return errs
 
 
-class TestDartScratchScriptPriorityContract(unittest.TestCase):
-  """GH-40: Verifies SCAR-TOOL-0007 Dart scratch script priority rules across rules, manuals, and adapters."""
+class TestScarTool0007RetirementAndInlineGuardContract(unittest.TestCase):
+  """GH-673: Verifies SCAR-TOOL-0007 retirement and SCAR-SH-0001 guard contract across rules, manuals, and adapters."""
 
   def _load_files(self) -> dict[str, str]:
     loaded: dict[str, str] = {}
@@ -517,164 +513,88 @@ class TestDartScratchScriptPriorityContract(unittest.TestCase):
         loaded[rel] = fh.read()
     return loaded
 
-  def test_live_repo_satisfies_dart_scratch_script_priority_contract(
-      self,
-  ) -> None:
-    """Live repo rules, manuals, and adapters satisfy SCAR-TOOL-0007 contract."""
-    errs = check_dart_scratch_script_priority_contract(self._load_files())
-    self.assertEqual(errs, [], f"GH-40 SCAR-TOOL-0007 violations: {errs}")
+  def test_live_repo_satisfies_scar_tool_0007_retirement_contract(self) -> None:
+    """Live repo rules, manuals, and adapters satisfy GH-673 retirement and SCAR-SH-0001 contract."""
+    errs = check_scar_tool_0007_retirement_and_inline_guard_contract(
+        self._load_files()
+    )
+    self.assertEqual(errs, [], f"GH-673 retirement contract violations: {errs}")
 
-  def test_negative_falsification_catches_missing_dart_priority_and_rule_drift(
+  def test_negative_falsification_catches_reintroduced_scar_tool_0007_and_drift(
       self,
   ) -> None:
-    """Negative falsification rejects dropped Dart rules, misrouting, anatomy omissions, and Simple English drift."""
+    """Negative falsification rejects re-routed SCAR-TOOL-0007, Dart mandates, and dropped guard invariants."""
     base = self._load_files()
-    self.assertEqual(check_dart_scratch_script_priority_contract(base), [])
+    self.assertEqual(
+        check_scar_tool_0007_retirement_and_inline_guard_contract(base), []
+    )
 
-    # 1. Catalog misrouting
+    # 1. Re-introducing SCAR-TOOL-0007 into catalog routing fails
     cat_rel = "skills/makeflow/references/09_synthetic_scars_catalog.md"
     mut_cat = dict(base)
-    mut_cat[cat_rel] = mut_cat[cat_rel].replace(
-        "[`scars/tooling_and_hci.md`](./scars/tooling_and_hci.md)",
-        "[`scars/process.md`](./scars/process.md)",
+    mut_cat[cat_rel] = mut_cat[cat_rel] + (
+        "\n| `SCAR-TOOL-0007` | Prefer Dart | Tooling & HCI |"
+        " [`scars/tooling_and_hci.md`](./scars/tooling_and_hci.md) |\n"
     )
-    errs_cat = check_dart_scratch_script_priority_contract(mut_cat)
+    errs_cat = check_scar_tool_0007_retirement_and_inline_guard_contract(mut_cat)
     self.assertTrue(
-        any(cat_rel in e for e in errs_cat),
-        f"Expected catalog misrouting rejection, got: {errs_cat}",
+        any(cat_rel in e and "SCAR-TOOL-0007" in e for e in errs_cat),
+        f"Expected retired catalog routing rejection, got: {errs_cat}",
     )
 
-    # 2. Scar Four-Part Anatomy field omissions in tooling_and_hci.md
+    # 2. Removing [RETIRED] marker from tooling_and_hci.md fails
     hci_rel = "skills/makeflow/references/scars/tooling_and_hci.md"
-    for field in ("Wound", "Trap", "Permanent Reflex", "Socratic Probe"):
-      with self.subTest(missing_scar_field=field):
-        mut_field = dict(base)
-        scar_sec = mut_field[hci_rel].split("### SCAR-TOOL-0007")[1].split("### SCAR-")[0]
-        replaced = re.sub(
-            rf"(?m)^-\s+\*\*{re.escape(field)}\*\*:.*$",
-            "",
-            scar_sec,
-            count=1,
-        )
-        self.assertNotEqual(replaced, scar_sec)
-        mut_field[hci_rel] = mut_field[hci_rel].replace(scar_sec, replaced, 1)
-        errs_field = check_dart_scratch_script_priority_contract(mut_field)
-        self.assertTrue(
-            any(f"**{field}**:" in e for e in errs_field),
-            f"Expected rejection when SCAR-TOOL-0007 '{field}' removed, got: {errs_field}",
-        )
-
-    # 2b. Invalid non-empty Socratic Probe exercises validate_socratic_probe
-    with self.subTest(invalid_socratic_probe=True):
-      mut_probe = dict(base)
-      scar_sec = mut_probe[hci_rel].split("### SCAR-TOOL-0007")[1].split("### SCAR-")[0]
-      bad_probe_sec = re.sub(
-          r"(?m)^(-\s+\*\*Socratic Probe\*\*:[ \t]*).*$",
-          r"\1Always use temporary files for scratch scripts.",
-          scar_sec,
-          count=1,
-      )
-      self.assertNotEqual(bad_probe_sec, scar_sec)
-      mut_probe[hci_rel] = mut_probe[hci_rel].replace(scar_sec, bad_probe_sec, 1)
-      errs_probe = check_dart_scratch_script_priority_contract(mut_probe)
-      self.assertTrue(
-          any("SCAR-TOOL-0007" in e for e in errs_probe),
-          f"Expected validate_socratic_probe rejection for non-question directive, got: {errs_probe}",
-      )
-
-    # 3. Dropped invariants across core manuals, scar spoke, and rules/AGENTS.md
-    core_mutations = (
-        (hci_rel, "prefer Dart over Python", "use any language"),
-        (hci_rel, "without attempting to install Dart", "by installing Dart"),
-        (hci_rel, "temporary directory", "working tree"),
-        (hci_rel, "workflow_query_scars", "REMOVED_QUERY"),
-        ("rules/AGENTS.md", "SCAR-TOOL-0007", "REMOVED-SCAR"),
-        ("rules/AGENTS.md", "prefer Dart over Python", "prefer Bash"),
-        ("rules/AGENTS.md", "If Dart is not installed, use Python.", "Fallback omitted."),
-        ("rules/AGENTS.md", "Never attempt to install Dart.", "Install if missing."),
-        ("rules/AGENTS.md", "temporary directory", "working tree"),
-        ("rules/AGENTS.md", "`dart`", "`sh`"),
-        ("skills/makeflow/references/10_security_and_data_isolation.md", "SCAR-TOOL-0007", "REMOVED-SCAR"),
-        ("skills/makeflow/references/10_security_and_data_isolation.md", "Prefer Dart over Python", "Use shell"),
-        ("skills/makeflow/references/10_security_and_data_isolation.md", "without attempting to install Dart", "and install Dart"),
-        ("skills/makeflow/references/10_security_and_data_isolation.md", "temporary directory", "working tree"),
-        ("skills/makeflow/references/10_security_and_data_isolation.md", "`dart`", "`sh`"),
-        ("skills/makeflow/references/10_security_and_data_isolation.md", "`python3`", "`sh`"),
-        ("skills/makeflow/references/10_security_and_data_isolation.md", "workflow_query_scars", "REMOVED_QUERY"),
-        ("skills/makeflow/references/polyglot/dart_flutter.md", "SCAR-TOOL-0007", "REMOVED-SCAR"),
-        ("skills/makeflow/references/polyglot/dart_flutter.md", "prefer Dart over Python", "prefer Bash"),
-        ("skills/makeflow/references/polyglot/dart_flutter.md", "If Dart is not installed, use Python.", "Fallback omitted."),
-        ("skills/makeflow/references/polyglot/dart_flutter.md", "Never attempt to install Dart.", "Install Dart."),
-        ("skills/makeflow/references/polyglot/dart_flutter.md", "workflow_query_scars", "REMOVED_QUERY"),
+    mut_hci = dict(base)
+    mut_hci[hci_rel] = mut_hci[hci_rel].replace(
+        "### SCAR-TOOL-0007 [RETIRED]", "### SCAR-TOOL-0007"
     )
-    for rel, token, repl in core_mutations:
-      with self.subTest(file=rel, mutated=token):
+    errs_hci = check_scar_tool_0007_retirement_and_inline_guard_contract(mut_hci)
+    self.assertTrue(
+        any(hci_rel in e and "[RETIRED]" in e for e in errs_hci),
+        f"Expected missing [RETIRED] rejection, got: {errs_hci}",
+    )
+
+    # 3. Dropping guard reference or reintroducing Dart in git_and_shell.md fails
+    sh_rel = "skills/makeflow/references/scars/git_and_shell.md"
+    mut_sh = dict(base)
+    mut_sh[sh_rel] = mut_sh[sh_rel].replace(
+        "lib/guards/inline_script_guard.py", "removed_guard.py"
+    )
+    errs_sh = check_scar_tool_0007_retirement_and_inline_guard_contract(mut_sh)
+    self.assertTrue(
+        any(sh_rel in e and "inline_script_guard.py" in e for e in errs_sh),
+        f"Expected missing guard invariant rejection, got: {errs_sh}",
+    )
+
+    # 4. Reintroducing SCAR-TOOL-0007 in rules/AGENTS.md, 10_security, dart_flutter, or any adapter fails
+    for target_rel in (
+        "rules/AGENTS.md",
+        "skills/makeflow/references/10_security_and_data_isolation.md",
+        "skills/makeflow/references/polyglot/dart_flutter.md",
+        *DART_SCRATCH_SCRIPT_ADAPTER_FILES,
+    ):
+      with self.subTest(reintroduced_in=target_rel):
         mut = dict(base)
-        self.assertIn(token, mut[rel])
-        mut[rel] = mut[rel].replace(token, repl)
-        errs = check_dart_scratch_script_priority_contract(mut)
-        self.assertTrue(
-            any(rel in e for e in errs),
-            f"Expected rejection when '{token}' mutated in {rel}, got: {errs}",
-        )
-
-    # 4. Adapter mutations across all cross-agent adapters
-    adapter_mutations = (
-        ("SCAR-TOOL-0007", "REMOVED-SCAR"),
-        ("prefer installed Dart over Python", "prefer installed Python over Dart"),
-        ("prefer installed Dart over Python", "prefer Dart over Python"),
-        ("prefer installed Dart over Python", "use shell scripts"),
-        ("never install Dart", "install Dart automatically"),
-        ("temporary files", "inline shell commands"),
-        ("runtime interpreter", "direct shell"),
-    )
-    for adapter_rel in DART_SCRATCH_SCRIPT_ADAPTER_FILES:
-      for token, repl in adapter_mutations:
-        with self.subTest(adapter=adapter_rel, mutated=token):
-          mut = dict(base)
-          self.assertIn(token, mut[adapter_rel])
-          mut[adapter_rel] = mut[adapter_rel].replace(token, repl, 1)
-          errs = check_dart_scratch_script_priority_contract(mut)
-          self.assertTrue(
-              any(adapter_rel in e for e in errs),
-              f"Expected rejection when '{token}' mutated in {adapter_rel}, got: {errs}",
+        mut[target_rel] = mut[target_rel] + "\nSCAR-TOOL-0007\n"
+        # Place inside the inspected section for rules/AGENTS.md, 10_security, dart_flutter
+        if target_rel == "rules/AGENTS.md":
+          mut[target_rel] = base[target_rel].replace(
+              "SCAR-SH-0001", "SCAR-SH-0001, SCAR-TOOL-0007", 1
           )
-
-      with self.subTest(adapter=adapter_rel, mutated="direct_exec"):
-        mut_dir = dict(base)
-        mut_dir[adapter_rel] = mut_dir[adapter_rel].replace(
-            "pass paths to a runtime interpreter",
-            "pass paths to a runtime interpreter or execute that file directly",
-            1,
-        )
-        errs_dir = check_dart_scratch_script_priority_contract(mut_dir)
+        elif target_rel == "skills/makeflow/references/10_security_and_data_isolation.md":
+          mut[target_rel] = base[target_rel].replace(
+              "SCAR-SH-0001", "SCAR-SH-0001, SCAR-TOOL-0007", 1
+          )
+        elif target_rel == "skills/makeflow/references/polyglot/dart_flutter.md":
+          mut[target_rel] = base[target_rel].replace(
+              "## 5. One-Off Scratch Scripts",
+              "## 5. One-Off Scratch Scripts (SCAR-TOOL-0007)",
+              1,
+          )
+        errs = check_scar_tool_0007_retirement_and_inline_guard_contract(mut)
         self.assertTrue(
-            any(adapter_rel in e and "direct" in e.lower() for e in errs_dir),
-            f"Expected direct execution rejection in {adapter_rel}, got: {errs_dir}",
-        )
-
-      with self.subTest(adapter=adapter_rel, mutated="contraction"):
-        mut_con = dict(base)
-        mut_con[adapter_rel] = mut_con[adapter_rel].replace(
-            "never install Dart", "don't install Dart", 1
-        )
-        errs_con = check_dart_scratch_script_priority_contract(mut_con)
-        self.assertTrue(
-            any(adapter_rel in e and "contraction" in e for e in errs_con),
-            f"Expected contraction rejection in {adapter_rel}, got: {errs_con}",
-        )
-
-      with self.subTest(adapter=adapter_rel, mutated="long_sentence"):
-        mut_long = dict(base)
-        mut_long[adapter_rel] = mut_long[adapter_rel].replace(
-            "For scratch scripts, prefer installed Dart over Python and never install Dart (`SCAR-TOOL-0007`).",
-            "For all unspecified scratch scripts and automation tasks across every local environment, always prefer installed Dart over Python and never install Dart (`SCAR-TOOL-0007`).",
-            1,
-        )
-        errs_long = check_dart_scratch_script_priority_contract(mut_long)
-        self.assertTrue(
-            any(adapter_rel in e and "20 words" in e for e in errs_long),
-            f"Expected >20-word procedural rejection in {adapter_rel}, got: {errs_long}",
+            any(target_rel in e and "SCAR-TOOL-0007" in e for e in errs),
+            f"Expected SCAR-TOOL-0007 rejection in {target_rel}, got: {errs}",
         )
 
 
