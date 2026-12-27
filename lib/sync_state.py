@@ -22,7 +22,7 @@ PENDING_REVIEW_ACTIONS_FILENAME = "pending_review_actions.json"
 
 SYNC_CHECKPOINT_PREFIX = "wip(sync):"
 
-PRE_T50_SYNC_TARGETS: FrozenSet[str] = frozenset({"T30", "T40", "T42", "T45"})
+PRE_T50_SYNC_TARGETS: FrozenSet[str] = frozenset({"T20", "T30", "T40", "T42", "T45"})
 
 VALID_RETURN_TARGETS: FrozenSet[str] = frozenset({"T20", "T30"})
 
@@ -207,7 +207,7 @@ class SyncCheckpointState:
     active: True while pre-Target-50 checkpoint commit and rebase sync are in
       progress; False once ``complete-sync`` finishes.
     source_target: Canonical workflow target where ``prepare-sync`` ran (for
-      example ``"T30"``, ``"T40"``, ``"T42"``, or ``"T45"``).
+      example ``"T20"``, ``"T30"``, ``"T40"``, ``"T42"``, or ``"T45"``).
     return_target: Canonical target to route into after rebase (``"T20"`` or
       ``"T30"``).
     upstream_ref: Upstream Git reference targeted for rebase (for example
@@ -291,7 +291,7 @@ class SyncCheckpointState:
 
     Returns:
       True only when ``active`` is True and ``source_target`` is one of
-      ``T30``, ``T40``, ``T42``, or ``T45``.
+      ``T20``, ``T30``, ``T40``, ``T42``, or ``T45``.
     """
     return bool(self.active) and self.source_target in PRE_T50_SYNC_TARGETS
 

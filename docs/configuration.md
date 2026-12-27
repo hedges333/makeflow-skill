@@ -83,7 +83,9 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
     "hostMaxWorkers": "auto"
   },
   "sync": {
-    "deterministicArtifacts": []
+    "deterministicArtifacts": [],
+    "autoFastForwardBeforeRegression": true,
+    "trialMergeBeforeRegressionOnSkip": true
   },
   "ci": {
     "pollIntervalSeconds": 30,
@@ -216,6 +218,8 @@ export MAKEFILE_WORKFLOW_PACKS_PATHS=""
 export MAKEFILE_WORKFLOW_PACKS_ENFORCEMENT="advisory"
 export MAKEFLOW_TEST_JOBS="auto"
 export MAKEFLOW_TEST_HOST_MAX_WORKERS="auto"
+export MAKEFILE_WORKFLOW_SYNC_AUTO_FF_BEFORE_REGRESSION="true"
+export MAKEFILE_WORKFLOW_SYNC_TRIAL_MERGE_BEFORE_REGRESSION="true"
 export MAKEFLOW_SCARS_DB="/path/to/custom_scars.db"
 export MAKEFILE_WORKFLOW_WORKSPACE="/path/to/project"
 export MAKEFILE_WORKFLOW_CI_POLL_INTERVAL="30"
@@ -453,8 +457,15 @@ Consumer repositories can opt in under `testing`:
 
 ---
 
-## Deterministic Generated Artifacts (`sync.deterministicArtifacts`)
+## Deterministic Generated Artifacts and Target 30 Sync (`sync`)
 
+Target 30 `verify-regression` checks `origin/main` before hashing and running tests.
+Two boolean toggles under `sync` control pre-regression sync behavior:
+
+- `sync.autoFastForwardBeforeRegression`: Boolean toggle (default `true`). Fast-forwards `HEAD` to `origin/main` with `git -c core.hooksPath=/dev/null merge --ff-only` before hashing. Runs only when `BEHIND_CLEAN`, `ahead_count == 0`, no Git operation is active, and dirty paths stay disjoint. Override with `MAKEFILE_WORKFLOW_SYNC_AUTO_FF_BEFORE_REGRESSION`.
+- `sync.trialMergeBeforeRegressionOnSkip`: Boolean toggle (default `true`). Runs regression once in an ephemeral detached worktree merging the working tree with `origin/main` when fast-forward is skipped. Keeps live Git state unchanged and records sync metadata in `30_regression_receipt.json`. Override with `MAKEFILE_WORKFLOW_SYNC_TRIAL_MERGE_BEFORE_REGRESSION`.
+
+When `origin/main` has textual conflicts (`CONFLICT`), `verify-regression` preserves `SCAR-GIT-0020` conflict blocking without running fast-forward or trial-merge.
 Repositories that commit deterministic build outputs (such as `skills/makeflow/data/scars_registry.db`) can declare them under `sync.deterministicArtifacts`:
 
 ```json

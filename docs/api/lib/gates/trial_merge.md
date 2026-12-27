@@ -98,6 +98,34 @@ Returns:
   ``TrialMergeDecision`` recording pass/fail status, SHAs, delta summary,
   receipt metadata, and optional ``GateFailure``.
 
+### `run_working_tree_trial_merge(repo_root: str, *, head_sha: str, tree_hash: str, upstream_sha: str, upstream_ref: str, behind_count: int, rel_sub: str, resolved_cmd: str, timeout_seconds: float) -> TrialMergeDecision`
+
+Verifies the live working tree merged with ``upstream_sha`` in a detached worktree (GH-702).
+
+Creates an unreferenced snapshot commit via ``git commit-tree`` over
+``tree_hash`` (which captures tracked edits, deletions, and untracked files
+from ``ephemeral_git_index``) when the working tree differs from
+``HEAD^{tree}``, merges ``upstream_sha`` inside an ephemeral detached
+worktree with hooks and GPG signing disabled, runs ``resolved_cmd`` once, and
+guarantees worktree and symlink teardown via ``SignalTrap`` and
+``try/finally``. Never mutates live Git refs, ``HEAD``, ``.git/index``, or
+working-tree files (``SCAR-GIT-0025``).
+
+Args:
+  repo_root: Repository root directory.
+  head_sha: Live Git ``HEAD`` commit SHA.
+  tree_hash: Live working-tree Merkle hash computed via ``ephemeral_git_index``.
+  upstream_sha: Resolved upstream commit SHA (for example ``origin/main``).
+  upstream_ref: Upstream remote tracking branch ref name.
+  behind_count: Number of upstream commits ahead of ``HEAD``.
+  rel_sub: Normalized relative subproject path inside ``repo_root``.
+  resolved_cmd: Resolved regression command string to execute.
+  timeout_seconds: Positive finite timeout budget in seconds.
+
+Returns:
+  ``TrialMergeDecision`` indicating pass or structured semantic/worktree
+  ``GateFailure`` with upstream commit summary and ``prepare-sync`` guidance.
+
 ### `ensure_trial_merge_verified(repo_root: str, *, explicit_cmd: str = '', subproject: str = '.', timeout_seconds: Optional[float] = None, no_fetch: bool = False, state_dir: Optional[str] = None, sync: Optional[Dict[str, Any]] = None) -> TrialMergeDecision`
 
 Verify a BEHIND_CLEAN branch using a fresh cached receipt or a new trial-merge.

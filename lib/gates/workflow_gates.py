@@ -434,10 +434,9 @@ class WorkflowGatesScript(BaseScript):
     from lib.guards.regression_gate import format_regression_success_summary, run_verify_regression
 
     ok, payload = run_verify_regression(
-        self.repo_root,
-        explicit_cmd=self.regression_cmd,
+        self.repo_root, explicit_cmd=self.regression_cmd,
         subproject=self.subproject or ".",
-        timeout_seconds=self.regression_timeout,
+        timeout_seconds=self.regression_timeout, no_fetch=self.no_fetch,
     )
     if not ok:
       disarm_autopilot_if_armed(
@@ -503,10 +502,9 @@ class WorkflowGatesScript(BaseScript):
           self.stdout.write(json.dumps(existing_payload) + "\n")
         return 0
       ok_run, run_payload = run_verify_regression(
-          self.repo_root,
-          explicit_cmd=self.regression_cmd,
-          subproject=target_sub,
-          timeout_seconds=self.regression_timeout,
+          self.repo_root, explicit_cmd=self.regression_cmd, subproject=target_sub,
+          timeout_seconds=self.regression_timeout, no_fetch=self.no_fetch,
+          allow_fast_forward=False,
       )
       if not ok_run:
         disarm_autopilot_if_armed(

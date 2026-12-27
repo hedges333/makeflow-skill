@@ -676,314 +676,26 @@ def run_trial_merge_verification(
     )
 
   symlink_paths, setup_cmd = _resolve_trial_merge_config(abs_repo)
-
-  with tempfile.TemporaryDirectory(prefix="makeflow-trial-merge-") as tmp_root:
-    worktree_dir = os.path.join(tmp_root, "wt")
-    worktree_added = False
-    cleaned_up = False
-    created_symlinks: List[str] = []
-
-    def _cleanup_worktree() -> None:
-      nonlocal cleaned_up
-      if cleaned_up:
-        return
-      cleaned_up = True
-      _unlink_symlinks(created_symlinks)
-      if worktree_added:
-        _run_repo_git(
-            abs_repo, "worktree", "remove", "--force", worktree_dir, timeout=30
-        )
-        _run_repo_git(abs_repo, "worktree", "prune", timeout=15)
-      if os.path.isdir(worktree_dir):
-        shutil.rmtree(worktree_dir, ignore_errors=True)
-
-    # exit_on_signal=True makes SIGINT/SIGTERM raise SystemExit so the regression
-    # process tree is killed and no verified receipt is written after an interrupt.
-    with SignalTrap(exit_on_signal=True, cleanup_on_exit=True) as trap:
-      trap.register_cleanup(_cleanup_worktree)
-      try:
-        # Clear stale .git/worktrees metadata left by prior SIGKILL interruptions.
-        _run_repo_git(abs_repo, "worktree", "prune", timeout=15)
-
-        add_proc = _run_repo_git(
-            abs_repo,
-            *GIT_DISABLE_HOOKS_ARGS,
-            "worktree",
-            "add",
-            "--detach",
-            worktree_dir,
-            head_sha,
-            timeout=30,
-        )
-        if add_proc.returncode != 0:
-          _unlink_receipt(receipt_path)
-          err = _single_line(
-              add_proc.stderr or add_proc.stdout or "git worktree add failed"
-          )
-          return TrialMergeDecision(
-              ok=False,
-              status="WORKTREE_ERROR",
-              head_sha=head_sha,
-              upstream_main_sha=upstream_sha,
-              upstream_ref=upstream_ref,
-              behind_count=behind_count,
-              regression_cmd=resolved_cmd,
-              subproject=rel_sub,
-              upstream_delta=upstream_delta,
-              exit_code=add_proc.returncode,
-              failure=GateFailure(
-                  scar_id="GIT-0018",
-                  code="TRIAL_MERGE_WORKTREE_ERROR",
-                  trigger=f"Failed to create ephemeral detached worktree: {err}",
-                  rejected="Landing a BEHIND_CLEAN branch when trial-merge worktree setup failed.",
-                  reflex="Inspect git worktree state and permissions, then re-run verify-trial-merge.",
-              ),
-          )
-        worktree_added = True
-
-        merge_proc = _run_repo_git(
-            worktree_dir,
-            *GIT_DISABLE_HOOKS_ARGS,
-            "-c",
-            "commit.gpgsign=false",
-            "-c",
-            "user.name=Makeflow Trial Merge",
-            "-c",
-            "user.email=trial-merge@makeflow.local",
-            "merge",
-            "--no-edit",
-            upstream_sha,
-            timeout=30,
-        )
-        if merge_proc.returncode != 0:
-          _run_repo_git(
-              worktree_dir, *GIT_DISABLE_HOOKS_ARGS, "merge", "--abort", timeout=15
-          )
-          _unlink_receipt(receipt_path)
-          err = _single_line(
-              merge_proc.stderr or merge_proc.stdout or "git merge failed"
-          )
-          return TrialMergeDecision(
-              ok=False,
-              status="WORKTREE_ERROR",
-              head_sha=head_sha,
-              upstream_main_sha=upstream_sha,
-              upstream_ref=upstream_ref,
-              behind_count=behind_count,
-              regression_cmd=resolved_cmd,
-              subproject=rel_sub,
-              upstream_delta=upstream_delta,
-              exit_code=merge_proc.returncode,
-              failure=GateFailure(
-                  scar_id="GIT-0018",
-                  code="TRIAL_MERGE_WORKTREE_ERROR",
-                  trigger=f"Ephemeral trial-merge with {upstream_ref} failed: {err}",
-                  rejected="Landing a branch when the combined HEAD + origin/main merge failed.",
-                  reflex=format_upstream_conflict_reflex(
-                      upstream_ref,
-                      (),
-                      integration_mode="merge",
-                      conflict_kind="textual",
-                  ),
-              ),
-          )
-
-        wt_sub_dir = (
-            worktree_dir
-            if rel_sub == "."
-            else os.path.join(worktree_dir, rel_sub)
-        )
-        if not os.path.isdir(wt_sub_dir):
-          _unlink_receipt(receipt_path)
-          return TrialMergeDecision(
-              ok=False,
-              status="WORKTREE_ERROR",
-              head_sha=head_sha,
-              upstream_main_sha=upstream_sha,
-              upstream_ref=upstream_ref,
-              behind_count=behind_count,
-              regression_cmd=resolved_cmd,
-              subproject=rel_sub,
-              upstream_delta=upstream_delta,
-              exit_code=1,
-              failure=GateFailure(
-                  scar_id="GIT-0018",
-                  code="TRIAL_MERGE_WORKTREE_ERROR",
-                  trigger=(
-                      f"Subproject '{rel_sub}' does not exist in combined "
-                      f"HEAD + {upstream_ref} trial-merge worktree."
-                  ),
-                  rejected="Landing when subproject layout diverged against upstream main.",
-                  reflex=format_upstream_conflict_reflex(
-                      upstream_ref,
-                      (),
-                      integration_mode="merge",
-                      conflict_kind="semantic",
-                  ),
-              ),
-          )
-
-        if symlink_paths:
-          symlink_err = _prepare_worktree_symlinks(
-              abs_repo, worktree_dir, symlink_paths, created_symlinks
-          )
-          if symlink_err is not None:
-            _unlink_receipt(receipt_path)
-            return TrialMergeDecision(
-                ok=False,
-                status="WORKTREE_ERROR",
-                head_sha=head_sha,
-                upstream_main_sha=upstream_sha,
-                upstream_ref=upstream_ref,
-                behind_count=behind_count,
-                regression_cmd=resolved_cmd,
-                subproject=rel_sub,
-                upstream_delta=upstream_delta,
-                exit_code=1,
-                failure=GateFailure(
-                    scar_id="GIT-0018",
-                    code="TRIAL_MERGE_WORKTREE_ERROR",
-                    trigger=_single_line(symlink_err),
-                    rejected=(
-                        "Running trial-merge verification with invalid, missing, "
-                        "or colliding testing.trialMergeSymlinkPaths entries."
-                    ),
-                    reflex=(
-                        "Fix testing.trialMergeSymlinkPaths in .workflow/config.json "
-                        "to reference existing gitignored repo-relative paths, then "
-                        "re-run verify-trial-merge."
-                    ),
-                ),
-            )
-
-        remaining_timeout = eff_timeout
-        if setup_cmd:
-          budget_start = time.monotonic()
-          setup_proc, setup_exec_err = _run_regression_shell(
-              setup_cmd, wt_sub_dir, remaining_timeout
-          )
-          if setup_proc is None or setup_proc.returncode != 0:
-            _unlink_receipt(receipt_path)
-            setup_exit = (
-                setup_proc.returncode if setup_proc is not None else 124
-            )
-            raw_setup_tail = (
-                setup_exec_err
-                if setup_proc is None
-                else ((setup_proc.stderr or setup_proc.stdout or "")[-280:])
-            )
-            setup_tail = _single_line(raw_setup_tail)
-            setup_detail = f" Output tail: {setup_tail}" if setup_tail else ""
-            return TrialMergeDecision(
-                ok=False,
-                status="WORKTREE_ERROR",
-                head_sha=head_sha,
-                upstream_main_sha=upstream_sha,
-                upstream_ref=upstream_ref,
-                behind_count=behind_count,
-                regression_cmd=resolved_cmd,
-                subproject=rel_sub,
-                upstream_delta=upstream_delta,
-                exit_code=setup_exit,
-                failure=GateFailure(
-                    scar_id="GIT-0018",
-                    code="TRIAL_MERGE_WORKTREE_ERROR",
-                    trigger=(
-                        f"Ephemeral trial-merge setup command '{setup_cmd}' "
-                        f"failed (exit {setup_exit}).{setup_detail}"
-                    ),
-                    rejected=(
-                        "Running trial-merge regression tests after worktree "
-                        "dependency setup failed."
-                    ),
-                    reflex=(
-                        "Fix testing.trialMergeSetupCommand in "
-                        ".workflow/config.json or local dependency caches, "
-                        "then re-run verify-trial-merge."
-                    ),
-                ),
-            )
-          remaining_timeout = eff_timeout - (time.monotonic() - budget_start)
-          if remaining_timeout <= 0:
-            _unlink_receipt(receipt_path)
-            return TrialMergeDecision(
-                ok=False,
-                status="WORKTREE_ERROR",
-                head_sha=head_sha,
-                upstream_main_sha=upstream_sha,
-                upstream_ref=upstream_ref,
-                behind_count=behind_count,
-                regression_cmd=resolved_cmd,
-                subproject=rel_sub,
-                upstream_delta=upstream_delta,
-                exit_code=124,
-                failure=GateFailure(
-                    scar_id="GIT-0018",
-                    code="TRIAL_MERGE_WORKTREE_ERROR",
-                    trigger=(
-                        f"Ephemeral trial-merge setup command '{setup_cmd}' "
-                        f"exhausted the {eff_timeout}s timeout budget before "
-                        f"running '{resolved_cmd}'."
-                    ),
-                    rejected=(
-                        "Exceeding testing.regressionTimeoutSeconds across "
-                        "trial-merge setup and regression commands."
-                    ),
-                    reflex=(
-                        "Optimize testing.trialMergeSetupCommand or raise "
-                        "testing.regressionTimeoutSeconds in .workflow/config.json, "
-                        "then re-run verify-trial-merge."
-                    ),
-                ),
-            )
-
-        proc, exec_err = _run_regression_shell(
-            resolved_cmd, wt_sub_dir, remaining_timeout
-        )
-      finally:
-        _cleanup_worktree()
-
-  if proc is None or proc.returncode != 0:
-    _unlink_receipt(receipt_path)
-    exit_code = proc.returncode if proc is not None else 124
-    raw_tail = (
-        exec_err
-        if proc is None
-        else ((proc.stderr or proc.stdout or "")[-280:])
-    )
-    tail = _single_line(raw_tail)
-    detail = f" Output tail: {tail}" if tail else ""
-    return TrialMergeDecision(
-        ok=False,
-        status="SEMANTIC_CONFLICT",
-        head_sha=head_sha,
-        upstream_main_sha=upstream_sha,
-        upstream_ref=upstream_ref,
-        behind_count=behind_count,
-        regression_cmd=resolved_cmd,
-        subproject=rel_sub,
-        upstream_delta=upstream_delta,
-        exit_code=exit_code,
-        failure=GateFailure(
-            scar_id="GIT-0018",
-            code="TRIAL_MERGE_SEMANTIC_CONFLICT",
-            trigger=(
-                f"Ephemeral trial-merge regression command '{resolved_cmd}' "
-                f"failed (exit {exit_code}) on combined HEAD ({head_sha[:8]}) "
-                f"+ {upstream_ref} ({upstream_sha[:8]}).{detail}"
-            ),
-            rejected=(
-                "Landing a BEHIND_CLEAN pull request whose combined tree with "
-                "origin/main fails regression tests (semantic conflict)."
-            ),
-            reflex=format_upstream_conflict_reflex(
-                upstream_ref,
-                (),
-                integration_mode="merge",
-                conflict_kind="semantic",
-            ),
-        ),
-    )
+  decision = _execute_detached_trial_merge_worktree(
+      abs_repo=abs_repo,
+      base_commit_sha=head_sha,
+      head_sha=head_sha,
+      upstream_sha=upstream_sha,
+      upstream_ref=upstream_ref,
+      behind_count=behind_count,
+      rel_sub=rel_sub,
+      resolved_cmd=resolved_cmd,
+      eff_timeout=eff_timeout,
+      upstream_delta=upstream_delta,
+      symlink_paths=symlink_paths,
+      setup_cmd=setup_cmd,
+      integration_mode="merge",
+      scar_id="GIT-0018",
+      include_delta_in_trigger=False,
+      receipt_path=receipt_path,
+  )
+  if not decision.ok:
+    return decision
 
   receipt: Dict[str, Any] = {
       "schema_version": TRIAL_MERGE_SCHEMA_VERSION,
@@ -1034,10 +746,484 @@ def run_trial_merge_verification(
       upstream_delta=upstream_delta,
       receipt_path=receipt_path,
       cached=False,
+      notice=decision.notice,
+  )
+
+
+def _execute_detached_trial_merge_worktree(
+    *,
+    abs_repo: str,
+    base_commit_sha: str,
+    head_sha: str,
+    upstream_sha: str,
+    upstream_ref: str,
+    behind_count: int,
+    rel_sub: str,
+    resolved_cmd: str,
+    eff_timeout: float,
+    upstream_delta: str,
+    symlink_paths: Sequence[str],
+    setup_cmd: str,
+    integration_mode: str = "merge",
+    scar_id: str = "GIT-0018",
+    include_delta_in_trigger: bool = False,
+    receipt_path: Optional[str] = None,
+) -> TrialMergeDecision:
+  """Executes a trial-merge regression command inside an ephemeral detached worktree."""
+
+  def _clear_stale() -> None:
+    if receipt_path:
+      _unlink_receipt(receipt_path)
+
+  with tempfile.TemporaryDirectory(prefix="makeflow-trial-merge-") as tmp_root:
+    worktree_dir = os.path.join(tmp_root, "wt")
+    worktree_added = False
+    cleaned_up = False
+    created_symlinks: List[str] = []
+
+    def _cleanup_worktree() -> None:
+      nonlocal cleaned_up
+      if cleaned_up:
+        return
+      cleaned_up = True
+      _unlink_symlinks(created_symlinks)
+      if worktree_added:
+        _run_repo_git(
+            abs_repo, "worktree", "remove", "--force", worktree_dir, timeout=30
+        )
+        _run_repo_git(abs_repo, "worktree", "prune", timeout=15)
+      if os.path.isdir(worktree_dir):
+        shutil.rmtree(worktree_dir, ignore_errors=True)
+
+    # exit_on_signal=True makes SIGINT/SIGTERM raise SystemExit so the regression
+    # process tree is killed and no verified receipt is written after an interrupt.
+    with SignalTrap(exit_on_signal=True, cleanup_on_exit=True) as trap:
+      trap.register_cleanup(_cleanup_worktree)
+      try:
+        # Clear stale .git/worktrees metadata left by prior SIGKILL interruptions.
+        _run_repo_git(abs_repo, "worktree", "prune", timeout=15)
+
+        add_proc = _run_repo_git(
+            abs_repo,
+            *GIT_DISABLE_HOOKS_ARGS,
+            "worktree",
+            "add",
+            "--detach",
+            worktree_dir,
+            base_commit_sha,
+            timeout=30,
+        )
+        if add_proc.returncode != 0:
+          _clear_stale()
+          err = _single_line(
+              add_proc.stderr or add_proc.stdout or "git worktree add failed"
+          )
+          return TrialMergeDecision(
+              ok=False,
+              status="WORKTREE_ERROR",
+              head_sha=head_sha,
+              upstream_main_sha=upstream_sha,
+              upstream_ref=upstream_ref,
+              behind_count=behind_count,
+              regression_cmd=resolved_cmd,
+              subproject=rel_sub,
+              upstream_delta=upstream_delta,
+              exit_code=add_proc.returncode,
+              failure=GateFailure(
+                  scar_id=scar_id,
+                  code="TRIAL_MERGE_WORKTREE_ERROR",
+                  trigger=f"Failed to create ephemeral detached worktree: {err}",
+                  rejected="Verifying a BEHIND_CLEAN branch when trial-merge worktree setup failed.",
+                  reflex="Inspect git worktree state and permissions, then re-run verification.",
+              ),
+          )
+        worktree_added = True
+
+        merge_proc = _run_repo_git(
+            worktree_dir,
+            *GIT_DISABLE_HOOKS_ARGS,
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "user.name=Makeflow Trial Merge",
+            "-c",
+            "user.email=trial-merge@makeflow.local",
+            "merge",
+            "--no-edit",
+            upstream_sha,
+            timeout=30,
+        )
+        if merge_proc.returncode != 0:
+          _run_repo_git(
+              worktree_dir, *GIT_DISABLE_HOOKS_ARGS, "merge", "--abort", timeout=15
+          )
+          _clear_stale()
+          err = _single_line(
+              merge_proc.stderr or merge_proc.stdout or "git merge failed"
+          )
+          return TrialMergeDecision(
+              ok=False,
+              status="WORKTREE_ERROR",
+              head_sha=head_sha,
+              upstream_main_sha=upstream_sha,
+              upstream_ref=upstream_ref,
+              behind_count=behind_count,
+              regression_cmd=resolved_cmd,
+              subproject=rel_sub,
+              upstream_delta=upstream_delta,
+              exit_code=merge_proc.returncode,
+              failure=GateFailure(
+                  scar_id=scar_id,
+                  code="TRIAL_MERGE_WORKTREE_ERROR",
+                  trigger=f"Ephemeral trial-merge with {upstream_ref} failed: {err}",
+                  rejected="Proceeding when the combined working tree + origin/main merge failed.",
+                  reflex=format_upstream_conflict_reflex(
+                      upstream_ref,
+                      (),
+                      integration_mode=integration_mode,
+                      conflict_kind="textual",
+                  ),
+              ),
+          )
+
+        wt_sub_dir = (
+            worktree_dir
+            if rel_sub == "."
+            else os.path.join(worktree_dir, rel_sub)
+        )
+        if not os.path.isdir(wt_sub_dir):
+          _clear_stale()
+          return TrialMergeDecision(
+              ok=False,
+              status="WORKTREE_ERROR",
+              head_sha=head_sha,
+              upstream_main_sha=upstream_sha,
+              upstream_ref=upstream_ref,
+              behind_count=behind_count,
+              regression_cmd=resolved_cmd,
+              subproject=rel_sub,
+              upstream_delta=upstream_delta,
+              exit_code=1,
+              failure=GateFailure(
+                  scar_id=scar_id,
+                  code="TRIAL_MERGE_WORKTREE_ERROR",
+                  trigger=(
+                      f"Subproject '{rel_sub}' does not exist in combined "
+                      f"HEAD + {upstream_ref} trial-merge worktree."
+                  ),
+                  rejected="Proceeding when subproject layout diverged against upstream main.",
+                  reflex=format_upstream_conflict_reflex(
+                      upstream_ref,
+                      (),
+                      integration_mode=integration_mode,
+                      conflict_kind="semantic",
+                  ),
+              ),
+          )
+
+        if symlink_paths:
+          symlink_err = _prepare_worktree_symlinks(
+              abs_repo, worktree_dir, symlink_paths, created_symlinks
+          )
+          if symlink_err is not None:
+            _clear_stale()
+            return TrialMergeDecision(
+                ok=False,
+                status="WORKTREE_ERROR",
+                head_sha=head_sha,
+                upstream_main_sha=upstream_sha,
+                upstream_ref=upstream_ref,
+                behind_count=behind_count,
+                regression_cmd=resolved_cmd,
+                subproject=rel_sub,
+                upstream_delta=upstream_delta,
+                exit_code=1,
+                failure=GateFailure(
+                    scar_id=scar_id,
+                    code="TRIAL_MERGE_WORKTREE_ERROR",
+                    trigger=_single_line(symlink_err),
+                    rejected=(
+                        "Running trial-merge verification with invalid, missing, "
+                        "or colliding testing.trialMergeSymlinkPaths entries."
+                    ),
+                    reflex=(
+                        "Fix testing.trialMergeSymlinkPaths in .workflow/config.json "
+                        "to reference existing gitignored repo-relative paths, then "
+                        "re-run verification."
+                    ),
+                ),
+            )
+
+        remaining_timeout = eff_timeout
+        if setup_cmd:
+          budget_start = time.monotonic()
+          setup_proc, setup_exec_err = _run_regression_shell(
+              setup_cmd, wt_sub_dir, remaining_timeout
+          )
+          if setup_proc is None or setup_proc.returncode != 0:
+            _clear_stale()
+            setup_exit = (
+                setup_proc.returncode if setup_proc is not None else 124
+            )
+            raw_setup_tail = (
+                setup_exec_err
+                if setup_proc is None
+                else ((setup_proc.stderr or setup_proc.stdout or "")[-280:])
+            )
+            setup_tail = _single_line(raw_setup_tail)
+            setup_detail = f" Output tail: {setup_tail}" if setup_tail else ""
+            return TrialMergeDecision(
+                ok=False,
+                status="WORKTREE_ERROR",
+                head_sha=head_sha,
+                upstream_main_sha=upstream_sha,
+                upstream_ref=upstream_ref,
+                behind_count=behind_count,
+                regression_cmd=resolved_cmd,
+                subproject=rel_sub,
+                upstream_delta=upstream_delta,
+                exit_code=setup_exit,
+                failure=GateFailure(
+                    scar_id=scar_id,
+                    code="TRIAL_MERGE_WORKTREE_ERROR",
+                    trigger=(
+                        f"Ephemeral trial-merge setup command '{setup_cmd}' "
+                        f"failed (exit {setup_exit}).{setup_detail}"
+                    ),
+                    rejected=(
+                        "Running trial-merge regression tests after worktree "
+                        "dependency setup failed."
+                    ),
+                    reflex=(
+                        "Fix testing.trialMergeSetupCommand in "
+                        ".workflow/config.json or local dependency caches, "
+                        "then re-run verification."
+                    ),
+                ),
+            )
+          remaining_timeout = eff_timeout - (time.monotonic() - budget_start)
+          if remaining_timeout <= 0:
+            _clear_stale()
+            return TrialMergeDecision(
+                ok=False,
+                status="WORKTREE_ERROR",
+                head_sha=head_sha,
+                upstream_main_sha=upstream_sha,
+                upstream_ref=upstream_ref,
+                behind_count=behind_count,
+                regression_cmd=resolved_cmd,
+                subproject=rel_sub,
+                upstream_delta=upstream_delta,
+                exit_code=124,
+                failure=GateFailure(
+                    scar_id=scar_id,
+                    code="TRIAL_MERGE_WORKTREE_ERROR",
+                    trigger=(
+                        f"Ephemeral trial-merge setup command '{setup_cmd}' "
+                        f"exhausted the {eff_timeout}s timeout budget before "
+                        f"running '{resolved_cmd}'."
+                    ),
+                    rejected=(
+                        "Exceeding testing.regressionTimeoutSeconds across "
+                        "trial-merge setup and regression commands."
+                    ),
+                    reflex=(
+                        "Optimize testing.trialMergeSetupCommand or raise "
+                        "testing.regressionTimeoutSeconds in .workflow/config.json, "
+                        "then re-run verification."
+                    ),
+                ),
+            )
+
+        proc, exec_err = _run_regression_shell(
+            resolved_cmd, wt_sub_dir, remaining_timeout
+        )
+      finally:
+        _cleanup_worktree()
+
+  if proc is None or proc.returncode != 0:
+    _clear_stale()
+    exit_code = proc.returncode if proc is not None else 124
+    raw_tail = (
+        exec_err
+        if proc is None
+        else ((proc.stderr or proc.stdout or "")[-280:])
+    )
+    tail = _single_line(raw_tail)
+    detail = f" Output tail: {tail}" if tail else ""
+    delta_clause = (
+        f" Upstream commits: {_single_line(upstream_delta)}"
+        if include_delta_in_trigger and upstream_delta
+        else ""
+    )
+    return TrialMergeDecision(
+        ok=False,
+        status="SEMANTIC_CONFLICT",
+        head_sha=head_sha,
+        upstream_main_sha=upstream_sha,
+        upstream_ref=upstream_ref,
+        behind_count=behind_count,
+        regression_cmd=resolved_cmd,
+        subproject=rel_sub,
+        upstream_delta=upstream_delta,
+        exit_code=exit_code,
+        failure=GateFailure(
+            scar_id=scar_id,
+            code="TRIAL_MERGE_SEMANTIC_CONFLICT",
+            trigger=(
+                f"Ephemeral trial-merge regression command '{resolved_cmd}' "
+                f"failed (exit {exit_code}) on combined HEAD ({head_sha[:8]}) "
+                f"+ {upstream_ref} ({upstream_sha[:8]}).{detail}{delta_clause}"
+            ),
+            rejected=(
+                "Proceeding with a BEHIND_CLEAN branch whose combined tree with "
+                "origin/main fails regression tests (semantic conflict)."
+            ),
+            reflex=format_upstream_conflict_reflex(
+                upstream_ref,
+                (),
+                integration_mode=integration_mode,
+                conflict_kind="semantic",
+            ),
+        ),
+    )
+
+  return TrialMergeDecision(
+      ok=True,
+      status="PASSED",
+      head_sha=head_sha,
+      upstream_main_sha=upstream_sha,
+      upstream_ref=upstream_ref,
+      behind_count=behind_count,
+      regression_cmd=resolved_cmd,
+      subproject=rel_sub,
+      exit_code=0,
+      upstream_delta=upstream_delta,
       notice=(
           f"TRIAL_MERGE_VERIFIED: Ephemeral worktree merge of HEAD ({head_sha[:8]}) "
           f"+ {upstream_ref} ({upstream_sha[:8]}) passed '{resolved_cmd}'."
       ),
+  )
+
+
+def run_working_tree_trial_merge(
+    repo_root: str,
+    *,
+    head_sha: str,
+    tree_hash: str,
+    upstream_sha: str,
+    upstream_ref: str,
+    behind_count: int,
+    rel_sub: str,
+    resolved_cmd: str,
+    timeout_seconds: float,
+) -> TrialMergeDecision:
+  """Verifies the live working tree merged with ``upstream_sha`` in a detached worktree (GH-702).
+
+  Creates an unreferenced snapshot commit via ``git commit-tree`` over
+  ``tree_hash`` (which captures tracked edits, deletions, and untracked files
+  from ``ephemeral_git_index``) when the working tree differs from
+  ``HEAD^{tree}``, merges ``upstream_sha`` inside an ephemeral detached
+  worktree with hooks and GPG signing disabled, runs ``resolved_cmd`` once, and
+  guarantees worktree and symlink teardown via ``SignalTrap`` and
+  ``try/finally``. Never mutates live Git refs, ``HEAD``, ``.git/index``, or
+  working-tree files (``SCAR-GIT-0025``).
+
+  Args:
+    repo_root: Repository root directory.
+    head_sha: Live Git ``HEAD`` commit SHA.
+    tree_hash: Live working-tree Merkle hash computed via ``ephemeral_git_index``.
+    upstream_sha: Resolved upstream commit SHA (for example ``origin/main``).
+    upstream_ref: Upstream remote tracking branch ref name.
+    behind_count: Number of upstream commits ahead of ``HEAD``.
+    rel_sub: Normalized relative subproject path inside ``repo_root``.
+    resolved_cmd: Resolved regression command string to execute.
+    timeout_seconds: Positive finite timeout budget in seconds.
+
+  Returns:
+    ``TrialMergeDecision`` indicating pass or structured semantic/worktree
+    ``GateFailure`` with upstream commit summary and ``prepare-sync`` guidance.
+  """
+  abs_repo = os.path.abspath(repo_root)
+  upstream_delta = format_upstream_delta_summary(abs_repo, upstream_ref)
+
+  head_tree_proc = _run_repo_git(
+      abs_repo, "rev-parse", "--verify", "-q", f"{head_sha}^{{tree}}"
+  )
+  head_tree_sha = (
+      (head_tree_proc.stdout or "").strip()
+      if head_tree_proc.returncode == 0
+      else ""
+  )
+
+  if head_tree_sha and head_tree_sha == tree_hash:
+    base_commit_sha = head_sha
+  else:
+    snap_proc = _run_repo_git(
+        abs_repo,
+        "-c",
+        "commit.gpgsign=false",
+        "-c",
+        "user.name=Makeflow Trial Merge",
+        "-c",
+        "user.email=trial-merge@makeflow.local",
+        "commit-tree",
+        tree_hash,
+        "-p",
+        head_sha,
+        "-m",
+        "Makeflow ephemeral working-tree snapshot",
+        timeout=15,
+    )
+    snap_sha = (snap_proc.stdout or "").strip()
+    if snap_proc.returncode != 0 or not snap_sha:
+      err = _single_line(
+          snap_proc.stderr or snap_proc.stdout or "git commit-tree failed"
+      )
+      return TrialMergeDecision(
+          ok=False,
+          status="WORKTREE_ERROR",
+          head_sha=head_sha,
+          upstream_main_sha=upstream_sha,
+          upstream_ref=upstream_ref,
+          behind_count=behind_count,
+          regression_cmd=resolved_cmd,
+          subproject=rel_sub,
+          upstream_delta=upstream_delta,
+          exit_code=snap_proc.returncode or 1,
+          failure=GateFailure(
+              scar_id="GIT-0020",
+              code="TRIAL_MERGE_WORKTREE_ERROR",
+              trigger=f"Failed to snapshot working tree for trial-merge: {err}",
+              rejected="Proceeding when ephemeral working-tree snapshot failed.",
+              reflex=format_upstream_conflict_reflex(
+                  upstream_ref,
+                  (),
+                  integration_mode="rebase",
+                  conflict_kind="semantic",
+              ),
+          ),
+      )
+    base_commit_sha = snap_sha
+
+  symlink_paths, setup_cmd = _resolve_trial_merge_config(abs_repo)
+  return _execute_detached_trial_merge_worktree(
+      abs_repo=abs_repo,
+      base_commit_sha=base_commit_sha,
+      head_sha=head_sha,
+      upstream_sha=upstream_sha,
+      upstream_ref=upstream_ref,
+      behind_count=behind_count,
+      rel_sub=rel_sub,
+      resolved_cmd=resolved_cmd,
+      eff_timeout=timeout_seconds,
+      upstream_delta=upstream_delta,
+      symlink_paths=symlink_paths,
+      setup_cmd=setup_cmd,
+      integration_mode="rebase",
+      scar_id="GIT-0020",
+      include_delta_in_trigger=True,
+      receipt_path=None,
   )
 
 

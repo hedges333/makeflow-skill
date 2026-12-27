@@ -5,11 +5,11 @@ Provides non-destructive upstream sync inspection using an ephemeral Git index
 evaluation for ``main-sync`` and state-machine transitions.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import os
 import re
 import subprocess
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 from lib.config import resolve_workflow_config
 from lib.config.normalizers import (
@@ -928,8 +928,307 @@ def evaluate_main_sync_gate(
         sync=sync,
         notice=(
             f"MAIN_SYNC_NOTICE: Branch is behind {upstream_ref} by {behind_count} "
-            "commit(s) with 0 conflicts (BEHIND_CLEAN)."
+            "commit(s) with 0 conflicts (BEHIND_CLEAN). For dirty overlapping"
+            " trees, run 'make -f .workflow/state/Makefile prepare-sync' instead"
+            " of blocked 'git stash push' (SCAR-GIT-0031)."
         ),
     )
 
   return MainSyncDecision(ok=True, sync=sync)
+
+
+_GIT_OPERATION_MARKERS: Tuple[Tuple[str, str], ...] = (
+    ("MERGE_HEAD", "merge"),
+    ("rebase-merge", "rebase"),
+    ("rebase-apply", "rebase"),
+    ("CHERRY_PICK_HEAD", "cherry-pick"),
+    ("REVERT_HEAD", "revert"),
+)
+
+
+@dataclass(frozen=True)
+class PreRegressionSyncResult:
+  """Structured outcome of pre-regression fast-forward evaluation (GH-702).
+
+  Attributes:
+    status: Upstream sync status (``NO_REMOTE``, ``UP_TO_DATE``,
+      ``BEHIND_CLEAN``, or ``CONFLICT``).
+    upstream_ref: Upstream remote tracking ref name (for example
+      ``origin/main``) or ``None``.
+    previous_head_sha: Git ``HEAD`` SHA before fast-forward (when applicable).
+    synced_head_sha: Git ``HEAD`` SHA after fast-forward (when synced).
+    upstream_sha: Resolved upstream commit SHA (when available).
+    fast_forward_synced: True when ``git merge --ff-only`` advanced ``HEAD``.
+    fast_forward_skip_reason: Machine-readable reason fast-forward was skipped,
+      or ``None`` when synced or not needed.
+    behind_count: Number of upstream commits ahead of ``HEAD``.
+    ahead_count: Number of local commits ahead of upstream merge-base.
+    overlapping_paths: Sorted tuple of dirty working-tree paths overlapping
+      upstream changes.
+    sync: Raw upstream sync dictionary from ``inspect_main_sync`` or
+      ``fetch_and_inspect_main_sync``.
+  """
+
+  status: str
+  upstream_ref: Optional[str] = None
+  previous_head_sha: Optional[str] = None
+  synced_head_sha: Optional[str] = None
+  upstream_sha: Optional[str] = None
+  fast_forward_synced: bool = False
+  fast_forward_skip_reason: Optional[str] = None
+  behind_count: int = 0
+  ahead_count: int = 0
+  overlapping_paths: Tuple[str, ...] = ()
+  sync: Dict[str, Any] = field(default_factory=dict)
+
+
+def _check_git_operation_in_progress(repo_root: str) -> Optional[str]:
+  """Returns the active Git operation label if merge, rebase, cherry-pick, or revert is in progress."""
+  for git_subpath, label in _GIT_OPERATION_MARKERS:
+    proc = _run_repo_git(repo_root, "rev-parse", "--git-path", git_subpath)
+    if proc.returncode != 0:
+      continue
+    raw_path = (proc.stdout or "").strip()
+    if not raw_path:
+      continue
+    abs_path = (
+        raw_path
+        if os.path.isabs(raw_path)
+        else os.path.join(repo_root, raw_path)
+    )
+    if os.path.exists(abs_path):
+      return label
+  return None
+
+
+def _normalize_git_relpath(raw_path: str) -> str:
+  """Normalizes a Git-reported repository-relative path to POSIX form."""
+  return raw_path.replace("\\", "/").strip().strip("/")
+
+
+def _list_dirty_working_tree_paths(
+    repo_root: str,
+) -> Tuple[Optional[Set[str]], Optional[str]]:
+  """Lists modified, staged, renamed, and untracked paths via porcelain ``-z -uall``."""
+  proc = _run_repo_git(
+      repo_root,
+      "--no-optional-locks",
+      "status",
+      "--porcelain=v1",
+      "-z",
+      "-uall",
+  )
+  if proc.returncode != 0:
+    err = (proc.stderr or proc.stdout or f"exit {proc.returncode}").strip()
+    return None, f"git status --porcelain failed: {err}"
+  raw = proc.stdout or ""
+  if not raw:
+    return set(), None
+  tokens = raw.split("\0")
+  paths: Set[str] = set()
+  idx = 0
+  while idx < len(tokens):
+    entry = tokens[idx]
+    idx += 1
+    if not entry:
+      continue
+    if len(entry) < 4:
+      continue
+    code = entry[:2]
+    path_str = _normalize_git_relpath(entry[3:])
+    if path_str:
+      paths.add(path_str)
+    if ("R" in code or "C" in code) and idx < len(tokens):
+      orig_str = _normalize_git_relpath(tokens[idx])
+      idx += 1
+      if orig_str:
+        paths.add(orig_str)
+  return paths, None
+
+
+def _list_upstream_changed_paths(
+    repo_root: str, head_sha: str, upstream_sha: str
+) -> Tuple[Optional[Set[str]], Optional[str]]:
+  """Lists repository-relative paths changed between ``head_sha`` and ``upstream_sha``."""
+  proc = _run_repo_git(
+      repo_root,
+      "diff",
+      "--name-only",
+      "-z",
+      "--no-renames",
+      f"{head_sha}..{upstream_sha}",
+      "--",
+  )
+  if proc.returncode != 0:
+    err = (proc.stderr or proc.stdout or f"exit {proc.returncode}").strip()
+    return None, f"git diff --name-only failed: {err}"
+  paths: Set[str] = set()
+  for token in (proc.stdout or "").split("\0"):
+    cleaned = _normalize_git_relpath(token)
+    if cleaned:
+      paths.add(cleaned)
+  return paths, None
+
+
+def _find_overlapping_paths(
+    dirty_paths: Set[str], upstream_paths: Set[str]
+) -> Tuple[str, ...]:
+  """Returns sorted dirty paths that match or collide by prefix with upstream paths."""
+  if not dirty_paths or not upstream_paths:
+    return ()
+  overlaps: Set[str] = set()
+  for dirty in dirty_paths:
+    if dirty in upstream_paths:
+      overlaps.add(dirty)
+      continue
+    dirty_prefix = dirty + "/"
+    for up in upstream_paths:
+      if up.startswith(dirty_prefix) or dirty.startswith(up + "/"):
+        overlaps.add(dirty)
+        break
+  return tuple(sorted(overlaps))
+
+
+def try_fast_forward_before_regression(
+    repo_root: str,
+    *,
+    auto_fast_forward: bool = True,
+    no_fetch: bool = False,
+    sync: Optional[Dict[str, Any]] = None,
+) -> PreRegressionSyncResult:
+  """Inspects upstream sync and safely fast-forwards disjoint ``BEHIND_CLEAN`` trees.
+
+  Runs ``git -c core.hooksPath=/dev/null merge --ff-only <upstream_ref>`` only
+  when every precondition holds: ``auto_fast_forward`` is True, sync status is
+  ``BEHIND_CLEAN`` with ``behind_count > 0``, ``ahead_count == 0``, no Git
+  merge/rebase/cherry-pick/revert operation is in progress, and zero paths in
+  ``git diff --name-only HEAD..<upstream_ref>`` overlap with dirty or untracked
+  paths from ``git status --porcelain``. Never passes ``--autostash``, never
+  rebases, and never creates a merge commit (``SCAR-GIT-0025``).
+
+  Args:
+    repo_root: Workspace Git repository root directory.
+    auto_fast_forward: True when ``sync.autoFastForwardBeforeRegression`` is
+      enabled.
+    no_fetch: When True, inspects local remote-tracking refs without running
+      ``git fetch``.
+    sync: Optional pre-computed sync dictionary from ``inspect_main_sync`` or
+      ``fetch_and_inspect_main_sync``.
+
+  Returns:
+    ``PreRegressionSyncResult`` capturing status, SHAs, fast-forward outcome,
+    skip reason, and overlapping paths.
+  """
+  eff_sync = (
+      sync
+      if sync is not None
+      else (
+          inspect_main_sync(repo_root)
+          if no_fetch
+          else fetch_and_inspect_main_sync(repo_root)
+      )
+  )
+  status = str(eff_sync.get("status") or "NO_REMOTE")
+  upstream_ref = eff_sync.get("upstream_ref")
+  head_sha = eff_sync.get("head_sha")
+  upstream_sha = eff_sync.get("upstream_sha")
+  behind_count = int(eff_sync.get("behind_count") or 0)
+  ahead_count = int(eff_sync.get("ahead_count") or 0)
+
+  if status in ("NO_REMOTE", "UP_TO_DATE") or behind_count <= 0:
+    return PreRegressionSyncResult(
+        status=status,
+        upstream_ref=upstream_ref,
+        upstream_sha=upstream_sha,
+        behind_count=behind_count,
+        ahead_count=ahead_count,
+        sync=eff_sync,
+    )
+
+  if status == "CONFLICT":
+    return PreRegressionSyncResult(
+        status="CONFLICT",
+        upstream_ref=upstream_ref,
+        previous_head_sha=head_sha,
+        upstream_sha=upstream_sha,
+        behind_count=behind_count,
+        ahead_count=ahead_count,
+        sync=eff_sync,
+    )
+
+  def _skipped(
+      reason: str, overlaps: Tuple[str, ...] = ()
+  ) -> PreRegressionSyncResult:
+    return PreRegressionSyncResult(
+        status=status,
+        upstream_ref=upstream_ref,
+        previous_head_sha=head_sha,
+        upstream_sha=upstream_sha,
+        fast_forward_synced=False,
+        fast_forward_skip_reason=reason,
+        behind_count=behind_count,
+        ahead_count=ahead_count,
+        overlapping_paths=overlaps,
+        sync=eff_sync,
+    )
+
+  if not auto_fast_forward:
+    return _skipped("disabled_by_config")
+  if ahead_count > 0:
+    return _skipped("ahead_of_upstream")
+  active_op = _check_git_operation_in_progress(repo_root)
+  if active_op is not None:
+    return _skipped(f"git_operation_in_progress:{active_op}")
+  if (
+      not head_sha
+      or not upstream_sha
+      or not isinstance(upstream_ref, str)
+      or not upstream_ref.strip()
+      or upstream_ref.strip().startswith("-")
+  ):
+    return _skipped("missing_git_refs")
+
+  dirty_paths, dirty_err = _list_dirty_working_tree_paths(repo_root)
+  if dirty_err is not None or dirty_paths is None:
+    return _skipped("git_status_failed")
+
+  upstream_paths, diff_err = _list_upstream_changed_paths(
+      repo_root, head_sha, upstream_sha
+  )
+  if diff_err is not None or upstream_paths is None:
+    return _skipped("git_diff_failed")
+
+  overlaps = _find_overlapping_paths(dirty_paths, upstream_paths)
+  if overlaps:
+    return _skipped("dirty_overlap", overlaps=overlaps)
+
+  ff_proc = _run_repo_git(
+      repo_root,
+      "-c",
+      "core.hooksPath=/dev/null",
+      "merge",
+      "--ff-only",
+      upstream_ref.strip(),
+      timeout=30,
+  )
+  if ff_proc.returncode != 0:
+    return _skipped("ff_merge_failed")
+
+  new_head_proc = _run_repo_git(repo_root, "rev-parse", "--verify", "-q", "HEAD")
+  synced_head_sha = (
+      (new_head_proc.stdout or "").strip()
+      if new_head_proc.returncode == 0
+      else ""
+  ) or upstream_sha
+  return PreRegressionSyncResult(
+      status=status,
+      upstream_ref=upstream_ref,
+      previous_head_sha=head_sha,
+      synced_head_sha=synced_head_sha,
+      upstream_sha=upstream_sha,
+      fast_forward_synced=True,
+      fast_forward_skip_reason=None,
+      behind_count=behind_count,
+      ahead_count=0,
+      sync=eff_sync,
+  )

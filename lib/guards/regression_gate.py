@@ -34,6 +34,15 @@ DEFAULT_ADVISORY_PACK_REPORT_REL = os.path.join(
 DEFAULT_REGRESSION_TIMEOUT_SECONDS = 300.0
 RECEIPT_SCHEMA_VERSION = 1
 _SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
+SYNC_METADATA_KEYS: Tuple[str, ...] = (
+    "fast_forward_synced",
+    "previous_head_sha",
+    "synced_head_sha",
+    "upstream_ref",
+    "fast_forward_skip_reason",
+    "trial_merge_verified",
+    "trial_merge_upstream_sha",
+)
 
 _MAKEFILE_TEST_TARGET_RE = re.compile(r"(?m)^test\s*:")
 _MAKEFILE_RULE_RE = re.compile(
@@ -480,9 +489,12 @@ def resolve_regression_command(
 def format_regression_success_summary(receipt: Mapping[str, Any]) -> str:
   """Formats the concise stdout summary emitted by ``verify-regression``.
 
-  Returns ``"Regression verified."`` on clean or zero-pack runs, and appends an
-  explicit ``ADVISORY_PACK_REPORT`` notice when a sealed advisory report was
-  generated so agents surface advisory crashes and warnings directly in chat.
+  Returns ``"Regression verified."`` on clean or zero-pack runs, appends
+  explicit sync notices when fast-forward or ephemeral trial-merge ran (or
+  when fast-forward was skipped, guiding agents to ``prepare-sync``), and
+  appends an explicit ``ADVISORY_PACK_REPORT`` notice when a sealed advisory
+  report was generated so agents surface advisory crashes and warnings directly
+  in chat.
 
   Args:
     receipt: Sealed regression receipt dictionary returned by
@@ -491,22 +503,55 @@ def format_regression_success_summary(receipt: Mapping[str, Any]) -> str:
   Returns:
     Single-line summary string for gate stdout output.
   """
+  parts = ["Regression verified."]
+  upstream_ref = receipt.get("upstream_ref") or "origin/main"
+  if receipt.get("fast_forward_synced") is True:
+    prev_sha = str(receipt.get("previous_head_sha") or "")[:8]
+    synced_sha = str(receipt.get("synced_head_sha") or "")[:8]
+    parts.append(
+        f"MAIN_SYNC_FAST_FORWARD: Fast-forwarded HEAD ({prev_sha} ->"
+        f" {synced_sha}) to {upstream_ref} before regression."
+    )
+  elif receipt.get("trial_merge_verified") is True:
+    skip_reason = str(receipt.get("fast_forward_skip_reason") or "skipped")
+    tm_sha = str(receipt.get("trial_merge_upstream_sha") or "")[:8]
+    parts.append(
+        f"MAIN_SYNC_TRIAL_MERGE: Skipped fast-forward ({skip_reason})."
+        f" Verified combined working tree + {upstream_ref} ({tm_sha}) in"
+        " ephemeral worktree. For dirty overlapping trees, run 'make -f"
+        " .workflow/state/Makefile prepare-sync' instead of blocked 'git stash"
+        " push' (SCAR-GIT-0031)."
+    )
+  elif receipt.get("fast_forward_skip_reason"):
+    skip_reason = str(receipt.get("fast_forward_skip_reason"))
+    parts.append(
+        f"MAIN_SYNC_FF_SKIPPED: Skipped fast-forward against {upstream_ref}"
+        f" ({skip_reason}). For dirty overlapping trees, run 'make -f"
+        " .workflow/state/Makefile prepare-sync' instead of blocked 'git stash"
+        " push' (SCAR-GIT-0031)."
+    )
+
   report_rel = receipt.get("advisoryReportPath")
   report_sha = receipt.get("advisoryReportSha256")
-  if not (isinstance(report_rel, str) and report_rel and isinstance(report_sha, str) and report_sha):
-    return "Regression verified."
-  compliance = receipt.get("packCompliance")
-  diags = (
-      compliance.get("advisoryDiagnostics")
-      if isinstance(compliance, Mapping)
-      else None
-  )
-  count = len(diags) if isinstance(diags, list) else 0
-  return (
-      f"Regression verified. ADVISORY_PACK_REPORT: {report_rel} "
-      f"({count} advisory diagnostic(s); mirror verbatim to <brain>/advisory_pack_report.md "
-      "and summarize every advisory crash or warning in chat)."
-  )
+  if (
+      isinstance(report_rel, str)
+      and report_rel
+      and isinstance(report_sha, str)
+      and report_sha
+  ):
+    compliance = receipt.get("packCompliance")
+    diags = (
+        compliance.get("advisoryDiagnostics")
+        if isinstance(compliance, Mapping)
+        else None
+    )
+    count = len(diags) if isinstance(diags, list) else 0
+    parts.append(
+        f"ADVISORY_PACK_REPORT: {report_rel} "
+        f"({count} advisory diagnostic(s); mirror verbatim to <brain>/advisory_pack_report.md "
+        "and summarize every advisory crash or warning in chat)."
+    )
+  return " ".join(parts)
 
 
 def compute_regression_seal(
@@ -523,6 +568,7 @@ def compute_regression_seal(
     static_checks_included: Optional[bool] = None,
     pack_compliance: Optional[Dict[str, Any]] = None,
     advisory_report_sha256: Optional[str] = None,
+    sync_metadata: Optional[Mapping[str, Any]] = None,
 ) -> str:
   """Computes canonical SHA-256 seal over regression receipt fields.
 
@@ -545,6 +591,10 @@ def compute_regression_seal(
     advisory_report_sha256: Optional SHA-256 digest of deterministic
       ``.workflow/state/30_advisory_pack_report.md``. Included in the seal only
       when advisory diagnostics are present.
+    sync_metadata: Optional mapping of pre-regression sync metadata fields
+      (``fast_forward_synced``, ``previous_head_sha``, ``synced_head_sha``,
+      ``upstream_ref``, ``fast_forward_skip_reason``, ``trial_merge_verified``,
+      ``trial_merge_upstream_sha``). Included in the seal when not None.
 
   Returns:
     Hexadecimal SHA-256 digest string.
@@ -566,6 +616,9 @@ def compute_regression_seal(
     payload["packCompliance"] = pack_compliance
   if advisory_report_sha256 is not None:
     payload["advisoryReportSha256"] = advisory_report_sha256
+  if sync_metadata is not None:
+    for key in SYNC_METADATA_KEYS:
+      payload[key] = sync_metadata.get(key)
   canonical = json.dumps(
       payload,
       sort_keys=True,
@@ -795,32 +848,91 @@ def _resolve_timeout(
   return DEFAULT_REGRESSION_TIMEOUT_SECONDS, ""
 
 
+def _resolve_sync_regression_flags(repo_root: str) -> Tuple[bool, bool]:
+  """Resolves ``(autoFastForwardBeforeRegression, trialMergeBeforeRegressionOnSkip)``."""
+  cfg = resolve_workflow_config(workspace_dir=repo_root)
+  cfg_sync = cfg.get("sync") if isinstance(cfg, dict) else None
+  if not isinstance(cfg_sync, dict):
+    return True, True
+  raw_ff = cfg_sync.get("autoFastForwardBeforeRegression")
+  raw_tm = cfg_sync.get("trialMergeBeforeRegressionOnSkip")
+  return (
+      raw_ff if isinstance(raw_ff, bool) else True,
+      raw_tm if isinstance(raw_tm, bool) else True,
+  )
+
+
+def _validate_sync_metadata_fields(
+    receipt: Mapping[str, Any],
+) -> Tuple[bool, Optional[Dict[str, Any]]]:
+  """Validates optional sync metadata fields on ``30_regression_receipt.json``."""
+  present = [key for key in SYNC_METADATA_KEYS if key in receipt]
+  if not present:
+    return True, None
+  if len(present) != len(SYNC_METADATA_KEYS):
+    return False, None
+  bool_keys = ("fast_forward_synced", "trial_merge_verified")
+  str_or_none_keys = (
+      "previous_head_sha",
+      "synced_head_sha",
+      "upstream_ref",
+      "fast_forward_skip_reason",
+      "trial_merge_upstream_sha",
+  )
+  extracted: Dict[str, Any] = {}
+  for key in bool_keys:
+    val = receipt.get(key)
+    if not isinstance(val, bool):
+      return False, None
+    extracted[key] = val
+  for key in str_or_none_keys:
+    val = receipt.get(key)
+    if val is not None and not isinstance(val, str):
+      return False, None
+    extracted[key] = val
+  return True, extracted
+
+
 def run_verify_regression(
     repo_root: str,
     *,
     explicit_cmd: str = "",
     subproject: str = ".",
     timeout_seconds: Optional[float] = None,
+    no_fetch: bool = False,
+    allow_fast_forward: bool = True,
 ) -> Tuple[bool, Dict[str, Any]]:
   """Runs the full subproject regression suite and seals 30_regression_receipt.json.
 
   Verifies state Makefile integrity, resolves the regression command and timeout,
-  executes the command in the validated subproject directory, rejects any
-  working-tree mutation during execution, and atomically writes the sealed
-  receipt. Any failure unlinks stale receipts and returns a Vector 4 Reflex
-  failure payload.
+  inspects upstream ``origin/main`` sync (blocking ``CONFLICT`` under
+  ``SCAR-GIT-0020``, auto fast-forwarding disjoint ``BEHIND_CLEAN`` trees when
+  enabled and permitted, or falling back to an ephemeral detached worktree
+  trial-merge when fast-forward is skipped), executes the command once, rejects
+  any live working-tree mutation during execution, and atomically writes the
+  sealed receipt. Any failure unlinks stale receipts and returns a Vector 4
+  Reflex failure payload.
 
   Args:
     repo_root: Repository root directory.
     explicit_cmd: Optional explicit regression command override.
     subproject: Relative subproject directory (default ``'.'``).
     timeout_seconds: Optional positive timeout in seconds.
+    no_fetch: When True, inspects local remote-tracking refs without fetching
+      ``origin``.
+    allow_fast_forward: When False, disables live ``git merge --ff-only`` so
+      locked-tree callers (such as Target 40 and Target 50 ``check-regression``)
+      never mutate ``HEAD`` or ``approved_tree.txt`` (``SCAR-GIT-0023``).
 
   Returns:
     Tuple of ``(ok, payload)``. When ``ok`` is True, ``payload`` is the sealed
     receipt dictionary. When ``ok`` is False, ``payload`` contains ``scar_id``,
     ``code``, ``trigger``, ``rejected``, and ``reflex``.
   """
+  from lib.gates.main_sync import (
+      evaluate_main_sync_gate,
+      try_fast_forward_before_regression,
+  )
   from lib.guards.tdd_guard import compute_toolchain_hash
 
   abs_repo = os.path.abspath(repo_root)
@@ -892,6 +1004,111 @@ def run_verify_regression(
         reflex="Run verify-regression inside a valid Git repository checkout with an initial commit.",
     )
 
+  auto_ff_enabled, trial_merge_on_skip_enabled = _resolve_sync_regression_flags(
+      abs_repo
+  )
+  sync_res = try_fast_forward_before_regression(
+      abs_repo,
+      auto_fast_forward=(auto_ff_enabled and allow_fast_forward),
+      no_fetch=no_fetch,
+  )
+  if sync_res.status == "CONFLICT":
+    _unlink_receipt(receipt_path)
+    conflict_dec = evaluate_main_sync_gate(
+        sync_res.sync, integration_mode="rebase"
+    )
+    gf = conflict_dec.failure
+    if gf is not None:
+      return False, _failure_payload(
+          scar_id=gf.scar_id,
+          code=gf.code,
+          trigger=gf.trigger,
+          rejected=gf.rejected,
+          reflex=gf.reflex,
+      )
+    return False, _failure_payload(
+        scar_id="GIT-0020",
+        code="UPSTREAM_MAIN_CONFLICT",
+        trigger="Branch conflicts with upstream main.",
+        rejected="Running verify-regression against a conflicted upstream base.",
+        reflex="Stop without altering Git state (SCAR-GIT-0025) and resolve upstream conflicts.",
+    )
+
+  if sync_res.fast_forward_synced:
+    head_sha, head_err = _git_head_sha(abs_repo)
+    if not head_sha:
+      _unlink_receipt(receipt_path)
+      return False, _failure_payload(
+          scar_id="TEST-0012",
+          code="REGRESSION_SUITE_FAILED",
+          trigger=f"Cannot resolve Git HEAD after fast-forward in {abs_repo}: {head_err}",
+          rejected="Sealing a regression receipt without a verified post-fast-forward HEAD SHA.",
+          reflex="Verify Git repository state and re-run verify-regression.",
+      )
+    if not (explicit_cmd or "").strip():
+      try:
+        abs_sub, rel_sub, resolved_cmd = resolve_regression_command(
+            abs_repo, subproject=subproject, explicit_cmd=""
+        )
+      except ValueError as exc:
+        _unlink_receipt(receipt_path)
+        return False, _failure_payload(
+            scar_id="TEST-0012",
+            code="INVALID_SUBPROJECT",
+            trigger=str(exc),
+            rejected="Running regression tests outside a valid subproject inside the repository.",
+            reflex="Pass a valid relative subproject path inside the repository via SUBPROJECT or --subproject.",
+        )
+      if not resolved_cmd:
+        _unlink_receipt(receipt_path)
+        return False, _failure_payload(
+            scar_id="TEST-0012",
+            code="MISSING_REGRESSION_COMMAND",
+            trigger=(
+                f"No regression command found for subproject '{rel_sub}' after"
+                " fast-forward via REGRESSION_CMD, testing.regressionCommand,"
+                " or Makefile test: target."
+            ),
+            rejected="Advancing past Target 30 without executing a full subproject regression suite.",
+            reflex=(
+                "Configure testing.regressionCommand in .workflow/config.json or pass"
+                " REGRESSION_CMD='<full test command>' to verify-regression."
+            ),
+        )
+    if timeout_seconds is None:
+      eff_timeout, to_err = _resolve_timeout(abs_repo, None)
+      if eff_timeout is None:
+        _unlink_receipt(receipt_path)
+        return False, _failure_payload(
+            scar_id="TEST-0012",
+            code="REGRESSION_SUITE_FAILED",
+            trigger=to_err,
+            rejected="Running verify-regression with an invalid timeout value.",
+            reflex="Provide a positive finite timeout via --timeout or testing.regressionTimeoutSeconds.",
+        )
+
+  sync_metadata: Optional[Dict[str, Any]] = None
+  if sync_res.status != "NO_REMOTE":
+    sync_metadata = {
+        "fast_forward_synced": bool(sync_res.fast_forward_synced),
+        "previous_head_sha": (
+            sync_res.previous_head_sha if sync_res.fast_forward_synced else None
+        ),
+        "synced_head_sha": (
+            head_sha if sync_res.fast_forward_synced else None
+        ),
+        "upstream_ref": sync_res.upstream_ref,
+        "fast_forward_skip_reason": sync_res.fast_forward_skip_reason,
+        "trial_merge_verified": False,
+        "trial_merge_upstream_sha": None,
+    }
+  use_trial_merge = (
+      sync_res.status == "BEHIND_CLEAN"
+      and not sync_res.fast_forward_synced
+      and trial_merge_on_skip_enabled
+      and bool(sync_res.upstream_sha)
+  )
+
   try:
     before_tree_hash = compute_working_tree_hash(abs_repo)
   except (RuntimeError, OSError) as exc:
@@ -904,31 +1121,67 @@ def run_verify_regression(
         reflex="Ensure Git repository metadata is readable and re-run verify-regression.",
     )
 
-  proc, exec_err = _run_regression_shell(resolved_cmd, abs_sub, eff_timeout)
-  if proc is None:
-    _unlink_receipt(receipt_path)
-    return False, _failure_payload(
-        scar_id="TEST-0012",
-        code="REGRESSION_SUITE_FAILED",
-        trigger=exec_err,
-        rejected="Advancing to Target 40 when the full regression suite timed out or failed to launch.",
-        reflex="Fix hangs or runner errors in the active subproject and re-run verify-regression.",
-    )
+  if use_trial_merge and sync_res.upstream_sha:
+    from lib.gates.trial_merge import run_working_tree_trial_merge
 
-  if proc.returncode != 0:
-    _unlink_receipt(receipt_path)
-    tail = _single_line((proc.stderr or proc.stdout or "")[-240:])
-    detail = f" Output tail: {tail}" if tail else ""
-    return False, _failure_payload(
-        scar_id="TEST-0012",
-        code="REGRESSION_SUITE_FAILED",
-        trigger=(
-            f"Full regression command '{resolved_cmd}' in '{rel_sub}'"
-            f" exited {proc.returncode}.{detail}"
-        ),
-        rejected="Locking approved_tree.txt or entering Target 40 while subproject regression tests fail.",
-        reflex="Fix all failing regression tests in the active subproject and re-run verify-regression.",
+    tm_dec = run_working_tree_trial_merge(
+        abs_repo,
+        head_sha=head_sha,
+        tree_hash=before_tree_hash,
+        upstream_sha=sync_res.upstream_sha,
+        upstream_ref=sync_res.upstream_ref or "origin/main",
+        behind_count=sync_res.behind_count,
+        rel_sub=rel_sub,
+        resolved_cmd=resolved_cmd,
+        timeout_seconds=eff_timeout,
     )
+    if not tm_dec.ok:
+      _unlink_receipt(receipt_path)
+      gf = tm_dec.failure
+      if gf is not None:
+        return False, _failure_payload(
+            scar_id=gf.scar_id,
+            code=gf.code,
+            trigger=gf.trigger,
+            rejected=gf.rejected,
+            reflex=gf.reflex,
+        )
+      return False, _failure_payload(
+          scar_id="GIT-0020",
+          code="TRIAL_MERGE_SEMANTIC_CONFLICT",
+          trigger="Ephemeral trial-merge regression verification failed.",
+          rejected="Sealing a regression receipt when the combined tree fails tests.",
+          reflex="Inspect upstream commits and use prepare-sync to integrate origin/main.",
+      )
+    if sync_metadata is not None:
+      sync_metadata["trial_merge_verified"] = True
+      sync_metadata["trial_merge_upstream_sha"] = sync_res.upstream_sha
+  else:
+    proc, exec_err = _run_regression_shell(resolved_cmd, abs_sub, eff_timeout)
+    if proc is None:
+      _unlink_receipt(receipt_path)
+      return False, _failure_payload(
+          scar_id="TEST-0012",
+          code="REGRESSION_SUITE_FAILED",
+          trigger=exec_err,
+          rejected="Advancing to Target 40 when the full regression suite timed out or failed to launch.",
+          reflex="Fix hangs or runner errors in the active subproject and re-run verify-regression.",
+      )
+
+    if proc.returncode != 0:
+      _unlink_receipt(receipt_path)
+      tail = _single_line((proc.stderr or proc.stdout or "")[-240:])
+      detail = f" Output tail: {tail}" if tail else ""
+      return False, _failure_payload(
+          scar_id="TEST-0012",
+          code="REGRESSION_SUITE_FAILED",
+          trigger=(
+              f"Full regression command '{resolved_cmd}' in '{rel_sub}'"
+              f" exited {proc.returncode}.{detail}"
+          ),
+          rejected="Locking approved_tree.txt or entering Target 40 while subproject regression tests fail.",
+          reflex="Fix all failing regression tests in the active subproject and re-run verify-regression.",
+      )
 
   try:
     after_tree_hash = compute_working_tree_hash(abs_repo)
@@ -1056,6 +1309,7 @@ def run_verify_regression(
       static_checks_included=static_checks_included,
       pack_compliance=pack_compliance_payload,
       advisory_report_sha256=advisory_report_sha256,
+      sync_metadata=sync_metadata,
   )
   receipt: Dict[str, Any] = {
       "exit_code": 0,
@@ -1071,6 +1325,8 @@ def run_verify_regression(
       "verified": True,
       "verified_at": datetime.now(timezone.utc).isoformat(),
   }
+  if sync_metadata is not None:
+    receipt.update(sync_metadata)
   if pack_compliance_payload is not None:
     receipt["packCompliance"] = pack_compliance_payload
   if advisory_report_sha256 is not None:
@@ -1191,6 +1447,9 @@ def verify_regression_receipt(
           and bool(_SHA256_HEX_RE.match(raw_adv_sha))
       )
   )
+  sync_fields_valid, parsed_sync_metadata = _validate_sync_metadata_fields(
+      receipt
+  )
 
   fields_valid = (
       not isinstance(schema_version, bool)
@@ -1215,6 +1474,7 @@ def verify_regression_receipt(
       and static_flag_valid
       and pack_compliance_valid
       and adv_fields_valid
+      and sync_fields_valid
   )
   if not fields_valid:
     return False, _failure_payload(
@@ -1262,6 +1522,7 @@ def verify_regression_receipt(
       static_checks_included=raw_static_flag if has_static_flag else None,
       pack_compliance=raw_pack_compliance if has_pack_compliance else None,
       advisory_report_sha256=raw_adv_sha if has_adv_sha else None,
+      sync_metadata=parsed_sync_metadata,
   )
   if not hmac.compare_digest(actual_seal, expected_seal):
     return False, _failure_payload(

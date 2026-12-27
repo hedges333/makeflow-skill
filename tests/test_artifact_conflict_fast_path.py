@@ -30,7 +30,11 @@ class TestDeterministicArtifactConfig(unittest.TestCase):
     """default_config.json, config.json.example, and DEFAULT_WORKFLOW_CONFIG declare sync.deterministicArtifacts."""
     from lib.config import DEFAULT_WORKFLOW_CONFIG, load_default_config
 
-    expected = {"deterministicArtifacts": []}
+    expected = {
+        "deterministicArtifacts": [],
+        "autoFastForwardBeforeRegression": True,
+        "trialMergeBeforeRegressionOnSkip": True,
+    }
     self.assertEqual(DEFAULT_WORKFLOW_CONFIG.get("sync"), expected)
     self.assertEqual(load_default_config().get("sync"), expected)
 
@@ -59,11 +63,16 @@ class TestDeterministicArtifactConfig(unittest.TestCase):
     from lib.config.normalizers import _normalize_sync_config
 
     self.assertIs(cfg_pkg._normalize_sync_config, _normalize_sync_config)
-    self.assertEqual(_normalize_sync_config(None), {"deterministicArtifacts": []})
-    self.assertEqual(_normalize_sync_config("bad"), {"deterministicArtifacts": []})
+    default_sync = {
+        "deterministicArtifacts": [],
+        "autoFastForwardBeforeRegression": True,
+        "trialMergeBeforeRegressionOnSkip": True,
+    }
+    self.assertEqual(_normalize_sync_config(None), default_sync)
+    self.assertEqual(_normalize_sync_config("bad"), default_sync)
     self.assertEqual(
         _normalize_sync_config({"deterministicArtifacts": "bad"}),
-        {"deterministicArtifacts": []},
+        default_sync,
     )
 
     raw = {
@@ -120,7 +129,9 @@ class TestDeterministicArtifactConfig(unittest.TestCase):
                     "rebuildCmd": "make docs",
                     "verifyCmd": "make docs-check",
                 },
-            ]
+            ],
+            "autoFastForwardBeforeRegression": True,
+            "trialMergeBeforeRegressionOnSkip": True,
         },
     )
 

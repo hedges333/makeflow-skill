@@ -1335,6 +1335,8 @@ def _format_behind_clean_notice(
         f"{prefix} You may offer an operator-approved 'git rebase"
         f" {upstream_ref}' (SCAR-GIT-0025) now while in pre-review targets"
         f" ({current} -> {next_t}) before locking approved_tree.txt at T40."
+        " For dirty overlapping trees, run 'make -f .workflow/state/Makefile"
+        " prepare-sync' instead of blocked 'git stash push' (SCAR-GIT-0031)."
     )
   if next_t in ("T42", "T45", "T50"):
     return (
@@ -1816,7 +1818,10 @@ def _validate_transition_inputs(
   if (
       state_dir
       and os.path.isdir(state_dir)
-      and next_t in ("T40", "T42", "T45", "T50", "T60", "T70")
+      and (
+          next_t in ("T40", "T42", "T45", "T50", "T60", "T70")
+          or (current, next_t) == ("T20", "T30")
+      )
   ):
     active_sync = SyncStateStore(state_dir).load()
     if active_sync is not None and active_sync.active:
@@ -1833,7 +1838,7 @@ def _validate_transition_inputs(
               code="SYNC_IN_PROGRESS",
               trigger=msg,
               rejected=(
-                  "Advancing forward into Target 40 through Target 70 while a"
+                  "Advancing forward into Target 30 through Target 70 while a"
                   " pre-Target-50 checkpoint rebase sync is unfinished."
               ),
               reflex=(
