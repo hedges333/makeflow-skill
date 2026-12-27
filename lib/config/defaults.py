@@ -107,6 +107,8 @@ DEFAULT_SEMGREP_RULE_TIMEOUT_SECONDS = 30.0
 DEFAULT_SEMGREP_LOCK_WAIT_SECONDS = 180.0
 DEFAULT_TESTING_JOBS = "auto"
 DEFAULT_TESTING_HOST_MAX_WORKERS = "auto"
+DEFAULT_SYNC_AUTO_FF_BEFORE_REGRESSION = True
+DEFAULT_SYNC_TRIAL_MERGE_BEFORE_REGRESSION = True
 DEFAULT_SEMGREP_CONFIG = {
     "extraRuleDirs": [],
     "extraConfigs": [],
@@ -174,6 +176,12 @@ DEFAULT_WORKFLOW_CONFIG = {
     },
     "sync": {
         "deterministicArtifacts": [],
+        "autoFastForwardBeforeRegression": (
+            DEFAULT_SYNC_AUTO_FF_BEFORE_REGRESSION
+        ),
+        "trialMergeBeforeRegressionOnSkip": (
+            DEFAULT_SYNC_TRIAL_MERGE_BEFORE_REGRESSION
+        ),
     },
     "ci": {
         "pollIntervalSeconds": 30,
@@ -301,6 +309,15 @@ TRACKER_STR_ENV_MAPPINGS = {
 
 TRACKER_BOOL_ENV_MAPPINGS = {
     "MAKEFILE_WORKFLOW_TRACKER_ENABLE_REMOTE_CLAIMS": "enableRemoteClaims",
+}
+
+SYNC_BOOL_ENV_MAPPINGS = {
+    "MAKEFILE_WORKFLOW_SYNC_AUTO_FF_BEFORE_REGRESSION": (
+        "autoFastForwardBeforeRegression"
+    ),
+    "MAKEFILE_WORKFLOW_SYNC_TRIAL_MERGE_BEFORE_REGRESSION": (
+        "trialMergeBeforeRegressionOnSkip"
+    ),
 }
 
 NOTIFICATIONS_BOOL_ENV_MAPPINGS = {

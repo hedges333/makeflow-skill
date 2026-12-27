@@ -7,11 +7,11 @@
 Pre-Target-50 commit-and-rebase sync gate orchestration (GH-425).
 
 Coordinates ``prepare-sync`` and ``complete-sync`` transitions so agents
-encountering ``UPSTREAM_MAIN_CONFLICT`` at Target 30, Target 40, Target 42, or
-Target 45 can persist pending blocker or NBO actions, authorize an
-operator-approved ``wip(sync):`` checkpoint commit and native Git rebase,
-verify clean conflict resolution, and route cleanly back to Target 20 or
-Target 30.
+encountering ``UPSTREAM_MAIN_CONFLICT`` or overlapping dirty trees at Target 20,
+Target 30, Target 40, Target 42, or Target 45 can persist pending blocker or
+NBO actions, authorize an operator-approved ``wip(sync):`` checkpoint commit
+and native Git rebase, verify clean conflict resolution, and route cleanly back
+to Target 20 or Target 30.
 
 ## Classes
 
@@ -61,11 +61,12 @@ Attributes:
 
 Persists pending review actions and primes pre-Target-50 checkpoint sync mode.
 
-Verifies the active target is one of ``T30``, ``T40``, ``T42``, or ``T45``,
-captures explicit or review-derived pending blocker/NBO actions, inspects
-upstream sync conflicts, and writes ``.workflow/state/pending_review_actions.json``
-with ``active=True`` so ``PreToolUse`` permits operator-approved
-``wip(sync):`` checkpoint commits under ``force_ask``.
+Verifies the active target is one of ``T20``, ``T30``, ``T40``, ``T42``, or
+``T45``, captures explicit or review-derived pending blocker/NBO actions,
+inspects upstream sync conflicts, and writes
+``.workflow/state/pending_review_actions.json`` with ``active=True`` so
+``PreToolUse`` permits operator-approved ``wip(sync):`` checkpoint commits
+under ``force_ask``.
 
 Args:
   req: ``PrepareSyncRequest`` describing workspace, return target, and

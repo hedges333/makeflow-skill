@@ -36,6 +36,7 @@ When a session starts or `workflow_get_config` runs, Makeflow cascades configura
    - `MAKEFLOW_SEMGREP_JOBS`, `MAKEFLOW_SEMGREP_MAX_CONCURRENT`, `MAKEFLOW_SEMGREP_RULE_TIMEOUT`, and `MAKEFLOW_SEMGREP_LOCK_WAIT` for Semgrep thread budgeting, `pools/semgrep` slot capacity, per-rule `--timeout`, and slot wait bounds.
    - `MAKEFILE_WORKFLOW_PACKS_ENABLED`, `MAKEFILE_WORKFLOW_PACKS_DISABLED`, `MAKEFILE_WORKFLOW_PACKS_PATHS`, and `MAKEFILE_WORKFLOW_PACKS_ENFORCEMENT` for opt-in Scar Pack IDs, per-repo suppression, explicit pack directories, and default enforcement mode (`advisory` or `strict`).
    - `MAKEFLOW_TEST_JOBS` and `MAKEFLOW_TEST_HOST_MAX_WORKERS` for per-session `run_tests.py` worker count and host-wide `pools/test-workers` capacity.
+   - `MAKEFILE_WORKFLOW_SYNC_AUTO_FF_BEFORE_REGRESSION` and `MAKEFILE_WORKFLOW_SYNC_TRIAL_MERGE_BEFORE_REGRESSION` for Target 30 `verify-regression` fast-forward and ephemeral worktree trial-merge toggles (both default `true`).
    - `MAKEFILE_WORKFLOW_CI_QUIESCENCE_SECONDS` for continuous integration quiet window in seconds (default 180). Set this variable to `0` to disable the post-CI quiescence wait.
    - `MAKEFILE_WORKFLOW_CI_POLL_INTERVAL` for continuous integration polling interval in seconds (default 30). Use an integer of `1` or higher.
    - `MAKEFILE_WORKFLOW_CI_ENABLE_PEER_REVIEWS` set to `true` or `1` to enforce PR peer review approvals, CODEOWNERS, and unresolved review threads at Target 70 (default `false`).
@@ -83,6 +84,8 @@ Canonical defaults in `./default_config.json`:
    - `testing.jobs`: `"auto"` (default `min(C, 8)` from `detect_available_cpus()`, or positive integer) for `scripts/run_tests.py`.
    - `testing.hostMaxWorkers`: `"auto"` (default `max(1, C - 2)` from `detect_available_cpus()`, or positive integer) for the host-wide `pools/test-workers` atomic directory semaphore.
    - `sync.deterministicArtifacts`: `[]`. Optional list of `{path, rebuildCmd, verifyCmd}` entries for committed generated artifacts. Enables verified in-place `relock-artifacts` recovery without a Target 40 critic re-audit.
+   - `sync.autoFastForwardBeforeRegression`: `true` (default). Fast-forwards disjoint `BEHIND_CLEAN` trees with `ahead_count == 0` via `git merge --ff-only` before Target 30 `verify-regression`. Override with `MAKEFILE_WORKFLOW_SYNC_AUTO_FF_BEFORE_REGRESSION`.
+   - `sync.trialMergeBeforeRegressionOnSkip`: `true` (default). Runs Target 30 `verify-regression` once in an ephemeral detached worktree merging the working tree with `origin/main` when fast-forward is skipped. Override with `MAKEFILE_WORKFLOW_SYNC_TRIAL_MERGE_BEFORE_REGRESSION`.
    - `ci.quiescenceSeconds`: `180`. Set to `0` to disable the post-CI quiescence wait.
    - `ci.pollIntervalSeconds`: `30`. Use `1` or higher.
    - `ci.enablePeerReviews`: `false` (sole-developer default). Set to `true` to enforce GitHub branch protection approvals, stale review dismissal, CODEOWNERS, `CHANGES_REQUESTED`, and unresolved review threads.
@@ -175,7 +178,9 @@ Copy [`.workflow/config.json.example`](../../../.workflow/config.json.example) t
     "hostMaxWorkers": "auto"
   },
   "sync": {
-    "deterministicArtifacts": []
+    "deterministicArtifacts": [],
+    "autoFastForwardBeforeRegression": true,
+    "trialMergeBeforeRegressionOnSkip": true
   },
   "ci": {
     "pollIntervalSeconds": 30,

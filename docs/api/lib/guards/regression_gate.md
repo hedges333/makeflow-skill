@@ -74,9 +74,12 @@ Raises:
 
 Formats the concise stdout summary emitted by ``verify-regression``.
 
-Returns ``"Regression verified."`` on clean or zero-pack runs, and appends an
-explicit ``ADVISORY_PACK_REPORT`` notice when a sealed advisory report was
-generated so agents surface advisory crashes and warnings directly in chat.
+Returns ``"Regression verified."`` on clean or zero-pack runs, appends
+explicit sync notices when fast-forward or ephemeral trial-merge ran (or
+when fast-forward was skipped, guiding agents to ``prepare-sync``), and
+appends an explicit ``ADVISORY_PACK_REPORT`` notice when a sealed advisory
+report was generated so agents surface advisory crashes and warnings directly
+in chat.
 
 Args:
   receipt: Sealed regression receipt dictionary returned by
@@ -85,7 +88,7 @@ Args:
 Returns:
   Single-line summary string for gate stdout output.
 
-### `compute_regression_seal(*, schema_version: int, subproject: str, regression_cmd: str, exit_code: int, verified: bool, tree_hash: str, head_sha: str, toolchain_hash: str, makefile_sha256: str, static_checks_included: Optional[bool] = None, pack_compliance: Optional[Dict[str, Any]] = None, advisory_report_sha256: Optional[str] = None) -> str`
+### `compute_regression_seal(*, schema_version: int, subproject: str, regression_cmd: str, exit_code: int, verified: bool, tree_hash: str, head_sha: str, toolchain_hash: str, makefile_sha256: str, static_checks_included: Optional[bool] = None, pack_compliance: Optional[Dict[str, Any]] = None, advisory_report_sha256: Optional[str] = None, sync_metadata: Optional[Mapping[str, Any]] = None) -> str`
 
 Computes canonical SHA-256 seal over regression receipt fields.
 
@@ -108,25 +111,37 @@ Args:
   advisory_report_sha256: Optional SHA-256 digest of deterministic
     ``.workflow/state/30_advisory_pack_report.md``. Included in the seal only
     when advisory diagnostics are present.
+  sync_metadata: Optional mapping of pre-regression sync metadata fields
+    (``fast_forward_synced``, ``previous_head_sha``, ``synced_head_sha``,
+    ``upstream_ref``, ``fast_forward_skip_reason``, ``trial_merge_verified``,
+    ``trial_merge_upstream_sha``). Included in the seal when not None.
 
 Returns:
   Hexadecimal SHA-256 digest string.
 
-### `run_verify_regression(repo_root: str, *, explicit_cmd: str = '', subproject: str = '.', timeout_seconds: Optional[float] = None) -> Tuple[bool, Dict[str, Any]]`
+### `run_verify_regression(repo_root: str, *, explicit_cmd: str = '', subproject: str = '.', timeout_seconds: Optional[float] = None, no_fetch: bool = False, allow_fast_forward: bool = True) -> Tuple[bool, Dict[str, Any]]`
 
 Runs the full subproject regression suite and seals 30_regression_receipt.json.
 
 Verifies state Makefile integrity, resolves the regression command and timeout,
-executes the command in the validated subproject directory, rejects any
-working-tree mutation during execution, and atomically writes the sealed
-receipt. Any failure unlinks stale receipts and returns a Vector 4 Reflex
-failure payload.
+inspects upstream ``origin/main`` sync (blocking ``CONFLICT`` under
+``SCAR-GIT-0020``, auto fast-forwarding disjoint ``BEHIND_CLEAN`` trees when
+enabled and permitted, or falling back to an ephemeral detached worktree
+trial-merge when fast-forward is skipped), executes the command once, rejects
+any live working-tree mutation during execution, and atomically writes the
+sealed receipt. Any failure unlinks stale receipts and returns a Vector 4
+Reflex failure payload.
 
 Args:
   repo_root: Repository root directory.
   explicit_cmd: Optional explicit regression command override.
   subproject: Relative subproject directory (default ``'.'``).
   timeout_seconds: Optional positive timeout in seconds.
+  no_fetch: When True, inspects local remote-tracking refs without fetching
+    ``origin``.
+  allow_fast_forward: When False, disables live ``git merge --ff-only`` so
+    locked-tree callers (such as Target 40 and Target 50 ``check-regression``)
+    never mutate ``HEAD`` or ``approved_tree.txt`` (``SCAR-GIT-0023``).
 
 Returns:
   Tuple of ``(ok, payload)``. When ``ok`` is True, ``payload`` is the sealed

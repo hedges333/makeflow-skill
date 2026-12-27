@@ -53,7 +53,7 @@ Attributes:
   active: True while pre-Target-50 checkpoint commit and rebase sync are in
     progress; False once ``complete-sync`` finishes.
   source_target: Canonical workflow target where ``prepare-sync`` ran (for
-    example ``"T30"``, ``"T40"``, ``"T42"``, or ``"T45"``).
+    example ``"T20"``, ``"T30"``, ``"T40"``, ``"T42"``, or ``"T45"``).
   return_target: Canonical target to route into after rebase (``"T20"`` or
     ``"T30"``).
   upstream_ref: Upstream Git reference targeted for rebase (for example
@@ -83,7 +83,7 @@ Returns True when an active pre-Target-50 sync authorizes ``wip(sync):`` commits
 
 Returns:
   True only when ``active`` is True and ``source_target`` is one of
-  ``T30``, ``T40``, ``T42``, or ``T45``.
+  ``T20``, ``T30``, ``T40``, ``T42``, or ``T45``.
 
 #### `SyncCheckpointState.has_pending_actions(self) -> bool`
 

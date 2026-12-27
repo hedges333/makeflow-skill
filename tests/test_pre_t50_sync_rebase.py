@@ -321,7 +321,7 @@ class TestPrepareAndCompleteSyncGates(unittest.TestCase):
     self.assertIn("T20", cfg["targets"]["T45"]["recoveryNext"])
 
   def test_prepare_sync_rejects_non_pre_t50_targets(self) -> None:
-    """prepare-sync fails closed with SYNC_PREPARE_INVALID_TARGET outside T30/T40/T42/T45."""
+    """prepare-sync fails closed with SYNC_PREPARE_INVALID_TARGET outside T20/T30/T40/T42/T45."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
     from lib.gates.sync_gates import PrepareSyncRequest, run_prepare_sync_gate
 
