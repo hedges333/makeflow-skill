@@ -23548,5 +23548,82 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-672",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/672",
+    "title": "[FEAT] Add CI, parallel testing, and toolchain hygiene guidance and scars for user projects",
+    "request": "Add conditional CI, parallel testing, and toolchain hygiene manual, CI manifest routing, polyglot Parallel Test commands, and four bundled universal scars.",
+    "branch": "feat/672-ci-parallel-testing-guidance",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-26T21:44:00Z",
+    "completed_at": "2026-12-27T19:56:07Z",
+    "commit_sha": "f22e97116027ee7d37836d0473dd7b06d44ee690",
+    "pr_number": 708,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/708",
+    "closes_issue": true,
+    "tests_added": 14,
+    "scars_earned": [
+      "SCAR-CI-0023: Stale Timing Manifests and Unbalanced CI Matrix Shards",
+      "SCAR-CI-0024: Missing Always-Run CI Aggregator Job Behind Branch Protection",
+      "SCAR-STORAGE-0018: Shared SQLite and Filesystem Paths Across Parallel Test Workers",
+      "SCAR-TEST-0051: CPU Oversubscription in Containerized CI Test Runners"
+    ],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 6,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-DEP-0001",
+          "SCAR-LANG-PYTHON-DB-0002",
+          "SCAR-TEST-0045"
+        ],
+        "returned_not_cited": [
+          "SCAR-API-0011",
+          "SCAR-ARCH-0003",
+          "SCAR-DB-0004",
+          "SCAR-DOC-0015",
+          "SCAR-SEC-0009",
+          "SCAR-SEC-0011",
+          "SCAR-TEST-0026"
+        ],
+        "cited_not_returned": [
+          "SCAR-API-0006",
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-CI-0023",
+          "SCAR-CI-0024",
+          "SCAR-DATA-0012",
+          "SCAR-DOC-0016",
+          "SCAR-PROC-0099",
+          "SCAR-PROC-0108",
+          "SCAR-PROC-0159",
+          "SCAR-STORAGE-0018",
+          "SCAR-SYS-0008",
+          "SCAR-TEST-0007",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0012",
+          "SCAR-TEST-0050",
+          "SCAR-TEST-0051"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 4
+      },
+      "review_chat_templates": {
+        "total_checked": 2,
+        "conforming": 2,
+        "violations": 0
+      }
+    }
   }
 ]
