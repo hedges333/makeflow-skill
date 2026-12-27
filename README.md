@@ -120,6 +120,7 @@ Browse the full documentation tree in [`docs/`](docs/index.md):
 | [Multi-Agent Setup](docs/multi-agent.md) | Native enforcement and installation for Antigravity ([`./hooks.json`](./hooks.json)), Claude Code, OpenAI Codex, Cursor, Copilot, ChatGPT, and OpenCode. |
 | [OpenCode Setup Guide](docs/opencode.md) | Native OpenCode installer, ESM plugin bridge, MCP config, four subagents, troubleshooting, and clean uninstall. |
 | [Polyglot Support](docs/polyglot.md) | Language detection, test runners, smoke test templates, and linters across all supported stacks. |
+| [Scar Packs and Compliance](docs/scar-packs.md) | Opt-in compliance, domain, and app/MCP packs, `scripts/scar_pack.py` CLI, watchlist freshness checks, and MIT template pack. |
 | [Semgrep Rules and User Rulesets](docs/semgrep.md) | Five-tier rule discovery, language-safe scoping, Community/Registry/Pro/third-party packs, licensing boundaries, and library detection. |
 | [Architecture and Foundations](docs/architecture.md) | Six computer science models, Vector 4 Reflex gates, MCP tools, lifecycle hooks, and repository layout. |
 | [Scar Maintenance](docs/scar-maintenance.md) | Internal maintainer workflow for `make sync-scars`, `scripts/maintain_scars.py`, interactive `agy` processing, and scar vetting. |

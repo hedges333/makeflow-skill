@@ -28,6 +28,7 @@ Each executable script in `scripts/` is a thin wrapper that delegates to a `Base
 | `scripts/pre_tool_guard.py` | PreToolUse hook CLI entrypoint for Antigravity (SCAR-ARCH-0005). |
 | `scripts/run_tests.py` | Zero-dependency stdlib parallel unittest runner CLI entrypoint (GH-548, SCAR-ARCH-0005). |
 | `scripts/scar_miner.py` | Thin CLI entrypoint for Target 90 Rapid-Regret Miner SQLite workflows (GH-117, GH-304). |
+| `scripts/scar_pack.py` | Thin CLI entrypoint for Makeflow Scar Pack management and freshness checks (GH-683). |
 | `scripts/semgrep_check.py` | Offline Semgrep automated-scar runner CLI wrapper (GH-525, SCAR-ARCH-0005). |
 | `scripts/session_start.py` | SessionStart hook CLI entrypoint for Antigravity (SCAR-ARCH-0005). |
 | `scripts/signal_trap.py` | POSIX Signal Trapping & Graceful Teardown CLI entrypoint (SCAR-SYS-0007). |

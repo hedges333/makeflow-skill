@@ -1,0 +1,253 @@
+# Scar Packs and Compliance Guide
+
+[Back to Documentation Index](index.md)
+
+Scar Packs package Semgrep YAML rules, custom gates, synthetic scars, and Target 40 critic rubrics into portable opt-in directories.
+Teams use Scar Packs to enforce private company coding standards, regulated safety profiles, and application or MCP tool conventions without modifying Makeflow plugin files.
+
+---
+
+## 1. Private and Enterprise Standards Pitch
+
+Engineering organizations maintain internal coding standards, architecture decision records (ADRs), and security review checklists.
+Those rules fail when they stay trapped in wikis that coding agents never read.
+
+Scar Packs turn private standards into executable workflow gates:
+
+1. **Private Git Repositories**: Host internal compliance packs in private Git repositories with access controls.
+2. **Git Submodules**: Pin a team pack as a Git submodule. Point `packs.paths` to that submodule directory.
+3. **Shared Folders**: Mount organization packs from read-only shares or home checkouts. Use `{workspace}`, `{agent_data}`, `{plugin_root}`, or `~` tokens in `packs.paths`.
+4. **Strict Opt-In Isolation**: Packs never activate silently by file extension alone. Every repository opts in through `.workflow/config.json`, `<agent_plugin_data>/config.json`, or `.workflow/state/ticket_packs.json`.
+
+Configure a private pack in `.workflow/config.json`:
+
+```json
+{
+  "packs": {
+    "paths": [
+      "vendor/company-standards-pack",
+      "~/enterprise-packs/security-adr-pack"
+    ],
+    "enforcement": "strict"
+  }
+}
+```
+
+---
+
+## 2. Known Standards Catalog
+
+Makeflow's Scar Pack framework supports clean-room open packs and privately licensed organizational packs across four domains.
+Never copy copyrighted text from proprietary standards into public repositories.
+Keep licensed institutional prose inside private packs hosted under `packs.paths`.
+
+### Aviation and Aerospace
+
+| Standard | Typical Scope | Packaging Guidance |
+| :--- | :--- | :--- |
+| `JPL-D-60411` | Safety-critical flight C software (Power of 10 lineage) | Private institutional pack or clean-room original MIT rules inspired by public principles. |
+| NASA `NPR 7150.2` | NASA software engineering and assurance requirements | Combine process checklists in `critic_rubric.md` with static gates and receipts. |
+| `DO-178C` | Airborne software considerations and traceability | Enforce coding rules in `rules/`, deterministic checkers in `gates/`, and waiver logs in `packCompliance`. |
+| `DO-254` | Airborne electronic hardware design assurance | Scope HDL or verification tooling gates via `includePaths` and `critic_rubric.md`. |
+| `JSF AV C++` | Joint Strike Fighter Air Vehicle C++ coding rules | Partition AST rules into `rules/cpp/` and compiler warning gates into `gates/`. |
+| `ECSS-E-ST-40C` | European Space Agency software engineering standard | Map verification checklists into `scars/` and `critic_rubric.md` with strict waivers. |
+
+### Automotive, Rail, and Safety-Critical Systems
+
+| Standard | Typical Scope | Packaging Guidance |
+| :--- | :--- | :--- |
+| `MISRA-C` | Embedded C safety guidelines (licensed rulebook) | Keep copyrighted rule text in a private company pack under `packs.paths`. |
+| `AUTOSAR C++14` | Automotive safety-critical C++14 guidelines | Pair `clang-tidy` or compiler flag custom gates with `rules/cpp/` Semgrep checks. |
+| `ISO 26262` | Road vehicle functional safety lifecycle | Use strict enforcement, mandatory waiver rationale, and archived `packCompliance` receipts. |
+| `EN 50128` | Railway control and protection software | Require non-waivable safety rules in `waiverPolicy.nonWaivableRules`. |
+| `IEC 61508` | Functional safety of electrical and programmable systems | Stack domain safety packs with language-specific static analysis gates. |
+| `TigerStyle` | Deterministic systems engineering (Apache-2.0) | Package assertion density, explicit bounds, and zero-allocation checks as open packs. |
+| SEI `CERT` | Secure coding rules for C, C++, Java, and Python | Map syntactic checks to `rules/` and dataflow or build checks to `gates/`. |
+
+### Medical and Regulated Domains
+
+| Standard | Typical Scope | Packaging Guidance |
+| :--- | :--- | :--- |
+| `IEC 62304` | Medical device software lifecycle processes | Record pack manifest SHA-256 digests and human waivers inside `approvals.json`. |
+| `HIPAA` | Protected health information (PHI) safeguards | Ban PHI logging in `rules/` and verify access boundaries in `critic_rubric.md`. |
+| `NIST SSDF` | Secure Software Development Framework (`SP 800-218`) | Public-domain federal guidance suitable for open Semgrep, gate, and receipt packs. |
+| `PCI-DSS` | Payment card data handling and cryptography | Enforce secret redaction, TLS rules, and audit logging via strict packs. |
+
+### Open Community Style and Security Guides
+
+| Standard | Typical Scope | Packaging Guidance |
+| :--- | :--- | :--- |
+| `C++ Core Guidelines` | Modern safe C++ resource and ownership rules | Combine `rules/cpp/` Semgrep checks with `scars/` design guidance. |
+| `Rust API Guidelines` | Idiomatic public Rust crate design and safety | Pair `clippy` custom gates with `critic_rubric.md` API audits. |
+| `OpenSSF` | OpenSSF Concise Guide and MITRE CWE Top 25 | Package cross-language security AST checks and vulnerability scars. |
+| `Google Style Guides` | Multi-language style conventions (`CC-BY-3.0`) | Scope per-language rules and linters across monorepo paths. |
+| `Airbnb JS` | JavaScript and TypeScript style rules | Pair ESLint custom gates with `rules/javascript/` and `rules/typescript/`. |
+
+---
+
+## 3. Worked `JPL-D-60411` Compliance Walkthrough
+
+This walkthrough shows how an engineering team builds a clean-room embedded C compliance pack modeled on `JPL-D-60411` principles using [`examples/packs/strict-embedded-c-template/`](../examples/packs/strict-embedded-c-template/pack.json).
+
+### Step 1: Respect Licensing Boundaries
+
+- Write original Simple English rules, scar prose, and rubric items when publishing MIT packs.
+- Never copy verbatim clauses from copyrighted standards (`MISRA-C`, `DO-178C`, or proprietary institutional manuals) into public packs.
+- Store internal company adaptations in private Git repos and reference them via `packs.paths`.
+
+### Step 2: Partition Rules Using `D < N * C`
+
+Makeflow applies the automation cost threshold `D < N * C` (automation development cost `D` is less than expected future exposures `N` times per-violation cost `C`):
+
+1. **Semgrep YAML (`rules/`)**: Enforce deterministic syntax and API bans first. For example, `rules/c/no-dynamic-heap-alloc.yaml` bans `malloc`, `calloc`, `realloc`, and `free` in embedded C control paths.
+2. **Custom Deterministic Gates (`gates/`)**: Enforce structural or toolchain invariants that exceed single-pattern Semgrep matching. For example, `gates/check_c_function_length.py` verifies bounded function length, and production teams can invoke `gcc -Wall -Wextra -Werror` or `clang-tidy`.
+3. **Synthetic Scars (`scars/` -> `scars_registry.db`)**: Teach design intent that requires human or agent reasoning, such as `SCAR-PACK-EMBEDDED-C-0001` for bounded hardware register wait loops.
+4. **Target 40 Critic Rubric (`critic_rubric.md`)**: Anchor domain review checklists verbatim at Target 40 alongside `04_six_pillars_adversarial_review.md`.
+
+### Step 3: Author, Compile, and Validate with `scripts/scar_pack.py`
+
+Use `scripts/scar_pack.py` for every pack lifecycle operation without hand-editing JSON:
+
+```bash
+# Scaffold a new compliance, application_mcp, or domain pack
+python3 scripts/scar_pack.py init .workflow/packs/flight-c --kind compliance --languages c
+
+# Compile scars/*.json into scars_registry.db using lib/scars/builder.py
+python3 scripts/scar_pack.py build examples/packs/strict-embedded-c-template
+
+# Validate pack.json, watchlist, Semgrep YAML rules, scars, gates, and SQLite parity
+python3 scripts/scar_pack.py validate examples/packs/strict-embedded-c-template
+
+# List installed and configured packs
+python3 scripts/scar_pack.py list
+python3 scripts/scar_pack.py list --json
+```
+
+Always commit compiled `scars_registry.db` alongside `scars/*.json` in tracked packs (`SCAR-DOC-0015`).
+Re-run `python3 scripts/scar_pack.py build <dir>` and `python3 scripts/scar_pack.py validate <dir>` after every scar JSON edit.
+
+### Step 4: Stack Packs, Enforce `strict`, and Inspect Compliance Receipts
+
+Activate packs at project, global, or ticket scope with `scripts/scar_pack.py`:
+
+```bash
+python3 scripts/scar_pack.py enable strict-embedded-c-template --scope project --enforcement strict
+python3 scripts/scar_pack.py enable my-domain-pack --scope ticket --enforcement advisory
+python3 scripts/scar_pack.py disable old-pack --scope project
+```
+
+Stacking precedence follows `ticket_packs.json` > `packs.paths` > `packs.enabled`, subtracting `packs.disabled`.
+When `enforcement` is `strict`, unwaived `ERROR` Semgrep findings and failing custom gates block Target 30, Target 40, and Target 50 progression.
+Deviations require a structured human waiver in `.workflow/state/ticket_packs.json` satisfying `waiverPolicy` (`allowed`, `requireRationale`, `requireApprover`, `maxDurationDays`, and `nonWaivableRules`).
+
+Inspect the resulting `packCompliance` object in three sealed workflow artifacts:
+
+- `.workflow/state/30_regression_receipt.json`: Records `activePacks` (ID, version, `manifestSha256`, Semgrep summary, gate exit codes), `skippedPacks`, `languageCoverage`, `waivers`, and optional `advisoryDiagnostics`.
+- `.workflow/state/40_critic_review.md`: Summarizes active packs, explicit per-language AST coverage disclosures, and anchored `critic_rubric.md` paths.
+- `.workflow/state/approvals.json`: Preserves the approved compliance snapshot at Target 50.
+
+### Template Pack Production Contrast Matrix (`SCAR-DOC-0010`)
+
+The bundled template pack [`examples/packs/strict-embedded-c-template/`](../examples/packs/strict-embedded-c-template/pack.json) keeps dependencies minimal for clarity.
+Before deploying an embedded C compliance pack to production firmware, upgrade the didactic shortcuts listed below:
+
+| Template Simplification | Production Compliance Architecture | Reason |
+| :--- | :--- | :--- |
+| Line-based brace counter in `gates/check_c_function_length.py` | `clang-tidy` (`readability-function-size`) or `libclang` AST gate | Macros, strings, and `#ifdef` branches can skew naive brace counts. |
+| Single heap-allocation Semgrep YAML rule | Full compiler warning gate (`-Wall -Wextra -Werror -Wconversion`) plus multi-rule `rules/c/` suite | Single syntax rules do not catch type narrowing or undefined behavior. |
+| Empty `upstream_repos` and `upstream_docs` arrays | Populated GitHub tool repos and toolchain documentation URLs | Keeps rules synchronized with compiler and analyzer releases. |
+
+---
+
+## 4. Polyglot Ticket Scoping and Coverage Matrix
+
+Scar Packs never scan untouched repository languages.
+
+- **Target 15 and Target 20**: Activation evaluates Section 3 planned files from `.workflow/state/20_plan.md`.
+- **Target 30, Target 40, and Target 50**: Activation evaluates changed Git diff files intersected with per-pack `includePaths` globs.
+- **Zero-Config Fast Path**: Repositories with zero configured packs skip directory scans and emit zero `packCompliance` schema churn.
+
+Inspect enforcement coverage across all canonical Makeflow polyglot languages in `lib/reference_manuals.py`:
+
+```bash
+python3 scripts/scar_pack.py coverage
+python3 scripts/scar_pack.py coverage --json --pack-dir examples/packs/strict-embedded-c-template
+```
+
+The deterministic Language x Pack matrix displays four enforcement indicators per cell:
+
+- `R`: Semgrep YAML rules covering that language.
+- `G`: Custom deterministic gates covering that language.
+- `S`: Synthetic scars covering that language.
+- `C`: Target 40 `critic_rubric.md` covering that language.
+
+---
+
+## 5. Watchlist Maintenance and Scar Retirement
+
+Keep application, MCP, and toolchain packs accurate without spending LLM tokens on routine freshness checks.
+
+### Configure `watchlist` in `pack.json`
+
+Declare upstream GitHub repositories, documentation URLs, review cadence, and optional local binary smoke probes:
+
+```json
+{
+  "watchlist": {
+    "upstream_repos": [
+      { "repo": "semgrep/semgrep", "last_reviewed_tag": "v1.100.0" }
+    ],
+    "upstream_docs": [
+      {
+        "url": "https://example.org/tool/manual",
+        "etag": "\"abc123\"",
+        "content_sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      }
+    ],
+    "tested_versions": { "semgrep": ">=1.90.0" },
+    "last_verified_at": "2026-12-26",
+    "review_cadence_days": 90,
+    "smoke_probes": [
+      {
+        "id": "tool-version-check",
+        "binary": "python3",
+        "args": ["--version"],
+        "expect_exit_code": 0,
+        "expect_stdout_regex": "Python 3\\."
+      }
+    ]
+  }
+}
+```
+
+### Run Zero-LLM Freshness Audits
+
+Run the Makefile target or invoke `scripts/scar_pack.py check-freshness` directly:
+
+```bash
+make check-pack-freshness
+make check-pack-freshness PACK_DIRS="examples/packs/strict-embedded-c-template .workflow/packs/my-pack"
+python3 scripts/scar_pack.py check-freshness examples/packs/strict-embedded-c-template --json
+```
+
+The engine queries GitHub Releases or Commits APIs and checks HTTP doc headers (`HEAD`, `ETag`, `Last-Modified`, SHA-256).
+It also checks `review_cadence_days` and runs installed `smoke_probes` inside an allowlisted environment.
+Missing optional probe binaries report `SKIPPED_MISSING_BINARY` instead of failing.
+
+### Update Snapshots and Retire Fixed Scars to `dormant`
+
+After reviewing upstream release notes and verifying pack rules:
+
+1. Open `<pack>/scars/*.json` for each fixed scar. Set `superseded_in` to the fixing version and set `lifecycle` to `"dormant"`.
+2. Recompile and verify parity:
+   ```bash
+   python3 scripts/scar_pack.py build <pack-dir>
+   python3 scripts/scar_pack.py validate <pack-dir>
+   ```
+3. Refresh stored release tags, doc headers, content hashes, and `last_verified_at` atomically:
+   ```bash
+   python3 scripts/scar_pack.py check-freshness <pack-dir> --update-snapshot
+   ```
+4. At Target 90 closeout, record stale or contradicted mounted pack items with `python3 scripts/scar_miner.py pack-feedback`.
+
+Read [Configuration and Custom Models](configuration.md) and [Semgrep Rules and User Rulesets](semgrep.md) for related settings.
