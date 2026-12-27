@@ -154,6 +154,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-683: Add Scar Pack CLI (scripts/scar_pack.py), watchlist freshness engine (make check-pack-freshness), MIT embedded C template pack, and docs/scar-packs.md.
 - GH-672: Add CI and parallel testing manual 15, conditional manifest routing, 24 polyglot Parallel Test commands, and four bundled universal scars.
 - GH-312: Add GitLab Community Edition forge and issue tracker providers (GitLabClient, GitLabForgeProvider, GitLabTrackerProvider, GL-<iid>) and generalize governance modules for dynamic forges.
+- GH-383: Add optional visual verification subsystem study in notes/visual_verification_study.md and raise local regression timeout to 600s in .workflow/config.json.
 
 ### Changed
 
