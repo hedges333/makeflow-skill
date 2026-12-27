@@ -151,6 +151,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-673: Enforce SCAR-SH-0001 via PreToolUse and MCP inline script guard (lib/guards/inline_script_guard.py, guards.inlineScriptMode) and retire SCAR-TOOL-0007 as a [RETIRED] tombstone.
 - GH-682: Add custom Scar Pack gates, Target 40 critic rubric anchoring, sealed compliance and advisory reports, Target 15 hints, and Target 90 pack feedback.
 - GH-702: Add pre-regression auto fast-forward, detached worktree trial-merge fallback, Target 20 prepare-sync support, sync config toggles, and sealed regression receipt sync metadata.
+- GH-683: Add Scar Pack CLI (scripts/scar_pack.py), watchlist freshness engine (make check-pack-freshness), MIT embedded C template pack, and docs/scar-packs.md.
 
 ### Changed
 
