@@ -29,7 +29,7 @@
   },
   "testing": {
     "regressionCommand": "",
-    "regressionTimeoutSeconds": 300,
+    "regressionTimeoutSeconds": 600,
     "trialMergeSymlinkPaths": [],
     "trialMergeSetupCommand": ""
   },
