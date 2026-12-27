@@ -47,6 +47,8 @@ OPENCODE_GATED_BASH_PERMISSIONS: Dict[str, str] = {
     "git push*": "ask",
     "git rebase*": "ask",
     "gh pr merge*": "ask",
+    "glab mr merge*": "ask",
+    "glab mr accept*": "ask",
 }
 
 _EXCLUDED_DIR_NAMES = frozenset({"__pycache__"})

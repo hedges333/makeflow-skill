@@ -426,6 +426,35 @@ def detect_ticket_id(
   if current_branch:
     parsed_ticket = parse_ticket_from_branch(current_branch)
     if parsed_ticket:
+      if (
+          parsed_ticket.startswith("GH-")
+          and root
+          and os.path.isdir(root)
+          and re.match(r"^(?:feat|fix|ticket)/[1-9][0-9]*(?:-|$)", current_branch, re.IGNORECASE)
+      ):
+        try:
+          from lib.config import resolve_workflow_config
+          from lib.forges.registry import detect_forge_from_remote_url
+
+          cfg = resolve_workflow_config(workspace_dir=root)
+          t_prov = str((cfg.get("tracker") or {}).get("provider") or "auto").strip().lower()
+          f_prov = str((cfg.get("forge") or {}).get("provider") or "auto").strip().lower()
+          is_gitlab = t_prov == "gitlab" or (t_prov == "auto" and f_prov == "gitlab")
+          if not is_gitlab and t_prov == "auto" and f_prov == "auto":
+            r_proc = subprocess.run(
+                ["git", "remote", "get-url", "origin"],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=3,
+            )
+            if r_proc.returncode == 0:
+              is_gitlab = detect_forge_from_remote_url(r_proc.stdout or "") == "gitlab"
+          if is_gitlab:
+            return f"GL-{parsed_ticket[3:]}"
+        except (ImportError, OSError, subprocess.SubprocessError):
+          pass
       return parsed_ticket
     bm = _BRANCH_TICKET_RE.match(current_branch)
     if bm:

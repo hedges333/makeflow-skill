@@ -101,12 +101,12 @@ After the user approves the push, run these steps:
    ```bash
    git push -u origin <branch-name>
    ```
-2. If hosting discovery detected GitHub mode (`SCAR-GIT-0030`), open a pull request with `gh pr create`. Include the Six Pillars summary in the description:
+2. For GitHub mode (`SCAR-GIT-0030`), open a pull request with `gh pr create`. For GitLab mode (`HOSTING_MODE: GITLAB`), open a Merge Request with `glab mr create`. Include the Six Pillars summary in the description:
    - Intent and scope summary.
    - Verification commands and passing test counts.
    - Architecture and API symmetry notes.
    - Blast radius review.
    - Readability notes.
    - Error handling and edge cases covered.
-3. If a non-GitHub remote uses Pure Git Mode (`SCAR-GIT-0030`), push the branch and skip `gh pr create`. Record `HOSTING_MODE: PURE_GIT` in `.workflow/state/15_archaeology_receipt.md`.
+3. If a non-GitHub remote uses Pure Git Mode (`SCAR-GIT-0030`), push the branch and skip `gh pr create` and `glab mr create`. Record `HOSTING_MODE: PURE_GIT` in `.workflow/state/15_archaeology_receipt.md`.
 4. Run `make -f .workflow/state/Makefile bot-quiescence APPROVED=1` (or `humanPushApproved: true`) to advance to Target 70. Run `git push`, `gh pr create`, and `make -f .workflow/state/Makefile bot-quiescence APPROVED=1` in separate shell calls without `&&`.

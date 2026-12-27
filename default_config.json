@@ -59,6 +59,7 @@
   "forge": {
     "provider": "auto",
     "host": "",
+    "edition": "ce",
     "tokenEnvVar": ""
   },
   "tracker": {
@@ -219,7 +220,7 @@
       "pauseGate": true,
       "evidenceKey": "humanLandingApproved",
       "entryCards": ["70_bot_triage.md"],
-      "gatedCommands": ["gh pr merge"]
+      "gatedCommands": ["gh pr merge", "glab mr merge", "glab mr accept"]
     },
     "T80": {
       "next": ["T90"],

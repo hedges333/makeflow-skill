@@ -1384,7 +1384,7 @@ class TestMcpServer(unittest.TestCase):
       )
       self.assertEqual(detect_hosting_mode("/fake/repo"), "pure_git")
 
-    # Case b: Non-GitHub remote -> "pure_git"
+    # Case b: Unsupported or unauthenticated non-GitHub remote -> "pure_git"
     for non_gh_url in (
         "git@gitlab.com:org/repo.git",
         "https://gitlab.com/org/repo.git",
@@ -1392,7 +1392,9 @@ class TestMcpServer(unittest.TestCase):
         "file:///local/path/repo.git",
     ):
       with self.subTest(non_gh_url=non_gh_url):
-        with mock.patch("subprocess.run") as mock_run:
+        with mock.patch("subprocess.run") as mock_run, mock.patch(
+            "shutil.which", return_value=None
+        ), mock.patch.dict(os.environ, {}, clear=True):
           mock_run.return_value = mock.MagicMock(
               returncode=0, stdout=non_gh_url + "\n", stderr=""
           )

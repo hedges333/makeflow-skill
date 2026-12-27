@@ -105,6 +105,21 @@ Args:
 Returns:
   Canonical ``LOCAL-<N>`` string, or None when invalid.
 
+### `class GitLabTicketStrategy(TicketTypeStrategy)`
+
+Ticket strategy normalizing GitLab issues to ``GL-<N>``.
+
+#### `GitLabTicketStrategy.normalize(self, raw_ticket: str, *, allow_bare_digits: bool = False) -> Optional[str]`
+
+Normalize ``GL-<N>``, ``gl-<N>``, or explicit ``<N>`` to ``GL-<N>``.
+
+Args:
+  raw_ticket: Raw ticket token.
+  allow_bare_digits: Whether bare positive digits normalize to ``GL-<N>``.
+
+Returns:
+  Canonical ``GL-<N>`` string, or None when invalid.
+
 ### `class TicketTypeRegistry`
 
 Registry mapping ticket type identifiers to ``TicketTypeStrategy`` instances.
@@ -115,10 +130,11 @@ Initialize an empty ticket strategy registry.
 
 #### `TicketTypeRegistry.default_registry(cls) -> 'TicketTypeRegistry'`
 
-Build a registry preloaded with built-in GitHub and Local strategies.
+Build a registry preloaded with built-in GitHub, GitLab, and Local strategies.
 
 Returns:
-  Fresh ``TicketTypeRegistry`` containing ``GITHUB`` and ``LOCAL`` handlers.
+  Fresh ``TicketTypeRegistry`` containing ``GITHUB``, ``GITLAB``, and
+  ``LOCAL`` handlers.
 
 #### `TicketTypeRegistry.register(self, strategy: TicketTypeStrategy, *, replace: bool = False) -> None`
 

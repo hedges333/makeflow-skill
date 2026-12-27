@@ -36,6 +36,8 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/forges/__init__.py`](lib/forges/__init__.md) | Pluggable hosted Git forge provider package (GH-314). |
 | [`lib/forges/base.py`](lib/forges/base.md) | Hosted Git forge provider base classes and declarative capabilities (GH-314). |
 | [`lib/forges/github.py`](lib/forges/github.md) | GitHub forge provider encapsulating ``gh`` CLI detection, GraphQL/REST polling, and merges (GH-314). |
+| [`lib/forges/gitlab.py`](lib/forges/gitlab.md) | GitLab Community Edition (CE) hosted Git forge provider (GH-312). |
+| [`lib/forges/gitlab_client.py`](lib/forges/gitlab_client.md) | Shared GitLab CE/EE URL parser and REST v4 / GraphQL transport client (GH-312). |
 | [`lib/forges/pure_git.py`](lib/forges/pure_git.md) | Null-Object Pure Git forge provider for local and generic Git remotes (GH-314). |
 | [`lib/forges/registry.py`](lib/forges/registry.md) | Registry and auto-detection factory for ``GitForgeProvider`` subclasses (GH-314). |
 | [`lib/gates/__init__.py`](lib/gates/__init__.md) | Workflow DAG state machine, Makefile synthesis, and milestone gate subpackage (GH-317). |
@@ -141,6 +143,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/trackers/__init__.py`](lib/trackers/__init__.md) | Pluggable issue tracker provider package (GH-314). |
 | [`lib/trackers/base.py`](lib/trackers/base.md) | Issue tracker provider base classes and immutable passive data models (GH-314). |
 | [`lib/trackers/github.py`](lib/trackers/github.md) | GitHub issue tracker provider encapsulating ``gh`` CLI and GraphQL calls (GH-314). |
+| [`lib/trackers/gitlab.py`](lib/trackers/gitlab.md) | GitLab Community Edition (CE) issue tracker provider (GH-312). |
 | [`lib/trackers/local.py`](lib/trackers/local.md) | Local file-backed issue tracker provider adapting ``LocalTicketStore`` (GH-314). |
 | [`lib/trackers/registry.py`](lib/trackers/registry.md) | Registry and auto-resolution factory for ``IssueTrackerProvider`` subclasses (GH-314). |
 | [`lib/transcript_audit.py`](lib/transcript_audit.md) | Audit raw agy transcript.jsonl logs for workflow_query_scars usage (GH-365). |

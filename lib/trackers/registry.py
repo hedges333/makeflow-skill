@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Mapping, Optional, Tuple, Type
 
 from lib.trackers.base import IssueTrackerProvider, TicketIdScheme
 from lib.trackers.github import GITHUB_ID_SCHEME, GitHubTrackerProvider
+from lib.trackers.gitlab import GITLAB_ID_SCHEME, GitLabTrackerProvider
 from lib.trackers.local import LOCAL_ID_SCHEME, LocalTicketTrackerProvider
 
 
@@ -16,9 +17,10 @@ class TrackerRegistry:
   """Registry mapping issue tracker names to ``IssueTrackerProvider`` classes."""
 
   def __init__(self) -> None:
-    """Initializes the registry with built-in GitHub and Local trackers."""
+    """Initializes the registry with built-in GitHub, GitLab, and Local trackers."""
     self._providers: Dict[str, Type[IssueTrackerProvider]] = {}
     self.register("github", GitHubTrackerProvider)
+    self.register("gitlab", GitLabTrackerProvider)
     self.register("local", LocalTicketTrackerProvider)
 
   def register(
@@ -404,6 +406,7 @@ def parse_slug_from_branch(branch_name: str) -> Optional[str]:
 __all__ = [
     "DEFAULT_TRACKER_REGISTRY",
     "GITHUB_ID_SCHEME",
+    "GITLAB_ID_SCHEME",
     "LOCAL_ID_SCHEME",
     "TrackerRegistry",
     "canonicalize_registered_ticket_id",

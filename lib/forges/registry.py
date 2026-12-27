@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Mapping, Optional, Tuple, Type
 
 from lib.forges.base import GitForgeProvider, MergeCliPattern
 from lib.forges.github import GitHubForgeProvider
+from lib.forges.gitlab import GitLabForgeProvider
 from lib.forges.pure_git import PureGitForgeProvider
 
 
@@ -16,9 +17,10 @@ class ForgeRegistry:
   """Registry mapping hosted Git forge names to ``GitForgeProvider`` classes."""
 
   def __init__(self) -> None:
-    """Initializes the registry with built-in GitHub and Pure Git forges."""
+    """Initializes the registry with built-in GitHub, GitLab, and Pure Git forges."""
     self._providers: Dict[str, Type[GitForgeProvider]] = {}
     self.register("github", GitHubForgeProvider)
+    self.register("gitlab", GitLabForgeProvider)
     self.register("pure_git", PureGitForgeProvider)
 
   def register(

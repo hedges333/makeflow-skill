@@ -18,7 +18,7 @@ Registry mapping issue tracker names to ``IssueTrackerProvider`` classes.
 
 #### `TrackerRegistry.__init__(self) -> None`
 
-Initializes the registry with built-in GitHub and Local trackers.
+Initializes the registry with built-in GitHub, GitLab, and Local trackers.
 
 #### `TrackerRegistry.register(self, name: str, provider_cls: Type[IssueTrackerProvider]) -> None`
 

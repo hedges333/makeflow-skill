@@ -46,14 +46,16 @@ class TestDetectHostingMode(unittest.TestCase):
       self.assertEqual(detect_hosting_mode("/fake/repo"), "pure_git")
 
   def test_non_github_remote_returns_pure_git(self):
-    """Returns pure_git for GitLab, Bitbucket, and local file remotes."""
+    """Returns pure_git for unauthenticated GitLab, Bitbucket, and local file remotes."""
     for url in (
         "git@gitlab.com:org/repo.git",
         "https://bitbucket.org/org/repo.git",
         "file:///local/repo.git",
     ):
       with self.subTest(url=url):
-        with mock.patch("subprocess.run") as mock_run:
+        with mock.patch("subprocess.run") as mock_run, mock.patch(
+            "shutil.which", return_value=None
+        ), mock.patch.dict(os.environ, {}, clear=True):
           mock_run.return_value = mock.MagicMock(
               returncode=0, stdout=url + "\n", stderr=""
           )

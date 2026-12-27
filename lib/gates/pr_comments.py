@@ -18,7 +18,10 @@ from lib.config import (
     VALID_CI_HUMAN_COMMENT_POLICIES,
     resolve_workflow_config,
 )
-from lib.forges.github import GitHubForgeProvider
+from lib.forges.registry import (
+    get_forge_provider_class,
+    resolve_forge_provider,
+)
 from lib.gates.autopilot_gates import disarm_autopilot_if_armed
 from lib.reflex import GateFailure
 from lib.state_reports import BOT_TRIAGE_JSON_FILENAME, load_json_report
@@ -41,8 +44,8 @@ class PreMergeCommentsDecision:
   unseen_comments: Tuple[Dict[str, Any], ...] = ()
 
 
-def _is_hosted_github_remote_url(remote_url: str) -> bool:
-  """Returns True when ``remote_url`` is a hosted GitHub URL rather than a local path."""
+def _is_non_local_remote_url(remote_url: str) -> bool:
+  """Returns True when ``remote_url`` is a non-empty remote URL rather than a local path."""
   cleaned = (remote_url or "").strip()
   if not cleaned:
     return False
@@ -51,6 +54,14 @@ def _is_hosted_github_remote_url(remote_url: str) -> bool:
     return False
   if os.path.exists(cleaned):
     return False
+  return True
+
+
+def _is_hosted_github_remote_url(remote_url: str) -> bool:
+  """Returns True when ``remote_url`` is a hosted GitHub URL rather than a local path."""
+  if not _is_non_local_remote_url(remote_url):
+    return False
+  lowered = remote_url.strip().lower()
   return (
       lowered.startswith((
           "https://github.com/",
@@ -204,8 +215,14 @@ def evaluate_pre_merge_pr_comments(
     return PreMergeCommentsDecision(allowed=True)
   hosting_mode = str(triage_data.get("hosting_mode") or "").strip().upper()
   pr_number = triage_data.get("pr_number")
+  forge_cls = (
+      get_forge_provider_class(hosting_mode.lower())
+      if hosting_mode and hosting_mode != "PURE_GIT"
+      else None
+  )
   if (
-      hosting_mode != "GITHUB"
+      forge_cls is None
+      or not forge_cls.capabilities.supports_ci_polling
       or not isinstance(pr_number, int)
       or isinstance(pr_number, bool)
       or pr_number < 1
@@ -229,11 +246,31 @@ def evaluate_pre_merge_pr_comments(
 
   if poll_fn is None:
     remote_url = _read_origin_remote_url(eff_ws)
-    if not _is_hosted_github_remote_url(remote_url):
-      return PreMergeCommentsDecision(allowed=True)
-    provider = GitHubForgeProvider(
+    if hosting_mode == "GITHUB":
+      if not _is_hosted_github_remote_url(remote_url):
+        return PreMergeCommentsDecision(allowed=True)
+    else:
+      forge_cfg = cfg.get("forge") if isinstance(cfg, Mapping) else {}
+      cfg_provider = (
+          str(forge_cfg.get("provider") or "").strip().lower()
+          if isinstance(forge_cfg, Mapping)
+          else ""
+      )
+      cfg_host = (
+          str(forge_cfg.get("host") or "").strip()
+          if isinstance(forge_cfg, Mapping)
+          else ""
+      )
+      if not (
+          _is_non_local_remote_url(remote_url)
+          or cfg_provider == hosting_mode.lower()
+          or bool(cfg_host)
+      ):
+        return PreMergeCommentsDecision(allowed=True)
+    provider = resolve_forge_provider(
         repo_root=eff_ws,
-        config=cfg.get("forge") if isinstance(cfg, Mapping) else None,
+        config=cfg if isinstance(cfg, Mapping) else None,
+        explicit_provider=hosting_mode.lower(),
     )
     poll_res = provider.poll_change_request(
         pr_number=pr_number,
@@ -260,13 +297,35 @@ def evaluate_pre_merge_pr_comments(
   poll_mode = str(poll_res.get("mode") or "").strip().lower()
   if (
       poll_ci_status in ("ERROR", "TIMEOUT", "INTERRUPTED")
-      or poll_mode == "github_error"
+      or poll_mode.endswith("_error")
   ):
-    detail = str(poll_res.get("message") or "GitHub GraphQL probe failed.").strip()
+    is_gitlab = hosting_mode == "GITLAB"
+    default_detail = (
+        "GitLab MR comment probe failed."
+        if is_gitlab
+        else "GitHub GraphQL probe failed."
+    )
+    detail = str(poll_res.get("message") or default_detail).strip()
     if policy == "triage":
       disarm_autopilot_if_armed(
           state_dir,
           f"Pre-merge PR comment probe failed on PR #{pr_number}: {detail}",
+      )
+      rejected_msg = (
+          "Merging a GitLab merge request without verifying whether new MR"
+          " discussions or notes arrived after Target 70."
+          if is_gitlab
+          else "Merging a GitHub pull request without verifying whether new PR"
+          " comments or reviews arrived after Target 70."
+      )
+      reflex_msg = (
+          "Verify GitLab authentication ('glab auth status' or GITLAB_TOKEN),"
+          f" inspect MR !{pr_number} discussions, and re-run 'make -f"
+          " .workflow/state/Makefile land APPROVED=1'."
+          if is_gitlab
+          else "Verify GitHub CLI connectivity ('gh auth status'), inspect"
+          f" PR #{pr_number} comments, and re-run 'make -f"
+          " .workflow/state/Makefile land APPROVED=1'."
       )
       return PreMergeCommentsDecision(
           allowed=False,
@@ -277,15 +336,8 @@ def evaluate_pre_merge_pr_comments(
                   f"Pre-merge PR comment probe failed for PR #{pr_number}:"
                   f" {detail}"
               ),
-              rejected=(
-                  "Merging a GitHub pull request without verifying whether new"
-                  " PR comments or reviews arrived after Target 70."
-              ),
-              reflex=(
-                  "Verify GitHub CLI connectivity ('gh auth status'), inspect"
-                  f" PR #{pr_number} comments, and re-run 'make -f"
-                  " .workflow/state/Makefile land APPROVED=1'."
-              ),
+              rejected=rejected_msg,
+              reflex=reflex_msg,
               target="T75",
           ),
       )

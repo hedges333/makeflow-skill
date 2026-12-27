@@ -150,6 +150,18 @@ Returns:
 
 ## Functions
 
+### `get_valid_hosting_modes() -> FrozenSet[str]`
+
+Returns all valid uppercase hosting modes from built-ins and ForgeRegistry.
+
+Combines ``VALID_HOSTING_MODES`` with uppercase provider names registered in
+``lib.forges.registry.list_forge_providers()`` so custom registered forges
+work cleanly in ``15_archaeology_receipt.json`` and ``70_bot_triage.json``
+while unregistered forge identifiers remain rejected (GH-314 NBO-5, GH-312).
+
+Returns:
+  Frozen set of valid uppercase hosting mode strings.
+
 ### `validate_archaeology_payload(payload: Dict[str, Any]) -> ReportValidationResult`
 
 Validates a Target 15 ``archaeology`` JSON report payload.
@@ -227,8 +239,8 @@ Args:
   state_dir: Path to ``.workflow/state``.
 
 Returns:
-  ``"GITHUB"`` or ``"PURE_GIT"`` when present and valid in canonical JSON,
-  otherwise None.
+  Registered uppercase hosting mode (for example ``"GITHUB"``, ``"GITLAB"``,
+  or ``"PURE_GIT"``) when present and valid in canonical JSON, otherwise None.
 
 ### `load_critic_review_validation(state_dir: str, round_number: Optional[int] = None) -> Optional[ReportValidationResult]`
 
