@@ -202,4 +202,4 @@ At Target 90, you can convert active project, user, or custom scars into validat
   Makeflow loads them only through opt-in local configuration.
 - When `semgrep` is absent, `workflow_query_scars` keeps `semgrep:` automated scars active as prose so safety rules never disappear silently.
 
-Read [Configuration and Custom Models](configuration.md) and [Polyglot Support](polyglot.md) for related settings.
+Read [Configuration and Custom Models](configuration.md), [Scar Packs and Compliance Guide](scar-packs.md), and [Polyglot Support](polyglot.md) for related settings.

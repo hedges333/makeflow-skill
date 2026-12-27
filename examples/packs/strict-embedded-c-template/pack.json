@@ -1,0 +1,58 @@
+{
+  "id": "strict-embedded-c-template",
+  "name": "Strict Embedded C Template Pack",
+  "kind": "compliance",
+  "version": "1.0.0",
+  "languages": [
+    "c"
+  ],
+  "license": "MIT",
+  "description": "Minimal MIT template pack showing clean-room Semgrep YAML rules, scars, custom gates, critic rubric, and watchlist metadata for embedded C.",
+  "rulesDir": "rules",
+  "criticRubric": "critic_rubric.md",
+  "gates": [
+    {
+      "id": "bounded-c-function-length",
+      "command": [
+        "python3",
+        "{script}"
+      ],
+      "script": "gates/check_c_function_length.py",
+      "languages": [
+        "c"
+      ],
+      "description": "Verifies C functions stay within a fixed 60-line maximum length.",
+      "timeoutSeconds": 30
+    }
+  ],
+  "waiverPolicy": {
+    "allowed": true,
+    "requireRationale": true,
+    "requireApprover": true,
+    "maxDurationDays": 30,
+    "nonWaivableRules": [
+      "strict-embedded-c-no-dynamic-heap-alloc"
+    ]
+  },
+  "watchlist": {
+    "upstream_repos": [],
+    "upstream_docs": [],
+    "tested_versions": {
+      "python": ">=3.9",
+      "semgrep": ">=1.90.0"
+    },
+    "last_verified_at": "2026-12-26",
+    "review_cadence_days": 90,
+    "smoke_probes": [
+      {
+        "id": "python3-runtime-check",
+        "binary": "python3",
+        "args": [
+          "--version"
+        ],
+        "expect_exit_code": 0,
+        "expect_stdout_regex": "Python 3\\."
+      }
+    ]
+  }
+}

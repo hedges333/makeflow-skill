@@ -6,7 +6,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 
 ## Sections
 
-- [CLI Entrypoints (`scripts/`)](scripts/index.md) (31 scripts)
+- [CLI Entrypoints (`scripts/`)](scripts/index.md) (32 scripts)
 - [MCP Server (`mcp/__init__.py`)](mcp/__init__.md): Makeflow Model Context Protocol (MCP) server package.
 - [MCP Server (`mcp/server.py`)](mcp/server.md): Makefile Workflow MCP Server.
 
@@ -86,9 +86,12 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/opencode_installer.py`](lib/opencode_installer.md) | Non-destructive OpenCode installer and uninstaller for Makeflow (GH-480, SCAR-ARCH-0005). |
 | [`lib/optional_tools.py`](lib/optional_tools.md) | Zero-subprocess optional static-analysis tool discovery and install guidance (GH-525). |
 | [`lib/packs/__init__.py`](lib/packs/__init__.md) | Unified Scar Pack manifest, discovery, stacking, and polyglot scoping package (GH-680). |
+| [`lib/packs/cli.py`](lib/packs/cli.md) | BaseScript CLI controller for managing Scar Packs (GH-683, SCAR-ARCH-0005). |
 | [`lib/packs/compliance.py`](lib/packs/compliance.md) | Scar Pack compliance audit receipts, coverage disclosures, waivers, and feedback (GH-682). |
 | [`lib/packs/discovery.py`](lib/packs/discovery.md) | Opt-in Scar Pack discovery, ticket_packs.json loading, and precedence stacking (GH-680). |
+| [`lib/packs/freshness.py`](lib/packs/freshness.md) | Zero-LLM upstream watchlist freshness engine for Makeflow Scar Packs (GH-683). |
 | [`lib/packs/gates.py`](lib/packs/gates.md) | Custom deterministic Scar Pack gate execution engine (GH-682). |
+| [`lib/packs/management.py`](lib/packs/management.md) | Scar Pack management operations for listing, activation, scaffolding, building, validation, and coverage (GH-683). |
 | [`lib/packs/manifest.py`](lib/packs/manifest.md) | Unified Scar Pack manifest schema, path containment, and SHA-256 hashing (GH-680). |
 | [`lib/packs/mounting.py`](lib/packs/mounting.md) | Active Scar Pack database mounting, parity validation, and Semgrep rule resolution (GH-681). |
 | [`lib/packs/scoping.py`](lib/packs/scoping.md) | Polyglot ticket-scoped Scar Pack activation and Target 15 validation (GH-680). |

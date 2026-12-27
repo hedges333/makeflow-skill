@@ -82,6 +82,28 @@ Attributes:
   matched_artifacts: Sorted tuple of matched ``DeterministicArtifactSpec``
     entries.
 
+### `class PreRegressionSyncResult`
+
+Structured outcome of pre-regression fast-forward evaluation (GH-702).
+
+Attributes:
+  status: Upstream sync status (``NO_REMOTE``, ``UP_TO_DATE``,
+    ``BEHIND_CLEAN``, or ``CONFLICT``).
+  upstream_ref: Upstream remote tracking ref name (for example
+    ``origin/main``) or ``None``.
+  previous_head_sha: Git ``HEAD`` SHA before fast-forward (when applicable).
+  synced_head_sha: Git ``HEAD`` SHA after fast-forward (when synced).
+  upstream_sha: Resolved upstream commit SHA (when available).
+  fast_forward_synced: True when ``git merge --ff-only`` advanced ``HEAD``.
+  fast_forward_skip_reason: Machine-readable reason fast-forward was skipped,
+    or ``None`` when synced or not needed.
+  behind_count: Number of upstream commits ahead of ``HEAD``.
+  ahead_count: Number of local commits ahead of upstream merge-base.
+  overlapping_paths: Sorted tuple of dirty working-tree paths overlapping
+    upstream changes.
+  sync: Raw upstream sync dictionary from ``inspect_main_sync`` or
+    ``fetch_and_inspect_main_sync``.
+
 ## Functions
 
 ### `classify_autopilot_rebase_conflicts(conflicting_files: Sequence[str], configured_artifacts: Sequence[Any] = ()) -> AutopilotConflictClassification`
@@ -222,3 +244,28 @@ Args:
 Returns:
   A ``MainSyncDecision`` capturing pass/fail state, optional stdout notice,
   and a populated ``GateFailure`` when ``ok`` is False.
+
+### `try_fast_forward_before_regression(repo_root: str, *, auto_fast_forward: bool = True, no_fetch: bool = False, sync: Optional[Dict[str, Any]] = None) -> PreRegressionSyncResult`
+
+Inspects upstream sync and safely fast-forwards disjoint ``BEHIND_CLEAN`` trees.
+
+Runs ``git -c core.hooksPath=/dev/null merge --ff-only <upstream_ref>`` only
+when every precondition holds: ``auto_fast_forward`` is True, sync status is
+``BEHIND_CLEAN`` with ``behind_count > 0``, ``ahead_count == 0``, no Git
+merge/rebase/cherry-pick/revert operation is in progress, and zero paths in
+``git diff --name-only HEAD..<upstream_ref>`` overlap with dirty or untracked
+paths from ``git status --porcelain``. Never passes ``--autostash``, never
+rebases, and never creates a merge commit (``SCAR-GIT-0025``).
+
+Args:
+  repo_root: Workspace Git repository root directory.
+  auto_fast_forward: True when ``sync.autoFastForwardBeforeRegression`` is
+    enabled.
+  no_fetch: When True, inspects local remote-tracking refs without running
+    ``git fetch``.
+  sync: Optional pre-computed sync dictionary from ``inspect_main_sync`` or
+    ``fetch_and_inspect_main_sync``.
+
+Returns:
+  ``PreRegressionSyncResult`` capturing status, SHAs, fast-forward outcome,
+  skip reason, and overlapping paths.

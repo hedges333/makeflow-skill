@@ -331,6 +331,12 @@ def _register_regression_subparsers(subparsers: Any) -> None:
         help="Regression command timeout in seconds.",
     )
     p_reg.add_argument(
+        "--no-fetch",
+        action="store_true",
+        dest="no_fetch",
+        help="Inspect local remote-tracking refs without fetching origin.",
+    )
+    p_reg.add_argument(
         "--json",
         action="store_true",
         dest="sub_json",
@@ -1390,6 +1396,8 @@ def parse_workflow_gates_args(
     raw_sub = getattr(ns, "subproject", None)
     target.subproject = str(raw_sub).strip() if raw_sub is not None else ""
     target.regression_timeout = getattr(ns, "timeout", None)
+    if ns.gate in ("verify-regression", "check-regression", "verify-trial-merge"):
+      target.no_fetch = bool(getattr(ns, "no_fetch", False))
     if ns.gate == "relock-nbo-remediation":
       target.adv_transcript = str(
           getattr(ns, "adv_transcript", "") or ""

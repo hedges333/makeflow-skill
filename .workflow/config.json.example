@@ -71,7 +71,11 @@
   "sync": {
     "$comment": "Upstream sync and generated artifact rules",
     "$comment_deterministicArtifacts": "Committed artifacts rebuilt on merge conflicts",
-    "deterministicArtifacts": []
+    "deterministicArtifacts": [],
+    "$comment_autoFastForwardBeforeRegression": "Auto fast-forward clean disjoint tree before T30",
+    "autoFastForwardBeforeRegression": true,
+    "$comment_trialMergeBeforeRegressionOnSkip": "Run T30 worktree trial-merge when FF is skipped",
+    "trialMergeBeforeRegressionOnSkip": true
   },
   "ci": {
     "$comment": "Target 70 CI polling, peer review, and parking",

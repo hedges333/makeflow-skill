@@ -38,6 +38,8 @@ from lib.config.defaults import (
     DEFAULT_SEMGREP_LOCK_WAIT_SECONDS,
     DEFAULT_SEMGREP_MAX_CONCURRENT_RUNS,
     DEFAULT_SEMGREP_RULE_TIMEOUT_SECONDS,
+    DEFAULT_SYNC_AUTO_FF_BEFORE_REGRESSION,
+    DEFAULT_SYNC_TRIAL_MERGE_BEFORE_REGRESSION,
     DEFAULT_TESTING_HOST_MAX_WORKERS,
     DEFAULT_TESTING_JOBS,
     DEFAULT_WORKFLOW_CONFIG,
@@ -72,6 +74,7 @@ from lib.config.defaults import (
     SEMGREP_LOCK_WAIT_ENV_VAR,
     SEMGREP_MAX_CONCURRENT_ENV_VAR,
     SEMGREP_RULE_TIMEOUT_ENV_VAR,
+    SYNC_BOOL_ENV_MAPPINGS,
     TESTING_HOST_MAX_WORKERS_ENV_VAR,
     TESTING_JOBS_ENV_VAR,
     TRACKER_BOOL_ENV_MAPPINGS,
@@ -642,11 +645,27 @@ def _normalize_single_line_cmd(raw_cmd) -> Optional[str]:
 
 
 def _normalize_sync_config(raw_sync):
-  """Normalizes ``sync`` configuration block with validated deterministic artifacts."""
+  """Normalizes ``sync`` configuration block with validated deterministic artifacts and regression sync flags."""
   sync_dict = raw_sync if isinstance(raw_sync, dict) else {}
+  raw_auto_ff = sync_dict.get("autoFastForwardBeforeRegression")
+  auto_ff = (
+      raw_auto_ff
+      if isinstance(raw_auto_ff, bool)
+      else DEFAULT_SYNC_AUTO_FF_BEFORE_REGRESSION
+  )
+  raw_trial_merge = sync_dict.get("trialMergeBeforeRegressionOnSkip")
+  trial_merge_on_skip = (
+      raw_trial_merge
+      if isinstance(raw_trial_merge, bool)
+      else DEFAULT_SYNC_TRIAL_MERGE_BEFORE_REGRESSION
+  )
   raw_artifacts = sync_dict.get("deterministicArtifacts")
   if not isinstance(raw_artifacts, list):
-    return {"deterministicArtifacts": []}
+    return {
+        "deterministicArtifacts": [],
+        "autoFastForwardBeforeRegression": auto_ff,
+        "trialMergeBeforeRegressionOnSkip": trial_merge_on_skip,
+    }
 
   order = []
   by_path = {}
@@ -671,7 +690,23 @@ def _normalize_sync_config(raw_sync):
     }
   return {
       "deterministicArtifacts": [by_path[p] for p in order],
+      "autoFastForwardBeforeRegression": auto_ff,
+      "trialMergeBeforeRegressionOnSkip": trial_merge_on_skip,
   }
+
+
+def _apply_sync_env_overrides(
+    sync_cfg, env: Optional[Mapping[str, str]] = None
+):
+  """Applies validated ``sync`` boolean environment overrides onto ``sync_cfg``."""
+  source = os.environ if env is None else env
+  applied = []
+  for env_var, sync_key in SYNC_BOOL_ENV_MAPPINGS.items():
+    parsed_bool = _parse_bool_env(source.get(env_var))
+    if parsed_bool is not None:
+      sync_cfg[sync_key] = parsed_bool
+      applied.append((env_var, parsed_bool))
+  return applied
 
 
 def _normalize_scars_config(raw_scars, home_dir=None):
