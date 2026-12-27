@@ -391,6 +391,8 @@ Activation evaluates planned files at Target 15 and Target 20.
 At Target 30, Target 40, and Target 50, activation evaluates changed Git diff files intersected with `includePaths` globs.
 Untouched repository languages never activate packs.
 When zero packs are configured, resolution takes a fast no-op path with zero directory scans and zero receipt or `approvals.json` schema churn.
+Use `scripts/scar_pack.py` to list, activate, scaffold, build, validate, and audit Scar Packs.
+Read [Scar Packs and Compliance Guide](scar-packs.md) for private pack hosting, standards catalogs, and watchlist maintenance.
 
 ---
 

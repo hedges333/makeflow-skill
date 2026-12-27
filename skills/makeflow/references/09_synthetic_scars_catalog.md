@@ -10,6 +10,7 @@ Synthetic Scars operate across four discovery tiers anchored by the Two-Tier cor
 2. **Tier 2 (Project-Local Scars)**: Workspace-specific domain rules live in `.workflow/scars/scars_registry.db`.
 3. **User-Wide Agent Scars**: Cross-project personal scars live in `<agent_plugin_data>/scars_registry.db` (for example `~/.gemini/antigravity-cli/plugin_data/makeflow/scars_registry.db` or `~/.claude/plugin_data/makeflow/scars_registry.db`).
 4. **Custom Configured Databases**: Shared team SQLite scar databases live in the ordered `scars.databases` list. Higher-precedence databases override lower-precedence rows with the same scar ID.
+5. **Opt-In Scar Packs**: Active matching Scar Packs prepend their compiled `scars_registry.db` ahead of `scars.databases`. Manage packs with `scripts/scar_pack.py` and read [`docs/scar-packs.md`](../../../docs/scar-packs.md).
 
 To scale the synthetic scar catalog to hundreds of community contributions without hitting context limits (`SCAR-PROC-0099`) or causing Git merge conflicts, scars are organized into a **Hub-and-Spoke** architecture:
 

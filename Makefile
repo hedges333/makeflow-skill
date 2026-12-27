@@ -33,7 +33,7 @@ define STAGE_TO_DIR
 )
 endef
 
-.PHONY: all validate install uninstall install-opencode uninstall-opencode setup-venv setup-hooks test test-shard update-test-timings test-static ast-lint semgrep-check test-semgrep test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars build-scars test-scar-candidate test-manage-scars test-compat test-compat-cwd test-opencode test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog test-history-ledger docs docs-check test-docs check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
+.PHONY: all validate install uninstall install-opencode uninstall-opencode setup-venv setup-hooks test test-shard update-test-timings test-static ast-lint semgrep-check test-semgrep test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars build-scars test-scar-candidate test-manage-scars check-pack-freshness test-scar-packs test-compat test-compat-cwd test-opencode test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog test-history-ledger docs docs-check test-docs check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
 
 all: test
 
@@ -55,6 +55,8 @@ help:
 	@echo "  make test-sync-scars    - Test synthetic scars SQLite sync, query, and maintenance CLI"
 	@echo "  make test-scar-candidate - Test synthetic scar candidate validator (GH-146)"
 	@echo "  make test-manage-scars  - Test user-local and project-local scar DB manager CLI (GH-191)"
+	@echo "  make check-pack-freshness - Run zero-LLM upstream watchlist freshness checks on Scar Packs (PACK_DIRS=...)"
+	@echo "  make test-scar-packs    - Test Scar Pack CLI, freshness engine, template pack, and docs (GH-683)"
 	@echo "  make sync-scars         - Sync public synthetic scars registry into upstream JSON and bundled SQLite"
 	@echo "  make build-scars        - Validate and compile skills/makeflow/data/scars/**/*.json and scars_upstream/**/*.json into scars_registry.db"
 	@echo "  make test-compat        - Check Claude, Codex, Cursor, Copilot, ChatGPT, and OpenCode adapters"
@@ -222,6 +224,29 @@ test-manage-scars:
 		--trigger "tests/test_manage_scars.py failed." \
 		--rejected "Breaking user-local or project-local SQLite scar editor, validation, or CRUD contracts." \
 		--reflex "Run $(PYTHON) -m unittest -v -f tests/test_manage_scars.py, fix failing tests, and re-run make test-manage-scars."
+
+PACK_DIRS ?= $(wildcard $(MKFILE_DIR)/examples/packs/* $(MKFILE_DIR)/packs/*)
+
+check-pack-freshness:
+	@echo "Checking Scar Pack upstream watchlist freshness..."
+	@if [ "$(origin PACK_DIRS)" = "command line" ] && [ -z "$(strip $(PACK_DIRS))" ]; then \
+		echo "Error: PACK_DIRS must not be empty when explicitly overridden." >&2; \
+		exit 2; \
+	fi
+	@if [ -z "$(strip $(PACK_DIRS))" ]; then \
+		echo "No Scar Pack directories found. Pass PACK_DIRS='<dir1> <dir2>'."; \
+		exit 0; \
+	fi
+	@$(PYTHON) "$(SCRIPTS_DIR)/scar_pack.py" check-freshness $(PACK_DIRS)
+
+test-scar-packs:
+	@echo "Testing Scar Pack CLI, watchlist freshness engine, MIT template pack, and docs..."
+	@$(TEST_ENV) $(VENV_PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_scar_packs_cli_and_freshness.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+		--scar-id ARCH-0005 \
+		--code SCAR_PACKS_CLI_SUITE_FAILED \
+		--trigger "tests/test_scar_packs_cli_and_freshness.py failed." \
+		--rejected "Breaking Scar Pack CLI subcommands, watchlist freshness engine, MIT template pack, or docs." \
+		--reflex "Run $(PYTHON) -m unittest -v -f tests/test_scar_packs_cli_and_freshness.py, fix failing tests, and re-run make test-scar-packs."
 
 test-compat:
 	@echo "Testing cross-agent compatibility..."

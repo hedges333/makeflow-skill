@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-PACK-EMBEDDED-C-0001",
+  "original_id": null,
+  "title": "Bounded Loop Termination Guarantees in Embedded C Control Paths",
+  "category": "ARCH",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing polling loops, state machines, or hardware register waits in embedded C modules",
+  "wound": "An unbounded polling loop waits on a stalled hardware status bit forever and trips the watchdog timer.",
+  "trap": "Engineers poll a memory-mapped register with a plain `while` condition and assume the peripheral always transitions promptly.",
+  "circuit_breaker": "",
+  "reflex": "Guard every hardware wait loop with a fixed integer iteration bound and return an explicit timeout error on expiry.",
+  "socratic_probe": "Does every hardware wait loop in this C module enforce an explicit iteration bound and handle timeout expiry?",
+  "keywords": [
+    "embedded c bounded loop",
+    "hardware register polling timeout",
+    "unbounded while loop watchdog"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Strict Embedded C Template Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

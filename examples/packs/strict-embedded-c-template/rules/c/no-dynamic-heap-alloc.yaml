@@ -1,0 +1,16 @@
+rules:
+  - id: strict-embedded-c-no-dynamic-heap-alloc
+    languages: [c]
+    severity: ERROR
+    message: >-
+      Dynamic heap allocation is disallowed in deterministic embedded C modules.
+      Allocate fixed-size static buffers or preallocated pools during initialization instead.
+    pattern-either:
+      - pattern: malloc(...)
+      - pattern: calloc(...)
+      - pattern: realloc(...)
+      - pattern: free(...)
+    metadata:
+      license: MIT
+      category: reliability
+      scar_id: SCAR-PACK-EMBEDDED-C-0001
