@@ -55,6 +55,8 @@ The `witness-red` gate writes `.workflow/state/30_tdd_receipt.json` with a crypt
 - `lib/forges/__init__.py`
 - `lib/forges/base.py`
 - `lib/forges/github.py`
+- `lib/forges/gitlab.py`
+- `lib/forges/gitlab_client.py`
 - `lib/forges/pure_git.py`
 - `lib/forges/registry.py`
 - `lib/gates/__init__.py`
@@ -91,6 +93,7 @@ The `witness-red` gate writes `.workflow/state/30_tdd_receipt.json` with a crypt
 - `lib/trackers/__init__.py`
 - `lib/trackers/base.py`
 - `lib/trackers/github.py`
+- `lib/trackers/gitlab.py`
 - `lib/trackers/local.py`
 - `lib/trackers/registry.py`
 

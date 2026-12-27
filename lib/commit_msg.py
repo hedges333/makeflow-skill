@@ -74,15 +74,15 @@ _RECEIPT_HOSTING_MODE_RE = re.compile(
     r"(?:"
     r"(?:\*\*HOSTING_MODE\*\*:|\*\*HOSTING_MODE:\*\*|HOSTING_MODE:)"
     r"\s*"
-    r"(?:`(?P<direct_bt>GITHUB|PURE_GIT)`"
-    r"|\*\*(?P<direct_bold>GITHUB|PURE_GIT)\*\*"
-    r"|(?P<direct_plain>GITHUB|PURE_GIT))"
+    r"(?:`(?P<direct_bt>[A-Z][A-Z0-9_]*)`"
+    r"|\*\*(?P<direct_bold>[A-Z][A-Z0-9_]*)\*\*"
+    r"|(?P<direct_plain>[A-Z][A-Z0-9_]*))"
     r"|"
     r"(?:\*\*(?:Session\s+)?Hosting\s+Mode\*\*:|\*\*(?:Session\s+)?Hosting\s+Mode:\*\*|(?:Session\s+)?Hosting\s+Mode:)"
     r"\s*"
-    r"(?:`(?:HOSTING_MODE:\s*)?(?P<label_bt>GITHUB|PURE_GIT)`"
-    r"|\*\*(?:HOSTING_MODE:\s*)?(?P<label_bold>GITHUB|PURE_GIT)\*\*"
-    r"|(?:HOSTING_MODE:\s*)?(?P<label_plain>GITHUB|PURE_GIT))"
+    r"(?:`(?:HOSTING_MODE:\s*)?(?P<label_bt>[A-Z][A-Z0-9_]*)`"
+    r"|\*\*(?:HOSTING_MODE:\s*)?(?P<label_bold>[A-Z][A-Z0-9_]*)\*\*"
+    r"|(?:HOSTING_MODE:\s*)?(?P<label_plain>[A-Z][A-Z0-9_]*))"
     r")"
     r"(?:\s*\([^()]*(?:\([^()]*\)[^()]*)*\))?"
     r"\s*$",
@@ -551,6 +551,11 @@ def resolve_commit_provider_context(
       or ticket_meta.ticket_id.upper().startswith("GH-")
   ):
     forge_mode = "github"
+  elif ticket_meta and (
+      ticket_meta.source.lower() == "gitlab"
+      or ticket_meta.ticket_id.upper().startswith("GL-")
+  ):
+    forge_mode = "gitlab"
   else:
     forge_mode = "pure_git"
 
@@ -916,10 +921,14 @@ def parse_receipt_hosting_mode(content: str) -> Optional[str]:
         or match.group("label_bold")
         or match.group("label_plain")
     )
-    if mode and mode.upper() == "GITHUB":
-      return "GITHUB"
-    if mode and mode.upper() == "PURE_GIT":
-      found_pure_git = True
+    if mode:
+      upper_mode = mode.upper()
+      from lib.state_reports import get_valid_hosting_modes
+
+      if upper_mode == "PURE_GIT":
+        found_pure_git = True
+      elif upper_mode in get_valid_hosting_modes():
+        return upper_mode
 
   return "PURE_GIT" if found_pure_git else None
 

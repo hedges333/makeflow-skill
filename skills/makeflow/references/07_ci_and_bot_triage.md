@@ -34,7 +34,7 @@ Submit all seven fields via `workflow_submit_report(reportType="bot_triage", pay
 
 | Field | Type and Adequacy Rule | Purpose |
 | :--- | :--- | :--- |
-| `hosting_mode` | `"GITHUB"` or `"PURE_GIT"` | Active repository hosting mode (`SCAR-GIT-0030`). |
+| `hosting_mode` | `"GITHUB"`, `"GITLAB"`, `"PURE_GIT"`, or registered forge | Active repository hosting mode (`SCAR-GIT-0030`). |
 | `pr_number` | Positive integer (`>= 1`) or `null` | Pull request number in GitHub mode, or `null` in Pure Git Mode. |
 | `ci_status` | `"PASSING"`, `"FAILING"`, or `"PENDING"` | Latest CI check status. |
 | `quiescence_satisfied` | Boolean | `true` only after the configured quiescence window finishes cleanly. |
@@ -112,7 +112,7 @@ Under Post-Commit Autopilot, Target 70 disarms autopilot immediately if any CI c
 Target 70 also disarms on `REMEDIATION_REQUIRED`, `CHANGES_REQUESTED`, unreviewed human PR comments under `ci.humanCommentPolicy: "triage"`, or any actionable bot finding (`Accept` or unresolved non-`Acknowledge`).
 When CI passes with zero actionable findings and `70_bot_triage.json` declares `ready_to_land: true`, autopilot advances `T70 -> T75 -> T80` and merges cleanly.
 
-1. In GitHub mode, verify that `gh pr view` reports `mergeable: "MERGEABLE"` and `mergeStateStatus: "CLEAN"`. In Pure Git Mode (`SCAR-GIT-0030`), verify that local test suites pass with `make all`.
+1. In GitHub mode, verify that `gh pr view` reports `mergeable: "MERGEABLE"` and `mergeStateStatus: "CLEAN"`. In GitLab mode, verify that `detailed_merge_status` reports `mergeable`, pipelines pass, and blocking discussions are resolved. In Pure Git Mode (`SCAR-GIT-0030`), verify that local test suites pass with `make all`.
 2. Print the CI summary (or local test sweep in Pure Git Mode) and resolved bot comment count in chat. Also list triaged human PR comments with author, association, and disposition (`Defer` to an issue or `Acknowledge`).
 3. Print the 7-criteria review policy table:
    - Security impact.
@@ -138,7 +138,12 @@ After the user approves landing, merge the changes and clean up local Git state:
    gh pr merge <PR_NUMBER> --squash --delete-branch
    ```
    Verify that the linked GitHub issue is closed.
-2. In Pure Git Mode (`SCAR-GIT-0030`), switch to `main` and squash-merge the ticket branch:
+2. In GitLab mode, squash-merge the Merge Request and remove the source branch:
+   ```bash
+   glab mr merge <MR_IID> --squash --remove-source-branch
+   ```
+   Verify that the linked GitLab issue is closed.
+3. In Pure Git Mode (`SCAR-GIT-0030`), switch to `main` and squash-merge the ticket branch:
    ```bash
    git checkout main && git merge --squash <branch>
    git commit -F .workflow/state/50_commit_msg.txt

@@ -404,9 +404,12 @@ class WorkspaceMutex:
     if mode != "GITHUB":
       lower_mode = mode.lower()
       if get_tracker_provider_class(lower_mode) is not None:
+        cfg = resolve_workflow_config(workspace_dir=self.repo_root)
+        tracker_cfg = dict(cfg.get("tracker") or {})
+        tracker_cfg["provider"] = lower_mode
         return resolve_tracker_provider(
             repo_root=self.repo_root,
-            config={"tracker": {"provider": lower_mode}},
+            config={"tracker": tracker_cfg},
             lock_dir=self.lock_dir,
         )
       return None

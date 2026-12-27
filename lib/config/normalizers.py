@@ -761,6 +761,15 @@ def _apply_release_env_overrides(
   return applied
 
 
+def _normalize_forge_edition(raw_edition) -> str:
+  """Normalizes ``forge.edition`` to ``'ce'`` (default) or ``'ee'``."""
+  if isinstance(raw_edition, str):
+    cleaned = raw_edition.strip().lower()
+    if cleaned in ("ce", "ee"):
+      return cleaned
+  return "ce"
+
+
 def _normalize_forge_config(raw_forge):
   """Normalizes ``forge`` provider settings to validated strings."""
   forge_dict = raw_forge if isinstance(raw_forge, dict) else {}
@@ -772,11 +781,13 @@ def _normalize_forge_config(raw_forge):
   )
   raw_host = forge_dict.get("host")
   host = raw_host.strip() if isinstance(raw_host, str) else ""
+  edition = _normalize_forge_edition(forge_dict.get("edition"))
   raw_token = forge_dict.get("tokenEnvVar")
   token_env_var = raw_token.strip() if isinstance(raw_token, str) else ""
   return {
       "provider": provider,
       "host": host,
+      "edition": edition,
       "tokenEnvVar": token_env_var,
   }
 
@@ -790,11 +801,15 @@ def _apply_forge_env_overrides(
   for env_var, forge_key in FORGE_STR_ENV_MAPPINGS.items():
     raw_val = source.get(env_var)
     if raw_val is not None and raw_val.strip():
-      cleaned = (
-          raw_val.strip().lower()
-          if forge_key == "provider"
-          else raw_val.strip()
-      )
+      if forge_key == "edition":
+        lowered = raw_val.strip().lower()
+        if lowered not in ("ce", "ee"):
+          continue
+        cleaned = lowered
+      elif forge_key == "provider":
+        cleaned = raw_val.strip().lower()
+      else:
+        cleaned = raw_val.strip()
       forge_cfg[forge_key] = cleaned
       applied.append((env_var, cleaned))
   return applied

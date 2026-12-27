@@ -188,6 +188,7 @@ DEFAULT_WORKFLOW_CONFIG = {
     "forge": {
         "provider": "auto",
         "host": "",
+        "edition": "ce",
         "tokenEnvVar": "",
     },
     "tracker": {
@@ -289,6 +290,7 @@ CI_STR_ENV_MAPPINGS = {
 FORGE_STR_ENV_MAPPINGS = {
     "MAKEFILE_WORKFLOW_FORGE_PROVIDER": "provider",
     "MAKEFILE_WORKFLOW_FORGE_HOST": "host",
+    "MAKEFILE_WORKFLOW_FORGE_EDITION": "edition",
     "MAKEFILE_WORKFLOW_FORGE_TOKEN_ENV_VAR": "tokenEnvVar",
 }
 

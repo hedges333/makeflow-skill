@@ -46,7 +46,32 @@ CANONICAL_REPORT_FILENAMES: Mapping[str, str] = MappingProxyType({
     "bot_triage": BOT_TRIAGE_JSON_FILENAME,
 })
 
-VALID_HOSTING_MODES: FrozenSet[str] = frozenset({"GITHUB", "PURE_GIT"})
+VALID_HOSTING_MODES: FrozenSet[str] = frozenset({
+    "GITHUB",
+    "GITLAB",
+    "PURE_GIT",
+})
+
+
+def get_valid_hosting_modes() -> FrozenSet[str]:
+  """Returns all valid uppercase hosting modes from built-ins and ForgeRegistry.
+
+  Combines ``VALID_HOSTING_MODES`` with uppercase provider names registered in
+  ``lib.forges.registry.list_forge_providers()`` so custom registered forges
+  work cleanly in ``15_archaeology_receipt.json`` and ``70_bot_triage.json``
+  while unregistered forge identifiers remain rejected (GH-314 NBO-5, GH-312).
+
+  Returns:
+    Frozen set of valid uppercase hosting mode strings.
+  """
+  from lib.forges.registry import list_forge_providers
+
+  registered = {
+      name.strip().upper()
+      for name in list_forge_providers()
+      if isinstance(name, str) and name.strip()
+  }
+  return VALID_HOSTING_MODES | frozenset(registered)
 VALID_BELNAP_STATES: FrozenSet[str] = frozenset({
     "ESTABLISHED",
     "CONTRADICTED",
@@ -336,10 +361,11 @@ def validate_archaeology_payload(
   if not _is_non_empty_str(ticket_id):
     errors.append("Field 'ticket_id' must be a non-empty string.")
 
+  valid_hosting_modes = get_valid_hosting_modes()
   hosting_mode = payload.get("hosting_mode")
-  if not isinstance(hosting_mode, str) or hosting_mode.strip() not in VALID_HOSTING_MODES:
+  if not isinstance(hosting_mode, str) or hosting_mode.strip() not in valid_hosting_modes:
     errors.append(
-        "Field 'hosting_mode' must be 'GITHUB' or 'PURE_GIT'."
+        f"Field 'hosting_mode' must be one of {sorted(valid_hosting_modes)}."
     )
 
   subprojects = _validate_str_list(
@@ -855,9 +881,12 @@ def validate_bot_triage_payload(
     )
   errors: List[str] = []
 
+  valid_hosting_modes = get_valid_hosting_modes()
   hosting_mode = payload.get("hosting_mode")
-  if not isinstance(hosting_mode, str) or hosting_mode.strip() not in VALID_HOSTING_MODES:
-    errors.append("Field 'hosting_mode' must be 'GITHUB' or 'PURE_GIT'.")
+  if not isinstance(hosting_mode, str) or hosting_mode.strip() not in valid_hosting_modes:
+    errors.append(
+        f"Field 'hosting_mode' must be one of {sorted(valid_hosting_modes)}."
+    )
 
   pr_number = payload.get("pr_number")
   if pr_number is not None and (not _is_non_bool_int(pr_number) or pr_number < 1):
@@ -1420,8 +1449,8 @@ def load_archaeology_hosting_mode(state_dir: str) -> Optional[str]:
     state_dir: Path to ``.workflow/state``.
 
   Returns:
-    ``"GITHUB"`` or ``"PURE_GIT"`` when present and valid in canonical JSON,
-    otherwise None.
+    Registered uppercase hosting mode (for example ``"GITHUB"``, ``"GITLAB"``,
+    or ``"PURE_GIT"``) when present and valid in canonical JSON, otherwise None.
   """
   data = load_json_report(state_dir, ARCHAEOLOGY_JSON_FILENAME)
   if data is None:
@@ -1429,7 +1458,7 @@ def load_archaeology_hosting_mode(state_dir: str) -> Optional[str]:
   mode = data.get("hosting_mode")
   if isinstance(mode, str):
     upper = mode.strip().upper()
-    if upper in VALID_HOSTING_MODES:
+    if upper in get_valid_hosting_modes():
       return upper
   return None
 

@@ -45,7 +45,7 @@ When a session starts or `workflow_get_config` runs, Makeflow cascades configura
    - `MAKEFILE_WORKFLOW_CI_PARKING_CRON` for optional background polling cron expression while parked (default `""`).
    - `MAKEFILE_WORKFLOW_COMPLETED_CARD_ACTION` for completed state card action (`unlink` or `archive`, default `unlink`).
    - `MAKEFILE_WORKFLOW_RELEASE_PROMPT_ON_FINISH` set to `true` or `false` to toggle the Target 90 SemVer release prompt (default `true`).
-   - `MAKEFILE_WORKFLOW_FORGE_PROVIDER`, `MAKEFILE_WORKFLOW_FORGE_HOST`, and `MAKEFILE_WORKFLOW_FORGE_TOKEN_ENV_VAR` for decoupled Git forge selection and host metadata.
+   - `MAKEFILE_WORKFLOW_FORGE_PROVIDER`, `MAKEFILE_WORKFLOW_FORGE_HOST`, `MAKEFILE_WORKFLOW_FORGE_EDITION`, and `MAKEFILE_WORKFLOW_FORGE_TOKEN_ENV_VAR` for decoupled Git forge selection, GitLab CE/EE edition, and host metadata.
    - `MAKEFILE_WORKFLOW_TRACKER_PROVIDER`, `MAKEFILE_WORKFLOW_TRACKER_BASE_URL`, `MAKEFILE_WORKFLOW_TRACKER_PROJECT`, `MAKEFILE_WORKFLOW_TRACKER_TOKEN_ENV_VAR`, and `MAKEFILE_WORKFLOW_TRACKER_ENABLE_REMOTE_CLAIMS` for decoupled issue tracker selection, project metadata, and opt-in bare-repo claim refs.
    - `MAKEFILE_WORKFLOW_PLANNING_BDD_MODE` for Target 15/20 BDD planning mode. Concrete modes (`adaptive`, `full_gherkin`, `planning_only`) run directly without prompting, while `ask` or unset `""` prompts in Target 15.
    - `MAKEFILE_WORKFLOW_REVIEW_NBO_DISPLAY_FORMAT` for Target 42 and Target 45 NBO chat display (`list` default or `table`).
@@ -93,8 +93,8 @@ Canonical defaults in `./default_config.json`:
    - `ci.humanCommentPolicy`: `"triage"` (default). Controls handling of non-author human PR comments, non-empty review bodies, and unresolved inline threads. `"triage"` surfaces `humanComments`, requires `70_bot_triage.json` triage, disarms Autopilot, and blocks Target 80 `land` on unseen comments. `"advisory"` surfaces comments and emits a non-blocking notice. `"ignore"` keeps legacy bot-only filtering. Override via `MAKEFILE_WORKFLOW_CI_HUMAN_COMMENT_POLICY`.
    - `state.completedCardAction`: `unlink` (removes intermediate cards `10_` through `80_` and `approved_tree.txt` at Target 90; set to `archive` to preserve them in `.workflow/archive/<ticket-id>/`).
    - `release.promptOnFinish`: `true` (default). Prompts for an optional SemVer release cut at Target 90 unless disabled.
-   - `forge`: `{"provider": "auto", "host": "", "tokenEnvVar": ""}`. Selects the active Git forge provider (`"auto"`, `"github"`, `"pure_git"`, or a registered custom forge).
-   - `tracker`: `{"provider": "auto", "baseUrl": "", "project": "", "tokenEnvVar": "", "enableRemoteClaims": false}`. Selects the active issue tracker provider (`"auto"`, `"github"`, `"local"`, or a registered custom tracker). Set `enableRemoteClaims` to `true` to publish and clean up non-force `refs/makeflow/claims/local-<N>` claim refs on `origin` for multi-machine Pure Git coordination.
+   - `forge`: `{"provider": "auto", "host": "", "edition": "ce", "tokenEnvVar": ""}`. Selects the active Git forge provider (`"auto"`, `"github"`, `"gitlab"`, `"pure_git"`, or a registered custom forge) and GitLab edition (`"ce"` default or `"ee"`).
+   - `tracker`: `{"provider": "auto", "baseUrl": "", "project": "", "tokenEnvVar": "", "enableRemoteClaims": false}`. Selects the active issue tracker provider (`"auto"`, `"github"`, `"gitlab"`, `"local"`, or a registered custom tracker). Set `enableRemoteClaims` to `true` to publish and clean up non-force `refs/makeflow/claims/local-<N>` claim refs on `origin` for multi-machine Pure Git coordination.
    - `scars.databases`: `[".workflow/scars/scars_registry.db", "{agent_data}/scars_registry.db", "{plugin_root}/skills/makeflow/data/scars_registry.db"]`. Ordered SQLite scar database cascade supporting `{workspace}`, `{agent_data}`, `{plugin_root}`, and `~` tokens. Higher-precedence databases override matching scar IDs in lower tiers.
    - `scars.queryLimit`: `null` (default, unlimited). Set an integer `>= 1` to cap omitted-`limit` queries. Set `null` or `0` for unlimited results. Invalid values fall back to `null`. Explicit per-call `limit` overrides this setting.
    - `scars.includeDormant`: `true` (default). Boolean setting whether `workflow_query_scars` and `query_scars()` include dormant scars alongside `active` and `hybrid` scars when callers omit `includeDormant` and `lifecycle`. Invalid values fall back safely to `true`. `automated` scars stay excluded unless selected with `lifecycle`. Explicit per-call `includeDormant` or `lifecycle` arguments override this setting.
@@ -206,6 +206,7 @@ Copy [`.workflow/config.json.example`](../../../.workflow/config.json.example) t
   "forge": {
     "provider": "auto",
     "host": "",
+    "edition": "ce",
     "tokenEnvVar": ""
   },
   "tracker": {

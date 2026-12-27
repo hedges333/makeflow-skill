@@ -12,6 +12,7 @@ from lib.trackers.base import (
     TicketSummary,
 )
 from lib.trackers.github import GITHUB_ID_SCHEME, GitHubTrackerProvider
+from lib.trackers.gitlab import GITLAB_ID_SCHEME, GitLabTrackerProvider
 from lib.trackers.local import LOCAL_ID_SCHEME, LocalTicketTrackerProvider
 from lib.trackers.registry import (
     DEFAULT_TRACKER_REGISTRY,
@@ -30,7 +31,9 @@ from lib.trackers.registry import (
 __all__ = [
     "DEFAULT_TRACKER_REGISTRY",
     "GITHUB_ID_SCHEME",
+    "GITLAB_ID_SCHEME",
     "GitHubTrackerProvider",
+    "GitLabTrackerProvider",
     "IssueTrackerProvider",
     "LOCAL_ID_SCHEME",
     "LocalTicketTrackerProvider",

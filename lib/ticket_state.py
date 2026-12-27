@@ -86,7 +86,7 @@ def canonicalize_ticket_id(value: Any) -> str:
 
 
 def _extract_ticket_id(data: Dict[str, Any]) -> str:
-  """Resolves canonical ticket_id from ticket_id, local id, or GitHub number.
+  """Resolves canonical ticket_id from ticket_id, local id, GitLab iid, or GitHub number.
 
   Args:
     data: Parsed JSON ticket dictionary.
@@ -97,7 +97,25 @@ def _extract_ticket_id(data: Dict[str, Any]) -> str:
   explicit = canonicalize_ticket_id(data.get("ticket_id"))
   if explicit:
     return explicit
-  local_id = canonicalize_ticket_id(data.get("id"))
+
+  raw_id = data.get("id")
+  raw_iid = data.get("iid")
+  if isinstance(raw_id, str):
+    stripped_id = raw_id.strip()
+    if stripped_id and not (stripped_id.isascii() and stripped_id.isdigit()):
+      prefixed_id = canonicalize_ticket_id(stripped_id)
+      if prefixed_id:
+        return prefixed_id
+
+  if isinstance(raw_iid, int) and not isinstance(raw_iid, bool):
+    if raw_iid > 0:
+      return f"GL-{raw_iid}"
+  elif isinstance(raw_iid, str):
+    parsed_iid = _parse_positive_ascii_int(raw_iid.strip())
+    if parsed_iid is not None:
+      return f"GL-{parsed_iid}"
+
+  local_id = canonicalize_ticket_id(raw_id)
   if local_id:
     return local_id
   raw_number = data.get("number")
@@ -151,7 +169,7 @@ class TicketMetadata:
     return cls(
         ticket_id=_extract_ticket_id(data),
         title=_clean_str(data.get("title")),
-        url=_clean_str(data.get("url")),
+        url=_clean_str(data.get("url")) or _clean_str(data.get("web_url")),
         branch=_clean_str(data.get("branch")),
         labels=_normalize_labels(data.get("labels")),
         source=_clean_str(data.get("source")),

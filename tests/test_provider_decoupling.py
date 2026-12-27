@@ -49,7 +49,7 @@ class TestForgeAndTrackerConfig(unittest.TestCase):
       }
       self.assertEqual(
           forge_values,
-          {"provider": "auto", "host": "", "tokenEnvVar": ""},
+          {"provider": "auto", "host": "", "edition": "ce", "tokenEnvVar": ""},
       )
       self.assertEqual(
           tracker_values,
@@ -106,6 +106,7 @@ class TestForgeAndTrackerConfig(unittest.TestCase):
           {
               "provider": "github",
               "host": "github.example.com",
+              "edition": "ce",
               "tokenEnvVar": "GH_ENTERPRISE_TOKEN",
           },
       )
@@ -138,6 +139,7 @@ class TestForgeAndTrackerConfig(unittest.TestCase):
           {
               "provider": "pure_git",
               "host": "git.internal",
+              "edition": "ce",
               "tokenEnvVar": "FORGE_PAT",
           },
       )
@@ -192,7 +194,7 @@ class TestForgeAndTrackerConfig(unittest.TestCase):
       resolved = WorkflowConfigLoader(context=ctx, env={}).resolve_workflow_config()
       self.assertEqual(
           resolved["forge"],
-          {"provider": "auto", "host": "", "tokenEnvVar": ""},
+          {"provider": "auto", "host": "", "edition": "ce", "tokenEnvVar": ""},
       )
       self.assertEqual(
           resolved["tracker"],
@@ -1239,11 +1241,14 @@ class TestEndToEndExtensibilityAndGovernanceParity(unittest.TestCase):
         "lib/forges/__init__.py",
         "lib/forges/base.py",
         "lib/forges/github.py",
+        "lib/forges/gitlab.py",
+        "lib/forges/gitlab_client.py",
         "lib/forges/pure_git.py",
         "lib/forges/registry.py",
         "lib/trackers/__init__.py",
         "lib/trackers/base.py",
         "lib/trackers/github.py",
+        "lib/trackers/gitlab.py",
         "lib/trackers/local.py",
         "lib/trackers/registry.py",
     }

@@ -230,6 +230,8 @@ CORE_GOVERNANCE_FILES = (
     "lib/forges/__init__.py",
     "lib/forges/base.py",
     "lib/forges/github.py",
+    "lib/forges/gitlab.py",
+    "lib/forges/gitlab_client.py",
     "lib/forges/pure_git.py",
     "lib/forges/registry.py",
     "lib/gates/__init__.py",
@@ -266,6 +268,7 @@ CORE_GOVERNANCE_FILES = (
     "lib/trackers/__init__.py",
     "lib/trackers/base.py",
     "lib/trackers/github.py",
+    "lib/trackers/gitlab.py",
     "lib/trackers/local.py",
     "lib/trackers/registry.py",
 )

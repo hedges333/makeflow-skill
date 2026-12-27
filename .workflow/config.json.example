@@ -94,16 +94,18 @@
   },
   "forge": {
     "$comment": "Git hosting forge provider settings",
-    "$comment_provider": "Forge provider: 'auto', 'github', or 'pure_git'",
+    "$comment_provider": "Forge: auto, github, gitlab, or pure_git",
     "provider": "auto",
     "$comment_host": "Optional hostname for self-hosted forge",
     "host": "",
+    "$comment_edition": "GitLab edition: 'ce' (default) or 'ee'",
+    "edition": "ce",
     "$comment_tokenEnvVar": "Env var name holding forge API token",
     "tokenEnvVar": ""
   },
   "tracker": {
     "$comment": "Issue tracker provider and claim settings",
-    "$comment_provider": "Tracker provider: 'auto', 'github', or 'local'",
+    "$comment_provider": "Tracker: auto, github, gitlab, or local",
     "provider": "auto",
     "$comment_baseUrl": "Optional base URL for external tracker API",
     "baseUrl": "",

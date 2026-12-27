@@ -394,16 +394,17 @@ When zero packs are configured, resolution takes a fast no-op path with zero dir
 
 Makeflow configures Git forges and issue trackers independently. Both settings default to `"auto"` for zero-configuration GitHub and Pure Git detection.
 
-- `forge.provider`: Selects the hosted Git forge (`"auto"`, `"github"`, `"pure_git"`, or a registered custom forge).
+- `forge.provider`: Selects the hosted Git forge (`"auto"`, `"github"`, `"gitlab"`, `"pure_git"`, or a registered custom forge).
 - `forge.host`: Sets an optional forge host override for self-hosted instances.
-- `forge.tokenEnvVar`: Names an optional environment variable holding the forge API token.
-- `tracker.provider`: Selects the issue tracker (`"auto"`, `"github"`, `"local"`, or a registered custom tracker).
+- `forge.edition`: Sets the GitLab edition (`"ce"` default or `"ee"`). Override with `MAKEFILE_WORKFLOW_FORGE_EDITION`.
+- `forge.tokenEnvVar`: Names an optional environment variable holding the forge API token (defaults to `"GITLAB_TOKEN"` for GitLab).
+- `tracker.provider`: Selects the issue tracker (`"auto"`, `"github"`, `"gitlab"`, `"local"`, or a registered custom tracker).
 - `tracker.baseUrl`: Sets an optional base URL for an external tracker API.
-- `tracker.project`: Sets an optional project key for an external tracker.
+- `tracker.project`: Sets an optional project key or GitLab subgroup path for an external tracker.
 - `tracker.tokenEnvVar`: Names an optional environment variable holding the tracker API token.
 - `tracker.enableRemoteClaims`: Opts in to non-force `refs/makeflow/claims/local-<N>` claim refs on `origin` (default `false`). Target 10 intake publishes the claim ref, and `release-intake` or ticket closeout deletes it.
 
-In `"auto"` mode, Makeflow detects `"github"` when `origin` points to `github.com` and `gh` is available. Otherwise, it falls back to `"pure_git"` and `"local"`.
+In `"auto"` mode, Makeflow detects `"github"` when `origin` points to `github.com` and `gh` is available. It detects `"gitlab"` when `origin` points to an authenticated GitLab instance (`glab auth status` or `GITLAB_TOKEN` against `/api/v4/version`). Otherwise, it falls back to `"pure_git"` and `"local"`.
 
 ---
 

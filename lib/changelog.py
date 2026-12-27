@@ -261,6 +261,37 @@ class LocalTicketStrategy(TicketTypeStrategy):
     return None
 
 
+class GitLabTicketStrategy(TicketTypeStrategy):
+  """Ticket strategy normalizing GitLab issues to ``GL-<N>``."""
+
+  kind: str = "GITLAB"
+  _EXPLICIT_RE = re.compile(r"\AGL-([1-9][0-9]*)\Z", re.IGNORECASE)
+
+  def normalize(
+      self, raw_ticket: str, *, allow_bare_digits: bool = False
+  ) -> Optional[str]:
+    """Normalize ``GL-<N>``, ``gl-<N>``, or explicit ``<N>`` to ``GL-<N>``.
+
+    Args:
+      raw_ticket: Raw ticket token.
+      allow_bare_digits: Whether bare positive digits normalize to ``GL-<N>``.
+
+    Returns:
+      Canonical ``GL-<N>`` string, or None when invalid.
+    """
+    if not isinstance(raw_ticket, str):
+      return None
+    cleaned = raw_ticket.strip()
+    match = self._EXPLICIT_RE.fullmatch(cleaned)
+    if match:
+      return f"GL-{int(match.group(1))}"
+    if allow_bare_digits:
+      digit_match = _BARE_DIGITS_RE.match(cleaned)
+      if digit_match:
+        return f"GL-{int(digit_match.group(1))}"
+    return None
+
+
 class TicketTypeRegistry:
   """Registry mapping ticket type identifiers to ``TicketTypeStrategy`` instances."""
 
@@ -270,13 +301,15 @@ class TicketTypeRegistry:
 
   @classmethod
   def default_registry(cls) -> "TicketTypeRegistry":
-    """Build a registry preloaded with built-in GitHub and Local strategies.
+    """Build a registry preloaded with built-in GitHub, GitLab, and Local strategies.
 
     Returns:
-      Fresh ``TicketTypeRegistry`` containing ``GITHUB`` and ``LOCAL`` handlers.
+      Fresh ``TicketTypeRegistry`` containing ``GITHUB``, ``GITLAB``, and
+      ``LOCAL`` handlers.
     """
     registry = cls()
     registry.register(GitHubTicketStrategy())
+    registry.register(GitLabTicketStrategy())
     registry.register(LocalTicketStrategy())
     return registry
 

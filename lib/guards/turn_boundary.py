@@ -209,7 +209,7 @@ DEFAULT_TARGETS_CONFIG = {
         "pauseGate": True,
         "evidenceKey": "humanLandingApproved",
         "entryCards": ["70_bot_triage.md"],
-        "gatedCommands": ["gh pr merge"],
+        "gatedCommands": ["gh pr merge", "glab mr merge", "glab mr accept"],
     },
     "T80": {
         "next": ["T90"],
@@ -1546,42 +1546,69 @@ def _extract_shell_tool_command(tc):
 
 
 def _shell_command_contains_gated_git_command(cmd_str):
-  """Returns True when a shell command invokes a pause-gated Git or gh command.
+  """Returns True when a shell command invokes a pause-gated Git or forge CLI command.
 
   Matches pause-gate ``gatedCommands`` declared in ``TARGETS_CONFIG`` (``git
-  commit``, ``git push``, and ``gh pr merge``) across chained subcommands,
-  shell wrappers, and global flags using ``lib.guards.shell_safety`` tokenizers so
+  commit``, ``git push``, ``gh pr merge``, ``glab mr merge``) plus every
+  declarative ``MergeCliPattern`` registered by ``GitForgeProvider`` classes
+  via ``get_gated_forge_merge_commands()`` across chained subcommands, shell
+  wrappers, and global flags using ``lib.guards.shell_safety`` tokenizers so
   transcript replay matches ``PreToolUse`` gated-Git bundling denial semantics.
 
   Args:
     cmd_str: Raw shell command string.
 
   Returns:
-    True if any expanded subcommand invokes a pause-gated Git or ``gh``
+    True if any expanded subcommand invokes a pause-gated Git or forge merge
     command.
   """
   if not cmd_str or not isinstance(cmd_str, str):
     return False
+  from lib.guards.git_safety import get_gated_forge_merge_commands
+
+  forge_patterns = get_gated_forge_merge_commands()
   for subcmd in _expand_shell_subcommands(cmd_str):
     for tokens in _tokenize_subcommand(subcmd):
       exe, rem = _unwrap_command_tokens(tokens)
       if not exe or exe == "SHELL_C":
         continue
-      if exe == "gh":
-        _, _, _, gh_pos, _ = _split_git_args(
+      exe_lower = exe.lower()
+      for pattern in forge_patterns:
+        if exe_lower != pattern.executable:
+          continue
+        _, _, _, cli_pos, _ = _split_git_args(
             rem,
-            short_value_chars="R",
-            long_value_flags=("--repo", "--hostname"),
+            short_value_chars=pattern.short_value_chars,
+            long_value_flags=pattern.long_value_flags,
         )
+        req_sub = pattern.subcommand_tokens
         if (
-            len(gh_pos) >= 2
-            and ("gh", gh_pos[0], gh_pos[1]) in _PAUSE_GATED_COMMAND_TUPLES
+            len(cli_pos) >= len(req_sub)
+            and tuple(tok.lower() for tok in cli_pos[: len(req_sub)]) == req_sub
         ):
           return True
-      elif exe == "git":
+      if exe_lower == "git":
         subcmd_name, _, _ = _parse_git_subcommand(rem)
         if subcmd_name and ("git", subcmd_name) in _PAUSE_GATED_COMMAND_TUPLES:
           return True
+      else:
+        for gated_tuple in _PAUSE_GATED_COMMAND_TUPLES:
+          if (
+              len(gated_tuple) >= 2
+              and gated_tuple[0].lower() == exe_lower
+          ):
+            _, _, _, cli_pos, _ = _split_git_args(
+                rem,
+                short_value_chars="R",
+                long_value_flags=("--repo", "--hostname"),
+            )
+            req_sub = tuple(tok.lower() for tok in gated_tuple[1:])
+            if (
+                len(cli_pos) >= len(req_sub)
+                and tuple(tok.lower() for tok in cli_pos[: len(req_sub)])
+                == req_sub
+            ):
+              return True
   return False
 
 

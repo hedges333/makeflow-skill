@@ -752,7 +752,7 @@ def handle_tools_list(request_id):
                       "description": (
                           "Structured JSON report matching reportType schema "
                           "(SCAR-PROC-0162). "
-                          "archaeology: ticket_id, hosting_mode (GITHUB|PURE_GIT), "
+                          "archaeology: ticket_id, hosting_mode (GITHUB|GITLAB|PURE_GIT|registered forge), "
                           "subprojects (list[str]), belnap_facts (>=1 {claim, truth_state, evidence}), "
                           "testing_strategy ({failure_mechanism, burden_balance, scenarios (>=1)}), "
                           "consulted_references (>=1 str), applicable_scars ([{id, probe}]), "

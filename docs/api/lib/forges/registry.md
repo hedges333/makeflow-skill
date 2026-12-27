@@ -18,7 +18,7 @@ Registry mapping hosted Git forge names to ``GitForgeProvider`` classes.
 
 #### `ForgeRegistry.__init__(self) -> None`
 
-Initializes the registry with built-in GitHub and Pure Git forges.
+Initializes the registry with built-in GitHub, GitLab, and Pure Git forges.
 
 #### `ForgeRegistry.register(self, name: str, provider_cls: Type[GitForgeProvider]) -> None`
 
