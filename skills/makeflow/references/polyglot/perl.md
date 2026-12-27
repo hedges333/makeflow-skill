@@ -13,6 +13,7 @@ Look for these files when scanning a Perl distribution:
 Run these commands inside the Perl distribution directory:
 
 - Targeted Test: `prove -lv t/<test_file>.t` or `make test`
+- Parallel Test: `prove -j<N> -l t/`
 - Syntax Check: `perl -cw <file>`
 - Format: `perltidy -b <file>`
 - Lint: `perlcritic --severity 3 lib/`

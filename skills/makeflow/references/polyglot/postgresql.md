@@ -18,6 +18,7 @@ Run these commands against isolated test databases only:
 - Format: `sqlfluff format --dialect postgres <path>`
 - PL/pgSQL Static Check: `psql -v ON_ERROR_STOP=1 -d <app>_test -c "SELECT * FROM plpgsql_check_function_tb('public.<fn>');"`
 - Targeted Test: `pg_prove -U postgres -d <app>_test tests/*.sql`
+- Parallel Test: `pg_prove -j <N> -U postgres -d <app>_test tests/*.sql` (requires transaction-isolated test files)
 
 ## 3. Smoke Test Template
 

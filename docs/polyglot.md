@@ -44,6 +44,11 @@ Database migrations span every relational stack and ORM ecosystem, including rep
 When Target 15 detects migration manifests (`migrations/`, `flyway.conf`, `liquibase.properties`, `alembic.ini`, `prisma/migrations/`, or `drizzle.config.*`), `lib/reference_manuals.py` routes [`skills/makeflow/references/database_migrations.md`](../skills/makeflow/references/database_migrations.md) automatically alongside stack guides.
 Engine-agnostic migration scars live under `universal` in `skills/makeflow/data/scars_registry.db` so Makeflow's standard two-query lookup surfaces them on every stack.
 
+## Cross-Cutting CI and Test Harness Engineering Guide
+
+Parallel test invariants, duration-weighted CI sharding, and pinned toolchain caching span every stack.
+When Target 15 detects CI workflow or dependency automation manifests (`.github/workflows/`, `.github/dependabot.yml`, `.gitlab-ci.yml`, `.forgejo/workflows/`, or `renovate.json`), `lib/reference_manuals.py` routes [`skills/makeflow/references/15_ci_and_test_harness_engineering.md`](../skills/makeflow/references/15_ci_and_test_harness_engineering.md) automatically alongside stack guides.
+
 ## Polyglot Semgrep Automated-Scar Rules
 
 Makeflow ships original MIT-licensed Semgrep YAML rules under `skills/makeflow/data/rules/<lang>/<SCAR-ID>.yaml`.

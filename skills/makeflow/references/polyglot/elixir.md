@@ -13,6 +13,7 @@ Look for these files when scanning an Elixir application:
 Run these commands inside the Mix project directory:
 
 - Targeted Test: `mix test <path_to_test>`
+- Parallel Test: `mix test --max-cases <N>` (runs `async: true` test modules in parallel by default)
 - Format: `mix format --check-formatted`
 - Lint: `mix credo --strict`
 - Strict Static Analysis: run `mix compile --warnings-as-errors`, `mix credo --strict`, and `mix dialyzer` (`dialyxir`) to enforce mechanical checks at zero scar-token cost

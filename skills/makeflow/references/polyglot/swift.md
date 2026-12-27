@@ -13,6 +13,7 @@ Look for these files when scanning a Swift package or Xcode workspace:
 Run these commands inside the Swift package directory:
 
 - Targeted Test: `swift test --filter <TestClass>`
+- Parallel Test: `swift test --parallel --num-workers <N>`
 - Strict Concurrency Check: `swift build -Xswiftc -strict-concurrency=complete`
 - Format: `swiftformat --lint .`
 - Lint: `swiftlint`

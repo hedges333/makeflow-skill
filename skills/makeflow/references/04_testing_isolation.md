@@ -37,3 +37,12 @@ Follow three fixture and naming rules across all test suites:
 1. Ephemeral Temp Directories (`SCAR-TEST-0045`): Allocate unique OS temporary directories with automatic cleanup. Use `tempfile.TemporaryDirectory()`, `t.TempDir()`, `tempfile::TempDir`, or `mktemp -d` with `trap`.
 2. Forbidden Cleanup Patterns (`SCAR-TEST-0045`): Never mutate fixed `/tmp/<slug>` or `/var/tmp/<slug>` paths in tests. Never rely on manual `mkdtemp`, `mkstemp`, `mktemp`, or `NamedTemporaryFile(delete=False)` cleanup.
 3. Behavioral Domain Naming (`SCAR-TEST-0022`): Place permanent tests under `./tests/` or the language test directory. Use behavioral domain names instead of bare issue numbers. Record the ticket identifier in the test docstring.
+
+## 5. Parallel-Safe Test Invariants (`SCAR-TEST-0051`)
+
+Write every test to execute safely alongside parallel workers from test one:
+
+1. Never mutate process cwd (`os.chdir`), shared ambient environment variables, or mutable global singletons across concurrent tests.
+2. Allocate unique ephemeral temp directories (`SCAR-TEST-0045`) instead of fixed paths. Bind ephemeral `127.0.0.1:0` loopback ports or temporary Unix sockets.
+3. Isolate database tests inside rolled-back transactions, unique per-worker schemas, or dedicated temporary databases.
+4. Cap local parallel runners to CPU-affinity bounds (`min(affinity_cpus, cap)`). See [`15_ci_and_test_harness_engineering.md`](./15_ci_and_test_harness_engineering.md) for CI sharding and host slot pools.

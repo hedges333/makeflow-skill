@@ -13,6 +13,7 @@ Look for these files when scanning a C++ subproject:
 Run these commands inside the C++ subproject directory:
 
 - Targeted Test: `ctest -R <test_regex> --output-on-failure` or `make test`
+- Parallel Test: `ctest --test-dir build --parallel <N> --output-on-failure`
 - Format: `clang-format --dry-run -Werror $(find src include -name '*.cpp' -o -name '*.hpp')`
 - Lint: `clang-tidy -p build/ <source_file>` or `cppcheck --error-exitcode=1 src/`
 

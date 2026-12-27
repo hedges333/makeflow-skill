@@ -13,6 +13,7 @@ Look for these files when scanning a Rust crate or workspace:
 Run these commands inside the crate or workspace root:
 
 - Targeted Test: `cargo test -p <package>` or `cargo test --test <name>`
+- Parallel Test: `cargo test -- --test-threads=<N>` or `cargo nextest run -j <N>`
 - Format: `cargo fmt -- --check`
 - Lint: `cargo clippy --all-targets -- -D warnings`
 

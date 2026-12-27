@@ -14,6 +14,7 @@ Run these commands inside the subproject directory:
 
 - Targeted Test (Node.js built-in): `node --test <path>`
 - Targeted Test (Runner): `npm test`, `npx vitest run <path>`, or `npx jest <path>`
+- Parallel Test: `npx vitest run --maxWorkers=<N>`, `npx jest --maxWorkers=<N>`, or `node --test --test-concurrency=<N>`
 - Format: `npx prettier --check .` (write mode: `npx prettier --write .`)
 - Lint: `npx eslint .`
 

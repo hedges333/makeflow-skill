@@ -69,7 +69,8 @@ class ManualBreadcrumbs:
     polyglot_manuals: Ordered tuple of resolved ``polyglot/<lang>.md`` paths
       matched from detected subproject languages.
     domain_manuals: Ordered tuple of resolved cross-cutting domain manual paths
-      (such as ``database_migrations.md``) matched from manifest markers.
+      (such as ``database_migrations.md`` and
+      ``15_ci_and_test_harness_engineering.md``) matched from manifest markers.
     pack_critic_rubrics: Ordered tuple of resolved absolute ``critic_rubric.md``
       paths from active matching Scar Packs anchored verbatim at ``T40``.
   """
@@ -372,6 +373,9 @@ _TOKEN_SPLIT_RE = re.compile(r"[\s,;/()\[\]{}|]+")
 _PATH_TOKEN_SPLIT_RE = re.compile(r"[\s,;()\[\]{}|]+")
 
 DATABASE_MIGRATIONS_MANUAL = f"{_REF_PREFIX}/database_migrations.md"
+CI_AND_TEST_HARNESS_MANUAL = (
+    f"{_REF_PREFIX}/15_ci_and_test_harness_engineering.md"
+)
 
 MIGRATION_MANIFEST_MARKERS: Tuple[str, ...] = (
     "migrations/",
@@ -383,8 +387,17 @@ MIGRATION_MANIFEST_MARKERS: Tuple[str, ...] = (
     "drizzle.config.*",
 )
 
+CI_MANIFEST_MARKERS: Tuple[str, ...] = (
+    ".github/workflows/",
+    ".github/dependabot.yml",
+    ".gitlab-ci.yml",
+    ".forgejo/workflows/",
+    "renovate.json",
+)
+
 CROSS_CUTTING_MANUAL_BY_KEY: Mapping[str, str] = MappingProxyType({
     "database_migrations": DATABASE_MIGRATIONS_MANUAL,
+    "ci_and_test_harness": CI_AND_TEST_HARNESS_MANUAL,
 })
 
 _MIGRATION_EXACT_FILENAMES = frozenset({
@@ -392,6 +405,11 @@ _MIGRATION_EXACT_FILENAMES = frozenset({
     "liquibase.properties",
     "alembic.ini",
     "schema.prisma",
+})
+
+_CI_EXACT_FILENAMES = frozenset({
+    ".gitlab-ci.yml",
+    "renovate.json",
 })
 
 SCAR_SPOKE_BY_CATEGORY: Mapping[str, str] = MappingProxyType({
@@ -653,15 +671,44 @@ def _matches_migration_manifest_token(raw_token: str) -> bool:
   return False
 
 
+def _matches_ci_manifest_token(raw_token: str) -> bool:
+  """Returns True when ``raw_token`` matches a known CI or dependency automation manifest."""
+  cleaned = raw_token.strip().strip("\"'`").rstrip(".:!?,;").replace("\\", "/")
+  if not cleaned:
+    return False
+  lowered = cleaned.lower()
+  if lowered in ("ci_and_test_harness", "ci-and-test-harness"):
+    return True
+  for wf_dir in (".github/workflows", ".forgejo/workflows"):
+    if (
+        lowered == wf_dir
+        or lowered == f"{wf_dir}/"
+        or lowered.startswith(f"{wf_dir}/")
+        or f"/{wf_dir}/" in lowered
+        or lowered.endswith(f"/{wf_dir}")
+    ):
+      return True
+  for dep_file in (".github/dependabot.yml", ".github/dependabot.yaml"):
+    if lowered == dep_file or lowered.endswith(f"/{dep_file}"):
+      return True
+  basename = lowered.rsplit("/", 1)[-1]
+  if basename in _CI_EXACT_FILENAMES:
+    return True
+  return False
+
+
 def extract_domain_manual_keys(
     entries: Union[str, Sequence[str]],
 ) -> Tuple[str, ...]:
   """Extracts cross-cutting domain manual keys from subproject or manifest entries.
 
-  Detects cross-stack manifest markers such as ``migrations/``, ``flyway.conf``,
+  Detects cross-stack migration markers (``migrations/``, ``flyway.conf``,
   ``liquibase.properties``, ``alembic.ini``, ``prisma/migrations/``,
-  ``schema.prisma``, ``drizzle.config.*``, and explicit ``database_migrations``
-  aliases without triggering false positives on bare prose.
+  ``schema.prisma``, ``drizzle.config.*``, and ``database_migrations``) and CI
+  workflow markers (``.github/workflows/``, ``.github/dependabot.yml``,
+  ``.gitlab-ci.yml``, ``.forgejo/workflows/``, ``renovate.json``, and
+  ``ci_and_test_harness``) without triggering false positives on bare prose or
+  routine source files.
 
   Args:
     entries: Single description/path string or sequence of subproject strings.
@@ -683,9 +730,12 @@ def extract_domain_manual_keys(
     if not isinstance(raw, str) or not raw.strip():
       continue
     for token in _PATH_TOKEN_SPLIT_RE.split(raw.strip()):
-      if token and _matches_migration_manifest_token(token):
+      if not token:
+        continue
+      if _matches_migration_manifest_token(token):
         _add("database_migrations")
-        break
+      if _matches_ci_manifest_token(token):
+        _add("ci_and_test_harness")
 
   return tuple(found)
 

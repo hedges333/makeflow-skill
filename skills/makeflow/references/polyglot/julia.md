@@ -13,6 +13,7 @@ Look for these files when scanning a Julia package or subproject:
 Run these commands inside the Julia subproject directory:
 
 - Targeted Test: `julia --project -e 'using Pkg; Pkg.test()'`
+- Parallel Test: `julia --project -t <N> -e 'using Pkg; Pkg.test()'`
 - Format: `julia --project -e 'using JuliaFormatter; format(".")'`
 - Lint (Type & Call Analysis): `julia --project -e 'using JET; report_package()'`
 - Package Hygiene: `julia --project -e 'using Aqua, <Pkg>; Aqua.test_all(<Pkg>)'`

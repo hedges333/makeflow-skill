@@ -14,6 +14,7 @@ Run these commands inside the Java module directory:
 
 - Maven Test: `mvn test -Dtest=<ClassName>`
 - Gradle Test: `./gradlew test --tests <ClassName>`
+- Parallel Test: `./gradlew test --parallel --max-workers=<N>` or `mvn -T 1C test`
 - Format and Lint: `mvn spotless:check` or `./gradlew checkstyleMain`
 - Strict Static Analysis: enable `javac -Xlint:all`, Error Prone, Checkstyle, and PMD in `pom.xml` or `build.gradle`
 

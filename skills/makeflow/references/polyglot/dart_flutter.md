@@ -13,6 +13,7 @@ Look for these files when scanning a Dart or Flutter package:
 Run these commands inside the package directory:
 
 - Targeted Test: `flutter test <path_to_test>` or `dart test <path_to_test>`
+- Parallel Test: `flutter test -j <N>` or `dart test -j <N>`
 - Format: `dart format --output=none --set-exit-if-changed .`
 - Lint: `dart analyze --fatal-infos --fatal-warnings`
 

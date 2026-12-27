@@ -91,7 +91,7 @@ At turn start or after context compaction (automatic chat compression), evaluate
 
 ### Target 00 and Target 10: State Restoration and Intake
 
-Memento state files (numbered markdown progress cards on disk) preserve progress across sessions (`references/00`, `references/01`, `references/13`).
+Memento state files preserve progress across sessions (`references/00`, `references/01`, `references/13`).
 
 1. At Target 00, call `workflow_get_state` to restore compact JSON state and load config via `workflow_get_config`. Read `20_plan.md` or rendered `.md` views only when full prose is needed.
 2. Label GitHub issues `GH-<N>` and local tasks `LOCAL-<N>`. Ingest comments with `gh issue view <n> --comments` (`SCAR-PROC-0107`).
@@ -148,7 +148,7 @@ Read `references/04_six_pillars_adversarial_review.md` and `references/13`.
 
 Read `references/05` and `references/06`.
 
-1. At Target 50, run formatters, linters, and `check-regression`. Reuse `30_regression_receipt.json` when `tree_hash` matches `approved_tree.txt` and `git write-tree`, re-running full tests only when stale, missing, or covering unverified subprojects. Write `.workflow/state/50_commit_msg.txt` (`Ticket: LOCAL-<N>`, never `closes #<N>` on local tasks), and run `commit APPROVED=1` (`check-approved-tree`, `check-commit-msg`, `check-regression`).
+1. At Target 50, run formatters, linters, and `check-regression`. Reuse `30_regression_receipt.json` when `tree_hash` matches `approved_tree.txt` and `git write-tree`, re-running tests only when stale, missing, or unverified. Write `.workflow/state/50_commit_msg.txt` (`Ticket: LOCAL-<N>`, never `closes #<N>` on local tasks), and run `commit APPROVED=1` (`check-approved-tree`, `check-commit-msg`, `check-regression`).
 2. Print the commit proposal, pause for `human-commit-approval`, then run `git commit -F .workflow/state/50_commit_msg.txt`.
 3. Per-ticket Post-Commit Autopilot (`T50 -> T90`): Activates only after explicit human opt-in at Target 50. Run `make -f .workflow/state/Makefile arm-autopilot` (or pass `AUTOPILOT=1` on `T50 -> T60`/`T50 -> T70`). Autopilot automates `T50` commit, `T60` push/PR, `T70 -> T80` landing, and `T90` `make finish` (`scripts/scar_miner.py closeout --autopilot`). On mechanical `git rebase origin/main` conflicts, run `verify-regression`, `make test-static` (skip when `static_checks_included` is `true` on that tree), and `T60 -> T40` critic re-audit. Autopilot disarms fail-closed on complex conflicts, failures, blockers, or actionable bot findings.
 4. At Target 60, run `push APPROVED=1` (`git merge-tree`, revalidating `HEAD` against `50_commit_msg.txt` and `approved_tree.txt`). Pause for `human-push-approval` unless autopilot is armed, then push and run `gh pr create`.
@@ -170,7 +170,7 @@ Read `references/07`, `references/09`, and `references/12`.
 
 ## Modular Reference Manuals
 
-Read [11: Polyglot Monorepo Orchestration](./references/11_polyglot_monorepos.md) for all language and dialect guides in `./references/polyglot/`. Open these manuals for phase procedures:
+See [11: Polyglot Monorepo Orchestration](./references/11_polyglot_monorepos.md) for `./references/polyglot/` guides. Phase manuals:
 
 - [00: Quickstart and Mental Model](./references/00_quickstart_and_mental_model.md)
 - [01: Intake and Branching](./references/01_intake_and_branching.md)
@@ -188,4 +188,5 @@ Read [11: Polyglot Monorepo Orchestration](./references/11_polyglot_monorepos.md
 - [12: Request History Ledger](./references/12_request_history_ledger.md)
 - [13: Configuration and User Preferences](./references/13_configuration_and_user_preferences.md)
 - [14: Design Patterns, Data Access, and Game Architecture](./references/14_design_patterns_and_architecture.md)
+- [15: CI and Test Harness Engineering](./references/15_ci_and_test_harness_engineering.md)
 - [TDD Resources: Index and Agentic Synthesis](./references/resources/tdd/00_index_and_tdd_synthesis.md)

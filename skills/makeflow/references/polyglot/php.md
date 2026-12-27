@@ -13,6 +13,7 @@ Look for these files when scanning a PHP subproject:
 Run these commands inside the PHP subproject directory:
 
 - Targeted Test: `vendor/bin/phpunit --filter <test>` or `vendor/bin/pest <path>`
+- Parallel Test: `vendor/bin/pest --parallel --processes=<N>` or `vendor/bin/paratest -p <N>`
 - Format: `vendor/bin/php-cs-fixer fix --dry-run --diff`, `vendor/bin/phpcs`, or `vendor/bin/pint --test`
 - Lint and Static Analysis: `vendor/bin/phpstan analyse --level=max` (or `--level=8` with `phpstan/phpstan-strict-rules`) or `vendor/bin/psalm --taint-analysis`
 

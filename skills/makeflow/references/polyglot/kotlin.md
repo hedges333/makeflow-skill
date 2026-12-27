@@ -14,6 +14,7 @@ Run these commands inside the Kotlin module directory:
 
 - Gradle Test: `./gradlew test --tests <ClassName>`
 - Maven Test: `mvn test -Dtest=<ClassName>`
+- Parallel Test: `./gradlew test --parallel --max-workers=<N>` or `mvn -T 1C test`
 - Format and Lint: `./gradlew ktlintCheck` or `./gradlew detekt`
 - Strict Static Analysis: enable `kotlinc -Werror` (`allWarningsAsErrors = true` in Gradle), `detekt`, and `ktlint` in `build.gradle.kts` or `pom.xml`
 

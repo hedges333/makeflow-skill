@@ -13,6 +13,7 @@ Look for these files when scanning a Python subproject:
 Run these commands inside the Python subproject directory:
 
 - Targeted Test: `pytest <subproject>/tests/ -v` (or `python3 -m unittest discover <subproject>/tests`)
+- Parallel Test: `pytest -n auto --dist worksteal` (with `pytest-xdist`, or `pytest -n <N> --dist worksteal` capped to CPU affinity)
 - Format: `ruff format --check .` or `black --check .`
 - Lint: `ruff check .` or `flake8 .`
 - Type Check: `mypy .` or `pyright`

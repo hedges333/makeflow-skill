@@ -13,6 +13,7 @@ Look for these files when scanning a Scala subproject:
 Run these commands inside the Scala module directory:
 
 - Targeted Test: `sbt "testOnly <ClassName>"`
+- Parallel Test: `sbt test` (runs test suites in parallel by default, cap with `Tags.limit(Tags.Test, <N>)`)
 - Format: `sbt scalafmtCheck` (write mode: `sbt scalafmtAll`)
 - Lint: `sbt "scalafix --check"`
 - Strict Static Analysis: enable `scalac -Xfatal-warnings`, `Scalafix`, and `WartRemover` in `build.sbt`

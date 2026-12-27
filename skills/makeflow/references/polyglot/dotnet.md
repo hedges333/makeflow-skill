@@ -15,6 +15,7 @@ Look for these files when scanning a .NET solution or project:
 Run these commands inside the .NET project or solution directory:
 
 - Targeted Test: `dotnet test --filter <FullyQualifiedName>`
+- Parallel Test: `dotnet test -- RunConfiguration.MaxCpuCount=<N>` (runs test assemblies in parallel by default)
 - Format: `dotnet format --verify-no-changes`
 - Lint and Build: `dotnet build /warnaserror`
 

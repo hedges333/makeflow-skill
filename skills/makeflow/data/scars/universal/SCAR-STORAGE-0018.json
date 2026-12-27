@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-STORAGE-0018",
+  "original_id": null,
+  "title": "Optional Optimization and Timing Manifests Must Degrade Gracefully on Corruption",
+  "category": "STORAGE",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "OSError",
+    "UnicodeDecodeError",
+    "JSONDecodeError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Loading optional test timing manifests, shard caches, or build-hint metadata files",
+  "wound": "Test runners and build tools abort entire CI jobs when an optional timing or cache manifest is missing, truncated, malformed JSON, or non-UTF-8 bytes. Treating advisory performance hints as hard startup requirements turns benign cache corruption into full build outages.",
+  "trap": "Authors parse optional cache or timing manifests with unguarded file reads and `json.loads`, assuming persisted hint files are always valid UTF-8 JSON.",
+  "circuit_breaker": "If an optional timing or cache manifest can abort a build on invalid bytes, halt and guard it.",
+  "reflex": "Treat optional timing, cache, and build-hint manifests as best-effort inputs. Catch `OSError`, `UnicodeDecodeError`, and JSON or schema parse exceptions when reading optional manifests. Emit a warning or debug diagnostic and fall back to deterministic defaults without aborting execution. Validate entry types and finite non-negative bounds before using loaded values.",
+  "socratic_probe": "Could a missing, truncated, or non-UTF-8 optional manifest abort the runner, requiring an immediate halt? Does the loader catch `OSError`, `UnicodeDecodeError`, and parse exceptions and fall back to deterministic defaults?",
+  "keywords": [
+    "optional timing manifest loader",
+    "test timings json manifest",
+    "build hint cache file",
+    "shard weights metadata file",
+    "utf8 json manifest reader",
+    "best effort cache fallback",
+    "deterministic default shard weights",
+    "advisory build metadata json",
+    "graceful manifest reader default",
+    "optional json cache parser"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-CI-0024",
+  "original_id": null,
+  "title": "Unpinned CI Tooling Breaking Cache Parity and Stale Pin Drift",
+  "category": "CI",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions",
+    "dependabot",
+    "renovate"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "applies_when": "Installing linters, formatters, static analyzers, or CI actions and configuring dependency caching",
+  "wound": "Unpinned `pip install` or `npm install` steps in CI pull surprise tool upgrades that break builds and poison caches. Conversely, exact pins without automated dependency updates drift stale and accumulate security vulnerabilities and outdated lint rules.",
+  "trap": "Teams either install unpinned dev tools dynamically at CI runtime or exact-pin tools without configuring automated grouped update PRs.",
+  "circuit_breaker": "If CI installs unpinned dev tools at runtime without a lockfile cache key, halt and pin them.",
+  "reflex": "Exact-pin dev, lint, and static-analysis tools in a dedicated lockfile or requirements file. Key CI toolchain caches on lockfile hashes (`hashFiles(...)`) plus OS and runtime version. Pair exact pins with grouped Dependabot or Renovate PRs so toolchain updates stay automated and reviewable.",
+  "socratic_probe": "If CI installs unpinned tools without a lockfile cache key, will you halt and pin them? Do grouped Dependabot or Renovate rules keep pinned dev tools and CI actions current?",
+  "keywords": [
+    "pin ci dev tools",
+    "github actions cache hashFiles",
+    "dependabot grouped updates",
+    "renovate lockfile maintenance",
+    "requirements dev lockfile cache",
+    "ci virtualenv toolchain cache",
+    "reproducible static analysis tools",
+    "exact pin dev dependencies",
+    "ci cache key lockfile hash",
+    "automated dependency bump schedule"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
