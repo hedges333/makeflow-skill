@@ -13,6 +13,7 @@ Look for these files when scanning an R package or subproject:
 Run these commands inside the R subproject directory:
 
 - Targeted Test: `Rscript -e "testthat::test_file('tests/testthat/test-<name>.R')"` or `Rscript -e "testthat::test_local()"`
+- Parallel Test: `TESTTHAT_CPUS=<N> Rscript -e "testthat::test_local()"` (requires `Config/testthat/parallel: true` in `DESCRIPTION`, or `options(Ncpus = <N>)`)
 - Lint: `Rscript -e "lintr::lint_package()"`
 - Format: `Rscript -e "styler::style_pkg()"`
 - Strict Static Analysis: run `Rscript -e "lintr::lint_package(linters = lintr::linters_with_defaults())"`, `R CMD check --no-manual`, and `Rscript -e "testthat::test_local()"` to enforce mechanical checks at zero scar-token cost

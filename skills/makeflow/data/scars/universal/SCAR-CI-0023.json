@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-CI-0023",
+  "original_id": null,
+  "title": "Serial CI Monolith and Brittle Per-Shard Branch Protection",
+  "category": "CI",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "applies_when": "Designing or scaling CI workflows, matrix test sharding, and branch protection checks",
+  "wound": "Running lint, type checks, and full test suites serially inside one CI job slows feedback and wastes runner capacity. Sharding test files alphabetically or by byte size clusters heavy subprocess tests onto one straggler runner. Requiring individual shard job names in branch protection breaks merges whenever the shard count changes.",
+  "trap": "Authors bundle static analysis with tests in one job, split shards alphabetically, and list every matrix shard in branch protection.",
+  "circuit_breaker": "If branch protection names individual matrix shards or one job mixes static checks and slow tests, halt and restructure.",
+  "reflex": "Separate fast static, lint, type, and doc checks into a concurrent job alongside tests. Shard slow suites using duration-weighted Longest Processing Time (LPT) bin-packing with `fail-fast: false` and slowest-test timing output. Fall back to byte size only for unmeasured files. Require one lightweight `if: always()` aggregator job in branch protection.",
+  "socratic_probe": "If branch protection names individual matrix shards, will you halt and add an `if: always()` aggregator job? How does duration-weighted LPT sharding prevent subprocess tests from creating a straggler runner?",
+  "keywords": [
+    "github actions matrix sharding",
+    "ci workflow static checks",
+    "branch protection aggregator job",
+    "longest processing time shard",
+    "ci test timing durations",
+    "parallel ci pipeline design",
+    "matrix strategy shard count",
+    "ci static validate job",
+    "required status check aggregator",
+    "github actions always condition"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

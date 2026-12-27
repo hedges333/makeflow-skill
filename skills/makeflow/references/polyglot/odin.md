@@ -13,6 +13,7 @@ Look for these files when scanning an Odin subproject:
 Run these commands inside the Odin package or workspace directory:
 
 - Targeted Test: `odin test <package_dir> -define:ODIN_TEST_NAMES=<pkg>.<test_name>` or `odin test <package_dir>`
+- Parallel Test: `odin test <package_dir> -define:ODIN_TEST_THREADS=<N>`
 - Strict Test Run: `odin test <package_dir> -vet`
 - Static Check and Lint: `odin check <package_dir> -vet -strict-style -disallow-do`
 - Format Check: `diff -u <file>.odin <(odinfmt <file>.odin)`

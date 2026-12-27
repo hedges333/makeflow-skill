@@ -13,6 +13,7 @@ Look for these files when scanning a Bash or POSIX Shell subproject:
 Run these commands inside the shell subproject directory:
 
 - Targeted Test: `bats tests/<name>.bats` or `bats tests/`
+- Parallel Test: `bats --jobs <N> tests/` (cap `<N>` to CPU affinity bounds)
 - Lint: `shellcheck -S warning <file>.sh`
 - Format: `shfmt -d -i 2 -ci .` (write mode: `shfmt -w -i 2 -ci .`)
 

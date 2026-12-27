@@ -15,6 +15,7 @@ Look for these files when scanning a C# subproject:
 Run these commands with the active C# toolchain or host test runner:
 
 - Targeted Test: `dotnet test --filter <FullyQualifiedName>` (or Unity/Godot headless test runner)
+- Parallel Test: `dotnet test -- RunConfiguration.MaxCpuCount=<N>` (runs test assemblies in parallel by default)
 - Format: `dotnet format --verify-no-changes`
 - Lint and Build: `dotnet build /warnaserror` (with Roslyn `CA*` and `IDE*` analyzers enabled)
 

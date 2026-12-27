@@ -39,7 +39,8 @@ Attributes:
   polyglot_manuals: Ordered tuple of resolved ``polyglot/<lang>.md`` paths
     matched from detected subproject languages.
   domain_manuals: Ordered tuple of resolved cross-cutting domain manual paths
-    (such as ``database_migrations.md``) matched from manifest markers.
+    (such as ``database_migrations.md`` and
+    ``15_ci_and_test_harness_engineering.md``) matched from manifest markers.
   pack_critic_rubrics: Ordered tuple of resolved absolute ``critic_rubric.md``
     paths from active matching Scar Packs anchored verbatim at ``T40``.
 
@@ -150,10 +151,13 @@ Returns:
 
 Extracts cross-cutting domain manual keys from subproject or manifest entries.
 
-Detects cross-stack manifest markers such as ``migrations/``, ``flyway.conf``,
+Detects cross-stack migration markers (``migrations/``, ``flyway.conf``,
 ``liquibase.properties``, ``alembic.ini``, ``prisma/migrations/``,
-``schema.prisma``, ``drizzle.config.*``, and explicit ``database_migrations``
-aliases without triggering false positives on bare prose.
+``schema.prisma``, ``drizzle.config.*``, and ``database_migrations``) and CI
+workflow markers (``.github/workflows/``, ``.github/dependabot.yml``,
+``.gitlab-ci.yml``, ``.forgejo/workflows/``, ``renovate.json``, and
+``ci_and_test_harness``) without triggering false positives on bare prose or
+routine source files.
 
 Args:
   entries: Single description/path string or sequence of subproject strings.

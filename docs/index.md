@@ -24,3 +24,4 @@ This directory organizes Makeflow documentation as a progressive disclosure tree
 
 Detailed phase procedures used by Makeflow agents live in [`skills/makeflow/references/`](../skills/makeflow/references/00_quickstart_and_mental_model.md) and [`skills/makeflow/SKILL.md`](../skills/makeflow/SKILL.md).
 Cross-stack schema evolution and data backfill defaults live in [`skills/makeflow/references/database_migrations.md`](../skills/makeflow/references/database_migrations.md).
+CI sharding, parallel testing, and toolchain caching defaults live in [`skills/makeflow/references/15_ci_and_test_harness_engineering.md`](../skills/makeflow/references/15_ci_and_test_harness_engineering.md).

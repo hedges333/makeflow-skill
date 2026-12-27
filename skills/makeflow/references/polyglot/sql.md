@@ -16,6 +16,7 @@ Run these commands against isolated test databases only:
 - Lint: `sqlfluff lint --dialect ansi <path>` (or pass the project target `--dialect <dialect>`)
 - Format: `sqlfluff format --dialect ansi <path>`
 - Targeted Test: `pg_prove -U postgres -d <app>_test tests/*.sql` or `dbt test --select <model>`
+- Parallel Test: `dbt test --threads <N>` or `pg_prove -j <N> -U postgres -d <app>_test tests/*.sql`
 
 ## 3. Smoke Test Template
 

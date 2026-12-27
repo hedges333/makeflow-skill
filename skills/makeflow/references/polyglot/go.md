@@ -13,6 +13,7 @@ Look for these files when scanning a Go module:
 Run these commands inside the Go module directory:
 
 - Targeted Test: `go test -race -v ./<package>/...`
+- Parallel Test: `go test -race -p <N> -parallel <N> ./...` (`-p` caps parallel packages, `-parallel` caps concurrent `t.Parallel()` tests)
 - Format: `gofmt -s -l .` (write mode: `gofmt -s -w .`)
 - Vet and Static Analysis: `go vet ./...` and `staticcheck ./...`
 - Lint: `golangci-lint run`

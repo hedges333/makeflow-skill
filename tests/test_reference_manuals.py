@@ -1866,5 +1866,182 @@ class TestDatabaseMigrationsManualRouting(unittest.TestCase):
       self.assertIn(expected_mig, data["companionManuals"])
 
 
+class TestCiAndTestHarnessManualRouting(unittest.TestCase):
+  """Tests cross-cutting CI and Test Harness manifest detection and T15 routing (GH-672)."""
+
+  def test_ci_manifest_markers_route_ci_manual_without_false_positives(
+      self,
+  ):
+    """Verifies CI manifests resolve 15_ci_and_test_harness_engineering.md with zero source false positives."""
+    from lib.reference_manuals import (
+        CI_AND_TEST_HARNESS_MANUAL,
+        CI_MANIFEST_MARKERS,
+        CROSS_CUTTING_MANUAL_BY_KEY,
+        DATABASE_MIGRATIONS_MANUAL,
+        POLYGLOT_GUIDE_BY_LANGUAGE,
+        all_canonical_manual_relpaths,
+        extract_domain_manual_keys,
+        resolve_domain_manuals,
+        resolve_target_breadcrumbs,
+    )
+
+    self.assertEqual(
+        CI_AND_TEST_HARNESS_MANUAL,
+        "skills/makeflow/references/15_ci_and_test_harness_engineering.md",
+    )
+    self.assertEqual(
+        CROSS_CUTTING_MANUAL_BY_KEY["ci_and_test_harness"],
+        CI_AND_TEST_HARNESS_MANUAL,
+    )
+    self.assertIn(CI_AND_TEST_HARNESS_MANUAL, all_canonical_manual_relpaths())
+    self.assertNotIn(
+        CI_AND_TEST_HARNESS_MANUAL, POLYGLOT_GUIDE_BY_LANGUAGE.values()
+    )
+    self.assertIsInstance(CI_MANIFEST_MARKERS, tuple)
+    for required_marker in (
+        ".github/workflows/",
+        ".github/dependabot.yml",
+        ".gitlab-ci.yml",
+        ".forgejo/workflows/",
+        "renovate.json",
+    ):
+      self.assertIn(required_marker, CI_MANIFEST_MARKERS)
+
+    with tempfile.TemporaryDirectory() as fake_root:
+      expected_ci = os.path.join(
+          os.path.abspath(fake_root), CI_AND_TEST_HARNESS_MANUAL
+      )
+      expected_mig = os.path.join(
+          os.path.abspath(fake_root), DATABASE_MIGRATIONS_MANUAL
+      )
+
+      positive_cases = (
+          ["repo (.github/workflows/)"],
+          [".github/workflows/ci.yml"],
+          [r"repo\.github\workflows\test.yaml"],
+          [".github/dependabot.yml"],
+          ["service (.github/dependabot.yaml)"],
+          [".gitlab-ci.yml"],
+          ["subproject/.gitlab-ci.yml"],
+          [".forgejo/workflows/"],
+          ["ci (.forgejo/workflows/build.yml)"],
+          ["renovate.json"],
+          [".github/renovate.json"],
+          "ci_and_test_harness",
+          "ci-and-test-harness",
+      )
+      for entry in positive_cases:
+        with self.subTest(entry=entry):
+          self.assertEqual(
+              extract_domain_manual_keys(entry), ("ci_and_test_harness",)
+          )
+          self.assertEqual(
+              resolve_domain_manuals(entry, plugin_root=fake_root),
+              (expected_ci,),
+          )
+
+      # Routine source files and prose must never false-positive
+      for negative in (
+          [".", "docs/", "backend (Python 3)"],
+          ["src/ci.py", "lib/test_runner.py", "tests/test_ci.py"],
+          ["docs/workflows/guide.md", "workflows/build.py"],
+          ["dependabot.py", "renovate_notes.md", "gitlab_helper.py"],
+          ["notes about ci and test harness tuning"],
+          ["", "   "],
+          [None, 123, ""],  # type: ignore[list-item]
+          [],
+      ):
+        with self.subTest(negative=negative):
+          self.assertEqual(extract_domain_manual_keys(negative), ())
+          self.assertEqual(
+              resolve_domain_manuals(negative, plugin_root=fake_root), ()
+          )
+
+      # Combined migration and CI manifests inside one entry resolve both
+      combined = ["backend (Python 3, alembic.ini, .github/workflows/ci.yml)"]
+      self.assertEqual(
+          extract_domain_manual_keys(combined),
+          ("database_migrations", "ci_and_test_harness"),
+      )
+      self.assertEqual(
+          resolve_domain_manuals(combined, plugin_root=fake_root),
+          (expected_mig, expected_ci),
+      )
+
+      # Target 15 breadcrumbs include 15_ci_and_test_harness_engineering.md
+      t15 = resolve_target_breadcrumbs(
+          "T15",
+          plugin_root=fake_root,
+          detected_languages=[
+              "backend (Python 3, .github/workflows/ci.yml)",
+              "deps (.github/dependabot.yml)",
+          ],
+      )
+      self.assertEqual(t15.domain_manuals, (expected_ci,))
+      self.assertIn(expected_ci, t15.companion_manuals)
+      self.assertIn(
+          os.path.join(
+              os.path.abspath(fake_root),
+              "skills/makeflow/references/polyglot/python.md",
+          ),
+          t15.companion_manuals,
+      )
+      t15_dict = t15.to_dict(include_polyglot=True)
+      self.assertEqual(t15_dict["domainManuals"], [expected_ci])
+      self.assertIn(expected_ci, t15_dict["companionManuals"])
+
+  def test_workflow_submit_report_archaeology_routes_ci_manual(
+      self,
+  ):
+    """Verifies workflow_submit_report(archaeology) emits CI manual on CI manifests."""
+    import json
+    from lib.config.defaults import PLUGIN_ROOT
+    import mcp.server as mcp_server
+
+    with tempfile.TemporaryDirectory() as ws:
+      payload = {
+          "ticket_id": "GH-672",
+          "hosting_mode": "GITHUB",
+          "subprojects": [
+              "api (Python 3, .github/workflows/ci.yml)",
+              "deps (renovate.json)",
+          ],
+          "belnap_facts": [
+              {
+                  "claim": "CI manifests detected.",
+                  "truth_state": "ESTABLISHED",
+                  "evidence": "repo-tree",
+              }
+          ],
+          "testing_strategy": {
+              "failure_mechanism": "Missing CI manual breadcrumb.",
+              "burden_balance": "Hermetic routing test runs under 100ms.",
+              "scenarios": ["CI manifests surface 15_ci_and_test_harness_engineering.md."],
+          },
+          "consulted_references": [
+              "skills/makeflow/references/02_archaeology_and_planning.md"
+          ],
+          "applicable_scars": [],
+          "notes": "",
+      }
+      resp = mcp_server.handle_tools_call(
+          22,
+          "workflow_submit_report",
+          {
+              "reportType": "archaeology",
+              "payload": payload,
+              "workspaceDir": ws,
+          },
+      )
+      self.assertFalse(resp["result"].get("isError"), resp)
+      data = json.loads(resp["result"]["content"][0]["text"])
+      expected_ci = os.path.join(
+          PLUGIN_ROOT,
+          "skills/makeflow/references/15_ci_and_test_harness_engineering.md",
+      )
+      self.assertEqual(data["domainManuals"], [expected_ci])
+      self.assertIn(expected_ci, data["companionManuals"])
+
+
 if __name__ == "__main__":
   unittest.main()

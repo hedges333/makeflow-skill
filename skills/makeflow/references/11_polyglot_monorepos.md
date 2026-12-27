@@ -30,6 +30,7 @@ In multi-language repositories (for example a Rust backend, a TypeScript web cli
 - PostgreSQL: `postgresql.conf`, `pg_hba.conf`, `.squawk.toml`, `schema.sql`, `migrations/`, `tests/*.sql` (`pgTAP`)
 - SQLite: `*.sqlite`, `*.sqlite3`, `schema.sql`, `migrations/`, `.sqlfluff`
 - Database Migrations (Cross-Stack): `migrations/`, `flyway.conf`, `liquibase.properties`, `alembic.ini`, `prisma/migrations/`, `drizzle.config.*` (routed to [`database_migrations.md`](./database_migrations.md))
+- CI and Test Harness (Cross-Stack): `.github/workflows/`, `.github/dependabot.yml`, `.gitlab-ci.yml`, `.forgejo/workflows/`, `renovate.json` (routed to [`15_ci_and_test_harness_engineering.md`](./15_ci_and_test_harness_engineering.md))
 - R: `DESCRIPTION`, `NAMESPACE`, `renv.lock`, `*.R`
 - Julia: `Project.toml`, `Manifest.toml`, `*.jl`
 - Lua: `*.rockspec`, `.busted`, `*.lua`

@@ -14,6 +14,7 @@ Run these commands inside the subproject directory:
 
 - Type Check: `npx tsc --noEmit --strict` (strict compiler checks)
 - Targeted Test: `npm test`, `npx vitest run <path>`, or `npx jest <path>`
+- Parallel Test: `npx vitest run --maxWorkers=<N>` or `npx jest --maxWorkers=<N>`
 - Format: `npx prettier --check .` (write mode: `npx prettier --write .`)
 - Lint: `npx eslint .` (configure `typescript-eslint` with `strictTypeChecked`)
 

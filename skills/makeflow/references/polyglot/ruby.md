@@ -13,6 +13,7 @@ Look for these files when scanning a Ruby application or gem:
 Run these commands with `bundle exec`:
 
 - Targeted Test: `bundle exec rspec <spec_file>` or `bundle exec rake test TEST=<test_file>`
+- Parallel Test: `bundle exec parallel_rspec -n <N>` or `PARALLEL_WORKERS=<N> bundle exec rails test`
 - Format and Lint: `bundle exec rubocop` (auto-fix: `bundle exec rubocop -a`)
 
 ## 3. Smoke Test Template
