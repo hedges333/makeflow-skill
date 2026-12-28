@@ -11,16 +11,21 @@ from lib.trackers.base import IssueTrackerProvider, TicketIdScheme
 from lib.trackers.github import GITHUB_ID_SCHEME, GitHubTrackerProvider
 from lib.trackers.gitlab import GITLAB_ID_SCHEME, GitLabTrackerProvider
 from lib.trackers.local import LOCAL_ID_SCHEME, LocalTicketTrackerProvider
+from lib.trackers.openproject import (
+    OPENPROJECT_ID_SCHEME,
+    OpenProjectTrackerProvider,
+)
 
 
 class TrackerRegistry:
   """Registry mapping issue tracker names to ``IssueTrackerProvider`` classes."""
 
   def __init__(self) -> None:
-    """Initializes the registry with built-in GitHub, GitLab, and Local trackers."""
+    """Initializes the registry with built-in GitHub, GitLab, OpenProject, and Local trackers."""
     self._providers: Dict[str, Type[IssueTrackerProvider]] = {}
     self.register("github", GitHubTrackerProvider)
     self.register("gitlab", GitLabTrackerProvider)
+    self.register("openproject", OpenProjectTrackerProvider)
     self.register("local", LocalTicketTrackerProvider)
 
   def register(
@@ -408,6 +413,7 @@ __all__ = [
     "GITHUB_ID_SCHEME",
     "GITLAB_ID_SCHEME",
     "LOCAL_ID_SCHEME",
+    "OPENPROJECT_ID_SCHEME",
     "TrackerRegistry",
     "canonicalize_registered_ticket_id",
     "get_tracker_provider_class",

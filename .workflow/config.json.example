@@ -109,7 +109,7 @@
   },
   "tracker": {
     "$comment": "Issue tracker provider and claim settings",
-    "$comment_provider": "Tracker: auto, github, gitlab, or local",
+    "$comment_provider": "auto, github, gitlab, openproject, or local",
     "provider": "auto",
     "$comment_baseUrl": "Optional base URL for external tracker API",
     "baseUrl": "",
@@ -118,7 +118,11 @@
     "$comment_tokenEnvVar": "Env var name holding tracker API token",
     "tokenEnvVar": "",
     "$comment_enableRemoteClaims": "Push non-force local ticket claims to origin",
-    "enableRemoteClaims": false
+    "enableRemoteClaims": false,
+    "$comment_options": "Provider-specific scalar tracker options",
+    "options": {
+      "$comment": "Provider-specific scalar tracker options"
+    }
   },
   "database": {
     "$comment": "Production database guard allow and block lists",

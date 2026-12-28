@@ -67,7 +67,8 @@
     "baseUrl": "",
     "project": "",
     "tokenEnvVar": "",
-    "enableRemoteClaims": false
+    "enableRemoteClaims": false,
+    "options": {}
   },
   "database": {
     "prodDatabases": [],

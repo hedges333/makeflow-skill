@@ -120,6 +120,21 @@ Args:
 Returns:
   Canonical ``GL-<N>`` string, or None when invalid.
 
+### `class OpenProjectTicketStrategy(TicketTypeStrategy)`
+
+Ticket strategy normalizing OpenProject work packages to ``OP-<N>``.
+
+#### `OpenProjectTicketStrategy.normalize(self, raw_ticket: str, *, allow_bare_digits: bool = False) -> Optional[str]`
+
+Normalize ``OP-<N>``, ``op-<N>``, or explicit ``<N>`` to ``OP-<N>``.
+
+Args:
+  raw_ticket: Raw ticket token.
+  allow_bare_digits: Whether bare positive digits normalize to ``OP-<N>``.
+
+Returns:
+  Canonical ``OP-<N>`` string, or None when invalid.
+
 ### `class TicketTypeRegistry`
 
 Registry mapping ticket type identifiers to ``TicketTypeStrategy`` instances.
@@ -130,11 +145,11 @@ Initialize an empty ticket strategy registry.
 
 #### `TicketTypeRegistry.default_registry(cls) -> 'TicketTypeRegistry'`
 
-Build a registry preloaded with built-in GitHub, GitLab, and Local strategies.
+Build a registry preloaded with GitHub, GitLab, OpenProject, and Local strategies.
 
 Returns:
-  Fresh ``TicketTypeRegistry`` containing ``GITHUB``, ``GITLAB``, and
-  ``LOCAL`` handlers.
+  Fresh ``TicketTypeRegistry`` containing ``GITHUB``, ``GITLAB``,
+  ``OPENPROJECT``, and ``LOCAL`` handlers.
 
 #### `TicketTypeRegistry.register(self, strategy: TicketTypeStrategy, *, replace: bool = False) -> None`
 

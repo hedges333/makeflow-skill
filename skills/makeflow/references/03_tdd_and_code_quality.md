@@ -92,9 +92,12 @@ The `witness-red` gate writes `.workflow/state/30_tdd_receipt.json` with a crypt
 - `lib/ticket_state.py`
 - `lib/trackers/__init__.py`
 - `lib/trackers/base.py`
+- `lib/trackers/cli.py`
 - `lib/trackers/github.py`
 - `lib/trackers/gitlab.py`
+- `lib/trackers/http_client.py`
 - `lib/trackers/local.py`
+- `lib/trackers/openproject.py`
 - `lib/trackers/registry.py`
 
 The tree hash covers untracked fixtures such as `conftest.py` and ignores cache folders such as `__pycache__` and `.pytest_cache`. Dual-anchor toolchain hashing protects the executing plugin root unconditionally with zero exemptions. Inside a Makeflow checkout, `witness-red` also hashes unplanned workspace governance files and seals approved `planned_governance_files` from `.workflow/state/20_plan.md` into `30_tdd_receipt.json`. The `verify-green` gate verifies the receipt seal, Git `HEAD`, test tree hash, and dual-anchor governance toolchain using only sealed exemptions before replaying the command. It also verifies that `.workflow/state/Makefile` matches the canonical template. Tampering returns a Vector 4 Reflex (a runtime recovery directive) with exit code `2` and appends to `forensic_log`.

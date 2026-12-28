@@ -878,8 +878,32 @@ def _apply_forge_env_overrides(
   return applied
 
 
+def _normalize_tracker_options(raw_options):
+  """Normalizes ``tracker.options`` into a flat dict of scalar option values."""
+  if not isinstance(raw_options, dict):
+    return {}
+  normalized = {}
+  for raw_key, raw_val in raw_options.items():
+    if not isinstance(raw_key, str):
+      continue
+    key = raw_key.strip()
+    if not key or key.startswith("$comment"):
+      continue
+    if isinstance(raw_val, str):
+      cleaned = raw_val.strip()
+      if cleaned:
+        normalized[key] = cleaned
+    elif isinstance(raw_val, bool):
+      normalized[key] = raw_val
+    elif isinstance(raw_val, int):
+      normalized[key] = raw_val
+    elif isinstance(raw_val, float) and math.isfinite(raw_val):
+      normalized[key] = raw_val
+  return normalized
+
+
 def _normalize_tracker_config(raw_tracker):
-  """Normalizes ``tracker`` provider settings to validated strings and booleans."""
+  """Normalizes ``tracker`` provider settings to validated strings, booleans, and options."""
   tracker_dict = raw_tracker if isinstance(raw_tracker, dict) else {}
   raw_provider = tracker_dict.get("provider")
   provider = (
@@ -897,12 +921,14 @@ def _normalize_tracker_config(raw_tracker):
   enable_remote_claims = (
       raw_remote_claims if isinstance(raw_remote_claims, bool) else False
   )
+  options = _normalize_tracker_options(tracker_dict.get("options"))
   return {
       "provider": provider,
       "baseUrl": base_url,
       "project": project,
       "tokenEnvVar": token_env_var,
       "enableRemoteClaims": enable_remote_claims,
+      "options": options,
   }
 
 

@@ -115,15 +115,17 @@ class TestTicketStrategiesAndRegistry(unittest.TestCase):
       )
 
   def test_default_registry_and_registration_invariants(self):
-    """TicketTypeRegistry includes GITHUB, GITLAB, and LOCAL and rejects bare digits or duplicates."""
+    """TicketTypeRegistry includes GITHUB, GITLAB, OPENPROJECT, and LOCAL and rejects bare digits or duplicates."""
     reg = TicketTypeRegistry.default_registry()
     self.assertIn("GITHUB", reg)
     self.assertIn("GITLAB", reg)
+    self.assertIn("OPENPROJECT", reg)
     self.assertIn("LOCAL", reg)
-    self.assertEqual(reg.kinds(), ("GITHUB", "GITLAB", "LOCAL"))
+    self.assertEqual(reg.kinds(), ("GITHUB", "GITLAB", "OPENPROJECT", "LOCAL"))
 
     self.assertEqual(reg.normalize("1234", ticket_type="github"), "GH-1234")
     self.assertEqual(reg.normalize("1234", ticket_type="gitlab"), "GL-1234")
+    self.assertEqual(reg.normalize("1234", ticket_type="openproject"), "OP-1234")
     self.assertEqual(reg.normalize("1234", ticket_type="local"), "LOCAL-1234")
 
     with self.assertRaises(ValueError):

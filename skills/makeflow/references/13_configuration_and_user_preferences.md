@@ -97,7 +97,7 @@ Canonical defaults in `./default_config.json`:
    - `state.completedCardAction`: `unlink` (removes intermediate cards `10_` through `80_` and `approved_tree.txt` at Target 90; set to `archive` to preserve them in `.workflow/archive/<ticket-id>/`).
    - `release.promptOnFinish`: `true` (default). Prompts for an optional SemVer release cut at Target 90 unless disabled.
    - `forge`: `{"provider": "auto", "host": "", "edition": "ce", "tokenEnvVar": ""}`. Selects the active Git forge provider (`"auto"`, `"github"`, `"gitlab"`, `"pure_git"`, or a registered custom forge) and GitLab edition (`"ce"` default or `"ee"`).
-   - `tracker`: `{"provider": "auto", "baseUrl": "", "project": "", "tokenEnvVar": "", "enableRemoteClaims": false}`. Selects the active issue tracker provider (`"auto"`, `"github"`, `"gitlab"`, `"local"`, or a registered custom tracker). Set `enableRemoteClaims` to `true` to publish and clean up non-force `refs/makeflow/claims/local-<N>` claim refs on `origin` for multi-machine Pure Git coordination.
+   - `tracker`: `{"provider": "auto", "baseUrl": "", "project": "", "tokenEnvVar": "", "enableRemoteClaims": false, "options": {}}`. Selects the active issue tracker provider (`"auto"`, `"github"`, `"gitlab"`, `"openproject"`, `"local"`, or a registered custom tracker). Set `options` for provider-specific scalar keys such as OpenProject `inProgressStatus`, `closedStatus`, and `defaultType`. Set `enableRemoteClaims` to `true` to publish and clean up non-force `refs/makeflow/claims/local-<N>` claim refs on `origin` for multi-machine Pure Git coordination.
    - `scars.databases`: `[".workflow/scars/scars_registry.db", "{agent_data}/scars_registry.db", "{plugin_root}/skills/makeflow/data/scars_registry.db"]`. Ordered SQLite scar database cascade supporting `{workspace}`, `{agent_data}`, `{plugin_root}`, and `~` tokens. Higher-precedence databases override matching scar IDs in lower tiers.
    - `scars.queryLimit`: `null` (default, unlimited). Set an integer `>= 1` to cap omitted-`limit` queries. Set `null` or `0` for unlimited results. Invalid values fall back to `null`. Explicit per-call `limit` overrides this setting.
    - `scars.includeDormant`: `true` (default). Boolean setting whether `workflow_query_scars` and `query_scars()` include dormant scars alongside `active` and `hybrid` scars when callers omit `includeDormant` and `lifecycle`. Invalid values fall back safely to `true`. `automated` scars stay excluded unless selected with `lifecycle`. Explicit per-call `includeDormant` or `lifecycle` arguments override this setting.
@@ -219,7 +219,8 @@ Copy [`.workflow/config.json.example`](../../../.workflow/config.json.example) t
     "baseUrl": "",
     "project": "",
     "tokenEnvVar": "",
-    "enableRemoteClaims": false
+    "enableRemoteClaims": false,
+    "options": {}
   },
   "notifications": {
     "soundFile": "ui_interaction_bell",
