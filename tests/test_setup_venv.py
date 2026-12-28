@@ -567,6 +567,18 @@ class TestCiRuffWorkflow(unittest.TestCase):
           "test-shard must run make test-shard with venv PYTHON, SHARD=matrix.shard/4, and TIMINGS=10",
       )
       self.assertLess(shard_venv_idx, shard_run_idx)
+      shard_step_env = shard_steps[shard_run_idx].get("env") or {}
+      shard_job_env = shard_job.get("env") or {}
+      self.assertEqual(
+          str(
+              shard_step_env.get(
+                  "MAKEFLOW_NO_HOST_POOL",
+                  shard_job_env.get("MAKEFLOW_NO_HOST_POOL", ""),
+              )
+          ),
+          "1",
+          "test-shard must disable the host slot pool on ephemeral CI runners via MAKEFLOW_NO_HOST_POOL='1' (GH-709)",
+      )
 
       # Ensure cache keys match verbatim across static-and-validate and test-shard.
       static_cache_key = next(
@@ -689,6 +701,31 @@ class TestCiRuffWorkflow(unittest.TestCase):
     self.assertRegex(
         ci_text,
         rf'(?m)^\s*run:\s*make test-shard PYTHON="\$PWD/\.venv/bin/python" SHARD="\$\{{\{{\s*matrix\.shard\s*\}}\}}/{shard_total}" TIMINGS=10\s*$',
+    )
+    shard_job_match = re.search(
+        r"(?ms)^  test-shard:\n(.*?)(?=^  [A-Za-z0-9_-]+:|\Z)", ci_text
+    )
+    self.assertIsNotNone(
+        shard_job_match, "Missing test-shard job block in ci.yml"
+    )
+    assert shard_job_match is not None
+    shard_step_blocks = re.split(
+        r"(?m)^(?=[ \t]*-[ \t]+name:[ \t]*)", shard_job_match.group(1)
+    )
+    shard_run_blocks = [
+        block
+        for block in shard_step_blocks
+        if "make test-shard" in block
+    ]
+    self.assertEqual(
+        len(shard_run_blocks),
+        1,
+        "Expected one make test-shard step block in test-shard job",
+    )
+    self.assertRegex(
+        shard_run_blocks[0],
+        r'(?m)^\s*MAKEFLOW_NO_HOST_POOL:\s*["\']?1["\']?\s*$',
+        "test-shard step must export MAKEFLOW_NO_HOST_POOL: '1' (GH-709)",
     )
     self.assertRegex(ci_text, r"(?m)^\s*fail-fast:\s*false\s*$")
     self.assertRegex(

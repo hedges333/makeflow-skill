@@ -69,6 +69,10 @@ Args:
 
 Discovers, schedules, and executes selected test modules in parallel.
 
+Caps ``effective_jobs`` to ``effective_host_max`` when the host-wide slot
+pool is enabled so internal worker threads do not exceed pool capacity and
+starve longer LPT-ordered modules.
+
 Returns:
   Immutable ``RunSummary`` describing module outcomes, timings, and exit code.
 
@@ -83,6 +87,10 @@ Initializes default runner configuration state.
 #### `RunTestsScript.parse_args(self, args: Optional[List[str]] = None) -> None`
 
 Parses CLI options into an immutable ``RunnerConfig``.
+
+Honors ``--no-host-pool`` and ``MAKEFLOW_NO_HOST_POOL`` to disable host-wide
+``pools/test-workers`` coordination while allowing explicit ``--host-lock-dir``
+to override environment opt-outs.
 
 Args:
   args: Optional list of CLI argument strings.

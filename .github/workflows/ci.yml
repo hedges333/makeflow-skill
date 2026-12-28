@@ -79,6 +79,8 @@ jobs:
       run: make setup-venv
 
     - name: Run test shard ${{ matrix.shard }}/4
+      env:
+        MAKEFLOW_NO_HOST_POOL: "1"
       run: make test-shard PYTHON="$PWD/.venv/bin/python" SHARD="${{ matrix.shard }}/4" TIMINGS=10
 
   validate:
