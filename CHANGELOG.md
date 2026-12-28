@@ -156,6 +156,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-312: Add GitLab Community Edition forge and issue tracker providers (GitLabClient, GitLabForgeProvider, GitLabTrackerProvider, GL-<iid>) and generalize governance modules for dynamic forges.
 - GH-383: Add optional visual verification subsystem study in notes/visual_verification_study.md and raise local regression timeout to 600s in .workflow/config.json.
 - GH-703: Add default-deny sanitize_pack_gate_env() helper and operator-controlled gateEnvAllowlist configuration for custom Scar Pack gates while blocking pack.json self-grants.
+- GH-305: Add OpenProject API v3 ticket tracker support with OP-<N> IDs, reusable stdlib HTTP client, tracker.options config, TrackerScript CLI, tests, and docs.
 
 ### Changed
 
