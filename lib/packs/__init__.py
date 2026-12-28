@@ -48,6 +48,7 @@ from lib.packs.freshness import (
     format_freshness_report,
 )
 from lib.packs.gates import (
+    DEFAULT_PACK_GATE_ENV_ALLOWLIST,
     GATE_STATUS_ADVISORY,
     GATE_STATUS_FAILED,
     GATE_STATUS_PASSED,
@@ -58,6 +59,7 @@ from lib.packs.gates import (
     dispatch_pack_gates_gate,
     format_pack_gates_summary,
     run_pack_gates,
+    sanitize_pack_gate_env,
 )
 from lib.packs.management import (
     VALID_ACTIVATION_SCOPES,
@@ -127,6 +129,7 @@ from lib.packs.scoping import (
 
 __all__ = [
     "ActivePack",
+    "DEFAULT_PACK_GATE_ENV_ALLOWLIST",
     "DiscoveredPack",
     "DocFreshnessStatus",
     "GATE_STATUS_ADVISORY",
@@ -221,6 +224,7 @@ __all__ = [
     "resolve_stacked_packs",
     "rule_id_matches",
     "run_pack_gates",
+    "sanitize_pack_gate_env",
     "set_pack_activation",
     "suggest_installed_packs_for_text",
     "validate_configured_packs_for_target15",

@@ -400,6 +400,7 @@ class TestPacksConfigCascade(unittest.TestCase):
         "disabled": [],
         "paths": [],
         "enforcement": "advisory",
+        "gateEnvAllowlist": [],
         "overrides": {},
     }
     self.assertEqual(DEFAULT_PACKS_CONFIG, expected)
@@ -409,6 +410,18 @@ class TestPacksConfigCascade(unittest.TestCase):
         {k: v for k, v in disk_default["packs"].items() if not k.startswith("$comment")},
         expected,
     )
+    example_path = Path(_REPO_ROOT) / ".workflow" / "config.json.example"
+    example_data = json.loads(example_path.read_text(encoding="utf-8"))
+    example_packs = {
+        k: (
+            {ok: ov for ok, ov in v.items() if not ok.startswith("$comment")}
+            if isinstance(v, dict)
+            else v
+        )
+        for k, v in example_data["packs"].items()
+        if not k.startswith("$comment")
+    }
+    self.assertEqual(example_packs, expected)
 
   def test_expand_pack_path_supports_project_root_agent_data_plugin_root_and_tilde(self) -> None:
     """expand_pack_path resolves {project_root}, {workspace}, {agent_data}, {plugin_root}, ~, relative, and abs paths."""
@@ -1081,6 +1094,178 @@ class TestPolyglotTicketScopingAndTarget15Gate(unittest.TestCase):
         assert t15_t20_bad.failure is not None
         self.assertEqual(t15_t20_bad.failure.code, "PACK_MANIFEST_VALIDATION_FAILED")
         self.assertIn("ticket_packs.json", t15_t20_bad.message)
+
+
+class TestPacksGateEnvAllowlistConfigAndDiscovery(unittest.TestCase):
+  """Verifies packs.gateEnvAllowlist config cascade, per-pack overrides, and ticket_packs.json validation (GH-703)."""
+
+  def test_gate_env_allowlist_cascades_filters_invalid_and_merges_per_pack_overrides(
+      self,
+  ) -> None:
+    """packs.gateEnvAllowlist unions env > project > global, filters wildcards/Make vars, and merges per-pack overrides."""
+    from lib.config import (
+        PACKS_GATE_ENV_ALLOWLIST_ENV_VAR,
+        AgentPathRegistry,
+        PathContext,
+        WorkflowConfigLoader,
+    )
+    from lib.packs.scoping import resolve_active_packs
+
+    self.assertEqual(
+        PACKS_GATE_ENV_ALLOWLIST_ENV_VAR,
+        "MAKEFILE_WORKFLOW_PACKS_GATE_ENV_ALLOWLIST",
+    )
+
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      ws = root / "repo"
+      home = root / "home"
+      plugin = root / "plugin"
+      state_dir = ws / ".workflow" / "state"
+      ws.mkdir()
+      home.mkdir()
+      plugin.mkdir()
+      state_dir.mkdir(parents=True)
+
+      _make_valid_pack(
+          ws / ".workflow" / "packs" / "pack-a",
+          pack_id="pack-a",
+          languages=["python"],
+      )
+      _make_valid_pack(
+          ws / ".workflow" / "packs" / "pack-b",
+          pack_id="pack-b",
+          languages=["python"],
+      )
+
+      profile = AgentPathRegistry(home_dir=str(home)).get_profile("gemini")
+      _write_json(
+          Path(profile.global_config_path),
+          {
+              "packs": {
+                  "enabled": ["pack-a", "pack-b"],
+                  "gateEnvAllowlist": ["GLOBAL_FLAG", "*", "MAKEFLAGS", "SHARED_FLAG"],
+                  "overrides": {
+                      "pack-a": {
+                          "gateEnvAllowlist": ["PACK_A_GLOBAL", "AWS_*"],
+                      }
+                  },
+              }
+          },
+      )
+      _write_json(
+          ws / ".workflow" / "config.json",
+          {
+              "packs": {
+                  "gateEnvAllowlist": ["PROJ_FLAG", "SHARED_FLAG", "BAD=NAME", "TICKET"],
+                  "overrides": {
+                      "pack-a": {
+                          "gateEnvAllowlist": ["PACK_A_PROJ", "MAKELEVEL"],
+                      }
+                  },
+              }
+          },
+      )
+      _write_json(
+          state_dir / "ticket_packs.json",
+          {
+              "gateEnvAllowlist": ["TICKET_GLOBAL_FLAG"],
+              "overrides": {
+                  "pack-b": {
+                      "gateEnvAllowlist": ["PACK_B_TICKET"],
+                  }
+              },
+          },
+      )
+
+      ctx = PathContext(
+          workspace_dir=str(ws),
+          agent="gemini",
+          home_dir=str(home),
+          plugin_root=str(plugin),
+      )
+      env = {
+          "MAKEFILE_WORKFLOW_PACKS_GATE_ENV_ALLOWLIST": "ENV_FLAG,PROJ_FLAG,*,MAKEFLAGS"
+      }
+      loader = WorkflowConfigLoader(context=ctx, env=env)
+      resolved = loader.resolve_workflow_config()
+      packs_cfg = resolved["packs"]
+
+      self.assertEqual(
+          packs_cfg["gateEnvAllowlist"],
+          ["ENV_FLAG", "PROJ_FLAG", "SHARED_FLAG", "GLOBAL_FLAG"],
+      )
+      self.assertEqual(
+          packs_cfg["overrides"]["pack-a"],
+          {"gateEnvAllowlist": ["PACK_A_PROJ"]},
+      )
+      self.assertIn(
+          "MAKEFILE_WORKFLOW_PACKS_GATE_ENV_ALLOWLIST=ENV_FLAG,PROJ_FLAG",
+          resolved["envOverrides"],
+      )
+      hook_cfg, hook_source = loader.get_workflow_config([str(ws)])
+      self.assertEqual(hook_cfg["packs"], packs_cfg)
+      self.assertIsNotNone(hook_source)
+      assert hook_source is not None
+      self.assertIn("MAKEFILE_WORKFLOW_PACKS_GATE_ENV_ALLOWLIST", hook_source)
+
+      activation = resolve_active_packs(
+          ticket_files=["src/app.py"],
+          state_dir=str(state_dir),
+          context=ctx,
+          env=env,
+      )
+      by_id = {ap.id: ap for ap in activation.active_packs}
+      self.assertEqual(
+          by_id["pack-a"].gate_env_allowlist,
+          (
+              "ENV_FLAG",
+              "PROJ_FLAG",
+              "SHARED_FLAG",
+              "GLOBAL_FLAG",
+              "TICKET_GLOBAL_FLAG",
+              "PACK_A_PROJ",
+          ),
+      )
+      self.assertEqual(
+          by_id["pack-b"].gate_env_allowlist,
+          (
+              "ENV_FLAG",
+              "PROJ_FLAG",
+              "SHARED_FLAG",
+              "GLOBAL_FLAG",
+              "TICKET_GLOBAL_FLAG",
+              "PACK_B_TICKET",
+          ),
+      )
+      self.assertIn("gateEnvAllowlist", by_id["pack-a"].to_dict())
+
+  def test_ticket_packs_rejects_invalid_wildcard_or_make_recursion_gate_env_names(
+      self,
+  ) -> None:
+    """load_ticket_packs fails closed on wildcards, malformed names, or Make recursion vars in gateEnvAllowlist."""
+    from lib.packs.discovery import load_ticket_packs
+    from lib.packs.manifest import PackValidationError
+
+    invalid_payloads = [
+        {"gateEnvAllowlist": "NOT_A_LIST"},
+        {"gateEnvAllowlist": ["*"]},
+        {"gateEnvAllowlist": ["AWS_*"]},
+        {"gateEnvAllowlist": ["BAD=NAME"]},
+        {"gateEnvAllowlist": ["MAKEFLAGS"]},
+        {"gateEnvAllowlist": ["TICKET"]},
+        {"overrides": {"p1": {"gateEnvAllowlist": ["1BAD"]}}},
+        {"overrides": {"p1": {"gateEnvAllowlist": ["NUL\x00BYTE"]}}},
+        {"overrides": {"p1": {"gateEnvAllowlist": ["MFLAGS"]}}},
+    ]
+    for payload in invalid_payloads:
+      with self.subTest(payload=payload):
+        with tempfile.TemporaryDirectory() as tmp:
+          state_dir = Path(tmp) / "state"
+          state_dir.mkdir()
+          _write_json(state_dir / "ticket_packs.json", payload)
+          with self.assertRaises(PackValidationError):
+            load_ticket_packs(state_dir)
 
 
 if __name__ == "__main__":

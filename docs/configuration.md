@@ -159,6 +159,7 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
     "disabled": [],
     "paths": [],
     "enforcement": "advisory",
+    "gateEnvAllowlist": [],
     "overrides": {}
   }
 }
@@ -360,7 +361,8 @@ Configure packs under `packs` in user-global config, project-local `.workflow/co
 - `packs.disabled`: Optional list of pack IDs suppressed in a repository when inherited from user-global config. Unions across layers. Override with `MAKEFILE_WORKFLOW_PACKS_DISABLED`.
 - `packs.paths`: Optional ordered list of explicit pack directories supporting `{project_root}`, `{workspace}`, `{agent_data}`, `{plugin_root}`, `~`, relative, and absolute paths. Unions across layers. Override with `MAKEFILE_WORKFLOW_PACKS_PATHS`.
 - `packs.enforcement`: Default enforcement mode (`"advisory"` default or `"strict"`). Override with `MAKEFILE_WORKFLOW_PACKS_ENFORCEMENT`.
-- `packs.overrides`: Optional per-pack map setting per-pack `enforcement` (`"strict"` or `"advisory"`) and `includePaths` globs (for example `["firmware/**"]`). Merges recursively across config layers.
+- `packs.gateEnvAllowlist`: Optional list of exact ambient environment variable names passed to custom pack gate subprocesses. Unions across layers (`env > project > global`). Rejects wildcards, malformed names, and GNU Make recursion variables. Override with `MAKEFILE_WORKFLOW_PACKS_GATE_ENV_ALLOWLIST`.
+- `packs.overrides`: Optional per-pack map setting per-pack `enforcement` (`"strict"` or `"advisory"`), `includePaths` globs (for example `["firmware/**"]`), and per-pack `gateEnvAllowlist` variable names. Merges recursively across config layers.
 
 Packs stack in deterministic precedence order (`ticket_packs.json` > `packs.paths` > `packs.enabled`), subtracting `packs.disabled`.
 Active matching packs automatically prepend their compiled `scars_registry.db` files ahead of `scars.databases` with same-ID shadowing preserved (`SCAR-DATA-0007`).

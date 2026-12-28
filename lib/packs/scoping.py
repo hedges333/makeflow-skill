@@ -143,6 +143,15 @@ class ActivePack:
     """
     return self.pack.include_paths
 
+  @property
+  def gate_env_allowlist(self) -> Tuple[str, ...]:
+    """Returns the effective operator-approved gate env passthrough allowlist.
+
+    Returns:
+      Tuple of validated ambient environment variable names permitted for this pack.
+    """
+    return self.pack.gate_env_allowlist
+
   def to_dict(self) -> Dict[str, Any]:
     """Serializes the active pack for downstream verification receipts and consumers.
 

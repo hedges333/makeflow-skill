@@ -16,11 +16,13 @@ and short-circuits via a fast no-op path when zero packs are configured.
 
 ### `class PackOverrideSpec`
 
-Immutable per-pack override settings for enforcement and path scoping.
+Immutable per-pack override settings for enforcement, scoping, and gate env passthrough.
 
 Attributes:
   enforcement: Optional per-pack override (``"strict"`` or ``"advisory"``).
   include_paths: Tuple of POSIX path glob patterns restricting pack scope.
+  gate_env_allowlist: Tuple of operator-approved ambient environment variable
+    names forwarded to custom gates for this pack.
 
 ### `class TicketPacksSpec`
 
@@ -32,14 +34,16 @@ Attributes:
   paths: Ordered tuple of explicit pack directory paths for this ticket.
   overrides: Tuple of ``(pack_id, PackOverrideSpec)`` per-ticket overrides.
   waivers: Tuple of structured deviation and waiver dictionaries for this ticket.
+  gate_env_allowlist: Ordered tuple of ticket-scoped ambient environment
+    variable names forwarded to active pack gates.
 
 #### `TicketPacksSpec.is_empty(self) -> bool`
 
 Returns True when zero ticket-level pack entries are configured.
 
 Returns:
-  True if ``enabled``, ``disabled``, ``paths``, ``overrides``, and
-  ``waivers`` are empty.
+  True if ``enabled``, ``disabled``, ``paths``, ``overrides``, ``waivers``,
+  and ``gate_env_allowlist`` are empty.
 
 #### `TicketPacksSpec.override_for(self, pack_id: str) -> Optional[PackOverrideSpec]`
 
@@ -62,6 +66,8 @@ Attributes:
   source: Precedence source (``"ticket"``, ``"path"``, ``"enabled"``, or discovery tier).
   enforcement: Effective enforcement mode (``"strict"`` or ``"advisory"``).
   include_paths: Effective tuple of ``includePaths`` glob patterns.
+  gate_env_allowlist: Effective tuple of operator-approved ambient environment
+    variable names forwarded to custom gates for this pack.
 
 #### `DiscoveredPack.manifest_sha256(self) -> str`
 
@@ -76,7 +82,7 @@ Serializes the discovered pack metadata to a JSON-compatible dictionary.
 
 Returns:
   Dictionary containing pack identity, paths, SHA-256 digest, source,
-  enforcement mode, and ``includePaths``.
+  enforcement mode, ``includePaths``, and optional ``gateEnvAllowlist``.
 
 ### `class PackDiscoveryResult`
 
@@ -96,9 +102,9 @@ Attributes:
 Loads and validates optional per-ticket pack overrides from ``ticket_packs.json``.
 
 Accepts either a JSON list of pack IDs or a JSON object with optional
-``enabled``, ``disabled``, ``paths``, and ``overrides`` keys. Returns an
-empty ``TicketPacksSpec`` when ``state_dir`` or ``ticket_packs.json`` does
-not exist.
+``enabled``, ``disabled``, ``paths``, ``overrides``, ``waivers``, and
+``gateEnvAllowlist`` keys. Returns an empty ``TicketPacksSpec`` when
+``state_dir`` or ``ticket_packs.json`` does not exist.
 
 Args:
   state_dir: Path to the active ``.workflow/state`` directory, or ``None``.

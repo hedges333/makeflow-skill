@@ -16,9 +16,9 @@ import subprocess
 import time
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple, Union
 
+from lib.config import _SANITIZED_MAKE_ENV_VARS
 from lib.config.agent_paths import PathContext, resolve_path_context, safe_abspath
-from lib.config import sanitize_make_subprocess_env
-from lib.config.normalizers import expand_user_path
+from lib.config.normalizers import VALID_ENV_VAR_NAME_RE, expand_user_path
 from lib.packs.manifest import PackGateSpec, PackValidationError
 from lib.packs.scoping import (
     ActivePack,
@@ -34,6 +34,82 @@ GATE_STATUS_WAIVED = "WAIVED"
 GATE_STATUS_SKIPPED = "SKIPPED"
 
 _OUTPUT_TAIL_CHARS = 300
+
+DEFAULT_PACK_GATE_ENV_ALLOWLIST: Tuple[str, ...] = (
+    "PATH",
+    "HOME",
+    "USER",
+    "TMPDIR",
+    "TEMP",
+    "TMP",
+    "LANG",
+    "LC_ALL",
+    "LC_CTYPE",
+    "TERM",
+    "SSL_CERT_FILE",
+    "SSL_CERT_DIR",
+    "XDG_CACHE_HOME",
+    "XDG_CONFIG_HOME",
+    "VIRTUAL_ENV",
+    "PYTHONUTF8",
+    "SYSTEMROOT",
+    "COMSPEC",
+)
+
+
+def sanitize_pack_gate_env(
+    base_env: Optional[Mapping[str, str]] = None,
+    *,
+    passthrough_allowlist: Optional[Iterable[str]] = None,
+) -> Dict[str, str]:
+  """Constructs a minimal allowlisted subprocess environment for custom pack gates.
+
+  Prevents ambient developer credentials, cloud keys, and API tokens from
+  leaking into custom Scar Pack gate subprocesses (SCAR-LANG-PYTHON-SYS-0003).
+  Retains only present keys from ``DEFAULT_PACK_GATE_ENV_ALLOWLIST`` plus any
+  explicitly allowlisted valid environment variable names. Unconditionally
+  excludes GNU Make recursion variables, Makeflow Makefile exports, wildcards,
+  and malformed names without mutating ``base_env``.
+
+  Args:
+    base_env: Optional source environment mapping. Defaults to ``os.environ``.
+    passthrough_allowlist: Optional iterable of operator-approved exact
+      environment variable names to pass through when present in ``base_env``.
+
+  Returns:
+    Fresh dictionary containing only allowlisted environment entries.
+
+  Raises:
+    TypeError: If ``passthrough_allowlist`` is a bare ``str``, ``bytes``, or
+      ``bytearray`` instead of an iterable of variable name strings.
+  """
+  if isinstance(passthrough_allowlist, (str, bytes, bytearray)):
+    raise TypeError(
+        "passthrough_allowlist must be an iterable of variable names, not a bare string or bytes."
+    )
+  source = os.environ if base_env is None else base_env
+  clean: Dict[str, str] = {}
+  for key in DEFAULT_PACK_GATE_ENV_ALLOWLIST:
+    if key in _SANITIZED_MAKE_ENV_VARS:
+      continue
+    val = source.get(key)
+    if val is not None:
+      clean[key] = val
+  if passthrough_allowlist is not None:
+    for raw_key in passthrough_allowlist:
+      if not isinstance(raw_key, str):
+        continue
+      cleaned_key = raw_key.strip()
+      if (
+          not cleaned_key
+          or not VALID_ENV_VAR_NAME_RE.fullmatch(cleaned_key)
+          or cleaned_key in _SANITIZED_MAKE_ENV_VARS
+      ):
+        continue
+      val = source.get(cleaned_key)
+      if val is not None:
+        clean[cleaned_key] = val
+  return clean
 
 
 @dataclass(frozen=True)
@@ -261,7 +337,10 @@ def _execute_single_gate(
       script_path=script_path,
       repo_root=repo_root,
   )
-  env = sanitize_make_subprocess_env(os.environ if base_env is None else base_env)
+  env = sanitize_pack_gate_env(
+      os.environ if base_env is None else base_env,
+      passthrough_allowlist=active_pack.gate_env_allowlist,
+  )
   env.setdefault("PYTHONDONTWRITEBYTECODE", "1")
   env["MAKEFLOW_PACK_ID"] = active_pack.id
   env["MAKEFLOW_PACK_DIR"] = active_pack.pack_dir

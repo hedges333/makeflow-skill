@@ -255,6 +255,7 @@ Copy [`.workflow/config.json.example`](../../../.workflow/config.json.example) t
     "disabled": [],
     "paths": [],
     "enforcement": "advisory",
+    "gateEnvAllowlist": [],
     "overrides": {}
   }
 }

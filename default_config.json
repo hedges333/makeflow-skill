@@ -118,11 +118,12 @@
     "lockWaitSeconds": 180.0
   },
   "packs": {
-    "$comment": "Optional opt-in Scar Pack framework (GH-680). Cascades default -> user-global -> .workflow/config.json -> MAKEFILE_WORKFLOW_PACKS_* env overrides. enabled, disabled, and paths union across layers (env > project > global). overrides merges per-pack enforcement ('strict' or 'advisory') and includePaths globs.",
+    "$comment": "Optional opt-in Scar Pack framework (GH-680, GH-703). Cascades default -> user-global -> .workflow/config.json -> MAKEFILE_WORKFLOW_PACKS_* env overrides. enabled, disabled, paths, and gateEnvAllowlist union across layers (env > project > global). overrides merges per-pack enforcement ('strict' or 'advisory'), includePaths globs, and gateEnvAllowlist passthrough names.",
     "enabled": [],
     "disabled": [],
     "paths": [],
     "enforcement": "advisory",
+    "gateEnvAllowlist": [],
     "overrides": {}
   },
   "targets": {

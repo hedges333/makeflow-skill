@@ -45,6 +45,7 @@ from lib.config.normalizers import (
     _apply_tracker_env_overrides,
     _apply_worker_env_overrides,
     _normalize_ci_config,
+    _normalize_env_var_allowlist,
     _normalize_forge_config,
     _normalize_guards_config,
     _normalize_notifications_config,
@@ -171,6 +172,7 @@ def _collect_cascaded_packs_lists(loaded_layers, home_dir=None):
   enabled_lists = []
   disabled_lists = []
   path_lists = []
+  gate_env_lists = []
   for _, layer_data in reversed(loaded_layers):
     raw_packs = layer_data.get("packs")
     if isinstance(raw_packs, dict):
@@ -180,10 +182,13 @@ def _collect_cascaded_packs_lists(loaded_layers, home_dir=None):
         disabled_lists.append(raw_packs["disabled"])
       if "paths" in raw_packs:
         path_lists.append(raw_packs["paths"])
+      if "gateEnvAllowlist" in raw_packs:
+        gate_env_lists.append(raw_packs["gateEnvAllowlist"])
   return {
       "enabled": _union_str_lists(*enabled_lists),
       "disabled": _union_str_lists(*disabled_lists),
       "paths": _union_path_lists(*path_lists, home_dir=home_dir),
+      "gateEnvAllowlist": _normalize_env_var_allowlist(*gate_env_lists),
   }
 
 
@@ -354,6 +359,9 @@ class WorkflowConfigLoader:
     )
     packs_cfg["paths"] = _union_path_lists(
         union_packs_cfg["paths"], packs_cfg["paths"], home_dir=ctx.home_dir
+    )
+    packs_cfg["gateEnvAllowlist"] = _normalize_env_var_allowlist(
+        union_packs_cfg["gateEnvAllowlist"], packs_cfg["gateEnvAllowlist"]
     )
     ci_cfg = _normalize_ci_config(merged_cfg.get("ci"))
     forge_cfg = _normalize_forge_config(merged_cfg.get("forge"))
@@ -745,6 +753,10 @@ class WorkflowConfigLoader:
             home_dir=ctx.home_dir,
         ),
         "enforcement": default_packs["enforcement"],
+        "gateEnvAllowlist": _normalize_env_var_allowlist(
+            union_packs_cfg["gateEnvAllowlist"],
+            default_packs["gateEnvAllowlist"],
+        ),
         "overrides": default_packs["overrides"],
     }
     config["configSources"] = [path for path, _ in loaded_sources]
