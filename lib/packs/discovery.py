@@ -24,9 +24,15 @@ from lib.config.defaults import (
     DEFAULT_PACKS_ENFORCEMENT,
     PLUGIN_ROOT,
     VALID_PACKS_ENFORCEMENT_MODES,
+    _SANITIZED_MAKE_ENV_VARS,
 )
 from lib.config.loader import WorkflowConfigLoader
-from lib.config.normalizers import _normalize_packs_config, expand_user_path
+from lib.config.normalizers import (
+    VALID_ENV_VAR_NAME_RE,
+    _normalize_env_var_allowlist,
+    _normalize_packs_config,
+    expand_user_path,
+)
 from lib.config.paths import expand_pack_path
 from lib.packs.manifest import (
     PACK_MANIFEST_FILENAME,
@@ -41,15 +47,18 @@ TICKET_PACKS_FILENAME = "ticket_packs.json"
 
 @dataclass(frozen=True)
 class PackOverrideSpec:
-  """Immutable per-pack override settings for enforcement and path scoping.
+  """Immutable per-pack override settings for enforcement, scoping, and gate env passthrough.
 
   Attributes:
     enforcement: Optional per-pack override (``"strict"`` or ``"advisory"``).
     include_paths: Tuple of POSIX path glob patterns restricting pack scope.
+    gate_env_allowlist: Tuple of operator-approved ambient environment variable
+      names forwarded to custom gates for this pack.
   """
 
   enforcement: Optional[str] = None
   include_paths: Tuple[str, ...] = ()
+  gate_env_allowlist: Tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -62,6 +71,8 @@ class TicketPacksSpec:
     paths: Ordered tuple of explicit pack directory paths for this ticket.
     overrides: Tuple of ``(pack_id, PackOverrideSpec)`` per-ticket overrides.
     waivers: Tuple of structured deviation and waiver dictionaries for this ticket.
+    gate_env_allowlist: Ordered tuple of ticket-scoped ambient environment
+      variable names forwarded to active pack gates.
   """
 
   enabled: Tuple[str, ...] = ()
@@ -69,14 +80,15 @@ class TicketPacksSpec:
   paths: Tuple[str, ...] = ()
   overrides: Tuple[Tuple[str, PackOverrideSpec], ...] = ()
   waivers: Tuple[Dict[str, Any], ...] = ()
+  gate_env_allowlist: Tuple[str, ...] = ()
 
   @property
   def is_empty(self) -> bool:
     """Returns True when zero ticket-level pack entries are configured.
 
     Returns:
-      True if ``enabled``, ``disabled``, ``paths``, ``overrides``, and
-      ``waivers`` are empty.
+      True if ``enabled``, ``disabled``, ``paths``, ``overrides``, ``waivers``,
+      and ``gate_env_allowlist`` are empty.
     """
     return not (
         self.enabled
@@ -84,6 +96,7 @@ class TicketPacksSpec:
         or self.paths
         or self.overrides
         or self.waivers
+        or self.gate_env_allowlist
     )
 
   def override_for(self, pack_id: str) -> Optional[PackOverrideSpec]:
@@ -112,6 +125,8 @@ class DiscoveredPack:
     source: Precedence source (``"ticket"``, ``"path"``, ``"enabled"``, or discovery tier).
     enforcement: Effective enforcement mode (``"strict"`` or ``"advisory"``).
     include_paths: Effective tuple of ``includePaths`` glob patterns.
+    gate_env_allowlist: Effective tuple of operator-approved ambient environment
+      variable names forwarded to custom gates for this pack.
   """
 
   manifest: PackManifest
@@ -120,6 +135,7 @@ class DiscoveredPack:
   source: str
   enforcement: str = DEFAULT_PACKS_ENFORCEMENT
   include_paths: Tuple[str, ...] = ()
+  gate_env_allowlist: Tuple[str, ...] = ()
 
   @property
   def manifest_sha256(self) -> str:
@@ -135,9 +151,9 @@ class DiscoveredPack:
 
     Returns:
       Dictionary containing pack identity, paths, SHA-256 digest, source,
-      enforcement mode, and ``includePaths``.
+      enforcement mode, ``includePaths``, and optional ``gateEnvAllowlist``.
     """
-    return {
+    payload: Dict[str, Any] = {
         "id": self.manifest.id,
         "name": self.manifest.name,
         "kind": self.manifest.kind,
@@ -151,6 +167,9 @@ class DiscoveredPack:
         "enforcement": self.enforcement,
         "includePaths": list(self.include_paths),
     }
+    if self.gate_env_allowlist:
+      payload["gateEnvAllowlist"] = list(self.gate_env_allowlist)
+    return payload
 
 
 @dataclass(frozen=True)
@@ -218,8 +237,56 @@ def _parse_override_map(
           seen_inc.add(tok)
           cleaned_inc.append(tok)
       inc_paths = tuple(cleaned_inc)
-    parsed.append((pack_id, PackOverrideSpec(enforcement=enf, include_paths=inc_paths)))
+    gate_env: Tuple[str, ...] = ()
+    if "gateEnvAllowlist" in raw_entry and raw_entry.get("gateEnvAllowlist") is not None:
+      gate_env = _parse_env_allowlist_strict(
+          raw_entry.get("gateEnvAllowlist"),
+          f"overrides['{pack_id}'].gateEnvAllowlist",
+          source_label=source_label,
+      )
+    parsed.append(
+        (
+            pack_id,
+            PackOverrideSpec(
+                enforcement=enf,
+                include_paths=inc_paths,
+                gate_env_allowlist=gate_env,
+            ),
+        )
+    )
   return tuple(parsed)
+
+
+def _parse_env_allowlist_strict(
+    raw_val: object, field_name: str, *, source_label: str
+) -> Tuple[str, ...]:
+  """Validates a strict list of exact non-Make environment variable names."""
+  if raw_val is None:
+    return ()
+  if not isinstance(raw_val, list):
+    raise PackValidationError(
+        f"Invalid '{source_label}': field '{field_name}' must be a list of environment variable names."
+    )
+  items: List[str] = []
+  seen = set()
+  for idx, entry in enumerate(raw_val):
+    if not isinstance(entry, str) or not entry.strip():
+      raise PackValidationError(
+          f"Invalid '{source_label}': field '{field_name}[{idx}]' must be a non-empty environment variable name."
+      )
+    cleaned = entry.strip()
+    if not VALID_ENV_VAR_NAME_RE.fullmatch(cleaned):
+      raise PackValidationError(
+          f"Invalid '{source_label}': field '{field_name}[{idx}]' ({cleaned!r}) must match exact identifier ^[A-Za-z_][A-Za-z0-9_]*$ without wildcards."
+      )
+    if cleaned in _SANITIZED_MAKE_ENV_VARS:
+      raise PackValidationError(
+          f"Invalid '{source_label}': field '{field_name}[{idx}]' ({cleaned!r}) cannot allowlist GNU Make or Makeflow recursion variables."
+      )
+    if cleaned not in seen:
+      seen.add(cleaned)
+      items.append(cleaned)
+  return tuple(items)
 
 
 def _parse_str_list_strict(
@@ -272,9 +339,9 @@ def load_ticket_packs(
   """Loads and validates optional per-ticket pack overrides from ``ticket_packs.json``.
 
   Accepts either a JSON list of pack IDs or a JSON object with optional
-  ``enabled``, ``disabled``, ``paths``, and ``overrides`` keys. Returns an
-  empty ``TicketPacksSpec`` when ``state_dir`` or ``ticket_packs.json`` does
-  not exist.
+  ``enabled``, ``disabled``, ``paths``, ``overrides``, ``waivers``, and
+  ``gateEnvAllowlist`` keys. Returns an empty ``TicketPacksSpec`` when
+  ``state_dir`` or ``ticket_packs.json`` does not exist.
 
   Args:
     state_dir: Path to the active ``.workflow/state`` directory, or ``None``.
@@ -326,12 +393,18 @@ def load_ticket_packs(
   waivers = _parse_waiver_list(
       raw_data.get("waivers"), source_label=TICKET_PACKS_FILENAME
   )
+  gate_env_allowlist = _parse_env_allowlist_strict(
+      raw_data.get("gateEnvAllowlist"),
+      "gateEnvAllowlist",
+      source_label=TICKET_PACKS_FILENAME,
+  )
   return TicketPacksSpec(
       enabled=enabled,
       disabled=disabled,
       paths=paths,
       overrides=overrides,
       waivers=waivers,
+      gate_env_allowlist=gate_env_allowlist,
   )
 
 
@@ -508,10 +581,12 @@ def _effective_override(
     default_enforcement: str,
     config_overrides: Mapping[str, Any],
     ticket_spec: TicketPacksSpec,
-) -> Tuple[str, Tuple[str, ...]]:
-  """Computes effective enforcement mode and includePaths globs for ``pack_id``."""
+    global_gate_env_allowlist: Sequence[str] = (),
+) -> Tuple[str, Tuple[str, ...], Tuple[str, ...]]:
+  """Computes effective enforcement, includePaths, and gateEnvAllowlist for ``pack_id``."""
   enforcement = default_enforcement
   include_paths: Tuple[str, ...] = ()
+  cfg_gate_env: List[str] = []
 
   raw_cfg_ov = config_overrides.get(pack_id)
   if isinstance(raw_cfg_ov, Mapping):
@@ -525,15 +600,27 @@ def _effective_override(
           for item in cfg_inc
           if isinstance(item, str) and item.strip()
       )
+    cfg_gate_env = _normalize_env_var_allowlist(raw_cfg_ov.get("gateEnvAllowlist"))
 
+  ticket_gate_env: Tuple[str, ...] = ()
   ticket_ov = ticket_spec.override_for(pack_id)
   if ticket_ov is not None:
     if ticket_ov.enforcement is not None:
       enforcement = ticket_ov.enforcement
     if ticket_ov.include_paths:
       include_paths = ticket_ov.include_paths
+    if ticket_ov.gate_env_allowlist:
+      ticket_gate_env = ticket_ov.gate_env_allowlist
 
-  return enforcement, include_paths
+  merged_gate_env = tuple(
+      _normalize_env_var_allowlist(
+          list(global_gate_env_allowlist),
+          list(ticket_spec.gate_env_allowlist),
+          cfg_gate_env,
+          list(ticket_gate_env),
+      )
+  )
+  return enforcement, include_paths, merged_gate_env
 
 
 def resolve_stacked_packs(
@@ -625,6 +712,7 @@ def resolve_stacked_packs(
 
   roots = _discovery_roots(ctx)
   default_enf = packs_cfg["enforcement"]
+  global_gate_env = packs_cfg["gateEnvAllowlist"]
   cfg_overrides = packs_cfg["overrides"]
 
   stacked: List[DiscoveredPack] = []
@@ -646,8 +734,12 @@ def resolve_stacked_packs(
     if manifest.id in seen_active_ids:
       return
     seen_active_ids.add(manifest.id)
-    enf, inc_paths = _effective_override(
-        manifest.id, default_enf, cfg_overrides, ticket_spec
+    enf, inc_paths, gate_env_allow = _effective_override(
+        manifest.id,
+        default_enf,
+        cfg_overrides,
+        ticket_spec,
+        global_gate_env_allowlist=global_gate_env,
     )
     stacked.append(
         DiscoveredPack(
@@ -657,6 +749,7 @@ def resolve_stacked_packs(
             source=source,
             enforcement=enf,
             include_paths=inc_paths,
+            gate_env_allowlist=gate_env_allow,
         )
     )
 

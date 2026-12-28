@@ -88,6 +88,29 @@ Returns:
 
 ## Functions
 
+### `sanitize_pack_gate_env(base_env: Optional[Mapping[str, str]] = None, *, passthrough_allowlist: Optional[Iterable[str]] = None) -> Dict[str, str]`
+
+Constructs a minimal allowlisted subprocess environment for custom pack gates.
+
+Prevents ambient developer credentials, cloud keys, and API tokens from
+leaking into custom Scar Pack gate subprocesses (SCAR-LANG-PYTHON-SYS-0003).
+Retains only present keys from ``DEFAULT_PACK_GATE_ENV_ALLOWLIST`` plus any
+explicitly allowlisted valid environment variable names. Unconditionally
+excludes GNU Make recursion variables, Makeflow Makefile exports, wildcards,
+and malformed names without mutating ``base_env``.
+
+Args:
+  base_env: Optional source environment mapping. Defaults to ``os.environ``.
+  passthrough_allowlist: Optional iterable of operator-approved exact
+    environment variable names to pass through when present in ``base_env``.
+
+Returns:
+  Fresh dictionary containing only allowlisted environment entries.
+
+Raises:
+  TypeError: If ``passthrough_allowlist`` is a bare ``str``, ``bytes``, or
+    ``bytearray`` instead of an iterable of variable name strings.
+
 ### `run_pack_gates(*, ticket_files: Optional[Iterable[str]] = None, phase: str = 'diff', activation: Optional[PackActivationResult] = None, waived_gates: Optional[Mapping[Tuple[str, str], str]] = None, config: Optional[Mapping[str, Any]] = None, state_dir: Optional[Union[str, os.PathLike]] = None, workspace_dir: Optional[str] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, context: Optional[PathContext] = None, env: Optional[Mapping[str, str]] = None) -> PackGateSuiteResult`
 
 Executes custom deterministic gates for active matching Scar Packs.

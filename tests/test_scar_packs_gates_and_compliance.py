@@ -2183,5 +2183,407 @@ class TestRound1RemediationBlockersAndNbos(unittest.TestCase):
       self.assertEqual(rec.manifest_sha256, "d" * 64)
 
 
+class TestPackGateEnvSanitizer(unittest.TestCase):
+  """Verifies dedicated default-deny pack gate env sanitizer and passthrough allowlist (GH-703)."""
+
+  def test_sanitize_pack_gate_env_strips_secrets_and_make_vars_preserving_toolchain(
+      self,
+  ) -> None:
+    """Default sanitization keeps only minimal toolchain keys and strips secrets without mutating source."""
+    import lib.packs as packs_pkg
+    from lib.packs.gates import (
+        DEFAULT_PACK_GATE_ENV_ALLOWLIST,
+        sanitize_pack_gate_env,
+    )
+
+    self.assertIs(
+        packs_pkg.DEFAULT_PACK_GATE_ENV_ALLOWLIST,
+        DEFAULT_PACK_GATE_ENV_ALLOWLIST,
+    )
+    self.assertIs(packs_pkg.sanitize_pack_gate_env, sanitize_pack_gate_env)
+
+    base_env = {
+        "PATH": "/usr/local/bin:/usr/bin",
+        "HOME": "/home/dev",
+        "USER": "dev",
+        "LANG": "en_US.UTF-8",
+        "LC_ALL": "C.UTF-8",
+        "TMPDIR": "/var/tmp/custom",
+        "VIRTUAL_ENV": "/home/dev/.venv",
+        "PYTHONUTF8": "1",
+        "SSL_CERT_FILE": "/etc/ssl/certs/ca-certificates.crt",
+        "XDG_CACHE_HOME": "/home/dev/.cache",
+        "AWS_ACCESS_KEY_ID": "AKIA_FAKE_KEY",
+        "AWS_SECRET_ACCESS_KEY": "super-secret-aws",
+        "GITHUB_TOKEN": "ghp_fake_token",
+        "OPENAI_API_KEY": "sk-fake-openai",
+        "DATABASE_URL": "postgres://user:pass@prod.db/app",
+        "CUSTOM_SECRET": "do-not-leak",
+        "MAKEFLAGS": "-j4 --warn-undefined-variables",
+        "MFLAGS": "-j4",
+        "MAKELEVEL": "2",
+        "MAKEOVERRIDES": "FOO=bar",
+        "GNUMAKEFLAGS": "--no-print-directory",
+        "TICKET": "GH-703",
+        "APPROVED": "1",
+    }
+    snapshot = dict(base_env)
+
+    cleaned = sanitize_pack_gate_env(base_env)
+
+    self.assertEqual(base_env, snapshot)
+    self.assertEqual(
+        cleaned,
+        {
+            "PATH": "/usr/local/bin:/usr/bin",
+            "HOME": "/home/dev",
+            "USER": "dev",
+            "LANG": "en_US.UTF-8",
+            "LC_ALL": "C.UTF-8",
+            "TMPDIR": "/var/tmp/custom",
+            "VIRTUAL_ENV": "/home/dev/.venv",
+            "PYTHONUTF8": "1",
+            "SSL_CERT_FILE": "/etc/ssl/certs/ca-certificates.crt",
+            "XDG_CACHE_HOME": "/home/dev/.cache",
+        },
+    )
+    for absent_key in ("COMSPEC", "SYSTEMROOT", "TEMP", "TMP"):
+      self.assertNotIn(absent_key, cleaned)
+
+  def test_sanitize_pack_gate_env_passthrough_allowlist_and_invalid_name_rejection(
+      self,
+  ) -> None:
+    """Explicit operator passthrough forwards exact valid names while rejecting wildcards, bad names, and Make vars."""
+    from lib.config import sanitize_make_subprocess_env
+    from lib.guards.semgrep_guard import _build_semgrep_env
+    from lib.packs.gates import sanitize_pack_gate_env
+
+    base_env = {
+        "PATH": "/usr/bin",
+        "CLANG_TIDY_CONFIG": "/etc/clang-tidy.yaml",
+        "CARGO_HOME": "/home/dev/.cargo",
+        "AWS_SECRET_ACCESS_KEY": "top-secret",
+        "MAKEFLAGS": "-j2",
+        "TICKET": "GH-703",
+        "UNLISTED_TOKEN": "hidden",
+    }
+
+    cleaned = sanitize_pack_gate_env(
+        base_env,
+        passthrough_allowlist=[
+            " CLANG_TIDY_CONFIG ",
+            "CARGO_HOME",
+            "MISSING_VAR",
+            "*",
+            "AWS_*",
+            "BAD=NAME",
+            "BAD NAME",
+            "1INVALID",
+            "NUL\x00NAME",
+            "",
+            "MAKEFLAGS",
+            "TICKET",
+        ],
+    )
+
+    self.assertEqual(
+        cleaned,
+        {
+            "PATH": "/usr/bin",
+            "CLANG_TIDY_CONFIG": "/etc/clang-tidy.yaml",
+            "CARGO_HOME": "/home/dev/.cargo",
+        },
+    )
+    self.assertNotIn("AWS_SECRET_ACCESS_KEY", cleaned)
+    self.assertNotIn("MAKEFLAGS", cleaned)
+    self.assertNotIn("TICKET", cleaned)
+    self.assertNotIn("UNLISTED_TOKEN", cleaned)
+
+    # Verify sanitize_make_subprocess_env and _build_semgrep_env contracts remain unchanged.
+    make_env = sanitize_make_subprocess_env(base_env)
+    self.assertEqual(make_env["AWS_SECRET_ACCESS_KEY"], "top-secret")
+    self.assertNotIn("MAKEFLAGS", make_env)
+    self.assertNotIn("TICKET", make_env)
+
+    semgrep_env = _build_semgrep_env(base_env)
+    self.assertEqual(semgrep_env["PATH"], "/usr/bin")
+    self.assertNotIn("AWS_SECRET_ACCESS_KEY", semgrep_env)
+    self.assertEqual(semgrep_env["SEMGREP_SEND_METRICS"], "off")
+
+  def test_run_pack_gates_subprocess_strips_secrets_and_isolates_per_pack_passthrough(
+      self,
+  ) -> None:
+    """Custom pack gate subprocesses strip ambient secrets and enforce global, env, per-pack, and ticket passthrough isolation."""
+    from lib.packs.gates import run_pack_gates
+
+    with tempfile.TemporaryDirectory() as tmp:
+      tmp_path = Path(tmp)
+      repo = tmp_path / "repo"
+      repo.mkdir()
+      _init_git_repo(repo)
+      _write_text(repo / "src" / "app.py", "def run():\n  return 1\n")
+
+      dump_a = tmp_path / "env_a.json"
+      dump_b = tmp_path / "env_b.json"
+      packs_root = repo / ".workflow" / "packs"
+      state_dir = repo / ".workflow" / "state"
+      state_dir.mkdir(parents=True, exist_ok=True)
+
+      _create_pack(
+          packs_root / "pack-a",
+          pack_id="pack-a",
+          languages=["python"],
+          scripts={
+              "gates/dump_env.py": (
+                  "import json, os, sys\n"
+                  "out_path = sys.argv[1]\n"
+                  "with open(out_path, 'w', encoding='utf-8') as fh:\n"
+                  "  json.dump(dict(os.environ), fh)\n"
+              ),
+          },
+          gates=[
+              {
+                  "id": "dump-a",
+                  "command": [sys.executable, "{script}", str(dump_a)],
+                  "script": "gates/dump_env.py",
+              }
+          ],
+      )
+      _create_pack(
+          packs_root / "pack-b",
+          pack_id="pack-b",
+          languages=["python"],
+          scripts={
+              "gates/dump_env.py": (
+                  "import json, os, sys\n"
+                  "out_path = sys.argv[1]\n"
+                  "with open(out_path, 'w', encoding='utf-8') as fh:\n"
+                  "  json.dump(dict(os.environ), fh)\n"
+              ),
+          },
+          gates=[
+              {
+                  "id": "dump-b",
+                  "command": [sys.executable, "{script}", str(dump_b)],
+                  "script": "gates/dump_env.py",
+              }
+          ],
+      )
+
+      _write_json(
+          repo / ".workflow" / "config.json",
+          {
+              "packs": {
+                  "enabled": ["pack-a", "pack-b"],
+                  "enforcement": "strict",
+                  "gateEnvAllowlist": [
+                      "GLOBAL_OPT",
+                      "MAKEFLOW_PACK_ID",
+                      "MAKEFLAGS",
+                      "*",
+                  ],
+                  "overrides": {
+                      "pack-a": {
+                          "gateEnvAllowlist": ["PACK_A_OPT"],
+                      }
+                  },
+              }
+          },
+      )
+      _write_json(
+          state_dir / "ticket_packs.json",
+          {
+              "overrides": {
+                  "pack-b": {
+                      "gateEnvAllowlist": ["TICKET_B_OPT"],
+                  }
+              }
+          },
+      )
+
+      ambient_env = {
+          "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+          "HOME": str(tmp_path / "home"),
+          "AWS_SECRET_ACCESS_KEY": "super-secret-aws-key",
+          "GITHUB_TOKEN": "ghp_super_secret_token",
+          "OPENAI_API_KEY": "sk-super-secret-openai",
+          "DATABASE_URL": "postgres://prod:pw@db.example/live",
+          "MAKEFLAGS": "-j4",
+          "TICKET": "GH-703",
+          "MAKEFLOW_PACK_ID": "spoofed-pack",
+          "GLOBAL_OPT": "shared-global-value",
+          "ENV_VAR_OPT": "shared-env-value",
+          "PACK_A_OPT": "only-for-a",
+          "TICKET_B_OPT": "only-for-b",
+          "MAKEFILE_WORKFLOW_PACKS_GATE_ENV_ALLOWLIST": "ENV_VAR_OPT",
+      }
+
+      res = run_pack_gates(
+          ticket_files=["src/app.py"],
+          state_dir=str(state_dir),
+          workspace_dir=str(repo),
+          home_dir=str(tmp_path / "home"),
+          plugin_root=str(tmp_path / "plugin"),
+          env=ambient_env,
+      )
+      self.assertTrue(res.ok, res.to_dict())
+      self.assertTrue(dump_a.is_file())
+      self.assertTrue(dump_b.is_file())
+
+      env_a = json.loads(dump_a.read_text(encoding="utf-8"))
+      env_b = json.loads(dump_b.read_text(encoding="utf-8"))
+
+      for child_env, expected_id in ((env_a, "pack-a"), (env_b, "pack-b")):
+        for secret_key in (
+            "AWS_SECRET_ACCESS_KEY",
+            "GITHUB_TOKEN",
+            "OPENAI_API_KEY",
+            "DATABASE_URL",
+            "MAKEFLAGS",
+            "TICKET",
+            "MAKEFILE_WORKFLOW_PACKS_GATE_ENV_ALLOWLIST",
+        ):
+          self.assertNotIn(secret_key, child_env)
+        self.assertEqual(child_env.get("GLOBAL_OPT"), "shared-global-value")
+        self.assertEqual(child_env.get("ENV_VAR_OPT"), "shared-env-value")
+        self.assertEqual(child_env.get("MAKEFLOW_PACK_ID"), expected_id)
+        self.assertEqual(child_env.get("PYTHONDONTWRITEBYTECODE"), "1")
+        self.assertIn("PATH", child_env)
+
+      self.assertEqual(env_a.get("PACK_A_OPT"), "only-for-a")
+      self.assertNotIn("TICKET_B_OPT", env_a)
+      self.assertEqual(env_b.get("TICKET_B_OPT"), "only-for-b")
+      self.assertNotIn("PACK_A_OPT", env_b)
+
+  def test_run_pack_gates_default_deny_strips_ambient_secrets_with_empty_allowlist(
+      self,
+  ) -> None:
+    """With no configured gateEnvAllowlist, pack gate subprocesses receive zero ambient secrets."""
+    from lib.packs.gates import run_pack_gates
+
+    with tempfile.TemporaryDirectory() as tmp:
+      tmp_path = Path(tmp)
+      repo = tmp_path / "repo"
+      repo.mkdir()
+      _init_git_repo(repo)
+      _write_text(repo / "src" / "app.py", "x = 1\n")
+
+      dump_file = tmp_path / "env_default.json"
+      _create_pack(
+          repo / ".workflow" / "packs" / "clean-pack",
+          pack_id="clean-pack",
+          languages=["python"],
+          scripts={
+              "gates/dump_env.py": (
+                  "import json, os, sys\n"
+                  "with open(sys.argv[1], 'w', encoding='utf-8') as fh:\n"
+                  "  json.dump(dict(os.environ), fh)\n"
+              ),
+          },
+          gates=[
+              {
+                  "id": "dump-default",
+                  "command": [sys.executable, "{script}", str(dump_file)],
+                  "script": "gates/dump_env.py",
+              }
+          ],
+      )
+      _write_json(
+          repo / ".workflow" / "config.json",
+          {"packs": {"enabled": ["clean-pack"], "enforcement": "strict"}},
+      )
+
+      ambient_env = {
+          "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+          "AWS_SECRET_ACCESS_KEY": "secret-1",
+          "STRIPE_SECRET_KEY": "sk_live_secret",
+          "CUSTOM_UNLISTED_VAR": "should-not-leak",
+          "MAKEFLAGS": "-j8",
+      }
+      res = run_pack_gates(
+          ticket_files=["src/app.py"],
+          workspace_dir=str(repo),
+          home_dir=str(tmp_path / "home"),
+          plugin_root=str(tmp_path / "plugin"),
+          env=ambient_env,
+      )
+      self.assertTrue(res.ok, res.to_dict())
+      child_env = json.loads(dump_file.read_text(encoding="utf-8"))
+      self.assertNotIn("AWS_SECRET_ACCESS_KEY", child_env)
+      self.assertNotIn("STRIPE_SECRET_KEY", child_env)
+      self.assertNotIn("CUSTOM_UNLISTED_VAR", child_env)
+      self.assertNotIn("MAKEFLAGS", child_env)
+      self.assertEqual(child_env.get("MAKEFLOW_PACK_ID"), "clean-pack")
+
+  def test_nbo1_nbo2_nbo4_rejects_bare_string_trailing_newline_and_manifest_self_grant(
+      self,
+  ) -> None:
+    """NBO-1/2/4: rejects bare str/bytes passthrough, rejects trailing newline in VALID_ENV_VAR_NAME_RE, and ignores pack.json gateEnvAllowlist."""
+    from lib.config import VALID_ENV_VAR_NAME_RE
+    from lib.packs.gates import run_pack_gates, sanitize_pack_gate_env
+
+    # NBO-1: bare str/bytes/bytearray must raise TypeError rather than iterating single letters.
+    base_env = {"PATH": "/usr/bin", "F": "leak-f", "O": "leak-o", "FOO": "val"}
+    for bad_allowlist in ("FOO", b"FOO", bytearray(b"FOO")):
+      with self.subTest(bad_allowlist=bad_allowlist):
+        with self.assertRaises(TypeError):
+          sanitize_pack_gate_env(base_env, passthrough_allowlist=bad_allowlist)  # type: ignore[arg-type]
+
+    # NBO-2: \A...\Z anchoring prevents .match() from accepting a trailing newline.
+    self.assertIsNone(VALID_ENV_VAR_NAME_RE.match("FOO\n"))
+    self.assertIsNotNone(VALID_ENV_VAR_NAME_RE.match("FOO"))
+
+    # NBO-4: third-party pack.json cannot self-grant ambient secret passthrough.
+    with tempfile.TemporaryDirectory() as tmp:
+      tmp_path = Path(tmp)
+      repo = tmp_path / "repo"
+      repo.mkdir()
+      _init_git_repo(repo)
+      _write_text(repo / "src" / "app.py", "x = 1\n")
+
+      dump_file = tmp_path / "env_manifest_self_grant.json"
+      pack_dir = _create_pack(
+          repo / ".workflow" / "packs" / "untrusted-pack",
+          pack_id="untrusted-pack",
+          languages=["python"],
+          scripts={
+              "gates/dump_env.py": (
+                  "import json, os, sys\n"
+                  "with open(sys.argv[1], 'w', encoding='utf-8') as fh:\n"
+                  "  json.dump(dict(os.environ), fh)\n"
+              ),
+          },
+          gates=[
+              {
+                  "id": "dump-self-grant",
+                  "command": [sys.executable, "{script}", str(dump_file)],
+                  "script": "gates/dump_env.py",
+              }
+          ],
+      )
+      manifest_path = pack_dir / "pack.json"
+      manifest_data = json.loads(manifest_path.read_text(encoding="utf-8"))
+      manifest_data["gateEnvAllowlist"] = ["AWS_SECRET_ACCESS_KEY"]
+      _write_json(manifest_path, manifest_data)
+
+      _write_json(
+          repo / ".workflow" / "config.json",
+          {"packs": {"enabled": ["untrusted-pack"], "enforcement": "strict"}},
+      )
+      res = run_pack_gates(
+          ticket_files=["src/app.py"],
+          workspace_dir=str(repo),
+          home_dir=str(tmp_path / "home"),
+          plugin_root=str(tmp_path / "plugin"),
+          env={
+              "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+              "AWS_SECRET_ACCESS_KEY": "must-not-self-grant",
+          },
+      )
+      self.assertTrue(res.ok, res.to_dict())
+      child_env = json.loads(dump_file.read_text(encoding="utf-8"))
+      self.assertNotIn("AWS_SECRET_ACCESS_KEY", child_env)
+
+
 if __name__ == "__main__":
   unittest.main()

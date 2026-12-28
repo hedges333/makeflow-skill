@@ -209,9 +209,11 @@
     "paths": [],
     "$comment_enforcement": "Default mode: 'strict' or 'advisory'",
     "enforcement": "advisory",
-    "$comment_overrides": "Per-pack enforcement and includePaths overrides",
+    "$comment_gateEnvAllowlist": "Extra ambient env vars passed to pack gates",
+    "gateEnvAllowlist": [],
+    "$comment_overrides": "Per-pack enforcement, paths, and env allowlist",
     "overrides": {
-      "$comment": "Per-pack enforcement and includePaths overrides"
+      "$comment": "Per-pack enforcement, paths, and env allowlist"
     }
   }
 }

@@ -71,6 +71,13 @@ Returns the effective ``includePaths`` glob tuple.
 Returns:
   Tuple of normalized POSIX glob pattern strings.
 
+#### `ActivePack.gate_env_allowlist(self) -> Tuple[str, ...]`
+
+Returns the effective operator-approved gate env passthrough allowlist.
+
+Returns:
+  Tuple of validated ambient environment variable names permitted for this pack.
+
 #### `ActivePack.to_dict(self) -> Dict[str, Any]`
 
 Serializes the active pack for downstream verification receipts and consumers.

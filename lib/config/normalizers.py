@@ -9,6 +9,7 @@ without touching ``os.environ``.
 import copy
 import math
 import os
+import re
 from typing import Mapping, Optional
 
 from lib.config.defaults import (
@@ -55,6 +56,7 @@ from lib.config.defaults import (
     PACKS_DISABLED_ENV_VAR,
     PACKS_ENABLED_ENV_VAR,
     PACKS_ENFORCEMENT_ENV_VAR,
+    PACKS_GATE_ENV_ALLOWLIST_ENV_VAR,
     PACKS_PATHS_ENV_VAR,
     RELEASE_PROMPT_ON_FINISH_ENV_VAR,
     REVIEW_AUTO_REMEDIATE_ENV_VAR,
@@ -92,7 +94,33 @@ from lib.config.defaults import (
     _CI_BOOL_DEFAULTS,
     _CI_FIELD_SPECS,
     _CI_STR_DEFAULTS,
+    _SANITIZED_MAKE_ENV_VARS,
 )
+
+VALID_ENV_VAR_NAME_RE = re.compile(r"\A[A-Za-z_][A-Za-z0-9_]*\Z")
+
+
+def _normalize_env_var_allowlist(*lists):
+  """Unions valid exact environment variable names while rejecting wildcards and Make vars."""
+  result = []
+  seen = set()
+  for raw_list in lists:
+    if not isinstance(raw_list, (list, tuple)):
+      continue
+    for item in raw_list:
+      if not isinstance(item, str):
+        continue
+      cleaned = item.strip()
+      if (
+          not cleaned
+          or not VALID_ENV_VAR_NAME_RE.fullmatch(cleaned)
+          or cleaned in _SANITIZED_MAKE_ENV_VARS
+      ):
+        continue
+      if cleaned not in seen:
+        seen.add(cleaned)
+        result.append(cleaned)
+  return result
 
 
 def _parse_int_min(val, default, min_val):
@@ -1143,6 +1171,10 @@ def _normalize_packs_overrides(raw_overrides):
       inc_paths = _union_str_lists(raw_entry.get("includePaths"))
       if inc_paths:
         entry["includePaths"] = inc_paths
+    if "gateEnvAllowlist" in raw_entry:
+      env_allow = _normalize_env_var_allowlist(raw_entry.get("gateEnvAllowlist"))
+      if env_allow:
+        entry["gateEnvAllowlist"] = env_allow
     if entry:
       normalized[cleaned_id] = copy.deepcopy(entry)
   return normalized
@@ -1160,12 +1192,16 @@ def _normalize_packs_config(raw_packs, home_dir=None):
     cleaned_enf = raw_enf.strip().lower()
     if cleaned_enf in VALID_PACKS_ENFORCEMENT_MODES:
       enforcement = cleaned_enf
+  gate_env_allowlist = _normalize_env_var_allowlist(
+      packs_dict.get("gateEnvAllowlist")
+  )
   overrides = _normalize_packs_overrides(packs_dict.get("overrides"))
   return {
       "enabled": enabled,
       "disabled": disabled,
       "paths": paths,
       "enforcement": enforcement,
+      "gateEnvAllowlist": gate_env_allowlist,
       "overrides": overrides,
   }
 
@@ -1200,4 +1236,14 @@ def _apply_packs_env_overrides(
     if cleaned_enf in VALID_PACKS_ENFORCEMENT_MODES:
       packs_cfg["enforcement"] = cleaned_enf
       applied.append((PACKS_ENFORCEMENT_ENV_VAR, cleaned_enf))
+  env_gate_allow = _normalize_env_var_allowlist(
+      _parse_csv_env(PACKS_GATE_ENV_ALLOWLIST_ENV_VAR, env=source)
+  )
+  if env_gate_allow:
+    packs_cfg["gateEnvAllowlist"] = _normalize_env_var_allowlist(
+        env_gate_allow, packs_cfg.get("gateEnvAllowlist")
+    )
+    applied.append(
+        (PACKS_GATE_ENV_ALLOWLIST_ENV_VAR, ",".join(env_gate_allow))
+    )
   return applied
