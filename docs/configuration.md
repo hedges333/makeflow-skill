@@ -404,13 +404,34 @@ Makeflow configures Git forges and issue trackers independently. Both settings d
 - `forge.host`: Sets an optional forge host override for self-hosted instances.
 - `forge.edition`: Sets the GitLab edition (`"ce"` default or `"ee"`). Override with `MAKEFILE_WORKFLOW_FORGE_EDITION`.
 - `forge.tokenEnvVar`: Names an optional environment variable holding the forge API token (defaults to `"GITLAB_TOKEN"` for GitLab).
-- `tracker.provider`: Selects the issue tracker (`"auto"`, `"github"`, `"gitlab"`, `"local"`, or a registered custom tracker).
-- `tracker.baseUrl`: Sets an optional base URL for an external tracker API.
-- `tracker.project`: Sets an optional project key or GitLab subgroup path for an external tracker.
-- `tracker.tokenEnvVar`: Names an optional environment variable holding the tracker API token.
+- `tracker.provider`: Selects the issue tracker (`"auto"`, `"github"`, `"gitlab"`, `"openproject"`, `"local"`, or a registered custom tracker).
+- `tracker.baseUrl`: Sets an optional base URL for an external tracker API (for example `"https://openproject.example.com"`).
+- `tracker.project`: Sets an optional project key, OpenProject project slug, or GitLab subgroup path for an external tracker.
+- `tracker.tokenEnvVar`: Names an optional environment variable holding the tracker API token (defaults to `"OPENPROJECT_API_TOKEN"` for OpenProject).
 - `tracker.enableRemoteClaims`: Opts in to non-force `refs/makeflow/claims/local-<N>` claim refs on `origin` (default `false`). Target 10 intake publishes the claim ref, and `release-intake` or ticket closeout deletes it.
+- `tracker.options`: Stores provider-specific scalar options without bloating top-level config. OpenProject reads `inProgressStatus`, `closedStatus`, `defaultType`, and `pageSize` from `tracker.options`.
 
 In `"auto"` mode, Makeflow detects `"github"` when `origin` points to `github.com` and `gh` is available. It detects `"gitlab"` when `origin` points to an authenticated GitLab instance (`glab auth status` or `GITLAB_TOKEN` against `/api/v4/version`). Otherwise, it falls back to `"pure_git"` and `"local"`.
+
+Example OpenProject configuration paired with any Git forge:
+
+```json
+{
+  "tracker": {
+    "provider": "openproject",
+    "baseUrl": "https://openproject.example.com",
+    "project": "my-project",
+    "tokenEnvVar": "OPENPROJECT_API_TOKEN",
+    "options": {
+      "inProgressStatus": "In progress",
+      "closedStatus": "Closed",
+      "defaultType": "Task"
+    }
+  }
+}
+```
+
+Keep API tokens strictly in environment variables (`export OPENPROJECT_API_TOKEN=...`). Never store API tokens in `.workflow/config.json`. Use `python3 scripts/tracker.py` for deterministic `view`, `list`, `search`, `create`, `claim`, and `close` commands.
 
 ---
 

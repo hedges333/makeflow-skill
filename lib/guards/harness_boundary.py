@@ -179,9 +179,12 @@ HARNESS_INTERNAL_RELPATHS: FrozenSet[str] = frozenset({
     "lib/ticket_state.py",
     "lib/trackers/__init__.py",
     "lib/trackers/base.py",
+    "lib/trackers/cli.py",
     "lib/trackers/github.py",
     "lib/trackers/gitlab.py",
+    "lib/trackers/http_client.py",
     "lib/trackers/local.py",
+    "lib/trackers/openproject.py",
     "lib/trackers/registry.py",
     "lib/workspace_mutex.py",
 })

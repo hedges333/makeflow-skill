@@ -36,6 +36,7 @@ When the user provides a task description, issue number, or issue URL, run these
    - GitHub Feature (`#<number>` or `GH-<number>`): `feat/<number>-<slug>`, for example `feat/101-csv-export`. Ticket ID is `GH-<number>`.
    - General GitHub Issue (`#<number>` or `GH-<number>`): `ticket/<number>-<slug>`, for example `ticket/55-upgrade-deps`. Ticket ID is `GH-<number>`.
    - GitLab Issue (`GL-<iid>`): `feat/gl-<iid>-<slug>` or `fix/gl-<iid>-<slug>`, for example `feat/gl-42-cache`. Bare `feat/<iid>-<slug>` also resolves to `GL-<iid>` when GitLab is active.
+   - OpenProject Work Package (`OP-<N>`): `feat/op-<N>-<slug>` or `fix/op-<N>-<slug>`, for example `feat/op-42-sync`. Ticket ID is `OP-<N>`.
    - Ad-hoc Chat Task / Pure Git Session (no external tracker): Allocate the next ID with `python3 scripts/local_tickets.py next-id`. Use `feat/local-<N>-<slug>` or `fix/local-<N>-<slug>`. Ticket ID is `LOCAL-<N>`. Never use bare integers for local branches.
 8. Format `<slug>` with lowercase letters, digits, and single hyphens (`[a-z0-9-]`), up to 40 characters.
 9. Verify structured ticket metadata exists in `<workspace>/.workflow/state/10_ticket.json`. Optionally write consolidated discussion notes to `<workspace>/.workflow/state/10_ticket.md`.
@@ -88,10 +89,11 @@ Use these commands to inspect or clear ticket locks:
 
 ### Intake Blocker Detection and Operator Interview
 
-During Target 10 intake, Makeflow checks for blocking GitHub, GitLab, and local tickets.
+During Target 10 intake, Makeflow checks for blocking GitHub, GitLab, OpenProject, and local tickets.
 A blocker is an unresolved upstream issue.
 For GitHub issues, Makeflow inspects `issueDependenciesSummary` and `blockedBy` nodes through the GitHub GraphQL API.
 For GitLab CE issues, Makeflow inspects `/issues/:iid/links` for `is_blocked_by` entries when present. It degrades cleanly on CE instances by checking `Blocked by: #<iid>` description lines and the `blocked` label.
+For OpenProject work packages, Makeflow inspects `/api/v3/work_packages/{id}/relations` for upstream `blocks`, `blocked`, `precedes`, and `follows` links where the blocker status has `isClosed` set to `false`.
 For local tickets, Makeflow inspects the `blocked_by` list in `.workflow/tickets/<ID>.json`.
 
 If open blockers exist, intake halts with exit code 2 and emits reflex `INTAKE_DEPENDENCY_BLOCKED`.
@@ -110,7 +112,7 @@ Before you launch the archaeology worker, interview the human operator with two 
 
 When the user asks what to work on next, run these steps:
 
-1. Query open issues from the tracker with `gh issue list` or `python3 scripts/local_tickets.py list`.
+1. Query open issues from the tracker with `gh issue list`, `python3 scripts/local_tickets.py list`, or `python3 scripts/tracker.py list`.
 2. Exclude issues that already have an active branch, lock, or assignee.
 3. Sort open items by priority label (`P0`, `P1`, `P2`, `P3`, then unlabeled).
 4. For large backlogs or complex candidates, print the full candidate list in plain chat and stop (`tool_calls: []`).

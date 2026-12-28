@@ -77,7 +77,7 @@ Reviewed-by: adversarial-critic
 ```
 
 > [!WARNING]
-> Never use `closes #<N>`, `Closes #<N>`, `fixes #<N>`, or bare `#<N>` on local session commits. Remote git hosting services treat bare `#<N>` as an issue reference. Pushing a local commit with `closes #<N>` will trigger webhooks that accidentally close unrelated remote issues. Explicitly forbid auto-closing syntax on all local session commits.
+> Never use `closes #<N>`, `Closes #<N>`, `fixes #<N>`, or bare `#<N>` on local session or decoupled external tracker commits. Remote git hosting services treat bare `#<N>` as an issue reference. Pushing a commit with `closes #<N>` triggers webhooks that close unrelated remote issues. Use `Ticket: LOCAL-<N>` for local tasks and `Ticket: OP-<N>` for OpenProject work packages. Close OpenProject work packages explicitly at Target 80 or Target 90 with `python3 scripts/tracker.py close --ticket OP-<N> --comment "<summary>"`.
 
 ### 2.3 Two-Line Changed Files Structure
 

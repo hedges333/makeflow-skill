@@ -43,7 +43,15 @@ class TestForgeAndTrackerConfig(unittest.TestCase):
           k: v for k, v in cfg["forge"].items() if not k.startswith("$comment")
       }
       tracker_values = {
-          k: v
+          k: (
+              {
+                  ok: ov
+                  for ok, ov in v.items()
+                  if not ok.startswith("$comment")
+              }
+              if k == "options" and isinstance(v, dict)
+              else v
+          )
           for k, v in cfg["tracker"].items()
           if not k.startswith("$comment")
       }
@@ -59,6 +67,7 @@ class TestForgeAndTrackerConfig(unittest.TestCase):
               "project": "",
               "tokenEnvVar": "",
               "enableRemoteClaims": False,
+              "options": {},
           },
       )
 
@@ -118,6 +127,7 @@ class TestForgeAndTrackerConfig(unittest.TestCase):
               "project": "CORE",
               "tokenEnvVar": "TRACKER_TOKEN",
               "enableRemoteClaims": True,
+              "options": {},
           },
       )
 
@@ -151,6 +161,7 @@ class TestForgeAndTrackerConfig(unittest.TestCase):
               "project": "ENG",
               "tokenEnvVar": "ISSUE_PAT",
               "enableRemoteClaims": False,
+              "options": {},
           },
       )
       self.assertIn("MAKEFILE_WORKFLOW_FORGE_PROVIDER=pure_git", env_cfg["envOverrides"])
@@ -204,6 +215,7 @@ class TestForgeAndTrackerConfig(unittest.TestCase):
               "project": "",
               "tokenEnvVar": "",
               "enableRemoteClaims": False,
+              "options": {},
           },
       )
 
@@ -1247,9 +1259,12 @@ class TestEndToEndExtensibilityAndGovernanceParity(unittest.TestCase):
         "lib/forges/registry.py",
         "lib/trackers/__init__.py",
         "lib/trackers/base.py",
+        "lib/trackers/cli.py",
         "lib/trackers/github.py",
         "lib/trackers/gitlab.py",
+        "lib/trackers/http_client.py",
         "lib/trackers/local.py",
+        "lib/trackers/openproject.py",
         "lib/trackers/registry.py",
     }
     self.assertTrue(expected_paths.issubset(set(CORE_GOVERNANCE_FILES)))

@@ -27,6 +27,7 @@ from lib.ticket_state import TicketStateStore
 from lib.trackers.base import IssueTrackerProvider
 from lib.trackers.registry import (
     get_tracker_provider_class,
+    resolve_ticket_id_scheme,
     resolve_tracker_provider,
 )
 
@@ -390,8 +391,42 @@ class WorkspaceMutex:
 
     mode = (hosting_mode or "").strip().upper()
     clean_ticket = (ticket_id or "").strip().upper()
-    if mode == "PURE_GIT" or clean_ticket.startswith("LOCAL-"):
-      cfg = resolve_workflow_config(workspace_dir=self.repo_root)
+    cfg = resolve_workflow_config(workspace_dir=self.repo_root)
+    if clean_ticket.startswith("LOCAL-"):
+      tracker_cfg = dict(cfg.get("tracker") or {})
+      tracker_cfg["provider"] = "local"
+      return resolve_tracker_provider(
+          repo_root=self.repo_root,
+          config={"tracker": tracker_cfg},
+          forge_provider="pure_git",
+          lock_dir=self.lock_dir,
+      )
+
+    configured_tracker = str(
+        (cfg.get("tracker") or {}).get("provider") or "auto"
+    ).strip().lower()
+    if configured_tracker and configured_tracker != "auto":
+      return resolve_tracker_provider(
+          repo_root=self.repo_root,
+          config=cfg,
+          forge_provider="pure_git" if mode == "PURE_GIT" else mode.lower(),
+          lock_dir=self.lock_dir,
+      )
+
+    matched_scheme = (
+        resolve_ticket_id_scheme(clean_ticket) if clean_ticket else None
+    )
+    if matched_scheme is not None and not matched_scheme.accepts_bare_digits:
+      tracker_cfg = dict(cfg.get("tracker") or {})
+      tracker_cfg["provider"] = matched_scheme.provider_name
+      return resolve_tracker_provider(
+          repo_root=self.repo_root,
+          config={"tracker": tracker_cfg},
+          forge_provider="pure_git" if mode == "PURE_GIT" else mode.lower(),
+          lock_dir=self.lock_dir,
+      )
+
+    if mode == "PURE_GIT":
       tracker_cfg = dict(cfg.get("tracker") or {})
       tracker_cfg["provider"] = "local"
       return resolve_tracker_provider(
@@ -404,7 +439,6 @@ class WorkspaceMutex:
     if mode != "GITHUB":
       lower_mode = mode.lower()
       if get_tracker_provider_class(lower_mode) is not None:
-        cfg = resolve_workflow_config(workspace_dir=self.repo_root)
         tracker_cfg = dict(cfg.get("tracker") or {})
         tracker_cfg["provider"] = lower_mode
         return resolve_tracker_provider(
@@ -414,7 +448,6 @@ class WorkspaceMutex:
         )
       return None
 
-    cfg = resolve_workflow_config(workspace_dir=self.repo_root)
     return resolve_tracker_provider(
         repo_root=self.repo_root,
         config=cfg,

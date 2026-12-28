@@ -11,7 +11,7 @@ import functools
 import os
 import re
 import subprocess
-from typing import Callable, Optional, TextIO
+from typing import Any, Callable, Mapping, Optional, TextIO
 
 from lib.active_state import (
     ActiveStateStore,
@@ -34,6 +34,26 @@ from lib.trackers.registry import (
 _LEFTOVER_CARD_RE = re.compile(
     r"^(?:[1-8][0-9]_.*|approved_tree\.txt|approvals\.json)$"
 )
+
+
+def _format_blocker_ref(blocker: Mapping[str, Any]) -> str:
+  """Formats an upstream blocker dict cleanly for GitHub, GitLab, OpenProject, or Local keys."""
+  raw_tid = blocker.get("ticket_id")
+  raw_num = blocker.get("number")
+  if isinstance(raw_tid, str) and raw_tid.strip():
+    key = raw_tid.strip()
+  elif isinstance(raw_num, int) and not isinstance(raw_num, bool):
+    key = f"#{raw_num}"
+  else:
+    num_str = str(raw_num or "").strip()
+    if num_str and num_str.isascii() and num_str.isdigit():
+      key = f"#{num_str}"
+    elif num_str:
+      key = num_str
+    else:
+      key = "#unknown"
+  title = blocker.get("title")
+  return f"{key} ({title})"
 
 GitRunner = Callable[..., subprocess.CompletedProcess]
 
@@ -313,9 +333,7 @@ def run_intake_gate(
         mutex.release(ticket_id)
         blockers = dep.get("open_blockers", [])
         if blockers:
-          details = ", ".join(
-              f"#{b.get('number')} ({b.get('title')})" for b in blockers
-          )
+          details = ", ".join(_format_blocker_ref(b) for b in blockers)
         else:
           details = f"{dep.get('blocking_count', 0)} open issue(s)"
         return GateFailure(
@@ -341,14 +359,27 @@ def run_intake_gate(
         refs = ", ".join(claim_res.get("refs", [])) or str(
             claim_res.get("ref") or ""
         )
+        if refs:
+          trigger_msg = (
+              f"Remote claim ref already exists for ticket {ticket_id}: {refs}."
+          )
+        else:
+          reason = str(claim_res.get("reason") or "REMOTE_CLAIM_CONFLICT")
+          assignees = ", ".join(claim_res.get("assignees") or [])
+          detail_bits = [f"reason={reason}"]
+          if assignees:
+            detail_bits.append(f"assignees=[{assignees}]")
+          if claim_res.get("error"):
+            detail_bits.append(str(claim_res["error"]))
+          trigger_msg = (
+              f"Remote claim collision detected for ticket {ticket_id} "
+              f"({', '.join(detail_bits)})."
+          )
         return GateFailure(
             scar_id="SYS-0008",
             code="REMOTE_TICKET_COLLISION",
-            trigger=(
-                f"Remote claim ref already exists for ticket {ticket_id}: "
-                f"{refs}."
-            ),
-            rejected=f"Concurrent intake on ticket {ticket_id} with remote claim ref.",
+            trigger=trigger_msg,
+            rejected=f"Concurrent intake on ticket {ticket_id} with remote claim conflict.",
             reflex="Coordinate with the active claimant or release the stale remote claim before intake.",
         )
 

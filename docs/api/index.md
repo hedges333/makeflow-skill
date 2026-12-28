@@ -6,7 +6,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 
 ## Sections
 
-- [CLI Entrypoints (`scripts/`)](scripts/index.md) (32 scripts)
+- [CLI Entrypoints (`scripts/`)](scripts/index.md) (33 scripts)
 - [MCP Server (`mcp/__init__.py`)](mcp/__init__.md): Makeflow Model Context Protocol (MCP) server package.
 - [MCP Server (`mcp/server.py`)](mcp/server.md): Makefile Workflow MCP Server.
 
@@ -142,9 +142,12 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/ticket_state.py`](lib/ticket_state.md) | Structured JSON ticket metadata modeling and persistence (GH-240). |
 | [`lib/trackers/__init__.py`](lib/trackers/__init__.md) | Pluggable issue tracker provider package (GH-314). |
 | [`lib/trackers/base.py`](lib/trackers/base.md) | Issue tracker provider base classes and immutable passive data models (GH-314). |
+| [`lib/trackers/cli.py`](lib/trackers/cli.md) | Deterministic issue tracker CLI runner using BaseScript (GH-305, SCAR-ARCH-0005). |
 | [`lib/trackers/github.py`](lib/trackers/github.md) | GitHub issue tracker provider encapsulating ``gh`` CLI and GraphQL calls (GH-314). |
 | [`lib/trackers/gitlab.py`](lib/trackers/gitlab.md) | GitLab Community Edition (CE) issue tracker provider (GH-312). |
+| [`lib/trackers/http_client.py`](lib/trackers/http_client.md) | Shared stdlib JSON/HAL+JSON HTTP transport helper for external trackers (GH-305). |
 | [`lib/trackers/local.py`](lib/trackers/local.md) | Local file-backed issue tracker provider adapting ``LocalTicketStore`` (GH-314). |
+| [`lib/trackers/openproject.py`](lib/trackers/openproject.md) | OpenProject REST API v3 HAL+JSON issue tracker provider (GH-305). |
 | [`lib/trackers/registry.py`](lib/trackers/registry.md) | Registry and auto-resolution factory for ``IssueTrackerProvider`` subclasses (GH-314). |
 | [`lib/transcript_audit.py`](lib/transcript_audit.md) | Audit raw agy transcript.jsonl logs for workflow_query_scars usage (GH-365). |
 | [`lib/workspace_mutex.py`](lib/workspace_mutex.md) | Multi-Workspace Ticket Mutual Exclusion and Collision Detection (GH-100, SCAR-SYS-0008). |

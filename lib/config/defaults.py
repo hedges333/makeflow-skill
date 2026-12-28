@@ -205,6 +205,7 @@ DEFAULT_WORKFLOW_CONFIG = {
         "project": "",
         "tokenEnvVar": "",
         "enableRemoteClaims": False,
+        "options": {},
     },
     "database": {
         "prodDatabases": [],
