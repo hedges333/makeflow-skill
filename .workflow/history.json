@@ -24007,5 +24007,133 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-620",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/620",
+    "title": "[FEAT] Optional Application and MCP Scar Packs (e.g., Blender, FreeCAD, KiCad)",
+    "request": "Add first-class applications dimension across scar storage, pack manifests, standalone mounting, and MCP queries, plus five core MCP scars, the opt-in Blender MCP reference pack, and a reusable starter template.",
+    "branch": "feat/620-application-mcp-scar-packs",
+    "subprojects": [
+      "root"
+    ],
+    "started_at": "2026-12-28T20:00:00Z",
+    "completed_at": "2026-12-29T17:33:51Z",
+    "commit_sha": "a9f497963bf7d5f7f43e2eedbaeaefc6a0dde471",
+    "pr_number": 782,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/782",
+    "closes_issue": true,
+    "tests_added": 12,
+    "scars_earned": [
+      "SCAR-TOOL-0026: Verify application and API version before running MCP tool scripts",
+      "SCAR-TOOL-0027: Save a clean checkpoint before destructive MCP operations",
+      "SCAR-TOOL-0028: Enforce explicit unit and coordinate conventions across MCP tool calls",
+      "SCAR-TOOL-0029: Confirm scene or document mutation with readback inspection after MCP calls",
+      "SCAR-TOOL-0030: Pair visual artifact verification with numeric bounds in MCP workflows"
+    ],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 6,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0009",
+          "SCAR-ARCH-0013",
+          "SCAR-DATA-0012",
+          "SCAR-DOC-0015",
+          "SCAR-DOC-0016",
+          "SCAR-GENUI-0005",
+          "SCAR-LANG-PYTHON-ARCH-0003",
+          "SCAR-LANG-PYTHON-DB-0002",
+          "SCAR-TEST-0051"
+        ],
+        "returned_not_cited": [
+          "SCAR-API-0002",
+          "SCAR-ARCH-0001",
+          "SCAR-ARCH-0010",
+          "SCAR-ARCH-0022",
+          "SCAR-DATA-0010",
+          "SCAR-DATA-0016",
+          "SCAR-DB-0001",
+          "SCAR-DB-0002",
+          "SCAR-DB-0003",
+          "SCAR-DB-0004",
+          "SCAR-DB-0005",
+          "SCAR-DB-0006",
+          "SCAR-DEP-0001",
+          "SCAR-DIR-0001",
+          "SCAR-DOC-0010",
+          "SCAR-DOC-0018",
+          "SCAR-DOC-0020",
+          "SCAR-GENUI-0001",
+          "SCAR-LANG-PYTHON-ARCH-0001",
+          "SCAR-LANG-PYTHON-ARCH-0002",
+          "SCAR-PUB-0001",
+          "SCAR-PUB-0004",
+          "SCAR-PUB-0006",
+          "SCAR-SCHEMA-0001",
+          "SCAR-SCHEMA-0002",
+          "SCAR-SCHEMA-0003",
+          "SCAR-SCHEMA-0004",
+          "SCAR-SCHEMA-0005",
+          "SCAR-SCHEMA-0006",
+          "SCAR-SCHEMA-0007",
+          "SCAR-SCHEMA-0008",
+          "SCAR-SCHEMA-0009",
+          "SCAR-SCHEMA-0010",
+          "SCAR-STORAGE-0001",
+          "SCAR-STORAGE-0005",
+          "SCAR-STORAGE-0006",
+          "SCAR-STORAGE-0017",
+          "SCAR-STORAGE-0018",
+          "SCAR-WIRE-0001"
+        ],
+        "cited_not_returned": [
+          "SCAR-ARCH-0005",
+          "SCAR-ARCH-0008",
+          "SCAR-DOC-0004",
+          "SCAR-INV-0003",
+          "SCAR-PACK-APP-MCP-0001",
+          "SCAR-PACK-BLENDER-0001",
+          "SCAR-PACK-BLENDER-0002",
+          "SCAR-PACK-BLENDER-0003",
+          "SCAR-PACK-BLENDER-0004",
+          "SCAR-PACK-BLENDER-0005",
+          "SCAR-PACK-BLENDER-0006",
+          "SCAR-PACK-BLENDER-0007",
+          "SCAR-PACK-BLENDER-0008",
+          "SCAR-PACK-BLENDER-0009",
+          "SCAR-PACK-BLENDER-0010",
+          "SCAR-PACK-BLENDER-0011",
+          "SCAR-PACK-BLENDER-0012",
+          "SCAR-PACK-BLENDER-0013",
+          "SCAR-PACK-BLENDER-0014",
+          "SCAR-PROC-0159",
+          "SCAR-SEC-0014",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0045",
+          "SCAR-TEST-0047",
+          "SCAR-TEST-0050",
+          "SCAR-TOOL-0026",
+          "SCAR-TOOL-0027",
+          "SCAR-TOOL-0028",
+          "SCAR-TOOL-0029",
+          "SCAR-TOOL-0030"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 2,
+        "conforming": 2,
+        "violations": 0
+      }
+    }
   }
 ]

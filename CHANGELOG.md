@@ -157,6 +157,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-383: Add optional visual verification subsystem study in notes/visual_verification_study.md and raise local regression timeout to 600s in .workflow/config.json.
 - GH-703: Add default-deny sanitize_pack_gate_env() helper and operator-controlled gateEnvAllowlist configuration for custom Scar Pack gates while blocking pack.json self-grants.
 - GH-305: Add OpenProject API v3 ticket tracker support with OP-<N> IDs, reusable stdlib HTTP client, tracker.options config, TrackerScript CLI, tests, and docs.
+- GH-620: Add first-class applications support for Scar Packs and MCP queries, five core MCP scars, opt-in packs/blender-mcp/, and examples/packs/application-mcp-template/.
 
 ### Changed
 
