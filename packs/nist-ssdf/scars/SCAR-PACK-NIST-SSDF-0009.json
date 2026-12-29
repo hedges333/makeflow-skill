@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-NIST-SSDF-0009",
+  "original_id": null,
+  "title": "Trace Security Code Reviews to Requirements and Document Waivers",
+  "category": "REVIEW",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reviewing diffs, security exceptions, or compliance waivers during Target 40 under NIST SSDF PW.7",
+  "wound": "Informal approvals without security checklists or auditable waivers allowed unreviewed policy bypasses into main branches.",
+  "trap": "Reviewers approve style and functionality while skipping explicit verification of security invariants and waiver approvals.",
+  "circuit_breaker": "Stop before approving a diff with undocumented security waivers or unreviewed security-sensitive paths.",
+  "reflex": "Audit diffs against the SSDF rubric and require named human approvers, rationales, and expiration dates on waivers.",
+  "socratic_probe": "Did review trace every security-sensitive diff path against the SSDF rubric? Does every compliance waiver record an approver, rationale, and expiry?",
+  "keywords": [
+    "security code review checklist",
+    "compliance waiver audit",
+    "peer review traceability",
+    "adversarial security review",
+    "ssdf code review",
+    "policy exception approval"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "NIST SP 800-218 (SSDF v1.1) - Practice PW.7 (U.S. Government Public Domain, 17 U.S.C. 105)",
+  "reference_url": "https://csrc.nist.gov/pubs/sp/800/218/final",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

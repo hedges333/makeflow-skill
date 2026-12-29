@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-NIST-SSDF-0011",
+  "original_id": null,
+  "title": "Maintain a Security Disclosure Policy and Track Dependency Advisories",
+  "category": "SEC",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Maintaining repositories, dependency inventories, or vulnerability response processes under NIST SSDF RV.1",
+  "wound": "Missing `SECURITY.md` reporting instructions and unmonitored dependencies delayed disclosure of critical vulnerabilities.",
+  "trap": "Maintainers rely on public issue trackers for security reports and neglect continuous dependency advisory checks.",
+  "circuit_breaker": "Stop if a maintained repository lacks `SECURITY.md` reporting guidance or ignores advisory scan receipts.",
+  "reflex": "Maintain a clear `SECURITY.md` disclosure policy and monitor pinned dependencies against vulnerability advisories continuously.",
+  "socratic_probe": "Does this repository publish a non-empty `SECURITY.md` disclosure policy? How are pinned dependencies monitored for new vulnerability advisories?",
+  "keywords": [
+    "security policy disclosure",
+    "security md repository",
+    "dependency vulnerability advisories",
+    "cve monitoring workflow",
+    "ssdf respond vulnerabilities",
+    "coordinated vulnerability disclosure"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "NIST SP 800-218 (SSDF v1.1) - Practice RV.1 (U.S. Government Public Domain, 17 U.S.C. 105)",
+  "reference_url": "https://csrc.nist.gov/pubs/sp/800/218/final",
+  "lifecycle": "hybrid",
+  "enforced_by": "gate:ssdf-lockfile-and-security-policy",
+  "active": 1,
+  "vetted": 1
+}

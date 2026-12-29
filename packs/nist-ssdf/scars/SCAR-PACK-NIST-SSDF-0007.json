@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-NIST-SSDF-0007",
+  "original_id": null,
+  "title": "Preserve Integrity Verification and Ban Remote Curl Pipe Shell Installers",
+  "category": "SEC",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing installer scripts, Dockerfiles, or CI steps that download external tools under NIST SSDF PW.4 and PW.5",
+  "wound": "Piping `curl | sh` or disabling TLS and signature checks executed unverified remote payloads during CI builds.",
+  "trap": "Scripts bypass certificate checks or stream installers straight into a shell to save a few lines.",
+  "circuit_breaker": "Stop if any build script pipes remote downloads into a shell or disables signature checks.",
+  "reflex": "Download installers to a file, verify expected SHA-256 checksums or signatures over TLS, and then execute.",
+  "socratic_probe": "Does this installer verify cryptographic checksums over intact TLS before executing downloaded code? Did you remove every `curl | sh` pipeline?",
+  "keywords": [
+    "install script checksum verification",
+    "tls certificate validation",
+    "package signature check",
+    "dockerfile tool installation",
+    "safe binary download",
+    "build script security"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "NIST SP 800-218 (SSDF v1.1) - Practices PW.4, PW.5 (U.S. Government Public Domain, 17 U.S.C. 105)",
+  "reference_url": "https://csrc.nist.gov/pubs/sp/800/218/final",
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:rules/generic/disabled-integrity-verification.yaml",
+  "active": 1,
+  "vetted": 1
+}

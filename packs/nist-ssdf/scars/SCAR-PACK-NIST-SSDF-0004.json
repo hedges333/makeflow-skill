@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-NIST-SSDF-0004",
+  "original_id": null,
+  "title": "Publish Verifiable Release Provenance, Checksums, and SBOM Artifacts",
+  "category": "BUILD",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Packaging releases, generating software bills of materials, or archiving build artifacts under NIST SSDF PS.2 and PS.3",
+  "wound": "Unverified release binaries without cryptographic digests or SBOM manifests prevented downstream consumers from detecting tampered builds.",
+  "trap": "Release pipelines upload bare archives without SHA-256 checksums, signatures, or machine-readable component inventories.",
+  "circuit_breaker": "Stop before publishing a release archive lacking verifiable digests or enabled SBOM receipts.",
+  "reflex": "Emit SHA-256 checksums, provenance metadata, and CycloneDX or SPDX SBOM artifacts alongside every release.",
+  "socratic_probe": "How can downstream users verify release artifact integrity? Are cryptographic checksums and SBOM metadata archived with the build?",
+  "keywords": [
+    "release artifact provenance",
+    "software bill of materials",
+    "cyclonedx spdx sbom",
+    "release sha256 checksums",
+    "artifact signing verification",
+    "supply chain attestation"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "NIST SP 800-218 (SSDF v1.1) - Practices PS.2, PS.3 (U.S. Government Public Domain, 17 U.S.C. 105)",
+  "reference_url": "https://csrc.nist.gov/pubs/sp/800/218/final",
+  "lifecycle": "hybrid",
+  "enforced_by": "gate:ssdf-sbom-and-vuln-receipt",
+  "active": 1,
+  "vetted": 1
+}

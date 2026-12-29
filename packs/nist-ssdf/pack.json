@@ -1,0 +1,107 @@
+{
+  "id": "nist-ssdf",
+  "name": "NIST SSDF (SP 800-218) Compliance Pack",
+  "kind": "compliance",
+  "version": "1.0.0",
+  "languages": [
+    "universal"
+  ],
+  "license": "Public-Domain",
+  "description": "Optional NIST Special Publication 800-218 (SSDF v1.1 Final, February 2022) compliance pack mapping PO, PS, PW, and RV practices to supply-chain Semgrep rules, deterministic gates, compiled scars, and a Target 40 critic rubric.",
+  "provenance": {
+    "standard": "NIST SP 800-218",
+    "version": "1.1",
+    "citation": "Souppaya, M., Scarfone, K., and Dodson, D. (2022). Secure Software Development Framework (SSDF) Version 1.1: Recommendations for Mitigating the Risk of Software Vulnerabilities (NIST Special Publication 800-218 / NIST SP 800-218). National Institute of Standards and Technology.",
+    "licenseNotice": "U.S. Government Public Domain (17 U.S.C. 105). Original Makeflow rules, deterministic gates, critic rubric, and scar prose.",
+    "url": "https://csrc.nist.gov/pubs/sp/800/218/final",
+    "practices": [
+      "PO.1",
+      "PO.2",
+      "PO.3",
+      "PO.4",
+      "PO.5",
+      "PS.1",
+      "PS.2",
+      "PS.3",
+      "PW.1",
+      "PW.2",
+      "PW.4",
+      "PW.5",
+      "PW.6",
+      "PW.7",
+      "PW.8",
+      "PW.9",
+      "RV.1",
+      "RV.2",
+      "RV.3"
+    ]
+  },
+  "rulesDir": "rules",
+  "criticRubric": "critic_rubric.md",
+  "gates": [
+    {
+      "id": "ssdf-lockfile-and-security-policy",
+      "command": [
+        "python3",
+        "{script}"
+      ],
+      "script": "gates/check_ssdf_hygiene.py",
+      "languages": [
+        "universal"
+      ],
+      "description": "Verifies presence of SECURITY.md (NIST SSDF RV.1) and committed pinned lockfiles for detected package ecosystems (NIST SSDF PW.4).",
+      "timeoutSeconds": 30
+    },
+    {
+      "id": "ssdf-sbom-and-vuln-receipt",
+      "command": [
+        "python3",
+        "{script}"
+      ],
+      "script": "gates/check_ssdf_receipts.py",
+      "languages": [
+        "universal"
+      ],
+      "description": "Optional NIST SSDF PS.3, PW.8, and RV.1 gate validating CycloneDX/SPDX SBOMs and SARIF/JSON vulnerability-scan receipts when enabled.",
+      "timeoutSeconds": 30
+    }
+  ],
+  "waiverPolicy": {
+    "allowed": true,
+    "requireRationale": true,
+    "requireApprover": true,
+    "maxDurationDays": 30,
+    "nonWaivableRules": [
+      "nist-ssdf-overly-broad-ci-permissions",
+      "nist-ssdf-disabled-integrity-verification"
+    ]
+  },
+  "watchlist": {
+    "upstream_repos": [],
+    "upstream_docs": [
+      {
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+      },
+      {
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/r1/ipd"
+      }
+    ],
+    "tested_versions": {
+      "python": ">=3.9",
+      "semgrep": ">=1.90.0"
+    },
+    "last_verified_at": "2026-12-29",
+    "review_cadence_days": 90,
+    "smoke_probes": [
+      {
+        "id": "python3-runtime-check",
+        "binary": "python3",
+        "args": [
+          "--version"
+        ],
+        "expect_exit_code": 0,
+        "expect_stdout_regex": "Python 3\\."
+      }
+    ]
+  }
+}

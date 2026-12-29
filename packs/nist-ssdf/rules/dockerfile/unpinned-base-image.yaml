@@ -1,0 +1,12 @@
+rules:
+  - id: nist-ssdf-unpinned-base-image
+    languages: [dockerfile]
+    severity: ERROR
+    message: "NIST SSDF (SP 800-218 PW.4): Pin container base images to an immutable '@sha256:' digest instead of ':latest' or a floating tag."
+    pattern-regex: '(?im)^\s*FROM\s+(?:--[A-Za-z0-9_-]+=\S+\s+)*(?!-)(?!scratch(?:\s|$))(?![^\s#]+@sha256:[0-9a-fA-F]{64}(?:\s|$))[^\s#-][^\s#]*[:/@][^\s#]*'
+    metadata:
+      license: Public-Domain
+      standard: NIST SP 800-218 v1.1
+      practices:
+        - PW.4
+      scar_id: SCAR-PACK-NIST-SSDF-0006

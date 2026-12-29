@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-NIST-SSDF-0006",
+  "original_id": null,
+  "title": "Pin GitHub Actions, Base Images, and Lockfiles to Immutable Digests",
+  "category": "DEP",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Adding third-party GitHub Actions, Docker base images, or package dependencies under NIST SSDF PW.4",
+  "wound": "Mutable `@main` action tags, `:latest` base images, and unlocked dependencies pulled altered upstream code into release builds.",
+  "trap": "Developers pin floating branch names or major version tags assuming upstream tags stay immutable forever.",
+  "circuit_breaker": "Stop if a workflow, Dockerfile, or package manifest references a mutable branch or floating tag.",
+  "reflex": "Pin GitHub Actions to 40-character SHAs, container images to `@sha256:` digests, and dependencies to committed lockfiles.",
+  "socratic_probe": "Are all third-party actions, base images, and package dependencies pinned to immutable digests? Could a moved upstream tag alter this build?",
+  "keywords": [
+    "pin github actions sha",
+    "dockerfile sha256 digest",
+    "dependency lockfile pinning",
+    "third party software reuse",
+    "immutable build inputs",
+    "container base image pin"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "NIST SP 800-218 (SSDF v1.1) - Practice PW.4 (U.S. Government Public Domain, 17 U.S.C. 105)",
+  "reference_url": "https://csrc.nist.gov/pubs/sp/800/218/final",
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:rules/yaml/unpinned-github-actions.yaml",
+  "active": 1,
+  "vetted": 1
+}

@@ -70,7 +70,7 @@ Keep licensed institutional prose inside private packs hosted under `packs.paths
 | :--- | :--- | :--- |
 | `IEC 62304` | Medical device software lifecycle processes | Record pack manifest SHA-256 digests and human waivers inside `approvals.json`. |
 | `HIPAA` | Protected health information (PHI) safeguards | Ban PHI logging in `rules/` and verify access boundaries in `critic_rubric.md`. |
-| `NIST SSDF` | Secure Software Development Framework (`SP 800-218`) | Public-domain federal guidance suitable for open Semgrep, gate, and receipt packs. |
+| `NIST SSDF` | Secure Software Development Framework (`SP 800-218`) | Bundled public-domain opt-in compliance pack at [`packs/nist-ssdf/`](../packs/nist-ssdf/pack.json). |
 | `PCI-DSS` | Payment card data handling and cryptography | Enforce secret redaction, TLS rules, and audit logging via strict packs. |
 
 ### Open Community Style and Security Guides
@@ -333,5 +333,39 @@ python3 scripts/scar_pack.py validate packs/godot-mcp --workspace .
 Keep bundled packs 100% clean-room MIT or permissive open-content licensed (`docs/scar-maintenance.md`).
 Never paraphrase copyleft manuals section-by-section into bundled packs.
 Mount external copyleft or proprietary packs locally through `packs.paths` or `scars.databases`.
+
+---
+
+## 7. Bundled NIST SSDF (`SP 800-218`) Compliance Pack (`packs/nist-ssdf/`)
+
+Makeflow bundles the optional public-domain compliance pack [`packs/nist-ssdf/`](../packs/nist-ssdf/pack.json) inside `{plugin_root}/packs/`.
+All normative checks anchor on NIST SP 800-218 Version 1.1 Final (February 2022).
+Covered practice groups are `PO.1` to `PO.5`, `PS.1` to `PS.3`, `PW.1` to `PW.9`, and `RV.1` to `RV.3`.
+Like every Scar Pack, `nist-ssdf` stays strictly opt-in until you enable it:
+
+```bash
+python3 scripts/scar_pack.py enable nist-ssdf --scope project --enforcement strict
+python3 scripts/scar_pack.py validate packs/nist-ssdf --workspace .
+```
+
+The `nist-ssdf` pack includes five components:
+
+1. **Supply-Chain Semgrep YAML Rules (`rules/` + `rules/tests/`)**: Flags unpinned GitHub Actions (`PW.4`, `PS.1`), `permissions: write-all` (`PS.1`), and unpinned container base images (`PW.4`). Also flags `curl | sh` installers (`PW.4`, `PS.1`) and disabled TLS or signature checks (`PW.4`, `PW.5`).
+2. **Deterministic Hygiene Gate (`ssdf-lockfile-and-security-policy`)**: Checks for a non-empty `SECURITY.md` disclosure policy (`RV.1`) and committed pinned lockfiles for detected package manifests (`PW.4`).
+3. **Optional Receipt Gate (`ssdf-sbom-and-vuln-receipt`)**: Validates CycloneDX or SPDX JSON SBOM artifacts (`PS.3`) and SARIF or JSON vulnerability receipts (`PW.8`, `RV.1`). Enable it via `.workflow/ssdf_gates.json` or allowlisted `MAKEFLOW_SSDF_*` environment variables.
+4. **12 Compiled Public-Domain Scars (`SCAR-PACK-NIST-SSDF-0001` through `0012`)**: Maps `PO`, `PS`, `PW`, and `RV` practices into Makeflow workflows with NIST SP 800-218 provenance.
+5. **Target 40 Critic Rubric and Dual Watchlist**: Anchors SSDF traceability checks plus a non-normative note on upcoming Rev. 1 `PS.4` update-delivery hygiene. The watchlist tracks both `https://csrc.nist.gov/pubs/sp/800/218/final` and `https://csrc.nist.gov/pubs/sp/800/218/r1/ipd` for `scripts/scar_pack.py check-freshness`.
+
+Enable optional SBOM and vulnerability-scan receipt verification by adding `.workflow/ssdf_gates.json`:
+
+```json
+{
+  "requireSbom": true,
+  "sbomPath": "sbom.cdx.json",
+  "requireVulnScan": true,
+  "vulnScanPath": "vuln-scan.sarif.json",
+  "failOnCritical": true
+}
+```
 
 Read [Configuration and Custom Models](configuration.md) and [Semgrep Rules and User Rulesets](semgrep.md) for related settings.
