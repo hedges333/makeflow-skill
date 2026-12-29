@@ -154,6 +154,20 @@ def disarm_autopilot_on_sync_conflict(
   return False
 
 
+def _has_verified_t70_remediation(state_dir: str) -> bool:
+  """Returns True when ``active_target.json`` proves a prior post-T70 remediation.
+
+  Fails closed (returns False) when ``state_dir`` is missing, unreadable,
+  completed, or records zero post-Target-70 remediation bounces.
+  """
+  if not state_dir or not os.path.isdir(state_dir):
+    return False
+  active = ActiveStateStore(state_dir).load()
+  if active is None or active.is_complete():
+    return False
+  return active.t70_remediation_bounces >= 1
+
+
 def check_bot_triage_autopilot_halt(
     state_dir: str,
     payload: Mapping[str, Any],
@@ -164,8 +178,11 @@ def check_bot_triage_autopilot_halt(
 
   Disarms autopilot fail-closed if CI failed, any check reported a failing
   status, ``session_status == "REMEDIATION_REQUIRED"``, reviewer changes were
-  requested, or any actionable finding exists (``action == "Accept"`` or an
-  unresolved non-``Acknowledge`` finding).
+  requested, any unresolved non-``Acknowledge`` finding exists, or any
+  ``action == "Accept"`` finding exists without verified post-Target-70
+  remediation (``resolved is True``, ``ci_status == "PASSING"``,
+  ``quiescence_satisfied is True``, ``ready_to_land is True``, and
+  ``t70RemediationBounces >= 1`` in ``active_target.json``).
 
   Args:
     state_dir: Path to ``.workflow/state``.
@@ -208,6 +225,9 @@ def check_bot_triage_autopilot_halt(
 
   if reason is None:
     findings = payload.get("findings") or ()
+    quiescence_ok = payload.get("quiescence_satisfied") is True
+    ready_to_land = payload.get("ready_to_land") is True
+    verified_remediation: Optional[bool] = None
     for item in findings:
       if not isinstance(item, Mapping):
         continue
@@ -215,8 +235,38 @@ def check_bot_triage_autopilot_halt(
       resolved = item.get("resolved") is True
       if action == "Accept":
         summary = str(item.get("summary") or "actionable finding").strip()
-        reason = f"Review bot posted actionable finding at Target 70: {summary}"
-        break
+        if not resolved:
+          reason = (
+              f"Review bot posted actionable finding at Target 70: {summary}"
+          )
+          break
+        if verified_remediation is None:
+          verified_remediation = _has_verified_t70_remediation(state_dir)
+        if not verified_remediation:
+          reason = (
+              "Review bot posted actionable finding at Target 70 without"
+              f" verified prior remediation: {summary}"
+          )
+          break
+        if ci_status != "PASSING":
+          reason = (
+              "Review bot posted resolved Accept finding while CI is not"
+              f" PASSING ({ci_status or 'UNKNOWN'}): {summary}"
+          )
+          break
+        if not quiescence_ok:
+          reason = (
+              "Review bot posted resolved Accept finding before quiescence"
+              f" completed: {summary}"
+          )
+          break
+        if not ready_to_land:
+          reason = (
+              "Review bot posted resolved Accept finding with ready_to_land"
+              f" false: {summary}"
+          )
+          break
+        continue
       if action != "Acknowledge" and not resolved:
         summary = str(item.get("summary") or "unresolved finding").strip()
         reason = f"Unresolved review finding at Target 70 ({action}): {summary}"

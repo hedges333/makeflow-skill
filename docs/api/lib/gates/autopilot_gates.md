@@ -85,8 +85,11 @@ Evaluates a normalized ``bot_triage`` payload for autopilot halt triggers.
 
 Disarms autopilot fail-closed if CI failed, any check reported a failing
 status, ``session_status == "REMEDIATION_REQUIRED"``, reviewer changes were
-requested, or any actionable finding exists (``action == "Accept"`` or an
-unresolved non-``Acknowledge`` finding).
+requested, any unresolved non-``Acknowledge`` finding exists, or any
+``action == "Accept"`` finding exists without verified post-Target-70
+remediation (``resolved is True``, ``ci_status == "PASSING"``,
+``quiescence_satisfied is True``, ``ready_to_land is True``, and
+``t70RemediationBounces >= 1`` in ``active_target.json``).
 
 Args:
   state_dir: Path to ``.workflow/state``.

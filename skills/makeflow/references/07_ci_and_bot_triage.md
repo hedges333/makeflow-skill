@@ -109,8 +109,12 @@ Makeflow preserves zero-wait sole-developer behavior by default while supporting
 
 Target 75 is a mandatory human pause gate unless verified Target 50 Post-Commit Autopilot is armed in `.workflow/state/approvals.json`.
 Under Post-Commit Autopilot, Target 70 disarms autopilot immediately if any CI check fails or `workflow_poll_ci` reports an error.
-Target 70 also disarms on `REMEDIATION_REQUIRED`, `CHANGES_REQUESTED`, unreviewed human PR comments under `ci.humanCommentPolicy: "triage"`, or any actionable bot finding (`Accept` or unresolved non-`Acknowledge`).
-When CI passes with zero actionable findings and `70_bot_triage.json` declares `ready_to_land: true`, autopilot advances `T70 -> T75 -> T80` and merges cleanly.
+Target 70 also disarms on `REMEDIATION_REQUIRED`, `CHANGES_REQUESTED`, unreviewed human PR comments under `ci.humanCommentPolicy: "triage"`, or any unresolved non-`Acknowledge` finding.
+Any `Accept` finding disarms autopilot fail-closed unless five checks pass.
+Those checks require `resolved: true`, `ci_status: "PASSING"`, `quiescence_satisfied: true`, `ready_to_land: true`, and `t70RemediationBounces >= 1` in `active_target.json`.
+Round 1 `Accept` findings always disarm autopilot.
+Autopilot stays armed for resolved prior-round `Accept` findings after green CI and preserves Target 90 regret mining.
+When CI passes with zero blocking findings and `70_bot_triage.json` declares `ready_to_land: true`, autopilot advances `T70 -> T75 -> T80` and merges cleanly.
 
 1. In GitHub mode, verify that `gh pr view` reports `mergeable: "MERGEABLE"` and `mergeStateStatus: "CLEAN"`. In GitLab mode, verify that `detailed_merge_status` reports `mergeable`, pipelines pass, and blocking discussions are resolved. In Pure Git Mode (`SCAR-GIT-0030`), verify that local test suites pass with `make all`.
 2. Print the CI summary (or local test sweep in Pure Git Mode) and resolved bot comment count in chat. Also list triaged human PR comments with author, association, and disposition (`Defer` to an issue or `Acknowledge`).
