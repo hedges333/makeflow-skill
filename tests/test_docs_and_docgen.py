@@ -862,7 +862,10 @@ class TestMakefileDocsWiringAndLiveParity(unittest.TestCase):
     for target in ("docs:", "docs-check:", "test-docs:"):
       self.assertIn(target, mk_text, f"Makefile missing '{target}'")
     self.assertIn("scripts/generate_docs.py", mk_text)
-    test_sec = mk_text.split("\ntest: test-static\n", 1)[1].split("\nsetup-venv:", 1)[0]
+    self.assertIn("\ntest: _test-body\n", mk_text)
+    test_sec = mk_text.split("\n_test-body: test-static\n", 1)[1].split(
+        "\nsetup-venv:", 1
+    )[0]
     self.assertIn("docs-check", test_sec)
 
   def test_live_repo_docs_check_passes_with_explicit_denominators(self) -> None:

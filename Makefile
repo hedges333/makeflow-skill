@@ -33,7 +33,7 @@ define STAGE_TO_DIR
 )
 endef
 
-.PHONY: all validate install uninstall install-opencode uninstall-opencode setup-venv setup-hooks test test-shard update-test-timings test-static ast-lint semgrep-check test-semgrep test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars build-scars test-scar-candidate test-manage-scars check-pack-freshness test-scar-packs test-compat test-compat-cwd test-opencode test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog test-history-ledger docs docs-check test-docs check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
+.PHONY: all validate install uninstall install-opencode uninstall-opencode setup-venv setup-hooks test _test-body test-shard update-test-timings test-static ast-lint semgrep-check test-semgrep test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars build-scars test-scar-candidate test-manage-scars check-pack-freshness test-scar-packs test-compat test-compat-cwd test-opencode test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog test-history-ledger docs docs-check test-docs check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
 
 all: test
 
@@ -420,7 +420,7 @@ test-docs:
 		--rejected "Breaking documentation tree generation, docstring compliance, or README/docs accuracy invariants." \
 		--reflex "Run $(PYTHON) -m unittest -v -f tests/test_docs_and_docgen.py, fix failing tests, and re-run make test-docs."
 
-test: test-static
+_test-body: test-static
 	@echo "Running parallel test discovery across $(TESTS_DIR) (JOBS=$(JOBS))..."
 	@run_semgrep_sep=0; \
 	if [ "$(abspath $(VENV_PYTHON))" != "$(abspath $(PYTHON))" ] && [ -f "$(TESTS_DIR)/test_semgrep_graduated_scars.py" ]; then \
@@ -455,6 +455,13 @@ test: test-static
 	@$(MAKE) -f "$(firstword $(MAKEFILE_LIST))" docs-check
 	@$(MAKE) -f "$(firstword $(MAKEFILE_LIST))" validate SKIP_SEMGREP_RULE_VALIDATE=1
 	@echo "All tests passed."
+
+ifneq (,$(filter 1 true TRUE yes YES on ON,$(MAKEFLOW_TEST_LOCK_HELD) $(MAKEFLOW_DISABLE_TEST_LOCK)))
+test: _test-body
+else
+test:
+	@$(PYTHON) "$(SCRIPTS_DIR)/with_host_lock.py" --repo-root "$(REPO_ROOT)" -- $(MAKE) -f "$(firstword $(MAKEFILE_LIST))" _test-body PYTHON="$(PYTHON)" JOBS="$(JOBS)" SHARD="$(SHARD)" TIMINGS="$(TIMINGS)" TIMINGS_FILE="$(TIMINGS_FILE)" VENV_DIR="$(VENV_DIR)" REPO_ROOT="$(REPO_ROOT)" SKIP_SEMGREP_RULE_VALIDATE="$(SKIP_SEMGREP_RULE_VALIDATE)"
+endif
 
 setup-venv:
 	@if [ ! -x "$(VENV_DIR)/bin/pip" ]; then \

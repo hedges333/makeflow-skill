@@ -39,5 +39,6 @@ Each executable script in `scripts/` is a thin wrapper that delegates to a `Base
 | `scripts/terminal_title.py` | Dynamic Terminal Title Utility CLI entrypoint (GH-73). |
 | `scripts/tracker.py` | Issue Tracker Management CLI entrypoint (GH-305). |
 | `scripts/wait_ci.py` | Background pull-request CI and bot quiescence watcher CLI entrypoint (GH-593, SCAR-ARCH-0005). |
+| `scripts/with_host_lock.py` | Host-wide atomic test lock CLI wrapper entrypoint (GH-705, SCAR-ARCH-0005). |
 | `scripts/workflow_gates.py` | Workflow Gate Validator CLI entrypoint (GH-64, GH-97). |
 | `scripts/workspace_mutex.py` | Atomic Directory-Based Mutual Exclusion Lock CLI entrypoint (SCAR-SYS-0008). |

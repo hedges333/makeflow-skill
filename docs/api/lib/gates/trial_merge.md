@@ -98,7 +98,7 @@ Returns:
   ``TrialMergeDecision`` recording pass/fail status, SHAs, delta summary,
   receipt metadata, and optional ``GateFailure``.
 
-### `run_working_tree_trial_merge(repo_root: str, *, head_sha: str, tree_hash: str, upstream_sha: str, upstream_ref: str, behind_count: int, rel_sub: str, resolved_cmd: str, timeout_seconds: float) -> TrialMergeDecision`
+### `run_working_tree_trial_merge(repo_root: str, *, head_sha: str, tree_hash: str, upstream_sha: str, upstream_ref: str, behind_count: int, rel_sub: str, resolved_cmd: str, timeout_seconds: float, extra_env: Optional[Mapping[str, str]] = None) -> TrialMergeDecision`
 
 Verifies the live working tree merged with ``upstream_sha`` in a detached worktree (GH-702).
 
@@ -121,6 +121,8 @@ Args:
   rel_sub: Normalized relative subproject path inside ``repo_root``.
   resolved_cmd: Resolved regression command string to execute.
   timeout_seconds: Positive finite timeout budget in seconds.
+  extra_env: Optional extra environment variables forwarded to the regression
+    subprocess (for example ``MAKEFLOW_TEST_LOCK_HELD=1``).
 
 Returns:
   ``TrialMergeDecision`` indicating pass or structured semantic/worktree

@@ -457,6 +457,7 @@ def _create_packaging_fixture(
       "TMPDIR": tmp_dir,
       "AGY_CALL_LOG": agy_log,
       "AGY_VALIDATE_EXIT": str(validate_exit),
+      "MAKEFLOW_DISABLE_TEST_LOCK": "1",
   }
   if with_git:
     env["GIT_CALL_LOG"] = git_log

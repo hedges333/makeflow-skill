@@ -17,7 +17,7 @@ import os
 import shutil
 import tempfile
 import time
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from lib.config import resolve_workflow_config
 from lib.gates.artifact_relock import record_artifact_sync_snapshot
@@ -768,6 +768,7 @@ def _execute_detached_trial_merge_worktree(
     scar_id: str = "GIT-0018",
     include_delta_in_trigger: bool = False,
     receipt_path: Optional[str] = None,
+    extra_env: Optional[Mapping[str, str]] = None,
 ) -> TrialMergeDecision:
   """Executes a trial-merge regression command inside an ephemeral detached worktree."""
 
@@ -957,9 +958,14 @@ def _execute_detached_trial_merge_worktree(
         remaining_timeout = eff_timeout
         if setup_cmd:
           budget_start = time.monotonic()
-          setup_proc, setup_exec_err = _run_regression_shell(
-              setup_cmd, wt_sub_dir, remaining_timeout
-          )
+          if extra_env is not None:
+            setup_proc, setup_exec_err = _run_regression_shell(
+                setup_cmd, wt_sub_dir, remaining_timeout, extra_env=extra_env
+            )
+          else:
+            setup_proc, setup_exec_err = _run_regression_shell(
+                setup_cmd, wt_sub_dir, remaining_timeout
+            )
           if setup_proc is None or setup_proc.returncode != 0:
             _clear_stale()
             setup_exit = (
@@ -1035,9 +1041,14 @@ def _execute_detached_trial_merge_worktree(
                 ),
             )
 
-        proc, exec_err = _run_regression_shell(
-            resolved_cmd, wt_sub_dir, remaining_timeout
-        )
+        if extra_env is not None:
+          proc, exec_err = _run_regression_shell(
+              resolved_cmd, wt_sub_dir, remaining_timeout, extra_env=extra_env
+          )
+        else:
+          proc, exec_err = _run_regression_shell(
+              resolved_cmd, wt_sub_dir, remaining_timeout
+          )
       finally:
         _cleanup_worktree()
 
@@ -1117,6 +1128,7 @@ def run_working_tree_trial_merge(
     rel_sub: str,
     resolved_cmd: str,
     timeout_seconds: float,
+    extra_env: Optional[Mapping[str, str]] = None,
 ) -> TrialMergeDecision:
   """Verifies the live working tree merged with ``upstream_sha`` in a detached worktree (GH-702).
 
@@ -1139,6 +1151,8 @@ def run_working_tree_trial_merge(
     rel_sub: Normalized relative subproject path inside ``repo_root``.
     resolved_cmd: Resolved regression command string to execute.
     timeout_seconds: Positive finite timeout budget in seconds.
+    extra_env: Optional extra environment variables forwarded to the regression
+      subprocess (for example ``MAKEFLOW_TEST_LOCK_HELD=1``).
 
   Returns:
     ``TrialMergeDecision`` indicating pass or structured semantic/worktree
@@ -1224,6 +1238,7 @@ def run_working_tree_trial_merge(
       scar_id="GIT-0020",
       include_delta_in_trigger=True,
       receipt_path=None,
+      extra_env=extra_env,
   )
 
 

@@ -80,7 +80,9 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
     "trialMergeSymlinkPaths": [],
     "trialMergeSetupCommand": "",
     "jobs": "auto",
-    "hostMaxWorkers": "auto"
+    "hostMaxWorkers": "auto",
+    "serializeHostTests": true,
+    "testLockWaitSeconds": 1800
   },
   "sync": {
     "deterministicArtifacts": [],
@@ -220,6 +222,8 @@ export MAKEFILE_WORKFLOW_PACKS_ENFORCEMENT="advisory"
 export MAKEFLOW_TEST_JOBS="auto"
 export MAKEFLOW_TEST_HOST_MAX_WORKERS="auto"
 export MAKEFLOW_NO_HOST_POOL="0"
+export MAKEFILE_WORKFLOW_TESTING_SERIALIZE_HOST_TESTS="true"
+export MAKEFILE_WORKFLOW_TESTING_TEST_LOCK_WAIT_SECONDS="1800"
 export MAKEFILE_WORKFLOW_SYNC_AUTO_FF_BEFORE_REGRESSION="true"
 export MAKEFILE_WORKFLOW_SYNC_TRIAL_MERGE_BEFORE_REGRESSION="true"
 export MAKEFLOW_SCARS_DB="/path/to/custom_scars.db"
@@ -481,6 +485,8 @@ Consumer repositories can opt in under `testing`:
 - `testing.trialMergeSetupCommand`: Optional shell command run inside the worktree subproject before regression tests (such as `"dart pub get --offline"`). Setup errors fail closed as `TRIAL_MERGE_WORKTREE_ERROR`. Both commands share one `testing.regressionTimeoutSeconds` budget.
 - `testing.jobs`: Per-session worker count for `scripts/run_tests.py` (`"auto"` default scales to `min(C, 8)` using `detect_available_cpus()`, or a positive integer). Override with `MAKEFLOW_TEST_JOBS` or `--jobs`.
 - `testing.hostMaxWorkers`: Host-wide `pools/test-workers` atomic `os.mkdir` worker-token pool cap shared across concurrent terminals (`"auto"` default scales to `max(1, C - 2)`, or a positive integer). Override with `MAKEFLOW_TEST_HOST_MAX_WORKERS` or `--host-max-workers`. Set `MAKEFLOW_NO_HOST_POOL=1` (or pass `--no-host-pool`) to disable host-pool locking on ephemeral CI runners or isolated hermetic tests.
+- `testing.serializeHostTests`: Boolean toggle (default `true`) that serializes full `make test` and `verify-regression` runs per host. It acquires a 1-slot `make-test` atomic `os.mkdir` lock under `<tmp>/makeflow-locks-<uid>` (`0o700`, override root via `WORKFLOW_HOST_LOCK_DIR`). Override with `MAKEFILE_WORKFLOW_TESTING_SERIALIZE_HOST_TESTS`. Set `MAKEFLOW_DISABLE_TEST_LOCK=1` to bypass locking in isolated CI containers or unit tests. Nested invocations skip re-acquisition automatically when `MAKEFLOW_TEST_LOCK_HELD=1` is set.
+- `testing.testLockWaitSeconds`: Non-negative finite wait budget in seconds (default `1800`) for waiting in the host `make-test` lock queue before starting `testing.regressionTimeoutSeconds`. Override with `MAKEFILE_WORKFLOW_TESTING_TEST_LOCK_WAIT_SECONDS`.
 
 ---
 

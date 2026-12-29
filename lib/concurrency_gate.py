@@ -9,6 +9,7 @@ rename-before-remove race protection, and ``threading.RLock``-safe
 """
 
 import atexit
+import contextlib
 from datetime import datetime, timezone
 import errno
 import json
@@ -17,9 +18,12 @@ import math
 import os
 import random
 import re
+import stat
+import sys
+import tempfile
 import threading
 import time
-from typing import Any, Callable, Dict, List, Mapping, Optional, Set, Tuple, Union
+from typing import Any, Callable, Dict, Iterator, List, Mapping, Optional, Set, TextIO, Tuple, Union
 import uuid
 import weakref
 
@@ -30,9 +34,16 @@ logger = logging.getLogger(__name__)
 logger.addHandler(logging.NullHandler())
 
 DEFAULT_LOCK_DIR_ENV_VAR: str = "WORKFLOW_LOCK_DIR"
+DEFAULT_HOST_LOCK_DIR_ENV_VAR: str = "WORKFLOW_HOST_LOCK_DIR"
+HOST_TEST_LOCK_POOL_NAME: str = "make-test"
+HOST_TEST_LOCK_HELD_ENV_VAR: str = "MAKEFLOW_TEST_LOCK_HELD"
+HOST_TEST_LOCK_DISABLE_ENV_VAR: str = "MAKEFLOW_DISABLE_TEST_LOCK"
 DEFAULT_LOCK_WAIT_SECONDS: float = 180.0
+DEFAULT_TEST_LOCK_WAIT_SECONDS: float = 1800.0
+DEFAULT_WAIT_NOTIFY_INTERVAL_SECONDS: float = 30.0
 DEFAULT_CREATION_GRACE_SECONDS: float = 1.0
 DEFAULT_POLL_INTERVAL_SECONDS: float = 0.05
+_TRUTHY_ENV_VALUES = frozenset({"1", "true", "yes", "on"})
 
 _POOL_NAME_RE = re.compile(r"\A[A-Za-z0-9][A-Za-z0-9._-]{0,63}\Z")
 _ACTIVE_LEASES_LOCK = threading.RLock()
@@ -100,6 +111,207 @@ def resolve_default_lock_dir(
         else os.path.expanduser("~")
     )
   return safe_abspath(os.path.join(base_home, ".workflow", "locks"))
+
+
+def resolve_host_lock_dir(
+    lock_dir: Optional[Union[str, os.PathLike]] = None,
+    *,
+    env: Optional[Mapping[str, str]] = None,
+    uid: Optional[int] = None,
+) -> str:
+  """Resolves the per-host temporary lock root directory (GH-705).
+
+  Precedence: explicit ``lock_dir`` argument, then ``WORKFLOW_HOST_LOCK_DIR``
+  environment variable, then ``<tmp>/makeflow-locks-<uid>`` using ``TMPDIR`` or
+  ``/tmp`` on POSIX (or ``tempfile.gettempdir()`` on non-POSIX platforms).
+
+  Args:
+    lock_dir: Optional explicit host lock directory path.
+    env: Optional environment mapping overriding ``os.environ``.
+    uid: Optional numeric UID override for hermetic testing.
+
+  Returns:
+    Normalized absolute path string to the per-host lock root directory.
+  """
+  if lock_dir is not None and str(lock_dir).strip():
+    raw = os.fspath(lock_dir)
+    return safe_abspath(os.path.expanduser(raw))
+
+  source = os.environ if env is None else env
+  env_val = source.get(DEFAULT_HOST_LOCK_DIR_ENV_VAR)
+  if env_val and env_val.strip():
+    return safe_abspath(os.path.expanduser(env_val.strip()))
+
+  raw_tmp = source.get("TMPDIR")
+  if raw_tmp and raw_tmp.strip():
+    tmp_root = os.path.expanduser(raw_tmp.strip())
+  elif os.name != "nt":
+    tmp_root = "/tmp"
+  else:
+    tmp_root = tempfile.gettempdir()
+
+  if uid is not None:
+    uid_label = str(int(uid))
+  elif hasattr(os, "getuid"):
+    uid_label = str(os.getuid())
+  else:
+    uid_label = "user"
+  return safe_abspath(os.path.join(tmp_root, f"makeflow-locks-{uid_label}"))
+
+
+def ensure_secure_host_lock_dir(
+    lock_dir: Union[str, os.PathLike],
+    *,
+    expected_uid: Optional[int] = None,
+) -> str:
+  """Creates and validates a ``0o700`` UID-owned per-host lock directory (GH-705).
+
+  Rejects symlinks, non-directories, and foreign-UID directories to prevent
+  shared ``/tmp`` pre-creation or symlink attacks.
+
+  Args:
+    lock_dir: Target host lock root directory path.
+    expected_uid: Optional expected POSIX owner UID (defaults to ``os.getuid()``).
+
+  Returns:
+    Normalized absolute path to the validated ``0o700`` lock directory.
+
+  Raises:
+    ValueError: If ``lock_dir`` is empty.
+    PermissionError: If ``lock_dir`` is a symlink, non-directory, or owned by
+      a different UID.
+  """
+  raw = os.fspath(lock_dir)
+  if not str(raw).strip():
+    raise ValueError("Host lock directory path must not be empty.")
+  target = safe_abspath(os.path.expanduser(raw))
+
+  try:
+    lstat_res = os.lstat(target)
+  except FileNotFoundError:
+    parent = os.path.dirname(target)
+    if parent and not os.path.isdir(parent):
+      os.makedirs(parent, exist_ok=True)
+    try:
+      os.mkdir(target, 0o700)
+    except FileExistsError:
+      pass
+  else:
+    if stat.S_ISLNK(lstat_res.st_mode):
+      raise PermissionError(
+          f"Host lock directory must not be a symlink: {target}"
+      )
+    if not stat.S_ISDIR(lstat_res.st_mode):
+      raise PermissionError(
+          f"Host lock directory path is not a directory: {target}"
+      )
+
+  if os.name != "nt":
+    open_flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(
+        os, "O_NOFOLLOW", 0
+    )
+    try:
+      fd = os.open(target, open_flags)
+    except OSError as exc:
+      if exc.errno == errno.ELOOP:
+        raise PermissionError(
+            f"Host lock directory must not be a symlink: {target}"
+        ) from exc
+      if exc.errno == errno.ENOTDIR:
+        raise PermissionError(
+            f"Host lock directory path is not a directory: {target}"
+        ) from exc
+      raise PermissionError(
+          f"Cannot safely open host lock directory '{target}': {exc}"
+      ) from exc
+
+    try:
+      st = os.fstat(fd)
+      if not stat.S_ISDIR(st.st_mode):
+        raise PermissionError(
+            f"Host lock directory path is not a directory: {target}"
+        )
+      uid = os.getuid() if expected_uid is None else int(expected_uid)
+      if st.st_uid != uid:
+        raise PermissionError(
+            f"Host lock directory '{target}' is owned by UID {st.st_uid}, "
+            f"expected UID {uid}."
+        )
+      if (stat.S_IMODE(st.st_mode) & 0o077) != 0:
+        fchmod = getattr(os, "fchmod", None)
+        if callable(fchmod):
+          fchmod(fd, 0o700)
+        else:
+          os.chmod(target, 0o700)
+    finally:
+      os.close(fd)
+
+  return target
+
+
+def is_host_test_lock_held(env: Optional[Mapping[str, str]] = None) -> bool:
+  """Returns True when ``MAKEFLOW_TEST_LOCK_HELD`` marks a parent lock holder.
+
+  Args:
+    env: Optional environment mapping overriding ``os.environ``.
+
+  Returns:
+    True when the environment indicates the host ``make-test`` lock is already held.
+  """
+  source = os.environ if env is None else env
+  raw = str(source.get(HOST_TEST_LOCK_HELD_ENV_VAR, "") or "").strip().lower()
+  return raw in _TRUTHY_ENV_VALUES
+
+
+def is_host_test_lock_disabled(env: Optional[Mapping[str, str]] = None) -> bool:
+  """Returns True when ``MAKEFLOW_DISABLE_TEST_LOCK`` opts out of host locking.
+
+  Args:
+    env: Optional environment mapping overriding ``os.environ``.
+
+  Returns:
+    True when host test serialization is disabled by environment variable.
+  """
+  source = os.environ if env is None else env
+  raw = (
+      str(source.get(HOST_TEST_LOCK_DISABLE_ENV_VAR, "") or "").strip().lower()
+  )
+  return raw in _TRUTHY_ENV_VALUES
+
+
+def format_host_lock_wait_status(
+    pool_name: str,
+    active_holders: List[Dict[str, Any]],
+    elapsed_seconds: float,
+    wait_seconds: float,
+) -> str:
+  """Formats a clear single-line stderr notice while waiting for a host lock.
+
+  Args:
+    pool_name: Logical lock pool name (for example ``"make-test"``).
+    active_holders: Snapshot list of current slot holder metadata dicts.
+    elapsed_seconds: Seconds spent waiting so far.
+    wait_seconds: Total wait budget in seconds.
+
+  Returns:
+    Human-readable status line including holder PID and workspace details.
+  """
+  if active_holders:
+    holder_parts = [
+        (
+            f"pid={holder.get('pid', '?')} "
+            f"workspace={holder.get('workspace_path') or '?'}"
+        )
+        for holder in active_holders
+    ]
+    holders_desc = "; ".join(holder_parts)
+  else:
+    holders_desc = "holder initializing"
+  return (
+      f"[makeflow] Waiting for host '{pool_name}' lock "
+      f"(held by {holders_desc}; waited {elapsed_seconds:.1f}s / "
+      f"{wait_seconds:.1f}s)..."
+  )
 
 
 def is_pid_alive(pid: int) -> bool:
@@ -717,17 +929,26 @@ class AtomicSlotPool:
       wait_seconds: Optional[float] = None,
       cancel_event: Optional[threading.Event] = None,
       pid: Optional[int] = None,
+      on_wait: Optional[
+          Callable[[List[Dict[str, Any]], float, float], None]
+      ] = None,
+      wait_notify_interval_seconds: float = DEFAULT_WAIT_NOTIFY_INTERVAL_SECONDS,
   ) -> SlotLease:
     """Acquires one slot from this pool, blocking with jittered polling until available.
 
     Probes slots in randomized order on every pass, reclaims stale slots via
-    atomic rename-before-remove, and raises ``ConcurrencyGateTimeoutError`` with
-    active holder diagnostics when ``wait_seconds`` expires.
+    atomic rename-before-remove, invokes ``on_wait`` periodically during
+    contention, and raises ``ConcurrencyGateTimeoutError`` with active holder
+    diagnostics when ``wait_seconds`` expires.
 
     Args:
       wait_seconds: Optional per-call timeout override in seconds.
       cancel_event: Optional ``threading.Event`` aborting waits immediately.
       pid: Optional owning process ID override (defaults to ``os.getpid()``).
+      on_wait: Optional callback invoked during contention with
+        ``(active_holders, elapsed_seconds, wait_seconds)``.
+      wait_notify_interval_seconds: Minimum seconds between repeated ``on_wait``
+        notifications when active holder metadata has not changed.
 
     Returns:
       Active ``SlotLease`` context manager.
@@ -741,11 +962,19 @@ class AtomicSlotPool:
         if wait_seconds is None
         else _validate_positive_finite(wait_seconds, "wait_seconds", allow_zero=True)
     )
+    notify_interval = _validate_positive_finite(
+        wait_notify_interval_seconds,
+        "wait_notify_interval_seconds",
+        allow_zero=False,
+    )
     owner_pid = os.getpid() if pid is None else int(pid)
     os.makedirs(self.pool_dir, exist_ok=True)
 
-    deadline = self._monotonic_fn() + effective_wait
+    start = self._monotonic_fn()
+    deadline = start + effective_wait
     indices = list(range(self.max_slots))
+    last_notify_at: Optional[float] = None
+    last_holder_sig: Optional[Tuple[Tuple[Any, Any], ...]] = None
 
     while True:
       if cancel_event is not None and cancel_event.is_set():
@@ -775,6 +1004,21 @@ class AtomicSlotPool:
             active_holders=self.active_holders(),
         )
 
+      if on_wait is not None:
+        holders = self.active_holders()
+        holder_sig = tuple(
+            (holder.get("pid"), holder.get("workspace_path"))
+            for holder in holders
+        )
+        if (
+            last_notify_at is None
+            or holder_sig != last_holder_sig
+            or (now - last_notify_at) >= notify_interval
+        ):
+          on_wait(holders, max(0.0, now - start), effective_wait)
+          last_notify_at = now
+          last_holder_sig = holder_sig
+
       jitter = 0.5 + self._rng.random()
       sleep_dur = min(self.poll_interval_seconds * jitter, max(0.0, deadline - now))
       if cancel_event is not None:
@@ -791,6 +1035,10 @@ class AtomicSlotPool:
       wait_seconds: Optional[float] = None,
       cancel_event: Optional[threading.Event] = None,
       pid: Optional[int] = None,
+      on_wait: Optional[
+          Callable[[List[Dict[str, Any]], float, float], None]
+      ] = None,
+      wait_notify_interval_seconds: float = DEFAULT_WAIT_NOTIFY_INTERVAL_SECONDS,
   ) -> SlotLease:
     """Acquires and returns a ``SlotLease`` context manager (alias for ``acquire``).
 
@@ -798,6 +1046,8 @@ class AtomicSlotPool:
       wait_seconds: Optional per-call timeout override in seconds.
       cancel_event: Optional ``threading.Event`` aborting waits immediately.
       pid: Optional owning process ID override.
+      on_wait: Optional callback invoked during contention.
+      wait_notify_interval_seconds: Minimum interval between wait notices.
 
     Returns:
       Active ``SlotLease`` context manager.
@@ -806,4 +1056,109 @@ class AtomicSlotPool:
         wait_seconds=wait_seconds,
         cancel_event=cancel_event,
         pid=pid,
+        on_wait=on_wait,
+        wait_notify_interval_seconds=wait_notify_interval_seconds,
     )
+
+
+@contextlib.contextmanager
+def acquire_host_test_lock(
+    *,
+    workspace_path: Optional[str] = None,
+    pool_name: str = HOST_TEST_LOCK_POOL_NAME,
+    wait_seconds: float = DEFAULT_TEST_LOCK_WAIT_SECONDS,
+    lock_dir: Optional[Union[str, os.PathLike]] = None,
+    env: Optional[Mapping[str, str]] = None,
+    stderr: Optional[TextIO] = None,
+    serialize_enabled: bool = True,
+    register_signal_trap: bool = True,
+    signal_trap: Optional[SignalTrap] = None,
+    pid_alive_fn: Optional[Callable[[int], bool]] = None,
+    monotonic_fn: Optional[Callable[[], float]] = None,
+    wall_time_fn: Optional[Callable[[], float]] = None,
+    sleep_fn: Optional[Callable[[float], None]] = None,
+    poll_interval_seconds: float = DEFAULT_POLL_INTERVAL_SECONDS,
+    wait_notify_interval_seconds: float = DEFAULT_WAIT_NOTIFY_INTERVAL_SECONDS,
+    expected_uid: Optional[int] = None,
+) -> Iterator[Optional[SlotLease]]:
+  """Acquires the 1-slot per-host ``make-test`` atomic directory lock (GH-705).
+
+  Yields ``None`` without acquiring when ``serialize_enabled`` is False or when
+  ``MAKEFLOW_TEST_LOCK_HELD`` or ``MAKEFLOW_DISABLE_TEST_LOCK`` is truthy.
+  Otherwise validates the ``0o700`` UID-owned per-host lock root, acquires a
+  1-slot ``AtomicSlotPool`` lease while logging active holder details to
+  ``stderr`` on contention, and releases the lease unconditionally in
+  ``finally``.
+
+  Args:
+    workspace_path: Workspace directory recorded in ``owner.json``.
+    pool_name: Logical host lock pool name (default ``"make-test"``).
+    wait_seconds: Maximum queue wait budget in seconds.
+    lock_dir: Optional explicit host lock root override.
+    env: Optional environment mapping overriding ``os.environ``.
+    stderr: Optional text stream for wait status lines (defaults to ``sys.stderr``).
+    serialize_enabled: Whether host serialization is enabled by config.
+    register_signal_trap: Whether to register lease release on ``SignalTrap``.
+    signal_trap: Optional explicit ``SignalTrap`` instance.
+    pid_alive_fn: Optional injectable PID liveness predicate for tests.
+    monotonic_fn: Optional injectable monotonic clock for tests.
+    wall_time_fn: Optional injectable wall clock for tests.
+    sleep_fn: Optional injectable sleep callable for tests.
+    poll_interval_seconds: Base contention polling interval in seconds.
+    wait_notify_interval_seconds: Minimum interval between repeated wait logs.
+    expected_uid: Optional expected UID for directory ownership verification.
+
+  Yields:
+    Active ``SlotLease`` when acquired, or ``None`` when bypassed.
+
+  Raises:
+    PermissionError: If the host lock directory fails symlink or UID checks.
+    ConcurrencyGateTimeoutError: If the wait budget expires before acquisition.
+  """
+  if (
+      not serialize_enabled
+      or is_host_test_lock_held(env)
+      or is_host_test_lock_disabled(env)
+  ):
+    yield None
+    return
+
+  resolved_root = resolve_host_lock_dir(lock_dir, env=env, uid=expected_uid)
+  secured_root = ensure_secure_host_lock_dir(
+      resolved_root, expected_uid=expected_uid
+  )
+  err_stream = sys.stderr if stderr is None else stderr
+
+  def _emit_wait(
+      holders: List[Dict[str, Any]], elapsed: float, budget: float
+  ) -> None:
+    msg = format_host_lock_wait_status(pool_name, holders, elapsed, budget)
+    try:
+      err_stream.write(msg + "\n")
+      err_stream.flush()
+    except OSError:
+      pass
+
+  pool = AtomicSlotPool(
+      pool_name,
+      max_slots=1,
+      lock_dir=secured_root,
+      workspace_path=workspace_path,
+      wait_seconds=wait_seconds,
+      poll_interval_seconds=poll_interval_seconds,
+      register_signal_trap=register_signal_trap,
+      signal_trap=signal_trap,
+      pid_alive_fn=pid_alive_fn,
+      monotonic_fn=monotonic_fn,
+      wall_time_fn=wall_time_fn,
+      sleep_fn=sleep_fn,
+  )
+  lease = pool.acquire(
+      wait_seconds=wait_seconds,
+      on_wait=_emit_wait,
+      wait_notify_interval_seconds=wait_notify_interval_seconds,
+  )
+  try:
+    yield lease
+  finally:
+    lease.release()

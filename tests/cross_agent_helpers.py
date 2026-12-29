@@ -64,12 +64,22 @@ def check_makefile_test_discovery(
     errors.append(f"{mk_rel} must define 'test:' target")
   else:
     prereqs = lines[test_idx][len("test:") :].strip().split()
-    if prereqs != ["test-static"]:
+    body_idx = test_idx
+    body_prereqs = prereqs
+    if prereqs == ["_test-body"]:
+      delegated_idx = next(
+          (i for i, ln in enumerate(lines) if ln.startswith("_test-body:")),
+          None,
+      )
+      if delegated_idx is not None:
+        body_idx = delegated_idx
+        body_prereqs = lines[delegated_idx][len("_test-body:") :].strip().split()
+    if body_prereqs != ["test-static"]:
       errors.append(
           f"{mk_rel} 'test:' target must list 'test-static' as its sole prerequisite"
       )
     recipe_lines = []
-    for ln in lines[test_idx + 1 :]:
+    for ln in lines[body_idx + 1 :]:
       if ln.startswith("\t") or not ln.strip() or ln.lstrip().startswith("#"):
         recipe_lines.append(ln)
       else:

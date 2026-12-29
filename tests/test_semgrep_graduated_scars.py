@@ -18,6 +18,34 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
   sys.path.insert(0, REPO_ROOT)
 
+_MODULE_HOST_LOCK_TMPDIR = None
+_MODULE_HOST_LOCK_PATCH = None
+
+
+def setUpModule() -> None:
+  """Isolates WORKFLOW_HOST_LOCK_DIR per test module run (GH-705, SCAR-TEST-0045)."""
+  global _MODULE_HOST_LOCK_TMPDIR, _MODULE_HOST_LOCK_PATCH
+  _MODULE_HOST_LOCK_TMPDIR = tempfile.TemporaryDirectory(
+      prefix="makeflow-sg-host-lock-"
+  )
+  _MODULE_HOST_LOCK_PATCH = mock.patch.dict(
+      os.environ,
+      {"WORKFLOW_HOST_LOCK_DIR": _MODULE_HOST_LOCK_TMPDIR.name},
+      clear=False,
+  )
+  _MODULE_HOST_LOCK_PATCH.start()
+
+
+def tearDownModule() -> None:
+  """Restores WORKFLOW_HOST_LOCK_DIR and removes the ephemeral lock directory."""
+  global _MODULE_HOST_LOCK_TMPDIR, _MODULE_HOST_LOCK_PATCH
+  if _MODULE_HOST_LOCK_PATCH is not None:
+    _MODULE_HOST_LOCK_PATCH.stop()
+    _MODULE_HOST_LOCK_PATCH = None
+  if _MODULE_HOST_LOCK_TMPDIR is not None:
+    _MODULE_HOST_LOCK_TMPDIR.cleanup()
+    _MODULE_HOST_LOCK_TMPDIR = None
+
 
 def _load_makeflow_mcp_server():
   """Loads repository ``mcp/server.py`` directly without PyPI ``mcp`` shadowing."""
@@ -2797,7 +2825,8 @@ class TestMakefileAndStateMakefileWiring(unittest.TestCase):
     self.assertIn("$(wildcard $(VENV_DIR)/bin/semgrep)", mk_text)
     self.assertIn("$(wildcard $(VENV_DIR)/bin/python)", mk_text)
     self.assertIn("test-static: ast-lint semgrep-check", mk_text)
-    self.assertIn("test: test-static\n", mk_text)
+    self.assertIn("_test-body: test-static\n", mk_text)
+    self.assertIn("test: _test-body\n", mk_text)
     self.assertIn("VENV_REQUIREMENTS", mk_text)
     self.assertIn("requirements-dev.txt", mk_text)
     self.assertIn('install -r "$(VENV_REQUIREMENTS)"', mk_text)
