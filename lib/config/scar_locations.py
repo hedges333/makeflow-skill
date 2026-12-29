@@ -117,6 +117,7 @@ def resolve_scar_locations(
     ticket_files: Optional[Iterable[str]] = None,
     scope_phase: str = "auto",
     target_languages: Optional[Iterable[str]] = None,
+    target_applications: Optional[Iterable[str]] = None,
     include_packs: bool = True,
     state_dir: Optional[str] = None,
 ) -> ScarLocations:
@@ -143,6 +144,8 @@ def resolve_scar_locations(
       or ``"diff"``) when ``ticket_files`` is omitted.
     target_languages: Optional queried language filter(s) used as Target 15
       fallback when no ticket files exist yet.
+    target_applications: Optional queried application slug(s) used to mount
+      matching ``application_mcp`` packs during standalone or scoped queries.
     include_packs: When True (default), prepends active matching Scar Pack
       ``scars_registry.db`` files ahead of ``scars.databases``.
     state_dir: Optional ``.workflow/state`` directory path override.
@@ -227,7 +230,10 @@ def resolve_scar_locations(
 
   pack_databases: Tuple[str, ...] = ()
   if include_packs and (
-      ws_abs is not None or ticket_files is not None or target_languages
+      ws_abs is not None
+      or ticket_files is not None
+      or target_languages
+      or target_applications
   ):
     from lib.packs.mounting import resolve_active_pack_scar_databases
 
@@ -235,6 +241,7 @@ def resolve_scar_locations(
         ticket_files=ticket_files,
         scope_phase=scope_phase,
         target_languages=target_languages,
+        target_applications=target_applications,
         config=cfg,
         state_dir=state_dir,
         context=effective_ctx,

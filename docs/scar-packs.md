@@ -250,4 +250,88 @@ After reviewing upstream release notes and verifying pack rules:
    ```
 4. At Target 90 closeout, record stale or contradicted mounted pack items with `python3 scripts/scar_miner.py pack-feedback`.
 
+---
+
+## 6. Application and MCP Scar Packs
+
+Application and MCP Scar Packs (`kind: "application_mcp"`) teach agents safe rules for driving desktop apps and MCP tools.
+Applications use a first-class `applications` field instead of overloading `languages`.
+Keep `languages` for programming or config languages (such as `python` or `gdscript`).
+Declare target application slugs in `applications` (such as `["blender"]` or `["godot"]`).
+For pure GUI tools without code files, an `application_mcp` pack may set `"languages": []` alongside a non-empty `"applications"` list.
+
+### Core Cross-App MCP Scars (`MIT`)
+
+Makeflow bundles five original MIT cross-app MCP control scars in `skills/makeflow/data/scars_registry.db` under `framework: "mcp"`:
+
+- `SCAR-TOOL-0026`: Save a backup checkpoint or disposable copy before mutating binary project files over MCP.
+- `SCAR-TOOL-0027`: Prefer headless CLI batching over live GUI MCP sockets for repeatable exports and validations.
+- `SCAR-TOOL-0028`: Run targeted bounded property queries instead of dumping full scene graphs or document trees.
+- `SCAR-TOOL-0029`: Apply small incremental MCP edits paired with visual viewport verification via `read_file`.
+- `SCAR-TOOL-0030`: Keep synchronous MCP main-thread calls brief and re-query state after manual GUI edits.
+
+### Reference Blender MCP Pack (`packs/blender-mcp/`)
+
+Makeflow ships the clean-room MIT reference pack [`packs/blender-mcp/`](../packs/blender-mcp/pack.json) inside `{plugin_root}/packs/`.
+Like every Scar Pack, `blender-mcp` stays strictly opt-in until you enable it:
+
+```bash
+python3 scripts/scar_pack.py list
+python3 scripts/scar_pack.py enable blender-mcp --scope project
+python3 scripts/scar_pack.py validate packs/blender-mcp --workspace .
+```
+
+Use `--scope project`, `--scope ticket`, or `includePaths` when you also work on non-Blender Python repositories.
+Because `blender-mcp` declares `"languages": ["python"]`, unscoped `--scope global` activates it on all Python tickets.
+
+The Blender pack provides:
+
+1. **14 Clean-Room MIT Scars (`SCAR-PACK-BLENDER-0001` through `0014`)**: Covers `bpy.data`, `bmesh`, `StructRNA`, and `bpy.app.timers` main-thread marshaling. Also covers radians, Z-up exports, scale, normals, modifiers, textures, `.blend` checkpoints, and bounded viewport loops.
+2. **Version-Pinned API Drift Tags (`applies_versions`)**: Tags Blender 4.0+ `Principled BSDF` socket renames (`>=4.0`) and Blender 4.1+ `use_auto_smooth` removal (`>=4.1`). Also tags Blender 4.2 through 5.0 EEVEE, Grease Pencil v3, compositor, and Action changes (`>=4.2`).
+3. **Semgrep Python Rules (`rules/python/`)**: Flags removed `use_auto_smooth` attributes and `bpy.ops` loops offline.
+4. **Watchlist Freshness**: Tracks `blender/blender`, official Blender API docs, and `tested_versions`. Includes an optional `blender --version` probe that reports `SKIPPED_MISSING_BINARY` when Blender is absent.
+
+### Standalone Interactive MCP Query Ergonomics
+
+You can query mounted `application_mcp` packs during live MCP sessions without starting a Git branch, `20_plan.md`, or pull request:
+
+```json
+{
+  "tool": "workflow_query_scars",
+  "arguments": {
+    "application": "blender",
+    "query": "smooth shading normals"
+  }
+}
+```
+
+- **Explicit `application` filter**: Passing `application: "blender"` mounts configured packs declaring `"blender"` in `pack.json`. It filters SQLite rows to that application even when zero Git diff files exist and `language` is omitted.
+- **Standalone filterless queries**: Calling `workflow_query_scars(query="blender viewport")` outside an active diff mounts configured `application_mcp` packs without `includePaths`. Unrelated compliance packs stay skipped.
+- **Coding ticket isolation**: During normal code tickets (for example editing Rust files without `application: "blender"`), `blender-mcp` stays skipped. Language tickets incur zero noise.
+
+### Visual Verification Synergy (`#383`)
+
+Coordinate viewport and render checks in `application_mcp` packs with Makeflow's visual verification design (`#383`):
+
+1. Apply small incremental MCP edits and render multi-angle viewport previews or exported frames (`SCAR-TOOL-0029`, `SCAR-PACK-BLENDER-0014`).
+2. Inspect every rendered image directly with `read_file`. Catch clipped geometry, inverted normals, missing textures, or framing flaws early.
+3. For Git-backed `#383` workflows, store ephemeral frames under `.workflow/state/visual_proof/`. Record per-frame `read_file` observations in `35_visual_proof.json` for Target 75 review.
+
+### Authoring Packs for `#621` Through `#631`
+
+Start new Application and MCP packs from [`examples/packs/application-mcp-template/`](../examples/packs/application-mcp-template/pack.json) or scaffold with `scripts/scar_pack.py init`:
+
+```bash
+python3 scripts/scar_pack.py init packs/godot-mcp \
+  --kind application_mcp \
+  --applications godot \
+  --languages gdscript
+python3 scripts/scar_pack.py build packs/godot-mcp
+python3 scripts/scar_pack.py validate packs/godot-mcp --workspace .
+```
+
+Keep bundled packs 100% clean-room MIT or permissive open-content licensed (`docs/scar-maintenance.md`).
+Never paraphrase copyleft manuals section-by-section into bundled packs.
+Mount external copyleft or proprietary packs locally through `packs.paths` or `scars.databases`.
+
 Read [Configuration and Custom Models](configuration.md) and [Semgrep Rules and User Rulesets](semgrep.md) for related settings.

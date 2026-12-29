@@ -22,6 +22,7 @@ Attributes:
   kind: Pack category (``compliance``, ``application_mcp``, or ``domain``).
   version: Validated SemVer version string.
   languages: Tuple of canonical lowercase language keys.
+  applications: Tuple of lowercase application slugs for ``application_mcp`` packs.
   license: SPDX or proprietary license identifier.
   source: Discovery tier or source (``project``, ``user_global``, ``bundled``,
     ``path``, or ``ticket``).
@@ -126,13 +127,14 @@ Raises:
   PackValidationError: If ``pack_id``, ``scope``, ``enforcement``, or target
     paths are invalid or blank.
 
-### `init_pack_skeleton(target_dir: Union[str, os.PathLike], *, kind: str = 'compliance', pack_id: Optional[str] = None, name: Optional[str] = None, languages: Sequence[str] = ('python',), license_id: str = 'MIT', force: bool = False) -> Dict[str, Any]`
+### `init_pack_skeleton(target_dir: Union[str, os.PathLike], *, kind: str = 'compliance', pack_id: Optional[str] = None, name: Optional[str] = None, languages: Sequence[str] = ('python',), applications: Sequence[str] = (), license_id: str = 'MIT', force: bool = False) -> Dict[str, Any]`
 
 Scaffolds a valid Scar Pack directory skeleton on disk.
 
-Creates ``pack.json``, ``rules/``, ``scars/``, ``gates/``, and
-``critic_rubric.md`` with clean-room starter files that immediately pass
-``build_pack_scars()`` and ``validate_pack_directory()``.
+Creates ``pack.json``, ``scars/``, ``gates/``, and ``critic_rubric.md`` for
+all pack kinds, and creates ``rules/`` whenever ``languages`` is non-empty.
+Starter files immediately pass ``build_pack_scars()`` and
+``validate_pack_directory()``.
 
 Args:
   target_dir: Destination directory path for the new Scar Pack.
@@ -140,7 +142,9 @@ Args:
   pack_id: Optional canonical lowercase pack ID (derived from ``target_dir``
     basename when omitted).
   name: Optional human-readable pack name.
-  languages: Non-empty sequence of target language identifiers.
+  languages: Sequence of target language identifiers (optional for
+    ``application_mcp`` packs when ``applications`` is non-empty).
+  applications: Optional sequence of lowercase target application slugs.
   license_id: SPDX or proprietary license identifier (default ``MIT``).
   force: When True, permits overwriting an existing ``pack.json``.
 

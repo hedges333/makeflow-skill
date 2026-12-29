@@ -30,6 +30,7 @@ RUNTIME_ALLOWLIST: Tuple[str, ...] = (
     "agents",
     "lib",
     "mcp",
+    "packs",
     "rules",
     "skills",
     "scripts",

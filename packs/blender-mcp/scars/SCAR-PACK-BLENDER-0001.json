@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PACK-BLENDER-0001",
+  "original_id": null,
+  "title": "Prefer Direct bpy.data and bmesh APIs Over UI-Bound bpy.ops",
+  "category": "API",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "bpy",
+    "bmesh"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating, modifying, or batch-processing objects and meshes in Blender Python scripts",
+  "wound": "Calling `bpy.ops` inside loops triggered repeated dependency-graph rebuilds, undo-stack memory growth, and headless context `poll()` rejections.",
+  "trap": "Scripts mimic GUI clicks with `bpy.ops` operators instead of manipulating `bpy.data` collections and `bmesh` directly.",
+  "circuit_breaker": "Stop before calling `bpy.ops` inside a loop or headless script when a `bpy.data` or `bmesh` API exists.",
+  "reflex": "Create and mutate datablocks directly through `bpy.data` and `bmesh`, reserving `bpy.ops` for operations without data APIs.",
+  "socratic_probe": "Can `bpy.data` or `bmesh` perform this edit directly without invoking `bpy.ops` context polling or undo overhead?",
+  "keywords": [
+    "blender bpy data api",
+    "bmesh mesh construction",
+    "headless blender python script",
+    "batch object creation blender",
+    "blender operator context poll"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Blender MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:rules/python/no-bpy-ops-in-loop.yaml",
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "blender"
+  ]
+}

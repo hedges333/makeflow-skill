@@ -19,7 +19,7 @@ VENV_REQUIREMENTS ?= $(MKFILE_DIR)/requirements-dev.txt
 VENV_PYTHON := $(if $(and $(wildcard $(VENV_DIR)/bin/semgrep),$(wildcard $(VENV_DIR)/bin/python)),$(VENV_DIR)/bin/python,$(PYTHON))
 REPO_ROOT ?= $(MKFILE_DIR)
 TICKET ?=
-PLUGIN_RUNTIME_PATHS := plugin.json hooks.json mcp_config.json default_config.json LICENSE README.md assets agents lib mcp rules skills scripts
+PLUGIN_RUNTIME_PATHS := plugin.json hooks.json mcp_config.json default_config.json LICENSE README.md assets agents lib mcp packs rules skills scripts
 PLUGIN_STAGE_EXCLUDES := --exclude=__pycache__ --exclude='*.py[cod]' --exclude='*$$py.class' --exclude=.DS_Store
 
 define STAGE_TO_DIR

@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PACK-BLENDER-0002",
+  "original_id": null,
+  "title": "Re-Resolve Blender StructRNA References by Name After Mode or Undo Changes",
+  "category": "STATE",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "bpy"
+  ],
+  "diagnostic_codes": [
+    "ReferenceError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Holding Python references to Blender objects, meshes, or materials across mode switches, deletions, undo steps, or file reloads",
+  "wound": "Accessing a cached `bpy.types.Object` reference after an undo step or `.blend` reload raised `ReferenceError: StructRNA has been removed`.",
+  "trap": "Scripts store Python object wrappers in variables across mode toggles, undo calls, or scene reloads.",
+  "circuit_breaker": "",
+  "reflex": "Store stable datablock names and re-fetch live wrappers from `bpy.data.objects.get(name)` after mode switches, deletions, or reloads.",
+  "socratic_probe": "Does this script re-fetch Blender datablocks by name from `bpy.data` after mode switches, undo steps, or reloads?",
+  "keywords": [
+    "blender structrna object reference",
+    "bpy data objects lookup",
+    "blender mode switch reference",
+    "blend reload datablock handle",
+    "blender undo object access"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Blender MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "blender"
+  ]
+}

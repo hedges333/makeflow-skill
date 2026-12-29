@@ -197,14 +197,15 @@ Use `workflow_query_scars` (or `lib/scars/db.py`) to filter scars by multiple di
 1. `query`: Search by canonical `id`, `original_id`, or technical keywords.
 2. `category`: Filter by canonical domain code (for example `UI`, `RIV`, `ARCH`), prose name, or language tag.
 3. `language`: Filter by normalized language (for example `dart`, `python`, `rust`, `go`, or `universal`).
-4. `framework`: Filter by framework or library (for example `flutter`, `riverpod`, `bloc`, `a2ui`, `genui`, `opentelemetry`, or `sqlite`).
-5. `diagnosticCode`: Filter by compiler, signal, or runtime code (for example `StateError`, `UNDEFINED_GETTER`, or `SIGTERM`).
-6. `workflowPhase`: Filter by canonical target phase label (for example `Target 20: plan` or `Target 30: tdd`).
-7. `mfTarget`: Filter by integer Makeflow target binding stored in `mf_targets` (for example `15`, `20`, `30`, or `40`).
-8. `excludeCategories`: Exclude a list of category codes, prose aliases, or `"WORKFLOW"` to omit workflow governance tags during universal queries.
-9. `includeDormant`: Optional boolean overriding `scars.includeDormant` (default `true`). Default queries return `active`, `hybrid`, and `dormant` rows while excluding `automated` rows. Pass `includeDormant: false` or configure `scars.includeDormant: false` to return only `active` and `hybrid` rows.
-10. `lifecycle`: Filter explicitly by operational lifecycle (`active`, `hybrid`, `automated`, `dormant`, or `all`). Legacy `graduated` maps cleanly to `automated`. Explicit `lifecycle` takes precedence over `includeDormant`. Both `hybrid` and `automated` scars carry a non-empty `enforced_by` reference when `includeMetadata` is `true`. When `enforced_by` starts with `semgrep:` and `semgrep` is missing, `workflow_query_scars` keeps those `automated` scars active as prose. It also emits a non-fatal install warning. Makeflow-owned MIT Semgrep rule files live under `skills/makeflow/data/rules/<lang>/<SCAR-ID>.yaml`.
-11. `includeMetadata`: Optional boolean (default `false`). Default responses return compact JSON containing only `id`, `title`, `wound`, `trap`, non-empty `circuit_breaker`, `reflex`, and `socratic_probe`, plus slim `alreadyLoaded` reminders. Pass `includeMetadata: true` to include full canonical snake_case metadata fields and `searchedDatabases`.
+4. `framework`: Filter by framework or library (for example `flutter`, `riverpod`, `bloc`, `a2ui`, `genui`, `opentelemetry`, `mcp`, or `sqlite`).
+5. `application`: Filter by target desktop application or external tool slug (for example `blender`, `godot`, or `kicad`). Mounts matching configured `application_mcp` packs automatically during standalone queries.
+6. `diagnosticCode`: Filter by compiler, signal, or runtime code (for example `StateError`, `UNDEFINED_GETTER`, or `SIGTERM`).
+7. `workflowPhase`: Filter by canonical target phase label (for example `Target 20: plan` or `Target 30: tdd`).
+8. `mfTarget`: Filter by integer Makeflow target binding stored in `mf_targets` (for example `15`, `20`, `30`, or `40`).
+9. `excludeCategories`: Exclude a list of category codes, prose aliases, or `"WORKFLOW"` to omit workflow governance tags during universal queries.
+10. `includeDormant`: Optional boolean overriding `scars.includeDormant` (default `true`). Default queries return `active`, `hybrid`, and `dormant` rows while excluding `automated` rows. Pass `includeDormant: false` or configure `scars.includeDormant: false` to return only `active` and `hybrid` rows.
+11. `lifecycle`: Filter explicitly by operational lifecycle (`active`, `hybrid`, `automated`, `dormant`, or `all`). Legacy `graduated` maps cleanly to `automated`. Explicit `lifecycle` takes precedence over `includeDormant`. Both `hybrid` and `automated` scars carry a non-empty `enforced_by` reference when `includeMetadata` is `true`. When `enforced_by` starts with `semgrep:` and `semgrep` is missing, `workflow_query_scars` keeps those `automated` scars active as prose. It also emits a non-fatal install warning. Makeflow-owned MIT Semgrep rule files live under `skills/makeflow/data/rules/<lang>/<SCAR-ID>.yaml`.
+12. `includeMetadata`: Optional boolean (default `false`). Default responses return compact JSON containing only `id`, `title`, `wound`, `trap`, non-empty `circuit_breaker`, `reflex`, `socratic_probe`, and non-empty `applications`, `applies_versions`, or `superseded_in`, plus slim `alreadyLoaded` reminders. Pass `includeMetadata: true` to include full canonical snake_case metadata fields and `searchedDatabases`.
 
 ### 4.2 Reference Ontology
 

@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-BLENDER-0007",
+  "original_id": null,
+  "title": "Resolve Principled BSDF Sockets by Verified Name in Blender 4.0+",
+  "category": "API",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "bpy"
+  ],
+  "diagnostic_codes": [
+    "KeyError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building or modifying shader node trees with Principled BSDF in Blender 4.x and 5.x",
+  "wound": "Addressing legacy names like `Subsurface`, `Specular`, or hardcoded integer socket indices raised `KeyError` or wired wrong shader inputs.",
+  "trap": "Material scripts rely on Blender 3.x socket names or numeric `bsdf.inputs[i]` indices across major versions.",
+  "circuit_breaker": "",
+  "reflex": "Look up `Principled BSDF` inputs by current Blender 4.0+ socket names (`Subsurface Weight`, `Specular IOR Level`, `Emission Color`) and verify membership first.",
+  "socratic_probe": "Does this shader script look up `Principled BSDF` sockets by verified Blender 4.0+ names instead of legacy names or indices?",
+  "keywords": [
+    "blender principled bsdf sockets",
+    "blender shader node inputs",
+    "specular ior level blender",
+    "subsurface weight emission color",
+    "blender 4 material nodes"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Blender MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applies_versions": ">=4.0",
+  "applications": [
+    "blender"
+  ]
+}

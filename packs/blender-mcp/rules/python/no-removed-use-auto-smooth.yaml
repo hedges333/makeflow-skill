@@ -1,0 +1,13 @@
+rules:
+  - id: blender-no-removed-use-auto-smooth
+    languages: [python]
+    severity: ERROR
+    message: "Blender 4.1+ removed mesh.use_auto_smooth and mesh.auto_smooth_angle. Use the Smooth by Angle modifier or sharp_edge mesh attributes."
+    pattern-either:
+      - pattern: $MESH.use_auto_smooth = ...
+      - pattern: $MESH.use_auto_smooth
+      - pattern: $MESH.auto_smooth_angle = ...
+      - pattern: $MESH.auto_smooth_angle
+    metadata:
+      license: MIT
+      scar_id: SCAR-PACK-BLENDER-0006

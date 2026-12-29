@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PACK-BLENDER-0013",
+  "original_id": null,
+  "title": "Checkpoint .blend Files Before Arbitrary bpy Execution Over MCP",
+  "category": "TOOL",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "bpy",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running agent-generated bpy Python snippets inside a live Blender MCP session",
+  "wound": "A buggy MCP `bpy` script deleted scene collections and saved over the artist's working `.blend` file.",
+  "trap": "Agents execute generated `bpy` code directly in the active `.blend` session without saving a copy first.",
+  "circuit_breaker": "Stop before executing generated `bpy` scripts against an uncheckpointed `.blend` project file.",
+  "reflex": "Save a checkpoint copy via `bpy.ops.wm.save_as_mainfile(filepath=backup_path, copy=True)` before running mutating `bpy` code over MCP.",
+  "socratic_probe": "Did you save a `.blend` backup copy with `copy=True` before executing generated `bpy` code over MCP?",
+  "keywords": [
+    "blender save as mainfile copy",
+    "blender mcp backup checkpoint",
+    "disposable blend file session",
+    "safe bpy script execution",
+    "live blender mcp safety"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Blender MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "blender"
+  ]
+}

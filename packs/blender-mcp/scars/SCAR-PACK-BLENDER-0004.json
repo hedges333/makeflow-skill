@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PACK-BLENDER-0004",
+  "original_id": null,
+  "title": "Match bmesh Entry and Commit Calls to Active Edit or Object Mode",
+  "category": "API",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "bpy",
+    "bmesh"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Editing Blender mesh geometry with bmesh in Edit Mode or Object Mode",
+  "wound": "Writing an Object-Mode `bmesh` into an active Edit-Mode mesh discarded edits or leaked unmanaged `bmesh` memory buffers.",
+  "trap": "Scripts mix `bmesh.new()` plus `to_mesh()` with active Edit-Mode objects or skip `bm.free()` after object-mode writes.",
+  "circuit_breaker": "",
+  "reflex": "Use `bmesh.from_edit_mesh()` plus `bmesh.update_edit_mesh()` in Edit Mode, and `bmesh.new()`, `to_mesh()`, `mesh.update()`, and `bm.free()` in Object Mode.",
+  "socratic_probe": "Does this `bmesh` path match active Edit Mode or Object Mode and call `bm.free()` when allocating a standalone `bmesh`?",
+  "keywords": [
+    "bmesh from edit mesh",
+    "bmesh update edit mesh",
+    "bmesh to mesh free",
+    "blender object mode geometry",
+    "blender edit mode mesh sync"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Blender MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "blender"
+  ]
+}

@@ -31,7 +31,7 @@ Raises:
   ValueError: If ``context`` is mixed with any legacy path keyword argument
     (including ``package_root``).
 
-### `resolve_scars_db_paths(db_path: Optional[str] = None, agent: Optional[str] = None, workspace_dir: Optional[str] = None, package_root: Optional[str] = None, home_dir: Optional[str] = None, config: Optional[Dict[str, Any]] = None, *, context: Optional[PathContext] = None, ticket_files: Optional[Iterable[str]] = None, scope_phase: str = 'auto', target_languages: Optional[Iterable[str]] = None, include_packs: bool = True, state_dir: Optional[str] = None) -> List[str]`
+### `resolve_scars_db_paths(db_path: Optional[str] = None, agent: Optional[str] = None, workspace_dir: Optional[str] = None, package_root: Optional[str] = None, home_dir: Optional[str] = None, config: Optional[Dict[str, Any]] = None, *, context: Optional[PathContext] = None, ticket_files: Optional[Iterable[str]] = None, scope_phase: str = 'auto', target_languages: Optional[Iterable[str]] = None, target_applications: Optional[Iterable[str]] = None, include_packs: bool = True, state_dir: Optional[str] = None) -> List[str]`
 
 Resolves existing SQLite scars databases in configured precedence order.
 
@@ -55,6 +55,8 @@ Args:
     or ``"diff"``) when ``ticket_files`` is omitted.
   target_languages: Optional queried language filter(s) used as Target 15
     fallback when no ticket files exist yet.
+  target_applications: Optional queried application slug(s) used to mount
+    matching ``application_mcp`` packs during standalone or scoped queries.
   include_packs: When True (default), prepends active matching Scar Pack
     ``scars_registry.db`` files ahead of ``scars.databases``.
   state_dir: Optional ``.workflow/state`` directory path override.

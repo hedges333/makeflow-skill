@@ -114,6 +114,7 @@ def resolve_scars_db_paths(
     ticket_files: Optional[Iterable[str]] = None,
     scope_phase: str = "auto",
     target_languages: Optional[Iterable[str]] = None,
+    target_applications: Optional[Iterable[str]] = None,
     include_packs: bool = True,
     state_dir: Optional[str] = None,
 ) -> List[str]:
@@ -139,6 +140,8 @@ def resolve_scars_db_paths(
       or ``"diff"``) when ``ticket_files`` is omitted.
     target_languages: Optional queried language filter(s) used as Target 15
       fallback when no ticket files exist yet.
+    target_applications: Optional queried application slug(s) used to mount
+      matching ``application_mcp`` packs during standalone or scoped queries.
     include_packs: When True (default), prepends active matching Scar Pack
       ``scars_registry.db`` files ahead of ``scars.databases``.
     state_dir: Optional ``.workflow/state`` directory path override.
@@ -172,6 +175,7 @@ def resolve_scars_db_paths(
       ticket_files=ticket_files,
       scope_phase=scope_phase,
       target_languages=target_languages,
+      target_applications=target_applications,
       include_packs=include_packs,
       state_dir=state_dir,
   )

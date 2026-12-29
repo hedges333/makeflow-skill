@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-BLENDER-0006",
+  "original_id": null,
+  "title": "Replace Removed use_auto_smooth Mesh Properties in Blender 4.1+",
+  "category": "API",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "bpy"
+  ],
+  "diagnostic_codes": [
+    "AttributeError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Setting smooth shading or sharp edge angles on meshes in Blender 4.1, 4.2 LTS, 4.5 LTS, and 5.0",
+  "wound": "Setting `mesh.use_auto_smooth` or `mesh.auto_smooth_angle` raised `AttributeError` in Blender 4.1+ after mesh auto-smooth removal.",
+  "trap": "Scripts copy pre-4.1 shading snippets that write `mesh.use_auto_smooth = True`.",
+  "circuit_breaker": "Stop before referencing `use_auto_smooth` or `auto_smooth_angle` on Blender 4.1+ meshes.",
+  "reflex": "Shade faces smooth and use the `Smooth by Angle` modifier or `sharp_edge` mesh attributes on Blender 4.1+.",
+  "socratic_probe": "Does this Blender 4.1+ shading script avoid `use_auto_smooth` and configure smooth shading with modifiers or `sharp_edge` attributes?",
+  "keywords": [
+    "blender smooth shading angle",
+    "blender mesh sharp edge attribute",
+    "smooth by angle modifier",
+    "blender 4 mesh normals",
+    "blender 5 shading api"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Blender MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:rules/python/no-removed-use-auto-smooth.yaml",
+  "active": 1,
+  "vetted": 1,
+  "applies_versions": ">=4.1",
+  "applications": [
+    "blender"
+  ]
+}

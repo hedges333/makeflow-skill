@@ -935,6 +935,7 @@ class TestScarsInjectableSeams(unittest.TestCase):
         "keywords",
         "languages",
         "frameworks",
+        "applications",
         "diagnostic_codes",
     }
     self.assertEqual(set(meta.keys()), expected_meta_keys)
@@ -982,6 +983,7 @@ class TestScarsInjectableSeams(unittest.TestCase):
         "keywords",
         "languages",
         "frameworks",
+        "applications",
         "diagnostic_codes",
         "alreadyLoaded",
         "reminder",

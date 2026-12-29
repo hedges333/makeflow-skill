@@ -413,11 +413,43 @@ def _match_packs_by_target_languages(
   return tuple(matched)
 
 
+def _match_packs_by_target_applications(
+    stacked_packs: Sequence[DiscoveredPack],
+    target_applications: Iterable[str],
+) -> Tuple[DiscoveredPack, ...]:
+  """Filters stacked packs by explicit target application slug(s)."""
+  requested: Set[str] = {
+      str(app).strip().lower()
+      for app in target_applications
+      if isinstance(app, str) and str(app).strip()
+  }
+  if not requested:
+    return ()
+  matched: List[DiscoveredPack] = []
+  for pack in stacked_packs:
+    pack_apps = set(pack.manifest.applications)
+    if pack_apps & requested:
+      matched.append(pack)
+  return tuple(matched)
+
+
+def _select_standalone_application_mcp_packs(
+    stacked_packs: Sequence[DiscoveredPack],
+) -> Tuple[DiscoveredPack, ...]:
+  """Selects configured ``application_mcp`` packs for standalone queries without ticket scope."""
+  return tuple(
+      pack
+      for pack in stacked_packs
+      if pack.manifest.kind == "application_mcp" and not pack.include_paths
+  )
+
+
 def resolve_active_pack_scar_databases(
     *,
     ticket_files: Optional[Iterable[str]] = None,
     scope_phase: str = "auto",
     target_languages: Optional[Iterable[str]] = None,
+    target_applications: Optional[Iterable[str]] = None,
     config: Optional[Mapping[str, Any]] = None,
     state_dir: Optional[Union[str, os.PathLike]] = None,
     workspace_dir: Optional[str] = None,
@@ -441,6 +473,9 @@ def resolve_active_pack_scar_databases(
       or ``"diff"``) when ``ticket_files`` is None.
     target_languages: Optional queried language filter(s) used only when zero
       ticket files exist yet.
+    target_applications: Optional queried application slug(s) (for example
+      ``("blender",)``) used to mount matching ``application_mcp`` packs
+      directly during interactive or scoped queries.
     config: Optional pre-resolved workflow configuration dictionary.
     state_dir: Optional ``.workflow/state`` directory path.
     workspace_dir: Optional project repository root directory.
@@ -476,8 +511,19 @@ def resolve_active_pack_scar_databases(
       else None
   )
 
-  selected_packs: Sequence[Union[ActivePack, DiscoveredPack]] = ()
-  if ticket_files is not None:
+  normalized_apps: Tuple[str, ...] = tuple(
+      str(app).strip().lower()
+      for app in (target_applications or ())
+      if isinstance(app, str) and str(app).strip()
+  )
+  selected_packs: List[Union[ActivePack, DiscoveredPack]] = []
+  if normalized_apps:
+    selected_packs.extend(
+        _match_packs_by_target_applications(
+            discovery.stacked_packs, normalized_apps
+        )
+    )
+  elif ticket_files is not None:
     activation: PackActivationResult = resolve_active_packs(
         ticket_files=ticket_files,
         config=config,
@@ -485,7 +531,7 @@ def resolve_active_pack_scar_databases(
         context=ctx,
         env=env,
     )
-    selected_packs = activation.active_packs
+    selected_packs.extend(activation.active_packs)
   else:
     scoped_files = _collect_auto_scope_files(
         workspace_dir=eff_ws,
@@ -500,10 +546,16 @@ def resolve_active_pack_scar_databases(
           context=ctx,
           env=env,
       )
-      selected_packs = activation.active_packs
+      selected_packs.extend(activation.active_packs)
     elif target_languages:
-      selected_packs = _match_packs_by_target_languages(
-          discovery.stacked_packs, target_languages
+      selected_packs.extend(
+          _match_packs_by_target_languages(
+              discovery.stacked_packs, target_languages
+          )
+      )
+    else:
+      selected_packs.extend(
+          _select_standalone_application_mcp_packs(discovery.stacked_packs)
       )
 
   resolved: List[str] = []

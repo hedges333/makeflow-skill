@@ -1,0 +1,53 @@
+{
+  "id": "blender-mcp",
+  "name": "Blender MCP Scar Pack",
+  "kind": "application_mcp",
+  "version": "1.0.0",
+  "languages": [
+    "python"
+  ],
+  "applications": [
+    "blender"
+  ],
+  "license": "MIT",
+  "description": "Clean-room MIT Application and MCP Scar Pack for Blender 4.2 LTS, 4.5 LTS, and 5.0 covering bpy API mechanics, 3D geometry hygiene, version drift, and live MCP agent control.",
+  "rulesDir": "rules",
+  "criticRubric": "critic_rubric.md",
+  "waiverPolicy": {
+    "allowed": true,
+    "requireRationale": true,
+    "requireApprover": true,
+    "maxDurationDays": 90,
+    "nonWaivableRules": []
+  },
+  "watchlist": {
+    "upstream_repos": [
+      {
+        "repo": "blender/blender",
+        "last_reviewed_tag": "v5.0.0"
+      }
+    ],
+    "upstream_docs": [
+      {
+        "url": "https://docs.blender.org/api/current/"
+      }
+    ],
+    "tested_versions": {
+      "blender": ">=4.2 <6.0",
+      "python": ">=3.11"
+    },
+    "last_verified_at": "2026-12-27",
+    "review_cadence_days": 90,
+    "smoke_probes": [
+      {
+        "id": "blender-version-check",
+        "binary": "blender",
+        "args": [
+          "--version"
+        ],
+        "expect_exit_code": 0,
+        "expect_stdout_regex": "Blender [45]\\."
+      }
+    ]
+  }
+}

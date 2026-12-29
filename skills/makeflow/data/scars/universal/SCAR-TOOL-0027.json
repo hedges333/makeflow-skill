@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-TOOL-0027",
+  "original_id": null,
+  "title": "Prefer Headless CLI Batching Over Live GUI MCP Sessions",
+  "category": "TOOL",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Automating repeatable asset exports, validations, or batch transforms for desktop applications",
+  "wound": "Driving batch asset exports through a live GUI MCP socket broke on modal dialogs and active window focus state.",
+  "trap": "Agents send repetitive deterministic batch jobs over an interactive GUI bridge instead of invoking the application CLI.",
+  "circuit_breaker": "",
+  "reflex": "Run deterministic batch transforms, exports, and validation checks through headless CLI flags whenever interactive viewport feedback is unnecessary.",
+  "socratic_probe": "Can a headless CLI command execute this repeatable export or validation step more reliably than a live GUI MCP bridge?",
+  "keywords": [
+    "headless cli batch export",
+    "desktop app automation pipeline",
+    "mcp gui bridge scripting",
+    "repeatable asset build",
+    "command line batch mode",
+    "non interactive validation",
+    "deterministic cli transform",
+    "scripted asset conversion",
+    "background render export",
+    "cli flag automation"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

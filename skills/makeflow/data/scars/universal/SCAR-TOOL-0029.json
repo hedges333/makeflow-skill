@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-TOOL-0029",
+  "original_id": null,
+  "title": "Iterate Small MCP Edits with Visual Viewport Verification",
+  "category": "TOOL",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Constructing multi-object 3D scenes, vector graphics, layouts, or UI views over MCP",
+  "wound": "One giant MCP generation script produced overlapping meshes and misaligned cameras that went unnoticed until final delivery.",
+  "trap": "Agents generate an entire complex scene in one unchecked script and trust silent API returns as visual success.",
+  "circuit_breaker": "",
+  "reflex": "Apply small incremental MCP edits and inspect rendered viewport screenshots with `read_file` between milestones before building downstream elements.",
+  "socratic_probe": "Did you break this scene edit into small increments and inspect rendered screenshots with `read_file` after each milestone?",
+  "keywords": [
+    "mcp viewport screenshot check",
+    "incremental scene construction",
+    "visual verification render",
+    "multi angle render inspection",
+    "iterative layout edits",
+    "read_file visual review",
+    "stepwise 3d modeling",
+    "milestone preview render",
+    "camera framing check",
+    "visual output verification"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

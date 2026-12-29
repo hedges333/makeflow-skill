@@ -161,3 +161,11 @@ python3 scripts/manage_scars.py import my_scars.json --tier project
 - **Safe editor recovery**: On interactive TTY terminals, errors print diagnostics and prompt `[r]e-edit` or `[a]bort` to preserve edits. Non-interactive runs fail closed with zero database writes.
 - **Bundled Tier 1 protection**: `scripts/manage_scars.py` blocks direct writes to `skills/makeflow/data/scars_registry.db`. Pass `--override` on `edit` to copy a lower-tier scar into your local database first.
 - **Zero accidental DB creation**: Read commands (`paths`, `list`, `show`, `export`, `validate`) open SQLite read-only and never create empty database files.
+
+## Standalone Interactive MCP Scar Queries
+
+Agents can query mounted Application and MCP Scar Packs via `workflow_query_scars` during live MCP sessions.
+No Git branch or pull request workflow is required.
+Enable a pack with `python3 scripts/scar_pack.py enable blender-mcp --scope project` (or `--scope global` with `includePaths` if you edit unrelated Python repositories).
+Pass `application: "blender"` and search keywords to `workflow_query_scars`.
+See [Scar Packs and Compliance Guide](scar-packs.md#6-application-and-mcp-scar-packs) for standalone query examples and visual verification guidance.

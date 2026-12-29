@@ -1,0 +1,42 @@
+{
+  "id": "application-mcp-template",
+  "name": "Application and MCP Starter Template Pack",
+  "kind": "application_mcp",
+  "version": "1.0.0",
+  "languages": [
+    "python"
+  ],
+  "applications": [
+    "example-app"
+  ],
+  "license": "MIT",
+  "description": "Reusable clean-room MIT starter template for Application and MCP Scar Packs (#621 through #631) with applications metadata, watchlist smoke probes, scars, and visual verification rubric.",
+  "criticRubric": "critic_rubric.md",
+  "waiverPolicy": {
+    "allowed": true,
+    "requireRationale": true,
+    "requireApprover": true,
+    "maxDurationDays": 90,
+    "nonWaivableRules": []
+  },
+  "watchlist": {
+    "upstream_repos": [],
+    "upstream_docs": [],
+    "tested_versions": {
+      "example-app": ">=1.0.0"
+    },
+    "last_verified_at": "2026-12-27",
+    "review_cadence_days": 90,
+    "smoke_probes": [
+      {
+        "id": "python3-runtime-check",
+        "binary": "python3",
+        "args": [
+          "--version"
+        ],
+        "expect_exit_code": 0,
+        "expect_stdout_regex": "Python 3\\."
+      }
+    ]
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PACK-BLENDER-0003",
+  "original_id": null,
+  "title": "Marshal Background Thread Blender Updates via bpy.app.timers",
+  "category": "CONC",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "bpy",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing Blender MCP add-ons or socket listeners that receive commands on a background thread",
+  "wound": "Mutating `bpy.data` or viewport state directly from a socket worker thread caused random Blender segmentation faults.",
+  "trap": "Socket handlers execute incoming `bpy` commands immediately inside the background network thread.",
+  "circuit_breaker": "Stop before calling any `bpy.data` or `bpy.ops` mutation outside the Blender main thread.",
+  "reflex": "Enqueue incoming MCP requests and execute all `bpy` mutations on the main thread through `bpy.app.timers.register()`.",
+  "socratic_probe": "Are all `bpy` calls from background socket threads marshaled onto the Blender main thread with `bpy.app.timers`?",
+  "keywords": [
+    "blender main thread timer",
+    "bpy app timers register",
+    "blender mcp socket addon",
+    "background thread bpy safety",
+    "blender addon worker queue"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Blender MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "blender"
+  ]
+}

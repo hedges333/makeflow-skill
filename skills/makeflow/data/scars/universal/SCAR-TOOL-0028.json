@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-TOOL-0028",
+  "original_id": null,
+  "title": "Run Targeted Bounded Queries Instead of Full Scene Graph Dumps",
+  "category": "TOOL",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Inspecting live scene hierarchies, netlists, DOM trees, or vector documents through MCP tools",
+  "wound": "Dumping an entire scene graph over MCP flooded the agent context window and displaced task constraints.",
+  "trap": "Agents request full recursive scene trees or raw document XML instead of counting items and querying named targets.",
+  "circuit_breaker": "Stop before requesting an unbounded recursive dump of a live scene graph or document tree.",
+  "reflex": "Query top-level counts, named object identifiers, and specific property slices instead of dumping whole scene hierarchies into context.",
+  "socratic_probe": "Does this MCP inspection query request only needed counts and named object properties instead of a full scene tree?",
+  "keywords": [
+    "mcp scene graph query",
+    "inspect object properties",
+    "live document hierarchy",
+    "targeted metadata lookup",
+    "bounded node listing",
+    "application state inspection",
+    "count scene objects",
+    "named property slice",
+    "svg netlist dom inspection",
+    "selective mcp query"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

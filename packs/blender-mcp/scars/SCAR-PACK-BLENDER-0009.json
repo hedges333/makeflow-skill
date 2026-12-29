@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PACK-BLENDER-0009",
+  "original_id": null,
+  "title": "Apply Non-Uniform Object Scale Before Bevels, Modifiers, UVs, or Physics",
+  "category": "GEOM",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "bpy",
+    "bmesh"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Scaling mesh objects before adding Bevel or Solidify modifiers, unwrapping UVs, or running physics",
+  "wound": "Leaving non-uniform object scale `(2.0, 1.0, 0.5)` unapplied stretched bevel widths, skewed UV islands, and warped cloth or rigid-body bounds.",
+  "trap": "Scripts scale objects at the transform level and immediately apply geometry modifiers or UV unwraps.",
+  "circuit_breaker": "",
+  "reflex": "Apply scale (`(1.0, 1.0, 1.0)`) or transform vertex coordinates in `bmesh` before bevels, modifiers, UV unwrapping, or physics.",
+  "socratic_probe": "Does every mesh object have uniform `(1.0, 1.0, 1.0)` scale before bevels, modifiers, UV unwraps, or physics run?",
+  "keywords": [
+    "blender apply object scale",
+    "blender bevel modifier width",
+    "blender uv unwrap scale",
+    "blender physics rigid body scale",
+    "uniform object transform scale"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Blender MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "blender"
+  ]
+}
