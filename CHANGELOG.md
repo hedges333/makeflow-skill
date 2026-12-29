@@ -159,6 +159,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-305: Add OpenProject API v3 ticket tracker support with OP-<N> IDs, reusable stdlib HTTP client, tracker.options config, TrackerScript CLI, tests, and docs.
 - GH-620: Add first-class applications support for Scar Packs and MCP queries, five core MCP scars, opt-in packs/blender-mcp/, and examples/packs/application-mcp-template/.
 - GH-652: Add optional public-domain NIST SP 800-218 compliance Scar Pack under packs/nist-ssdf/. Include Semgrep rules, two gates, 12 scars, rubric, docs, and 18 tests.
+- GH-705: Serialize host-wide make test and verify-regression runs with a UID-scoped /tmp atomic lock directory, CLI wrapper, non-recursive Makefile _test-body, and testing lock config keys.
 
 ### Changed
 
