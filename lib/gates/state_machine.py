@@ -2507,6 +2507,7 @@ def _build_active_target_payload(
     review_tree_sha: str = "",
     retracted_premise_bounces: int = 0,
     supervisor_conversation_id: str = "",
+    t70_remediation_bounces: int = 0,
 ) -> Dict[str, Any]:
   """Builds the serialized payload written to active_target.json.
 
@@ -2521,6 +2522,8 @@ def _build_active_target_payload(
     review_tree_sha: Optional locked tree SHA bound to Target 40.
     retracted_premise_bounces: Count of recorded RETRACTED_PREMISE bounces.
     supervisor_conversation_id: Optional supervisor session conversation ID.
+    t70_remediation_bounces: Count of recorded post-Target-70 remediation
+      bounces.
 
   Returns:
     Dictionary ready for write_active_target.
@@ -2550,6 +2553,7 @@ def _build_active_target_payload(
       review_tree_sha=review_tree_sha,
       retracted_premise_bounces=retracted_premise_bounces,
       supervisor_conversation_id=supervisor_conversation_id,
+      t70_remediation_bounces=t70_remediation_bounces,
   )
   return state.to_dict()
 
@@ -2797,6 +2801,16 @@ def _persist_active_transition(
       ("T45", "T20"),
   ):
     bounces += 1
+  t70_bounces = (
+      existing_state.t70_remediation_bounces
+      if existing_state is not None and spec.active_target != "T10"
+      else 0
+  )
+  if spec.previous_target in ("T70", "T75", "T80") and spec.active_target in (
+      "T30",
+      "T40",
+  ):
+    t70_bounces += 1
   parking_state = (
       ParkingStateStore(spec.state_dir).load()
       if spec.active_target == "T70" and spec.state_dir
@@ -2825,6 +2839,7 @@ def _persist_active_transition(
           review_tree_sha=review_tree_sha,
           retracted_premise_bounces=bounces,
           supervisor_conversation_id=preserved_supervisor_cid,
+          t70_remediation_bounces=t70_bounces,
       ),
   )
   render_next_action_card(spec, ticket_meta=meta)
@@ -2905,6 +2920,11 @@ def _restore_active_session_state(
       if (existing_active is not None and not existing_active.is_complete())
       else ""
   )
+  restored_t70_bounces = (
+      existing_active.t70_remediation_bounces
+      if (existing_active is not None and not existing_active.is_complete())
+      else 0
+  )
   write_active_target(
       state_dir,
       _build_active_target_payload(
@@ -2918,6 +2938,7 @@ def _restore_active_session_state(
           review_tree_sha=restored_review_tree,
           retracted_premise_bounces=restored_bounces,
           supervisor_conversation_id=restored_supervisor_cid,
+          t70_remediation_bounces=restored_t70_bounces,
       ),
   )
   render_next_action_card(

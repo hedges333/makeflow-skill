@@ -258,6 +258,9 @@ class ActiveTargetState:
       (``T30 -> T20`` or ``T42 -> T20``) persisted through Target 90 (GH-402).
     supervisor_conversation_id: Conversation ID of the human-owned supervisor
       session that owns Stop alert notifications for this ticket (GH-783).
+    t70_remediation_bounces: Count of recorded post-Target-70 remediation
+      bounces (``T70/T75/T80 -> T30/T40``) persisted across the active ticket
+      session (GH-781).
   """
 
   target: str = ""
@@ -274,6 +277,7 @@ class ActiveTargetState:
   review_tree_sha: str = ""
   retracted_premise_bounces: int = 0
   supervisor_conversation_id: str = ""
+  t70_remediation_bounces: int = 0
 
   @classmethod
   def from_dict(cls, data: Dict[str, Any]) -> "ActiveTargetState":
@@ -316,6 +320,9 @@ class ActiveTargetState:
         ),
         supervisor_conversation_id=_clean_str(
             data.get("supervisorConversationId")
+        ),
+        t70_remediation_bounces=_clean_non_neg_int(
+            data.get("t70RemediationBounces")
         ),
     )
 
@@ -411,6 +418,9 @@ class ActiveTargetState:
     sup_cid = _clean_str(self.supervisor_conversation_id)
     if sup_cid:
       payload["supervisorConversationId"] = sup_cid
+    t70_bounces = _clean_non_neg_int(self.t70_remediation_bounces)
+    if t70_bounces >= 1:
+      payload["t70RemediationBounces"] = t70_bounces
     return payload
 
 

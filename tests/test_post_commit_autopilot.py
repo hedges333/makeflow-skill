@@ -2964,5 +2964,682 @@ class TestUnifiedTarget50AutopilotArming(unittest.TestCase):
     )
 
 
+class TestTarget70ResolvedAcceptAutopilotContract(unittest.TestCase):
+  """GH-781: Fail-closed handling of resolved Accept findings in Target 70 autopilot."""
+
+  def test_active_state_tracks_and_preserves_t70_remediation_bounces(
+      self,
+  ) -> None:
+    """GH-781: ActiveTargetState and state_machine track t70RemediationBounces across transitions."""
+    from lib.active_state import ActiveStateStore, ActiveTargetState
+    from lib.gates.state_machine import (
+        advance_workflow_target_outcome,
+        restore_session_state,
+    )
+
+    # 1. ActiveTargetState serialization and coercion
+    default_state = ActiveTargetState(target="T70", target_name="bot-quiescence")
+    self.assertEqual(default_state.t70_remediation_bounces, 0)
+    self.assertNotIn("t70RemediationBounces", default_state.to_dict())
+
+    bounced_state = ActiveTargetState.from_dict({
+        "target": "T70",
+        "targetName": "bot-quiescence",
+        "status": "ACTIVE",
+        "t70RemediationBounces": 2,
+    })
+    self.assertEqual(bounced_state.t70_remediation_bounces, 2)
+    self.assertEqual(bounced_state.to_dict().get("t70RemediationBounces"), 2)
+
+    # Reject booleans and negative integers -> coerce to 0
+    self.assertEqual(
+        ActiveTargetState.from_dict({"t70RemediationBounces": True}).t70_remediation_bounces,
+        0,
+    )
+    self.assertEqual(
+        ActiveTargetState.from_dict({"t70RemediationBounces": -3}).t70_remediation_bounces,
+        0,
+    )
+
+    # 2. State machine transitions increment only on T70/T75/T80 -> T30/T40
+    with tempfile.TemporaryDirectory() as tmp:
+      state_dir = os.path.join(tmp, ".workflow", "state")
+      os.makedirs(state_dir, exist_ok=True)
+      ActiveStateStore(state_dir).save(
+          ActiveTargetState(
+              target="T70",
+              target_name="bot-quiescence",
+              previous_target="T60",
+              status="ACTIVE",
+              ticket_id="GH-781",
+              branch="fix/781-t70-autopilot-resolved-accept",
+          )
+      )
+
+      # T70 -> T30 increments t70_remediation_bounces to 1
+      out_t70_t30 = advance_workflow_target_outcome(
+          "T70",
+          "T30",
+          evidence={"skipMainFetch": True},
+          workspace_dir=tmp,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out_t70_t30.ok, out_t70_t30.message)
+      st1 = ActiveStateStore(state_dir).load()
+      self.assertIsNotNone(st1)
+      self.assertEqual(st1.t70_remediation_bounces, 1)
+
+      # T30 -> T20 preserves t70_remediation_bounces while incrementing retracted_premise_bounces
+      with open(
+          os.path.join(state_dir, "20_plan.md"), "w", encoding="utf-8"
+      ) as fh:
+        fh.write(
+            "# Target 20 Implementation Plan: GH-781\n\n"
+            "## 1. Problem Statement and Root Cause Summary\nRoot cause.\n\n"
+            "## 2. BDD Discovery and Acceptance Criteria\n"
+            "Given state\nWhen action\nThen result.\n\n"
+            "## 3. Target Subprojects, Planned File Edits, and Layer Posture\n"
+            "### Specific Edits to Existing Files\n- `lib/active_state.py`\n\n"
+            "### New Files to Create\nNone.\n\n"
+            "### Untouched Files and Scope Quarantine\nNone.\n\n"
+            "## 4. OO Design Patterns, Module Cohesion, and Documentation Standard\n"
+            "Value object.\n\n"
+            "## 5. Testing Strategy, Commands, and Burden-Balance Analysis\n"
+            "Hermetic unittest.\n\n"
+            "## 6. Red-Green-Refactor TDD Plan\n"
+            "1 slice.\n\n"
+            "## 7. Socratic Invariant Audit Table\n"
+            "| Invariant / Boundary | Probing Socratic Inquiry | Pre-Implementation Verification / Proof |\n"
+            "| :--- | :--- | :--- |\n"
+            "| **Hermetic Test Isolation** | Isolated? | Yes. |\n\n"
+            "## 8. Consulted Reference Manuals and Target 30 Scar Carry-Forward\n"
+            "- `skills/makeflow/references/02_archaeology_and_planning.md`\n"
+            "- `SCAR-PROC-0102`\n"
+        )
+      out_t30_t20 = advance_workflow_target_outcome(
+          "T30",
+          "T20",
+          evidence={"skipMainFetch": True},
+          workspace_dir=tmp,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out_t30_t20.ok, out_t30_t20.message)
+      st_t20 = ActiveStateStore(state_dir).load()
+      self.assertEqual(st_t20.t70_remediation_bounces, 1)
+      self.assertEqual(st_t20.retracted_premise_bounces, 1)
+
+      # T75 -> T30 increments to 2; T80 -> T30 increments to 3
+      out_t75_t30 = advance_workflow_target_outcome(
+          "T75",
+          "T30",
+          evidence={"skipMainFetch": True},
+          workspace_dir=tmp,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out_t75_t30.ok, out_t75_t30.message)
+      self.assertEqual(
+          ActiveStateStore(state_dir).load().t70_remediation_bounces, 2
+      )
+
+      out_t80_t30 = advance_workflow_target_outcome(
+          "T80",
+          "T30",
+          evidence={"skipMainFetch": True},
+          workspace_dir=tmp,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out_t80_t30.ok, out_t80_t30.message)
+      self.assertEqual(
+          ActiveStateStore(state_dir).load().t70_remediation_bounces, 3
+      )
+
+      # T75 -> T40 increments to 4; T80 -> T40 increments to 5
+      out_t75_t40 = advance_workflow_target_outcome(
+          "T75",
+          "T40",
+          evidence={"skipMainFetch": True},
+          workspace_dir=tmp,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out_t75_t40.ok, out_t75_t40.message)
+      self.assertEqual(
+          ActiveStateStore(state_dir).load().t70_remediation_bounces, 4
+      )
+
+      out_t80_t40 = advance_workflow_target_outcome(
+          "T80",
+          "T40",
+          evidence={"skipMainFetch": True},
+          workspace_dir=tmp,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out_t80_t40.ok, out_t80_t40.message)
+      self.assertEqual(
+          ActiveStateStore(state_dir).load().t70_remediation_bounces, 5
+      )
+
+      # Non-remediation recovery (T75 -> T70 and T80 -> T70) must NOT increment
+      out_t75_t70 = advance_workflow_target_outcome(
+          "T75",
+          "T70",
+          evidence={"skipMainFetch": True},
+          workspace_dir=tmp,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out_t75_t70.ok, out_t75_t70.message)
+      self.assertEqual(
+          ActiveStateStore(state_dir).load().t70_remediation_bounces, 5
+      )
+
+      out_t80_t70 = advance_workflow_target_outcome(
+          "T80",
+          "T70",
+          evidence={"skipMainFetch": True},
+          workspace_dir=tmp,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out_t80_t70.ok, out_t80_t70.message)
+      self.assertEqual(
+          ActiveStateStore(state_dir).load().t70_remediation_bounces, 5
+      )
+
+      # read-init-d (restore_session_state) preserves t70_remediation_bounces
+      restored_ok, restored_msg = restore_session_state(state_dir, tmp)
+      self.assertTrue(restored_ok, restored_msg)
+      self.assertEqual(
+          ActiveStateStore(state_dir).load().t70_remediation_bounces, 5
+      )
+
+      # Fresh T10 intake resets t70_remediation_bounces to 0
+      out_t10 = advance_workflow_target_outcome(
+          "T00",
+          "T10",
+          evidence={"skipMainFetch": True},
+          workspace_dir=tmp,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out_t10.ok, out_t10.message)
+      self.assertEqual(
+          ActiveStateStore(state_dir).load().t70_remediation_bounces, 0
+      )
+
+  def test_nbo_auto_remediation_relock_preserves_t70_remediation_bounces(
+      self,
+  ) -> None:
+    """GH-781: run_relock_nbo_remediation_gate preserves t70_remediation_bounces in active_target.json."""
+    import subprocess
+
+    from lib.active_state import ActiveStateStore, ActiveTargetState
+    from lib.gates.auto_remediate import (
+        AutoRemediateState,
+        AutoRemediateStateStore,
+        NboRelockRequest,
+        PendingNboRelock,
+        run_relock_nbo_remediation_gate,
+    )
+    from lib.state_reports import StateReportStore
+
+    new_tree_sha = "b" * 40
+    with tempfile.TemporaryDirectory() as tmp:
+      wf_dir = os.path.join(tmp, ".workflow")
+      state_dir = os.path.join(wf_dir, "state")
+      os.makedirs(state_dir, exist_ok=True)
+      with open(
+          os.path.join(wf_dir, "config.json"), "w", encoding="utf-8"
+      ) as fh:
+        json.dump(
+            {
+                "review": {
+                    "autoRemediate": "blockers_and_recommended_nbos",
+                    "skipCriticReauditForNboOnly": True,
+                }
+            },
+            fh,
+        )
+
+      ActiveStateStore(state_dir).save(
+          ActiveTargetState(
+              target="T30",
+              target_name="implementation-diff",
+              previous_target="T40",
+              status="ACTIVE",
+              ticket_id="GH-781",
+              branch="fix/781-t70-autopilot-resolved-accept",
+              retracted_premise_bounces=1,
+              t70_remediation_bounces=2,
+          )
+      )
+      AutoRemediateStateStore(state_dir).save(
+          AutoRemediateState(
+              rounds_used=1,
+              pending_nbo_relock=PendingNboRelock(
+                  source_round=1,
+                  source_tree_sha="a" * 40,
+                  applied_nbo_ids=("NBO-1",),
+              ),
+          )
+      )
+      rev_sub = StateReportStore(state_dir).submit(
+          "critic_review",
+          {
+              "round": 1,
+              "verdict": "APPROVED",
+              "pillars": {
+                  "intent": "Matches planned ticket scope cleanly. Zero extra edits.",
+                  "verification": "Hermetic boundary tests cover all branches. All tests pass.",
+                  "architecture": "Clean module cohesion and layer separation. Zero new imports.",
+                  "blast_radius": "All callers audited and compatible. Legacy fixtures unaffected.",
+                  "reviewer_defense": "Trade-offs documented clearly. Docstrings match code.",
+                  "immune_defenses": "Fail-closed handling on missing or corrupt state. Scar audit clean.",
+              },
+              "blockers": [],
+              "non_blocking_observations": [
+                  {
+                      "id": "NBO-1",
+                      "pillar": "Reviewer Defense",
+                      "location": "lib/gates/autopilot_gates.py:240",
+                      "relationship": "Somewhat related",
+                      "disposition": "Apply",
+                      "summary": "Clarify halt reason wording.",
+                      "recommended_action": "Emit distinct readiness reasons.",
+                  }
+              ],
+          },
+      )
+      self.assertTrue(rev_sub.ok, rev_sub.errors)
+      with open(
+          os.path.join(state_dir, "40_critic_review_round1.json"),
+          "r",
+          encoding="utf-8",
+      ) as src_fh, open(
+          os.path.join(state_dir, "40_critic_review.json"),
+          "w",
+          encoding="utf-8",
+      ) as dst_fh:
+        dst_fh.write(src_fh.read())
+
+      subprocess.run(
+          ["git", "init", "-q"], cwd=tmp, check=True, capture_output=True
+      )
+
+      def _fake_git(repo_root, *args, **_kwargs):
+        if "write-tree" in args:
+          return subprocess.CompletedProcess(args, 0, new_tree_sha + "\n", "")
+        return subprocess.CompletedProcess(args, 0, "", "")
+
+      def _fake_reg(repo_root, **_kwargs):
+        return True, {
+            "tree_hash": new_tree_sha,
+            "static_checks_included": True,
+            "subproject": ".",
+        }
+
+      outcome = run_relock_nbo_remediation_gate(
+          NboRelockRequest(repo_root=tmp),
+          git_runner=_fake_git,
+          regression_runner=_fake_reg,
+          static_check_runner=lambda _r, **_k: (True, "ok"),
+      )
+      self.assertTrue(outcome.ok, outcome.failure)
+      reloaded = ActiveStateStore(state_dir).load()
+      self.assertIsNotNone(reloaded)
+      self.assertEqual(reloaded.target, "T45")
+      self.assertEqual(reloaded.retracted_premise_bounces, 1)
+      self.assertEqual(reloaded.t70_remediation_bounces, 2)
+
+  def test_round1_resolved_accept_and_missing_state_disarm_fail_closed(
+      self,
+  ) -> None:
+    """GH-781: Round 1 Accept with resolved=true or missing active_target.json disarms fail-closed."""
+    from lib.approval_state import ApprovalStateStore
+    from lib.gates.autopilot_gates import check_bot_triage_autopilot_halt
+    from lib.state_reports import StateReportStore
+
+    resolved_accept_payload = {
+        "hosting_mode": "GITHUB",
+        "pr_number": 714,
+        "ci_status": "PASSING",
+        "quiescence_satisfied": True,
+        "checks": [{"name": "ci", "status": "PASS", "details": "ok"}],
+        "findings": [
+            {
+                "source": "copilot",
+                "location": "lib/alert_sound.py:117",
+                "summary": "Fresh Round 1 defect marked resolved without remediation",
+                "action": "Accept",
+                "rationale": "Claimed resolved without T70->T30 bounce",
+                "resolved": True,
+            }
+        ],
+        "ready_to_land": True,
+    }
+
+    with tempfile.TemporaryDirectory() as tmp:
+      state_dir, tr_path = _arm_verified_t50_autopilot(
+          tmp, ticket_id="GH-781", active_target="T70"
+      )
+      # Round 1 (t70_remediation_bounces == 0) MUST disarm fail-closed
+      sub = StateReportStore(state_dir).submit(
+          "bot_triage", resolved_accept_payload
+      )
+      self.assertTrue(sub.ok, sub.errors)
+      approvals = ApprovalStateStore(state_dir).load()
+      self.assertFalse(approvals.has_armed_autopilot())
+      self.assertIn(
+          "without verified prior remediation",
+          approvals.autopilot.disarmed_reason,
+      )
+
+      # Re-arm and remove active_target.json -> missing state MUST disarm fail-closed
+      ApprovalStateStore(state_dir).arm_autopilot(
+          ticket_id="GH-781",
+          human_turn_step_index=1,
+          transcript_path=tr_path,
+      )
+      os.unlink(os.path.join(state_dir, "active_target.json"))
+      halt_missing = check_bot_triage_autopilot_halt(
+          state_dir, resolved_accept_payload
+      )
+      self.assertIsNotNone(halt_missing)
+      self.assertIn("without verified prior remediation", halt_missing or "")
+      self.assertFalse(
+          ApprovalStateStore(state_dir).load().has_armed_autopilot()
+      )
+
+      # Re-arm and write corrupt active_target.json -> MUST disarm fail-closed
+      ApprovalStateStore(state_dir).arm_autopilot(
+          ticket_id="GH-781",
+          human_turn_step_index=1,
+          transcript_path=tr_path,
+      )
+      with open(
+          os.path.join(state_dir, "active_target.json"), "w", encoding="utf-8"
+      ) as fh:
+        fh.write("{corrupt-json")
+      halt_corrupt = check_bot_triage_autopilot_halt(
+          state_dir, resolved_accept_payload
+      )
+      self.assertIsNotNone(halt_corrupt)
+      self.assertFalse(
+          ApprovalStateStore(state_dir).load().has_armed_autopilot()
+      )
+
+  def test_post_remediation_resolved_accept_stays_armed_across_all_gates(
+      self,
+  ) -> None:
+    """GH-781: Verified post-remediation resolved Accept preserves autopilot across submit, T70->T75, and merge."""
+    from lib.active_state import ActiveStateStore, ActiveTargetState
+    from lib.approval_state import ApprovalStateStore
+    from lib.gates.state_machine import advance_workflow_target_outcome
+    from lib.guards.pre_tool_guard import evaluate_tool_call
+    from lib.state_reports import StateReportStore
+
+    with tempfile.TemporaryDirectory() as tmp:
+      state_dir, tr_path = _arm_verified_t50_autopilot(
+          tmp, ticket_id="GH-781", active_target="T70"
+      )
+
+      # Simulate real T70 -> T30 remediation bounce (disarms Round 1 autopilot and increments counter)
+      out_bounce = advance_workflow_target_outcome(
+          "T70",
+          "T30",
+          evidence={"skipMainFetch": True},
+          workspace_dir=tmp,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out_bounce.ok, out_bounce.message)
+      self.assertEqual(
+          ActiveStateStore(state_dir).load().t70_remediation_bounces, 1
+      )
+      self.assertFalse(
+          ApprovalStateStore(state_dir).load().has_armed_autopilot()
+      )
+
+      # After remediation, operator re-arms autopilot at T50 and workflow reaches T70 Round 2
+      ActiveStateStore(state_dir).save(
+          ActiveTargetState(
+              target="T70",
+              target_name="bot-quiescence",
+              previous_target="T60",
+              status="ACTIVE",
+              ticket_id="GH-781",
+              branch="feat/590-post-commit-autopilot",
+              t70_remediation_bounces=1,
+          )
+      )
+      ApprovalStateStore(state_dir).arm_autopilot(
+          ticket_id="GH-781",
+          human_turn_step_index=1,
+          transcript_path=tr_path,
+      )
+
+      remediated_payload = {
+          "hosting_mode": "GITHUB",
+          "pr_number": 714,
+          "ci_status": "PASSING",
+          "quiescence_satisfied": True,
+          "checks": [{"name": "ci", "status": "PASS", "details": "ok"}],
+          "findings": [
+              {
+                  "source": "github-actions",
+                  "location": "lib/alert_sound.py:117-126",
+                  "summary": "Previous SIGTERM race in _FLASH_TERMINAL_SCRIPT under jobs=4 CPU contention.",
+                  "action": "Accept",
+                  "rationale": "Fixed race and verified all 6 CI checks pass.",
+                  "resolved": True,
+                  "missed_by_local_critic": "Single-process tests did not reproduce jobs=4 contention.",
+              }
+          ],
+          "ready_to_land": True,
+          "session_status": "READY_TO_LAND",
+      }
+
+      # Gate 1: StateReportStore.submit keeps autopilot armed
+      sub = StateReportStore(state_dir).submit(
+          "bot_triage", remediated_payload
+      )
+      self.assertTrue(sub.ok, sub.errors)
+      self.assertTrue(
+          ApprovalStateStore(state_dir).load().has_armed_autopilot("GH-781")
+      )
+
+      # Gate 2: T70 -> T75 transition keeps autopilot armed
+      out_t75 = advance_workflow_target_outcome(
+          "T70",
+          "T75",
+          evidence={"skipMainFetch": True},
+          workspace_dir=tmp,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out_t75.ok, out_t75.message)
+      self.assertTrue(
+          ApprovalStateStore(state_dir).load().has_armed_autopilot("GH-781")
+      )
+      self.assertEqual(
+          ActiveStateStore(state_dir).load().t70_remediation_bounces, 1
+      )
+
+      # Gate 3: PreToolUse gh pr merge allows automatically without disarming
+      res_merge = evaluate_tool_call({
+          "toolCall": {
+              "name": "run_command",
+              "args": {
+                  "CommandLine": "gh pr merge 714 --squash --delete-branch"
+              },
+          },
+          "workspacePaths": [tmp],
+          "transcriptPath": tr_path,
+      })
+      self.assertEqual(res_merge["decision"], "allow", res_merge)
+      self.assertTrue(
+          ApprovalStateStore(state_dir).load().has_armed_autopilot("GH-781")
+      )
+
+  def test_post_remediation_unresolved_non_ready_or_mixed_findings_still_disarm(
+      self,
+  ) -> None:
+    """GH-781: Even with t70RemediationBounces >= 1, unresolved, non-ready, or mixed findings disarm."""
+    from lib.active_state import ActiveStateStore, ActiveTargetState
+    from lib.approval_state import ApprovalStateStore
+    from lib.gates.autopilot_gates import check_bot_triage_autopilot_halt
+
+    def _base_payload(**overrides):
+      data = {
+          "hosting_mode": "GITHUB",
+          "pr_number": 714,
+          "ci_status": "PASSING",
+          "quiescence_satisfied": True,
+          "checks": [{"name": "ci", "status": "PASS", "details": "ok"}],
+          "findings": [
+              {
+                  "source": "copilot",
+                  "location": "lib/alert_sound.py:117",
+                  "summary": "Prior race fixed in Round 2",
+                  "action": "Accept",
+                  "rationale": "Fixed",
+                  "resolved": True,
+              }
+          ],
+          "ready_to_land": True,
+      }
+      data.update(overrides)
+      return data
+
+    with tempfile.TemporaryDirectory() as tmp:
+      state_dir, tr_path = _arm_verified_t50_autopilot(
+          tmp, ticket_id="GH-781", active_target="T70"
+      )
+      ActiveStateStore(state_dir).save(
+          ActiveTargetState(
+              target="T70",
+              target_name="bot-quiescence",
+              previous_target="T60",
+              status="ACTIVE",
+              ticket_id="GH-781",
+              branch="feat/590-post-commit-autopilot",
+              t70_remediation_bounces=1,
+          )
+      )
+
+      # Positive control (SCAR-TEST-0050): baseline fixture stays armed when all 5 checks pass
+      ApprovalStateStore(state_dir).arm_autopilot(
+          ticket_id="GH-781",
+          human_turn_step_index=1,
+          transcript_path=tr_path,
+      )
+      self.assertIsNone(
+          check_bot_triage_autopilot_halt(state_dir, _base_payload())
+      )
+      self.assertTrue(
+          ApprovalStateStore(state_dir).load().has_armed_autopilot("GH-781")
+      )
+
+      # Single-predicate negative tests: each varies ONLY ONE condition against _base_payload()
+      fail_cases = [
+          (
+              "unresolved_accept",
+              _base_payload(
+                  findings=[
+                      {
+                          "source": "copilot",
+                          "location": "lib/alert_sound.py:120",
+                          "summary": "New Round 2 defect",
+                          "action": "Accept",
+                          "rationale": "Real bug",
+                          "resolved": False,
+                      }
+                  ],
+              ),
+              "Review bot posted actionable finding at Target 70: New Round 2 defect",
+              "without verified prior remediation",
+          ),
+          (
+              "pending_ci",
+              _base_payload(ci_status="PENDING"),
+              "while CI is not PASSING (PENDING)",
+              "without verified prior remediation",
+          ),
+          (
+              "quiescence_false",
+              _base_payload(quiescence_satisfied=False),
+              "before quiescence completed",
+              "without verified prior remediation",
+          ),
+          (
+              "ready_to_land_false",
+              _base_payload(ready_to_land=False),
+              "with ready_to_land false",
+              "without verified prior remediation",
+          ),
+          (
+              "mixed_resolved_accept_and_unresolved_defer",
+              _base_payload(
+                  findings=[
+                      {
+                          "source": "github-actions",
+                          "location": "lib/alert_sound.py:117",
+                          "summary": "Prior race fixed",
+                          "action": "Accept",
+                          "rationale": "Fixed",
+                          "resolved": True,
+                      },
+                      {
+                          "source": "copilot",
+                          "location": "lib/alert_sound.py:130",
+                          "summary": "Follow-up refactor note",
+                          "action": "Defer",
+                          "rationale": "Needs reply",
+                          "resolved": False,
+                      },
+                  ],
+              ),
+              "Unresolved review finding at Target 70 (Defer)",
+              "actionable finding",
+          ),
+      ]
+
+      for label, payload, expected_substr, forbidden_substr in fail_cases:
+        with self.subTest(case=label):
+          ApprovalStateStore(state_dir).arm_autopilot(
+              ticket_id="GH-781",
+              human_turn_step_index=1,
+              transcript_path=tr_path,
+          )
+          reason = check_bot_triage_autopilot_halt(state_dir, payload)
+          self.assertIsNotNone(reason, f"Expected disarm for {label}")
+          self.assertIn(expected_substr, reason or "")
+          self.assertNotIn(forbidden_substr, reason or "")
+          self.assertFalse(
+              ApprovalStateStore(state_dir).load().has_armed_autopilot(),
+              f"Autopilot stayed armed for {label}",
+          )
+
+      # Completed active_target.json with t70RemediationBounces >= 1 MUST fail closed
+      ActiveStateStore(state_dir).save(
+          ActiveTargetState(
+              target="T90",
+              target_name="finish",
+              previous_target="T80",
+              status="COMPLETE",
+              complete=True,
+              ticket_id="GH-781",
+              branch="feat/590-post-commit-autopilot",
+              t70_remediation_bounces=1,
+          )
+      )
+      ApprovalStateStore(state_dir).arm_autopilot(
+          ticket_id="GH-781",
+          human_turn_step_index=1,
+          transcript_path=tr_path,
+      )
+      halt_complete = check_bot_triage_autopilot_halt(
+          state_dir, _base_payload()
+      )
+      self.assertIsNotNone(halt_complete)
+      self.assertFalse(
+          ApprovalStateStore(state_dir).load().has_armed_autopilot()
+      )
+
+
 if __name__ == "__main__":
   unittest.main()
