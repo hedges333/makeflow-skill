@@ -875,27 +875,11 @@ def _resolve_sync_regression_flags(repo_root: str) -> Tuple[bool, bool]:
 
 def _resolve_host_test_lock_config(repo_root: str) -> Tuple[bool, float]:
   """Resolves ``(serializeHostTests, testLockWaitSeconds)`` from workflow config."""
-  from lib.concurrency_gate import DEFAULT_TEST_LOCK_WAIT_SECONDS
+  from lib.concurrency_gate import extract_host_test_lock_settings
 
   cfg = resolve_workflow_config(workspace_dir=repo_root)
   cfg_testing = cfg.get("testing") if isinstance(cfg, dict) else None
-  if not isinstance(cfg_testing, dict):
-    return True, DEFAULT_TEST_LOCK_WAIT_SECONDS
-  raw_serialize = cfg_testing.get("serializeHostTests")
-  serialize_enabled = (
-      raw_serialize if isinstance(raw_serialize, bool) else True
-  )
-  raw_wait = cfg_testing.get("testLockWaitSeconds")
-  if (
-      not isinstance(raw_wait, bool)
-      and isinstance(raw_wait, (int, float))
-      and math.isfinite(float(raw_wait))
-      and float(raw_wait) >= 0
-  ):
-    wait_seconds = float(raw_wait)
-  else:
-    wait_seconds = DEFAULT_TEST_LOCK_WAIT_SECONDS
-  return serialize_enabled, wait_seconds
+  return extract_host_test_lock_settings(cfg_testing)
 
 
 def _validate_sync_metadata_fields(
@@ -1159,10 +1143,8 @@ def run_verify_regression(
 
   from lib.concurrency_gate import (
       ConcurrencyGateTimeoutError,
-      HOST_TEST_LOCK_DISABLE_ENV_VAR,
-      HOST_TEST_LOCK_HELD_ENV_VAR,
       acquire_host_test_lock,
-      is_host_test_lock_held,
+      build_host_test_lock_child_env,
   )
 
   serialize_host_tests, lock_wait_seconds = _resolve_host_test_lock_config(
@@ -1210,13 +1192,9 @@ def run_verify_regression(
           ),
       )
 
-    child_extra_env: Optional[Dict[str, str]]
-    if host_lease is not None:
-      child_extra_env = {HOST_TEST_LOCK_HELD_ENV_VAR: "1"}
-    elif not serialize_host_tests and not is_host_test_lock_held():
-      child_extra_env = {HOST_TEST_LOCK_DISABLE_ENV_VAR: "1"}
-    else:
-      child_extra_env = None
+    child_extra_env = build_host_test_lock_child_env(
+        host_lease, serialize_host_tests
+    )
 
     if use_trial_merge and sync_res.upstream_sha:
       from lib.gates.trial_merge import run_working_tree_trial_merge

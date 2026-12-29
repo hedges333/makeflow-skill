@@ -4,16 +4,19 @@
 
 [Back to API Reference](../../index.md)
 
-Target 75 ephemeral detached worktree trial-merge verification (GH-343, GH-350, GH-448).
+Target 75 ephemeral detached worktree trial-merge verification (GH-343, GH-350, GH-448, GH-834).
 
 Verifies semantic compatibility of BEHIND_CLEAN open pull requests against
 upstream origin/main inside an ephemeral detached git worktree without mutating
-the live workspace, PR branch, or .workflow/state/approved_tree.txt. Disables
-host Git hooks via ``-c core.hooksPath=/dev/null`` and GPG commit signing via
+the live workspace, PR branch, or .workflow/state/approved_tree.txt. Acquires
+the per-host ``make-test`` lock outside ``testing.regressionTimeoutSeconds``
+when ``testing.serializeHostTests`` is enabled, disables host Git hooks via
+``-c core.hooksPath=/dev/null`` and GPG commit signing via
 ``-c commit.gpgsign=false``, prunes stale worktree metadata before checkout,
 and supports opt-in ``testing.trialMergeSymlinkPaths`` and
 ``testing.trialMergeSetupCommand`` for gitignored consumer dependencies
-(SCAR-GIT-0018, SCAR-GIT-0020, SCAR-GIT-0023, SCAR-GIT-0025, SCAR-SYS-0007).
+(SCAR-GIT-0018, SCAR-GIT-0020, SCAR-GIT-0023, SCAR-GIT-0025, SCAR-SYS-0007,
+SCAR-SYS-0008).
 
 ## Classes
 
@@ -75,15 +78,18 @@ Returns:
 
 Run ephemeral detached worktree trial-merge verification against origin/main.
 
-Prunes stale worktree metadata, creates an isolated detached worktree inside
-``tempfile.TemporaryDirectory()`` with host Git hooks disabled, merges
-``upstream_sha`` into ``head_sha`` with GPG commit signing disabled via
-``-c commit.gpgsign=false``, applies optional
+Acquires the per-host ``make-test`` lock outside ``eff_timeout`` when
+``testing.serializeHostTests`` is enabled, forwards
+``MAKEFLOW_TEST_LOCK_HELD=1`` (or ``MAKEFLOW_DISABLE_TEST_LOCK=1`` when
+disabled by config), prunes stale worktree metadata, creates an isolated
+detached worktree inside ``tempfile.TemporaryDirectory()`` with host Git
+hooks disabled, merges ``upstream_sha`` into ``head_sha`` with GPG commit
+signing disabled via ``-c commit.gpgsign=false``, applies optional
 ``testing.trialMergeSymlinkPaths`` and ``testing.trialMergeSetupCommand``,
 runs the subproject regression command, unlinks symlinks and removes the
-worktree via ``SignalTrap`` and ``try/finally``, and persists
-``75_trial_merge_receipt.json`` on success. Never mutates the live workspace,
-branch ref, or ``approved_tree.txt``.
+worktree via ``SignalTrap`` and ``try/finally``, releases the host lock, and
+persists ``75_trial_merge_receipt.json`` on success. Never mutates the live
+workspace, branch ref, or ``approved_tree.txt``.
 
 Args:
   repo_root: Repository root directory.

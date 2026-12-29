@@ -279,6 +279,67 @@ def is_host_test_lock_disabled(env: Optional[Mapping[str, str]] = None) -> bool:
   return raw in _TRUTHY_ENV_VALUES
 
 
+def extract_host_test_lock_settings(
+    testing_cfg: Optional[Mapping[str, Any]],
+) -> Tuple[bool, float]:
+  """Extracts ``(serializeHostTests, testLockWaitSeconds)`` from a ``testing`` config dict.
+
+  Args:
+    testing_cfg: Optional ``testing`` configuration mapping from
+      ``resolve_workflow_config()``.
+
+  Returns:
+    Tuple of ``(serialize_enabled, wait_seconds)`` falling back safely to
+    ``(True, DEFAULT_TEST_LOCK_WAIT_SECONDS)`` when missing or invalid.
+  """
+  if not isinstance(testing_cfg, Mapping):
+    return True, DEFAULT_TEST_LOCK_WAIT_SECONDS
+  raw_serialize = testing_cfg.get("serializeHostTests")
+  serialize_enabled = (
+      raw_serialize if isinstance(raw_serialize, bool) else True
+  )
+  raw_wait = testing_cfg.get("testLockWaitSeconds")
+  if (
+      not isinstance(raw_wait, bool)
+      and isinstance(raw_wait, (int, float))
+      and math.isfinite(float(raw_wait))
+      and float(raw_wait) >= 0
+  ):
+    wait_seconds = float(raw_wait)
+  else:
+    wait_seconds = DEFAULT_TEST_LOCK_WAIT_SECONDS
+  return serialize_enabled, wait_seconds
+
+
+def build_host_test_lock_child_env(
+    host_lease: Optional[Any],
+    serialize_enabled: bool,
+    *,
+    env: Optional[Mapping[str, str]] = None,
+) -> Optional[Dict[str, str]]:
+  """Builds extra host-lock environment markers for a child regression process.
+
+  Forwards ``MAKEFLOW_TEST_LOCK_HELD=1`` when this process acquired the host
+  lock lease, or ``MAKEFLOW_DISABLE_TEST_LOCK=1`` when host serialization is
+  disabled by config and no parent already holds the lock.
+
+  Args:
+    host_lease: Active ``SlotLease`` returned by ``acquire_host_test_lock()``,
+      or ``None`` when bypassed.
+    serialize_enabled: Whether ``testing.serializeHostTests`` is enabled.
+    env: Optional environment mapping overriding ``os.environ``.
+
+  Returns:
+    Extra environment dictionary for the child subprocess, or ``None`` when no
+    override is needed.
+  """
+  if host_lease is not None:
+    return {HOST_TEST_LOCK_HELD_ENV_VAR: "1"}
+  if not serialize_enabled and not is_host_test_lock_held(env):
+    return {HOST_TEST_LOCK_DISABLE_ENV_VAR: "1"}
+  return None
+
+
 def format_host_lock_wait_status(
     pool_name: str,
     active_holders: List[Dict[str, Any]],

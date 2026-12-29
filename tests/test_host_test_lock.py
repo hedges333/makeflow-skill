@@ -11,6 +11,7 @@ import sys
 import tempfile
 import threading
 import time
+from typing import Any, Dict
 import unittest
 from unittest import mock
 
@@ -1326,6 +1327,431 @@ class TestVerifyRegressionHostLockSeparation(unittest.TestCase):
             "Child process was still alive when slot-0.lock was released on SIGINT",
         )
         vr_proc.communicate(timeout=5)
+
+
+class TestHostTestLockConfigAndEnvHelpers(unittest.TestCase):
+  """Tests shared host-lock config extraction and child env helpers (GH-834)."""
+
+  def test_extract_host_test_lock_settings_handles_defaults_and_edge_cases(
+      self,
+  ) -> None:
+    """extract_host_test_lock_settings parses valid values and rejects invalid inputs."""
+    from lib.concurrency_gate import (
+        DEFAULT_TEST_LOCK_WAIT_SECONDS,
+        extract_host_test_lock_settings,
+    )
+
+    self.assertEqual(
+        extract_host_test_lock_settings(None),
+        (True, DEFAULT_TEST_LOCK_WAIT_SECONDS),
+    )
+    self.assertEqual(
+        extract_host_test_lock_settings({}),
+        (True, DEFAULT_TEST_LOCK_WAIT_SECONDS),
+    )
+    self.assertEqual(
+        extract_host_test_lock_settings(
+            {"serializeHostTests": False, "testLockWaitSeconds": 45}
+        ),
+        (False, 45.0),
+    )
+    self.assertEqual(
+        extract_host_test_lock_settings(
+            {"serializeHostTests": True, "testLockWaitSeconds": 0}
+        ),
+        (True, 0.0),
+    )
+    self.assertEqual(
+        extract_host_test_lock_settings(
+            {"serializeHostTests": "yes", "testLockWaitSeconds": True}
+        ),
+        (True, DEFAULT_TEST_LOCK_WAIT_SECONDS),
+    )
+    self.assertEqual(
+        extract_host_test_lock_settings(
+            {"serializeHostTests": False, "testLockWaitSeconds": -5}
+        ),
+        (False, DEFAULT_TEST_LOCK_WAIT_SECONDS),
+    )
+    self.assertEqual(
+        extract_host_test_lock_settings(
+            {"serializeHostTests": True, "testLockWaitSeconds": float("inf")}
+        ),
+        (True, DEFAULT_TEST_LOCK_WAIT_SECONDS),
+    )
+
+  def test_build_host_test_lock_child_env_handles_lease_disabled_and_held(
+      self,
+  ) -> None:
+    """build_host_test_lock_child_env propagates HELD or DISABLE markers cleanly."""
+    from lib.concurrency_gate import (
+        HOST_TEST_LOCK_DISABLE_ENV_VAR,
+        HOST_TEST_LOCK_HELD_ENV_VAR,
+        build_host_test_lock_child_env,
+    )
+
+    fake_lease = object()
+    self.assertEqual(
+        build_host_test_lock_child_env(fake_lease, True, env={}),
+        {HOST_TEST_LOCK_HELD_ENV_VAR: "1"},
+    )
+    self.assertEqual(
+        build_host_test_lock_child_env(None, False, env={}),
+        {HOST_TEST_LOCK_DISABLE_ENV_VAR: "1"},
+    )
+    self.assertIsNone(
+        build_host_test_lock_child_env(
+            None, False, env={HOST_TEST_LOCK_HELD_ENV_VAR: "1"}
+        )
+    )
+    self.assertIsNone(
+        build_host_test_lock_child_env(None, True, env={})
+    )
+
+
+class TestTrialMergeHostLock(unittest.TestCase):
+  """Tests Target 75 run_trial_merge_verification() host make-test locking (GH-834)."""
+
+  def _clean_env_patch(
+      self, host_lock_dir: str, **extra: str
+  ) -> Any:
+    """Returns mock.patch.dict scrubbing host lock markers and setting lock dir."""
+    env = dict(os.environ)
+    for key in (
+        "MAKEFLOW_TEST_LOCK_HELD",
+        "MAKEFLOW_DISABLE_TEST_LOCK",
+        "MAKEFILE_WORKFLOW_TESTING_SERIALIZE_HOST_TESTS",
+        "MAKEFILE_WORKFLOW_TESTING_TEST_LOCK_WAIT_SECONDS",
+    ):
+      env.pop(key, None)
+    env["WORKFLOW_HOST_LOCK_DIR"] = host_lock_dir
+    env.update(extra)
+    return mock.patch.dict(os.environ, env, clear=True)
+
+  def _init_behind_clean_repo(
+      self, tmp_dir: str, testing_cfg: Dict[str, Any]
+  ) -> str:
+    """Creates a local bare origin and a BEHIND_CLEAN feature clone with config."""
+    bare = os.path.join(tmp_dir, "origin.git")
+    seed = os.path.join(tmp_dir, "seed")
+    work = os.path.join(tmp_dir, "work")
+    subprocess.run(
+        ["git", "init", "-q", "--bare", "-b", "main", bare], check=True
+    )
+    subprocess.run(["git", "clone", "-q", bare, seed], check=True)
+    for git_args in (
+        ("config", "user.name", "Test User"),
+        ("config", "user.email", "test@example.com"),
+        ("config", "commit.gpgsign", "false"),
+    ):
+      subprocess.run(["git", *git_args], cwd=seed, check=True)
+    with open(os.path.join(seed, "app.txt"), "w", encoding="utf-8") as fh:
+      fh.write("v1\n")
+    subprocess.run(["git", "add", "-A"], cwd=seed, check=True)
+    subprocess.run(
+        ["git", "commit", "-q", "-m", "chore: seed"], cwd=seed, check=True
+    )
+    subprocess.run(
+        ["git", "push", "-q", "-u", "origin", "main"], cwd=seed, check=True
+    )
+
+    subprocess.run(["git", "clone", "-q", bare, work], check=True)
+    for git_args in (
+        ("config", "user.name", "Test User"),
+        ("config", "user.email", "test@example.com"),
+        ("config", "commit.gpgsign", "false"),
+        ("checkout", "-q", "-b", "feat/834-tm"),
+    ):
+      subprocess.run(["git", *git_args], cwd=work, check=True)
+    with open(os.path.join(work, "feat.txt"), "w", encoding="utf-8") as fh:
+      fh.write("feature\n")
+    subprocess.run(["git", "add", "-A"], cwd=work, check=True)
+    subprocess.run(
+        ["git", "commit", "-q", "-m", "feat: local"], cwd=work, check=True
+    )
+
+    with open(os.path.join(seed, "upstream.txt"), "w", encoding="utf-8") as fh:
+      fh.write("upstream\n")
+    subprocess.run(["git", "add", "-A"], cwd=seed, check=True)
+    subprocess.run(
+        ["git", "commit", "-q", "-m", "feat: upstream"], cwd=seed, check=True
+    )
+    subprocess.run(["git", "push", "-q", "origin", "main"], cwd=seed, check=True)
+    subprocess.run(["git", "fetch", "-q", "origin", "main"], cwd=work, check=True)
+
+    os.makedirs(os.path.join(work, ".workflow"), exist_ok=True)
+    with open(
+        os.path.join(work, ".workflow", "config.json"), "w", encoding="utf-8"
+    ) as fh:
+      json.dump({"testing": testing_cfg}, fh)
+    return work
+
+  def test_trial_merge_queue_wait_outside_timeout_and_propagates_lock_env(
+      self,
+  ) -> None:
+    """run_trial_merge_verification acquires make-test lock outside eff_timeout and exports env."""
+    from lib.concurrency_gate import acquire_host_test_lock
+    from lib.gates.trial_merge import run_trial_merge_verification
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      host_dir = os.path.join(tmp_dir, "host-locks")
+      ext_dir = os.path.join(tmp_dir, "ext")
+      os.makedirs(ext_dir)
+      work = self._init_behind_clean_repo(
+          tmp_dir,
+          {
+              "serializeHostTests": True,
+              "testLockWaitSeconds": 5.0,
+              "regressionTimeoutSeconds": 10,
+          },
+      )
+      marker = os.path.join(ext_dir, "tm_held.txt")
+      cmd = (
+          f"{sys.executable} -c "
+          f"\"import os; open({marker!r}, 'w', encoding='utf-8').write(os.environ.get('MAKEFLOW_TEST_LOCK_HELD', ''))\""
+      )
+
+      holder_ready = threading.Event()
+      release_holder = threading.Event()
+
+      def _hold_lock() -> None:
+        with acquire_host_test_lock(
+            workspace_path=tmp_dir,
+            wait_seconds=5.0,
+            env={"WORKFLOW_HOST_LOCK_DIR": host_dir},
+            register_signal_trap=False,
+        ):
+          holder_ready.set()
+          release_holder.wait(timeout=5.0)
+
+      t = threading.Thread(target=_hold_lock)
+      t.start()
+      try:
+        self.assertTrue(holder_ready.wait(timeout=2.0))
+        timer = threading.Timer(0.55, release_holder.set)
+        timer.start()
+        try:
+          with self._clean_env_patch(host_dir):
+            decision = run_trial_merge_verification(
+                work,
+                explicit_cmd=cmd,
+                timeout_seconds=0.35,
+                no_fetch=True,
+            )
+        finally:
+          timer.cancel()
+      finally:
+        release_holder.set()
+        t.join(timeout=5.0)
+
+      self.assertTrue(decision.ok, decision.failure)
+      self.assertEqual(decision.status, "PASSED")
+      with open(marker, "r", encoding="utf-8") as fh:
+        self.assertEqual(fh.read(), "1")
+      slot_path = os.path.join(host_dir, "pools", "make-test", "slot-0.lock")
+      self.assertFalse(os.path.exists(slot_path))
+
+      # When untracked .workflow/config.json disables serializeHostTests,
+      # detached worktree child receives MAKEFLOW_DISABLE_TEST_LOCK=1.
+      with open(
+          os.path.join(work, ".workflow", "config.json"), "w", encoding="utf-8"
+      ) as fh:
+        json.dump({"testing": {"serializeHostTests": False}}, fh)
+      dis_marker = os.path.join(ext_dir, "tm_disabled.txt")
+      dis_cmd = (
+          f"{sys.executable} -c "
+          f"\"import os; open({dis_marker!r}, 'w', encoding='utf-8').write(os.environ.get('MAKEFLOW_DISABLE_TEST_LOCK', ''))\""
+      )
+      with self._clean_env_patch(host_dir):
+        dec_dis = run_trial_merge_verification(
+            work, explicit_cmd=dis_cmd, no_fetch=True
+        )
+      self.assertTrue(dec_dis.ok, dec_dis.failure)
+      with open(dis_marker, "r", encoding="utf-8") as fh:
+        self.assertEqual(fh.read(), "1")
+
+  def test_trial_merge_lock_timeout_security_error_and_release_on_failure(
+      self,
+  ) -> None:
+    """run_trial_merge_verification maps lock timeout/security errors to GateFailure and releases on failure."""
+    from lib.concurrency_gate import acquire_host_test_lock
+    from lib.gates.trial_merge import (
+        DEFAULT_TRIAL_MERGE_RECEIPT_REL,
+        run_trial_merge_verification,
+    )
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      host_dir = os.path.join(tmp_dir, "host-locks")
+      work = self._init_behind_clean_repo(
+          tmp_dir,
+          {
+              "serializeHostTests": True,
+              "testLockWaitSeconds": 0.08,
+          },
+      )
+      receipt_path = os.path.join(work, DEFAULT_TRIAL_MERGE_RECEIPT_REL)
+      os.makedirs(os.path.dirname(receipt_path), exist_ok=True)
+      with open(receipt_path, "w", encoding="utf-8") as fh:
+        json.dump({"stale": True}, fh)
+
+      # 1. Queue wait timeout fails closed as HOST_TEST_LOCK_TIMEOUT and unlinks stale receipt.
+      with acquire_host_test_lock(
+          workspace_path=tmp_dir,
+          wait_seconds=2.0,
+          env={"WORKFLOW_HOST_LOCK_DIR": host_dir},
+          register_signal_trap=False,
+      ):
+        with self._clean_env_patch(host_dir):
+          dec_to = run_trial_merge_verification(
+              work, explicit_cmd="true", no_fetch=True
+          )
+        self.assertFalse(dec_to.ok)
+        self.assertEqual(dec_to.status, "HOST_TEST_LOCK_TIMEOUT")
+        self.assertEqual(dec_to.exit_code, 124)
+        self.assertIsNotNone(dec_to.failure)
+        self.assertEqual(dec_to.failure.scar_id, "SYS-0008")
+        self.assertEqual(dec_to.failure.code, "HOST_TEST_LOCK_TIMEOUT")
+        self.assertIn(f"pid={os.getpid()}", dec_to.failure.trigger)
+        self.assertFalse(os.path.exists(receipt_path))
+
+        # 2. MAKEFLOW_DISABLE_TEST_LOCK=1 bypasses the lock cleanly.
+        with self._clean_env_patch(host_dir, MAKEFLOW_DISABLE_TEST_LOCK="1"):
+          dec_dis = run_trial_merge_verification(
+              work, explicit_cmd="true", no_fetch=True
+          )
+        self.assertTrue(dec_dis.ok, dec_dis.failure)
+
+      # 3. Command failure releases lock slot unconditionally.
+      with self._clean_env_patch(host_dir):
+        dec_fail = run_trial_merge_verification(
+            work, explicit_cmd="false", no_fetch=True
+        )
+      self.assertFalse(dec_fail.ok)
+      self.assertEqual(dec_fail.status, "SEMANTIC_CONFLICT")
+      slot_path = os.path.join(host_dir, "pools", "make-test", "slot-0.lock")
+      self.assertFalse(os.path.exists(slot_path))
+
+      # 4. Symlinked WORKFLOW_HOST_LOCK_DIR fails closed as HOST_TEST_LOCK_ERROR.
+      if os.name != "nt":
+        with open(receipt_path, "w", encoding="utf-8") as fh:
+          json.dump({"stale": True}, fh)
+        real_dir = os.path.join(tmp_dir, "real-host")
+        os.mkdir(real_dir, 0o700)
+        sym_dir = os.path.join(tmp_dir, "sym-host")
+        os.symlink(real_dir, sym_dir)
+        with self._clean_env_patch(sym_dir):
+          dec_sym = run_trial_merge_verification(
+              work, explicit_cmd="true", no_fetch=True
+          )
+        self.assertFalse(dec_sym.ok)
+        self.assertEqual(dec_sym.status, "HOST_TEST_LOCK_ERROR")
+        self.assertIsNotNone(dec_sym.failure)
+        self.assertEqual(dec_sym.failure.scar_id, "SYS-0008")
+        self.assertEqual(dec_sym.failure.code, "HOST_TEST_LOCK_ERROR")
+        self.assertFalse(os.path.exists(receipt_path))
+
+  def test_trial_merge_body_permission_error_isolated_and_sigint_order(
+      self,
+  ) -> None:
+    """Isolates body PermissionError and kills child before releasing slot-0.lock on SIGINT."""
+    from lib.concurrency_gate import is_pid_alive
+    from lib.gates.trial_merge import (
+        load_trial_merge_receipt,
+        run_trial_merge_verification,
+    )
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      host_dir = os.path.join(tmp_dir, "host-locks")
+      ext_dir = os.path.join(tmp_dir, "ext")
+      os.makedirs(ext_dir)
+      work = self._init_behind_clean_repo(
+          tmp_dir,
+          {"serializeHostTests": True, "testLockWaitSeconds": 5.0},
+      )
+
+      slot_path = os.path.join(host_dir, "pools", "make-test", "slot-0.lock")
+      with self._clean_env_patch(host_dir):
+        with mock.patch(
+            "lib.gates.trial_merge._execute_detached_trial_merge_worktree",
+            side_effect=PermissionError("worktree chmod denied"),
+        ):
+          with self.assertRaises(PermissionError) as perm_ctx:
+            run_trial_merge_verification(
+                work, explicit_cmd="true", no_fetch=True
+            )
+      self.assertIn("worktree chmod denied", str(perm_ctx.exception))
+      self.assertFalse(os.path.exists(slot_path))
+
+      if os.name != "nt":
+        child_pid_file = os.path.join(ext_dir, "tm_child.pid")
+        ready_file = os.path.join(ext_dir, "tm_child.ready")
+        child_script = os.path.join(ext_dir, "tm_sleeper.py")
+        with open(child_script, "w", encoding="utf-8") as fh:
+          fh.write(
+              "import os, signal, time\n"
+              "signal.signal(signal.SIGINT, signal.SIG_IGN)\n"
+              f"with open({child_pid_file!r}, 'w', encoding='utf-8') as f: f.write(str(os.getpid()))\n"
+              f"with open({ready_file!r}, 'w', encoding='utf-8') as f: f.write('ready')\n"
+              "time.sleep(30)\n"
+          )
+        driver = os.path.join(ext_dir, "run_tm.py")
+        with open(driver, "w", encoding="utf-8") as fh:
+          fh.write(
+              "import sys\n"
+              f"sys.path.insert(0, {_REPO_ROOT!r})\n"
+              "from lib.gates.trial_merge import run_trial_merge_verification\n"
+              f"run_trial_merge_verification({work!r}, explicit_cmd={f'{sys.executable} {child_script}'!r}, no_fetch=True)\n"
+          )
+        env = dict(os.environ)
+        env.pop("MAKEFLOW_TEST_LOCK_HELD", None)
+        env.pop("MAKEFLOW_DISABLE_TEST_LOCK", None)
+        env.pop("MAKEFILE_WORKFLOW_TESTING_SERIALIZE_HOST_TESTS", None)
+        env.pop("MAKEFILE_WORKFLOW_TESTING_TEST_LOCK_WAIT_SECONDS", None)
+        env["WORKFLOW_HOST_LOCK_DIR"] = host_dir
+        tm_proc = subprocess.Popen(
+            [sys.executable, driver],
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        try:
+          deadline = time.monotonic() + 5.0
+          while not os.path.isfile(ready_file) and time.monotonic() < deadline:
+            time.sleep(0.02)
+          self.assertTrue(os.path.isfile(ready_file), "Trial-merge child never started")
+          self.assertTrue(os.path.isdir(slot_path), "slot-0.lock should be held")
+          with open(child_pid_file, "r", encoding="utf-8") as fh:
+            child_pid = int(fh.read().strip())
+
+          tm_proc.send_signal(signal.SIGINT)
+          lock_deadline = time.monotonic() + 5.0
+          while os.path.exists(slot_path) and time.monotonic() < lock_deadline:
+            time.sleep(0.01)
+          self.assertFalse(os.path.exists(slot_path), "slot-0.lock leaked on SIGINT")
+          self.assertFalse(
+              is_pid_alive(child_pid),
+              "Trial-merge child survived past slot-0.lock release on SIGINT",
+          )
+          self.assertIsNone(load_trial_merge_receipt(work))
+          wt_list = subprocess.run(
+              ["git", "worktree", "list", "--porcelain"],
+              cwd=work,
+              capture_output=True,
+              text=True,
+              check=True,
+          )
+          wt_paths = [
+              os.path.realpath(line.split(" ", 1)[1].strip())
+              for line in wt_list.stdout.splitlines()
+              if line.startswith("worktree ")
+          ]
+          self.assertEqual(wt_paths, [os.path.realpath(work)])
+          tm_proc.communicate(timeout=5)
+        finally:
+          if tm_proc.poll() is None:
+            tm_proc.kill()
+            tm_proc.communicate(timeout=5)
 
 
 if __name__ == "__main__":

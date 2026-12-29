@@ -1,15 +1,19 @@
-"""Target 75 ephemeral detached worktree trial-merge verification (GH-343, GH-350, GH-448).
+"""Target 75 ephemeral detached worktree trial-merge verification (GH-343, GH-350, GH-448, GH-834).
 
 Verifies semantic compatibility of BEHIND_CLEAN open pull requests against
 upstream origin/main inside an ephemeral detached git worktree without mutating
-the live workspace, PR branch, or .workflow/state/approved_tree.txt. Disables
-host Git hooks via ``-c core.hooksPath=/dev/null`` and GPG commit signing via
+the live workspace, PR branch, or .workflow/state/approved_tree.txt. Acquires
+the per-host ``make-test`` lock outside ``testing.regressionTimeoutSeconds``
+when ``testing.serializeHostTests`` is enabled, disables host Git hooks via
+``-c core.hooksPath=/dev/null`` and GPG commit signing via
 ``-c commit.gpgsign=false``, prunes stale worktree metadata before checkout,
 and supports opt-in ``testing.trialMergeSymlinkPaths`` and
 ``testing.trialMergeSetupCommand`` for gitignored consumer dependencies
-(SCAR-GIT-0018, SCAR-GIT-0020, SCAR-GIT-0023, SCAR-GIT-0025, SCAR-SYS-0007).
+(SCAR-GIT-0018, SCAR-GIT-0020, SCAR-GIT-0023, SCAR-GIT-0025, SCAR-SYS-0007,
+SCAR-SYS-0008).
 """
 
+import contextlib
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
@@ -32,6 +36,7 @@ from lib.gates.main_sync import (
 )
 from lib.reflex import GateFailure
 from lib.guards.regression_gate import (
+    _resolve_host_test_lock_config,
     _resolve_timeout,
     _run_regression_shell,
     _single_line,
@@ -512,15 +517,18 @@ def run_trial_merge_verification(
 ) -> TrialMergeDecision:
   """Run ephemeral detached worktree trial-merge verification against origin/main.
 
-  Prunes stale worktree metadata, creates an isolated detached worktree inside
-  ``tempfile.TemporaryDirectory()`` with host Git hooks disabled, merges
-  ``upstream_sha`` into ``head_sha`` with GPG commit signing disabled via
-  ``-c commit.gpgsign=false``, applies optional
+  Acquires the per-host ``make-test`` lock outside ``eff_timeout`` when
+  ``testing.serializeHostTests`` is enabled, forwards
+  ``MAKEFLOW_TEST_LOCK_HELD=1`` (or ``MAKEFLOW_DISABLE_TEST_LOCK=1`` when
+  disabled by config), prunes stale worktree metadata, creates an isolated
+  detached worktree inside ``tempfile.TemporaryDirectory()`` with host Git
+  hooks disabled, merges ``upstream_sha`` into ``head_sha`` with GPG commit
+  signing disabled via ``-c commit.gpgsign=false``, applies optional
   ``testing.trialMergeSymlinkPaths`` and ``testing.trialMergeSetupCommand``,
   runs the subproject regression command, unlinks symlinks and removes the
-  worktree via ``SignalTrap`` and ``try/finally``, and persists
-  ``75_trial_merge_receipt.json`` on success. Never mutates the live workspace,
-  branch ref, or ``approved_tree.txt``.
+  worktree via ``SignalTrap`` and ``try/finally``, releases the host lock, and
+  persists ``75_trial_merge_receipt.json`` on success. Never mutates the live
+  workspace, branch ref, or ``approved_tree.txt``.
 
   Args:
     repo_root: Repository root directory.
@@ -676,24 +684,103 @@ def run_trial_merge_verification(
     )
 
   symlink_paths, setup_cmd = _resolve_trial_merge_config(abs_repo)
-  decision = _execute_detached_trial_merge_worktree(
-      abs_repo=abs_repo,
-      base_commit_sha=head_sha,
-      head_sha=head_sha,
-      upstream_sha=upstream_sha,
-      upstream_ref=upstream_ref,
-      behind_count=behind_count,
-      rel_sub=rel_sub,
-      resolved_cmd=resolved_cmd,
-      eff_timeout=eff_timeout,
-      upstream_delta=upstream_delta,
-      symlink_paths=symlink_paths,
-      setup_cmd=setup_cmd,
-      integration_mode="merge",
-      scar_id="GIT-0018",
-      include_delta_in_trigger=False,
-      receipt_path=receipt_path,
+  from lib.concurrency_gate import (
+      ConcurrencyGateTimeoutError,
+      acquire_host_test_lock,
+      build_host_test_lock_child_env,
   )
+
+  serialize_host_tests, lock_wait_seconds = _resolve_host_test_lock_config(
+      abs_repo
+  )
+  with contextlib.ExitStack() as lock_stack:
+    try:
+      host_lease = lock_stack.enter_context(
+          acquire_host_test_lock(
+              workspace_path=abs_repo,
+              wait_seconds=lock_wait_seconds,
+              serialize_enabled=serialize_host_tests,
+          )
+      )
+    except ConcurrencyGateTimeoutError as exc:
+      _unlink_receipt(receipt_path)
+      return TrialMergeDecision(
+          ok=False,
+          status="HOST_TEST_LOCK_TIMEOUT",
+          head_sha=head_sha,
+          upstream_main_sha=upstream_sha,
+          upstream_ref=upstream_ref,
+          behind_count=behind_count,
+          regression_cmd=resolved_cmd,
+          subproject=rel_sub,
+          upstream_delta=upstream_delta,
+          exit_code=124,
+          failure=GateFailure(
+              scar_id="SYS-0008",
+              code="HOST_TEST_LOCK_TIMEOUT",
+              trigger=str(exc),
+              rejected=(
+                  "Executing verify-trial-merge while another session holds the"
+                  " host make-test lock past testing.testLockWaitSeconds."
+              ),
+              reflex=(
+                  "Wait for the active test session to finish, raise"
+                  " testing.testLockWaitSeconds in .workflow/config.json, or"
+                  " set MAKEFLOW_DISABLE_TEST_LOCK=1 in isolated containers."
+              ),
+          ),
+      )
+    except PermissionError as exc:
+      _unlink_receipt(receipt_path)
+      return TrialMergeDecision(
+          ok=False,
+          status="HOST_TEST_LOCK_ERROR",
+          head_sha=head_sha,
+          upstream_main_sha=upstream_sha,
+          upstream_ref=upstream_ref,
+          behind_count=behind_count,
+          regression_cmd=resolved_cmd,
+          subproject=rel_sub,
+          upstream_delta=upstream_delta,
+          exit_code=1,
+          failure=GateFailure(
+              scar_id="SYS-0008",
+              code="HOST_TEST_LOCK_ERROR",
+              trigger=str(exc),
+              rejected=(
+                  "Acquiring the per-host make-test lock in an unsafe or"
+                  " unowned lock directory."
+              ),
+              reflex=(
+                  "Verify ownership and 0o700 permissions on"
+                  " WORKFLOW_HOST_LOCK_DIR or /tmp/makeflow-locks-<uid>, remove"
+                  " any symlink, and re-run verify-trial-merge."
+              ),
+          ),
+      )
+
+    child_extra_env = build_host_test_lock_child_env(
+        host_lease, serialize_host_tests
+    )
+    decision = _execute_detached_trial_merge_worktree(
+        abs_repo=abs_repo,
+        base_commit_sha=head_sha,
+        head_sha=head_sha,
+        upstream_sha=upstream_sha,
+        upstream_ref=upstream_ref,
+        behind_count=behind_count,
+        rel_sub=rel_sub,
+        resolved_cmd=resolved_cmd,
+        eff_timeout=eff_timeout,
+        upstream_delta=upstream_delta,
+        symlink_paths=symlink_paths,
+        setup_cmd=setup_cmd,
+        integration_mode="merge",
+        scar_id="GIT-0018",
+        include_delta_in_trigger=False,
+        receipt_path=receipt_path,
+        extra_env=child_extra_env,
+    )
   if not decision.ok:
     return decision
 

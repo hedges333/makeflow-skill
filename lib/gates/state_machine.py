@@ -3323,7 +3323,7 @@ def _resolve_make_advance_timeout(
     ev: Dict[str, Any],
     workspace_dir: str,
 ) -> float:
-  """Resolves GNU Make subprocess timeout aligned with regression timeout config.
+  """Resolves GNU Make subprocess timeout aligned with regression and host lock config.
 
   Args:
     next_t: Destination target ID (T00..T90).
@@ -3331,13 +3331,16 @@ def _resolve_make_advance_timeout(
     workspace_dir: Repository root directory for loading workflow config.
 
   Returns:
-    Timeout in seconds (30.0 by default, or regressionTimeoutSeconds + 5.0 when
-    running a regression command during T30 -> T40, T70 -> T75, or
-    T75 -> T80).
+    Timeout in seconds (30.0 by default, or ``regressionTimeoutSeconds + 5.0``
+    plus ``testLockWaitSeconds`` when ``serializeHostTests`` is enabled for
+    regression-capable transitions ``T30 -> T40`` with ``regressionCmd``,
+    ``T70 -> T75``, and ``T75 -> T80``).
   """
   if next_t in ("T75", "T80") or (
       next_t == "T40" and str(ev.get("regressionCmd") or "").strip()
   ):
+    from lib.concurrency_gate import extract_host_test_lock_settings
+
     ws = workspace_dir if workspace_dir and os.path.isdir(workspace_dir) else None
     cfg = resolve_workflow_config(workspace_dir=ws)
     testing_cfg = cfg.get("testing") if isinstance(cfg, dict) else None
@@ -3352,8 +3355,12 @@ def _resolve_make_advance_timeout(
         and math.isfinite(float(raw_to))
         and float(raw_to) >= 1
     ):
-      return float(raw_to) + 5.0
-    return 305.0
+      reg_timeout = float(raw_to)
+    else:
+      reg_timeout = 300.0
+    serialize_enabled, lock_wait = extract_host_test_lock_settings(testing_cfg)
+    lock_budget = lock_wait if serialize_enabled else 0.0
+    return reg_timeout + lock_budget + 5.0
   return 30.0
 
 

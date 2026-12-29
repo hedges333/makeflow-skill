@@ -254,6 +254,36 @@ Args:
 Returns:
   True when host test serialization is disabled by environment variable.
 
+### `extract_host_test_lock_settings(testing_cfg: Optional[Mapping[str, Any]]) -> Tuple[bool, float]`
+
+Extracts ``(serializeHostTests, testLockWaitSeconds)`` from a ``testing`` config dict.
+
+Args:
+  testing_cfg: Optional ``testing`` configuration mapping from
+    ``resolve_workflow_config()``.
+
+Returns:
+  Tuple of ``(serialize_enabled, wait_seconds)`` falling back safely to
+  ``(True, DEFAULT_TEST_LOCK_WAIT_SECONDS)`` when missing or invalid.
+
+### `build_host_test_lock_child_env(host_lease: Optional[Any], serialize_enabled: bool, *, env: Optional[Mapping[str, str]] = None) -> Optional[Dict[str, str]]`
+
+Builds extra host-lock environment markers for a child regression process.
+
+Forwards ``MAKEFLOW_TEST_LOCK_HELD=1`` when this process acquired the host
+lock lease, or ``MAKEFLOW_DISABLE_TEST_LOCK=1`` when host serialization is
+disabled by config and no parent already holds the lock.
+
+Args:
+  host_lease: Active ``SlotLease`` returned by ``acquire_host_test_lock()``,
+    or ``None`` when bypassed.
+  serialize_enabled: Whether ``testing.serializeHostTests`` is enabled.
+  env: Optional environment mapping overriding ``os.environ``.
+
+Returns:
+  Extra environment dictionary for the child subprocess, or ``None`` when no
+  override is needed.
+
 ### `format_host_lock_wait_status(pool_name: str, active_holders: List[Dict[str, Any]], elapsed_seconds: float, wait_seconds: float) -> str`
 
 Formats a clear single-line stderr notice while waiting for a host lock.
