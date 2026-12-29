@@ -24379,5 +24379,68 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-834",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/834",
+    "title": "Serialize Target 75 trial-merge behind host lock and align MCP timeout",
+    "request": "Acquire the per-host make-test atomic lock in run_trial_merge_verification() outside eff_timeout and add testing.testLockWaitSeconds to _resolve_make_advance_timeout()",
+    "branch": "feat/834-trial-merge-lock-mcp-timeout",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-29T21:59:07Z",
+    "completed_at": "2026-12-29T22:39:56Z",
+    "commit_sha": "74543dd972c6d16e9572568b044977217b0249e4",
+    "pr_number": 836,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/836",
+    "closes_issue": true,
+    "tests_added": 5,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 6,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-LANG-PYTHON-SYS-0006"
+        ],
+        "returned_not_cited": [
+          "SCAR-DB-0005",
+          "SCAR-TEST-0006"
+        ],
+        "cited_not_returned": [
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-ARCH-0024",
+          "SCAR-DOC-0016",
+          "SCAR-GIT-0018",
+          "SCAR-GIT-0025",
+          "SCAR-LANG-PYTHON-STORAGE-0002",
+          "SCAR-LANG-PYTHON-SYS-0003",
+          "SCAR-PROC-0108",
+          "SCAR-PROC-0159",
+          "SCAR-SYS-0007",
+          "SCAR-SYS-0008",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0012",
+          "SCAR-TEST-0045"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 1,
+        "conforming": 1,
+        "violations": 0
+      }
+    }
   }
 ]
