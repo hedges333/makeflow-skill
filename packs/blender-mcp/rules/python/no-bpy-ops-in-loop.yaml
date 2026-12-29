@@ -1,0 +1,17 @@
+rules:
+  - id: blender-no-bpy-ops-in-loop
+    languages: [python]
+    severity: WARNING
+    message: "Avoid calling bpy.ops inside loops. Use direct bpy.data and bmesh APIs to prevent undo-stack growth and repeated depsgraph rebuilds."
+    pattern-either:
+      - pattern: |
+          for ... in ...:
+            ...
+            bpy.ops.$CAT.$OP(...)
+      - pattern: |
+          while ...:
+            ...
+            bpy.ops.$CAT.$OP(...)
+    metadata:
+      license: MIT
+      scar_id: SCAR-PACK-BLENDER-0001

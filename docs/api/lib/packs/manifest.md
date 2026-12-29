@@ -144,9 +144,13 @@ Attributes:
   name: Human-readable display name.
   kind: Pack category (``"compliance"``, ``"application_mcp"``, or ``"domain"``).
   version: Validated SemVer version string.
-  languages: Non-empty deduplicated tuple of canonical lowercase language keys.
+  languages: Deduplicated tuple of canonical lowercase language keys (non-empty
+    for compliance/domain packs; optional for ``application_mcp`` packs that
+    declare non-empty ``applications``).
   license: Non-empty SPDX or proprietary license identifier.
   manifest_sha256: Deterministic SHA-256 hex digest of canonical manifest JSON.
+  applications: Optional deduplicated tuple of lowercase application slugs
+    (for example ``("blender",)`` or ``("godot",)``).
   description: Optional concise pack description.
   rules_dir: Optional pack-relative POSIX path to Semgrep rules directory.
   gates: Tuple of validated custom gate declarations.

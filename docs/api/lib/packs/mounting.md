@@ -126,7 +126,7 @@ Raises:
   PackValidationError: If the pack has uncompiled JSON-to-SQLite drift,
     invalid scar JSON records, or a corrupt SQLite database.
 
-### `resolve_active_pack_scar_databases(*, ticket_files: Optional[Iterable[str]] = None, scope_phase: str = 'auto', target_languages: Optional[Iterable[str]] = None, config: Optional[Mapping[str, Any]] = None, state_dir: Optional[Union[str, os.PathLike]] = None, workspace_dir: Optional[str] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, context: Optional[PathContext] = None, env: Optional[Mapping[str, str]] = None) -> Tuple[str, ...]`
+### `resolve_active_pack_scar_databases(*, ticket_files: Optional[Iterable[str]] = None, scope_phase: str = 'auto', target_languages: Optional[Iterable[str]] = None, target_applications: Optional[Iterable[str]] = None, config: Optional[Mapping[str, Any]] = None, state_dir: Optional[Union[str, os.PathLike]] = None, workspace_dir: Optional[str] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, context: Optional[PathContext] = None, env: Optional[Mapping[str, str]] = None) -> Tuple[str, ...]`
 
 Resolves existing ``scars_registry.db`` paths for active matching Scar Packs.
 
@@ -142,6 +142,9 @@ Args:
     or ``"diff"``) when ``ticket_files`` is None.
   target_languages: Optional queried language filter(s) used only when zero
     ticket files exist yet.
+  target_applications: Optional queried application slug(s) (for example
+    ``("blender",)``) used to mount matching ``application_mcp`` packs
+    directly during interactive or scoped queries.
   config: Optional pre-resolved workflow configuration dictionary.
   state_dir: Optional ``.workflow/state`` directory path.
   workspace_dir: Optional project repository root directory.

@@ -32,10 +32,12 @@ from lib.scars.ontology import (
 from lib.scars.schema import (
     LIFECYCLE_ACTIVE,
     compute_raw_fields_hash,
+    normalize_applications_list,
     normalize_enforced_by,
     normalize_lifecycle,
     normalize_provenance_field,
     normalize_version_scope_field,
+    validate_applications_field,
     validate_lifecycle_enforcement,
     validate_provenance_fields,
     validate_version_scope_fields,
@@ -87,6 +89,7 @@ CANONICAL_UPSTREAM_SCAR_JSON_FIELDS: Tuple[str, ...] = (
 OPTIONAL_UPSTREAM_SCAR_JSON_FIELDS: Tuple[str, ...] = (
     "applies_versions",
     "superseded_in",
+    "applications",
 )
 
 _ALLOWED_UPSTREAM_SCAR_JSON_KEYS = frozenset(
@@ -458,6 +461,10 @@ def format_canonical_upstream_scar_json(row: Dict[str, Any]) -> Dict[str, Any]:
     payload["applies_versions"] = applies_versions
   if superseded_in is not None:
     payload["superseded_in"] = superseded_in
+  raw_apps = _decode_json_list(row.get("applications"))
+  applications = normalize_applications_list(raw_apps)
+  if applications:
+    payload["applications"] = applications
   return payload
 
 
@@ -803,6 +810,9 @@ def validate_upstream_scar_json_record(
           scar_id=scar_id,
       )
   )
+  errors.extend(
+      validate_applications_field(record.get("applications"), scar_id=scar_id)
+  )
 
   # Check target/phase alignment against canonical extract_scar_metadata()
   if (
@@ -1114,6 +1124,7 @@ def compile_upstream_scar_record(record: Dict[str, Any]) -> Dict[str, Any]:
   superseded_in = normalize_version_scope_field(
       record.get("superseded_in"), "superseded_in"
   )
+  applications = normalize_applications_list(record.get("applications"))
   active = 1 if record.get("active") is None else int(record["active"])
   vetted = 0 if record.get("vetted") is None else int(record["vetted"])
   override = 0 if record.get("override") is None else int(record["override"])
@@ -1163,6 +1174,7 @@ def compile_upstream_scar_record(record: Dict[str, Any]) -> Dict[str, Any]:
       "reference_url": reference_url,
       "applies_versions": applies_versions,
       "superseded_in": superseded_in,
+      "applications": applications,
   }
 
 

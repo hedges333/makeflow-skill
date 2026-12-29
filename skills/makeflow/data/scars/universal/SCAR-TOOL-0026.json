@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-TOOL-0026",
+  "original_id": null,
+  "title": "Checkpoint Binary Project Files Before Live MCP Mutation",
+  "category": "TOOL",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Driving desktop applications that edit binary or complex project files over MCP",
+  "wound": "Unchecked MCP code execution overwrote an unsaved primary project file and destroyed hours of manual work.",
+  "trap": "Agents run arbitrary scripting tools directly against the live open project without creating a backup copy first.",
+  "circuit_breaker": "Stop before running mutating MCP code on a primary binary project file.",
+  "reflex": "Save a timestamped backup checkpoint or work on a disposable project copy before executing mutating MCP actions.",
+  "socratic_probe": "Did you save a backup checkpoint or disposable copy before mutating this live project file over MCP?",
+  "keywords": [
+    "mcp binary project file",
+    "live desktop app scripting",
+    "backup checkpoint before edit",
+    "disposable project copy",
+    "mcp document mutation",
+    "interactive application session",
+    "save project snapshot copy",
+    "desktop gui mcp server",
+    "blend xcf sla kicad file",
+    "pre edit file backup"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

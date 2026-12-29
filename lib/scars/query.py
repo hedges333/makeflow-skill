@@ -118,6 +118,8 @@ class ScarQueryFilter:
     source: Optional source filter (``makeflow``, ``upstream``, ``local``,
       ``user``, or ``custom``).
     framework: Optional framework or library filter.
+    application: Optional desktop application or external tool slug filter
+      (for example ``blender``, ``godot``, or ``kicad``).
     diagnostic_code: Optional compiler or runtime diagnostic code filter.
     workflow_phase: Optional workflow phase label filter.
     mf_target: Optional Makeflow integer target filter.
@@ -139,6 +141,7 @@ class ScarQueryFilter:
   limit: Optional[int] = DEFAULT_SCAR_QUERY_LIMIT
   source: Optional[str] = None
   framework: Optional[str] = None
+  application: Optional[str] = None
   diagnostic_code: Optional[str] = None
   workflow_phase: Optional[str] = None
   mf_target: Optional[int] = None
@@ -442,6 +445,8 @@ def select_scar_row_by_id(
   ):
     if prov_col not in result:
       result[prov_col] = None
+  if "applications" not in result:
+    result["applications"] = "[]"
   return result
 
 
@@ -454,6 +459,7 @@ DEFAULT_FTS_BM25_COLUMN_WEIGHTS: Mapping[str, float] = MappingProxyType({
     "applies_when": 5.0,
     "languages": 4.0,
     "frameworks": 4.0,
+    "applications": 4.0,
     "category": 3.0,
     "workflow_phases": 1.0,
     "wound": 0.5,
@@ -472,6 +478,7 @@ FTS_HIGH_SIGNAL_COLUMNS: FrozenSet[str] = frozenset({
     "applies_when",
     "languages",
     "frameworks",
+    "applications",
     "category",
 })
 
@@ -797,7 +804,7 @@ def _count_like_token_matches(
       str(row.get("id") or ""),
       str(row.get("original_id") or ""),
   ]
-  for list_key in ("keywords", "languages", "frameworks", "diagnostic_codes"):
+  for list_key in ("keywords", "languages", "frameworks", "applications", "diagnostic_codes"):
     raw_items = row.get(list_key)
     if isinstance(raw_items, (list, tuple)):
       text_parts.extend(str(item) for item in raw_items)
@@ -864,6 +871,7 @@ def _format_scar_row(row: Any) -> Dict[str, Any]:
       if raw_superseded is not None and str(raw_superseded).strip()
       else None
   )
+  applications = parse_json_list(row[29]) if len(row) > 29 else []
 
   return {
       "id": row[0],
@@ -905,6 +913,7 @@ def _format_scar_row(row: Any) -> Dict[str, Any]:
       "keywords": keywords,
       "languages": languages,
       "frameworks": frameworks,
+      "applications": applications,
       "diagnosticCodes": diag_codes,
       "diagnostic_codes": diag_codes,
   }
@@ -919,9 +928,9 @@ def format_mcp_scar(
 
   Emits only the essential agent-facing fields by default (``id``, ``title``,
   ``wound``, ``trap``, non-empty ``circuit_breaker``, ``reflex``,
-  ``socratic_probe``, and non-empty ``applies_versions`` or ``superseded_in``)
-  with zero ``keywords`` and zero duplicate camelCase keys. When
-  ``include_metadata`` is ``True``, emits all 29 canonical snake_case fields
+  ``socratic_probe``, and non-empty ``applications``, ``applies_versions``, or
+  ``superseded_in``) with zero ``keywords`` and zero duplicate camelCase keys.
+  When ``include_metadata`` is ``True``, emits all 30 canonical snake_case fields
   with fresh list copies and zero duplicate camelCase keys.
 
   Args:
@@ -968,6 +977,13 @@ def format_mcp_scar(
       else None
   )
 
+  raw_apps = scar.get("applications")
+  applications = (
+      [str(a).strip() for a in raw_apps if str(a).strip()]
+      if isinstance(raw_apps, (list, tuple))
+      else []
+  )
+
   if not include_metadata:
     slim: Dict[str, Any] = {
         "id": scar.get("id", ""),
@@ -979,6 +995,8 @@ def format_mcp_scar(
       slim["circuit_breaker"] = circuit_breaker
     slim["reflex"] = scar.get("reflex", "")
     slim["socratic_probe"] = socratic_probe
+    if applications:
+      slim["applications"] = applications
     if applies_versions:
       slim["applies_versions"] = applies_versions
     if superseded_in:
@@ -1029,6 +1047,7 @@ def format_mcp_scar(
       "keywords": _copy_list("keywords", "keywords"),
       "languages": _copy_list("languages", "languages"),
       "frameworks": _copy_list("frameworks", "frameworks"),
+      "applications": _copy_list("applications", "applications"),
       "diagnostic_codes": _copy_list("diagnostic_codes", "diagnosticCodes"),
   }
 
@@ -1094,6 +1113,7 @@ def _inspect_scars_table_capabilities(
       "has_reference_url": "reference_url" in cols,
       "has_applies_versions": "applies_versions" in cols,
       "has_superseded_in": "superseded_in" in cols,
+      "has_applications": "applications" in cols,
   }
   cb_expr = "COALESCE(s.circuit_breaker, '')" if caps["has_cb"] else "''"
   source_col = "s.source" if caps["has_source"] else "'upstream' AS source"
@@ -1153,6 +1173,11 @@ def _inspect_scars_table_capabilities(
       if caps["has_superseded_in"]
       else "NULL AS superseded_in"
   )
+  applications_col = (
+      "s.applications"
+      if caps["has_applications"]
+      else "'[]' AS applications"
+  )
 
   caps["select_fields"] = (
       "s.id, s.title, s.category, s.category_slug, s.visibility,"
@@ -1163,7 +1188,7 @@ def _inspect_scars_table_capabilities(
       f" {ss_targets_col}, {mf_targets_col},"
       f" {lifecycle_col}, {enforced_by_col},"
       f" {license_col}, {reference_source_col}, {reference_url_col},"
-      f" {applies_versions_col}, {superseded_in_col} "
+      f" {applies_versions_col}, {superseded_in_col}, {applications_col} "
   )
   return caps
 
@@ -1381,6 +1406,15 @@ def _append_filter_clauses(
       )
       params_list.extend([fw_substr, fw_substr, fw_substr, fw_substr])
 
+  if qfilter.application and qfilter.application.strip():
+    app_clean = qfilter.application.strip().lower()
+    if caps["has_applications"]:
+      app_json_tok = f'%"{app_clean}"%'
+      sql_out += "AND LOWER(COALESCE(s.applications, '')) LIKE ? "
+      params_list.append(app_json_tok)
+    else:
+      return None
+
   if qfilter.diagnostic_code and qfilter.diagnostic_code.strip():
     diag_clean = qfilter.diagnostic_code.strip().lower()
     diag_substr = f"%{diag_clean}%"
@@ -1492,6 +1526,7 @@ def _resolve_query_filter(
     limit: Optional[int] = None,
     source: Optional[str] = None,
     framework: Optional[str] = None,
+    application: Optional[str] = None,
     diagnostic_code: Optional[str] = None,
     workflow_phase: Optional[str] = None,
     mf_target: Optional[int] = None,
@@ -1513,6 +1548,7 @@ def _resolve_query_filter(
         limit is not None,
         source is not None,
         framework is not None,
+        application is not None,
         diagnostic_code is not None,
         workflow_phase is not None,
         mf_target is not None,
@@ -1549,6 +1585,7 @@ def _resolve_query_filter(
         limit=filter_limit,
         source=query_filter.source,
         framework=query_filter.framework,
+        application=query_filter.application,
         diagnostic_code=query_filter.diagnostic_code,
         workflow_phase=query_filter.workflow_phase,
         mf_target=query_filter.mf_target,
@@ -1584,6 +1621,7 @@ def _resolve_query_filter(
       limit=resolved_limit,
       source=source,
       framework=framework,
+      application=application,
       diagnostic_code=diagnostic_code,
       workflow_phase=workflow_phase,
       mf_target=mf_target,
@@ -1610,6 +1648,7 @@ def _query_scars_connection(
     include_dormant: Optional[bool] = None,
     lifecycle: Optional[str] = None,
     *,
+    application: Optional[str] = None,
     missing_enforcers: Optional[Iterable[str]] = None,
     config: Optional[Mapping[str, Any]] = None,
     query_filter: Optional[ScarQueryFilter] = None,
@@ -1624,6 +1663,7 @@ def _query_scars_connection(
       limit=limit,
       source=source,
       framework=framework,
+      application=application,
       diagnostic_code=diagnostic_code,
       workflow_phase=workflow_phase,
       mf_target=mf_target,
@@ -1902,6 +1942,7 @@ def _query_scars_connection(
                 qfilter.language,
                 qfilter.source,
                 qfilter.framework,
+                qfilter.application,
                 qfilter.diagnostic_code,
                 qfilter.workflow_phase,
             )
@@ -1932,6 +1973,7 @@ def _query_scars_connection(
               ("has_keywords", "keywords"),
               ("has_languages", "languages"),
               ("has_frameworks", "frameworks"),
+              ("has_applications", "applications"),
               ("has_diag_codes", "diagnostic_codes"),
           ):
             if caps[cap_key]:
@@ -2003,6 +2045,7 @@ def _query_single_scars_db(
     include_dormant: Optional[bool] = None,
     lifecycle: Optional[str] = None,
     *,
+    application: Optional[str] = None,
     missing_enforcers: Optional[Iterable[str]] = None,
     config: Optional[Mapping[str, Any]] = None,
     query_filter: Optional[ScarQueryFilter] = None,
@@ -2020,6 +2063,7 @@ def _query_single_scars_db(
       limit=limit,
       source=source,
       framework=framework,
+      application=application,
       diagnostic_code=diagnostic_code,
       workflow_phase=workflow_phase,
       mf_target=mf_target,
@@ -2100,6 +2144,7 @@ def query_scars(
     include_dormant: Optional[bool] = None,
     lifecycle: Optional[str] = None,
     *,
+    application: Optional[str] = None,
     missing_enforcers: Optional[Iterable[str]] = None,
     config: Optional[Mapping[str, Any]] = None,
     query_filter: Optional[ScarQueryFilter] = None,
@@ -2144,6 +2189,8 @@ def query_scars(
     source: Optional source filter (``makeflow``, ``upstream``, ``local``,
       ``user``, or ``custom``).
     framework: Optional framework or library filter.
+    application: Optional desktop application or external tool slug filter
+      (for example ``blender``, ``godot``, or ``kicad``).
     diagnostic_code: Optional compiler or runtime diagnostic code filter.
     workflow_phase: Optional workflow phase label filter.
     mf_target: Optional Makeflow integer target filter.
@@ -2181,6 +2228,7 @@ def query_scars(
       limit=limit,
       source=source,
       framework=framework,
+      application=application,
       diagnostic_code=diagnostic_code,
       workflow_phase=workflow_phase,
       mf_target=mf_target,
@@ -2220,6 +2268,7 @@ def query_scars(
         limit=remaining,
         source=qfilter.source,
         framework=qfilter.framework,
+        application=qfilter.application,
         diagnostic_code=qfilter.diagnostic_code,
         workflow_phase=qfilter.workflow_phase,
         mf_target=qfilter.mf_target,

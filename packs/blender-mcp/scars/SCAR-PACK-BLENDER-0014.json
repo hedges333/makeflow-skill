@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PACK-BLENDER-0014",
+  "original_id": null,
+  "title": "Inspect Multi-Angle Viewport Renders and Bound Scene Queries Over Blender MCP",
+  "category": "VERIF",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "bpy",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building or modifying Blender scenes interactively over MCP",
+  "wound": "Large one-shot scripts and full scene dumps hid floating props, clipped geometry, and wrong camera framing until final review.",
+  "trap": "Agents construct whole scenes in one script, dump every vertex attribute, and skip inspecting rendered viewport images.",
+  "circuit_breaker": "",
+  "reflex": "Query bounded object counts and bounding boxes, edit in small batches, and inspect multi-angle viewport renders with `read_file`.",
+  "socratic_probe": "Did you inspect multi-angle Blender viewport renders with `read_file` and keep MCP scene queries bounded?",
+  "keywords": [
+    "blender mcp viewport render",
+    "multi angle visual verification",
+    "blender bounding box query",
+    "incremental blender scene edit",
+    "blender screenshot inspection"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Blender MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "blender"
+  ]
+}

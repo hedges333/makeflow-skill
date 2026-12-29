@@ -4265,7 +4265,7 @@ class TestMcpQueryScarsDescriptionClarification(unittest.TestCase):
       expected_error = (
           "Missing required argument 'query' or filter. Provide a search query"
           " or at least one filter (category, language, source, framework,"
-          " diagnosticCode, workflowPhase, mfTarget)."
+          " application, diagnosticCode, workflowPhase, mfTarget)."
       )
       for idx, empty_args in enumerate(
           ({}, {"query": "   ", "workspaceDir": tmp_dir}), start=710

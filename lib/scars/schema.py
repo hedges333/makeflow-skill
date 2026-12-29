@@ -349,6 +349,93 @@ def validate_version_scope_fields(
   return errors
 
 
+_APPLICATION_SLUG_RE = re.compile(r"\A[a-z0-9][a-z0-9._-]{0,63}\Z")
+
+
+def normalize_applications_list(value: Any) -> List[str]:
+  """Normalize an optional scar ``applications`` value into lowercase deduplicated slugs.
+
+  Args:
+    value: Optional list or tuple of application identifier strings, or None.
+
+  Returns:
+    Deduplicated list of normalized lowercase application slug strings.
+
+  Raises:
+    ValueError: If ``value`` is neither None nor a list/tuple of valid slugs.
+  """
+  if value is None:
+    return []
+  if not isinstance(value, (list, tuple)):
+    raise ValueError(
+        f"Field 'applications' must be a list of application slugs, got {type(value).__name__}."
+    )
+  normalized: List[str] = []
+  seen: Set[str] = set()
+  for idx, item in enumerate(value):
+    if not isinstance(item, str):
+      raise ValueError(
+          f"Field 'applications[{idx}]' must be a string, got {type(item).__name__}."
+      )
+    if "\n" in item or "\r" in item or "\x00" in item:
+      raise ValueError(
+          f"Field 'applications[{idx}]' must not contain control characters."
+      )
+    slug = item.strip().lower()
+    if not slug or not _APPLICATION_SLUG_RE.fullmatch(slug):
+      raise ValueError(
+          f"Field 'applications[{idx}]' has invalid application slug '{item.strip()}'. "
+          "Expected lowercase pattern [a-z0-9][a-z0-9._-]*."
+      )
+    if slug not in seen:
+      seen.add(slug)
+      normalized.append(slug)
+  return normalized
+
+
+def validate_applications_field(
+    applications: Any,
+    *,
+    scar_id: Optional[str] = None,
+) -> List[str]:
+  """Validate optional per-scar ``applications`` list of lowercase app slugs.
+
+  Args:
+    applications: Optional list of application slug strings or None.
+    scar_id: Optional scar ID used to prefix diagnostic messages.
+
+  Returns:
+    List of diagnostic error strings (empty when valid).
+  """
+  if applications is None:
+    return []
+  prefix = f"Scar '{scar_id}' " if scar_id else ""
+  if not isinstance(applications, (list, tuple)):
+    return [
+        f"{prefix}field 'applications' must be a list of application slugs, "
+        f"got {type(applications).__name__}."
+    ]
+  errors: List[str] = []
+  for idx, item in enumerate(applications):
+    if not isinstance(item, str):
+      errors.append(
+          f"{prefix}field 'applications[{idx}]' must be a string, got {type(item).__name__}."
+      )
+      continue
+    if "\n" in item or "\r" in item or "\x00" in item:
+      errors.append(
+          f"{prefix}field 'applications[{idx}]' must not contain control characters."
+      )
+      continue
+    slug = item.strip().lower()
+    if not slug or not _APPLICATION_SLUG_RE.fullmatch(slug):
+      errors.append(
+          f"{prefix}field 'applications[{idx}]' has invalid application slug '{item.strip()}'. "
+          "Expected lowercase pattern [a-z0-9][a-z0-9._-]*."
+      )
+  return errors
+
+
 def validate_lifecycle_enforcement(
     lifecycle: Any,
     enforced_by: Any,
@@ -529,6 +616,10 @@ _VERSION_SCOPE_COLUMN_DEFS: Tuple[Tuple[str, str], ...] = (
     ("superseded_in", "TEXT"),
 )
 
+_APPLICATION_SCOPE_COLUMN_DEFS: Tuple[Tuple[str, str], ...] = (
+    ("applications", "TEXT"),
+)
+
 _SCARS_COLUMN_DEFS: Tuple[Tuple[str, str], ...] = (
     ("id", "TEXT NOT NULL PRIMARY KEY"),
     ("ss_id", "TEXT"),
@@ -560,6 +651,7 @@ _SCARS_COLUMN_DEFS: Tuple[Tuple[str, str], ...] = (
     *_CURATION_COLUMN_DEFS,
     *_PROVENANCE_COLUMN_DEFS,
     *_VERSION_SCOPE_COLUMN_DEFS,
+    *_APPLICATION_SCOPE_COLUMN_DEFS,
 )
 
 _SIMPLE_ENGLISH_COMPLETE_SQL = (
@@ -748,7 +840,7 @@ def populate_scars_fts(cur: sqlite3.Cursor) -> None:
       INSERT INTO scars_fts (
           id, title, category, applies_when,
           wound, trap, reflex, socratic_probe,
-          keywords, languages, frameworks, diagnostic_codes, workflow_phases,
+          keywords, languages, frameworks, applications, diagnostic_codes, workflow_phases,
           source, original_id
       )
       SELECT
@@ -763,6 +855,7 @@ def populate_scars_fts(cur: sqlite3.Cursor) -> None:
           COALESCE(keywords, '[]'),
           COALESCE(languages, '[]'),
           COALESCE(frameworks, '[]'),
+          COALESCE(applications, '[]'),
           COALESCE(diagnostic_codes, '[]'),
           COALESCE(workflow_phases, '[]'),
           source,
@@ -938,6 +1031,7 @@ def init_scars_db_schema(conn: sqlite3.Connection) -> bool:
           "keywords",
           "languages",
           "frameworks",
+          "applications",
           "diagnostic_codes",
           "workflow_phases",
           "source",
@@ -965,6 +1059,7 @@ def init_scars_db_schema(conn: sqlite3.Connection) -> bool:
             keywords,
             languages,
             frameworks,
+            applications,
             diagnostic_codes,
             workflow_phases,
             source UNINDEXED,

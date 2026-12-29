@@ -38,12 +38,14 @@ from lib.scars.schema import (
     RAW_HASH_VERSION,
     compute_raw_fields_hash,
     init_scars_db_schema,
+    normalize_applications_list,
     normalize_enforced_by,
     normalize_lifecycle,
     normalize_provenance_field,
     normalize_version_scope_field,
     populate_scars_fts,
     update_db_size_meta,
+    validate_applications_field,
     validate_lifecycle_enforcement,
     validate_provenance_fields,
     validate_version_scope_fields,
@@ -97,6 +99,7 @@ CANONICAL_SCAR_JSON_FIELDS: Tuple[str, ...] = (
 OPTIONAL_SCAR_JSON_FIELDS: Tuple[str, ...] = (
     "applies_versions",
     "superseded_in",
+    "applications",
 )
 
 _ALLOWED_SCAR_JSON_KEYS = frozenset(CANONICAL_SCAR_JSON_FIELDS) | frozenset(
@@ -365,6 +368,9 @@ def validate_scar_json_record(
       record.get("diagnostic_codes"), "diagnostic_codes", scar_id
   )
   errors.extend(diag_errs)
+  errors.extend(
+      validate_applications_field(record.get("applications"), scar_id=scar_id)
+  )
 
   raw_applies = record.get("applies_when")
   if raw_applies is not None and not isinstance(raw_applies, str):
@@ -632,6 +638,7 @@ def compile_scar_record(
   superseded_in = normalize_version_scope_field(
       record.get("superseded_in"), "superseded_in"
   )
+  applications = normalize_applications_list(record.get("applications"))
   active = 1 if record.get("active") is None else int(record["active"])
   vetted = 1 if record.get("vetted") is None else int(record["vetted"])
   norm_source = str(source or "makeflow").strip().lower() or "makeflow"
@@ -675,6 +682,7 @@ def compile_scar_record(
       "reference_url": reference_url,
       "applies_versions": applies_versions,
       "superseded_in": superseded_in,
+      "applications": applications,
   }
 
 
@@ -812,6 +820,7 @@ _PARITY_JSON_LIST_COLS = frozenset({
     "keywords",
     "languages",
     "frameworks",
+    "applications",
     "diagnostic_codes",
 })
 
@@ -853,6 +862,7 @@ _PARITY_COMPARE_COLS: Tuple[str, ...] = (
     "reference_url",
     "applies_versions",
     "superseded_in",
+    "applications",
 )
 
 
@@ -900,12 +910,17 @@ def _check_fts_parity(
   if cur.fetchone() is None:
     return tuple(sorted(compiled_by_id.keys()))
 
+  cur.execute("PRAGMA table_info(scars_fts)")
+  fts_cols = {str(r[1]).strip().lower() for r in cur.fetchall() if len(r) > 1}
+  has_fts_apps = "applications" in fts_cols
+  apps_select = "applications, " if has_fts_apps else ""
+
   if include_upstream:
     cur.execute(
-        """
+        f"""
         SELECT id, title, category, applies_when,
                wound, trap, reflex, socratic_probe,
-               keywords, languages, frameworks, diagnostic_codes,
+               keywords, languages, frameworks, {apps_select}diagnostic_codes,
                workflow_phases, original_id
         FROM scars_fts
         WHERE LOWER(COALESCE(source, 'upstream')) IN ('makeflow', 'upstream')
@@ -913,10 +928,10 @@ def _check_fts_parity(
     )
   else:
     cur.execute(
-        """
+        f"""
         SELECT id, title, category, applies_when,
                wound, trap, reflex, socratic_probe,
-               keywords, languages, frameworks, diagnostic_codes,
+               keywords, languages, frameworks, {apps_select}diagnostic_codes,
                workflow_phases, original_id
         FROM scars_fts
         WHERE LOWER(COALESCE(source, '')) = ?
@@ -971,6 +986,12 @@ def _check_fts_parity(
         "workflow_phases": json.dumps(expected["workflow_phases"]),
         "original_id": expected["original_id"] or "",
     }
+    expected_apps = expected.get("applications") or []
+    if has_fts_apps:
+      expected_fts["applications"] = json.dumps(expected_apps)
+    elif expected_apps:
+      drifted.add(sid)
+      continue
     for key, exp_val in expected_fts.items():
       if actual_fts.get(key) != exp_val:
         drifted.add(sid)
@@ -1590,6 +1611,10 @@ def format_canonical_scar_json(row: Dict[str, Any]) -> Dict[str, Any]:
     payload["applies_versions"] = applies_versions
   if superseded_in is not None:
     payload["superseded_in"] = superseded_in
+  raw_apps = _decode_parity_column("applications", row.get("applications"))
+  applications = normalize_applications_list(raw_apps if isinstance(raw_apps, list) else None)
+  if applications:
+    payload["applications"] = applications
   return payload
 
 

@@ -477,7 +477,8 @@ def handle_tools_list(request_id):
               " databases configured in scars.databases (project-local,"
               " user-wide agent, custom, and bundled registries) using"
               " full-text search (FTS5) or keywords with category, language,"
-              " framework, diagnostic code, and workflow phase filters. Returns"
+              " framework, application, diagnostic code, and workflow phase"
+              " filters. Returns"
               " compact slim JSON with essential scar fields by default; pass"
               " includeMetadata=true for full canonical snake_case metadata"
               " and searchedDatabases."
@@ -516,6 +517,10 @@ def handle_tools_list(request_id):
                   "framework": {
                       "type": "string",
                       "description": "Optional framework or library filter (e.g. 'flutter', 'riverpod', 'pytest')",
+                  },
+                  "application": {
+                      "type": "string",
+                      "description": "Optional desktop application or external tool slug filter (e.g. 'blender', 'godot', 'kicad')",
                   },
                   "diagnosticCode": {
                       "type": "string",
@@ -1914,6 +1919,12 @@ def handle_tools_call(request_id, tool_name, arguments):
     language = arguments.get("language")
     source = arguments.get("source")
     framework = arguments.get("framework")
+    application = arguments.get("application")
+    if application is not None and not isinstance(application, str):
+      return _error_result(
+          request_id,
+          f"Invalid 'application' argument '{application}'. Provide a lowercase application slug string (e.g. 'blender').",
+      )
     diagnostic_code = arguments.get("diagnosticCode") or arguments.get(
         "diagnostic_code"
     )
@@ -2020,6 +2031,7 @@ def handle_tools_call(request_id, tool_name, arguments):
                 language,
                 source,
                 framework,
+                application,
                 diagnostic_code,
                 workflow_phase,
             )
@@ -2032,7 +2044,7 @@ def handle_tools_call(request_id, tool_name, arguments):
           request_id,
           "Missing required argument 'query' or filter. Provide a search query"
           " or at least one filter (category, language, source, framework,"
-          " diagnosticCode, workflowPhase, mfTarget).",
+          " application, diagnosticCode, workflowPhase, mfTarget).",
       )
 
     required_phase = _requires_search_query_for_phase(
@@ -2117,6 +2129,11 @@ def handle_tools_call(request_id, tool_name, arguments):
           else "auto"
       )
       target_langs = (language,) if language else None
+      target_apps = (
+          (application.strip().lower(),)
+          if isinstance(application, str) and application.strip()
+          else None
+      )
       try:
         db_paths = (
             resolve_scars_db_paths(
@@ -2125,6 +2142,7 @@ def handle_tools_call(request_id, tool_name, arguments):
                 context=ctx,
                 scope_phase=scope_phase,
                 target_languages=target_langs,
+                target_applications=target_apps,
             )
             if resolve_scars_db_paths is not None
             else []
@@ -2203,6 +2221,7 @@ def handle_tools_call(request_id, tool_name, arguments):
         limit=query_limit,
         source=source,
         framework=framework,
+        application=application,
         diagnostic_code=diagnostic_code,
         workflow_phase=workflow_phase,
         mf_target=mf_target,

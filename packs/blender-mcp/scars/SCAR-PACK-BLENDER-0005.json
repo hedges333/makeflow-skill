@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-PACK-BLENDER-0005",
+  "original_id": null,
+  "title": "Convert Angles with math.radians and Honor Z-Up Transform Order",
+  "category": "GEOM",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "bpy"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Rotating, placing, or exporting 3D assets from Blender to glTF, Godot, or Unity",
+  "wound": "Passing raw degree numbers to `rotation_euler` spun meshes wildly, and unmapped Z-up coordinates exported models sideways into Y-up engines.",
+  "trap": "Scripts assign degree values directly to Blender Euler rotations or ignore Form, Rotate, and Position transform order.",
+  "circuit_breaker": "",
+  "reflex": "Pass radians via `math.radians()`, follow Form then Rotate then Position order, and configure explicit Z-up to Y-up export axes.",
+  "socratic_probe": "Are all Euler angles converted with `math.radians()` and export axes configured for the target engine coordinate system?",
+  "keywords": [
+    "blender rotation euler radians",
+    "math radians blender angle",
+    "blender z up y up export",
+    "gltf godot unity coordinates",
+    "blender transform order placement"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Blender MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "blender"
+  ]
+}

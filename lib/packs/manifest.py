@@ -320,9 +320,13 @@ class PackManifest:
     name: Human-readable display name.
     kind: Pack category (``"compliance"``, ``"application_mcp"``, or ``"domain"``).
     version: Validated SemVer version string.
-    languages: Non-empty deduplicated tuple of canonical lowercase language keys.
+    languages: Deduplicated tuple of canonical lowercase language keys (non-empty
+      for compliance/domain packs; optional for ``application_mcp`` packs that
+      declare non-empty ``applications``).
     license: Non-empty SPDX or proprietary license identifier.
     manifest_sha256: Deterministic SHA-256 hex digest of canonical manifest JSON.
+    applications: Optional deduplicated tuple of lowercase application slugs
+      (for example ``("blender",)`` or ``("godot",)``).
     description: Optional concise pack description.
     rules_dir: Optional pack-relative POSIX path to Semgrep rules directory.
     gates: Tuple of validated custom gate declarations.
@@ -338,6 +342,7 @@ class PackManifest:
   languages: Tuple[str, ...]
   license: str
   manifest_sha256: str
+  applications: Tuple[str, ...] = ()
   description: str = ""
   rules_dir: Optional[str] = None
   gates: Tuple[PackGateSpec, ...] = ()
@@ -360,6 +365,8 @@ class PackManifest:
         "license": self.license,
         "manifestSha256": self.manifest_sha256,
     }
+    if self.applications:
+      payload["applications"] = list(self.applications)
     if self.description:
       payload["description"] = self.description
     if self.rules_dir is not None:
@@ -490,6 +497,43 @@ def _validate_languages_list(
     if canonical not in seen:
       seen.add(canonical)
       normalized.append(canonical)
+  return tuple(normalized)
+
+
+def _validate_applications_list(
+    raw_apps: object,
+    field_name: str,
+    errors: List[str],
+) -> Tuple[str, ...]:
+  """Validates and normalizes an optional list of lowercase application slugs."""
+  if raw_apps is None:
+    return ()
+  if not isinstance(raw_apps, list):
+    errors.append(
+        f"Field '{field_name}' must be a list of lowercase application slugs."
+    )
+    return ()
+  normalized: List[str] = []
+  seen = set()
+  for idx, item in enumerate(raw_apps):
+    if not isinstance(item, str) or not item.strip():
+      errors.append(f"Field '{field_name}[{idx}]' must be a non-empty string.")
+      continue
+    if "\n" in item or "\r" in item or "\x00" in item:
+      errors.append(
+          f"Field '{field_name}[{idx}]' must not contain control characters."
+      )
+      continue
+    slug = item.strip().lower()
+    if not _PACK_ID_RE.fullmatch(slug):
+      errors.append(
+          f"Field '{field_name}[{idx}]' contains invalid application slug "
+          f"'{item.strip()}'. Expected lowercase pattern [a-z0-9][a-z0-9._-]*."
+      )
+      continue
+    if slug not in seen:
+      seen.add(slug)
+      normalized.append(slug)
   return tuple(normalized)
 
 
@@ -1026,8 +1070,15 @@ def validate_pack_manifest_dict(
   else:
     version = raw_version
 
+  applications = _validate_applications_list(
+      raw_data.get("applications"), "applications", errors
+  )
+  allow_empty_langs = kind == "application_mcp" and bool(applications)
   languages = _validate_languages_list(
-      raw_data.get("languages"), "languages", errors, allow_empty=False
+      raw_data.get("languages"),
+      "languages",
+      errors,
+      allow_empty=allow_empty_langs,
   )
   license_id = _validate_non_empty_str(
       raw_data.get("license"), "license", errors
@@ -1087,6 +1138,7 @@ def validate_pack_manifest_dict(
       languages=languages,
       license=license_id,
       manifest_sha256=digest,
+      applications=applications,
       description=description,
       rules_dir=rules_dir,
       gates=gates,

@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-PACK-APP-MCP-0001",
+  "original_id": null,
+  "title": "Checkpoint Project State and Verify Application Output Visually Over MCP",
+  "category": "TOOL",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Driving a target desktop application interactively through an MCP server",
+  "wound": "Unchecked one-shot MCP edits overwrote source files and introduced layout defects that text logs did not reveal.",
+  "trap": "Scripts mutate the primary project file directly and skip visual output verification between incremental edits.",
+  "circuit_breaker": "",
+  "reflex": "Save a backup checkpoint before mutating application files and inspect rendered screenshots or exported artifacts after each milestone.",
+  "socratic_probe": "Did you checkpoint the project file before MCP mutation and verify rendered output after this milestone?",
+  "keywords": [
+    "application mcp starter pack",
+    "mcp backup checkpoint",
+    "visual output verification",
+    "interactive desktop mcp session",
+    "application scar pack template"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Application MCP Template Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "example-app"
+  ]
+}

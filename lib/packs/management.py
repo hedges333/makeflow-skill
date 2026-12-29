@@ -82,6 +82,7 @@ class PackListEntry:
     kind: Pack category (``compliance``, ``application_mcp``, or ``domain``).
     version: Validated SemVer version string.
     languages: Tuple of canonical lowercase language keys.
+    applications: Tuple of lowercase application slugs for ``application_mcp`` packs.
     license: SPDX or proprietary license identifier.
     source: Discovery tier or source (``project``, ``user_global``, ``bundled``,
       ``path``, or ``ticket``).
@@ -103,6 +104,7 @@ class PackListEntry:
   enabled: bool
   disabled: bool
   enforcement: str
+  applications: Tuple[str, ...] = ()
 
   def to_dict(self) -> Dict[str, Any]:
     """Serializes this pack list entry to a canonical camelCase JSON dictionary.
@@ -116,6 +118,7 @@ class PackListEntry:
         "kind": self.kind,
         "version": self.version,
         "languages": list(self.languages),
+        "applications": list(self.applications),
         "license": self.license,
         "source": self.source,
         "packDir": self.pack_dir,
@@ -266,6 +269,7 @@ def list_installed_packs(
             enabled=is_enabled,
             disabled=is_disabled,
             enforcement=eff_enf,
+            applications=dp.manifest.applications,
         )
     )
   return tuple(entries)
@@ -543,14 +547,16 @@ def init_pack_skeleton(
     pack_id: Optional[str] = None,
     name: Optional[str] = None,
     languages: Sequence[str] = ("python",),
+    applications: Sequence[str] = (),
     license_id: str = "MIT",
     force: bool = False,
 ) -> Dict[str, Any]:
   """Scaffolds a valid Scar Pack directory skeleton on disk.
 
-  Creates ``pack.json``, ``rules/``, ``scars/``, ``gates/``, and
-  ``critic_rubric.md`` with clean-room starter files that immediately pass
-  ``build_pack_scars()`` and ``validate_pack_directory()``.
+  Creates ``pack.json``, ``scars/``, ``gates/``, and ``critic_rubric.md`` for
+  all pack kinds, and creates ``rules/`` whenever ``languages`` is non-empty.
+  Starter files immediately pass ``build_pack_scars()`` and
+  ``validate_pack_directory()``.
 
   Args:
     target_dir: Destination directory path for the new Scar Pack.
@@ -558,7 +564,9 @@ def init_pack_skeleton(
     pack_id: Optional canonical lowercase pack ID (derived from ``target_dir``
       basename when omitted).
     name: Optional human-readable pack name.
-    languages: Non-empty sequence of target language identifiers.
+    languages: Sequence of target language identifiers (optional for
+      ``application_mcp`` packs when ``applications`` is non-empty).
+    applications: Optional sequence of lowercase target application slugs.
     license_id: SPDX or proprietary license identifier (default ``MIT``).
     force: When True, permits overwriting an existing ``pack.json``.
 
@@ -594,6 +602,22 @@ def init_pack_skeleton(
       else " ".join(part.capitalize() for part in re.split(r"[-_.]", derived_id) if part)
   )
 
+  norm_apps: List[str] = []
+  seen_apps: Set[str] = set()
+  for raw_app in applications:
+    if not isinstance(raw_app, str) or not raw_app.strip():
+      raise PackValidationError("Each application slug must be a non-empty string.")
+    slug = raw_app.strip().lower()
+    if not _PACK_ID_RE.fullmatch(slug):
+      raise PackValidationError(
+          f"Invalid application slug '{raw_app}': must match [a-z0-9][a-z0-9._-]*."
+      )
+    if slug not in seen_apps:
+      seen_apps.add(slug)
+      norm_apps.append(slug)
+  if clean_kind == "application_mcp" and not norm_apps:
+    norm_apps.append(derived_id)
+
   norm_langs: List[str] = []
   seen_langs: Set[str] = set()
   for raw_lang in languages:
@@ -603,7 +627,7 @@ def init_pack_skeleton(
     if canonical not in seen_langs:
       seen_langs.add(canonical)
       norm_langs.append(canonical)
-  if not norm_langs:
+  if not norm_langs and not (clean_kind == "application_mcp" and norm_apps):
     raise PackValidationError("At least one valid pack language is required.")
 
   manifest_file = root / PACK_MANIFEST_FILENAME
@@ -612,7 +636,7 @@ def init_pack_skeleton(
         f"Pack manifest already exists at '{manifest_file}'. Pass --force to overwrite."
     )
 
-  primary_lang = norm_langs[0]
+  primary_lang = norm_langs[0] if norm_langs else "universal"
   semgrep_lang = (
       SEMGREP_LANGUAGE_ALIASES[primary_lang][0]
       if primary_lang in SEMGREP_LANGUAGE_ALIASES
@@ -629,19 +653,12 @@ def init_pack_skeleton(
       "version": "0.1.0",
       "languages": norm_langs,
       "license": clean_license,
-      "description": f"Starter {clean_kind} Scar Pack for {', '.join(norm_langs)}.",
-      "rulesDir": PACK_RULES_DIRNAME,
+      "description": (
+          f"Starter {clean_kind} Scar Pack for {', '.join(norm_apps)}."
+          if clean_kind == "application_mcp" and norm_apps
+          else f"Starter {clean_kind} Scar Pack for {', '.join(norm_langs)}."
+      ),
       "criticRubric": PACK_CRITIC_RUBRIC_FILENAME,
-      "gates": [
-          {
-              "id": "starter-gate",
-              "command": ["python3", "{script}"],
-              "script": "gates/check_pack_gate.py",
-              "languages": norm_langs,
-              "description": "Deterministic starter gate verifying pack hook wiring.",
-              "timeoutSeconds": 30,
-          }
-      ],
       "waiverPolicy": {
           "allowed": True,
           "requireRationale": True,
@@ -658,6 +675,20 @@ def init_pack_skeleton(
           "smoke_probes": [],
       },
   }
+  if norm_apps:
+    manifest_payload["applications"] = norm_apps
+  if norm_langs:
+    manifest_payload["rulesDir"] = PACK_RULES_DIRNAME
+  starter_gate: Dict[str, Any] = {
+      "id": "starter-gate",
+      "command": ["python3", "{script}"],
+      "script": "gates/check_pack_gate.py",
+      "description": "Deterministic starter gate verifying pack hook wiring.",
+      "timeoutSeconds": 30,
+  }
+  if norm_langs:
+    starter_gate["languages"] = norm_langs
+  manifest_payload["gates"] = [starter_gate]
 
   rule_yaml = (
       "rules:\n"
@@ -671,13 +702,18 @@ def init_pack_skeleton(
       f"      scar_id: {starter_scar_id}\n"
   )
 
+  scar_languages = norm_langs if norm_langs else ["universal"]
   scar_record: Dict[str, Any] = {
       "id": starter_scar_id,
       "original_id": None,
-      "title": f"Starter Engineering Invariant for {display_name}",
-      "category": "ARCH",
-      "languages": norm_langs,
-      "frameworks": [],
+      "title": (
+          f"Checkpoint Project State Before Live MCP Edits in {display_name}"
+          if clean_kind == "application_mcp"
+          else f"Starter Engineering Invariant for {display_name}"
+      ),
+      "category": "TOOL" if clean_kind == "application_mcp" else "ARCH",
+      "languages": scar_languages,
+      "frameworks": ["mcp"] if clean_kind == "application_mcp" else [],
       "diagnostic_codes": [],
       "mf_targets": [15, 20, 30, 40],
       "workflow_phases": [
@@ -687,19 +723,40 @@ def init_pack_skeleton(
           "Target 40: review",
       ],
       "ss_targets": [
+          "Target 15: archaeology",
           "Target 20: plan",
           "Target 30: tdd",
           "Target 40: review",
       ],
-      "applies_when": f"Authoring or reviewing {primary_lang} modules governed by {display_name}",
-      "wound": "Unchecked domain invariants allow silent contract regressions into production builds.",
-      "trap": "Teams assume general linters enforce project-specific architecture rules automatically.",
+      "applies_when": (
+          f"Driving {', '.join(norm_apps)} over MCP"
+          if clean_kind == "application_mcp"
+          else f"Authoring or reviewing {primary_lang} modules governed by {display_name}"
+      ),
+      "wound": (
+          "Unchecked MCP mutations overwrote primary project state before visual verification."
+          if clean_kind == "application_mcp"
+          else "Unchecked domain invariants allow silent contract regressions into production builds."
+      ),
+      "trap": (
+          "Agents execute live application commands without creating a backup checkpoint first."
+          if clean_kind == "application_mcp"
+          else "Teams assume general linters enforce project-specific architecture rules automatically."
+      ),
       "circuit_breaker": "",
-      "reflex": "Codify every recurring domain invariant as an automated rule, gate, or scar check.",
-      "socratic_probe": "Does this change enforce every active invariant declared by this Scar Pack?",
+      "reflex": (
+          "Save a backup checkpoint copy before mutating project files and inspect visual output after edits."
+          if clean_kind == "application_mcp"
+          else "Codify every recurring domain invariant as an automated rule, gate, or scar check."
+      ),
+      "socratic_probe": (
+          "Did you save a backup checkpoint before mutating project state and inspect rendered output visually?"
+          if clean_kind == "application_mcp"
+          else "Does this change enforce every active invariant declared by this Scar Pack?"
+      ),
       "keywords": [
           f"{derived_id} starter invariant",
-          f"{primary_lang} compliance pack check",
+          f"{norm_apps[0]} mcp checkpoint" if clean_kind == "application_mcp" and norm_apps else f"{primary_lang} compliance pack check",
       ],
       "license": clean_license,
       "reference_source": f"Scar Pack {derived_id}",
@@ -709,6 +766,8 @@ def init_pack_skeleton(
       "active": 1,
       "vetted": 1,
   }
+  if norm_apps:
+    scar_record["applications"] = norm_apps
 
   gate_script = (
       '"""Deterministic starter custom gate script for Scar Pack scaffolding."""\n\n'
@@ -724,21 +783,32 @@ def init_pack_skeleton(
       "  sys.exit(main())\n"
   )
 
-  rubric_md = (
-      f"# Target 40 Critic Rubric: {display_name}\n\n"
-      f"Apply this checklist alongside the Six Pillars manual whenever `{derived_id}` is active.\n\n"
-      "1. Verify every changed file honors pack Semgrep rules and custom gates.\n"
-      "2. Confirm every strict-mode waiver records a human approver and valid rationale.\n"
-      "3. Check boundary error handling and resource limits on every modified public seam.\n"
-  )
+  if clean_kind == "application_mcp":
+    rubric_md = (
+        f"# Target 40 Critic Rubric: {display_name}\n\n"
+        f"Apply this checklist alongside the Six Pillars manual whenever `{derived_id}` is active.\n\n"
+        "1. Confirm mutating MCP operations run against a checkpointed or disposable project copy.\n"
+        "2. Verify scene, document, or state queries remain targeted and bounded.\n"
+        "3. Confirm visual viewport renders or exported artifacts were inspected with `read_file`.\n"
+        "4. Verify version-pinned API calls match `watchlist.tested_versions`.\n"
+    )
+  else:
+    rubric_md = (
+        f"# Target 40 Critic Rubric: {display_name}\n\n"
+        f"Apply this checklist alongside the Six Pillars manual whenever `{derived_id}` is active.\n\n"
+        "1. Verify every changed file honors pack Semgrep rules and custom gates.\n"
+        "2. Confirm every strict-mode waiver records a human approver and valid rationale.\n"
+        "3. Check boundary error handling and resource limits on every modified public seam.\n"
+    )
 
   created_files = [
       str(manifest_file),
-      str(root / PACK_RULES_DIRNAME / primary_lang / "starter-rule.yaml"),
       str(root / PACK_SCARS_DIRNAME / f"{starter_scar_id}.json"),
       str(root / "gates" / "check_pack_gate.py"),
       str(root / PACK_CRITIC_RUBRIC_FILENAME),
   ]
+  if norm_langs:
+    created_files.append(str(root / PACK_RULES_DIRNAME / primary_lang / "starter-rule.yaml"))
 
   atomic_write_text(
       str(manifest_file),
@@ -746,12 +816,13 @@ def init_pack_skeleton(
       prefix=".tmp_pack_init_",
       suffix=".json",
   )
-  atomic_write_text(
-      str(root / PACK_RULES_DIRNAME / primary_lang / "starter-rule.yaml"),
-      rule_yaml,
-      prefix=".tmp_pack_rule_",
-      suffix=".yaml",
-  )
+  if norm_langs:
+    atomic_write_text(
+        str(root / PACK_RULES_DIRNAME / primary_lang / "starter-rule.yaml"),
+        rule_yaml,
+        prefix=".tmp_pack_rule_",
+        suffix=".yaml",
+    )
   atomic_write_text(
       str(root / PACK_SCARS_DIRNAME / f"{starter_scar_id}.json"),
       json.dumps(scar_record, indent=2) + "\n",
@@ -776,6 +847,7 @@ def init_pack_skeleton(
       "name": display_name,
       "kind": clean_kind,
       "languages": norm_langs,
+      "applications": norm_apps,
       "packDir": str(root),
       "createdFiles": created_files,
   }

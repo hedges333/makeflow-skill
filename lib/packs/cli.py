@@ -111,7 +111,12 @@ class ScarPackScript(BaseScript):
     p_init.add_argument(
         "--languages",
         default="python",
-        help="Comma-separated canonical pack languages (default: python).",
+        help="Comma-separated canonical pack languages (default: python; may be empty for application_mcp packs with --applications).",
+    )
+    p_init.add_argument(
+        "--applications",
+        default="",
+        help="Optional comma-separated lowercase target application slugs (for example 'blender' or 'godot').",
     )
     p_init.add_argument("--license", dest="license_id", default="MIT", help="SPDX or proprietary license string.")
     p_init.add_argument("--force", action="store_true", help="Overwrite an existing pack.json.")
@@ -234,12 +239,14 @@ class ScarPackScript(BaseScript):
     license_id = _require_non_blank_optional_path(ns.license_id, "--license")
     assert license_id is not None
     raw_langs = [part.strip() for part in str(ns.languages or "").split(",") if part.strip()]
+    raw_apps = [part.strip() for part in str(ns.applications or "").split(",") if part.strip()]
     result = init_pack_skeleton(
         pack_dir,
         kind=ns.kind,
         pack_id=pack_id,
         name=name,
         languages=raw_langs,
+        applications=raw_apps,
         license_id=license_id,
         force=bool(ns.force),
     )

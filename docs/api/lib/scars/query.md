@@ -27,6 +27,8 @@ Attributes:
   source: Optional source filter (``makeflow``, ``upstream``, ``local``,
     ``user``, or ``custom``).
   framework: Optional framework or library filter.
+  application: Optional desktop application or external tool slug filter
+    (for example ``blender``, ``godot``, or ``kicad``).
   diagnostic_code: Optional compiler or runtime diagnostic code filter.
   workflow_phase: Optional workflow phase label filter.
   mf_target: Optional Makeflow integer target filter.
@@ -175,9 +177,9 @@ Formats one internal scar row dictionary for MCP ``workflow_query_scars`` respon
 
 Emits only the essential agent-facing fields by default (``id``, ``title``,
 ``wound``, ``trap``, non-empty ``circuit_breaker``, ``reflex``,
-``socratic_probe``, and non-empty ``applies_versions`` or ``superseded_in``)
-with zero ``keywords`` and zero duplicate camelCase keys. When
-``include_metadata`` is ``True``, emits all 29 canonical snake_case fields
+``socratic_probe``, and non-empty ``applications``, ``applies_versions``, or
+``superseded_in``) with zero ``keywords`` and zero duplicate camelCase keys.
+When ``include_metadata`` is ``True``, emits all 30 canonical snake_case fields
 with fresh list copies and zero duplicate camelCase keys.
 
 Args:
@@ -191,7 +193,7 @@ Returns:
   New dictionary formatted for the MCP wire boundary without mutating
   ``scar``.
 
-### `query_scars(db_path: Union[str, Sequence[str]], query: str = '', category: Optional[str] = None, language: Optional[str] = None, limit: Optional[int] = None, source: Optional[str] = None, framework: Optional[str] = None, diagnostic_code: Optional[str] = None, workflow_phase: Optional[str] = None, mf_target: Optional[int] = None, exclude_categories: Optional[Iterable[str]] = None, include_dormant: Optional[bool] = None, lifecycle: Optional[str] = None, *, missing_enforcers: Optional[Iterable[str]] = None, config: Optional[Mapping[str, Any]] = None, query_filter: Optional[ScarQueryFilter] = None, bm25_weights: Optional[Mapping[str, float]] = None) -> List[Dict[str, Any]]`
+### `query_scars(db_path: Union[str, Sequence[str]], query: str = '', category: Optional[str] = None, language: Optional[str] = None, limit: Optional[int] = None, source: Optional[str] = None, framework: Optional[str] = None, diagnostic_code: Optional[str] = None, workflow_phase: Optional[str] = None, mf_target: Optional[int] = None, exclude_categories: Optional[Iterable[str]] = None, include_dormant: Optional[bool] = None, lifecycle: Optional[str] = None, *, application: Optional[str] = None, missing_enforcers: Optional[Iterable[str]] = None, config: Optional[Mapping[str, Any]] = None, query_filter: Optional[ScarQueryFilter] = None, bm25_weights: Optional[Mapping[str, float]] = None) -> List[Dict[str, Any]]`
 
 Queries ordered SQLite scars databases in precedence order with namespace-safe ID shadowing.
 
@@ -232,6 +234,8 @@ Args:
   source: Optional source filter (``makeflow``, ``upstream``, ``local``,
     ``user``, or ``custom``).
   framework: Optional framework or library filter.
+  application: Optional desktop application or external tool slug filter
+    (for example ``blender``, ``godot``, or ``kicad``).
   diagnostic_code: Optional compiler or runtime diagnostic code filter.
   workflow_phase: Optional workflow phase label filter.
   mf_target: Optional Makeflow integer target filter.

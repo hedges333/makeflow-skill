@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PACK-BLENDER-0008",
+  "original_id": null,
+  "title": "Guard EEVEE Engine Identifiers, Grease Pencil v3, and Blender 5.0 API Changes",
+  "category": "API",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "bpy"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Selecting render engines, editing Grease Pencil, compositing, or scripting Actions across Blender 4.2 LTS, 4.5 LTS, and 5.0",
+  "wound": "Hardcoding `BLENDER_EEVEE_NEXT`, legacy `GPENCIL` types, `scene.node_tree`, or `action.fcurves` broke scripts across Blender 4.2 through 5.0.",
+  "trap": "Scripts assume render engine strings and datablock APIs stay identical between Blender 4.2 LTS and Blender 5.0.",
+  "circuit_breaker": "",
+  "reflex": "Inspect `bpy.app.version` or `bl_rna` enums for EEVEE IDs, and branch cleanly for Grease Pencil v3 and Blender 5.0.",
+  "socratic_probe": "Does this script inspect `bpy.app.version` or `bl_rna` enums before setting EEVEE, Grease Pencil, compositor, or Action APIs?",
+  "keywords": [
+    "blender eevee engine identifier",
+    "blender grease pencil v3",
+    "blender 5 action slots",
+    "blender 5 compositor api",
+    "bpy app version compatibility"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Blender MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applies_versions": ">=4.2",
+  "applications": [
+    "blender"
+  ]
+}

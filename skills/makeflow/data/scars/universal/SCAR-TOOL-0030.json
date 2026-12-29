@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-TOOL-0030",
+  "original_id": null,
+  "title": "Keep MCP Main-Thread Calls Short and Re-Sync After Manual GUI Edits",
+  "category": "TOOL",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Executing long operations or resuming MCP commands alongside an interactive desktop GUI session",
+  "wound": "A synchronous MCP call blocked the single-threaded GUI loop past the socket timeout while manual edits invalidated cached identifiers.",
+  "trap": "Agents run heavy bakes or renders synchronously on the GUI thread and reuse earlier object lists after user clicks.",
+  "circuit_breaker": "Stop before launching a long blocking render, simulation, or bake synchronously inside an interactive MCP handler.",
+  "reflex": "Keep synchronous MCP calls brief, offload heavy jobs to headless processes, and re-query active names after manual GUI edits.",
+  "socratic_probe": "Could this MCP call block the GUI main thread past the socket timeout or rely on names changed manually?",
+  "keywords": [
+    "mcp main thread responsiveness",
+    "interactive gui state refresh",
+    "desktop app socket bridge",
+    "long render offload",
+    "manual gui edit sync",
+    "live session object lookup",
+    "short synchronous mcp call",
+    "background bake job",
+    "gui event loop budget",
+    "re query active selection"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

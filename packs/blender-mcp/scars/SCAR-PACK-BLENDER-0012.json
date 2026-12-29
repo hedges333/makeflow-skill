@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-PACK-BLENDER-0012",
+  "original_id": null,
+  "title": "Pack or Relativize External Texture Paths Before Headless Render or Sharing",
+  "category": "STORAGE",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "bpy"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Linking image textures, HDRIs, or libraries into .blend files for headless rendering or team handoff",
+  "wound": "Hardcoded absolute image paths rendered bright magenta missing textures on headless render workers and teammate machines.",
+  "trap": "Scripts load textures from absolute local directories without packing resources or converting paths relative to the `.blend` file.",
+  "circuit_breaker": "",
+  "reflex": "Convert external texture paths with `bpy.ops.file.make_paths_relative()` or pack images with `bpy.ops.file.pack_all()` before saving for handoff or headless render.",
+  "socratic_probe": "Are all external image textures packed or stored as verified relative paths before saving this `.blend` file?",
+  "keywords": [
+    "blender external texture paths",
+    "blender pack all images",
+    "make paths relative blend",
+    "headless blender render textures",
+    "blender texture path handoff"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Blender MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "blender"
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PACK-BLENDER-0010",
+  "original_id": null,
+  "title": "Verify Consistent Face Normals, Welded Vertices, and Manifold Topology",
+  "category": "GEOM",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "bpy",
+    "bmesh"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Generating procedural meshes, running Boolean operations, or exporting models for rendering and 3D printing",
+  "wound": "Inverted normals, overlapping duplicate vertices, and non-manifold edges produced black shading artifacts and broken Boolean exports.",
+  "trap": "Procedural mesh scripts emit raw vertices and faces without merging doubles, recalculating outward normals, or auditing manifold edges.",
+  "circuit_breaker": "",
+  "reflex": "Run `bmesh.ops.remove_doubles()` and `bmesh.ops.recalc_face_normals()`, and verify edge manifoldness before Boolean ops or exports.",
+  "socratic_probe": "Did this mesh pipeline weld duplicate vertices, recalculate consistent outward normals, and check non-manifold edges before export?",
+  "keywords": [
+    "blender recalculate face normals",
+    "bmesh remove doubles vertices",
+    "manifold mesh check blender",
+    "procedural mesh topology hygiene",
+    "blender boolean shading mesh"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Blender MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "blender"
+  ]
+}

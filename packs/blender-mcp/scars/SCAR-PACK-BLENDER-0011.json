@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-PACK-BLENDER-0011",
+  "original_id": null,
+  "title": "Preserve Non-Destructive Modifier Stacks Until Export Requires Baking",
+  "category": "ARCH",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "bpy"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Modeling iterative assets with Subdivision, Mirror, Array, Bevel, or Boolean modifiers in Blender",
+  "wound": "Applying Subdivision and Mirror modifiers early locked high-polygon meshes and prevented clean later edits.",
+  "trap": "Scripts eagerly collapse modifier stacks during modeling instead of evaluating modifiers on demand at export time.",
+  "circuit_breaker": "",
+  "reflex": "Keep modeling modifiers non-destructive on source objects and bake evaluated meshes only on disposable export copies or exporter options.",
+  "socratic_probe": "Can this modifier stack remain non-destructive on the source asset while baking evaluated geometry only during export?",
+  "keywords": [
+    "blender modifier stack workflow",
+    "non destructive subdivision mirror",
+    "blender evaluated mesh export",
+    "preserve modifiers source blend",
+    "blender bake geometry export"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Blender MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "blender"
+  ]
+}

@@ -25,6 +25,7 @@ RUNTIME_ALLOWLIST=(
   agents
   lib
   mcp
+  packs
   rules
   skills
   scripts

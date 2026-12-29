@@ -126,6 +126,30 @@ Args:
 Returns:
   List of diagnostic error strings (empty when valid).
 
+### `normalize_applications_list(value: Any) -> List[str]`
+
+Normalize an optional scar ``applications`` value into lowercase deduplicated slugs.
+
+Args:
+  value: Optional list or tuple of application identifier strings, or None.
+
+Returns:
+  Deduplicated list of normalized lowercase application slug strings.
+
+Raises:
+  ValueError: If ``value`` is neither None nor a list/tuple of valid slugs.
+
+### `validate_applications_field(applications: Any, *, scar_id: Optional[str] = None) -> List[str]`
+
+Validate optional per-scar ``applications`` list of lowercase app slugs.
+
+Args:
+  applications: Optional list of application slug strings or None.
+  scar_id: Optional scar ID used to prefix diagnostic messages.
+
+Returns:
+  List of diagnostic error strings (empty when valid).
+
 ### `validate_lifecycle_enforcement(lifecycle: Any, enforced_by: Any, *, scar_id: Optional[str] = None) -> List[str]`
 
 Validate invariants between ``lifecycle`` and ``enforced_by``.

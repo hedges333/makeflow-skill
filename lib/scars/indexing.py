@@ -24,12 +24,14 @@ from lib.scars.schema import (
     _serialize_json_list_field,
     compute_raw_fields_hash,
     init_scars_db_schema,
+    normalize_applications_list,
     normalize_enforced_by,
     normalize_lifecycle,
     normalize_provenance_field,
     normalize_version_scope_field,
     populate_scars_fts,
     update_db_size_meta,
+    validate_applications_field,
     validate_lifecycle_enforcement,
     validate_provenance_fields,
     validate_version_scope_fields,
@@ -374,6 +376,13 @@ def upsert_scar(
       raw_superseded_in, "superseded_in"
   )
 
+  raw_applications = record.get("applications")
+  app_errors = validate_applications_field(raw_applications, scar_id=scar_id)
+  if app_errors:
+    raise ValueError("; ".join(app_errors))
+  applications_list = normalize_applications_list(raw_applications)
+  applications_json = json.dumps(applications_list)
+
   raw_ss_id = record.get("ss_id") if "ss_id" in record else record.get("ssId")
   ss_id = (
       str(raw_ss_id).strip()
@@ -504,8 +513,8 @@ def upsert_scar(
             wound, trap, circuit_breaker, reflex, socratic_probe,
             source, original_id, keywords, languages, active, vetted, override,
             override_notes, lifecycle, enforced_by, license, reference_source, reference_url,
-            applies_versions, superseded_in
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            applies_versions, superseded_in, applications
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
             ss_id = excluded.ss_id,
             title = excluded.title,
@@ -539,7 +548,8 @@ def upsert_scar(
             reference_source = excluded.reference_source,
             reference_url = excluded.reference_url,
             applies_versions = excluded.applies_versions,
-            superseded_in = excluded.superseded_in
+            superseded_in = excluded.superseded_in,
+            applications = excluded.applications
         """,
         (
             scar_id,
@@ -577,6 +587,7 @@ def upsert_scar(
             reference_url,
             applies_versions,
             superseded_in,
+            applications_json,
         ),
     )
     enrich_scars_cursor(cur, scar_ids=[scar_id])
@@ -623,6 +634,7 @@ def upsert_scar(
         "reference_url": reference_url,
         "applies_versions": applies_versions,
         "superseded_in": superseded_in,
+        "applications": applications_list,
         "raw_hash": raw_hash,
         "updated": existed,
     }
