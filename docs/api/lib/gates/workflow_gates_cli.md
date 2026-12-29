@@ -36,9 +36,10 @@ Returns:
   ``None`` after updating unset attributes on ``target`` in place.
 
 Raises:
-  ReflexArgumentError: When ``TREE_LIMIT`` or ``ANCESTRY_LIMIT`` is not a
-    positive integer, ``ANCESTRY_PATHS`` has invalid shell quoting, or
-    ``ANCESTRY_MODE`` is not in ``VALID_ANCESTRY_MODES``.
+  ReflexArgumentError: When ``AUTOPILOT`` is passed to ``advance``,
+    ``TREE_LIMIT`` or ``ANCESTRY_LIMIT`` is not a positive integer,
+    ``ANCESTRY_PATHS`` has invalid shell quoting, or ``ANCESTRY_MODE`` is
+    not in ``VALID_ANCESTRY_MODES``.
 
 ### `hydrate_parking_from_env(*, pr: int = 0, branch: str = '', reason: str = '', cron: str = '', environ: Optional[Mapping[str, str]] = None) -> Tuple[int, str, str, str]`
 

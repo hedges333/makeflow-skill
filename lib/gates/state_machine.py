@@ -3003,15 +3003,14 @@ def advance_workflow_target_outcome(
     ``message``, and structured ``failure`` when blocked.
   """
   ev = dict(evidence) if isinstance(evidence, dict) else {}
-  if bool(ev.get("autopilotApproved")) and (current, next_t) not in (
-      ("T50", "T60"),
-      ("T50", "T70"),
-  ):
+  if bool(ev.get("autopilotApproved")):
     return _invalid_transition_outcome(
-        f"BLOCKED: [SCAR-PROC-0102] autopilotApproved is only valid on"
-        f" T50 -> T60 or T50 -> T70, not {current} -> {next_t}.",
+        "BLOCKED: [SCAR-PROC-0102] Late autopilot arming via"
+        " autopilotApproved/AUTOPILOT=1 on target transitions has been"
+        " removed. Run 'make -f .workflow/state/Makefile arm-autopilot' at"
+        " Target 50 before git commit.",
         scar_id="PROC-0102",
-        code="AUTOPILOT_SELF_ARM_BLOCKED",
+        code="AUTOPILOT_LATE_ARM_REMOVED",
         target=current,
     )
   err_outcome = _validate_transition_inputs(
@@ -3030,66 +3029,6 @@ def advance_workflow_target_outcome(
   sync_msg = sync_outcome.message
 
   transcript_path = str(ev.get("transcriptPath") or "").strip()
-  if bool(ev.get("autopilotApproved")):
-    from lib.guards.turn_boundary import verify_human_autopilot_authorization
-
-    auto_ok, auto_reason, auto_step, eff_auto_tr = (
-        verify_human_autopilot_authorization(
-            state_dir, transcript_path=transcript_path
-        )
-    )
-    if not auto_ok or auto_step is None:
-      return TransitionOutcome(
-          ok=False,
-          message=auto_reason,
-          failure=GateFailure(
-              scar_id="PROC-0102",
-              code="AUTOPILOT_SELF_ARM_BLOCKED",
-              trigger=auto_reason,
-              rejected=(
-                  "Arming Post-Commit Autopilot without explicit human"
-                  " authorization in a Target 50 USER_INPUT turn."
-              ),
-              reflex=(
-                  "Wait for explicit human autopilot authorization at Target 50"
-                  " before passing AUTOPILOT=1."
-              ),
-              target="T50",
-          ),
-      )
-    ticket_for_auto = resolve_active_ticket_id(state_dir)
-    if not ticket_for_auto:
-      return TransitionOutcome(
-          ok=False,
-          message=(
-              "BLOCKED: [SCAR-PROC-0102] Cannot arm Post-Commit Autopilot"
-              " without an active ticket ID in 10_ticket.json or"
-              " active_target.json."
-          ),
-          failure=GateFailure(
-              scar_id="PROC-0102",
-              code="AUTOPILOT_SELF_ARM_BLOCKED",
-              trigger=(
-                  "Active ticket ID is missing in 10_ticket.json and"
-                  " active_target.json."
-              ),
-              rejected=(
-                  "Arming Post-Commit Autopilot without a verifiable active"
-                  " ticket scope."
-              ),
-              reflex=(
-                  "Ensure Target 10 intake recorded 10_ticket.json before"
-                  " arming Post-Commit Autopilot."
-              ),
-              target="T50",
-          ),
-      )
-    if state_dir and os.path.isdir(state_dir):
-      ApprovalStateStore(state_dir).arm_autopilot(
-          ticket_id=ticket_for_auto,
-          human_turn_step_index=auto_step,
-          transcript_path=eff_auto_tr,
-      )
 
   gate_key = GATE_EVIDENCE_KEYS.get((current, next_t))
   if gate_key:
@@ -3365,8 +3304,6 @@ def _build_make_advance_env(
     env["BLOCKERS"] = str(ev.get("blockersCount", 1))
   if ev.get("allowMainConflict"):
     env["ALLOW_MAIN_CONFLICT"] = "1"
-  if ev.get("autopilotApproved"):
-    env["AUTOPILOT"] = "1"
   if ev.get("skipMainFetch"):
     env["NO_FETCH"] = "1"
   transcript = str(ev.get("transcriptPath") or "").strip()

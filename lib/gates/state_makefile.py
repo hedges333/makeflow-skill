@@ -99,10 +99,7 @@ def refresh_state_makefile_if_ignored(repo_root: str) -> bool:
 
 def _workflow_target_recipes(gates_script: str, quoted_root: str) -> str:
   """Builds the read-init-d gate, 14 DAG target recipes, and generic advance."""
-  base = (
-      "\t@AUTOPILOT='$(subst $(_SQ),$(_SQ)\\$(_SQ)$(_SQ),$(value AUTOPILOT))' "
-      f"$(PYTHON) {gates_script} --repo-root {quoted_root} advance"
-  )
+  base = f"\t@$(PYTHON) {gates_script} --repo-root {quoted_root} advance"
   specs = (
       ("ticket-assigned", "", "--to T10"),
       ("archaeology-verified", "", "--to T15"),
@@ -171,7 +168,6 @@ def generate_state_makefile(repo_root: str) -> str:
       "FROM ?=\n"
       "TO ?=\n"
       "APPROVED ?=\n"
-      "AUTOPILOT ?=\n"
       "BLOCKERS ?=\n"
       "ALLOW_MAIN_CONFLICT ?=\n"
       "NO_FETCH ?=\n"

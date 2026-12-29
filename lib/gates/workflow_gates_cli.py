@@ -397,14 +397,6 @@ def _register_advance_subparser(subparsers: Any) -> None:
       help="Human pause-gate approval flag (1/true or 0/false).",
   )
   p_adv.add_argument(
-      "--autopilot",
-      dest="adv_autopilot",
-      nargs="?",
-      const="1",
-      default=None,
-      help="Arm verified Target 50 post-commit autopilot (1/true or 0/false).",
-  )
-  p_adv.add_argument(
       "--blockers", dest="adv_blockers", default=None, help="Critic blocker count."
   )
   p_adv.add_argument(
@@ -1187,9 +1179,10 @@ def hydrate_from_make_env(
     ``None`` after updating unset attributes on ``target`` in place.
 
   Raises:
-    ReflexArgumentError: When ``TREE_LIMIT`` or ``ANCESTRY_LIMIT`` is not a
-      positive integer, ``ANCESTRY_PATHS`` has invalid shell quoting, or
-      ``ANCESTRY_MODE`` is not in ``VALID_ANCESTRY_MODES``.
+    ReflexArgumentError: When ``AUTOPILOT`` is passed to ``advance``,
+      ``TREE_LIMIT`` or ``ANCESTRY_LIMIT`` is not a positive integer,
+      ``ANCESTRY_PATHS`` has invalid shell quoting, or ``ANCESTRY_MODE`` is
+      not in ``VALID_ANCESTRY_MODES``.
   """
   env = os.environ if environ is None else environ
   if not target.ticket and env.get("TICKET", "").strip():
@@ -1209,8 +1202,14 @@ def hydrate_from_make_env(
     target.adv_to = env["TO"].strip()
   if target.adv_approved is None and env.get("APPROVED", "").strip():
     target.adv_approved = env["APPROVED"].strip()
-  if getattr(target, "adv_autopilot", None) is None and env.get("AUTOPILOT", "").strip():
-    target.adv_autopilot = env["AUTOPILOT"].strip()
+  if (
+      getattr(target, "gate", "") == "advance"
+      and env.get("AUTOPILOT", "").strip()
+  ):
+    raise ReflexArgumentError(
+        "AUTOPILOT=1 on target transitions has been removed (SCAR-PROC-0102). "
+        "Run 'make -f .workflow/state/Makefile arm-autopilot' at Target 50 before git commit."
+    )
   if not getattr(target, "autopilot_reason", "") and env.get("REASON", "").strip():
     target.autopilot_reason = env["REASON"].strip()
   if target.adv_blockers is None and env.get("BLOCKERS", "").strip():
@@ -1499,7 +1498,6 @@ def parse_workflow_gates_args(
     target.adv_from = str(getattr(ns, "adv_from", "") or "").strip()
     target.adv_to = str(getattr(ns, "adv_to", "") or "").strip()
     target.adv_approved = getattr(ns, "adv_approved", None)
-    target.adv_autopilot = getattr(ns, "adv_autopilot", None)
     target.adv_blockers = getattr(ns, "adv_blockers", None)
     target.allow_main_conflict = bool(getattr(ns, "allow_main_conflict", False))
     target.no_fetch = bool(getattr(ns, "no_fetch", False))

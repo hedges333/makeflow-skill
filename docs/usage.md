@@ -111,7 +111,7 @@ Makeflow stops tool calls at six checkpoints (`SCAR-PROC-0102`). Agents must nev
 At Target 50, you may authorize Post-Commit Autopilot for the active ticket.
 For example, reply `"Commit approved with autopilot to make finish"`.
 Makeflow verifies your Target 50 `USER_INPUT` turn first.
-It then records autopilot state in `.workflow/state/approvals.json` via `make -f .workflow/state/Makefile arm-autopilot` or `AUTOPILOT=1`.
+It then records autopilot state in `.workflow/state/approvals.json` via `make -f .workflow/state/Makefile arm-autopilot` immediately after Target 50 authorization and before `git commit -F .workflow/state/50_commit_msg.txt`.
 
 - Automates `T50` commit, `T60` push, PR creation, `T70` polling, `T75`/`T80` landing, and `T90` `make finish`.
 - Skips interactive lesson-triage and SemVer release pickers at Target 90.
