@@ -256,6 +256,8 @@ class ActiveTargetState:
     review_tree_sha: Locked ``approved_tree.txt`` SHA bound to Target 40 (GH-396).
     retracted_premise_bounces: Count of recorded ``RETRACTED_PREMISE`` bounces
       (``T30 -> T20`` or ``T42 -> T20``) persisted through Target 90 (GH-402).
+    supervisor_conversation_id: Conversation ID of the human-owned supervisor
+      session that owns Stop alert notifications for this ticket (GH-783).
   """
 
   target: str = ""
@@ -271,6 +273,7 @@ class ActiveTargetState:
   min_review_round: int = 0
   review_tree_sha: str = ""
   retracted_premise_bounces: int = 0
+  supervisor_conversation_id: str = ""
 
   @classmethod
   def from_dict(cls, data: Dict[str, Any]) -> "ActiveTargetState":
@@ -310,6 +313,9 @@ class ActiveTargetState:
         review_tree_sha=_clean_str(data.get("reviewTreeSha")),
         retracted_premise_bounces=_clean_non_neg_int(
             data.get("retractedPremiseBounces")
+        ),
+        supervisor_conversation_id=_clean_str(
+            data.get("supervisorConversationId")
         ),
     )
 
@@ -402,6 +408,9 @@ class ActiveTargetState:
     bounces = _clean_non_neg_int(self.retracted_premise_bounces)
     if bounces >= 1:
       payload["retractedPremiseBounces"] = bounces
+    sup_cid = _clean_str(self.supervisor_conversation_id)
+    if sup_cid:
+      payload["supervisorConversationId"] = sup_cid
     return payload
 
 

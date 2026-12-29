@@ -545,6 +545,7 @@ console.log("OPENCODE_PLUGIN_OK");
               "MAKEFLOW_PLUGIN_ROOT": REPO_ROOT,
               "MAKEFLOW_PYTHON": sys.executable,
               "MAKEFLOW_OPENCODE_TRANSCRIPT_DIR": transcript_dir,
+              "MAKEFLOW_DISABLE_ALERTS": "1",
               "MAKEFLOW_DISABLE_TERMINAL_TITLE": "1",
           },
       )
@@ -778,6 +779,7 @@ console.log("OPENCODE_PLUGIN_REMEDIATION_OK");
               "MAKEFLOW_PLUGIN_ROOT": REPO_ROOT,
               "MAKEFLOW_PYTHON": sys.executable,
               "MAKEFLOW_OPENCODE_TRANSCRIPT_DIR": transcript_dir,
+              "MAKEFLOW_DISABLE_ALERTS": "1",
               "MAKEFLOW_DISABLE_TERMINAL_TITLE": "1",
           },
       )

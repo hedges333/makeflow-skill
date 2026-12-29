@@ -1117,6 +1117,109 @@ class TestPreInvocationTerminalTitleRestore(unittest.TestCase):
         "\033]0;makeflow-demo/: GH-565 restore title after ask_question\007",
     )
 
+  def test_pre_invocation_records_and_refreshes_supervisor_conversation_id_for_human_sessions_only(
+      self,
+  ):
+    """GH-783: PreInvocation records and refreshes supervisorConversationId on human USER_INPUT while ignoring subagents."""
+    with tempfile.TemporaryDirectory() as ws_dir:
+      self._seed_active_workspace(ws_dir)
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      human_tr1 = os.path.join(ws_dir, "human1.jsonl")
+      _write_jsonl(
+          human_tr1,
+          [
+              {
+                  "step_index": 0,
+                  "type": "USER_INPUT",
+                  "source": "USER_EXPLICIT",
+                  "content": "Start GH-783",
+              }
+          ],
+      )
+      sub_tr = os.path.join(ws_dir, "sub.jsonl")
+      _write_jsonl(
+          sub_tr,
+          [
+              {
+                  "step_index": 0,
+                  "type": "USER_INPUT",
+                  "source": "SYSTEM",
+                  "content": "Critic subagent instructions",
+              }
+          ],
+      )
+      human_tr2 = os.path.join(ws_dir, "human2.jsonl")
+      _write_jsonl(
+          human_tr2,
+          [
+              {
+                  "step_index": 0,
+                  "type": "USER_INPUT",
+                  "source": "",
+                  "content": "Resume GH-783 in new session",
+              }
+          ],
+      )
+
+      # 1. Initial human session records supervisorConversationId
+      code, out, err = self._execute_isolated(
+          json.dumps({
+              "invocationNum": 1,
+              "conversationId": "conv-sup-1",
+              "workspacePaths": [ws_dir],
+              "transcriptPath": human_tr1,
+          })
+      )
+      self.assertEqual(code, 0, err)
+      self.assertEqual(json.loads(out), {})
+      st = ActiveStateStore(state_dir).load()
+      self.assertIsNotNone(st)
+      assert st is not None
+      self.assertEqual(st.supervisor_conversation_id, "conv-sup-1")
+
+      # 2. Child subagent (no human USER_INPUT) cannot overwrite supervisorConversationId
+      code, _, _ = self._execute_isolated(
+          json.dumps({
+              "invocationNum": 1,
+              "conversationId": "conv-sub-1",
+              "workspacePaths": [ws_dir],
+              "transcriptPath": sub_tr,
+          })
+      )
+      self.assertEqual(code, 0)
+      st = ActiveStateStore(state_dir).load()
+      assert st is not None
+      self.assertEqual(st.supervisor_conversation_id, "conv-sup-1")
+
+      # 3. Child subagent payload marker cannot overwrite even if transcript has USER_INPUT
+      code, _, _ = self._execute_isolated(
+          json.dumps({
+              "invocationNum": 1,
+              "conversationId": "conv-sub-2",
+              "isSubagent": True,
+              "workspacePaths": [ws_dir],
+              "transcriptPath": human_tr2,
+          })
+      )
+      self.assertEqual(code, 0)
+      st = ActiveStateStore(state_dir).load()
+      assert st is not None
+      self.assertEqual(st.supervisor_conversation_id, "conv-sup-1")
+
+      # 4. Resumed human session refreshes supervisorConversationId
+      code, _, _ = self._execute_isolated(
+          json.dumps({
+              "invocationNum": 1,
+              "conversationId": "conv-sup-2",
+              "workspacePaths": [ws_dir],
+              "transcriptPath": human_tr2,
+          })
+      )
+      self.assertEqual(code, 0)
+      st = ActiveStateStore(state_dir).load()
+      assert st is not None
+      self.assertEqual(st.supervisor_conversation_id, "conv-sup-2")
+
 
 if __name__ == "__main__":
   unittest.main()

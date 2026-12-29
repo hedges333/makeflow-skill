@@ -2298,6 +2298,12 @@ def _finalize_completed_ticket(
 
   git_branch = _detect_git_branch(ws)
   branch = _sanitize_active_text(git_branch or meta.get("branch") or "HEAD")
+  existing_before_finish = ActiveStateStore(state_dir).load()
+  supervisor_cid = (
+      existing_before_finish.supervisor_conversation_id
+      if existing_before_finish is not None
+      else ""
+  )
   ActiveStateStore(state_dir).save(
       ActiveTargetState(
           target="T90",
@@ -2308,13 +2314,18 @@ def _finalize_completed_ticket(
           ticket_id=ticket_id,
           branch=branch,
           skipped_targets=skipped_targets,
+          supervisor_conversation_id=supervisor_cid,
       )
   )
 
   try:
-    from lib.alert_sound import write_finish_alert_marker
+    from lib.guards.alert_policy import write_finish_alert_marker
 
-    write_finish_alert_marker(state_dir, ticket_id=ticket_id)
+    write_finish_alert_marker(
+        state_dir,
+        ticket_id=ticket_id,
+        supervisor_conversation_id=supervisor_cid,
+    )
   except (ImportError, OSError):
     pass
 
@@ -2495,6 +2506,7 @@ def _build_active_target_payload(
     min_review_round: int = 0,
     review_tree_sha: str = "",
     retracted_premise_bounces: int = 0,
+    supervisor_conversation_id: str = "",
 ) -> Dict[str, Any]:
   """Builds the serialized payload written to active_target.json.
 
@@ -2507,6 +2519,8 @@ def _build_active_target_payload(
     branch: Optional active Git branch name.
     min_review_round: Optional minimum critic review round floor.
     review_tree_sha: Optional locked tree SHA bound to Target 40.
+    retracted_premise_bounces: Count of recorded RETRACTED_PREMISE bounces.
+    supervisor_conversation_id: Optional supervisor session conversation ID.
 
   Returns:
     Dictionary ready for write_active_target.
@@ -2535,6 +2549,7 @@ def _build_active_target_payload(
       min_review_round=min_review_round,
       review_tree_sha=review_tree_sha,
       retracted_premise_bounces=retracted_premise_bounces,
+      supervisor_conversation_id=supervisor_conversation_id,
   )
   return state.to_dict()
 
@@ -2792,6 +2807,11 @@ def _persist_active_transition(
   )
   git_branch = _detect_git_branch(spec.workspace_dir)
   branch = _sanitize_active_text(git_branch or meta.get("branch") or "")
+  preserved_supervisor_cid = (
+      existing_state.supervisor_conversation_id
+      if existing_state is not None and spec.active_target != "T10"
+      else ""
+  )
   write_active_target(
       spec.state_dir,
       _build_active_target_payload(
@@ -2804,6 +2824,7 @@ def _persist_active_transition(
           min_review_round=min_review_round,
           review_tree_sha=review_tree_sha,
           retracted_premise_bounces=bounces,
+          supervisor_conversation_id=preserved_supervisor_cid,
       ),
   )
   render_next_action_card(spec, ticket_meta=meta)
@@ -2879,6 +2900,11 @@ def _restore_active_session_state(
       if (existing_active is not None and not existing_active.is_complete())
       else 0
   )
+  restored_supervisor_cid = (
+      existing_active.supervisor_conversation_id
+      if (existing_active is not None and not existing_active.is_complete())
+      else ""
+  )
   write_active_target(
       state_dir,
       _build_active_target_payload(
@@ -2891,6 +2917,7 @@ def _restore_active_session_state(
           min_review_round=restored_min_round,
           review_tree_sha=restored_review_tree,
           retracted_premise_bounces=restored_bounces,
+          supervisor_conversation_id=restored_supervisor_cid,
       ),
   )
   render_next_action_card(

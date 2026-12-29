@@ -262,20 +262,24 @@ export MAKEFLOW_DISABLE_TERMINAL_TITLE="0"
 
 ## Audio Alert Notifications (`notifications`)
 
-Makeflow hooks play a detached audio alert when control returns to the operator.
-Alerts cover allowed `ask_question` calls, hook `"ask"` and `"force_ask"` prompts, and idle error stops.
-They also cover idle `Stop` pauses, all six pause gates, and Target 90 `make finish` completion.
-Hooks stay silent on `"deny"`, `"continue"`, `fullyIdle: false`, `"USER_CANCELED"`, and `"TERMINAL_STEP_TYPE"`.
-They also stay silent on pending background `run_command` tasks, active or child subagents, non-human transcripts without human `USER_INPUT`, and `run_workflow` turns calling `finish`.
+Makeflow hooks separate audio playback (`lib/alert_sound.py`) from hook alert policy (`lib/guards/alert_policy.py`).
+Alerts cover allowed `ask_question` calls, hook `"ask"` and `"force_ask"` prompts, idle `NO_TOOL_CALL` pauses, idle error stops, and Target 90 `make finish` completion.
+`Stop` hooks use a small allowlist rather than a growing disallow-list.
+Normal stops allow only `NO_TOOL_CALL`, while error stops allow `ERROR`, `MAX_INVOCATIONS`, `MAX_FORCED_INVOCATIONS`, and `MAX_TOKEN_BUDGET_EXCEEDED`.
+Hooks stay silent on `"deny"`, `"continue"`, `fullyIdle: false` (background tasks and subagent waits), `"USER_CANCELED"`, `"TERMINAL_CUSTOM_HOOK"` (`/compact`), and `"INJECTED_RESPONSE"`.
+Active tickets and Target 90 finish chimes allow `Stop` alerts only when `payload.conversationId` matches `supervisorConversationId` in `.workflow/state/active_target.json`.
+`PreInvocation` and `PreToolUse` record and refresh `supervisorConversationId` whenever explicit human `USER_INPUT` runs on the ticket, supporting session resume while keeping child subagents and `run_workflow` workers silent.
+Temporary test workspaces matching `is_temporary_directory_name()` skip playback, terminal flashing, and `alerts.log` writes automatically.
+Direct `python3 -m unittest` runs also stay silent via `tests/__init__.py`, which sets `MAKEFLOW_DISABLE_ALERTS=1` and `MAKEFLOW_DISABLE_TERMINAL_TITLE=1` with `os.environ.setdefault`.
 
 Configure alerts in `<agent_plugin_data>/config.json` (for example `~/.gemini/antigravity-cli/plugin_data/makeflow/config.json`) or `<workspace>/.workflow/config.json`:
 
 - `notifications.soundFile`: Bundled CC0 sound name, file path, `"bell"`, or empty string `""` (or `"off"` / `"none"`) to disable alerts. Default is `"ui_interaction_bell"`.
-- `notifications.finishSoundFile`: Separate one-shot completion sound played once when Target 90 `make finish` closes a ticket, even with `activeTicketOnly: true`. Default is `"horns_tada"`. Set to `""`, `"off"`, or `"none"` to disable the completion chime independently.
+- `notifications.finishSoundFile`: Separate one-shot completion sound played once for the supervisor session when Target 90 `make finish` closes a ticket, even with `activeTicketOnly: true`. Default is `"horns_tada"`. Set to `""`, `"off"`, or `"none"` to disable the completion chime independently.
 - Bundled CC0 sounds (`assets/sounds/`): `ui_interaction_bell` (default), `bell_hit`, `horns_tada` (default completion chime), `satisfy_fx`, `synth_trumpet_reverb`, and `victory_fanfare`. See [`assets/sounds/CREDITS.md`](../assets/sounds/CREDITS.md).
 - Relative paths for `soundFile`, `finishSoundFile`, and `logFile` declared in user-global config resolve against `<agent_plugin_data>/`. Relative paths declared in `.workflow/config.json` or `MAKEFILE_WORKFLOW_NOTIFICATIONS_*` environment variables resolve against the workspace root.
 - `notifications.logFile`: Rolling user-local JSONL audit log path recording alert decisions without touching `stdout`, `stderr`, or transcripts. Default is `"~/.workflow/alerts.log"`. Set to `""`, `"off"`, or `"none"` to disable log writes.
-- `notifications.flashTerminal`: Emit a brief detached DEC reverse-video pulse on the originating ancestor PTY or `/dev/tty` when an alert plays (default `true`). Respects `MAKEFLOW_DISABLE_ALERTS=1` and `MAKEFLOW_DISABLE_TERMINAL_TITLE=1`.
+- `notifications.flashTerminal`: Emit a detached 3-pulse `DECSCNM` reverse-video flash on the originating PTY or `/dev/tty` when an alert plays (default `true`). Each pulse lasts 250ms with 150ms gaps. Normal video (`\x1b[?5l`) always restores inside a signal-safe `finally` block. Respects `MAKEFLOW_DISABLE_ALERTS=1` and `MAKEFLOW_DISABLE_TERMINAL_TITLE=1`.
 - `notifications.onAskQuestion`: Play on allowed `ask_question` calls and hook `"ask"` or `"force_ask"` confirmations (default `true`).
 - `notifications.onStop`: Play when the agent finishes a turn cleanly and stops idle (default `true`).
 - `notifications.onError`: Play when the agent stops idle on an error or limit termination (default `true`).

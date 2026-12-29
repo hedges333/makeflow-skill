@@ -772,6 +772,13 @@ class TestNboRelockAndPreToolGuards(unittest.TestCase):
           ),
           tree_sha=tree1,
       )
+      from dataclasses import replace
+
+      seeded_state = ActiveStateStore(state_dir).load()
+      self.assertIsNotNone(seeded_state)
+      ActiveStateStore(state_dir).save(
+          replace(seeded_state, supervisor_conversation_id="conv-sup-nbo")
+      )
       t30_res = advance_workflow_target_outcome(
           "T40", "T30", workspace_dir=repo_dir, state_dir=state_dir
       )
@@ -819,6 +826,7 @@ class TestNboRelockAndPreToolGuards(unittest.TestCase):
       active = ActiveStateStore(state_dir).load()
       self.assertEqual(active.target, "T45")
       self.assertEqual(active.review_tree_sha, new_tree)
+      self.assertEqual(active.supervisor_conversation_id, "conv-sup-nbo")
       gate_entry = read_gate_entry(state_dir)
       self.assertIsNotNone(gate_entry)
       self.assertEqual(gate_entry["gate"], "T45")

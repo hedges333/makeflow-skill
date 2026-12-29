@@ -10,7 +10,10 @@ import re
 from typing import List, Optional, Tuple
 
 from lib.active_state import ActiveStateStore
-from lib.alert_sound import maybe_play_pre_tool_alert
+from lib.guards.alert_policy import (
+    maybe_play_pre_tool_alert,
+    refresh_supervisor_conversation_id,
+)
 from lib.approval_state import ApprovalStateStore
 from lib.config.agent_paths import safe_abspath, safe_getcwd
 from lib.base_script import BaseScript, SilentArgumentParser
@@ -1142,6 +1145,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "scripts/stop_guard.py",
     "lib/active_state.py",
     "lib/alert_sound.py",
+    "lib/guards/alert_policy.py",
     "lib/approval_state.py",
     "lib/base_script.py",
     "lib/commit_msg.py",
@@ -2173,6 +2177,10 @@ class PreToolGuardScript(BaseScript):
 
       payload = json.loads(input_text)
       result = evaluate_tool_call(payload)
+      try:
+        refresh_supervisor_conversation_id(payload)
+      except Exception:  # pylint: disable=broad-except
+        pass
       self.stdout.write(json.dumps(result) + "\n")
       if hasattr(self.stdout, "flush"):
         self.stdout.flush()

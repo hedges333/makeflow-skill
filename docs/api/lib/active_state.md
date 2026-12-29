@@ -39,6 +39,8 @@ Attributes:
   review_tree_sha: Locked ``approved_tree.txt`` SHA bound to Target 40 (GH-396).
   retracted_premise_bounces: Count of recorded ``RETRACTED_PREMISE`` bounces
     (``T30 -> T20`` or ``T42 -> T20``) persisted through Target 90 (GH-402).
+  supervisor_conversation_id: Conversation ID of the human-owned supervisor
+    session that owns Stop alert notifications for this ticket (GH-783).
 
 #### `ActiveTargetState.from_dict(cls, data: Dict[str, Any]) -> 'ActiveTargetState'`
 

@@ -12,7 +12,7 @@ import re
 from typing import Any, Dict, List, Optional, Sequence, TextIO
 
 from lib.active_state import ActiveStateStore
-from lib.alert_sound import maybe_play_stop_alert
+from lib.guards.alert_policy import maybe_play_stop_alert
 from lib.base_script import BaseScript, SilentArgumentParser
 from lib.config import find_state_dir, resolve_workflow_config
 from lib.guards.target90_guard import is_target90_autopilot_active

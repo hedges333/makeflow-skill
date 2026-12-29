@@ -1461,6 +1461,7 @@ def run_relock_nbo_remediation_gate(
           min_review_round=pending.source_round,
           review_tree_sha=new_tree_sha,
           retracted_premise_bounces=active_state.retracted_premise_bounces,
+          supervisor_conversation_id=active_state.supervisor_conversation_id,
       )
   )
   record_gate_entry(
