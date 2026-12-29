@@ -48,11 +48,22 @@ logger.addHandler(logging.NullHandler())
 DEFAULT_AUTO_JOBS_CAP: int = 8
 DEFAULT_TIMINGS_COUNT: int = 10
 TEST_WORKERS_POOL_NAME: str = "test-workers"
+NO_HOST_POOL_ENV_VAR: str = "MAKEFLOW_NO_HOST_POOL"
 NESTED_HOST_POOL_ENV_VAR: str = "MAKEFLOW_TEST_RUNNER_IN_HOST_POOL"
 DISABLE_TERMINAL_TITLE_ENV_VAR: str = "MAKEFLOW_DISABLE_TERMINAL_TITLE"
 DEFAULT_HOST_LOCK_WAIT_SECONDS: float = 900.0
 _POSITIVE_INT_RE = re.compile(r"\A[0-9]+\Z")
 _SHARD_SPEC_RE = re.compile(r"\A([0-9]+)/([0-9]+)\Z")
+_TRUTHY_ENV_VALUES = frozenset({"1", "true", "yes", "on"})
+
+
+def _is_host_pool_disabled_by_env(
+    env: Optional[Mapping[str, str]] = None,
+) -> bool:
+  """Returns True when ``MAKEFLOW_NO_HOST_POOL`` disables host-pool locking."""
+  source = os.environ if env is None else env
+  raw = str(source.get(NO_HOST_POOL_ENV_VAR, "") or "").strip().lower()
+  return raw in _TRUTHY_ENV_VALUES
 
 
 @dataclass(frozen=True, slots=True)
@@ -839,6 +850,10 @@ class ParallelTestRunner:
   def run(self) -> RunSummary:
     """Discovers, schedules, and executes selected test modules in parallel.
 
+    Caps ``effective_jobs`` to ``effective_host_max`` when the host-wide slot
+    pool is enabled so internal worker threads do not exceed pool capacity and
+    starve longer LPT-ordered modules.
+
     Returns:
       Immutable ``RunSummary`` describing module outcomes, timings, and exit code.
     """
@@ -851,6 +866,7 @@ class ParallelTestRunner:
 
     run_started = time.perf_counter()
     resolved_tests_dir = Path(self.config.tests_dir).resolve()
+    effective_host_max: Optional[int] = None
     if self.config.host_lock_dir is not None:
       effective_host_max = (
           self.config.host_max_workers
@@ -930,6 +946,8 @@ class ParallelTestRunner:
     python_executable = self.config.python_executable or sys.executable
     child_env = self._build_child_env()
     effective_jobs = min(self.config.jobs, len(selected))
+    if self._host_pool is not None and effective_host_max is not None:
+      effective_jobs = min(effective_jobs, effective_host_max)
 
     collected: List[ModuleResult] = []
     passed = 0
@@ -1054,6 +1072,10 @@ class RunTestsScript(BaseScript):
   def parse_args(self, args: Optional[List[str]] = None) -> None:
     """Parses CLI options into an immutable ``RunnerConfig``.
 
+    Honors ``--no-host-pool`` and ``MAKEFLOW_NO_HOST_POOL`` to disable host-wide
+    ``pools/test-workers`` coordination while allowing explicit ``--host-lock-dir``
+    to override environment opt-outs.
+
     Args:
       args: Optional list of CLI argument strings.
 
@@ -1129,7 +1151,7 @@ class RunTestsScript(BaseScript):
     parser.add_argument(
         "--no-host-pool",
         action="store_true",
-        help="Disable host-wide pools/test-workers token coordination for isolated hermetic tests.",
+        help="Disable host-wide pools/test-workers token coordination (also disabled when MAKEFLOW_NO_HOST_POOL=1).",
     )
 
     parsed = parser.parse_args(self.raw_args)
@@ -1167,9 +1189,12 @@ class RunTestsScript(BaseScript):
         parsed.host_lock_dir is None
         and os.environ.get(NESTED_HOST_POOL_ENV_VAR) == "1"
     )
+    env_no_host_pool = (
+        parsed.host_lock_dir is None and _is_host_pool_disabled_by_env()
+    )
     host_lock_dir: Optional[Path] = (
         None
-        if (parsed.no_host_pool or nested_in_host_pool)
+        if (parsed.no_host_pool or env_no_host_pool or nested_in_host_pool)
         else Path(resolve_default_lock_dir(parsed.host_lock_dir))
     )
 

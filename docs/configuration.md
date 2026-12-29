@@ -219,6 +219,7 @@ export MAKEFILE_WORKFLOW_PACKS_PATHS=""
 export MAKEFILE_WORKFLOW_PACKS_ENFORCEMENT="advisory"
 export MAKEFLOW_TEST_JOBS="auto"
 export MAKEFLOW_TEST_HOST_MAX_WORKERS="auto"
+export MAKEFLOW_NO_HOST_POOL="0"
 export MAKEFILE_WORKFLOW_SYNC_AUTO_FF_BEFORE_REGRESSION="true"
 export MAKEFILE_WORKFLOW_SYNC_TRIAL_MERGE_BEFORE_REGRESSION="true"
 export MAKEFLOW_SCARS_DB="/path/to/custom_scars.db"
@@ -479,7 +480,7 @@ Consumer repositories can opt in under `testing`:
 - `testing.trialMergeSymlinkPaths`: Optional list of repository-relative gitignored paths (such as `[".venv", "node_modules"]`). The gate links them into the worktree and unlinks them before removal.
 - `testing.trialMergeSetupCommand`: Optional shell command run inside the worktree subproject before regression tests (such as `"dart pub get --offline"`). Setup errors fail closed as `TRIAL_MERGE_WORKTREE_ERROR`. Both commands share one `testing.regressionTimeoutSeconds` budget.
 - `testing.jobs`: Per-session worker count for `scripts/run_tests.py` (`"auto"` default scales to `min(C, 8)` using `detect_available_cpus()`, or a positive integer). Override with `MAKEFLOW_TEST_JOBS` or `--jobs`.
-- `testing.hostMaxWorkers`: Host-wide `pools/test-workers` atomic `os.mkdir` worker-token pool cap shared across concurrent terminals (`"auto"` default scales to `max(1, C - 2)`, or a positive integer). Override with `MAKEFLOW_TEST_HOST_MAX_WORKERS`, `--host-max-workers`, or pass `--no-host-pool` for isolated hermetic tests.
+- `testing.hostMaxWorkers`: Host-wide `pools/test-workers` atomic `os.mkdir` worker-token pool cap shared across concurrent terminals (`"auto"` default scales to `max(1, C - 2)`, or a positive integer). Override with `MAKEFLOW_TEST_HOST_MAX_WORKERS` or `--host-max-workers`. Set `MAKEFLOW_NO_HOST_POOL=1` (or pass `--no-host-pool`) to disable host-pool locking on ephemeral CI runners or isolated hermetic tests.
 
 ---
 

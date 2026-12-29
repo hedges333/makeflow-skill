@@ -1433,6 +1433,9 @@ class TestHostWorkerTokenPoolCoordination(unittest.TestCase):
       self,
   ) -> None:
     """When failfast triggers, sibling threads blocked on pools/test-workers cancel without waiting for timeout."""
+    from lib.concurrency_gate import AtomicSlotPool
+    from lib.test_runner import TEST_WORKERS_POOL_NAME
+
     with tempfile.TemporaryDirectory() as tmp_dir:
       root = Path(tmp_dir)
       lock_dir = root / "locks"
@@ -1464,27 +1467,203 @@ class TestHostWorkerTokenPoolCoordination(unittest.TestCase):
 
         return _QuickFailPopen()
 
-      runner = ParallelTestRunner(
-          RunnerConfig(
-              tests_dir=tests_dir,
-              jobs=2,
-              failfast=True,
-              python_executable=sys.executable,
-              host_lock_dir=lock_dir,
-              host_max_workers=1,
-              host_lock_wait_seconds=30.0,
-          ),
-          stdout=io.StringIO(),
-          stderr=io.StringIO(),
-          popen_factory=_popen_factory,
-          install_signal_handlers=False,
+      external_pool = AtomicSlotPool(
+          TEST_WORKERS_POOL_NAME,
+          max_slots=2,
+          lock_dir=lock_dir,
+          workspace_path=str(tests_dir),
+          wait_seconds=5.0,
+          register_signal_trap=False,
       )
-      started = time.monotonic()
-      summary = runner.run()
-      elapsed = time.monotonic() - started
+      holder_lease = external_pool.acquire()
+      try:
+        runner = ParallelTestRunner(
+            RunnerConfig(
+                tests_dir=tests_dir,
+                jobs=2,
+                failfast=True,
+                python_executable=sys.executable,
+                host_lock_dir=lock_dir,
+                host_max_workers=2,
+                host_lock_wait_seconds=30.0,
+            ),
+            stdout=io.StringIO(),
+            stderr=io.StringIO(),
+            popen_factory=_popen_factory,
+            install_signal_handlers=False,
+        )
+        started = time.monotonic()
+        summary = runner.run()
+        elapsed = time.monotonic() - started
+      finally:
+        holder_lease.release()
+
       self.assertEqual(summary.exit_code, 1)
+      self.assertEqual(summary.jobs, 2)
       self.assertLess(elapsed, 2.0)
       self.assertEqual(len(spawned), 1)
+      pool_dir = lock_dir / "pools" / "test-workers"
+      self.assertEqual(list(pool_dir.iterdir()), [])
+
+  def test_host_pool_caps_effective_jobs_and_preserves_lpt_start_order(
+      self,
+  ) -> None:
+    """ParallelTestRunner caps effective_jobs to effective_host_max when host pool is active, preserving LPT order (GH-709)."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      root = Path(tmp_dir)
+      lock_dir = root / "locks"
+      tests_dir = root / "tests"
+      timings_path = root / "test_timings.json"
+      weighted_modules = (
+          ("test_m1_120s.py", 120.0),
+          ("test_m2_90s.py", 90.0),
+          ("test_m3_60s.py", 60.0),
+          ("test_m4_10s.py", 10.0),
+          ("test_m5_5s.py", 5.0),
+          ("test_m6_1s.py", 1.0),
+      )
+      for filename, _weight in weighted_modules:
+        _write_text(tests_dir / filename, _passing_suite_source("LPT_CAP"))
+      _write_text(
+          timings_path,
+          json.dumps(dict(weighted_modules), indent=2, sort_keys=True) + "\n",
+      )
+
+      def _run_lpt_case(
+          *,
+          host_lock_dir: object,
+          host_max_workers: object,
+          barrier_parties: int,
+          hold_module_until_next=None,
+      ):
+        start_order = []
+        active_now = 0
+        peak_active = 0
+        state_lock = threading.Lock()
+        barrier = threading.Barrier(barrier_parties, timeout=5.0)
+        barrier_hits = 0
+        next_started = threading.Event()
+        hold_timed_out = False
+
+        def _popen_factory(argv, **kwargs):
+          nonlocal active_now, peak_active, barrier_hits
+          pat = argv[argv.index("-p") + 1]
+          with state_lock:
+            start_order.append(pat)
+            active_now += 1
+            peak_active = max(peak_active, active_now)
+            should_wait = barrier_hits < barrier_parties
+            if should_wait:
+              barrier_hits += 1
+          if (
+              hold_module_until_next is not None
+              and pat == hold_module_until_next[1]
+          ):
+            next_started.set()
+
+          class _TrackedPopen:
+            returncode = 0
+
+            def poll(self):
+              return None
+
+            def communicate(self, timeout=None):
+              nonlocal active_now, hold_timed_out
+              if should_wait:
+                barrier.wait()
+              if (
+                  hold_module_until_next is not None
+                  and pat == hold_module_until_next[0]
+              ):
+                if not next_started.wait(timeout=5.0):
+                  hold_timed_out = True
+              with state_lock:
+                active_now -= 1
+              return ("OK\n", "")
+
+            def terminate(self):
+              pass
+
+            def kill(self):
+              pass
+
+          return _TrackedPopen()
+
+        stdout_buf = io.StringIO()
+        runner = ParallelTestRunner(
+            RunnerConfig(
+                tests_dir=tests_dir,
+                jobs=4,
+                timings_file=timings_path,
+                python_executable=sys.executable,
+                host_lock_dir=host_lock_dir,  # type: ignore[arg-type]
+                host_max_workers=host_max_workers,  # type: ignore[arg-type]
+                host_lock_wait_seconds=10.0,
+            ),
+            stdout=stdout_buf,
+            stderr=io.StringIO(),
+            popen_factory=_popen_factory,
+            install_signal_handlers=False,
+        )
+        summary = runner.run()
+        self.assertFalse(hold_timed_out)
+        return summary, stdout_buf.getvalue(), start_order, peak_active
+
+      # 1. Explicit host_max_workers=2 caps jobs=4 -> effective_jobs=2 and starts heaviest 2 first.
+      summary_explicit, out_explicit, order_explicit, peak_explicit = (
+          _run_lpt_case(
+              host_lock_dir=lock_dir,
+              host_max_workers=2,
+              barrier_parties=2,
+              hold_module_until_next=("test_m1_120s.py", "test_m3_60s.py"),
+          )
+      )
+      self.assertEqual(summary_explicit.exit_code, 0)
+      self.assertEqual(summary_explicit.passed, 6)
+      self.assertEqual(summary_explicit.jobs, 2)
+      self.assertIn("jobs=2)", out_explicit)
+      self.assertEqual(peak_explicit, 2)
+      self.assertEqual(
+          set(order_explicit[:2]),
+          {"test_m1_120s.py", "test_m2_90s.py"},
+      )
+      self.assertEqual(order_explicit[2], "test_m3_60s.py")
+
+      # 2. Auto host_max_workers=None on a 4-vCPU host resolves to 2 and caps effective_jobs=2.
+      with mock.patch("lib.test_runner.detect_available_cpus", return_value=4):
+        summary_auto, out_auto, order_auto, peak_auto = _run_lpt_case(
+            host_lock_dir=lock_dir,
+            host_max_workers=None,
+            barrier_parties=2,
+            hold_module_until_next=("test_m1_120s.py", "test_m3_60s.py"),
+        )
+      self.assertEqual(summary_auto.exit_code, 0)
+      self.assertEqual(summary_auto.jobs, 2)
+      self.assertIn("jobs=2)", out_auto)
+      self.assertEqual(peak_auto, 2)
+      self.assertEqual(
+          set(order_auto[:2]),
+          {"test_m1_120s.py", "test_m2_90s.py"},
+      )
+      self.assertEqual(order_auto[2], "test_m3_60s.py")
+
+      # 3. Disabled host pool (host_lock_dir=None, CI opt-out) keeps all 4 workers concurrent.
+      summary_ci, out_ci, order_ci, peak_ci = _run_lpt_case(
+          host_lock_dir=None, host_max_workers=2, barrier_parties=4
+      )
+      self.assertEqual(summary_ci.exit_code, 0)
+      self.assertEqual(summary_ci.jobs, 4)
+      self.assertIn("jobs=4)", out_ci)
+      self.assertEqual(peak_ci, 4)
+      self.assertEqual(
+          set(order_ci[:4]),
+          {
+              "test_m1_120s.py",
+              "test_m2_90s.py",
+              "test_m3_60s.py",
+              "test_m4_10s.py",
+          },
+      )
       pool_dir = lock_dir / "pools" / "test-workers"
       self.assertEqual(list(pool_dir.iterdir()), [])
 
@@ -1509,6 +1688,7 @@ class TestHostWorkerTokenPoolCoordination(unittest.TestCase):
           "MAKEFLOW_TEST_HOST_MAX_WORKERS": "5",
           "WORKFLOW_LOCK_DIR": str(Path(tmp_dir) / "env_locks"),
           "MAKEFLOW_TEST_RUNNER_IN_HOST_POOL": "",
+          "MAKEFLOW_NO_HOST_POOL": "",
       }
       with mock.patch.dict(os.environ, env_overrides, clear=False):
         script_env = RunTestsScript()
@@ -1548,6 +1728,89 @@ class TestHostWorkerTokenPoolCoordination(unittest.TestCase):
             script_explicit.config.host_lock_dir,
             explicit_locks.resolve(),
         )
+
+  def test_run_tests_script_honors_makeflow_no_host_pool_env_and_cli_precedence(
+      self,
+  ) -> None:
+    """MAKEFLOW_NO_HOST_POOL disables host_lock_dir while respecting CLI precedence (GH-709)."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      tests_dir = Path(tmp_dir) / "tests"
+      _write_text(tests_dir / "test_ok.py", _passing_suite_source("ENV_OPT_OUT"))
+      env_locks = Path(tmp_dir).resolve() / "env_locks"
+      explicit_locks = Path(tmp_dir).resolve() / "explicit_locks"
+      base_env = {
+          "WORKFLOW_LOCK_DIR": str(env_locks),
+          "MAKEFLOW_TEST_RUNNER_IN_HOST_POOL": "",
+      }
+
+      for truthy in ("1", "true", "TRUE", "yes", "on", " 1 "):
+        with self.subTest(truthy=truthy):
+          with mock.patch.dict(
+              os.environ,
+              {**base_env, "MAKEFLOW_NO_HOST_POOL": truthy},
+              clear=False,
+          ):
+            script = RunTestsScript()
+            script.parse_args(["--tests-dir", str(tests_dir), "--jobs", "2"])
+            assert script.config is not None
+            self.assertIsNone(script.config.host_lock_dir)
+
+      # Absent MAKEFLOW_NO_HOST_POOL keeps host_lock_dir enabled by default.
+      with self.subTest(env_state="unset"):
+        with mock.patch.dict(os.environ, base_env, clear=False):
+          os.environ.pop("MAKEFLOW_NO_HOST_POOL", None)
+          script_unset = RunTestsScript()
+          script_unset.parse_args(["--tests-dir", str(tests_dir), "--jobs", "2"])
+          assert script_unset.config is not None
+          self.assertEqual(script_unset.config.host_lock_dir, env_locks)
+
+      for falsy in ("0", "false", "no", "off", "2", "", "   "):
+        with self.subTest(falsy=falsy):
+          with mock.patch.dict(
+              os.environ,
+              {**base_env, "MAKEFLOW_NO_HOST_POOL": falsy},
+              clear=False,
+          ):
+            script = RunTestsScript()
+            script.parse_args(["--tests-dir", str(tests_dir), "--jobs", "2"])
+            assert script.config is not None
+            self.assertEqual(script.config.host_lock_dir, env_locks)
+
+      # Explicit --host-lock-dir overrides ambient MAKEFLOW_NO_HOST_POOL=1.
+      with mock.patch.dict(
+          os.environ,
+          {**base_env, "MAKEFLOW_NO_HOST_POOL": "1"},
+          clear=False,
+      ):
+        script_explicit = RunTestsScript()
+        script_explicit.parse_args(
+            [
+                "--tests-dir",
+                str(tests_dir),
+                "--jobs",
+                "2",
+                "--host-lock-dir",
+                str(explicit_locks),
+            ]
+        )
+        assert script_explicit.config is not None
+        self.assertEqual(script_explicit.config.host_lock_dir, explicit_locks)
+
+        # Explicit --no-host-pool always wins over --host-lock-dir.
+        script_cli_off = RunTestsScript()
+        script_cli_off.parse_args(
+            [
+                "--tests-dir",
+                str(tests_dir),
+                "--jobs",
+                "2",
+                "--host-lock-dir",
+                str(explicit_locks),
+                "--no-host-pool",
+            ]
+        )
+        assert script_cli_off.config is not None
+        self.assertIsNone(script_cli_off.config.host_lock_dir)
 
   def test_parallel_runner_sets_nested_pool_env_marker_when_host_pool_active(
       self,

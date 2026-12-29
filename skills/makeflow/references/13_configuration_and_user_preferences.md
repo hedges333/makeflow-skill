@@ -35,7 +35,7 @@ When a session starts or `workflow_get_config` runs, Makeflow cascades configura
    - `MAKEFILE_WORKFLOW_SEMGREP_ENABLE_PRO` set to `true` or `1` to opt into Semgrep Pro Engine (`--pro`) and forward `SEMGREP_APP_TOKEN` (default `false`).
    - `MAKEFLOW_SEMGREP_JOBS`, `MAKEFLOW_SEMGREP_MAX_CONCURRENT`, `MAKEFLOW_SEMGREP_RULE_TIMEOUT`, and `MAKEFLOW_SEMGREP_LOCK_WAIT` for Semgrep thread budgeting, `pools/semgrep` slot capacity, per-rule `--timeout`, and slot wait bounds.
    - `MAKEFILE_WORKFLOW_PACKS_ENABLED`, `MAKEFILE_WORKFLOW_PACKS_DISABLED`, `MAKEFILE_WORKFLOW_PACKS_PATHS`, and `MAKEFILE_WORKFLOW_PACKS_ENFORCEMENT` for opt-in Scar Pack IDs, per-repo suppression, explicit pack directories, and default enforcement mode (`advisory` or `strict`).
-   - `MAKEFLOW_TEST_JOBS` and `MAKEFLOW_TEST_HOST_MAX_WORKERS` for per-session `run_tests.py` worker count and host-wide `pools/test-workers` capacity.
+   - `MAKEFLOW_TEST_JOBS`, `MAKEFLOW_TEST_HOST_MAX_WORKERS`, and `MAKEFLOW_NO_HOST_POOL` for per-session `run_tests.py` worker count, host-wide `pools/test-workers` capacity, and ephemeral CI host-pool opt-out (`1`, `true`, `yes`, or `on`).
    - `MAKEFILE_WORKFLOW_SYNC_AUTO_FF_BEFORE_REGRESSION` and `MAKEFILE_WORKFLOW_SYNC_TRIAL_MERGE_BEFORE_REGRESSION` for Target 30 `verify-regression` fast-forward and ephemeral worktree trial-merge toggles (both default `true`).
    - `MAKEFILE_WORKFLOW_CI_QUIESCENCE_SECONDS` for continuous integration quiet window in seconds (default 180). Set this variable to `0` to disable the post-CI quiescence wait.
    - `MAKEFILE_WORKFLOW_CI_POLL_INTERVAL` for continuous integration polling interval in seconds (default 30). Use an integer of `1` or higher.

@@ -1377,6 +1377,96 @@ class TestAudioPlayerSelectionAndPlayback(unittest.TestCase):
       self.assertEqual(proc_reg.returncode, 0)
       self.assertEqual(os.path.getsize(reg_file), 0)
 
+  def test_flash_terminal_inline_script_restores_on_sigterm_immediately_after_on_write(
+      self,
+  ) -> None:
+    """SIGTERM right after writing FLASH_REVERSE_ON still runs finally and writes FLASH_REVERSE_OFF (GH-709)."""
+    import signal as _signal
+    from unittest import mock
+    from lib.alert_sound import (
+        FLASH_REVERSE_OFF,
+        FLASH_REVERSE_ON,
+        _FLASH_TERMINAL_SCRIPT,
+    )
+
+    fake_fd = 98765
+    writes: list[bytes] = []
+    closed: list[int] = []
+    sig_calls: list[tuple[int, object]] = []
+    handlers: dict[int, object] = {}
+    sleep_called: list[float] = []
+
+    real_open = os.open
+    real_isatty = os.isatty
+    real_write = os.write
+    real_close = os.close
+
+    def _fake_signal(signum: int, handler: object) -> object:
+      prev = handlers.get(signum)
+      handlers[signum] = handler
+      sig_calls.append((signum, handler))
+      return prev
+
+    def _fake_open(path: str, flags: int, *args: object, **kwargs: object) -> int:
+      if path == "/dev/fake-tty":
+        return fake_fd
+      return real_open(path, flags, *args, **kwargs)
+
+    def _fake_isatty(fd: int) -> bool:
+      if fd == fake_fd:
+        return True
+      return real_isatty(fd)
+
+    def _fake_write(fd: int, data: bytes) -> int:
+      if fd != fake_fd:
+        return real_write(fd, data)
+      writes.append(data)
+      if data == FLASH_REVERSE_ON.encode("utf-8"):
+        # Deliver SIGTERM on the exact instruction boundary after writing
+        # FLASH_REVERSE_ON, before time.sleep() begins.
+        term_handler = handlers.get(_signal.SIGTERM)
+        self.assertTrue(callable(term_handler))
+        assert callable(term_handler)
+        term_handler(_signal.SIGTERM, None)
+      return len(data)
+
+    def _fake_close(fd: int) -> None:
+      if fd == fake_fd:
+        closed.append(fd)
+        return
+      real_close(fd)
+
+    with (
+        mock.patch.dict(
+            os.environ,
+            {
+                "MAKEFLOW_FLASH_PTY_PATH": "/dev/fake-tty",
+                "MAKEFLOW_FLASH_DURATION_MS": "2000",
+            },
+            clear=False,
+        ),
+        mock.patch.object(_signal, "signal", side_effect=_fake_signal),
+        mock.patch.object(os, "open", side_effect=_fake_open),
+        mock.patch.object(os, "isatty", side_effect=_fake_isatty),
+        mock.patch.object(os, "write", side_effect=_fake_write),
+        mock.patch.object(os, "close", side_effect=_fake_close),
+        mock.patch("time.sleep", side_effect=sleep_called.append),
+    ):
+      with self.assertRaises(SystemExit) as ctx:
+        exec(compile(_FLASH_TERMINAL_SCRIPT, "<flash_script>", "exec"), {})
+
+    self.assertEqual(ctx.exception.code, 0)
+    self.assertEqual(sleep_called, [])
+    self.assertEqual(
+        writes,
+        [FLASH_REVERSE_ON.encode("utf-8"), FLASH_REVERSE_OFF.encode("utf-8")],
+    )
+    self.assertEqual(closed, [fake_fd])
+    self.assertEqual(handlers.get(_signal.SIGTERM), _signal.SIG_IGN)
+    self.assertEqual(handlers.get(_signal.SIGINT), _signal.SIG_IGN)
+    self.assertIn((_signal.SIGTERM, _signal.SIG_IGN), sig_calls)
+    self.assertIn((_signal.SIGINT, _signal.SIG_IGN), sig_calls)
+
 
 if __name__ == "__main__":
   unittest.main()
