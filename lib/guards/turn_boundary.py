@@ -476,7 +476,7 @@ def _build_shell_adv_record(
     complete: True when the command invokes ``finish`` completion.
     dirs: Tuple ``(workspace_dir, state_dir)``.
     from_omitted: True when the shell command omitted explicit ``FROM``/``--from``.
-    autopilot_raw: Raw ``AUTOPILOT`` / ``--autopilot`` flag value from the command.
+    autopilot_raw: Raw deprecated ``AUTOPILOT`` / ``--autopilot`` flag value.
 
   Returns:
     Normalized advance-call dictionary preserving structural exit metadata.
@@ -490,13 +490,7 @@ def _build_shell_adv_record(
       "true",
       "yes",
   )
-  is_autopilot = str(autopilot_raw or "").strip().lower() in (
-      "1",
-      "true",
-      "yes",
-  )
-  if is_autopilot:
-    ev["autopilotApproved"] = True
+  has_deprecated_autopilot = bool(str(autopilot_raw or "").strip())
   gate_key = PAUSE_GATE_EXITS.get((curr_t, next_t))
   if gate_key and is_approved:
     ev[gate_key] = True
@@ -508,7 +502,7 @@ def _build_shell_adv_record(
       "stateDir": st_dir or "",
       "fromOmitted": bool(from_omitted),
       "approved": is_approved,
-      "autopilot": is_autopilot,
+      "deprecatedAutopilot": has_deprecated_autopilot,
   }
 
 
@@ -837,7 +831,7 @@ def extract_advance_target_calls(tool_calls, default_state_dir=""):
           "evidence": ev if isinstance(ev, dict) else {},
           "workspaceDir": str(ws_dir).strip() if ws_dir else "",
           "stateDir": str(st_dir).strip() if st_dir else "",
-          "autopilot": bool(
+          "deprecatedAutopilot": bool(
               isinstance(ev, dict) and ev.get("autopilotApproved")
           ),
       })

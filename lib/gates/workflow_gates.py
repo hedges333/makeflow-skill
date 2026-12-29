@@ -139,7 +139,6 @@ class WorkflowGatesScript(BaseScript):
     self.adv_from: str = ""
     self.adv_to: str = ""
     self.adv_approved: Optional[str] = None
-    self.adv_autopilot: Optional[str] = None
     self.autopilot_reason: str = ""
     self.adv_blockers: Optional[Any] = None
     self.allow_main_conflict: bool = False
@@ -410,9 +409,6 @@ class WorkflowGatesScript(BaseScript):
     approved_str = (self.adv_approved or "").strip().lower()
     if gate_key and approved_str in ("1", "true", "yes"):
       ev[gate_key] = True
-    autopilot_str = (self.adv_autopilot or "").strip().lower()
-    if autopilot_str in ("1", "true", "yes"):
-      ev["autopilotApproved"] = True
     if self.adv_blockers is not None:
       if isinstance(self.adv_blockers, str):
         raw_b = self.adv_blockers.strip()

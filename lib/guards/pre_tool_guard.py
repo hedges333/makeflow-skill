@@ -1821,21 +1821,17 @@ def _validate_advance_calls_guard(adv_calls, default_state_dir, transcript_path)
       }
     eff_state_dir = _resolve_adv_state_dir(adv, default_state_dir)
     ev = adv.get("evidence") if isinstance(adv.get("evidence"), dict) else {}
-    if bool(adv.get("autopilot")) or bool(ev.get("autopilotApproved")):
-      if (curr_t, next_t) not in (("T50", "T60"), ("T50", "T70")):
-        return {
-            "decision": "deny",
-            "reason": (
-                f"BLOCKED: [SCAR-PROC-0102] AUTOPILOT=1 is only permitted on"
-                f" Target 50 exit (T50 -> T60 or T50 -> T70), not"
-                f" {curr_t} -> {next_t}."
-            ),
-        }
-      ok_auto, reason_auto, _, _ = verify_human_autopilot_authorization(
-          eff_state_dir, transcript_path=transcript_path
-      )
-      if not ok_auto:
-        return {"decision": "deny", "reason": reason_auto}
+    if bool(adv.get("deprecatedAutopilot")) or bool(ev.get("autopilotApproved")):
+      return {
+          "decision": "deny",
+          "reason": (
+              "BLOCKED: [SCAR-PROC-0102] AUTOPILOT=1, --autopilot, and"
+              " autopilotApproved on target transitions (including push and"
+              " bot-quiescence) have been removed. Run"
+              " 'make -f .workflow/state/Makefile arm-autopilot' at Target 50"
+              " before git commit."
+          ),
+      }
     if next_t == "T90" and bool(ev.get("complete")):
       ok_rel, reason_rel = evaluate_t90_release_prompt_boundary(
           transcript_path, state_dir=eff_state_dir, from_target=curr_t
@@ -2024,10 +2020,6 @@ def evaluate_tool_call(payload):
       )
       if not ok_arm:
         return {"decision": "deny", "reason": reason_arm}
-      if not read_only and transcript_path and arm_state_dir:
-        mark_gate_human_verified(
-            arm_state_dir, "T50", transcript_path=transcript_path
-        )
   if shell_adv_calls:
     adv_deny = _validate_advance_calls_guard(
         shell_adv_calls, state_dir, transcript_path
@@ -2068,6 +2060,18 @@ def evaluate_tool_call(payload):
             " a pause-gate target transition in one shell command. Run the"
             " gated Git command and the pause-gate target transition in"
             " separate shell calls."
+        ),
+    }
+  if arm_auto_calls and (
+      git_res.get("decision") == "force_ask" or is_commit_msg_deny
+  ):
+    return {
+        "decision": "deny",
+        "reason": (
+            "BLOCKED: [SCAR-PROC-0102] Cannot bundle arm-autopilot with a"
+            " gated Git command in one shell command. Run"
+            " 'make -f .workflow/state/Makefile arm-autopilot' first in its"
+            " own shell call before running git commit."
         ),
     }
   if git_res.get("decision") == "deny":
@@ -2111,6 +2115,13 @@ def evaluate_tool_call(payload):
         "reason": limit_reason,
     }
 
+  if arm_auto_calls and not read_only and transcript_path:
+    for arm_call in arm_auto_calls:
+      arm_state_dir = _resolve_adv_state_dir(arm_call, state_dir)
+      if arm_state_dir:
+        mark_gate_human_verified(
+            arm_state_dir, "T50", transcript_path=transcript_path
+        )
   if shell_adv_calls and not read_only:
     _commit_advance_calls_state(shell_adv_calls, state_dir, transcript_path)
   if inline_dec == "warn" and git_res.get("decision") == "allow":

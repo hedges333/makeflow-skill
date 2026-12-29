@@ -1852,7 +1852,9 @@ class TestRound1CriticRemediations(unittest.TestCase):
       self.assertIn("PR_CLOSED", halt_closed or "")
       self.assertFalse(ApprovalStateStore(state_dir).load().has_armed_autopilot())
 
-      # 7. NBO-3: advance_workflow_target_outcome with autopilotApproved=True fails closed if ticket ID empty
+      # 7. NBO-3: run_arm_autopilot_gate fails closed if active ticket ID is empty
+      from lib.gates.autopilot_gates import ArmAutopilotRequest, run_arm_autopilot_gate
+
       ws_noticket = os.path.join(tmp, "ws_noticket")
       st_nt, tr_nt = _arm_verified_t50_autopilot(
           ws_noticket, ticket_id="GH-590", active_target="T50"
@@ -1864,17 +1866,8 @@ class TestRound1CriticRemediations(unittest.TestCase):
       act_obj["ticketId"] = ""
       with open(os.path.join(st_nt, "active_target.json"), "w", encoding="utf-8") as fh:
         json.dump(act_obj, fh)
-      res_nt = advance_workflow_target_outcome(
-          "T50",
-          "T60",
-          evidence={
-              "humanCommitApproved": True,
-              "autopilotApproved": True,
-              "skipMainFetch": True,
-              "transcriptPath": tr_nt,
-          },
-          workspace_dir=ws_noticket,
-          state_dir=st_nt,
+      res_nt = run_arm_autopilot_gate(
+          ArmAutopilotRequest(repo_root=ws_noticket, transcript_path=tr_nt)
       )
       self.assertFalse(res_nt.ok)
       self.assertIsNotNone(res_nt.failure)
@@ -1883,19 +1876,20 @@ class TestRound1CriticRemediations(unittest.TestCase):
   def test_blocker5_autopilot1_advance_rebase_continue_and_relock_main_sync_disarm(
       self,
   ) -> None:
-    """BLOCKER-5: AUTOPILOT=1 advance arming/rejection, rebase --continue paths, relock-artifacts, and main-sync disarm."""
+    """BLOCKER-5: Removed AUTOPILOT=1 rejection, rebase --continue paths, relock-artifacts, and main-sync disarm."""
     import io
     import subprocess
     from unittest import mock
 
     from lib.approval_state import ApprovalStateStore
     from lib.gates.artifact_relock import ArtifactRelockRequest, run_relock_artifacts_gate
+    from lib.gates.autopilot_gates import ArmAutopilotRequest, run_arm_autopilot_gate
     from lib.gates.state_machine import advance_workflow_target_outcome
     from lib.gates.workflow_gates import WorkflowGatesScript
     from lib.guards.pre_tool_guard import evaluate_tool_call
 
     with tempfile.TemporaryDirectory() as tmp:
-      # 1. AUTOPILOT=1 on non-T50 transition fails closed
+      # 1. autopilotApproved on non-T50 transition fails closed (GH-780: removed)
       state_dir, tr_path = _arm_verified_t50_autopilot(
           tmp, ticket_id="GH-590", active_target="T45"
       )
@@ -1913,9 +1907,9 @@ class TestRound1CriticRemediations(unittest.TestCase):
           state_dir=state_dir,
       )
       self.assertFalse(res_non_t50.ok)
-      self.assertEqual(res_non_t50.failure.code, "AUTOPILOT_SELF_ARM_BLOCKED")
+      self.assertEqual(res_non_t50.failure.code, "AUTOPILOT_LATE_ARM_REMOVED")
 
-      # 2. AUTOPILOT=1 on T50 -> T60 arms autopilot atomically when verified human turn exists
+      # 2. GH-780: Late autopilotApproved on T50 -> T60 fails closed; canonical arm-autopilot arms before T50 -> T60
       ws_t50 = os.path.join(tmp, "ws_t50")
       os.makedirs(ws_t50)
       subprocess.run(["git", "init", "-q", "-b", "feat/590-demo"], cwd=ws_t50, check=True)
@@ -1940,18 +1934,37 @@ class TestRound1CriticRemediations(unittest.TestCase):
       msg_p = os.path.join(st_t50, "50_commit_msg.txt")
       with open(msg_p, "w", encoding="utf-8") as fh:
         fh.write(
-            "feat(workflow): arm via AUTOPILOT=1 (closes #590)\n\n"
+            "feat(workflow): arm via arm-autopilot (closes #590)\n\n"
             "Summary body.\n\n"
             "Issue: #590\n"
             "Reviewed-by: adversarial-critic\n"
         )
       subprocess.run(["git", "commit", "-q", "-F", msg_p], cwd=ws_t50, check=True)
-      res_arm_t60 = advance_workflow_target_outcome(
+      res_late_t60 = advance_workflow_target_outcome(
           "T50",
           "T60",
           evidence={
               "humanCommitApproved": True,
               "autopilotApproved": True,
+              "skipMainFetch": True,
+              "transcriptPath": tr_t50,
+          },
+          workspace_dir=ws_t50,
+          state_dir=st_t50,
+      )
+      self.assertFalse(res_late_t60.ok)
+      self.assertEqual(res_late_t60.failure.code, "AUTOPILOT_LATE_ARM_REMOVED")
+      self.assertFalse(ApprovalStateStore(st_t50).load().has_armed_autopilot("GH-590"))
+
+      arm_res = run_arm_autopilot_gate(
+          ArmAutopilotRequest(repo_root=ws_t50, transcript_path=tr_t50)
+      )
+      self.assertTrue(arm_res.ok, arm_res.text_output)
+      res_arm_t60 = advance_workflow_target_outcome(
+          "T50",
+          "T60",
+          evidence={
+              "humanCommitApproved": True,
               "skipMainFetch": True,
               "transcriptPath": tr_t50,
           },
@@ -2498,6 +2511,457 @@ class TestRound2CriticRemediations(unittest.TestCase):
           "python3 scripts/scar_miner.py upstream-feedback --mode stats",
           res_fin.message,
       )
+
+
+class TestUnifiedTarget50AutopilotArming(unittest.TestCase):
+  """GH-780: Unified Target 50 arm-autopilot before git commit and removal of late AUTOPILOT=1."""
+
+  def _setup_t50_commit_workspace(
+      self,
+      ws_dir: str,
+      ticket_id: str = "GH-780",
+      user_reply: str = "Commit approved with autopilot to make finish.",
+  ):
+    """Creates a clean Target 50 git repo with valid 50_commit_msg.txt and unarmed autopilot."""
+    import subprocess
+
+    from lib.active_state import ActiveStateStore, ActiveTargetState
+    from lib.approval_state import ApprovalStateStore
+    from lib.guards.turn_boundary import record_gate_entry
+    from lib.ticket_state import TicketMetadata, TicketStateStore
+
+    os.makedirs(ws_dir, exist_ok=True)
+    subprocess.run(
+        ["git", "init", "-q", "-b", "fix/780-unify-autopilot"],
+        cwd=ws_dir,
+        check=True,
+    )
+    subprocess.run(
+        ["git", "config", "user.name", "Test"], cwd=ws_dir, check=True
+    )
+    subprocess.run(
+        ["git", "config", "user.email", "t@example.com"],
+        cwd=ws_dir,
+        check=True,
+    )
+    subprocess.run(
+        ["git", "config", "commit.gpgsign", "false"], cwd=ws_dir, check=True
+    )
+    subprocess.run(
+        [
+            "git",
+            "remote",
+            "add",
+            "origin",
+            "https://github.com/example/repo.git",
+        ],
+        cwd=ws_dir,
+        check=True,
+    )
+    with open(os.path.join(ws_dir, "a.py"), "w", encoding="utf-8") as fh:
+      fh.write("x = 1\n")
+    subprocess.run(["git", "add", "a.py"], cwd=ws_dir, check=True)
+    tree_sha = subprocess.check_output(
+        ["git", "write-tree"], cwd=ws_dir, text=True
+    ).strip()
+
+    state_dir = os.path.join(ws_dir, ".workflow", "state")
+    os.makedirs(state_dir, exist_ok=True)
+    tr_path = os.path.join(ws_dir, "transcript.jsonl")
+    t50_entry_step = {
+        "step_index": 0,
+        "type": "PLANNER_RESPONSE",
+        "content": "Entering T50",
+        "tool_calls": [
+            {
+                "name": "run_command",
+                "args": {
+                    "CommandLine": (
+                        "make -f .workflow/state/Makefile commit APPROVED=1"
+                    )
+                },
+            }
+        ],
+    }
+    _write_transcript(tr_path, [t50_entry_step])
+    TicketStateStore(state_dir).save(
+        TicketMetadata(
+            ticket_id=ticket_id,
+            title="Unify Target 50 autopilot arming",
+            branch="fix/780-unify-autopilot",
+        )
+    )
+    ActiveStateStore(state_dir).save(
+        ActiveTargetState(
+            target="T50",
+            target_name="commit",
+            previous_target="T45",
+            status="ACTIVE",
+            ticket_id=ticket_id,
+            branch="fix/780-unify-autopilot",
+        )
+    )
+    with open(
+        os.path.join(state_dir, "approved_tree.txt"), "w", encoding="utf-8"
+    ) as fh:
+      fh.write(tree_sha + "\n")
+    store = ApprovalStateStore(state_dir)
+    store.record_plan_approval("a" * 64, ("lib/guards/pre_tool_guard.py",))
+    store.record_review_approval(1, tree_sha)
+    record_gate_entry(state_dir, "T45", "T50", transcript_path=tr_path)
+    _write_transcript(
+        tr_path,
+        [
+            t50_entry_step,
+            {
+                "step_index": 1,
+                "type": "USER_INPUT",
+                "content": user_reply,
+            },
+        ],
+    )
+
+    msg_path = os.path.join(state_dir, "50_commit_msg.txt")
+    with open(msg_path, "w", encoding="utf-8") as fh:
+      fh.write(
+          "fix(workflow): unify Target 50 autopilot arming (closes #780)\n\n"
+          "Run arm-autopilot before git commit.\n\n"
+          "Issue: #780\n"
+          "Reviewed-by: adversarial-critic\n"
+      )
+    return state_dir, tr_path, msg_path
+
+  def test_arm_autopilot_before_git_commit_allows_without_force_ask(
+      self,
+  ) -> None:
+    """GH-780: arm-autopilot at T50 allows subsequent git commit with zero force_ask."""
+    import io
+
+    from lib.gates.workflow_gates import WorkflowGatesScript
+    from lib.guards.pre_tool_guard import evaluate_tool_call
+    from lib.guards.turn_boundary import is_verified_autopilot_armed
+
+    with tempfile.TemporaryDirectory() as tmp:
+      ws_armed = os.path.join(tmp, "ws_armed")
+      state_dir, tr_path, _ = self._setup_t50_commit_workspace(ws_armed)
+
+      # Negative check: before arm-autopilot runs, git commit still emits force_ask.
+      pre_commit = evaluate_tool_call({
+          "toolCall": {
+              "name": "run_command",
+              "args": {
+                  "CommandLine": (
+                      "git commit -F .workflow/state/50_commit_msg.txt"
+                  )
+              },
+          },
+          "workspacePaths": [ws_armed],
+          "transcriptPath": tr_path,
+      })
+      self.assertEqual(pre_commit["decision"], "force_ask", pre_commit)
+      self.assertIn("Target 50 Commit Gate", pre_commit["reason"])
+
+      # Step 1: PreToolUse allows arm-autopilot, and WorkflowGatesScript arms approvals.json.
+      res_arm = evaluate_tool_call({
+          "toolCall": {
+              "name": "run_command",
+              "args": {
+                  "CommandLine": "make -f .workflow/state/Makefile arm-autopilot"
+              },
+          },
+          "workspacePaths": [ws_armed],
+          "transcriptPath": tr_path,
+      })
+      self.assertEqual(res_arm["decision"], "allow", res_arm)
+
+      out, err = io.StringIO(), io.StringIO()
+      rc = WorkflowGatesScript().execute(
+          args=[
+              "--repo-root",
+              ws_armed,
+              "arm-autopilot",
+              "--transcript",
+              tr_path,
+          ],
+          stdout=out,
+          stderr=err,
+      )
+      self.assertEqual(rc, 0, err.getvalue())
+      self.assertTrue(is_verified_autopilot_armed(state_dir, tr_path))
+
+      # Step 2: git commit now passes PreToolUse with allow and zero force_ask.
+      post_commit = evaluate_tool_call({
+          "toolCall": {
+              "name": "run_command",
+              "args": {
+                  "CommandLine": (
+                      "git commit -F .workflow/state/50_commit_msg.txt"
+                  )
+              },
+          },
+          "workspacePaths": [ws_armed],
+          "transcriptPath": tr_path,
+      })
+      self.assertEqual(post_commit["decision"], "allow", post_commit)
+
+  def test_bundling_arm_autopilot_with_git_commit_denied_without_force_ask(
+      self,
+  ) -> None:
+    """GH-780: Bundling arm-autopilot && git commit fails closed with deny, never force_ask, and leaves gate_entry unmutated."""
+    from lib.guards.pre_tool_guard import evaluate_tool_call
+    from lib.guards.turn_boundary import read_gate_entry
+
+    with tempfile.TemporaryDirectory() as tmp:
+      ws_bundled = os.path.join(tmp, "ws_bundled")
+      state_dir, tr_path, _ = self._setup_t50_commit_workspace(ws_bundled)
+
+      res = evaluate_tool_call({
+          "toolCall": {
+              "name": "run_command",
+              "args": {
+                  "CommandLine": (
+                      "make -f .workflow/state/Makefile arm-autopilot && "
+                      "git commit -F .workflow/state/50_commit_msg.txt"
+                  )
+              },
+          },
+          "workspacePaths": [ws_bundled],
+          "transcriptPath": tr_path,
+      })
+      self.assertEqual(res["decision"], "deny", res)
+      self.assertIn("SCAR-PROC-0102", res["reason"])
+      self.assertIn("arm-autopilot", res["reason"])
+      entry = read_gate_entry(state_dir)
+      self.assertIsNotNone(entry)
+      self.assertFalse(bool(entry.get("humanVerified")), entry)
+
+  def test_pre_tool_guard_rejects_removed_autopilot_flags_on_push_and_bot_quiescence(
+      self,
+  ) -> None:
+    """GH-780: PreToolUse denies AUTOPILOT=1, --autopilot, and autopilotApproved on T50 exits even with valid human opt-in."""
+    from lib.guards.pre_tool_guard import evaluate_tool_call
+
+    with tempfile.TemporaryDirectory() as tmp:
+      ws_dir = os.path.join(tmp, "ws_late")
+      _, tr_path, _ = self._setup_t50_commit_workspace(ws_dir)
+
+      # Precondition check (SCAR-TEST-0050): push APPROVED=1 without AUTOPILOT=1 is allowed on this fixture.
+      res_clean = evaluate_tool_call({
+          "toolCall": {
+              "name": "run_command",
+              "args": {
+                  "CommandLine": (
+                      "make -f .workflow/state/Makefile push APPROVED=1"
+                  )
+              },
+          },
+          "workspacePaths": [ws_dir],
+          "transcriptPath": tr_path,
+      })
+      self.assertEqual(res_clean["decision"], "allow", res_clean)
+
+      removed_shell_cmds = (
+          "make -f .workflow/state/Makefile push APPROVED=1 AUTOPILOT=1",
+          "make -f .workflow/state/Makefile bot-quiescence APPROVED=1 AUTOPILOT=1",
+          "python3 scripts/workflow_gates.py --repo-root . advance --to T60 --approved 1 --autopilot",
+          "python3 scripts/workflow_gates.py --repo-root . advance --to T70 --approved 1 --autopilot=1",
+      )
+      for cmd in removed_shell_cmds:
+        res = evaluate_tool_call({
+            "toolCall": {
+                "name": "run_command",
+                "args": {"CommandLine": cmd},
+            },
+            "workspacePaths": [ws_dir],
+            "transcriptPath": tr_path,
+        })
+        self.assertEqual(res["decision"], "deny", f"{cmd}: {res}")
+        self.assertIn("SCAR-PROC-0102", res["reason"], f"{cmd}: {res}")
+        self.assertIn("arm-autopilot", res["reason"], f"{cmd}: {res}")
+
+      for next_t in ("T60", "T70"):
+        res_mcp = evaluate_tool_call({
+            "toolCall": {
+                "name": "call_mcp_tool",
+                "args": {
+                    "ServerName": "makeflow_makeflow",
+                    "ToolName": "workflow_advance_target",
+                    "Arguments": {
+                        "currentTarget": "T50",
+                        "nextTarget": next_t,
+                        "workspaceDir": ws_dir,
+                        "evidence": {
+                            "humanCommitApproved": True,
+                            "autopilotApproved": True,
+                        },
+                    },
+                },
+            },
+            "workspacePaths": [ws_dir],
+            "transcriptPath": tr_path,
+        })
+        self.assertEqual(res_mcp["decision"], "deny", f"MCP {next_t}: {res_mcp}")
+        self.assertIn("SCAR-PROC-0102", res_mcp["reason"])
+        self.assertIn("arm-autopilot", res_mcp["reason"])
+
+  def test_state_machine_and_cli_reject_late_autopilot_arming_on_push_and_bot_quiescence(
+      self,
+  ) -> None:
+    """GH-780: state_machine, CLI --autopilot, and --make-env AUTOPILOT=1 fail closed and leave approvals unarmed."""
+    import io
+    import subprocess
+    from unittest import mock
+
+    from lib.approval_state import ApprovalStateStore
+    from lib.gates.state_machine import advance_workflow_target_outcome
+    from lib.gates.workflow_gates import WorkflowGatesScript
+
+    with tempfile.TemporaryDirectory() as tmp:
+      ws_dir = os.path.join(tmp, "ws_sm")
+      state_dir, tr_path, msg_path = self._setup_t50_commit_workspace(ws_dir)
+      subprocess.run(
+          ["git", "commit", "-q", "-F", msg_path], cwd=ws_dir, check=True
+      )
+
+      # 1. state_machine rejects autopilotApproved on both T50->T60 and T50->T70
+      for next_t in ("T60", "T70"):
+        outcome = advance_workflow_target_outcome(
+            "T50",
+            next_t,
+            evidence={
+                "humanCommitApproved": True,
+                "autopilotApproved": True,
+                "skipMainFetch": True,
+                "transcriptPath": tr_path,
+            },
+            workspace_dir=ws_dir,
+            state_dir=state_dir,
+        )
+        self.assertFalse(outcome.ok, f"Expected failure on T50->{next_t}")
+        self.assertIsNotNone(outcome.failure)
+        self.assertEqual(outcome.failure.code, "AUTOPILOT_LATE_ARM_REMOVED")
+        self.assertIn("arm-autopilot", outcome.message)
+        self.assertFalse(
+            ApprovalStateStore(state_dir).load().has_armed_autopilot("GH-780")
+        )
+
+      # 2. CLI advance --autopilot is removed and fails with ReflexArgumentError exit code 1
+      out, err = io.StringIO(), io.StringIO()
+      rc = WorkflowGatesScript().execute(
+          args=[
+              "--repo-root",
+              ws_dir,
+              "advance",
+              "--to",
+              "T60",
+              "--approved",
+              "1",
+              "--autopilot",
+          ],
+          stdout=out,
+          stderr=err,
+      )
+      self.assertEqual(rc, 1)
+      self.assertIn("--autopilot", err.getvalue())
+
+      # 3. WorkflowGatesScript advance --make-env rejects AUTOPILOT=1 and AUTOPILOT=0 fail-closed
+      for env_val in ("1", "0"):
+        out_env, err_env = io.StringIO(), io.StringIO()
+        with mock.patch.dict(os.environ, {"AUTOPILOT": env_val}):
+          rc_env = WorkflowGatesScript().execute(
+              args=[
+                  "--repo-root",
+                  ws_dir,
+                  "advance",
+                  "--to",
+                  "T60",
+                  "--approved",
+                  "1",
+                  "--make-env",
+              ],
+              stdout=out_env,
+              stderr=err_env,
+          )
+        self.assertEqual(rc_env, 1, f"AUTOPILOT={env_val}: {err_env.getvalue()}")
+        self.assertIn("arm-autopilot", err_env.getvalue())
+        self.assertFalse(
+            ApprovalStateStore(state_dir).load().has_armed_autopilot("GH-780")
+        )
+
+      # 4. Ambient AUTOPILOT=1 on a non-advance gate (arm-autopilot --make-env) is not falsely rejected
+      out_arm, err_arm = io.StringIO(), io.StringIO()
+      with mock.patch.dict(os.environ, {"AUTOPILOT": "1"}):
+        rc_arm = WorkflowGatesScript().execute(
+            args=[
+                "--repo-root",
+                ws_dir,
+                "arm-autopilot",
+                "--transcript",
+                tr_path,
+                "--make-env",
+            ],
+            stdout=out_arm,
+            stderr=err_arm,
+        )
+      self.assertEqual(rc_arm, 0, err_arm.getvalue())
+      self.assertTrue(
+          ApprovalStateStore(state_dir).load().has_armed_autopilot("GH-780")
+      )
+
+  def test_generated_state_makefile_omits_autopilot_var_and_preserves_arm_targets(
+      self,
+  ) -> None:
+    """GH-780: Generated .workflow/state/Makefile removes AUTOPILOT= while keeping arm-autopilot."""
+    from lib.gates.state_makefile import generate_state_makefile
+
+    with tempfile.TemporaryDirectory() as tmp:
+      makefile_text = generate_state_makefile(tmp)
+      self.assertNotIn("AUTOPILOT ?=", makefile_text)
+      self.assertNotIn("AUTOPILOT='", makefile_text)
+      self.assertIn("arm-autopilot:", makefile_text)
+      self.assertIn("disarm-autopilot:", makefile_text)
+
+  def test_mcp_schema_and_docs_enforce_arm_autopilot_before_git_commit(
+      self,
+  ) -> None:
+    """GH-780: MCP schema omits autopilotApproved and docs direct arm-autopilot before git commit."""
+    from mcp.server import handle_tools_list
+
+    resp = handle_tools_list(1)
+    tools = {t["name"]: t for t in resp["result"]["tools"]}
+    evidence_desc = tools["workflow_advance_target"]["inputSchema"][
+        "properties"
+    ]["evidence"]["description"]
+    self.assertNotIn("autopilotApproved", evidence_desc)
+
+    doc_relpaths = (
+        "skills/makeflow/references/05_pre_commit_hygiene.md",
+        "skills/makeflow/SKILL.md",
+        "rules/AGENTS.md",
+        "docs/usage.md",
+    )
+    for rel in doc_relpaths:
+      with open(os.path.join(REPO_ROOT, rel), "r", encoding="utf-8") as fh:
+        content = fh.read()
+      self.assertNotIn("AUTOPILOT=1", content, f"Stale AUTOPILOT=1 in {rel}")
+      self.assertIn("arm-autopilot", content, f"Missing arm-autopilot in {rel}")
+
+    with open(
+        os.path.join(
+            REPO_ROOT, "skills/makeflow/references/05_pre_commit_hygiene.md"
+        ),
+        "r",
+        encoding="utf-8",
+    ) as fh:
+      hygiene = fh.read()
+    sec3_start = hygiene.index("## 3. Human Commit Approval Gate")
+    sec4_start = hygiene.index("## 4. Per-Ticket Post-Commit Autopilot")
+    sec3 = hygiene[sec3_start:sec4_start]
+    self.assertIn("arm-autopilot", sec3)
+    self.assertLess(
+        sec3.index("arm-autopilot"),
+        sec3.index("git commit -F .workflow/state/50_commit_msg.txt"),
+    )
 
 
 if __name__ == "__main__":

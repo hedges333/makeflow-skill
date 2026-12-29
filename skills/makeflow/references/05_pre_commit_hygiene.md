@@ -113,7 +113,7 @@ Target 50 is a mandatory human pause gate.
 1. Run `make -f .workflow/state/Makefile commit APPROVED=1` to verify `check-approved-tree`, `check-commit-msg`, and `check-regression`. It renders `AWAITING_DECLARATION (human-commit-approval)` in `.workflow/state/99_next_action.md`.
 2. Print `git status --short`, the diff stat, and the full text of `.workflow/state/50_commit_msg.txt` in chat.
 3. Stop tool calls (`tool_calls: []`) and wait for explicit user approval in chat.
-4. After user approval, commit the staged tree from the saved message file:
+4. After user approval, check whether the operator authorized Post-Commit Autopilot (see Section 4). If authorized, run `make -f .workflow/state/Makefile arm-autopilot` first in its own shell call before running `git commit`. Then commit the staged tree from the saved message file in a separate shell call:
    ```bash
    git commit -F .workflow/state/50_commit_msg.txt
    ```
@@ -142,7 +142,7 @@ A human operator may authorize Post-Commit Autopilot at Target 50.
 For example, reply `"Commit approved with autopilot to make finish"`.
 
 1. Autopilot applies strictly to one ticket and never enables globally.
-2. Run `make -f .workflow/state/Makefile arm-autopilot` after human Target 50 autopilot approval. You may also pass `AUTOPILOT=1` on `push APPROVED=1` or `bot-quiescence APPROVED=1`.
+2. Run `make -f .workflow/state/Makefile arm-autopilot` in its own shell call immediately after human Target 50 autopilot approval and before `git commit -F .workflow/state/50_commit_msg.txt`. This is the single canonical way to arm Post-Commit Autopilot so `PreToolUse` allows `git commit` without a `force_ask` prompt.
 3. `PreToolUse` and `scripts/workflow_gates.py` verify the Target 50 human `USER_INPUT` turn (`SCAR-PROC-0102`). Self-arming attempts fail closed.
 4. Armed autopilot automates `T50` commit, `T60` push, PR creation, and `T70 -> T80` landing. It resolves mechanical `git rebase origin/main` conflicts (`CHANGELOG.md`, `.workflow/history.*`, `sync.deterministicArtifacts`). After rebase, it runs `verify-regression`, `make test-static` (skipping redundant static execution when `static_checks_included` is `true` on that tree), and `T60 -> T40` critic re-audit. At Target 90, it runs `scripts/scar_miner.py closeout --autopilot` and `make finish`.
 5. Autopilot disarms immediately on complex conflicts, test failures, static failures, or critic blockers. It also disarms on CI failures, actionable bot findings, `CHANGES_REQUESTED`, `PR_CLOSED`, or guard failures. Destructive Git commands stay unconditionally denied (`SCAR-GIT-0025`).
