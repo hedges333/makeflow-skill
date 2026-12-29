@@ -24442,5 +24442,82 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-783",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/783",
+    "title": "Simplify audio alert policy, separate playback, harden test isolation, and improve terminal flash",
+    "request": "Split hook alert policy from playback, replace the Stop disallow-list with a supervisorConversationId allowlist, silence direct and temp-workspace tests, and upgrade DECSCNM flash to three visible pulses",
+    "branch": "feat/783-simplify-audio-alert-policy",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-29T21:59:05Z",
+    "completed_at": "2026-12-29T22:48:21Z",
+    "commit_sha": "189acce4ab4d601ca90c479ad5ea616d4aa3e8c1",
+    "pr_number": 837,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/837",
+    "closes_issue": true,
+    "tests_added": 1,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 6,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0006",
+          "SCAR-ARCH-0008",
+          "SCAR-LANG-PYTHON-SYS-0006",
+          "SCAR-TEST-0045",
+          "SCAR-TEST-0050"
+        ],
+        "returned_not_cited": [
+          "SCAR-API-0008",
+          "SCAR-BUILD-0005",
+          "SCAR-CRAFT-0006",
+          "SCAR-CRAFT-0007",
+          "SCAR-DB-0004",
+          "SCAR-DOC-0005",
+          "SCAR-DOC-0021",
+          "SCAR-GEOM-0004",
+          "SCAR-PERF-0007",
+          "SCAR-SCHEMA-0008",
+          "SCAR-SEC-0007",
+          "SCAR-SEC-0014",
+          "SCAR-STORAGE-0017",
+          "SCAR-TEST-0051"
+        ],
+        "cited_not_returned": [
+          "SCAR-ARCH-0005",
+          "SCAR-ARCH-0009",
+          "SCAR-ARCH-0010",
+          "SCAR-DOC-0016",
+          "SCAR-PROC-0095",
+          "SCAR-PROC-0108",
+          "SCAR-PROC-0159",
+          "SCAR-TEST-0007",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0029",
+          "SCAR-TEST-0047",
+          "SCAR-TEST-0048",
+          "SCAR-TEST-0049",
+          "SCAR-TOOL-0013"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 1,
+        "conforming": 1,
+        "violations": 0
+      }
+    }
   }
 ]

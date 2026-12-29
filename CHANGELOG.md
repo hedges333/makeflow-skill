@@ -212,6 +212,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-607: Review docs, add no-warranty clauses to README.md and LICENSE, add per-field comments to .workflow/config.json.example, and allowlist keys in _normalize_review_config.
 - GH-686: Eliminate redundant test, Semgrep, static-analysis, validation, and CI runs across Makefile, Target 50, Target 90, relock-nbo-remediation, and push triggers.
 - GH-834: Acquire the per-host make-test lock in Target 75 trial-merge outside regressionTimeoutSeconds. Align MCP advance timeouts with testLockWaitSeconds and share lock helpers in lib/concurrency_gate.py.
+- GH-783: Split hook alert policy from playback, use a supervisorConversationId Stop allowlist, isolate test alerts, and upgrade DECSCNM flash pulses.
 
 ### Fixed
 
