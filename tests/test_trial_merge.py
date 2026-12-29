@@ -24,6 +24,34 @@ _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _REPO_ROOT not in sys.path:
   sys.path.insert(0, _REPO_ROOT)
 
+_MODULE_HOST_LOCK_TMPDIR = None
+_MODULE_HOST_LOCK_PATCH = None
+
+
+def setUpModule() -> None:
+  """Isolates WORKFLOW_HOST_LOCK_DIR per test module run (GH-834, SCAR-TEST-0045)."""
+  global _MODULE_HOST_LOCK_TMPDIR, _MODULE_HOST_LOCK_PATCH
+  _MODULE_HOST_LOCK_TMPDIR = tempfile.TemporaryDirectory(
+      prefix="makeflow-tm-host-lock-"
+  )
+  _MODULE_HOST_LOCK_PATCH = patch.dict(
+      os.environ,
+      {"WORKFLOW_HOST_LOCK_DIR": _MODULE_HOST_LOCK_TMPDIR.name},
+      clear=False,
+  )
+  _MODULE_HOST_LOCK_PATCH.start()
+
+
+def tearDownModule() -> None:
+  """Restores WORKFLOW_HOST_LOCK_DIR and removes the ephemeral lock directory."""
+  global _MODULE_HOST_LOCK_TMPDIR, _MODULE_HOST_LOCK_PATCH
+  if _MODULE_HOST_LOCK_PATCH is not None:
+    _MODULE_HOST_LOCK_PATCH.stop()
+    _MODULE_HOST_LOCK_PATCH = None
+  if _MODULE_HOST_LOCK_TMPDIR is not None:
+    _MODULE_HOST_LOCK_TMPDIR.cleanup()
+    _MODULE_HOST_LOCK_TMPDIR = None
+
 from lib.gates.main_sync import inspect_main_sync
 import lib.gates.trial_merge as trial_merge_mod
 from lib.gates.trial_merge import (
@@ -393,7 +421,7 @@ class TestTrialMergeEngine(unittest.TestCase):
 
       observed_cwds = []
 
-      def _boom_shell(cmd, cwd, timeout_seconds):
+      def _boom_shell(cmd, cwd, timeout_seconds, **_kwargs):
         observed_cwds.append(cwd)
         raise KeyboardInterrupt("simulated SIGINT during trial-merge test run")
 
@@ -841,7 +869,7 @@ class TestTrialMergeEngine(unittest.TestCase):
       self.assertFalse(after_symlink_change.cached)
 
       # Verify exception after symlink creation still preserves host directory.
-      def _boom_shell(cmd, cwd, timeout_seconds):
+      def _boom_shell(cmd, cwd, timeout_seconds, **_kwargs):
         raise KeyboardInterrupt("simulated interrupt after symlink creation")
 
       with patch.object(
@@ -948,9 +976,9 @@ class TestTrialMergeEngine(unittest.TestCase):
       real_run_shell = trial_merge_mod._run_regression_shell
       observed_timeouts = []
 
-      def _spy_shell(cmd, cwd, timeout_sec):
+      def _spy_shell(cmd, cwd, timeout_sec, **kwargs):
         observed_timeouts.append(timeout_sec)
-        return real_run_shell(cmd, cwd, timeout_sec)
+        return real_run_shell(cmd, cwd, timeout_sec, **kwargs)
 
       with patch.object(
           trial_merge_mod, "_run_regression_shell", side_effect=_spy_shell
@@ -965,25 +993,26 @@ class TestTrialMergeEngine(unittest.TestCase):
       self.assertGreater(observed_timeouts[1], 0.0)
 
       # When setup exhausts the full budget, regression is not launched and fails with exit 124.
-      with patch.object(
-          trial_merge_mod.time, "monotonic", side_effect=[100.0, 102.5]
-      ):
+      with patch.dict(os.environ, {"MAKEFLOW_DISABLE_TEST_LOCK": "1"}):
         with patch.object(
-            trial_merge_mod,
-            "_run_regression_shell",
-            return_value=(
-                subprocess.CompletedProcess(
-                    args=["/bin/sh", "-c", "setup"],
-                    returncode=0,
-                    stdout="",
-                    stderr="",
-                ),
-                "",
-            ),
-        ) as mock_shell:
-          exhausted = run_trial_merge_verification(
-              work, timeout_seconds=2.0, no_fetch=True
-          )
+            trial_merge_mod.time, "monotonic", side_effect=[100.0, 102.5]
+        ):
+          with patch.object(
+              trial_merge_mod,
+              "_run_regression_shell",
+              return_value=(
+                  subprocess.CompletedProcess(
+                      args=["/bin/sh", "-c", "setup"],
+                      returncode=0,
+                      stdout="",
+                      stderr="",
+                  ),
+                  "",
+              ),
+          ) as mock_shell:
+            exhausted = run_trial_merge_verification(
+                work, timeout_seconds=2.0, no_fetch=True
+            )
       self.assertFalse(exhausted.ok)
       self.assertEqual(exhausted.status, "WORKTREE_ERROR")
       self.assertEqual(exhausted.exit_code, 124)
@@ -1151,13 +1180,49 @@ class TestTrialMergeTransitionWiring(unittest.TestCase):
   def test_make_advance_timeout_for_t75_and_t80_uses_regression_timeout(
       self,
   ) -> None:
-    """Verify T75 and T80 Make timeouts add 5 seconds to the regression timeout."""
+    """Verify T75 and T80 Make timeouts align with regression and host lock budgets (GH-834)."""
     from lib.gates.state_machine import _resolve_make_advance_timeout
 
-    with tempfile.TemporaryDirectory() as tmpdir:
+    clean_lock_env = dict(os.environ)
+    clean_lock_env.pop("MAKEFILE_WORKFLOW_TESTING_SERIALIZE_HOST_TESTS", None)
+    clean_lock_env.pop("MAKEFILE_WORKFLOW_TESTING_TEST_LOCK_WAIT_SECONDS", None)
+    with tempfile.TemporaryDirectory() as tmpdir, patch.dict(
+        os.environ, clean_lock_env, clear=True
+    ):
+      self.assertEqual(_resolve_make_advance_timeout("T75", {}, tmpdir), 2105.0)
+      self.assertEqual(_resolve_make_advance_timeout("T80", {}, tmpdir), 2105.0)
+      self.assertEqual(_resolve_make_advance_timeout("T45", {}, tmpdir), 30.0)
+
+      cfg_dir = os.path.join(tmpdir, ".workflow")
+      os.makedirs(cfg_dir, exist_ok=True)
+      cfg_path = os.path.join(cfg_dir, "config.json")
+      with open(cfg_path, "w", encoding="utf-8") as fh:
+        json.dump(
+            {
+                "testing": {
+                    "regressionTimeoutSeconds": 300,
+                    "serializeHostTests": True,
+                    "testLockWaitSeconds": 120,
+                }
+            },
+            fh,
+        )
+      self.assertEqual(_resolve_make_advance_timeout("T75", {}, tmpdir), 425.0)
+      self.assertEqual(_resolve_make_advance_timeout("T80", {}, tmpdir), 425.0)
+
+      with open(cfg_path, "w", encoding="utf-8") as fh:
+        json.dump(
+            {
+                "testing": {
+                    "regressionTimeoutSeconds": 300,
+                    "serializeHostTests": False,
+                    "testLockWaitSeconds": 120,
+                }
+            },
+            fh,
+        )
       self.assertEqual(_resolve_make_advance_timeout("T75", {}, tmpdir), 305.0)
       self.assertEqual(_resolve_make_advance_timeout("T80", {}, tmpdir), 305.0)
-      self.assertEqual(_resolve_make_advance_timeout("T45", {}, tmpdir), 30.0)
 
   def test_verify_trial_merge_cli_pass_and_semantic_fail_exit_codes(self) -> None:
     """Verify the verify-trial-merge gate exits 0 on pass and 2 with a Reflex on failure."""

@@ -759,26 +759,84 @@ class TestRegressionGateRemediationBlockers(unittest.TestCase):
 
     with tempfile.TemporaryDirectory() as repo, tempfile.TemporaryDirectory() as ext:
       _init_git_repo(repo)
-      _write_file(
-          os.path.join(repo, ".workflow", "config.json"),
-          json.dumps({"testing": {"regressionTimeoutSeconds": 90}}),
-      )
-      self.assertEqual(
-          _resolve_make_advance_timeout(
-              "T40", {"regressionCmd": "make test"}, repo
-          ),
-          95.0,
-      )
-      self.assertEqual(
-          _resolve_make_advance_timeout("T40", {}, repo),
-          30.0,
-      )
-      self.assertEqual(
-          _resolve_make_advance_timeout(
-              "T15", {"regressionCmd": "make test"}, repo
-          ),
-          30.0,
-      )
+      clean_lock_env = dict(os.environ)
+      clean_lock_env.pop("MAKEFILE_WORKFLOW_TESTING_SERIALIZE_HOST_TESTS", None)
+      clean_lock_env.pop("MAKEFILE_WORKFLOW_TESTING_TEST_LOCK_WAIT_SECONDS", None)
+      with mock.patch.dict(os.environ, clean_lock_env, clear=True):
+        _write_file(
+            os.path.join(repo, ".workflow", "config.json"),
+            json.dumps({"testing": {"regressionTimeoutSeconds": 90}}),
+        )
+        self.assertEqual(
+            _resolve_make_advance_timeout(
+                "T40", {"regressionCmd": "make test"}, repo
+            ),
+            1895.0,
+        )
+        _write_file(
+            os.path.join(repo, ".workflow", "config.json"),
+            json.dumps(
+                {
+                    "testing": {
+                        "regressionTimeoutSeconds": 90,
+                        "serializeHostTests": True,
+                        "testLockWaitSeconds": 60,
+                    }
+                }
+            ),
+        )
+        self.assertEqual(
+            _resolve_make_advance_timeout(
+                "T40", {"regressionCmd": "make test"}, repo
+            ),
+            155.0,
+        )
+        _write_file(
+            os.path.join(repo, ".workflow", "config.json"),
+            json.dumps(
+                {
+                    "testing": {
+                        "regressionTimeoutSeconds": 90,
+                        "serializeHostTests": True,
+                        "testLockWaitSeconds": 0,
+                    }
+                }
+            ),
+        )
+        self.assertEqual(
+            _resolve_make_advance_timeout(
+                "T40", {"regressionCmd": "make test"}, repo
+            ),
+            95.0,
+        )
+        _write_file(
+            os.path.join(repo, ".workflow", "config.json"),
+            json.dumps(
+                {
+                    "testing": {
+                        "regressionTimeoutSeconds": 90,
+                        "serializeHostTests": False,
+                        "testLockWaitSeconds": 60,
+                    }
+                }
+            ),
+        )
+        self.assertEqual(
+            _resolve_make_advance_timeout(
+                "T40", {"regressionCmd": "make test"}, repo
+            ),
+            95.0,
+        )
+        self.assertEqual(
+            _resolve_make_advance_timeout("T40", {}, repo),
+            30.0,
+        )
+        self.assertEqual(
+            _resolve_make_advance_timeout(
+                "T15", {"regressionCmd": "make test"}, repo
+            ),
+            30.0,
+        )
 
       # Spawn a child subprocess that writes its PID to ext/child.pid and sleeps.
       WorkflowGatesScript().execute(
