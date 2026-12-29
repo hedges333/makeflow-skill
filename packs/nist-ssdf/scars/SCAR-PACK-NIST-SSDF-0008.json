@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-NIST-SSDF-0008",
+  "original_id": null,
+  "title": "Enable Compiler Hardening Flags and Secure-by-Default Settings",
+  "category": "BUILD",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring compilers, linters, server defaults, or application configuration files under NIST SSDF PW.6 and PW.9",
+  "wound": "Permissive default configurations and disabled compiler warnings shipped memory and access-control defects into customer deployments.",
+  "trap": "Developers keep debug flags, permissive CORS, or suppressed compiler warnings active as default settings.",
+  "circuit_breaker": "Stop if default configuration enables debug modes, wildcard access, or suppressed security compiler warnings.",
+  "reflex": "Ship secure-by-default settings, enable strict compiler and analyzer hardening flags, and require explicit opt-in for relaxation.",
+  "socratic_probe": "Are default configuration values secure without extra operator hardening? Do build flags enforce compiler security warnings and static checks?",
+  "keywords": [
+    "compiler hardening flags",
+    "secure default configuration",
+    "strict build warnings",
+    "production security defaults",
+    "ssdf secure defaults",
+    "static analyzer configuration"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "NIST SP 800-218 (SSDF v1.1) - Practices PW.6, PW.9 (U.S. Government Public Domain, 17 U.S.C. 105)",
+  "reference_url": "https://csrc.nist.gov/pubs/sp/800/218/final",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

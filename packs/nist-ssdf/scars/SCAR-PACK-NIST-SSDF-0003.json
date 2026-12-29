@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-NIST-SSDF-0003",
+  "original_id": null,
+  "title": "Restrict CI Workflow Token Permissions to Least Privilege",
+  "category": "CI",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring or modifying GitHub Actions workflows and CI YAML manifests under NIST SSDF PS.1",
+  "wound": "Granting `permissions: write-all` let a compromised workflow step push unauthorized tags and tamper with repository code.",
+  "trap": "Authors enable blanket write permissions in workflow files to resolve a single step permission issue quickly.",
+  "circuit_breaker": "Stop if any CI workflow declares `permissions: write-all` or omits explicit least-privilege scopes.",
+  "reflex": "Set top-level `permissions: read-all` or `contents: read` and grant minimal write scopes per job.",
+  "socratic_probe": "What is the minimal token scope each CI job actually needs? Does this workflow avoid `write-all` token permissions?",
+  "keywords": [
+    "github actions permissions",
+    "ci workflow token scope",
+    "least privilege ci yaml",
+    "github token read only",
+    "protect software repository",
+    "workflow security hardening"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "NIST SP 800-218 (SSDF v1.1) - Practice PS.1 (U.S. Government Public Domain, 17 U.S.C. 105)",
+  "reference_url": "https://csrc.nist.gov/pubs/sp/800/218/final",
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:rules/yaml/overly-broad-ci-permissions.yaml",
+  "active": 1,
+  "vetted": 1
+}

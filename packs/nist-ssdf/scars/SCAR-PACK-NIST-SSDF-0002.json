@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-NIST-SSDF-0002",
+  "original_id": null,
+  "title": "Isolate Build Environments With Ephemeral Least-Privilege Runners",
+  "category": "ENV",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring build runners, CI environments, or custom build scripts under NIST SSDF PO.5",
+  "wound": "Shared mutable build runners leaked ambient secrets and contaminated later release artifacts across unrelated jobs.",
+  "trap": "Teams reuse persistent build hosts and pass full ambient environments into every build script.",
+  "circuit_breaker": "Stop if a build job inherits unrelated ambient secrets or shares mutable runner state.",
+  "reflex": "Run builds on clean ephemeral runners with default-deny environment variables and scoped short-lived credentials.",
+  "socratic_probe": "Does this build job run in an isolated ephemeral environment? Could unrelated ambient secrets leak into third-party build scripts?",
+  "keywords": [
+    "ci build runner isolation",
+    "ephemeral build environment",
+    "least privilege build credentials",
+    "ci environment variables",
+    "ssdf build environment",
+    "clean build host"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "NIST SP 800-218 (SSDF v1.1) - Practice PO.5 (U.S. Government Public Domain, 17 U.S.C. 105)",
+  "reference_url": "https://csrc.nist.gov/pubs/sp/800/218/final",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

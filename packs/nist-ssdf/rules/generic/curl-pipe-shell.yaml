@@ -1,0 +1,13 @@
+rules:
+  - id: nist-ssdf-curl-pipe-shell
+    languages: [bash, dockerfile, yaml]
+    severity: ERROR
+    message: "NIST SSDF (SP 800-218 PW.4, PS.1): Do not pipe remote curl or wget downloads directly into a shell. Download, verify SHA-256 checksum or signature, and then execute."
+    pattern-regex: '(?i)\b(?:curl|wget)\b[^|\n;]*\|\s*(?:sudo\s+)?(?:env\s+)?(?:/usr/bin/|/bin/)?(?:sh|bash|dash|zsh)\b'
+    metadata:
+      license: Public-Domain
+      standard: NIST SP 800-218 v1.1
+      practices:
+        - PW.4
+        - PS.1
+      scar_id: SCAR-PACK-NIST-SSDF-0007

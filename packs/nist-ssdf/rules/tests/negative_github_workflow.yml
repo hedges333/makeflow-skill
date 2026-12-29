@@ -1,0 +1,16 @@
+name: Negative Clean Supply-Chain Fixture
+on: [push]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@a5ac7e51b41094c92402da3b24376905380afc29 # v4.1.6
+      - uses: ./local/ci-helper
+      - name: Download and verify checksum
+        run: |
+          curl -fsSL https://example.org/archive.tar.gz -o archive.tar.gz
+          echo "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  archive.tar.gz" | sha256sum -c -

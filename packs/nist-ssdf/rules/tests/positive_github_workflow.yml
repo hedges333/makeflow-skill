@@ -1,0 +1,14 @@
+name: Positive Supply-Chain Violations Fixture
+on: [push]
+
+permissions: write-all
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@main
+      - name: Install tool via unverified pipe
+        run: curl -fsSL https://example.org/install.sh | sh
+      - name: Download without TLS validation
+        run: curl -k https://example.org/archive.tar.gz -o archive.tar.gz

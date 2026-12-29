@@ -1,0 +1,13 @@
+rules:
+  - id: nist-ssdf-disabled-integrity-verification
+    languages: [bash, dockerfile, yaml]
+    severity: ERROR
+    message: "NIST SSDF (SP 800-218 PW.4, PW.5): Do not disable TLS certificate, package integrity, or signature verification flags in build or CI scripts."
+    pattern-regex: '(?i)(?:\bcurl\b[^\n;|&]*(?:\s--insecure\b|(?-i:\s-[A-Za-z]*k[A-Za-z]*\b))|\bwget\b[^\n;|&]*\s--no-check-certificate\b|\bpip(?:3)?\b[^\n;|&]*\s--trusted-host\b|\bnpm\b[^\n;|&]*(?:strict-ssl[= ]false|--strict-ssl\s+false)|\bgit\b[^\n;|&]*http\.sslVerify(?:\s*=\s*|\s+)false\b|\bNODE_TLS_REJECT_UNAUTHORIZED\s*=\s*[''"]?0[''"]?|\bapt-get\b[^\n;|&]*\s--allow-unauthenticated\b|\brpm\b[^\n;|&]*\s--nosignature\b)'
+    metadata:
+      license: Public-Domain
+      standard: NIST SP 800-218 v1.1
+      practices:
+        - PW.4
+        - PW.5
+      scar_id: SCAR-PACK-NIST-SSDF-0007

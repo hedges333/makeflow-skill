@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-NIST-SSDF-0010",
+  "original_id": null,
+  "title": "Test Executable Code for Boundary Inputs and Authorization Denials",
+  "category": "TEST",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing unit and integration tests for parsers, APIs, guards, or access checks under NIST SSDF PW.8",
+  "wound": "Suites testing only valid inputs missed path traversal, malformed payloads, and broken denial paths in production.",
+  "trap": "Developers write happy-path assertions and assume invalid inputs reject cleanly without targeted negative tests.",
+  "circuit_breaker": "Stop before closing implementation if security boundaries lack negative tests asserting exact rejection reasons.",
+  "reflex": "Add hermetic boundary, fuzz, and negative authorization tests that assert exact denial codes and fail closed.",
+  "socratic_probe": "Do tests cover malformed inputs, path traversal, and unauthorized callers? Does every negative test assert the exact denial reason?",
+  "keywords": [
+    "security boundary testing",
+    "negative authorization tests",
+    "malformed input validation",
+    "hermetic security tests",
+    "ssdf executable testing",
+    "exact denial assertions"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "NIST SP 800-218 (SSDF v1.1) - Practice PW.8 (U.S. Government Public Domain, 17 U.S.C. 105)",
+  "reference_url": "https://csrc.nist.gov/pubs/sp/800/218/final",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

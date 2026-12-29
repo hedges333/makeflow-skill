@@ -1,0 +1,12 @@
+rules:
+  - id: nist-ssdf-overly-broad-ci-permissions
+    languages: [yaml]
+    severity: ERROR
+    message: "NIST SSDF (SP 800-218 PS.1): Replace 'permissions: write-all' with explicit least-privilege CI workflow token permissions."
+    pattern-regex: '(?m)^\s*permissions\s*:\s*[''"]?write-all[''"]?\s*(?:#.*)?$'
+    metadata:
+      license: Public-Domain
+      standard: NIST SP 800-218 v1.1
+      practices:
+        - PS.1
+      scar_id: SCAR-PACK-NIST-SSDF-0003
