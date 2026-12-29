@@ -267,6 +267,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-677: Replace hardcoded actions/setup-python@v5 and actions/cache@v4 assertions in tests/test_setup_venv.py with pinned major-version floor and 40-character lowercase SHA validation.
 - GH-692: Fix background-task and Target 90 finish audio alerts, add rolling JSONL alert logging, and flash the originating PTY.
 - GH-709: Disable the CI host pool with MAKEFLOW_NO_HOST_POOL, cap ParallelTestRunner worker threads to host pool size, and guard PTY flash reverse-video writes against SIGTERM races.
+- GH-780: Unify Target 50 autopilot arming via arm-autopilot before git commit. Remove late AUTOPILOT=1 arming, block bundled arm-autopilot commits, and sync docs and tests.
 
 ### Removed
 
