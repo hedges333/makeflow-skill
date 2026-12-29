@@ -23932,5 +23932,80 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-709",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/709",
+    "title": "Fix CI 2-worker host-pool throttling and LPT starvation in ParallelTestRunner",
+    "request": "Disable the CI host pool with MAKEFLOW_NO_HOST_POOL, cap ParallelTestRunner worker threads to host pool size, and fix the exposed SIGTERM race in terminal flash restore.",
+    "branch": "fix/709-ci-host-pool-lpt-starvation",
+    "subprojects": [
+      "root"
+    ],
+    "started_at": "2026-12-27T20:35:19Z",
+    "completed_at": "2026-12-29T02:50:19Z",
+    "commit_sha": "3e05b01a5c7954b5c2d1decafdfc839dd9f8fbd9",
+    "pr_number": 714,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/714",
+    "closes_issue": true,
+    "tests_added": 3,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 11,
+      "hit_calls": 10,
+      "zero_hit_calls": 1,
+      "hit_rate": 0.9091,
+      "zero_hit_rate": 0.0909,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0007",
+          "SCAR-CI-0001",
+          "SCAR-CI-0023",
+          "SCAR-LANG-PYTHON-SYS-0006",
+          "SCAR-TEST-0051"
+        ],
+        "returned_not_cited": [
+          "SCAR-ARCH-0005",
+          "SCAR-ARCH-0021",
+          "SCAR-ASYNC-0019",
+          "SCAR-CI-0004",
+          "SCAR-CI-0012",
+          "SCAR-CI-0024",
+          "SCAR-DB-0003",
+          "SCAR-DB-0005",
+          "SCAR-GENUI-0003",
+          "SCAR-GENUI-0005",
+          "SCAR-INV-0003",
+          "SCAR-LANG-DART-CI-0005",
+          "SCAR-LANG-DART-CI-0009",
+          "SCAR-LANG-DART-CI-0010",
+          "SCAR-LANG-DART-CI-0019",
+          "SCAR-SEC-0004",
+          "SCAR-STATE-0008",
+          "SCAR-TEST-0028"
+        ],
+        "cited_not_returned": [
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-ARCH-0024",
+          "SCAR-DOC-0016",
+          "SCAR-PROC-0108",
+          "SCAR-PROC-0159",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0050"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 5
+      },
+      "review_chat_templates": {
+        "total_checked": 3,
+        "conforming": 3,
+        "violations": 0
+      }
+    }
   }
 ]
