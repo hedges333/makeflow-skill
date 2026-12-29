@@ -94,6 +94,7 @@ HARNESS_INTERNAL_RELPATHS: FrozenSet[str] = frozenset({
     "scripts/workspace_mutex.py",
     "lib/active_state.py",
     "lib/alert_sound.py",
+    "lib/guards/alert_policy.py",
     "lib/approval_state.py",
     "lib/base_script.py",
     "lib/ci_polling.py",

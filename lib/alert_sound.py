@@ -1,48 +1,31 @@
-"""Cross-platform audio alert notification engine for Makeflow hooks (GH-641).
+"""Cross-platform audio alert playback, terminal flash, and CLI engine (GH-641, GH-783).
 
 Resolves bundled CC0 sounds, relative/tilde/absolute audio paths, and literal
 ``"bell"`` terminal fallback. Selects OS- and extension-safe audio players
-(restricting Linux ``aplay`` strictly to ``.wav`` files), spawns playback
-detached inside ``PreToolUse`` and ``Stop`` hooks without polluting stdout,
-and exposes a synchronous ``PlayAlertScript`` CLI for ``--test`` diagnostics.
+(restricting Linux ``aplay`` strictly to ``.wav`` files), emits visible
+multi-pulse signal-safe DEC reverse-video flashes on the originating PTY,
+appends bounded JSONL delivery logs, and exposes ``PlayAlertScript`` for
+``scripts/play_alert.py``. Holds zero workflow or transcript policy.
 """
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
 import time
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, TextIO, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, TextIO, Tuple
 
-from lib.active_state import (
-    ActiveStateStore,
-    FINISH_ALERT_PENDING_FILENAME,
-    atomic_write_text,
-)
+from lib.active_state import atomic_write_text
 from lib.base_script import BaseScript, SilentArgumentParser
 from lib.config import (
     DISABLE_ALERTS_ENV_VAR,
     PLUGIN_ROOT,
     expand_user_path,
-    find_state_dir,
-    is_ticket_active,
     load_notifications_bundle,
 )
 from lib.config.agent_paths import safe_abspath, safe_getcwd
-from lib.guards.turn_boundary import (
-    _is_planner_response_step,
-    _step_effective_index,
-    _unwrap_json_val,
-    is_human_user_input_step,
-    is_subagent_wakeup_step,
-    load_transcript_steps,
-    read_active_subagent,
-)
-from lib.hook_io import extract_hook_workspace_context
 
 BUNDLED_SOUNDS: Tuple[str, ...] = (
     "bell_hit",
@@ -59,52 +42,40 @@ _BUNDLED_SOUND_LOOKUP: Dict[str, str] = {
 
 _DISABLED_TOKENS = frozenset({"", "off", "none"})
 _SNDFILE_EXTENSIONS = frozenset({".wav", ".ogg", ".oga", ".flac", ".aiff"})
-_ASK_QUESTION_TOOL_NAMES = frozenset({"ask_question", "question"})
-_NORMAL_STOP_REASONS = frozenset({
-    "NO_TOOL_CALL",
-    "INJECTED_RESPONSE",
-    "TERMINAL_CUSTOM_HOOK",
-})
-_ERROR_STOP_REASONS = frozenset({
-    "ERROR",
-    "MAX_INVOCATIONS",
-    "MAX_FORCED_INVOCATIONS",
-    "MAX_TOKEN_BUDGET_EXCEEDED",
-})
 _SOUND_PATH_ENV_VAR = "MAKEFLOW_ALERT_SOUND_PATH"
 _DEV_TTY_PATH = "/dev/tty"
 _DISABLE_TERMINAL_TITLE_ENV_VAR = "MAKEFLOW_DISABLE_TERMINAL_TITLE"
 FLASH_REVERSE_ON = "\x1b[?5h"
 FLASH_REVERSE_OFF = "\x1b[?5l"
-DEFAULT_FLASH_DURATION_MS = 120
+DEFAULT_FLASH_DURATION_MS = 250
+DEFAULT_FLASH_PULSES = 3
+DEFAULT_FLASH_GAP_MS = 150
 _FLASH_PTY_ENV_VAR = "MAKEFLOW_FLASH_PTY_PATH"
 _FLASH_DURATION_ENV_VAR = "MAKEFLOW_FLASH_DURATION_MS"
+_FLASH_PULSES_ENV_VAR = "MAKEFLOW_FLASH_PULSES"
+_FLASH_GAP_ENV_VAR = "MAKEFLOW_FLASH_GAP_MS"
 ALERT_LOG_MAX_LINES = 500
 ALERT_LOG_TRIM_TO_LINES = 400
 ALERT_LOG_MAX_BYTES = 262_144
-_HUMAN_USER_INPUT_SOURCES = frozenset({"", "USER", "USER_EXPLICIT", "HUMAN"})
-_BACKGROUND_CAPABLE_TOOL_NAMES = frozenset({
-    "run_command",
-    "bash",
-    "shell",
-    "run_workflow",
-    "schedule",
-})
-_SYNC_COMMAND_PREFIX = "command exited with code "
-_TASK_ID_CHAR_CLASS = r"A-Za-z0-9_.:/-"
-_BACKGROUND_TASK_ID_RE = re.compile(
-    r"\A\s*Tool is running as a background task with task id:\s*"
-    r"([" + _TASK_ID_CHAR_CLASS + r"]+)",
-    re.IGNORECASE,
-)
+
 _FLASH_TERMINAL_SCRIPT = (
     "import os, signal, sys, time\n"
     "p = os.environ.get('MAKEFLOW_FLASH_PTY_PATH', '')\n"
-    "raw_ms = os.environ.get('MAKEFLOW_FLASH_DURATION_MS', '120') or '120'\n"
+    "raw_ms = os.environ.get('MAKEFLOW_FLASH_DURATION_MS', '250') or '250'\n"
+    "raw_pulses = os.environ.get('MAKEFLOW_FLASH_PULSES', '3') or '3'\n"
+    "raw_gap = os.environ.get('MAKEFLOW_FLASH_GAP_MS', '150') or '150'\n"
     "try:\n"
     "  ms = max(10.0, min(float(raw_ms), 2000.0))\n"
     "except ValueError:\n"
-    "  ms = 120.0\n"
+    "  ms = 250.0\n"
+    "try:\n"
+    "  pulses = max(1, min(int(raw_pulses), 5))\n"
+    "except ValueError:\n"
+    "  pulses = 3\n"
+    "try:\n"
+    "  gap_ms = max(10.0, min(float(raw_gap), 2000.0))\n"
+    "except ValueError:\n"
+    "  gap_ms = 150.0\n"
     "signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))\n"
     "signal.signal(signal.SIGINT, lambda *_: sys.exit(0))\n"
     "flags = os.O_WRONLY | getattr(os, 'O_NOCTTY', 0) | getattr(os, 'O_NONBLOCK', 0)\n"
@@ -118,8 +89,12 @@ _FLASH_TERMINAL_SCRIPT = (
     "  try:\n"
     "    if os.isatty(fd):\n"
     "      try:\n"
-    "        os.write(fd, b'\\x1b[?5h')\n"
-    "        time.sleep(ms / 1000.0)\n"
+    "        for i in range(pulses):\n"
+    "          os.write(fd, b'\\x1b[?5h')\n"
+    "          time.sleep(ms / 1000.0)\n"
+    "          os.write(fd, b'\\x1b[?5l')\n"
+    "          if i + 1 < pulses:\n"
+    "            time.sleep(gap_ms / 1000.0)\n"
     "      finally:\n"
     "        signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
     "        signal.signal(signal.SIGINT, signal.SIG_IGN)\n"
@@ -211,24 +186,51 @@ class PlaybackOutcome:
   flashed: bool = False
 
 
-def _is_alerts_disabled(env: Optional[Mapping[str, str]] = None) -> bool:
-  """Returns True when ``MAKEFLOW_DISABLE_ALERTS`` disables playback."""
+def is_alerts_disabled(env: Optional[Mapping[str, str]] = None) -> bool:
+  """Returns True when ``MAKEFLOW_DISABLE_ALERTS`` disables playback.
+
+  Args:
+    env: Optional environment mapping override. Defaults to ``os.environ``.
+
+  Returns:
+    True when ``MAKEFLOW_DISABLE_ALERTS`` is truthy, else False.
+  """
   source = os.environ if env is None else env
   raw = str(source.get(DISABLE_ALERTS_ENV_VAR, "") or "").strip().lower()
   return raw in ("1", "true", "yes", "on")
 
 
-def _is_terminal_flash_disabled(
+def _is_alerts_disabled(env: Optional[Mapping[str, str]] = None) -> bool:
+  """Internal alias for ``is_alerts_disabled``."""
+  return is_alerts_disabled(env=env)
+
+
+def is_terminal_flash_disabled(
     env: Optional[Mapping[str, str]] = None,
 ) -> bool:
-  """Returns True when alerts or terminal title/flash env vars suppress flashing."""
-  if _is_alerts_disabled(env):
+  """Returns True when alert or terminal title env vars suppress flashing.
+
+  Args:
+    env: Optional environment mapping override. Defaults to ``os.environ``.
+
+  Returns:
+    True when ``MAKEFLOW_DISABLE_ALERTS`` or
+    ``MAKEFLOW_DISABLE_TERMINAL_TITLE`` is truthy, else False.
+  """
+  if is_alerts_disabled(env):
     return True
   source = os.environ if env is None else env
   raw = (
       str(source.get(_DISABLE_TERMINAL_TITLE_ENV_VAR, "") or "").strip().lower()
   )
   return raw in ("1", "true", "yes", "on")
+
+
+def _is_terminal_flash_disabled(
+    env: Optional[Mapping[str, str]] = None,
+) -> bool:
+  """Internal alias for ``is_terminal_flash_disabled``."""
+  return is_terminal_flash_disabled(env=env)
 
 
 def resolve_alert_log_path(
@@ -283,7 +285,7 @@ def append_alert_log_entry(
   """
   if not log_path or not isinstance(log_path, str):
     return False
-  if _is_alerts_disabled(env):
+  if is_alerts_disabled(env):
     return False
   try:
     if os.path.isdir(log_path):
@@ -335,6 +337,8 @@ def append_alert_log_entry(
 def _build_flash_child_env(
     pty_path: str,
     duration_ms: int,
+    pulses: int = DEFAULT_FLASH_PULSES,
+    gap_ms: int = DEFAULT_FLASH_GAP_MS,
     base_env: Optional[Mapping[str, str]] = None,
 ) -> Dict[str, str]:
   """Builds a minimal allowlisted env dict for the detached flash child (SCAR-LANG-PYTHON-SYS-0003)."""
@@ -342,6 +346,8 @@ def _build_flash_child_env(
   child_env: Dict[str, str] = {
       _FLASH_PTY_ENV_VAR: pty_path,
       _FLASH_DURATION_ENV_VAR: str(max(10, min(int(duration_ms), 2000))),
+      _FLASH_PULSES_ENV_VAR: str(max(1, min(int(pulses), 5))),
+      _FLASH_GAP_ENV_VAR: str(max(10, min(int(gap_ms), 2000))),
   }
   path_val = source.get("PATH")
   if isinstance(path_val, str) and path_val:
@@ -353,21 +359,26 @@ def flash_terminal_detached(
     *,
     env: Optional[Mapping[str, str]] = None,
     duration_ms: int = DEFAULT_FLASH_DURATION_MS,
+    pulses: int = DEFAULT_FLASH_PULSES,
+    gap_ms: int = DEFAULT_FLASH_GAP_MS,
     pty_resolver: Optional[Callable[[], Optional[str]]] = None,
     popen_fn: Optional[Callable[..., Any]] = None,
     platform_name: Optional[str] = None,
 ) -> bool:
-  """Emits a detached DEC reverse-video visual bell pulse on the originating PTY.
+  """Emits a detached multi-pulse DEC reverse-video flash on the originating PTY.
 
   Resolves the outer ancestor PTY or ``/dev/tty`` inside the caller process,
   then spawns a detached Python child with an allowlisted minimal environment
-  that writes ``\\x1b[?5h``, sleeps ``duration_ms``, and restores ``\\x1b[?5l``
-  inside a ``finally`` block. Never writes escape bytes to ``stdout`` or
-  ``stderr`` and fails open silently when no PTY exists.
+  that writes ``pulses`` reverse-video pulses (``\\x1b[?5h`` / ``\\x1b[?5l``)
+  and restores ``\\x1b[?5l`` inside a signal-safe ``finally`` block. Never
+  writes escape bytes to ``stdout`` or ``stderr`` and fails open silently when
+  no PTY exists.
 
   Args:
     env: Optional environment mapping override.
     duration_ms: Reverse-video pulse duration in milliseconds (clamped 10..2000).
+    pulses: Number of reverse-video pulses to emit (clamped 1..5).
+    gap_ms: Normal-video gap between pulses in milliseconds (clamped 10..2000).
     pty_resolver: Optional callback replacing ``resolve_direct_pty_path``.
     popen_fn: Optional ``subprocess.Popen`` replacement for testing.
     platform_name: Optional platform string override for testing.
@@ -375,7 +386,7 @@ def flash_terminal_detached(
   Returns:
     True when the detached flash process was spawned, else False.
   """
-  if _is_terminal_flash_disabled(env):
+  if is_terminal_flash_disabled(env):
     return False
   try:
     if pty_resolver is not None:
@@ -387,7 +398,13 @@ def flash_terminal_detached(
     if not pty_path:
       return False
     launcher = subprocess.Popen if popen_fn is None else popen_fn
-    child_env = _build_flash_child_env(pty_path, duration_ms, base_env=env)
+    child_env = _build_flash_child_env(
+        pty_path,
+        duration_ms,
+        pulses=pulses,
+        gap_ms=gap_ms,
+        base_env=env,
+    )
     popen_kwargs: Dict[str, Any] = {
         "stdin": subprocess.DEVNULL,
         "stdout": subprocess.DEVNULL,
@@ -413,26 +430,31 @@ def flash_terminal_sync(
     *,
     env: Optional[Mapping[str, str]] = None,
     duration_ms: int = DEFAULT_FLASH_DURATION_MS,
+    pulses: int = DEFAULT_FLASH_PULSES,
+    gap_ms: int = DEFAULT_FLASH_GAP_MS,
     pty_resolver: Optional[Callable[[], Optional[str]]] = None,
     write_fn: Optional[Callable[[str, str], bool]] = None,
     sleep_fn: Optional[Callable[[float], None]] = None,
 ) -> bool:
-  """Emits a synchronous DEC reverse-video pulse for interactive ``--test`` diagnostics.
+  """Emits a synchronous multi-pulse DEC reverse-video flash for ``--test`` diagnostics.
 
-  Always writes ``\\x1b[?5l`` inside a ``finally`` block after enabling reverse
-  video so an interrupted flash never leaves the terminal inverted.
+  Always restores normal video (``\\x1b[?5l``) inside a ``finally`` block when
+  reverse video is active so an interrupted flash never leaves the terminal
+  inverted.
 
   Args:
     env: Optional environment mapping override.
     duration_ms: Reverse-video pulse duration in milliseconds (clamped 10..2000).
+    pulses: Number of reverse-video pulses to emit (clamped 1..5).
+    gap_ms: Normal-video gap between pulses in milliseconds (clamped 10..2000).
     pty_resolver: Optional callback replacing ``resolve_direct_pty_path``.
     write_fn: Optional direct-PTY writer replacing ``write_escape_to_pty``.
     sleep_fn: Optional sleep function replacing ``time.sleep``.
 
   Returns:
-    True when the pulse started and completed on a valid PTY, else False.
+    True when the flash sequence started and completed on a valid PTY, else False.
   """
-  if _is_terminal_flash_disabled(env):
+  if is_terminal_flash_disabled(env):
     return False
   try:
     if pty_resolver is not None:
@@ -450,13 +472,24 @@ def flash_terminal_sync(
     else:
       writer = write_fn
     sleeper = time.sleep if sleep_fn is None else sleep_fn
-    if not writer(pty_path, FLASH_REVERSE_ON):
-      return False
-    clamped_s = max(10.0, min(float(duration_ms), 2000.0)) / 1000.0
+    clamped_on_s = max(10.0, min(float(duration_ms), 2000.0)) / 1000.0
+    clamped_gap_s = max(10.0, min(float(gap_ms), 2000.0)) / 1000.0
+    clamped_pulses = max(1, min(int(pulses), 5))
+
+    inverted = False
     try:
-      sleeper(clamped_s)
+      for idx in range(clamped_pulses):
+        if not writer(pty_path, FLASH_REVERSE_ON):
+          return idx > 0
+        inverted = True
+        sleeper(clamped_on_s)
+        writer(pty_path, FLASH_REVERSE_OFF)
+        inverted = False
+        if idx + 1 < clamped_pulses:
+          sleeper(clamped_gap_s)
     finally:
-      writer(pty_path, FLASH_REVERSE_OFF)
+      if inverted:
+        writer(pty_path, FLASH_REVERSE_OFF)
     return True
   except OSError:
     return False
@@ -818,7 +851,7 @@ def play_alert_detached(
   Returns:
     ``PlaybackOutcome`` reporting whether detached playback started.
   """
-  if target.kind == "disabled" or _is_alerts_disabled(env):
+  if target.kind == "disabled" or is_alerts_disabled(env):
     return PlaybackOutcome(
         played=False, backend="", resolved_path=target.path, reason="disabled"
     )
@@ -932,7 +965,7 @@ def play_alert_sync(
     return PlaybackOutcome(
         played=False, backend="", resolved_path=target.path, reason="disabled"
     )
-  if _is_alerts_disabled(env):
+  if is_alerts_disabled(env):
     return PlaybackOutcome(
         played=False,
         backend="",
@@ -1010,773 +1043,6 @@ def play_alert_sync(
         resolved_path=target.path,
         reason="playback_failed",
     )
-
-
-def write_finish_alert_marker(state_dir: str, ticket_id: str = "") -> bool:
-  """Atomically writes the one-shot Target 90 completion alert marker.
-
-  Records ``.workflow/state/.finish_alert_pending`` so the closing Target 90
-  ``Stop`` hook plays ``notifications.finishSoundFile`` once even after
-  ``active_target.json`` transitions to ``COMPLETE``.
-
-  Args:
-    state_dir: Path to the ``.workflow/state`` directory.
-    ticket_id: Optional completed ticket identifier.
-
-  Returns:
-    True when the marker file was written, else False.
-  """
-  if not state_dir or not isinstance(state_dir, str):
-    return False
-  marker_path = os.path.join(state_dir, FINISH_ALERT_PENDING_FILENAME)
-  payload = {
-      "ticketId": str(ticket_id or "").strip(),
-      "createdAt": datetime.now(timezone.utc).isoformat(),
-  }
-  try:
-    atomic_write_text(marker_path, json.dumps(payload, sort_keys=True) + "\n")
-    return True
-  except OSError:
-    return False
-
-
-def consume_finish_alert_marker(state_dir: str) -> Optional[Dict[str, Any]]:
-  """Atomically consumes the one-shot Target 90 completion alert marker.
-
-  Reads marker metadata and unlinks ``.finish_alert_pending`` so only the
-  single hook process that wins the unlink plays the completion sound.
-
-  Args:
-    state_dir: Path to the ``.workflow/state`` directory.
-
-  Returns:
-    Parsed marker dictionary when this caller consumed the marker, else ``None``.
-  """
-  if not state_dir or not isinstance(state_dir, str):
-    return None
-  marker_path = os.path.join(state_dir, FINISH_ALERT_PENDING_FILENAME)
-  if not os.path.isfile(marker_path):
-    return None
-  data: Dict[str, Any] = {}
-  try:
-    with open(marker_path, "r", encoding="utf-8") as fh:
-      parsed = json.load(fh)
-    if isinstance(parsed, dict):
-      data = parsed
-  except (OSError, ValueError, TypeError):
-    data = {}
-  try:
-    os.unlink(marker_path)
-  except FileNotFoundError:
-    return None
-  except OSError:
-    return None
-  return data
-
-
-def _resolve_hook_state_dir(payload: Mapping[str, Any]) -> Tuple[List[str], str]:
-  """Extracts workspace paths and existing state directory from a hook payload."""
-  workspace_paths, artifact_dir = extract_hook_workspace_context(payload)
-  if not workspace_paths:
-    raw_cwd = payload.get("cwd")
-    if isinstance(raw_cwd, str) and raw_cwd.strip():
-      workspace_paths = [raw_cwd.strip()]
-  state_dir = find_state_dir(workspace_paths, artifact_dir)
-  return workspace_paths, state_dir
-
-
-def _is_subagent_stop_payload(payload: Mapping[str, Any]) -> bool:
-  """Returns True when Stop payload metadata explicitly identifies a child subagent."""
-  if payload.get("isSubagent") is True:
-    return True
-  for key in ("parentConversationId", "subagentType", "parentId"):
-    val = payload.get(key)
-    if isinstance(val, str) and val.strip():
-      return True
-  return False
-
-
-def _is_human_operator_input_step(step: Any) -> bool:
-  """Returns True when a transcript step represents explicit human operator input."""
-  if not is_human_user_input_step(step):
-    return False
-  source = str(step.get("source") or "").strip().upper()
-  return source in _HUMAN_USER_INPUT_SOURCES
-
-
-def _strip_tool_result_headers(content: str) -> str:
-  """Strips leading Antigravity timestamp headers from tool response text."""
-  lines = content.splitlines()
-  idx = 0
-  while idx < len(lines):
-    line = lines[idx].strip()
-    if not line or line.startswith(("Created At:", "Completed At:")):
-      idx += 1
-      continue
-    break
-  return "\n".join(lines[idx:]).strip()
-
-
-def _task_id_mentioned_in_text(task_id: str, text: str) -> bool:
-  """Returns True when ``task_id`` appears as a bounded identifier token in ``text``."""
-  if not task_id or not text:
-    return False
-  pattern = (
-      r"(?<!["
-      + _TASK_ID_CHAR_CLASS
-      + r"])"
-      + re.escape(task_id)
-      + r"(?!["
-      + _TASK_ID_CHAR_CLASS
-      + r"])"
-  )
-  return bool(re.search(pattern, text))
-
-
-def _has_pending_background_task(
-    steps: Sequence[Dict[str, Any]], last_human_idx: int
-) -> bool:
-  """Returns True when the current turn has an unresolved background run_command task."""
-  seen_tool_batch = False
-  batch_has_bg_capable = False
-  pending_bg_tasks: Set[str] = set()
-
-  for step in steps[last_human_idx + 1 :]:
-    if not isinstance(step, dict):
-      continue
-    step_type = str(step.get("type") or "").strip()
-
-    if _is_planner_response_step(step):
-      tool_calls = step.get("tool_calls")
-      if isinstance(tool_calls, list) and tool_calls:
-        seen_tool_batch = True
-        batch_has_bg_capable = False
-        for tc in tool_calls:
-          if not isinstance(tc, dict):
-            continue
-          t_name = str(_unwrap_json_val(tc.get("name") or "")).strip()
-          if t_name.lower() in _BACKGROUND_CAPABLE_TOOL_NAMES:
-            batch_has_bg_capable = True
-          if t_name == "manage_task":
-            raw_args = _unwrap_json_val(tc.get("args"))
-            if isinstance(raw_args, dict):
-              action = str(
-                  _unwrap_json_val(
-                      raw_args.get("Action") or raw_args.get("action") or ""
-                  )
-              ).strip().lower()
-              task_id = str(
-                  _unwrap_json_val(
-                      raw_args.get("TaskId") or raw_args.get("taskId") or ""
-                  )
-              ).strip()
-              if action == "kill" and task_id:
-                pending_bg_tasks.discard(task_id)
-      continue
-
-    if is_subagent_wakeup_step(step):
-      raw_content = _unwrap_json_val(step.get("content"))
-      text = (
-          raw_content
-          if isinstance(raw_content, str)
-          else str(raw_content or "")
-      )
-      for tid in list(pending_bg_tasks):
-        if _task_id_mentioned_in_text(tid, text):
-          pending_bg_tasks.discard(tid)
-      continue
-
-    if step_type in ("USER_INPUT", "SYSTEM_MESSAGE"):
-      continue
-
-    if seen_tool_batch and not batch_has_bg_capable:
-      continue
-    raw_content = _unwrap_json_val(step.get("content"))
-    text = (
-        raw_content if isinstance(raw_content, str) else str(raw_content or "")
-    )
-    body = _strip_tool_result_headers(text)
-    if not body or body.lower().startswith(_SYNC_COMMAND_PREFIX):
-      continue
-    match = _BACKGROUND_TASK_ID_RE.match(body)
-    if match:
-      pending_bg_tasks.add(match.group(1))
-
-  return bool(pending_bg_tasks)
-
-
-def _is_subagent_active_for_stop(
-    payload: Mapping[str, Any], state_dir: str
-) -> bool:
-  """Returns True when ``Stop`` belongs to an active subagent or pending subagent wait.
-
-  Suppresses both:
-  1. Child subagent ``Stop`` events where ``conversationId`` or
-     ``transcriptPath`` differs from ``active_subagent.json`` supervisor fields.
-  2. Supervisor ``Stop`` yields while ``active_subagent.json`` exists and no
-     subsequent subagent wakeup step has appeared in the supervisor transcript.
-
-  Args:
-    payload: Antigravity ``Stop`` hook JSON dictionary.
-    state_dir: Resolved ``.workflow/state`` directory path.
-
-  Returns:
-    True when audio alerts must stay silent due to an active subagent.
-  """
-  if not state_dir:
-    return False
-  active = read_active_subagent(state_dir)
-  if active is None:
-    return False
-
-  caller_cid = str(payload.get("conversationId") or "").strip()
-  sup_cid = str(active.get("supervisorConversationId") or "").strip()
-  if caller_cid and sup_cid and caller_cid != sup_cid:
-    return True
-
-  payload_tr = str(payload.get("transcriptPath") or "").strip()
-  sup_tr = str(active.get("transcriptPath") or "").strip()
-  if payload_tr and sup_tr:
-    if os.path.normpath(safe_abspath(payload_tr)) != os.path.normpath(
-        safe_abspath(sup_tr)
-    ):
-      return True
-
-  transcript_path = sup_tr or payload_tr
-  raw_disp = active.get("dispatchedStepIdx", -1)
-  dispatched_idx = (
-      raw_disp
-      if isinstance(raw_disp, int) and not isinstance(raw_disp, bool)
-      else -1
-  )
-  if transcript_path and os.path.isfile(transcript_path):
-    for idx, step in enumerate(load_transcript_steps(transcript_path)):
-      if not isinstance(step, dict):
-        continue
-      if _step_effective_index(step, idx) <= dispatched_idx:
-        continue
-      if is_subagent_wakeup_step(step):
-        return False
-  return True
-
-
-def _transcript_stop_suppression_reason(payload: Mapping[str, Any]) -> str:
-  """Returns a suppression reason when the Stop transcript must remain silent.
-
-  Inspects ``payload["transcriptPath"]`` when it points to a readable,
-  non-empty JSONL transcript file:
-  1. Suppresses with ``"non_human_transcript"`` when the transcript contains
-     zero human operator ``USER_INPUT`` steps (silencing post-wakeup subagent
-     Stop races and untracked non-phase subagents).
-  2. Suppresses with ``"workflow_finish_step"`` when the final
-     ``PLANNER_RESPONSE`` step invoked the ``finish`` tool (silencing
-     ``run_workflow`` child workers regardless of ``terminationReason``).
-  3. Suppresses with ``"pending_background_task"`` when any background
-     ``run_command`` task ID emitted in the current turn lacks a subsequent
-     completion ``SYSTEM_MESSAGE`` or explicit ``manage_task`` kill.
-
-  Args:
-    payload: Antigravity ``Stop`` hook JSON dictionary.
-
-  Returns:
-    Non-empty skip reason string when playback must be suppressed, else ``""``.
-  """
-  raw_path = payload.get("transcriptPath")
-  transcript_path = raw_path.strip() if isinstance(raw_path, str) else ""
-  if not transcript_path or not os.path.isfile(transcript_path):
-    return ""
-
-  steps = load_transcript_steps(transcript_path)
-  if not steps:
-    return ""
-
-  last_human_idx = -1
-  for idx, step in enumerate(steps):
-    if _is_human_operator_input_step(step):
-      last_human_idx = idx
-  if last_human_idx < 0:
-    return "non_human_transcript"
-
-  for step in reversed(steps[last_human_idx + 1 :]):
-    if not _is_planner_response_step(step):
-      continue
-    tool_calls = step.get("tool_calls")
-    if isinstance(tool_calls, list):
-      for tc in tool_calls:
-        if not isinstance(tc, dict):
-          continue
-        name = str(_unwrap_json_val(tc.get("name") or "")).strip()
-        if name == "finish":
-          return "workflow_finish_step"
-    break
-
-  if _has_pending_background_task(steps, last_human_idx):
-    return "pending_background_task"
-
-  return ""
-
-
-def _load_state_ticket_and_target(
-    state_dir: str, fallback_ticket_id: str = ""
-) -> Tuple[str, str]:
-  """Reads canonical ticketId and target from active_target.json fail-open."""
-  ticket_id = str(fallback_ticket_id or "").strip()
-  target = ""
-  if state_dir and os.path.isdir(state_dir):
-    try:
-      active_state = ActiveStateStore(state_dir).load()
-      if active_state is not None:
-        if not ticket_id:
-          ticket_id = active_state.ticket_id
-        target = active_state.target
-    except (OSError, ValueError, TypeError):
-      pass
-  return ticket_id, target
-
-
-def _log_alert_evaluation(
-    *,
-    hook: str,
-    payload: Mapping[str, Any],
-    result: Mapping[str, Any],
-    outcome: PlaybackOutcome,
-    workspace_paths: Sequence[str],
-    state_dir: str,
-    log_path: str,
-    tool_name: str = "",
-    ticket_id_override: str = "",
-    env: Optional[Mapping[str, str]] = None,
-) -> None:
-  """Appends one structured JSONL alert evaluation record fail-open."""
-  if not log_path or _is_alerts_disabled(env):
-    return
-  ticket_id, target = _load_state_ticket_and_target(
-      state_dir, fallback_ticket_id=ticket_id_override
-  )
-  record = {
-      "timestamp": datetime.now(timezone.utc).isoformat(),
-      "hook": hook,
-      "ticketId": ticket_id,
-      "workspace": workspace_paths[0] if workspace_paths else "",
-      "conversationId": str(payload.get("conversationId") or "").strip(),
-      "target": target,
-      "toolName": tool_name,
-      "decision": str(result.get("decision") or "").strip().lower(),
-      "terminationReason": str(payload.get("terminationReason") or "").strip(),
-      "fullyIdle": payload.get("fullyIdle"),
-      "played": bool(outcome.played),
-      "backend": outcome.backend,
-      "flashed": bool(outcome.flashed),
-      "reason": outcome.reason,
-  }
-  append_alert_log_entry(log_path, record, env=env)
-
-
-def maybe_play_pre_tool_alert(
-    payload: Any,
-    result: Any,
-    *,
-    env: Optional[Mapping[str, str]] = None,
-    agent: Optional[str] = None,
-    home_dir: Optional[str] = None,
-    plugin_root: Optional[str] = None,
-    which_fn: Optional[Callable[[str], Optional[str]]] = None,
-    popen_fn: Optional[Callable[..., Any]] = None,
-    tty_writer: Optional[Callable[[bytes], bool]] = None,
-    pty_resolver: Optional[Callable[[], Optional[str]]] = None,
-    flash_fn: Optional[Callable[[], bool]] = None,
-) -> PlaybackOutcome:
-  """Evaluates ``PreToolUse`` alert gates and spawns detached playback when warranted.
-
-  Plays only when ``notifications.onAskQuestion`` is True and either:
-  - The tool is ``ask_question`` (or ``question``) with final decision ``"allow"``.
-  - Any guarded tool returns final decision ``"ask"`` or ``"force_ask"``.
-  Never plays on ``"deny"``, speculative ``readOnly``/``checkOnly`` checks, or
-  inactive tickets when ``activeTicketOnly`` is True. Triggers a detached
-  terminal flash when ``played`` and ``notifications.flashTerminal`` are True,
-  and appends a rolling JSONL log entry when ``notifications.logFile`` is set.
-
-  Args:
-    payload: Decoded Antigravity ``PreToolUse`` hook payload dictionary.
-    result: Final hook decision dictionary emitted by ``evaluate_tool_call()``.
-    env: Optional environment mapping override.
-    agent: Optional agent profile name override.
-    home_dir: Optional home directory override.
-    plugin_root: Optional Makeflow plugin root override.
-    which_fn: Optional ``shutil.which`` override for testing.
-    popen_fn: Optional ``subprocess.Popen`` override for testing.
-    tty_writer: Optional ``/dev/tty`` writer override for testing.
-    pty_resolver: Optional direct PTY resolver override for testing.
-    flash_fn: Optional terminal flash callback override for testing.
-
-  Returns:
-    ``PlaybackOutcome`` indicating whether detached playback and flash started.
-  """
-  if not isinstance(payload, dict) or not isinstance(result, dict):
-    return PlaybackOutcome(
-        played=False, backend="", resolved_path="", reason="invalid_payload"
-    )
-  if bool(payload.get("readOnly") or payload.get("checkOnly")):
-    return PlaybackOutcome(
-        played=False, backend="", resolved_path="", reason="read_only"
-    )
-  if _is_alerts_disabled(env):
-    return PlaybackOutcome(
-        played=False, backend="", resolved_path="", reason="disabled_by_env"
-    )
-
-  decision = str(result.get("decision") or "").strip().lower()
-  raw_tc = payload.get("toolCall")
-  tool_name = (
-      str(raw_tc.get("name") or "").strip() if isinstance(raw_tc, dict) else ""
-  )
-  is_ask_tool = tool_name in _ASK_QUESTION_TOOL_NAMES
-  is_confirmation_gate = decision in ("ask", "force_ask")
-
-  if decision == "deny":
-    outcome = PlaybackOutcome(
-        played=False, backend="", resolved_path="", reason="denied"
-    )
-    if is_ask_tool:
-      workspace_paths, state_dir = _resolve_hook_state_dir(payload)
-      bundle = load_notifications_bundle(
-          {"workspacePaths": workspace_paths},
-          agent=agent,
-          home_dir=home_dir,
-          plugin_root=plugin_root,
-          env=env,
-      )
-      log_path = resolve_alert_log_path(
-          bundle.config.get("logFile", ""),
-          base_dir=bundle.log_base_dir,
-          home_dir=home_dir,
-          workspace_dir=workspace_paths[0] if workspace_paths else None,
-      )
-      _log_alert_evaluation(
-          hook="PreToolUse",
-          payload=payload,
-          result=result,
-          outcome=outcome,
-          workspace_paths=workspace_paths,
-          state_dir=state_dir,
-          log_path=log_path,
-          tool_name=tool_name,
-          env=env,
-      )
-    return outcome
-
-  is_allowed_ask_question = is_ask_tool and decision == "allow"
-  if not (is_allowed_ask_question or is_confirmation_gate):
-    return PlaybackOutcome(
-        played=False, backend="", resolved_path="", reason="not_prompting_user"
-    )
-
-  workspace_paths, state_dir = _resolve_hook_state_dir(payload)
-  bundle = load_notifications_bundle(
-      {"workspacePaths": workspace_paths},
-      agent=agent,
-      home_dir=home_dir,
-      plugin_root=plugin_root,
-      env=env,
-  )
-  notif_cfg = bundle.config
-  log_path = resolve_alert_log_path(
-      notif_cfg.get("logFile", ""),
-      base_dir=bundle.log_base_dir,
-      home_dir=home_dir,
-      workspace_dir=workspace_paths[0] if workspace_paths else None,
-  )
-
-  def _finish(out: PlaybackOutcome) -> PlaybackOutcome:
-    _log_alert_evaluation(
-        hook="PreToolUse",
-        payload=payload,
-        result=result,
-        outcome=out,
-        workspace_paths=workspace_paths,
-        state_dir=state_dir,
-        log_path=log_path,
-        tool_name=tool_name,
-        env=env,
-    )
-    return out
-
-  if not notif_cfg.get("onAskQuestion", True):
-    return _finish(
-        PlaybackOutcome(
-            played=False, backend="", resolved_path="", reason="on_ask_disabled"
-        )
-    )
-  if notif_cfg.get("activeTicketOnly", True) and not is_ticket_active(state_dir):
-    return _finish(
-        PlaybackOutcome(
-            played=False,
-            backend="",
-            resolved_path="",
-            reason="no_active_ticket",
-        )
-    )
-
-  target = resolve_sound_target(
-      notif_cfg.get("soundFile", ""),
-      base_dir=bundle.sound_base_dir,
-      plugin_root=plugin_root,
-      home_dir=home_dir,
-      workspace_dir=workspace_paths[0] if workspace_paths else None,
-  )
-  outcome = play_alert_detached(
-      target,
-      env=env,
-      which_fn=which_fn,
-      popen_fn=popen_fn,
-      tty_writer=tty_writer,
-  )
-  flashed = False
-  if outcome.played and notif_cfg.get("flashTerminal", True):
-    try:
-      flashed = (
-          bool(flash_fn())
-          if flash_fn is not None
-          else flash_terminal_detached(
-              env=env,
-              pty_resolver=pty_resolver,
-              popen_fn=popen_fn,
-          )
-      )
-    except Exception:  # pylint: disable=broad-except
-      flashed = False
-  if flashed:
-    outcome = PlaybackOutcome(
-        played=outcome.played,
-        backend=outcome.backend,
-        resolved_path=outcome.resolved_path,
-        reason=outcome.reason,
-        flashed=True,
-    )
-  return _finish(outcome)
-
-
-def maybe_play_stop_alert(
-    payload: Any,
-    result: Any,
-    *,
-    env: Optional[Mapping[str, str]] = None,
-    agent: Optional[str] = None,
-    home_dir: Optional[str] = None,
-    plugin_root: Optional[str] = None,
-    which_fn: Optional[Callable[[str], Optional[str]]] = None,
-    popen_fn: Optional[Callable[..., Any]] = None,
-    tty_writer: Optional[Callable[[bytes], bool]] = None,
-    pty_resolver: Optional[Callable[[], Optional[str]]] = None,
-    flash_fn: Optional[Callable[[], bool]] = None,
-) -> PlaybackOutcome:
-  """Evaluates ``Stop`` hook alert gates and spawns detached playback when warranted.
-
-  Requires every precondition:
-  1. Final hook decision is ``"allow"`` (never ``"continue"``).
-  2. ``fullyIdle`` is ``True``.
-  3. ``terminationReason`` is a normal human-facing stop (excluding
-     ``"USER_CANCELED"`` and ``"TERMINAL_STEP_TYPE"``) or an error/limit stop.
-  4. No subagent payload markers or active subagent wait exist.
-  5. When ``transcriptPath`` is readable and non-empty, it contains at least one
-     human operator ``USER_INPUT`` step, the final ``PLANNER_RESPONSE`` step in
-     the current turn did not invoke ``finish``, and no background
-     ``run_command`` task ID in the current turn remains unresolved.
-  6. Matching ``onStop`` (normal stop reasons) or ``onError`` (error/limit
-     stop reasons) toggle is True.
-  7. Either a one-shot Target 90 ``.finish_alert_pending`` marker is consumed
-     (playing ``notifications.finishSoundFile``) or an active ticket exists when
-     ``activeTicketOnly`` is True (playing ``notifications.soundFile``).
-
-  Args:
-    payload: Decoded Antigravity ``Stop`` hook payload dictionary.
-    result: Final hook decision dictionary emitted by ``evaluate_stop_hook()``.
-    env: Optional environment mapping override.
-    agent: Optional agent profile name override.
-    home_dir: Optional home directory override.
-    plugin_root: Optional Makeflow plugin root override.
-    which_fn: Optional ``shutil.which`` override for testing.
-    popen_fn: Optional ``subprocess.Popen`` override for testing.
-    tty_writer: Optional ``/dev/tty`` writer override for testing.
-    pty_resolver: Optional direct PTY resolver override for testing.
-    flash_fn: Optional terminal flash callback override for testing.
-
-  Returns:
-    ``PlaybackOutcome`` indicating whether detached playback and flash started.
-  """
-  if not isinstance(payload, dict) or not isinstance(result, dict):
-    return PlaybackOutcome(
-        played=False, backend="", resolved_path="", reason="invalid_payload"
-    )
-  if _is_alerts_disabled(env):
-    return PlaybackOutcome(
-        played=False, backend="", resolved_path="", reason="disabled_by_env"
-    )
-
-  workspace_paths, state_dir = _resolve_hook_state_dir(payload)
-  bundle = load_notifications_bundle(
-      {"workspacePaths": workspace_paths},
-      agent=agent,
-      home_dir=home_dir,
-      plugin_root=plugin_root,
-      env=env,
-  )
-  notif_cfg = bundle.config
-  log_path = resolve_alert_log_path(
-      notif_cfg.get("logFile", ""),
-      base_dir=bundle.log_base_dir,
-      home_dir=home_dir,
-      workspace_dir=workspace_paths[0] if workspace_paths else None,
-  )
-
-  def _finish(
-      out: PlaybackOutcome, *, ticket_id_override: str = ""
-  ) -> PlaybackOutcome:
-    _log_alert_evaluation(
-        hook="Stop",
-        payload=payload,
-        result=result,
-        outcome=out,
-        workspace_paths=workspace_paths,
-        state_dir=state_dir,
-        log_path=log_path,
-        ticket_id_override=ticket_id_override,
-        env=env,
-    )
-    return out
-
-  if str(result.get("decision") or "").strip().lower() != "allow":
-    return _finish(
-        PlaybackOutcome(
-            played=False,
-            backend="",
-            resolved_path="",
-            reason="decision_not_allow",
-        )
-    )
-  if payload.get("fullyIdle") is not True:
-    return _finish(
-        PlaybackOutcome(
-            played=False, backend="", resolved_path="", reason="not_fully_idle"
-        )
-    )
-
-  term_reason = str(payload.get("terminationReason") or "").strip()
-  if term_reason == "USER_CANCELED":
-    return _finish(
-        PlaybackOutcome(
-            played=False, backend="", resolved_path="", reason="user_canceled"
-        )
-    )
-  if term_reason in _NORMAL_STOP_REASONS:
-    toggle_key = "onStop"
-  elif term_reason in _ERROR_STOP_REASONS:
-    toggle_key = "onError"
-  else:
-    return _finish(
-        PlaybackOutcome(
-            played=False,
-            backend="",
-            resolved_path="",
-            reason="unrecognized_termination_reason",
-        )
-    )
-
-  if _is_subagent_stop_payload(payload):
-    return _finish(
-        PlaybackOutcome(
-            played=False,
-            backend="",
-            resolved_path="",
-            reason="subagent_payload",
-        )
-    )
-  if _is_subagent_active_for_stop(payload, state_dir):
-    return _finish(
-        PlaybackOutcome(
-            played=False, backend="", resolved_path="", reason="subagent_active"
-        )
-    )
-  transcript_skip = _transcript_stop_suppression_reason(payload)
-  if transcript_skip:
-    return _finish(
-        PlaybackOutcome(
-            played=False, backend="", resolved_path="", reason=transcript_skip
-        )
-    )
-
-  if not notif_cfg.get(toggle_key, True):
-    return _finish(
-        PlaybackOutcome(
-            played=False,
-            backend="",
-            resolved_path="",
-            reason=f"{toggle_key}_disabled",
-        )
-    )
-
-  finish_marker = (
-      consume_finish_alert_marker(state_dir)
-      if toggle_key == "onStop"
-      else None
-  )
-  marker_ticket_id = ""
-  if finish_marker is not None:
-    marker_ticket_id = str(finish_marker.get("ticketId") or "").strip()
-    raw_sound = notif_cfg.get("finishSoundFile", "")
-    effective_base_dir = bundle.finish_sound_base_dir
-  else:
-    if notif_cfg.get("activeTicketOnly", True) and not is_ticket_active(
-        state_dir
-    ):
-      return _finish(
-          PlaybackOutcome(
-              played=False,
-              backend="",
-              resolved_path="",
-              reason="no_active_ticket",
-          )
-      )
-    raw_sound = notif_cfg.get("soundFile", "")
-    effective_base_dir = bundle.sound_base_dir
-
-  target = resolve_sound_target(
-      raw_sound,
-      base_dir=effective_base_dir,
-      plugin_root=plugin_root,
-      home_dir=home_dir,
-      workspace_dir=workspace_paths[0] if workspace_paths else None,
-  )
-  outcome = play_alert_detached(
-      target,
-      env=env,
-      which_fn=which_fn,
-      popen_fn=popen_fn,
-      tty_writer=tty_writer,
-  )
-  flashed = False
-  if outcome.played and notif_cfg.get("flashTerminal", True):
-    try:
-      flashed = (
-          bool(flash_fn())
-          if flash_fn is not None
-          else flash_terminal_detached(
-              env=env,
-              pty_resolver=pty_resolver,
-              popen_fn=popen_fn,
-          )
-      )
-    except Exception:  # pylint: disable=broad-except
-      flashed = False
-  if flashed:
-    outcome = PlaybackOutcome(
-        played=outcome.played,
-        backend=outcome.backend,
-        resolved_path=outcome.resolved_path,
-        reason=outcome.reason,
-        flashed=True,
-    )
-  return _finish(outcome, ticket_id_override=marker_ticket_id)
 
 
 class PlayAlertScript(BaseScript):

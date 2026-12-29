@@ -16,7 +16,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | :--- | :--- |
 | [`lib/__init__.py`](lib/__init__.md) | Shared Makeflow Python library package (GH-169, SCAR-ARCH-0005). |
 | [`lib/active_state.py`](lib/active_state.md) | Canonical active workflow target state modeling and atomic persistence (GH-281). |
-| [`lib/alert_sound.py`](lib/alert_sound.md) | Cross-platform audio alert notification engine for Makeflow hooks (GH-641). |
+| [`lib/alert_sound.py`](lib/alert_sound.md) | Cross-platform audio alert playback, terminal flash, and CLI engine (GH-641, GH-783). |
 | [`lib/approval_state.py`](lib/approval_state.md) | Canonical JSON approval state modeling and atomic persistence (GH-388, GH-590). |
 | [`lib/base_script.py`](lib/base_script.md) | Reusable BaseScript template implementing the Template Method pattern (SCAR-ARCH-0005). |
 | [`lib/changelog.py`](lib/changelog.md) | Target 90 changelog bullet formatter, parser, validator, and updater (GH-228). |
@@ -63,6 +63,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/git_index.py`](lib/git_index.md) | Native Git plumbing helper for ephemeral GIT_INDEX_FILE seeding (GH-249). |
 | [`lib/gnu_make.py`](lib/gnu_make.md) | Shared GNU Make 3.81+ detection, gmake fallback, and install guidance (GH-401). |
 | [`lib/guards/__init__.py`](lib/guards/__init__.md) | Runtime safety, PreToolUse and Stop hooks, TDD anchoring, and static analysis guard subpackage (GH-317, GH-479). |
+| [`lib/guards/alert_policy.py`](lib/guards/alert_policy.md) | Hook alert notification policy and supervisor session ownership (GH-783). |
 | [`lib/guards/ast_scrub.py`](lib/guards/ast_scrub.md) | Structural AST scrubber gate (SCAR-AST-0001, SCAR-TEST-0045, SCAR-LANG-PYTHON-ARCH-0003, GH-56, GH-215, GH-693). |
 | [`lib/guards/db_safety.py`](lib/guards/db_safety.md) | Structured database connection-target extraction and safety evaluation (GH-384). |
 | [`lib/guards/fanout_guard.py`](lib/guards/fanout_guard.md) | Deterministic PreToolUse multi-agent fan-out guard for SCAR-TOOL-0025 (GH-658). |

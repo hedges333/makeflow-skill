@@ -275,6 +275,16 @@ def _resolve_workspace_paths(payload: Dict[str, Any]) -> Tuple[List[str], str]:
   return workspace_paths, artifact_dir
 
 
+def _refresh_supervisor_session(payload: Dict[str, Any], state_dir: str) -> None:
+  """Refreshes supervisorConversationId in active_target.json fail-open (GH-783)."""
+  try:
+    from lib.guards.alert_policy import refresh_supervisor_conversation_id
+
+    refresh_supervisor_conversation_id(payload, state_dir=state_dir)
+  except Exception:  # pylint: disable=broad-except
+    pass
+
+
 def _restore_active_ticket_title(state_dir: str) -> None:
   """Restores the active ticket terminal title via direct TTY, failing open on I/O errors."""
   try:
@@ -333,6 +343,7 @@ class PreInvocationScript(BaseScript):
       if not is_ticket_active(state_dir):
         return self._emit_empty()
 
+      _refresh_supervisor_session(payload, state_dir)
       _restore_active_ticket_title(state_dir)
 
       raw_transcript = payload.get("transcriptPath", "")

@@ -1128,14 +1128,21 @@ class TestAudioPlayerSelectionAndPlayback(unittest.TestCase):
   def test_flash_terminal_detached_and_sync_restore_video_and_isolate_env(
       self,
   ) -> None:
-    """Detached flash isolates child env and respects opt-outs; sync flash restores normal video in finally (GH-692)."""
+    """Detached flash isolates child env with multi-pulse defaults; sync flash emits 3 pulses and restores video in finally (GH-692, GH-783)."""
     from unittest import mock
     from lib.alert_sound import (
+        DEFAULT_FLASH_DURATION_MS,
+        DEFAULT_FLASH_GAP_MS,
+        DEFAULT_FLASH_PULSES,
         FLASH_REVERSE_OFF,
         FLASH_REVERSE_ON,
         flash_terminal_detached,
         flash_terminal_sync,
     )
+
+    self.assertEqual(DEFAULT_FLASH_DURATION_MS, 250)
+    self.assertEqual(DEFAULT_FLASH_PULSES, 3)
+    self.assertEqual(DEFAULT_FLASH_GAP_MS, 150)
 
     spawned = []
 
@@ -1167,7 +1174,7 @@ class TestAudioPlayerSelectionAndPlayback(unittest.TestCase):
     )
     self.assertEqual(spawned, [])
 
-    # 2. Spawns detached Python child with shell=False and allowlisted env (no secrets leaked)
+    # 2. Spawns detached Python child with shell=False and allowlisted multi-pulse env (no secrets leaked)
     ok = flash_terminal_detached(
         env={"PATH": "/usr/bin", "SUPER_SECRET_TOKEN": "shh-do-not-leak"},
         pty_resolver=lambda: "/dev/pts/7",
@@ -1183,9 +1190,40 @@ class TestAudioPlayerSelectionAndPlayback(unittest.TestCase):
     self.assertTrue(kwargs.get("start_new_session"))
     child_env = kwargs.get("env") or {}
     self.assertEqual(child_env.get("MAKEFLOW_FLASH_PTY_PATH"), "/dev/pts/7")
+    self.assertEqual(child_env.get("MAKEFLOW_FLASH_DURATION_MS"), "250")
+    self.assertEqual(child_env.get("MAKEFLOW_FLASH_PULSES"), "3")
+    self.assertEqual(child_env.get("MAKEFLOW_FLASH_GAP_MS"), "150")
     self.assertNotIn("SUPER_SECRET_TOKEN", child_env)
 
-    # 3. Sync flash always restores normal video (\x1b[?5l) inside finally even on interruption
+    # 3. Sync flash emits 3 pulses of 250ms with 150ms gaps (~1.05s total)
+    full_writes = []
+    full_sleeps = []
+
+    def _record_write(path: str, seq: str) -> bool:
+      full_writes.append((path, seq))
+      return True
+
+    ok_sync = flash_terminal_sync(
+        env={},
+        pty_resolver=lambda: "/dev/pts/7",
+        write_fn=_record_write,
+        sleep_fn=full_sleeps.append,
+    )
+    self.assertTrue(ok_sync)
+    self.assertEqual(
+        full_writes,
+        [
+            ("/dev/pts/7", FLASH_REVERSE_ON),
+            ("/dev/pts/7", FLASH_REVERSE_OFF),
+            ("/dev/pts/7", FLASH_REVERSE_ON),
+            ("/dev/pts/7", FLASH_REVERSE_OFF),
+            ("/dev/pts/7", FLASH_REVERSE_ON),
+            ("/dev/pts/7", FLASH_REVERSE_OFF),
+        ],
+    )
+    self.assertEqual(full_sleeps, [0.25, 0.15, 0.25, 0.15, 0.25])
+
+    # 4. Sync flash always restores normal video (\x1b[?5l) inside finally even on interruption
     writes = []
 
     def _fake_write(path: str, seq: str) -> bool:
@@ -1302,7 +1340,7 @@ class TestAudioPlayerSelectionAndPlayback(unittest.TestCase):
           break
       return buf.decode("utf-8", errors="replace")
 
-    # 1. Normal pulse emits FLASH_REVERSE_ON then FLASH_REVERSE_OFF
+    # 1. Normal multi-pulse emits 3 FLASH_REVERSE_ON pulses and restores FLASH_REVERSE_OFF
     master_fd, slave_fd = os.openpty()
     try:
       slave_name = os.ttyname(slave_fd)
@@ -1311,7 +1349,9 @@ class TestAudioPlayerSelectionAndPlayback(unittest.TestCase):
           env={
               "PATH": os.environ.get("PATH", ""),
               "MAKEFLOW_FLASH_PTY_PATH": slave_name,
-              "MAKEFLOW_FLASH_DURATION_MS": "25",
+              "MAKEFLOW_FLASH_DURATION_MS": "15",
+              "MAKEFLOW_FLASH_PULSES": "3",
+              "MAKEFLOW_FLASH_GAP_MS": "10",
           },
           capture_output=True,
           check=False,
@@ -1319,8 +1359,11 @@ class TestAudioPlayerSelectionAndPlayback(unittest.TestCase):
       )
       self.assertEqual(proc.returncode, 0, f"stderr={proc.stderr!r}")
       captured = _drain_pty(master_fd, FLASH_REVERSE_OFF)
-      self.assertIn(FLASH_REVERSE_ON, captured)
-      self.assertIn(FLASH_REVERSE_OFF, captured)
+      # Drain any remaining buffered pulses cleanly
+      captured += _drain_pty(master_fd, "", timeout=0.15)
+      self.assertEqual(captured.count(FLASH_REVERSE_ON), 3)
+      self.assertGreaterEqual(captured.count(FLASH_REVERSE_OFF), 3)
+      self.assertTrue(captured.endswith(FLASH_REVERSE_OFF))
       self.assertLess(
           captured.index(FLASH_REVERSE_ON), captured.index(FLASH_REVERSE_OFF)
       )
@@ -1466,6 +1509,95 @@ class TestAudioPlayerSelectionAndPlayback(unittest.TestCase):
     self.assertEqual(handlers.get(_signal.SIGINT), _signal.SIG_IGN)
     self.assertIn((_signal.SIGTERM, _signal.SIG_IGN), sig_calls)
     self.assertIn((_signal.SIGINT, _signal.SIG_IGN), sig_calls)
+
+  def test_alert_sound_module_holds_zero_workflow_or_transcript_policy(
+      self,
+  ) -> None:
+    """lib/alert_sound.py contains only playback/flash/logging/CLI and imports zero guard or hook modules (GH-783)."""
+    import ast
+    import lib.alert_sound as alert_sound
+
+    for removed_symbol in (
+        "maybe_play_pre_tool_alert",
+        "maybe_play_stop_alert",
+        "write_finish_alert_marker",
+        "consume_finish_alert_marker",
+        "_has_pending_background_task",
+        "_transcript_stop_suppression_reason",
+        "_is_subagent_active_for_stop",
+    ):
+      self.assertFalse(
+          hasattr(alert_sound, removed_symbol),
+          f"lib/alert_sound.py must not define workflow policy symbol {removed_symbol}",
+      )
+
+    src_path = os.path.join(_REPO_ROOT, "lib", "alert_sound.py")
+    with open(src_path, "r", encoding="utf-8") as fh:
+      tree = ast.parse(fh.read(), filename=src_path)
+    imported_modules = set()
+    for node in ast.walk(tree):
+      if isinstance(node, ast.Import):
+        for alias in node.names:
+          imported_modules.add(alias.name)
+      elif isinstance(node, ast.ImportFrom) and node.module:
+        imported_modules.add(node.module)
+    for mod in imported_modules:
+      self.assertFalse(
+          mod.startswith("lib.guards") or mod == "lib.hook_io",
+          f"lib/alert_sound.py must not import workflow/hook policy module {mod}",
+      )
+
+  def test_tests_package_init_sets_alert_and_terminal_title_disable_defaults(
+      self,
+  ) -> None:
+    """tests/__init__.py sets MAKEFLOW_DISABLE_ALERTS and MAKEFLOW_DISABLE_TERMINAL_TITLE via setdefault (GH-783)."""
+    import subprocess
+
+    init_path = os.path.join(_REPO_ROOT, "tests", "__init__.py")
+    self.assertTrue(
+        os.path.isfile(init_path),
+        "tests/__init__.py must exist for automatic unittest alert isolation",
+    )
+
+    scrubbed_env = {
+        k: v
+        for k, v in os.environ.items()
+        if k not in ("MAKEFLOW_DISABLE_ALERTS", "MAKEFLOW_DISABLE_TERMINAL_TITLE")
+    }
+    proc_default = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import os, tests; print(os.environ.get('MAKEFLOW_DISABLE_ALERTS', ''), os.environ.get('MAKEFLOW_DISABLE_TERMINAL_TITLE', ''))",
+        ],
+        cwd=_REPO_ROOT,
+        env=scrubbed_env,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=10,
+    )
+    self.assertEqual(proc_default.returncode, 0, proc_default.stderr)
+    self.assertEqual(proc_default.stdout.strip(), "1 1")
+
+    opt_in_env = dict(scrubbed_env)
+    opt_in_env["MAKEFLOW_DISABLE_ALERTS"] = "0"
+    opt_in_env["MAKEFLOW_DISABLE_TERMINAL_TITLE"] = "0"
+    proc_opt_in = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import os, tests; print(os.environ.get('MAKEFLOW_DISABLE_ALERTS', ''), os.environ.get('MAKEFLOW_DISABLE_TERMINAL_TITLE', ''))",
+        ],
+        cwd=_REPO_ROOT,
+        env=opt_in_env,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=10,
+    )
+    self.assertEqual(proc_opt_in.returncode, 0, proc_opt_in.stderr)
+    self.assertEqual(proc_opt_in.stdout.strip(), "0 0")
 
 
 if __name__ == "__main__":

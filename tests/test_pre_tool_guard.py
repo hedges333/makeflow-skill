@@ -8622,12 +8622,14 @@ class TestPreToolUseAlertNotifications(unittest.TestCase):
   def test_pre_tool_guard_registers_alert_sound_in_governance_and_harness_sets(
       self,
   ) -> None:
-    """lib/alert_sound.py is registered in GOVERNANCE_FILE_RELPATHS and HARNESS_INTERNAL_RELPATHS."""
+    """lib/alert_sound.py and lib/guards/alert_policy.py are registered in governance and harness sets."""
     from lib.guards.harness_boundary import HARNESS_INTERNAL_RELPATHS
     from lib.guards.pre_tool_guard import GOVERNANCE_FILE_RELPATHS
 
     self.assertIn("lib/alert_sound.py", GOVERNANCE_FILE_RELPATHS)
     self.assertIn("lib/alert_sound.py", HARNESS_INTERNAL_RELPATHS)
+    self.assertIn("lib/guards/alert_policy.py", GOVERNANCE_FILE_RELPATHS)
+    self.assertIn("lib/guards/alert_policy.py", HARNESS_INTERNAL_RELPATHS)
 
   def test_pre_tool_guard_plays_on_allowed_ask_question_and_force_ask_only(
       self,
@@ -8669,6 +8671,7 @@ class TestPreToolUseAlertNotifications(unittest.TestCase):
            mock.patch("lib.alert_sound.subprocess.Popen", side_effect=_fake_popen), \
            mock.patch("lib.alert_sound.sys.platform", "linux"), \
            mock.patch("lib.alert_sound._is_wsl", return_value=False), \
+           mock.patch("lib.guards.alert_policy.is_temporary_directory_name", return_value=False), \
            mock.patch.dict(
                os.environ,
                {
@@ -8801,6 +8804,7 @@ class TestPreToolUseAlertNotifications(unittest.TestCase):
            mock.patch("lib.alert_sound.subprocess.Popen", side_effect=_fake_popen), \
            mock.patch("lib.alert_sound.sys.platform", "linux"), \
            mock.patch("lib.alert_sound._is_wsl", return_value=False), \
+           mock.patch("lib.guards.alert_policy.is_temporary_directory_name", return_value=False), \
            mock.patch.dict(
                os.environ,
                {
@@ -8929,6 +8933,7 @@ class TestPreToolUseAlertNotifications(unittest.TestCase):
            mock.patch("lib.alert_sound.subprocess.Popen", side_effect=_fake_popen), \
            mock.patch("lib.alert_sound.sys.platform", "linux"), \
            mock.patch("lib.alert_sound._is_wsl", return_value=False), \
+           mock.patch("lib.guards.alert_policy.is_temporary_directory_name", return_value=False), \
            mock.patch.dict(
                os.environ,
                {
@@ -9020,8 +9025,8 @@ class TestPreToolUseAlertNotifications(unittest.TestCase):
       self.assertEqual(json.loads(out.getvalue()), {"decision": "allow"})
 
   def test_pre_tool_alert_logs_jsonl_and_flashes_terminal_on_ring(self):
-    """PreToolUse alert writes 14-field JSONL log record and flashes terminal on ring (GH-692)."""
-    from lib.alert_sound import maybe_play_pre_tool_alert
+    """PreToolUse alert writes 14-field JSONL log record and flashes terminal on ring (GH-692, GH-783)."""
+    from lib.guards.alert_policy import maybe_play_pre_tool_alert
 
     with tempfile.TemporaryDirectory() as tmpdir:
       sound_file = os.path.join(tmpdir, "ding.mp3")
@@ -9052,6 +9057,7 @@ class TestPreToolUseAlertNotifications(unittest.TestCase):
           which_fn=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None,
           popen_fn=lambda argv, **kw: spawned.append((argv, kw)),
           flash_fn=lambda: flashes.append("flash") or True,
+          is_temp_dir_fn=lambda _p: False,
       )
       self.assertTrue(outcome.played)
       self.assertTrue(outcome.flashed)
@@ -9067,6 +9073,147 @@ class TestPreToolUseAlertNotifications(unittest.TestCase):
       self.assertTrue(recs[0]["played"])
       self.assertTrue(recs[0]["flashed"])
       self.assertEqual(recs[0]["conversationId"], "pre-cid-1")
+
+  def test_pre_tool_guard_refreshes_supervisor_conversation_id_for_human_session_only(
+      self,
+  ):
+    """PreToolGuardScript refreshes supervisorConversationId on human USER_INPUT and ignores subagents/readOnly (GH-783)."""
+    import io
+    from lib.active_state import ActiveStateStore
+    from lib.guards.pre_tool_guard import PreToolGuardScript
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      ws_dir = self._make_active_workspace(tmpdir)
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      human_tr = os.path.join(ws_dir, "human.jsonl")
+      _write_transcript(
+          human_tr,
+          [
+              {
+                  "step_index": 0,
+                  "type": "USER_INPUT",
+                  "source": "USER_EXPLICIT",
+                  "content": "Start GH-783",
+              }
+          ],
+      )
+      sub_tr = os.path.join(ws_dir, "subagent.jsonl")
+      _write_transcript(
+          sub_tr,
+          [
+              {
+                  "step_index": 0,
+                  "type": "USER_INPUT",
+                  "source": "SYSTEM",
+                  "content": "Run critic review",
+              }
+          ],
+      )
+
+      # 1. readOnly check does not mutate active_target.json
+      out = io.StringIO()
+      rc = PreToolGuardScript().execute(
+          args=[],
+          stdin=io.StringIO(
+              json.dumps({
+                  "workspacePaths": [ws_dir],
+                  "conversationId": "conv-human-1",
+                  "transcriptPath": human_tr,
+                  "readOnly": True,
+                  "toolCall": {"name": "read_file", "args": {"Path": "README.md"}},
+              })
+          ),
+          stdout=out,
+          stderr=io.StringIO(),
+      )
+      self.assertEqual(rc, 0)
+      st = ActiveStateStore(state_dir).load()
+      self.assertIsNotNone(st)
+      assert st is not None
+      self.assertEqual(st.supervisor_conversation_id, "")
+
+      # 2. Normal human tool call records supervisorConversationId
+      out = io.StringIO()
+      rc = PreToolGuardScript().execute(
+          args=[],
+          stdin=io.StringIO(
+              json.dumps({
+                  "workspacePaths": [ws_dir],
+                  "conversationId": "conv-human-1",
+                  "transcriptPath": human_tr,
+                  "toolCall": {"name": "read_file", "args": {"Path": "README.md"}},
+              })
+          ),
+          stdout=out,
+          stderr=io.StringIO(),
+      )
+      self.assertEqual(rc, 0)
+      st = ActiveStateStore(state_dir).load()
+      assert st is not None
+      self.assertEqual(st.supervisor_conversation_id, "conv-human-1")
+
+      # 3. Child subagent tool call does not overwrite supervisorConversationId
+      out = io.StringIO()
+      rc = PreToolGuardScript().execute(
+          args=[],
+          stdin=io.StringIO(
+              json.dumps({
+                  "workspacePaths": [ws_dir],
+                  "conversationId": "conv-sub-99",
+                  "transcriptPath": sub_tr,
+                  "toolCall": {"name": "read_file", "args": {"Path": "README.md"}},
+              })
+          ),
+          stdout=out,
+          stderr=io.StringIO(),
+      )
+      self.assertEqual(rc, 0)
+      st = ActiveStateStore(state_dir).load()
+      assert st is not None
+      self.assertEqual(st.supervisor_conversation_id, "conv-human-1")
+
+  def test_pre_tool_alert_silences_temporary_workspace_without_playback_flash_or_log_writes(
+      self,
+  ):
+    """PreToolUse alert policy skips playback, flash, and alerts.log on temp workspaces even with empty env (GH-783)."""
+    from lib.guards.alert_policy import maybe_play_pre_tool_alert
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      sound_file = os.path.join(tmpdir, "ding.mp3")
+      with open(sound_file, "wb") as f:
+        f.write(b"ID3dummy")
+      log_file = os.path.join(tmpdir, "alerts.log")
+      ws_dir = self._make_active_workspace(
+          tmpdir,
+          config_obj={
+              "notifications": {
+                  "soundFile": sound_file,
+                  "logFile": log_file,
+                  "flashTerminal": True,
+              }
+          },
+      )
+      spawned = []
+      flashes = []
+      outcome = maybe_play_pre_tool_alert(
+          {
+              "workspacePaths": [ws_dir],
+              "conversationId": "pre-cid-tmp",
+              "toolCall": {"name": "ask_question", "args": {}},
+          },
+          {"decision": "allow"},
+          env={},
+          home_dir=tmpdir,
+          which_fn=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None,
+          popen_fn=lambda argv, **kw: spawned.append((argv, kw)),
+          flash_fn=lambda: flashes.append("flash") or True,
+      )
+      self.assertFalse(outcome.played)
+      self.assertFalse(outcome.flashed)
+      self.assertEqual(outcome.reason, "temporary_workspace")
+      self.assertEqual(spawned, [])
+      self.assertEqual(flashes, [])
+      self.assertFalse(os.path.exists(log_file))
 
   def test_pre_tool_guard_enforces_scar_tool_0025_fanout_confirmation(self):
     """GH-658: PreToolUse gates run_workflow and swarm on turn-local ask_question confirmation."""

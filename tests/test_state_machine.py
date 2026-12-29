@@ -5531,7 +5531,7 @@ class TestCanonicalJsonApprovalLifecycle(unittest.TestCase):
   def test_run_intake_gate_unlinks_stale_finish_alert_marker(self) -> None:
     """run_intake_gate removes any stale .finish_alert_pending marker on new ticket intake (GH-692 Round 1 NBO-1)."""
     from lib.active_state import FINISH_ALERT_PENDING_FILENAME
-    from lib.alert_sound import write_finish_alert_marker
+    from lib.guards.alert_policy import write_finish_alert_marker
     from lib.gates.intake_gates import IntakeGateRequest, run_intake_gate
 
     with (
@@ -5572,6 +5572,115 @@ class TestCanonicalJsonApprovalLifecycle(unittest.TestCase):
         )
       self.assertIsNone(failure)
       self.assertFalse(os.path.exists(marker_path))
+
+  def test_supervisor_conversation_id_persists_across_transitions_restore_and_finish(
+      self,
+  ) -> None:
+    """ActiveTargetState persists supervisorConversationId across transitions, restore, and make finish while resetting on T10 (GH-783)."""
+    from lib.active_state import (
+        ActiveStateStore,
+        ActiveTargetState,
+        FINISH_ALERT_PENDING_FILENAME,
+    )
+    from lib.gates.state_machine import (
+        RenderCardSpec,
+        _finalize_completed_ticket,
+        _persist_active_transition,
+        _restore_active_session_state,
+    )
+
+    with tempfile.TemporaryDirectory() as repo:
+      state_dir = os.path.join(repo, ".workflow", "state")
+      os.makedirs(state_dir)
+      _write_file(
+          os.path.join(state_dir, "10_ticket.json"),
+          json.dumps({"ticket_id": "GH-783", "title": "Alert policy"}) + "\n",
+      )
+
+      # 1. Round-trip ActiveTargetState with and without supervisorConversationId
+      empty_state = ActiveTargetState(
+          target="T10",
+          target_name="ticket-assigned",
+          status="ACTIVE",
+          ticket_id="GH-783",
+      )
+      self.assertNotIn("supervisorConversationId", empty_state.to_dict())
+
+      store = ActiveStateStore(state_dir)
+      store.save(
+          ActiveTargetState(
+              target="T15",
+              target_name="archaeology-verified",
+              previous_target="T10",
+              status="ACTIVE",
+              ticket_id="GH-783",
+              branch="feat/783-alerts",
+              supervisor_conversation_id="conv-sup-1",
+          )
+      )
+      loaded = store.load()
+      self.assertIsNotNone(loaded)
+      assert loaded is not None
+      self.assertEqual(loaded.supervisor_conversation_id, "conv-sup-1")
+      self.assertEqual(
+          loaded.to_dict().get("supervisorConversationId"), "conv-sup-1"
+      )
+
+      # 2. _persist_active_transition preserves supervisorConversationId across T15 -> T20
+      _persist_active_transition(
+          RenderCardSpec(
+              state_dir=state_dir,
+              active_target="T20",
+              previous_target="T15",
+              workspace_dir=repo,
+          ),
+          gate_key=None,
+          transcript_path="",
+      )
+      after_t20 = store.load()
+      self.assertIsNotNone(after_t20)
+      assert after_t20 is not None
+      self.assertEqual(after_t20.supervisor_conversation_id, "conv-sup-1")
+
+      # 3. _restore_active_session_state preserves supervisorConversationId
+      _restore_active_session_state(state_dir, "T20", repo)
+      after_restore = store.load()
+      self.assertIsNotNone(after_restore)
+      assert after_restore is not None
+      self.assertEqual(after_restore.supervisor_conversation_id, "conv-sup-1")
+
+      # 4. _finalize_completed_ticket preserves supervisorConversationId in active_target.json and finish marker
+      _finalize_completed_ticket(state_dir, repo, "T90")
+      after_finish = store.load()
+      self.assertIsNotNone(after_finish)
+      assert after_finish is not None
+      self.assertTrue(after_finish.is_complete())
+      self.assertEqual(after_finish.supervisor_conversation_id, "conv-sup-1")
+      with open(
+          os.path.join(state_dir, FINISH_ALERT_PENDING_FILENAME),
+          "r",
+          encoding="utf-8",
+      ) as fh:
+        marker_data = json.load(fh)
+      self.assertEqual(
+          marker_data.get("supervisorConversationId"), "conv-sup-1"
+      )
+
+      # 5. Fresh T10 transition resets supervisorConversationId so old ticket ownership never leaks
+      _persist_active_transition(
+          RenderCardSpec(
+              state_dir=state_dir,
+              active_target="T10",
+              previous_target="T00",
+              workspace_dir=repo,
+          ),
+          gate_key=None,
+          transcript_path="",
+      )
+      after_t10 = store.load()
+      self.assertIsNotNone(after_t10)
+      assert after_t10 is not None
+      self.assertEqual(after_t10.supervisor_conversation_id, "")
 
 
 if __name__ == "__main__":
