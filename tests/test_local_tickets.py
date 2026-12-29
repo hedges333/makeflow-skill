@@ -536,13 +536,23 @@ class TestLocalTickets(unittest.TestCase):
     )
     self.assertIsNotNone(test_idx, "Makefile must define test: target")
     prereqs = lines[test_idx][len("test:") :].strip().split()
+    body_idx = test_idx
+    body_prereqs = prereqs
+    if prereqs == ["_test-body"]:
+      delegated_idx = next(
+          (i for i, line in enumerate(lines) if line.startswith("_test-body:")),
+          None,
+      )
+      self.assertIsNotNone(delegated_idx, "Makefile must define _test-body: target")
+      body_idx = delegated_idx
+      body_prereqs = lines[delegated_idx][len("_test-body:") :].strip().split()
     self.assertEqual(
-        prereqs,
+        body_prereqs,
         ["test-static"],
         "Makefile test: target must depend solely on test-static",
     )
     recipe_lines = []
-    for line in lines[test_idx + 1 :]:
+    for line in lines[body_idx + 1 :]:
       if line.startswith("\t") or not line.strip() or line.lstrip().startswith("#"):
         recipe_lines.append(line)
       else:

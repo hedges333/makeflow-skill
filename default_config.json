@@ -37,7 +37,9 @@
     "trialMergeSymlinkPaths": [],
     "trialMergeSetupCommand": "",
     "jobs": "auto",
-    "hostMaxWorkers": "auto"
+    "hostMaxWorkers": "auto",
+    "serializeHostTests": true,
+    "testLockWaitSeconds": 1800
   },
   "sync": {
     "deterministicArtifacts": [],

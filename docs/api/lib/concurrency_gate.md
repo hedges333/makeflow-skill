@@ -133,18 +133,23 @@ Inspects currently existing slot directories and returns holder metadata.
 Returns:
   List of dictionaries describing active slot holders across ``0..max_slots-1``.
 
-#### `AtomicSlotPool.acquire(self, *, wait_seconds: Optional[float] = None, cancel_event: Optional[threading.Event] = None, pid: Optional[int] = None) -> SlotLease`
+#### `AtomicSlotPool.acquire(self, *, wait_seconds: Optional[float] = None, cancel_event: Optional[threading.Event] = None, pid: Optional[int] = None, on_wait: Optional[Callable[[List[Dict[str, Any]], float, float], None]] = None, wait_notify_interval_seconds: float = DEFAULT_WAIT_NOTIFY_INTERVAL_SECONDS) -> SlotLease`
 
 Acquires one slot from this pool, blocking with jittered polling until available.
 
 Probes slots in randomized order on every pass, reclaims stale slots via
-atomic rename-before-remove, and raises ``ConcurrencyGateTimeoutError`` with
-active holder diagnostics when ``wait_seconds`` expires.
+atomic rename-before-remove, invokes ``on_wait`` periodically during
+contention, and raises ``ConcurrencyGateTimeoutError`` with active holder
+diagnostics when ``wait_seconds`` expires.
 
 Args:
   wait_seconds: Optional per-call timeout override in seconds.
   cancel_event: Optional ``threading.Event`` aborting waits immediately.
   pid: Optional owning process ID override (defaults to ``os.getpid()``).
+  on_wait: Optional callback invoked during contention with
+    ``(active_holders, elapsed_seconds, wait_seconds)``.
+  wait_notify_interval_seconds: Minimum seconds between repeated ``on_wait``
+    notifications when active holder metadata has not changed.
 
 Returns:
   Active ``SlotLease`` context manager.
@@ -153,7 +158,7 @@ Raises:
   ConcurrencyGateCancelledError: If ``cancel_event`` is set while waiting.
   ConcurrencyGateTimeoutError: If no slot becomes free before timeout.
 
-#### `AtomicSlotPool.slot(self, *, wait_seconds: Optional[float] = None, cancel_event: Optional[threading.Event] = None, pid: Optional[int] = None) -> SlotLease`
+#### `AtomicSlotPool.slot(self, *, wait_seconds: Optional[float] = None, cancel_event: Optional[threading.Event] = None, pid: Optional[int] = None, on_wait: Optional[Callable[[List[Dict[str, Any]], float, float], None]] = None, wait_notify_interval_seconds: float = DEFAULT_WAIT_NOTIFY_INTERVAL_SECONDS) -> SlotLease`
 
 Acquires and returns a ``SlotLease`` context manager (alias for ``acquire``).
 
@@ -161,6 +166,8 @@ Args:
   wait_seconds: Optional per-call timeout override in seconds.
   cancel_event: Optional ``threading.Event`` aborting waits immediately.
   pid: Optional owning process ID override.
+  on_wait: Optional callback invoked during contention.
+  wait_notify_interval_seconds: Minimum interval between wait notices.
 
 Returns:
   Active ``SlotLease`` context manager.
@@ -192,6 +199,74 @@ Args:
 Returns:
   Normalized absolute path string to the lock root directory.
 
+### `resolve_host_lock_dir(lock_dir: Optional[Union[str, os.PathLike]] = None, *, env: Optional[Mapping[str, str]] = None, uid: Optional[int] = None) -> str`
+
+Resolves the per-host temporary lock root directory (GH-705).
+
+Precedence: explicit ``lock_dir`` argument, then ``WORKFLOW_HOST_LOCK_DIR``
+environment variable, then ``<tmp>/makeflow-locks-<uid>`` using ``TMPDIR`` or
+``/tmp`` on POSIX (or ``tempfile.gettempdir()`` on non-POSIX platforms).
+
+Args:
+  lock_dir: Optional explicit host lock directory path.
+  env: Optional environment mapping overriding ``os.environ``.
+  uid: Optional numeric UID override for hermetic testing.
+
+Returns:
+  Normalized absolute path string to the per-host lock root directory.
+
+### `ensure_secure_host_lock_dir(lock_dir: Union[str, os.PathLike], *, expected_uid: Optional[int] = None) -> str`
+
+Creates and validates a ``0o700`` UID-owned per-host lock directory (GH-705).
+
+Rejects symlinks, non-directories, and foreign-UID directories to prevent
+shared ``/tmp`` pre-creation or symlink attacks.
+
+Args:
+  lock_dir: Target host lock root directory path.
+  expected_uid: Optional expected POSIX owner UID (defaults to ``os.getuid()``).
+
+Returns:
+  Normalized absolute path to the validated ``0o700`` lock directory.
+
+Raises:
+  ValueError: If ``lock_dir`` is empty.
+  PermissionError: If ``lock_dir`` is a symlink, non-directory, or owned by
+    a different UID.
+
+### `is_host_test_lock_held(env: Optional[Mapping[str, str]] = None) -> bool`
+
+Returns True when ``MAKEFLOW_TEST_LOCK_HELD`` marks a parent lock holder.
+
+Args:
+  env: Optional environment mapping overriding ``os.environ``.
+
+Returns:
+  True when the environment indicates the host ``make-test`` lock is already held.
+
+### `is_host_test_lock_disabled(env: Optional[Mapping[str, str]] = None) -> bool`
+
+Returns True when ``MAKEFLOW_DISABLE_TEST_LOCK`` opts out of host locking.
+
+Args:
+  env: Optional environment mapping overriding ``os.environ``.
+
+Returns:
+  True when host test serialization is disabled by environment variable.
+
+### `format_host_lock_wait_status(pool_name: str, active_holders: List[Dict[str, Any]], elapsed_seconds: float, wait_seconds: float) -> str`
+
+Formats a clear single-line stderr notice while waiting for a host lock.
+
+Args:
+  pool_name: Logical lock pool name (for example ``"make-test"``).
+  active_holders: Snapshot list of current slot holder metadata dicts.
+  elapsed_seconds: Seconds spent waiting so far.
+  wait_seconds: Total wait budget in seconds.
+
+Returns:
+  Human-readable status line including holder PID and workspace details.
+
 ### `is_pid_alive(pid: int) -> bool`
 
 Checks whether a process ID exists using POSIX signal 0.
@@ -212,3 +287,39 @@ the lock so POSIX signal handlers never self-deadlock (``SCAR-SYS-0009``).
 
 Returns:
   Count of slot directories actually removed by this call.
+
+### `acquire_host_test_lock(*, workspace_path: Optional[str] = None, pool_name: str = HOST_TEST_LOCK_POOL_NAME, wait_seconds: float = DEFAULT_TEST_LOCK_WAIT_SECONDS, lock_dir: Optional[Union[str, os.PathLike]] = None, env: Optional[Mapping[str, str]] = None, stderr: Optional[TextIO] = None, serialize_enabled: bool = True, register_signal_trap: bool = True, signal_trap: Optional[SignalTrap] = None, pid_alive_fn: Optional[Callable[[int], bool]] = None, monotonic_fn: Optional[Callable[[], float]] = None, wall_time_fn: Optional[Callable[[], float]] = None, sleep_fn: Optional[Callable[[float], None]] = None, poll_interval_seconds: float = DEFAULT_POLL_INTERVAL_SECONDS, wait_notify_interval_seconds: float = DEFAULT_WAIT_NOTIFY_INTERVAL_SECONDS, expected_uid: Optional[int] = None) -> Iterator[Optional[SlotLease]]`
+
+Acquires the 1-slot per-host ``make-test`` atomic directory lock (GH-705).
+
+Yields ``None`` without acquiring when ``serialize_enabled`` is False or when
+``MAKEFLOW_TEST_LOCK_HELD`` or ``MAKEFLOW_DISABLE_TEST_LOCK`` is truthy.
+Otherwise validates the ``0o700`` UID-owned per-host lock root, acquires a
+1-slot ``AtomicSlotPool`` lease while logging active holder details to
+``stderr`` on contention, and releases the lease unconditionally in
+``finally``.
+
+Args:
+  workspace_path: Workspace directory recorded in ``owner.json``.
+  pool_name: Logical host lock pool name (default ``"make-test"``).
+  wait_seconds: Maximum queue wait budget in seconds.
+  lock_dir: Optional explicit host lock root override.
+  env: Optional environment mapping overriding ``os.environ``.
+  stderr: Optional text stream for wait status lines (defaults to ``sys.stderr``).
+  serialize_enabled: Whether host serialization is enabled by config.
+  register_signal_trap: Whether to register lease release on ``SignalTrap``.
+  signal_trap: Optional explicit ``SignalTrap`` instance.
+  pid_alive_fn: Optional injectable PID liveness predicate for tests.
+  monotonic_fn: Optional injectable monotonic clock for tests.
+  wall_time_fn: Optional injectable wall clock for tests.
+  sleep_fn: Optional injectable sleep callable for tests.
+  poll_interval_seconds: Base contention polling interval in seconds.
+  wait_notify_interval_seconds: Minimum interval between repeated wait logs.
+  expected_uid: Optional expected UID for directory ownership verification.
+
+Yields:
+  Active ``SlotLease`` when acquired, or ``None`` when bypassed.
+
+Raises:
+  PermissionError: If the host lock directory fails symlink or UID checks.
+  ConcurrencyGateTimeoutError: If the wait budget expires before acquisition.

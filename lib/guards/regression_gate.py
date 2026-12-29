@@ -6,6 +6,7 @@ regression suite, rejects workspace mutation during test execution, and seals or
 validates .workflow/state/30_regression_receipt.json against live ground truth.
 """
 
+import contextlib
 from datetime import datetime, timezone
 import hashlib
 import hmac
@@ -677,6 +678,8 @@ def _run_regression_shell(
     cmd: str,
     cwd: str,
     timeout_seconds: float,
+    *,
+    extra_env: Optional[Mapping[str, str]] = None,
 ) -> Tuple[Optional[subprocess.CompletedProcess], str]:
   """Runs a regression shell command with process-group timeout cleanup.
 
@@ -684,29 +687,37 @@ def _run_regression_shell(
     cmd: Shell command string executed via ``/bin/sh -c``.
     cwd: Working directory for command execution.
     timeout_seconds: Positive finite timeout in seconds.
+    extra_env: Optional extra environment variables merged onto the sanitized
+      subprocess environment.
 
   Returns:
     Tuple of ``(completed_process, error_message)``. ``completed_process`` is
     None on timeout or launch error.
   """
   env = sanitize_make_subprocess_env(os.environ)
+  if extra_env:
+    for key, val in extra_env.items():
+      env[str(key)] = str(val)
   env.setdefault("PYTHONDONTWRITEBYTECODE", "1")
   proc: Optional[subprocess.Popen] = None
-  prev_sigterm: Any = None
-  sigterm_installed = False
+  prev_handlers: Dict[int, Any] = {}
 
-  def _handle_sigterm(_signum: int, _frame: Any) -> None:
+  def _handle_termination_signal(signum: int, _frame: Any) -> None:
     if proc is not None and proc.poll() is None:
       _terminate_process_tree(proc)
-    raise SystemExit(143)
+      try:
+        proc.wait(timeout=2)
+      except (subprocess.SubprocessError, OSError):
+        pass
+    raise SystemExit(128 + signum)
 
   try:
     if os.name != "nt":
-      try:
-        prev_sigterm = signal.signal(signal.SIGTERM, _handle_sigterm)
-        sigterm_installed = True
-      except ValueError:
-        sigterm_installed = False
+      for sig in (signal.SIGTERM, signal.SIGINT):
+        try:
+          prev_handlers[sig] = signal.signal(sig, _handle_termination_signal)
+        except ValueError:
+          break
     proc = subprocess.Popen(
         ["/bin/sh", "-c", cmd],
         cwd=cwd,
@@ -751,9 +762,9 @@ def _run_regression_shell(
             stream.close()
           except OSError:
             pass
-    if sigterm_installed:
+    for sig, prev in prev_handlers.items():
       try:
-        signal.signal(signal.SIGTERM, prev_sigterm)
+        signal.signal(sig, prev)
       except ValueError:
         pass
 
@@ -860,6 +871,31 @@ def _resolve_sync_regression_flags(repo_root: str) -> Tuple[bool, bool]:
       raw_ff if isinstance(raw_ff, bool) else True,
       raw_tm if isinstance(raw_tm, bool) else True,
   )
+
+
+def _resolve_host_test_lock_config(repo_root: str) -> Tuple[bool, float]:
+  """Resolves ``(serializeHostTests, testLockWaitSeconds)`` from workflow config."""
+  from lib.concurrency_gate import DEFAULT_TEST_LOCK_WAIT_SECONDS
+
+  cfg = resolve_workflow_config(workspace_dir=repo_root)
+  cfg_testing = cfg.get("testing") if isinstance(cfg, dict) else None
+  if not isinstance(cfg_testing, dict):
+    return True, DEFAULT_TEST_LOCK_WAIT_SECONDS
+  raw_serialize = cfg_testing.get("serializeHostTests")
+  serialize_enabled = (
+      raw_serialize if isinstance(raw_serialize, bool) else True
+  )
+  raw_wait = cfg_testing.get("testLockWaitSeconds")
+  if (
+      not isinstance(raw_wait, bool)
+      and isinstance(raw_wait, (int, float))
+      and math.isfinite(float(raw_wait))
+      and float(raw_wait) >= 0
+  ):
+    wait_seconds = float(raw_wait)
+  else:
+    wait_seconds = DEFAULT_TEST_LOCK_WAIT_SECONDS
+  return serialize_enabled, wait_seconds
 
 
 def _validate_sync_metadata_fields(
@@ -1121,67 +1157,131 @@ def run_verify_regression(
         reflex="Ensure Git repository metadata is readable and re-run verify-regression.",
     )
 
-  if use_trial_merge and sync_res.upstream_sha:
-    from lib.gates.trial_merge import run_working_tree_trial_merge
+  from lib.concurrency_gate import (
+      ConcurrencyGateTimeoutError,
+      HOST_TEST_LOCK_DISABLE_ENV_VAR,
+      HOST_TEST_LOCK_HELD_ENV_VAR,
+      acquire_host_test_lock,
+      is_host_test_lock_held,
+  )
 
-    tm_dec = run_working_tree_trial_merge(
-        abs_repo,
-        head_sha=head_sha,
-        tree_hash=before_tree_hash,
-        upstream_sha=sync_res.upstream_sha,
-        upstream_ref=sync_res.upstream_ref or "origin/main",
-        behind_count=sync_res.behind_count,
-        rel_sub=rel_sub,
-        resolved_cmd=resolved_cmd,
-        timeout_seconds=eff_timeout,
-    )
-    if not tm_dec.ok:
-      _unlink_receipt(receipt_path)
-      gf = tm_dec.failure
-      if gf is not None:
-        return False, _failure_payload(
-            scar_id=gf.scar_id,
-            code=gf.code,
-            trigger=gf.trigger,
-            rejected=gf.rejected,
-            reflex=gf.reflex,
-        )
-      return False, _failure_payload(
-          scar_id="GIT-0020",
-          code="TRIAL_MERGE_SEMANTIC_CONFLICT",
-          trigger="Ephemeral trial-merge regression verification failed.",
-          rejected="Sealing a regression receipt when the combined tree fails tests.",
-          reflex="Inspect upstream commits and use prepare-sync to integrate origin/main.",
+  serialize_host_tests, lock_wait_seconds = _resolve_host_test_lock_config(
+      abs_repo
+  )
+  with contextlib.ExitStack() as lock_stack:
+    try:
+      host_lease = lock_stack.enter_context(
+          acquire_host_test_lock(
+              workspace_path=abs_repo,
+              wait_seconds=lock_wait_seconds,
+              serialize_enabled=serialize_host_tests,
+          )
       )
-    if sync_metadata is not None:
-      sync_metadata["trial_merge_verified"] = True
-      sync_metadata["trial_merge_upstream_sha"] = sync_res.upstream_sha
-  else:
-    proc, exec_err = _run_regression_shell(resolved_cmd, abs_sub, eff_timeout)
-    if proc is None:
+    except ConcurrencyGateTimeoutError as exc:
       _unlink_receipt(receipt_path)
       return False, _failure_payload(
-          scar_id="TEST-0012",
-          code="REGRESSION_SUITE_FAILED",
-          trigger=exec_err,
-          rejected="Advancing to Target 40 when the full regression suite timed out or failed to launch.",
-          reflex="Fix hangs or runner errors in the active subproject and re-run verify-regression.",
-      )
-
-    if proc.returncode != 0:
-      _unlink_receipt(receipt_path)
-      tail = _single_line((proc.stderr or proc.stdout or "")[-240:])
-      detail = f" Output tail: {tail}" if tail else ""
-      return False, _failure_payload(
-          scar_id="TEST-0012",
-          code="REGRESSION_SUITE_FAILED",
-          trigger=(
-              f"Full regression command '{resolved_cmd}' in '{rel_sub}'"
-              f" exited {proc.returncode}.{detail}"
+          scar_id="SYS-0008",
+          code="HOST_TEST_LOCK_TIMEOUT",
+          trigger=str(exc),
+          rejected=(
+              "Executing verify-regression while another session holds the host"
+              " make-test lock past testing.testLockWaitSeconds."
           ),
-          rejected="Locking approved_tree.txt or entering Target 40 while subproject regression tests fail.",
-          reflex="Fix all failing regression tests in the active subproject and re-run verify-regression.",
+          reflex=(
+              "Wait for the active test session to finish, raise"
+              " testing.testLockWaitSeconds in .workflow/config.json, or set"
+              " MAKEFLOW_DISABLE_TEST_LOCK=1 in isolated containers."
+          ),
       )
+    except PermissionError as exc:
+      _unlink_receipt(receipt_path)
+      return False, _failure_payload(
+          scar_id="SYS-0008",
+          code="HOST_TEST_LOCK_ERROR",
+          trigger=str(exc),
+          rejected=(
+              "Acquiring the per-host make-test lock in an unsafe or unowned"
+              " lock directory."
+          ),
+          reflex=(
+              "Verify ownership and 0o700 permissions on WORKFLOW_HOST_LOCK_DIR"
+              " or /tmp/makeflow-locks-<uid>, remove any symlink, and re-run"
+              " verify-regression."
+          ),
+      )
+
+    child_extra_env: Optional[Dict[str, str]]
+    if host_lease is not None:
+      child_extra_env = {HOST_TEST_LOCK_HELD_ENV_VAR: "1"}
+    elif not serialize_host_tests and not is_host_test_lock_held():
+      child_extra_env = {HOST_TEST_LOCK_DISABLE_ENV_VAR: "1"}
+    else:
+      child_extra_env = None
+
+    if use_trial_merge and sync_res.upstream_sha:
+      from lib.gates.trial_merge import run_working_tree_trial_merge
+
+      tm_dec = run_working_tree_trial_merge(
+          abs_repo,
+          head_sha=head_sha,
+          tree_hash=before_tree_hash,
+          upstream_sha=sync_res.upstream_sha,
+          upstream_ref=sync_res.upstream_ref or "origin/main",
+          behind_count=sync_res.behind_count,
+          rel_sub=rel_sub,
+          resolved_cmd=resolved_cmd,
+          timeout_seconds=eff_timeout,
+          extra_env=child_extra_env,
+      )
+      if not tm_dec.ok:
+        _unlink_receipt(receipt_path)
+        gf = tm_dec.failure
+        if gf is not None:
+          return False, _failure_payload(
+              scar_id=gf.scar_id,
+              code=gf.code,
+              trigger=gf.trigger,
+              rejected=gf.rejected,
+              reflex=gf.reflex,
+          )
+        return False, _failure_payload(
+            scar_id="GIT-0020",
+            code="TRIAL_MERGE_SEMANTIC_CONFLICT",
+            trigger="Ephemeral trial-merge regression verification failed.",
+            rejected="Sealing a regression receipt when the combined tree fails tests.",
+            reflex="Inspect upstream commits and use prepare-sync to integrate origin/main.",
+        )
+      if sync_metadata is not None:
+        sync_metadata["trial_merge_verified"] = True
+        sync_metadata["trial_merge_upstream_sha"] = sync_res.upstream_sha
+    else:
+      proc, exec_err = _run_regression_shell(
+          resolved_cmd, abs_sub, eff_timeout, extra_env=child_extra_env
+      )
+      if proc is None:
+        _unlink_receipt(receipt_path)
+        return False, _failure_payload(
+            scar_id="TEST-0012",
+            code="REGRESSION_SUITE_FAILED",
+            trigger=exec_err,
+            rejected="Advancing to Target 40 when the full regression suite timed out or failed to launch.",
+            reflex="Fix hangs or runner errors in the active subproject and re-run verify-regression.",
+        )
+
+      if proc.returncode != 0:
+        _unlink_receipt(receipt_path)
+        tail = _single_line((proc.stderr or proc.stdout or "")[-240:])
+        detail = f" Output tail: {tail}" if tail else ""
+        return False, _failure_payload(
+            scar_id="TEST-0012",
+            code="REGRESSION_SUITE_FAILED",
+            trigger=(
+                f"Full regression command '{resolved_cmd}' in '{rel_sub}'"
+                f" exited {proc.returncode}.{detail}"
+            ),
+            rejected="Locking approved_tree.txt or entering Target 40 while subproject regression tests fail.",
+            reflex="Fix all failing regression tests in the active subproject and re-run verify-regression.",
+        )
 
   try:
     after_tree_hash = compute_working_tree_hash(abs_repo)

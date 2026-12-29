@@ -13,11 +13,40 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from typing import Any, Dict, List, Sequence
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
   sys.path.insert(0, REPO_ROOT)
+
+_MODULE_HOST_LOCK_TMPDIR = None
+_MODULE_HOST_LOCK_PATCH = None
+
+
+def setUpModule() -> None:
+  """Isolates WORKFLOW_HOST_LOCK_DIR per test module run (GH-705, SCAR-TEST-0045)."""
+  global _MODULE_HOST_LOCK_TMPDIR, _MODULE_HOST_LOCK_PATCH
+  _MODULE_HOST_LOCK_TMPDIR = tempfile.TemporaryDirectory(
+      prefix="makeflow-replay-host-lock-"
+  )
+  _MODULE_HOST_LOCK_PATCH = mock.patch.dict(
+      os.environ,
+      {"WORKFLOW_HOST_LOCK_DIR": _MODULE_HOST_LOCK_TMPDIR.name},
+      clear=False,
+  )
+  _MODULE_HOST_LOCK_PATCH.start()
+
+
+def tearDownModule() -> None:
+  """Restores WORKFLOW_HOST_LOCK_DIR and removes the ephemeral lock directory."""
+  global _MODULE_HOST_LOCK_TMPDIR, _MODULE_HOST_LOCK_PATCH
+  if _MODULE_HOST_LOCK_PATCH is not None:
+    _MODULE_HOST_LOCK_PATCH.stop()
+    _MODULE_HOST_LOCK_PATCH = None
+  if _MODULE_HOST_LOCK_TMPDIR is not None:
+    _MODULE_HOST_LOCK_TMPDIR.cleanup()
+    _MODULE_HOST_LOCK_TMPDIR = None
 
 from lib.active_state import ActiveStateStore
 from lib.approval_state import ApprovalStateStore, compute_file_sha256

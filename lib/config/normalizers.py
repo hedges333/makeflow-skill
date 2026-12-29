@@ -43,6 +43,8 @@ from lib.config.defaults import (
     DEFAULT_SYNC_TRIAL_MERGE_BEFORE_REGRESSION,
     DEFAULT_TESTING_HOST_MAX_WORKERS,
     DEFAULT_TESTING_JOBS,
+    DEFAULT_TESTING_SERIALIZE_HOST_TESTS,
+    DEFAULT_TESTING_TEST_LOCK_WAIT_SECONDS,
     DEFAULT_WORKFLOW_CONFIG,
     ENV_MAPPINGS,
     FORGE_STR_ENV_MAPPINGS,
@@ -79,6 +81,8 @@ from lib.config.defaults import (
     SYNC_BOOL_ENV_MAPPINGS,
     TESTING_HOST_MAX_WORKERS_ENV_VAR,
     TESTING_JOBS_ENV_VAR,
+    TESTING_SERIALIZE_HOST_TESTS_ENV_VAR,
+    TESTING_TEST_LOCK_WAIT_SECONDS_ENV_VAR,
     TRACKER_BOOL_ENV_MAPPINGS,
     TRACKER_STR_ENV_MAPPINGS,
     VALID_CI_HUMAN_COMMENT_POLICIES,
@@ -601,6 +605,22 @@ def _normalize_testing_config(raw_testing):
   host_max_workers = _parse_auto_or_positive_int(
       testing_dict.get("hostMaxWorkers"), DEFAULT_TESTING_HOST_MAX_WORKERS
   )
+  raw_serialize = testing_dict.get("serializeHostTests")
+  serialize_host_tests = (
+      raw_serialize
+      if isinstance(raw_serialize, bool)
+      else DEFAULT_TESTING_SERIALIZE_HOST_TESTS
+  )
+  raw_lock_wait = testing_dict.get("testLockWaitSeconds")
+  if (
+      not isinstance(raw_lock_wait, bool)
+      and isinstance(raw_lock_wait, (int, float))
+      and math.isfinite(float(raw_lock_wait))
+      and float(raw_lock_wait) >= 0
+  ):
+    test_lock_wait = raw_lock_wait
+  else:
+    test_lock_wait = DEFAULT_TESTING_TEST_LOCK_WAIT_SECONDS
 
   return {
       "regressionCommand": reg_cmd,
@@ -609,6 +629,8 @@ def _normalize_testing_config(raw_testing):
       "trialMergeSetupCommand": setup_cmd,
       "jobs": jobs,
       "hostMaxWorkers": host_max_workers,
+      "serializeHostTests": serialize_host_tests,
+      "testLockWaitSeconds": test_lock_wait,
   }
 
 
@@ -630,6 +652,20 @@ def _apply_testing_env_overrides(
     if parsed_host is not None:
       testing_cfg["hostMaxWorkers"] = parsed_host
       applied.append((TESTING_HOST_MAX_WORKERS_ENV_VAR, parsed_host))
+  parsed_serialize = _parse_bool_env(
+      source.get(TESTING_SERIALIZE_HOST_TESTS_ENV_VAR)
+  )
+  if parsed_serialize is not None:
+    testing_cfg["serializeHostTests"] = parsed_serialize
+    applied.append((TESTING_SERIALIZE_HOST_TESTS_ENV_VAR, parsed_serialize))
+  raw_lock_wait = source.get(TESTING_TEST_LOCK_WAIT_SECONDS_ENV_VAR)
+  if raw_lock_wait is not None:
+    parsed_wait = _parse_finite_float(
+        raw_lock_wait, None, min_val=0.0, strict_gt=False
+    )
+    if parsed_wait is not None:
+      testing_cfg["testLockWaitSeconds"] = parsed_wait
+      applied.append((TESTING_TEST_LOCK_WAIT_SECONDS_ENV_VAR, parsed_wait))
   return applied
 
 

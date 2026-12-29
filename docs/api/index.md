@@ -6,7 +6,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 
 ## Sections
 
-- [CLI Entrypoints (`scripts/`)](scripts/index.md) (33 scripts)
+- [CLI Entrypoints (`scripts/`)](scripts/index.md) (34 scripts)
 - [MCP Server (`mcp/__init__.py`)](mcp/__init__.md): Makeflow Model Context Protocol (MCP) server package.
 - [MCP Server (`mcp/server.py`)](mcp/server.md): Makefile Workflow MCP Server.
 
@@ -84,6 +84,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/guards/turn_boundary.py`](lib/guards/turn_boundary.md) | Declarative target configuration, turn-boundary guard, and subagent halt airlock (GH-186, GH-220). |
 | [`lib/history_ledger.py`](lib/history_ledger.md) | Target 90 request history ledger validator, renderer, and CLI helper (GH-594). |
 | [`lib/hook_io.py`](lib/hook_io.md) | Zero-dependency leaf helpers for Antigravity hook stdin/stdout payloads (GH-392). |
+| [`lib/host_lock.py`](lib/host_lock.md) | CLI runner for serializing host-wide test commands behind an atomic directory lock (GH-705). |
 | [`lib/local_tickets.py`](lib/local_tickets.md) | Directory-per-ticket local backlog and dependency manager (GH-124). |
 | [`lib/opencode_installer.py`](lib/opencode_installer.md) | Non-destructive OpenCode installer and uninstaller for Makeflow (GH-480, SCAR-ARCH-0005). |
 | [`lib/optional_tools.py`](lib/optional_tools.md) | Zero-subprocess optional static-analysis tool discovery and install guidance (GH-525). |

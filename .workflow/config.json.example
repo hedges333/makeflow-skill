@@ -66,7 +66,11 @@
     "$comment_jobs": "Per-session test workers ('auto' or int >= 1)",
     "jobs": "auto",
     "$comment_hostMaxWorkers": "Host-wide test worker cap ('auto' or int >= 1)",
-    "hostMaxWorkers": "auto"
+    "hostMaxWorkers": "auto",
+    "$comment_serializeHostTests": "Serialize host make test and verify-regression",
+    "serializeHostTests": true,
+    "$comment_testLockWaitSeconds": "Max seconds waiting for host make-test lock",
+    "testLockWaitSeconds": 1800
   },
   "sync": {
     "$comment": "Upstream sync and generated artifact rules",
