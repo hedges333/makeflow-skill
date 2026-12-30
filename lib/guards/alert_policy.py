@@ -375,14 +375,14 @@ def maybe_play_pre_tool_alert(
 ) -> PlaybackOutcome:
   """Evaluates ``PreToolUse`` alert gates and spawns detached playback when warranted.
 
-  Plays only when ``notifications.onAskQuestion`` is True and either:
-  - The tool is ``ask_question`` (or ``question``) with final decision ``"allow"``.
-  - Any guarded tool returns final decision ``"ask"`` or ``"force_ask"``.
-  Never plays on ``"deny"``, speculative ``readOnly``/``checkOnly`` checks,
-  temporary test workspaces (``is_temporary_directory_name``), or inactive
-  tickets when ``activeTicketOnly`` is True. Triggers a detached terminal flash
-  when ``played`` and ``notifications.flashTerminal`` are True, and appends a
-  rolling JSONL log entry when ``notifications.logFile`` is set.
+  Plays only when ``notifications.onAskQuestion`` is True and the tool is
+  ``ask_question`` (or ``question``) with final decision ``"allow"``. Never
+  plays on non-question tools (including hook ``"ask"`` or ``"force_ask"``
+  confirmations), ``"deny"`` decisions, speculative ``readOnly``/``checkOnly``
+  checks, temporary test workspaces (``is_temporary_directory_name``), or
+  inactive tickets when ``activeTicketOnly`` is True. Triggers a detached
+  terminal flash when ``played`` and ``notifications.flashTerminal`` are True,
+  and appends a rolling JSONL log entry when ``notifications.logFile`` is set.
 
   Args:
     payload: Decoded Antigravity ``PreToolUse`` hook payload dictionary.
@@ -428,41 +428,43 @@ def maybe_play_pre_tool_alert(
       str(raw_tc.get("name") or "").strip() if isinstance(raw_tc, dict) else ""
   )
   is_ask_tool = tool_name in _ASK_QUESTION_TOOL_NAMES
-  is_confirmation_gate = decision in ("ask", "force_ask")
+
+  if not is_ask_tool:
+    return PlaybackOutcome(
+        played=False, backend="", resolved_path="", reason="not_prompting_user"
+    )
 
   if decision == "deny":
     outcome = PlaybackOutcome(
         played=False, backend="", resolved_path="", reason="denied"
     )
-    if is_ask_tool:
-      bundle = load_notifications_bundle(
-          {"workspacePaths": workspace_paths},
-          agent=agent,
-          home_dir=home_dir,
-          plugin_root=plugin_root,
-          env=env,
-      )
-      log_path = resolve_alert_log_path(
-          bundle.config.get("logFile", ""),
-          base_dir=bundle.log_base_dir,
-          home_dir=home_dir,
-          workspace_dir=workspace_paths[0] if workspace_paths else None,
-      )
-      _log_alert_evaluation(
-          hook="PreToolUse",
-          payload=payload,
-          result=result,
-          outcome=outcome,
-          workspace_paths=workspace_paths,
-          state_dir=state_dir,
-          log_path=log_path,
-          tool_name=tool_name,
-          env=env,
-      )
+    bundle = load_notifications_bundle(
+        {"workspacePaths": workspace_paths},
+        agent=agent,
+        home_dir=home_dir,
+        plugin_root=plugin_root,
+        env=env,
+    )
+    log_path = resolve_alert_log_path(
+        bundle.config.get("logFile", ""),
+        base_dir=bundle.log_base_dir,
+        home_dir=home_dir,
+        workspace_dir=workspace_paths[0] if workspace_paths else None,
+    )
+    _log_alert_evaluation(
+        hook="PreToolUse",
+        payload=payload,
+        result=result,
+        outcome=outcome,
+        workspace_paths=workspace_paths,
+        state_dir=state_dir,
+        log_path=log_path,
+        tool_name=tool_name,
+        env=env,
+    )
     return outcome
 
-  is_allowed_ask_question = is_ask_tool and decision == "allow"
-  if not (is_allowed_ask_question or is_confirmation_gate):
+  if decision != "allow":
     return PlaybackOutcome(
         played=False, backend="", resolved_path="", reason="not_prompting_user"
     )

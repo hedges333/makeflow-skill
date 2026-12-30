@@ -166,7 +166,7 @@
     "logFile": "~/.workflow/alerts.log",
     "$comment_flashTerminal": "Multi-pulse PTY reverse-video flash on alerts",
     "flashTerminal": true,
-    "$comment_onAskQuestion": "Play alert on ask_question and hook prompts",
+    "$comment_onAskQuestion": "Play alert on allowed ask_question/question calls",
     "onAskQuestion": true,
     "$comment_onStop": "Play alert when agent stops idle for input",
     "onStop": true,

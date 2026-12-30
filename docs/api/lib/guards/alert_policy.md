@@ -88,14 +88,14 @@ Returns:
 
 Evaluates ``PreToolUse`` alert gates and spawns detached playback when warranted.
 
-Plays only when ``notifications.onAskQuestion`` is True and either:
-- The tool is ``ask_question`` (or ``question``) with final decision ``"allow"``.
-- Any guarded tool returns final decision ``"ask"`` or ``"force_ask"``.
-Never plays on ``"deny"``, speculative ``readOnly``/``checkOnly`` checks,
-temporary test workspaces (``is_temporary_directory_name``), or inactive
-tickets when ``activeTicketOnly`` is True. Triggers a detached terminal flash
-when ``played`` and ``notifications.flashTerminal`` are True, and appends a
-rolling JSONL log entry when ``notifications.logFile`` is set.
+Plays only when ``notifications.onAskQuestion`` is True and the tool is
+``ask_question`` (or ``question``) with final decision ``"allow"``. Never
+plays on non-question tools (including hook ``"ask"`` or ``"force_ask"``
+confirmations), ``"deny"`` decisions, speculative ``readOnly``/``checkOnly``
+checks, temporary test workspaces (``is_temporary_directory_name``), or
+inactive tickets when ``activeTicketOnly`` is True. Triggers a detached
+terminal flash when ``played`` and ``notifications.flashTerminal`` are True,
+and appends a rolling JSONL log entry when ``notifications.logFile`` is set.
 
 Args:
   payload: Decoded Antigravity ``PreToolUse`` hook payload dictionary.
