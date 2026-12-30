@@ -404,7 +404,7 @@ class TestMcpServer(unittest.TestCase):
     cfg_data = json.loads(cfg_resp["result"]["content"][0]["text"])
     self.assertIn("workers", cfg_data)
     self.assertNotIn("models", cfg_data)
-    self.assertIn("agyModelTiers", cfg_data)
+    self.assertNotIn("agyModelTiers", cfg_data)
     expected_workers = {
         "adversarial-critic": {"mode": "subagent", "model": "inherit"},
         "archaeology-worker": {"mode": "supervisor"},
@@ -418,11 +418,6 @@ class TestMcpServer(unittest.TestCase):
             cfg_data["workers"].get(role),
             expected_spec,
             f"Expected default workers[{role}] == {expected_spec}, got {cfg_data['workers'].get(role)}",
-        )
-        self.assertEqual(
-            cfg_data["agyModelTiers"].get(role),
-            "inherit",
-            f"Expected default agyModelTiers[{role}] == 'inherit', got {cfg_data['agyModelTiers'].get(role)}",
         )
     self.assertIn("review", cfg_data)
     self.assertIn("ci", cfg_data)
@@ -451,14 +446,20 @@ class TestMcpServer(unittest.TestCase):
               "workers": {
                   "adversarial-critic": {
                       "mode": "subagent",
-                      "model": "gemini-4-argon-high",
+                      "model": "Gemini Hydrogen (High)",
                   },
                   "archaeology-worker": {
                       "mode": "subagent",
-                      "model": "gemini-3.8-flash-low",
+                      "model": "Gemini Neon (Low)",
                   },
-                  "tdd-worker": {"mode": "subagent", "model": "flash_lite"},
-                  "triage-worker": {"mode": "subagent", "model": "pro"},
+                  "tdd-worker": {
+                      "mode": "subagent",
+                      "model": "Gemini Carbon (Medium)",
+                  },
+                  "triage-worker": {
+                      "mode": "subagent",
+                      "model": "Orchestrator (Neon)",
+                  },
               },
               "database": {
                   "prodDatabases": ["billing_live", 1, True, None],
@@ -482,26 +483,23 @@ class TestMcpServer(unittest.TestCase):
         },
     )
     ws_cfg = json.loads(ws_cfg_resp["result"]["content"][0]["text"])
+    self.assertNotIn("agyModelTiers", ws_cfg)
     self.assertEqual(
         ws_cfg["workers"]["adversarial-critic"],
-        {"mode": "subagent", "model": "gemini-4-argon-high"},
+        {"mode": "subagent", "model": "Gemini Hydrogen (High)"},
     )
-    self.assertEqual(ws_cfg["agyModelTiers"]["adversarial-critic"], "pro")
     self.assertEqual(
         ws_cfg["workers"]["archaeology-worker"],
-        {"mode": "subagent", "model": "gemini-3.8-flash-low"},
+        {"mode": "subagent", "model": "Gemini Neon (Low)"},
     )
-    self.assertEqual(ws_cfg["agyModelTiers"]["archaeology-worker"], "flash")
     self.assertEqual(
         ws_cfg["workers"]["tdd-worker"],
-        {"mode": "subagent", "model": "flash_lite"},
+        {"mode": "subagent", "model": "Gemini Carbon (Medium)"},
     )
-    self.assertEqual(ws_cfg["agyModelTiers"]["tdd-worker"], "flash_lite")
     self.assertEqual(
         ws_cfg["workers"]["triage-worker"],
-        {"mode": "subagent", "model": "pro"},
+        {"mode": "subagent", "model": "Orchestrator (Neon)"},
     )
-    self.assertEqual(ws_cfg["agyModelTiers"]["triage-worker"], "pro")
     self.assertEqual(ws_cfg["database"]["prodDatabases"], ["billing_live"])
     self.assertEqual(
         ws_cfg["database"]["testDatabases"], ["billing_sandbox", "billing"]
@@ -1000,10 +998,10 @@ class TestMcpServer(unittest.TestCase):
     custom_env["MAKEFILE_WORKFLOW_PROD_DBS"] = "ledger_live"
     custom_env["MAKEFILE_WORKFLOW_TEST_DBS"] = "ledger_test"
     custom_env["MAKEFILE_WORKFLOW_PROD_HOSTS"] = "live-cluster.internal"
-    custom_env["MAKEFILE_WORKFLOW_CRITIC_MODEL"] = "gemini-4-argon-high"
-    custom_env["MAKEFILE_WORKFLOW_WORKER_MODEL"] = "flash_lite"
-    custom_env["MAKEFILE_WORKFLOW_TDD_MODEL"] = "pro"
-    custom_env["MAKEFILE_WORKFLOW_TRIAGE_MODEL"] = "flash"
+    custom_env["MAKEFILE_WORKFLOW_CRITIC_MODEL"] = "Gemini Hydrogen (High)"
+    custom_env["MAKEFILE_WORKFLOW_WORKER_MODEL"] = "Gemini Neon (Low)"
+    custom_env["MAKEFILE_WORKFLOW_TDD_MODEL"] = "Gemini Carbon (Medium)"
+    custom_env["MAKEFILE_WORKFLOW_TRIAGE_MODEL"] = "Orchestrator (Neon)"
     custom_env["MAKEFILE_WORKFLOW_CI_QUIESCENCE_SECONDS"] = "40"
     custom_env["MAKEFILE_WORKFLOW_CI_POLL_INTERVAL"] = "8"
     custom_env["MAKEFILE_WORKFLOW_COMPLETED_CARD_ACTION"] = "archive"
@@ -1027,28 +1025,23 @@ class TestMcpServer(unittest.TestCase):
     self.assertIn("ledger_live", env_cfg["database"]["prodDatabases"])
     self.assertIn("ledger_test", env_cfg["database"]["testDatabases"])
     self.assertIn("live-cluster.internal", env_cfg["database"]["prodHosts"])
+    self.assertNotIn("agyModelTiers", env_cfg)
     self.assertEqual(
         env_cfg["workers"]["adversarial-critic"],
-        {"mode": "subagent", "model": "gemini-4-argon-high"},
+        {"mode": "subagent", "model": "Gemini Hydrogen (High)"},
     )
-    self.assertEqual(env_cfg["agyModelTiers"]["adversarial-critic"], "pro")
     self.assertEqual(
         env_cfg["workers"]["archaeology-worker"],
-        {"mode": "supervisor", "model": "flash_lite"},
-    )
-    self.assertEqual(
-        env_cfg["agyModelTiers"]["archaeology-worker"], "flash_lite"
+        {"mode": "supervisor", "model": "Gemini Neon (Low)"},
     )
     self.assertEqual(
         env_cfg["workers"]["tdd-worker"],
-        {"mode": "supervisor", "model": "pro"},
+        {"mode": "supervisor", "model": "Gemini Carbon (Medium)"},
     )
-    self.assertEqual(env_cfg["agyModelTiers"]["tdd-worker"], "pro")
     self.assertEqual(
         env_cfg["workers"]["triage-worker"],
-        {"mode": "supervisor", "model": "flash"},
+        {"mode": "supervisor", "model": "Orchestrator (Neon)"},
     )
-    self.assertEqual(env_cfg["agyModelTiers"]["triage-worker"], "flash")
     self.assertEqual(env_cfg["ci"]["quiescenceSeconds"], 40)
     self.assertEqual(env_cfg["ci"]["pollIntervalSeconds"], 8)
     self.assertEqual(env_cfg["state"]["completedCardAction"], "archive")
@@ -1513,12 +1506,10 @@ class TestMcpServerWorkerConfigAndSimpleEnglish(unittest.TestCase):
         },
     )
     cfg_data = json.loads(cfg_resp["result"]["content"][0]["text"])
+    self.assertNotIn("agyModelTiers", cfg_data)
     self.assertEqual(
         cfg_data["workers"].get("triage-worker"),
         {"mode": "supervisor"},
-    )
-    self.assertEqual(
-        cfg_data["agyModelTiers"].get("triage-worker"), "inherit"
     )
     self.assertNotIn("synthetic-scar-importer", cfg_data["workers"])
     self.assertNotIn("socratic-probe-writer", cfg_data["workers"])
@@ -1536,7 +1527,7 @@ class TestMcpServerWorkerConfigAndSimpleEnglish(unittest.TestCase):
               "workers": {
                   "triage-worker": {
                       "mode": "subagent",
-                      "model": "flash",
+                      "model": "Gemini Helium (High)",
                   }
               }
           },
@@ -1555,12 +1546,10 @@ class TestMcpServerWorkerConfigAndSimpleEnglish(unittest.TestCase):
         },
     )
     ws_data = json.loads(ws_resp["result"]["content"][0]["text"])
+    self.assertNotIn("agyModelTiers", ws_data)
     self.assertEqual(
         ws_data["workers"].get("triage-worker"),
-        {"mode": "subagent", "model": "flash"},
-    )
-    self.assertEqual(
-        ws_data["agyModelTiers"].get("triage-worker"), "flash"
+        {"mode": "subagent", "model": "Gemini Helium (High)"},
     )
 
     # 3. workflow_query_scars returns Simple English transformed fields and socraticProbe
@@ -1682,7 +1671,7 @@ class TestMcpServerWorkerConfigAndSimpleEnglish(unittest.TestCase):
 
     # 4. Environment variable MAKEFILE_WORKFLOW_TRIAGE_MODEL override
     custom_env = dict(os.environ)
-    custom_env["MAKEFILE_WORKFLOW_TRIAGE_MODEL"] = "flash_lite"
+    custom_env["MAKEFILE_WORKFLOW_TRIAGE_MODEL"] = "Orchestrator (Carbon)"
     p_env = _start_mcp_server(self, tmp_dir, env=custom_env)
     send_rpc(
         p_env,
@@ -1701,13 +1690,10 @@ class TestMcpServerWorkerConfigAndSimpleEnglish(unittest.TestCase):
         },
     )
     env_data = json.loads(env_resp["result"]["content"][0]["text"])
+    self.assertNotIn("agyModelTiers", env_data)
     self.assertEqual(
         env_data["workers"].get("triage-worker"),
-        {"mode": "supervisor", "model": "flash_lite"},
-    )
-    self.assertEqual(
-        env_data["agyModelTiers"].get("triage-worker"),
-        "flash_lite",
+        {"mode": "supervisor", "model": "Orchestrator (Carbon)"},
     )
 
 

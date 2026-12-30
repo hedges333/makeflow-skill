@@ -14,7 +14,7 @@ A **swarm** (a group of parallel agents on a shared board) and the **`makeflow` 
 | **Execution Flow** | Asynchronous parallel fan-out (splitting work across concurrent agents) with sequence-numbered posts (`#seq`) and `@mentions`. | Deterministic sequential **DAG** (a dependency graph without loops) from `Target 00` through `Target 90` using *Conversation for Action* speech acts. |
 | **Workspace Model** | Parallel authors use `workspace: "share"` or `"branch"` and commit locally before the coordinator deletes their workspaces with `kill`. | Single shared workspace (`workspace: "inherit"`), a single ticket lock (`SCAR-SYS-08`), and one staged **Git Merkle tree** (a hash of staged files, `SCAR-GIT-23`). |
 | **Human Interaction** | Only the `coordinator` speaks to the user, while workers post only to the shared board. | Mandatory human pause gates (`tool_calls: []`) at Targets `20`, `42`, `45`, `50`, `60`, and `75` (`SCAR-PROC-102`). |
-| **Model Selection** | All workers inherit the coordinator model unless the user asks for another model or quota runs out (`native_swarm/SKILL.md`). | Role-specific model tiers come from `.workflow/config.json` (default `"inherit"`), or the supervisor pauses at Target 40 for model selection. |
+| **Model Selection** | All workers inherit the coordinator model unless the user asks for another model or quota runs out (`native_swarm/SKILL.md`). | Role-specific models come from `.workflow/config.json` (default `"inherit"`), or the supervisor pauses at Target 40 for model selection. |
 
 ---
 

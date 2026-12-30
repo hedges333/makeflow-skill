@@ -6,7 +6,7 @@
     "adversarial-critic": {
       "$comment_mode": "'supervisor' or 'subagent' execution mode",
       "mode": "subagent",
-      "$comment_model": "'inherit', 'flash_lite', 'flash', or 'pro'",
+      "$comment_model": "'inherit' or explicit model passed verbatim",
       "model": "inherit"
     },
     "$comment_archaeology-worker": "Target 15 repo scanner and fact gatherer",

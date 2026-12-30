@@ -28,7 +28,6 @@ from lib.config.defaults import (
     PLUGIN_ROOT,
     SCARS_ENV_VAR,
     VALID_PLANNING_BDD_MODES,
-    map_to_agy_tier,
 )
 from lib.config.normalizers import (
     _apply_ci_env_overrides,
@@ -679,11 +678,11 @@ class WorkflowConfigLoader:
     return bundle.config, bundle.sound_base_dir, bundle.source
 
   def resolve_workflow_config(self) -> Dict[str, Any]:
-    """Resolves full cascaded workflow configuration including ``agyModelTiers``.
+    """Resolves full cascaded workflow configuration.
 
     Returns:
       Normalized workflow configuration dictionary including ``configSource``,
-      ``configSources``, ``envOverrides``, ``scars``, and ``agyModelTiers``.
+      ``configSources``, ``envOverrides``, and ``scars``.
     """
     ctx = self.context
     env_map = self.env
@@ -882,10 +881,6 @@ class WorkflowConfigLoader:
             f"{PLANNING_BDD_MODE_ENV_VAR}={cleaned_bdd}"
         )
 
-    config["agyModelTiers"] = {
-        role: map_to_agy_tier(spec.get("model", "inherit"))
-        for role, spec in config["workers"].items()
-    }
     return config
 
 
@@ -1065,7 +1060,7 @@ def resolve_workflow_config(
 
   Returns:
     Normalized workflow configuration dictionary including ``configSource``,
-    ``configSources``, ``envOverrides``, ``scars``, and ``agyModelTiers``.
+    ``configSources``, ``envOverrides``, and ``scars``.
 
   Raises:
     TypeError: If ``context`` is not ``None`` and not a ``PathContext``.

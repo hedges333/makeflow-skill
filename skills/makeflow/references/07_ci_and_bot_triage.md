@@ -18,7 +18,7 @@ Check `workers["triage-worker"].mode` (default `"supervisor"`):
 1. **Never Sleep-Poll in the Supervisor**:
    Do not run blocking `time.sleep()` loops or long-running MCP tool calls directly in the supervisor context. Hanging RPC sockets block conversation turns and risk client timeouts.
 2. **Fork `triage-worker`**:
-   Launch `triage-worker` via `invoke_subagent` with `Model` set to `agyModelTiers["triage-worker"]` (default `inherit`).
+   Launch `triage-worker` via `invoke_subagent` with `Model` set to `workers["triage-worker"].model` (default `"inherit"`).
 3. **Immediate Supervisory Halt**:
    Stop tool calls (`tool_calls: []`) immediately after launching the subagent.
 4. **Isolated Monitoring**:
