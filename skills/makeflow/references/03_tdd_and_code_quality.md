@@ -82,6 +82,7 @@ The `witness-red` gate writes `.workflow/state/30_tdd_receipt.json` with a crypt
 - `lib/guards/db_safety.py`
 - `lib/guards/regression_gate.py`
 - `lib/guards/shell_safety.py`
+- `lib/guards/static_receipt.py`
 - `lib/guards/tdd_guard.py`
 - `lib/reference_manuals.py`
 - `lib/reflex.py`
@@ -107,7 +108,7 @@ The `verify-regression` gate in `lib/guards/regression_gate.py` checks `origin/m
 
 The `verify-citation` gate reads cited specification lines directly from immutable Git blobs at witnessed `HEAD`. It also verifies governance toolchain integrity. If a cited file does not exist in the witnessed `HEAD` commit, the gate rejects it with `UNCOMMITTED_WITNESS_FILE`. If a citation points to a blank line or comment line, the gate rejects it with `TRIVIAL_WITNESS_LINE`. Both violations return exit code `2` and roll back Green verification.
 
-The `scripts/pre_tool_guard.py` hook blocks direct writes to installed plugin caches, cross-workspace Makeflow checkouts, and symlinks into caches or `.workflow/state/*`. Inside an active Git-backed Makeflow workspace, direct file tools can edit a protected governance file only when an approved `.workflow/state/20_plan.md` lists it under planned edits. The hook also blocks shell redirection (`>`, `>>`), `truncate`, `sed -i`, `rm`, and `unlink` on protected files. Protected targets include `lib/approval_state.py`, `lib/guards/regression_gate.py`, `lib/gates/state_machine.py`, `.workflow/state/approvals.json`, `.workflow/state/30_regression_receipt.json`, `.workflow/state/active_target.json`, `.workflow/state/active_subagent.json`, and `.workflow/state/Makefile`.
+The `scripts/pre_tool_guard.py` hook blocks direct writes to installed plugin caches, cross-workspace Makeflow checkouts, and symlinks into caches or `.workflow/state/*`. Inside an active Git-backed Makeflow workspace, direct file tools can edit a protected governance file only when an approved `.workflow/state/20_plan.md` lists it under planned edits. The hook also blocks shell redirection (`>`, `>>`), `truncate`, `sed -i`, `rm`, and `unlink` on protected files. Protected targets include `lib/approval_state.py`, `lib/guards/regression_gate.py`, `lib/guards/static_receipt.py`, `lib/gates/state_machine.py`, `.workflow/state/approvals.json`, `.workflow/state/30_static_receipt.json`, `.workflow/state/30_regression_receipt.json`, `.workflow/state/active_target.json`, `.workflow/state/active_subagent.json`, and `.workflow/state/Makefile`.
 
 ### Phase 3: Refactor
 

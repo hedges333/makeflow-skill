@@ -312,7 +312,8 @@ class TestCustomPackGates(unittest.TestCase):
 
       mk_text = generate_state_makefile(str(repo))
       self.assertIn("pack-gates:", mk_text)
-      self.assertIn("test-static: ast-lint semgrep-check pack-gates", mk_text)
+      self.assertIn("test-static:\n", mk_text)
+      self.assertIn("run-test-static --profile state", mk_text)
 
       packs_root = repo / ".workflow" / "packs"
       _create_pack(

@@ -299,5 +299,7 @@ def generate_state_makefile(repo_root: str) -> str:
       "pack-gates:\n"
       f'\t@$(PYTHON) {gates_script} --repo-root {quoted_root} pack-gates --make-env'
       f' || (rc=$$?; $(PYTHON) {gates_script} --repo-root {quoted_root} disarm-autopilot --reason "pack-gates failed (exit $$rc)" >/dev/null 2>&1 || true; exit $$rc)\n\n'
-      "test-static: ast-lint semgrep-check pack-gates\n"
+      "test-static:\n"
+      "\t@SRC_DIR='$(subst $(_SQ),$(_SQ)\\$(_SQ)$(_SQ),$(value SRC_DIR))' "
+      f"$(PYTHON) {gates_script} --repo-root {quoted_root} run-test-static --profile state --make-env\n"
   )

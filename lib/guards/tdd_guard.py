@@ -257,6 +257,7 @@ CORE_GOVERNANCE_FILES = (
     "lib/guards/db_safety.py",
     "lib/guards/regression_gate.py",
     "lib/guards/shell_safety.py",
+    "lib/guards/static_receipt.py",
     "lib/guards/tdd_guard.py",
     "lib/reference_manuals.py",
     "lib/reflex.py",

@@ -334,12 +334,211 @@ def _reachable_targets(
   return visited
 
 
+def _extract_target_recipe_lines(
+    makefile_text: str, target_name: str
+) -> list:
+  """Extracts logical tab-indented recipe lines defined under ``target_name:``."""
+  recipes = []
+  in_target = False
+  buf = ""
+  for raw_line in makefile_text.splitlines():
+    if raw_line.startswith("\t"):
+      if not in_target:
+        continue
+      part = raw_line[1:]
+      if part.endswith("\\"):
+        buf += part[:-1] + " "
+        continue
+      recipes.append((buf + part).strip())
+      buf = ""
+      continue
+    if buf and in_target:
+      recipes.append(buf.strip())
+      buf = ""
+    stripped = raw_line.split("#", 1)[0].strip()
+    if not stripped:
+      continue
+    match = _MAKEFILE_RULE_RE.match(stripped)
+    if match:
+      targets = [
+          tok for tok in match.group(1).split() if tok and not tok.startswith(".")
+      ]
+      prereq_part = match.group(2).split(";", 1)[0]
+      in_target = ("=" not in prereq_part) and (target_name in targets)
+    else:
+      in_target = False
+  if buf and in_target:
+    recipes.append(buf.strip())
+  return recipes
+
+
+_MAKE_SIMPLE_VAR_RE = re.compile(r"^\$\([A-Za-z_][A-Za-z0-9_]*\)$")
+_ENV_ASSIGN_TOKEN_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$")
+_PYTHON_BIN_RE = re.compile(r"^python(?:\d+(?:\.\d+)*)?(?:\.exe)?$", re.IGNORECASE)
+
+
+def _has_forbidden_shell_syntax(recipe_line: str) -> bool:
+  """Returns True when a Makefile recipe line contains unquoted shell control or redirection syntax."""
+  in_single = False
+  in_double = False
+  idx = 0
+  length = len(recipe_line)
+  while idx < length:
+    ch = recipe_line[idx]
+    if ch == "\\" and not in_single and idx + 1 < length:
+      idx += 2
+      continue
+    if ch == "'" and not in_double:
+      in_single = not in_single
+      idx += 1
+      continue
+    if ch == '"' and not in_single:
+      in_double = not in_double
+      idx += 1
+      continue
+    if not in_single and not in_double:
+      if ch in (";", "|", "&", ">", "<", "`", "\n", "\r"):
+        return True
+      if ch == "#" and (idx == 0 or recipe_line[idx - 1].isspace()):
+        return True
+      if ch == "$" and idx + 1 < length and recipe_line[idx + 1] == "(":
+        end_idx = recipe_line.find(")", idx + 2)
+        if end_idx == -1:
+          return True
+        var_expr = recipe_line[idx : end_idx + 1]
+        if not _MAKE_SIMPLE_VAR_RE.match(var_expr):
+          return True
+        idx = end_idx + 1
+        continue
+    elif in_double and ch == "`":
+      return True
+    idx += 1
+  return in_single or in_double
+
+
+def _is_python_interpreter_token(token: str) -> bool:
+  """Returns True when token is a Make Python variable or Python executable name."""
+  if token in ("$(PYTHON)", "$(VENV_PYTHON)"):
+    return True
+  base = os.path.basename(token)
+  return bool(_PYTHON_BIN_RE.match(base))
+
+
+def _makefile_test_static_runs_unified_checks(makefile_text: str) -> bool:
+  """Returns True when ``test-static:`` directly invokes ``workflow_gates.py run-test-static`` covering ast-lint and semgrep-check."""
+  unified_profiles = frozenset({"repo", "state", "auto_remediate"})
+  for line in _extract_target_recipe_lines(makefile_text, "test-static"):
+    cleaned = line.lstrip("@+ ").strip()
+    if not cleaned or cleaned.startswith("#"):
+      continue
+    if _has_forbidden_shell_syntax(cleaned):
+      continue
+    try:
+      tokens = shlex.split(cleaned)
+    except ValueError:
+      continue
+    if not tokens:
+      continue
+
+    cmd_idx = 0
+    has_literal_src_dir = False
+    while cmd_idx < len(tokens):
+      assign_match = _ENV_ASSIGN_TOKEN_RE.match(tokens[cmd_idx])
+      if not assign_match:
+        break
+      env_name, env_val = assign_match.group(1), assign_match.group(2).strip()
+      if env_name == "SRC_DIR" and env_val and not env_val.startswith("$"):
+        has_literal_src_dir = True
+      cmd_idx += 1
+    if has_literal_src_dir or cmd_idx + 2 >= len(tokens):
+      continue
+
+    py_tok = tokens[cmd_idx]
+    script_tok = tokens[cmd_idx + 1]
+    if not _is_python_interpreter_token(py_tok):
+      continue
+    if not (
+        script_tok == "workflow_gates.py"
+        or script_tok.endswith("/workflow_gates.py")
+        or script_tok.endswith("\\workflow_gates.py")
+    ):
+      continue
+
+    # Advance past optional workflow_gates.py global flags to the subcommand
+    gate_idx = cmd_idx + 2
+    while gate_idx < len(tokens) and tokens[gate_idx].startswith("-"):
+      flag = tokens[gate_idx]
+      if flag in ("--repo-root", "--lock-dir"):
+        gate_idx += 2
+      elif flag.startswith(("--repo-root=", "--lock-dir=")) or flag in (
+          "--json",
+          "--make-env",
+      ):
+        gate_idx += 1
+      else:
+        gate_idx = len(tokens)
+        break
+    if gate_idx >= len(tokens) or tokens[gate_idx] != "run-test-static":
+      continue
+
+    sub_tokens = tokens[gate_idx + 1 :]
+    profile = ""
+    explicit_checks: Set[str] = set()
+    idx = 0
+    while idx < len(sub_tokens):
+      tok = sub_tokens[idx]
+      if tok == "--profile" and idx + 1 < len(sub_tokens):
+        profile = sub_tokens[idx + 1].strip()
+        idx += 2
+        continue
+      if tok.startswith("--profile="):
+        profile = tok.split("=", 1)[1].strip()
+        idx += 1
+        continue
+      if tok == "--checks" and idx + 1 < len(sub_tokens):
+        explicit_checks.update(
+            c.strip() for c in sub_tokens[idx + 1].split(",") if c.strip()
+        )
+        idx += 2
+        continue
+      if tok.startswith("--checks="):
+        explicit_checks.update(
+            c.strip() for c in tok.split("=", 1)[1].split(",") if c.strip()
+        )
+        idx += 1
+        continue
+      if tok == "--src-dir" and idx + 1 < len(sub_tokens):
+        val = sub_tokens[idx + 1].strip()
+        if val and not val.startswith("$"):
+          has_literal_src_dir = True
+        idx += 2
+        continue
+      if tok.startswith("--src-dir="):
+        val = tok.split("=", 1)[1].strip()
+        if val and not val.startswith("$"):
+          has_literal_src_dir = True
+        idx += 1
+        continue
+      idx += 1
+    if has_literal_src_dir:
+      continue
+    if explicit_checks:
+      if "ast-lint" in explicit_checks and "semgrep-check" in explicit_checks:
+        return True
+      continue
+    if profile in unified_profiles:
+      return True
+  return False
+
+
 def _command_includes_static_checks(abs_sub: str, resolved_cmd: str) -> bool:
   """Returns True when ``resolved_cmd`` provably executes ``test-static`` via Make.
 
   Inspects only simple GNU Make invocations with safe flags and verifies via
   static Makefile prerequisite graph traversal that ``test-static`` is reachable
-  from the invoked targets and reaches both ``ast-lint`` and ``semgrep-check``.
+  from the invoked targets and either reaches both ``ast-lint`` and
+  ``semgrep-check`` prerequisites or invokes the unified ``workflow_gates.py
+  run-test-static`` runner covering both checks.
   Fails closed (returns False) on shell metacharacters, unknown/dry-run/skip
   flags, escaping ``-f`` paths, or missing prerequisites.
 
@@ -430,7 +629,9 @@ def _command_includes_static_checks(abs_sub: str, resolved_cmd: str) -> bool:
   if "test-static" not in _reachable_targets(graph, targets):
     return False
   static_deps = _reachable_targets(graph, {"test-static"})
-  return "ast-lint" in static_deps and "semgrep-check" in static_deps
+  if "ast-lint" in static_deps and "semgrep-check" in static_deps:
+    return True
+  return _makefile_test_static_runs_unified_checks(mk_text)
 
 
 def resolve_regression_command(

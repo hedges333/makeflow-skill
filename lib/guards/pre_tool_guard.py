@@ -1128,6 +1128,7 @@ def evaluate_git_command(
 STATE_GOVERNANCE_RELPATHS = frozenset({
     ".workflow/state/Makefile",
     ".workflow/state/30_tdd_receipt.json",
+    ".workflow/state/30_static_receipt.json",
     ".workflow/state/30_regression_receipt.json",
     ".workflow/state/40_auto_remediate_state.json",
     ".workflow/state/40_review_rounds.json",
@@ -1211,6 +1212,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "lib/guards/regression_gate.py",
     "lib/guards/schedule_poll_guard.py",
     "lib/guards/shell_safety.py",
+    "lib/guards/static_receipt.py",
     "lib/guards/stop_guard.py",
     "lib/guards/t50_commit_prompt.py",
     "lib/guards/target90_guard.py",

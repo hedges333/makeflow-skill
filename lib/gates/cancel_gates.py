@@ -29,6 +29,7 @@ from lib.ticket_state import canonicalize_ticket_id
 
 _CANCEL_RECEIPT_FILES: Tuple[str, ...] = (
     "30_tdd_receipt.json",
+    "30_static_receipt.json",
     "30_regression_receipt.json",
     "30_advisory_pack_report.md",
     "75_trial_merge_receipt.json",

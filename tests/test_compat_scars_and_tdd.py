@@ -479,11 +479,19 @@ def validate_ast_scrubber_scar_ast_01():
       mk_text = f.read()
     if "ast-lint:" not in mk_text:
       errors.append(f"{mk_rel} must define 'ast-lint:' target")
-    if (
-        "test-static:" not in mk_text
-        or "ast-lint" not in mk_text.split("test-static:")[1].split("\n")[0]
-    ):
-      errors.append(f"{mk_rel} 'test-static:' must list 'ast-lint' prerequisite")
+    if "test-static:" not in mk_text:
+      errors.append(f"{mk_rel} must define 'test-static:' target")
+    else:
+      ts_block = mk_text.split("test-static:", 1)[1].split("\n\n", 1)[0]
+      ts_header = ts_block.split("\n", 1)[0]
+      has_ast_prereq = "ast-lint" in ts_header
+      has_unified_runner = (
+          "run-test-static" in ts_block and "--profile repo" in ts_block
+      )
+      if not (has_ast_prereq or has_unified_runner):
+        errors.append(
+            f"{mk_rel} 'test-static:' must list 'ast-lint' prerequisite or invoke 'run-test-static --profile repo'"
+        )
     errors.extend(check_makefile_test_discovery(mk_text, ("test-ast-scrub",)))
     ast_lint_block = (
         mk_text.split("ast-lint:")[1].split("\n\n")[0]
