@@ -1,8 +1,9 @@
-"""Zero-dependency stdlib parallel unittest runner and CLI controller (GH-548, GH-679).
+"""Zero-dependency stdlib parallel unittest runner and CLI controller (GH-548, GH-679, GH-844).
 
 Provides pure test discovery, duration-weighted greedy LPT scheduling, timing
 manifest support, serpentine round-robin fallback, exclusion filtering, command
-generation, and timing summaries without third-party dependencies (SCAR-DEP-0001).
+generation, per-run worker temp isolation, and timing summaries without
+third-party dependencies (SCAR-DEP-0001).
 """
 
 from concurrent import futures
@@ -14,9 +15,11 @@ import math
 import os
 from pathlib import Path
 import re
+import shutil
 import statistics
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Set, TextIO, Tuple, Union
@@ -48,6 +51,7 @@ logger.addHandler(logging.NullHandler())
 DEFAULT_AUTO_JOBS_CAP: int = 8
 DEFAULT_TIMINGS_COUNT: int = 10
 TEST_WORKERS_POOL_NAME: str = "test-workers"
+WORKER_TEMP_DIR_PREFIX: str = "makeflow-test-run-"
 NO_HOST_POOL_ENV_VAR: str = "MAKEFLOW_NO_HOST_POOL"
 NESTED_HOST_POOL_ENV_VAR: str = "MAKEFLOW_TEST_RUNNER_IN_HOST_POOL"
 DISABLE_TERMINAL_TITLE_ENV_VAR: str = "MAKEFLOW_DISABLE_TERMINAL_TITLE"
@@ -620,14 +624,92 @@ class ParallelTestRunner:
     self._interrupted_signal: Optional[int] = None
     self._host_pool: Optional[AtomicSlotPool] = None
 
-  def _build_child_env(self) -> Dict[str, str]:
-    """Builds the child process environment with bytecode, alerts, and title muted by default."""
+  def _resolve_worker_temp_parent(self) -> Optional[str]:
+    """Resolves a writable parent temp directory from base_env or returns None."""
+    for env_key in ("TMPDIR", "TEMP", "TMP"):
+      raw = self._base_env.get(env_key)
+      if not raw or not raw.strip():
+        continue
+      candidate = os.path.abspath(os.path.expanduser(raw.strip()))
+      if os.path.isdir(candidate) and os.access(candidate, os.W_OK | os.X_OK):
+        return candidate
+    return None
+
+  def _create_worker_temp_dir(self) -> tempfile.TemporaryDirectory:
+    """Creates a per-run parent temporary directory for child worker subprocesses."""
+    parent_dir = self._resolve_worker_temp_parent()
+    if parent_dir is not None:
+      try:
+        return tempfile.TemporaryDirectory(
+            prefix=WORKER_TEMP_DIR_PREFIX,
+            dir=parent_dir,
+        )
+      except OSError as exc:
+        logger.debug(
+            "Failed to create worker temp dir under %s (%s); falling back to OS tempdir",
+            parent_dir,
+            exc,
+        )
+    return tempfile.TemporaryDirectory(prefix=WORKER_TEMP_DIR_PREFIX)
+
+  @staticmethod
+  def _cleanup_worker_temp_dir(
+      worker_tmp_dir: tempfile.TemporaryDirectory,
+  ) -> None:
+    """Removes the per-run worker temporary directory, repairing permissions if needed."""
+    tmp_path = worker_tmp_dir.name
+    try:
+      worker_tmp_dir.cleanup()
+    except OSError as exc:
+      logger.debug(
+          "Initial cleanup of worker temp dir %s failed (%s); relaxing permissions and retrying",
+          tmp_path,
+          exc,
+      )
+    if not os.path.exists(tmp_path):
+      return
+    try:
+      os.chmod(tmp_path, 0o700)
+    except OSError as exc:
+      logger.debug("Unable to chmod worker temp root %s: %s", tmp_path, exc)
+    for root, dirs, files in os.walk(tmp_path, topdown=True, followlinks=False):
+      try:
+        os.chmod(root, 0o700)
+      except OSError as exc:
+        logger.debug("Unable to chmod directory %s: %s", root, exc)
+      for dir_name in dirs:
+        dir_path = os.path.join(root, dir_name)
+        if not os.path.islink(dir_path):
+          try:
+            os.chmod(dir_path, 0o700)
+          except OSError as exc:
+            logger.debug("Unable to chmod subdirectory %s: %s", dir_path, exc)
+      for file_name in files:
+        file_path = os.path.join(root, file_name)
+        if not os.path.islink(file_path):
+          try:
+            os.chmod(file_path, 0o600)
+          except OSError as exc:
+            logger.debug("Unable to chmod file %s: %s", file_path, exc)
+    shutil.rmtree(tmp_path, ignore_errors=True)
+
+  def _build_child_env(
+      self,
+      *,
+      worker_tmp_dir: Optional[Union[str, Path]] = None,
+  ) -> Dict[str, str]:
+    """Builds the child process environment with bytecode, alerts, title, and temp isolation."""
     child_env = dict(self._base_env)
     child_env["PYTHONDONTWRITEBYTECODE"] = "1"
     child_env.setdefault(DISABLE_ALERTS_ENV_VAR, "1")
     child_env.setdefault(DISABLE_TERMINAL_TITLE_ENV_VAR, "1")
     if self.config.host_lock_dir is not None:
       child_env[NESTED_HOST_POOL_ENV_VAR] = "1"
+    if worker_tmp_dir is not None:
+      tmp_str = os.fspath(worker_tmp_dir)
+      child_env["TMPDIR"] = tmp_str
+      child_env["TEMP"] = tmp_str
+      child_env["TMP"] = tmp_str
     return child_env
 
   def _cancel_pending_futures(self) -> None:
@@ -682,12 +764,22 @@ class ParallelTestRunner:
         return
       time.sleep(0.02)
 
+    killed: List[subprocess.Popen] = []
     for proc in signaled:
       if proc.poll() is None:
         try:
           proc.kill()
         except OSError as exc:
           logger.debug("Error killing stubborn child process: %s", exc)
+        else:
+          killed.append(proc)
+
+    if killed:
+      kill_deadline = time.monotonic() + max(0.5, self.config.terminate_timeout)
+      while time.monotonic() < kill_deadline:
+        if all(proc.poll() is not None for proc in killed):
+          break
+        time.sleep(0.01)
 
   def _release_active_leases(self) -> None:
     """Releases all active host worker-token leases owned by this runner outside locks."""
@@ -850,9 +942,12 @@ class ParallelTestRunner:
   def run(self) -> RunSummary:
     """Discovers, schedules, and executes selected test modules in parallel.
 
-    Caps ``effective_jobs`` to ``effective_host_max`` when the host-wide slot
-    pool is enabled so internal worker threads do not exceed pool capacity and
-    starve longer LPT-ordered modules.
+    Isolates child worker temporary files under one per-run parent ``TMPDIR``
+    (``TMPDIR``, ``TEMP``, and ``TMP``). Removes that directory in ``finally``
+    after all workers exit on normal runs, ``--failfast`` aborts, exceptions,
+    or signals (GH-844). Caps ``effective_jobs`` to ``effective_host_max`` when
+    the host-wide slot pool is enabled so internal worker threads do not exceed
+    pool capacity and starve longer LPT-ordered modules.
 
     Returns:
       Immutable ``RunSummary`` describing module outcomes, timings, and exit code.
@@ -944,7 +1039,6 @@ class ParallelTestRunner:
       )
 
     python_executable = self.config.python_executable or sys.executable
-    child_env = self._build_child_env()
     effective_jobs = min(self.config.jobs, len(selected))
     if self._host_pool is not None and effective_host_max is not None:
       effective_jobs = min(effective_jobs, effective_host_max)
@@ -965,51 +1059,56 @@ class ParallelTestRunner:
         else contextlib.nullcontext(None)
     )
 
-    with trap_ctx as trap:
-      if trap is not None:
-        trap.register_cleanup(self._on_signal_cleanup, trap)
+    worker_tmp_dir = self._create_worker_temp_dir()
+    try:
+      child_env = self._build_child_env(worker_tmp_dir=worker_tmp_dir.name)
+      with trap_ctx as trap:
+        if trap is not None:
+          trap.register_cleanup(self._on_signal_cleanup, trap)
 
-      with futures.ThreadPoolExecutor(max_workers=effective_jobs) as executor:
-        future_map = {
-            executor.submit(
-                self._run_single_module,
-                module_path,
-                resolved_tests_dir,
-                python_executable,
-                child_env,
-            ): module_path
-            for module_path in selected
-        }
-        with self._state_lock:
-          self._active_futures = list(future_map.keys())
-
-        try:
-          for fut in futures.as_completed(future_map):
-            if fut.cancelled():
-              cancelled += 1
-              continue
-            result = fut.result()
-            collected.append(result)
-            self._emit_module_output(result)
-            if result.cancelled:
-              cancelled += 1
-            elif result.returncode == 0:
-              passed += 1
-            else:
-              failed += 1
-              if self.config.failfast and not failfast_aborted:
-                failfast_aborted = True
-                self._cancel_pending_futures()
-                self._terminate_active_subprocesses(wait_for_exit=True)
-        except BaseException:
-          self._cancel_pending_futures()
-          self._terminate_active_subprocesses(wait_for_exit=True)
-          self._release_active_leases()
-          raise
-        finally:
+        with futures.ThreadPoolExecutor(max_workers=effective_jobs) as executor:
+          future_map = {
+              executor.submit(
+                  self._run_single_module,
+                  module_path,
+                  resolved_tests_dir,
+                  python_executable,
+                  child_env,
+              ): module_path
+              for module_path in selected
+          }
           with self._state_lock:
-            self._active_futures = []
-          self._release_active_leases()
+            self._active_futures = list(future_map.keys())
+
+          try:
+            for fut in futures.as_completed(future_map):
+              if fut.cancelled():
+                cancelled += 1
+                continue
+              result = fut.result()
+              collected.append(result)
+              self._emit_module_output(result)
+              if result.cancelled:
+                cancelled += 1
+              elif result.returncode == 0:
+                passed += 1
+              else:
+                failed += 1
+                if self.config.failfast and not failfast_aborted:
+                  failfast_aborted = True
+                  self._cancel_pending_futures()
+                  self._terminate_active_subprocesses(wait_for_exit=True)
+          except BaseException:
+            self._cancel_pending_futures()
+            self._terminate_active_subprocesses(wait_for_exit=True)
+            self._release_active_leases()
+            raise
+          finally:
+            with self._state_lock:
+              self._active_futures = []
+            self._release_active_leases()
+    finally:
+      self._cleanup_worker_temp_dir(worker_tmp_dir)
 
     total_duration = time.perf_counter() - run_started
     if self.config.timings_limit is not None:
