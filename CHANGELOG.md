@@ -177,6 +177,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-647: Add optional Apache-2.0 TigerBeetle TigerStyle compliance Scar Pack under packs/tigerstyle/ with Semgrep rules, deterministic gates, 12 scars, critic rubric, docs, and tests.
 - GH-868: Add a third Target 50 ask_question pause option for /compact and /model. Extend fail-closed decline matching, Stop hook wording, docs, adapters, and tests.
 - GH-860: Add greenfield classification, live registry catalog queries, detect-stack Makefile catalog flags, and Target 15 stack discovery wizard documentation.
+- GH-873: Add unified static-check runner in lib/guards/static_receipt.py and seal .workflow/state/30_static_receipt.json to skip duplicate test-static runs on unchanged trees.
 
 ### Changed
 
