@@ -198,6 +198,30 @@ Returns:
   '{dir_name}/' when dir_name is present without ticket_id, or '' when
   dir_name is empty.
 
+### `find_controlling_pty(start_pid: Optional[int] = None, *, proc_dir: str = '/proc', stat_reader: Optional[Callable[[int], Optional[str]]] = None, ps_runner: Optional[Callable[[int], Optional[str]]] = None, lstat_fn: Optional[Callable[[str], os.stat_result]] = None, uid: Optional[int] = None, dev_tty_path: Optional[str] = None, ttyname_fn: Optional[Callable[[int], str]] = None) -> Optional[str]`
+
+Resolves a safe same-UID concrete controlling PTY for a process.
+
+Inspects the process controlling terminal via Linux ``/proc/<pid>/stat`` (or
+POSIX ``ps`` when ``/proc`` is absent) and validates the decoded device path
+with ``_is_safe_pty_device()``. When inspecting the current process and no
+concrete PTY is found in process metadata, falls back to opening ``/dev/tty``
+and validating ``os.ttyname()``. Never returns literal ``"/dev/tty"``.
+
+Args:
+  start_pid: Target process ID (defaults to ``os.getpid()``).
+  proc_dir: Root procfs directory path (defaults to ``"/proc"``).
+  stat_reader: Optional callback returning ``/proc/<pid>/stat`` text for tests.
+  ps_runner: Optional callback returning ``ps`` output text for tests.
+  lstat_fn: Optional stat callback replacing ``os.lstat`` for tests.
+  uid: Optional expected owning UID (defaults to ``os.getuid()``).
+  dev_tty_path: Optional device path override replacing ``"/dev/tty"``.
+  ttyname_fn: Optional callback replacing ``os.ttyname`` for tests.
+
+Returns:
+  Validated concrete pseudo-terminal path (such as ``"/dev/pts/6"`` or
+  ``"/dev/ttys001"``), or ``None`` when unavailable or unsafe.
+
 ### `find_ancestor_pty(start_pid: Optional[int] = None, *, max_depth: int = 32, proc_dir: str = '/proc', stat_reader: Optional[Callable[[int], Optional[str]]] = None, ps_runner: Optional[Callable[[int], Optional[str]]] = None, lstat_fn: Optional[Callable[[str], os.stat_result]] = None, uid: Optional[int] = None) -> Optional[str]`
 
 Finds a safe same-UID outer ancestor pseudo-terminal device path.
@@ -214,20 +238,26 @@ Args:
 Returns:
   Validated outer pseudo-terminal path (for example '/dev/pts/8'), or None.
 
-### `resolve_direct_pty_path(env: Optional[Mapping[str, str]] = None) -> Optional[str]`
+### `resolve_direct_pty_path(env: Optional[Mapping[str, str]] = None, *, require_concrete: bool = False) -> Optional[str]`
 
-Resolves an outer ancestor PTY or controlling ``/dev/tty`` device path.
+Resolves an outer ancestor PTY, concrete controlling PTY, or ``/dev/tty``.
 
 Respects ``MAKEFLOW_DISABLE_TERMINAL_TITLE`` opt-out and never falls back to
-``stdout`` or ``stderr``.
+``stdout`` or ``stderr``. Prefers an outer ancestor PTY when present, then
+resolves the current process controlling PTY to a validated concrete device
+path. Falls back to session-relative ``"/dev/tty"`` only when
+``require_concrete`` is False.
 
 Args:
   env: Optional environment variable mapping override. Defaults to
     ``os.environ``.
+  require_concrete: When True, never fall back to session-relative
+    ``"/dev/tty"`` and return ``None`` if no concrete PTY device path exists.
 
 Returns:
-  Validated pseudo-terminal device path (such as ``"/dev/pts/8"`` or
-  ``"/dev/tty"``), or ``None`` when disabled or unavailable.
+  Validated pseudo-terminal device path (such as ``"/dev/pts/8"``, or
+  ``"/dev/tty"`` when ``require_concrete`` is False), or ``None`` when
+  disabled or unavailable.
 
 ### `write_escape_to_pty(path: str, seq: str) -> bool`
 
