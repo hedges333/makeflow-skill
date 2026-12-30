@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-CHROME-DEVTOOLS-0010",
+  "original_id": null,
+  "title": "Re-Select Active Pages and Re-Bind CDP Targets After Navigations or Popups",
+  "category": "NAV",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "chrome-devtools-mcp",
+    "cdp",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Driving multi-tab flows, cross-origin redirects, full reloads, or CDP event listeners across targets",
+  "wound": "Reusing detached CDP sessions or stale `pageId` handles after redirects and popup tabs caused commands and listeners to drop silently.",
+  "trap": "Agents assume one initial page handle or CDP target listener stays bound across full navigations, redirects, OAuth popups, and closed tabs.",
+  "circuit_breaker": "Stop before reusing cached `pageId` handles or CDP target listeners after a full navigation, redirect, or popup window.",
+  "reflex": "Call `list_pages` and `select_page` (or pass the verified `pageId`) and re-bind CDP listeners whenever targets navigate, redirect, or spawn tabs.",
+  "socratic_probe": "Did you refresh `list_pages` and re-bind active page or CDP target handles after this navigation, redirect, or popup?",
+  "keywords": [
+    "list_pages select_page pageId",
+    "cdp target detached silent drop",
+    "chrome navigation redirect popup tab",
+    "rebind cdp session listener",
+    "stale page handle lifecycle"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "ChromeDevTools/chrome-devtools-mcp Tool Reference (Apache-2.0)",
+  "reference_url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "chrome-devtools"
+  ]
+}

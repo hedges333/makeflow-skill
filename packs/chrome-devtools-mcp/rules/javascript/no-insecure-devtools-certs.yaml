@@ -1,0 +1,14 @@
+rules:
+  - id: chrome-devtools-no-insecure-devtools-certs
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Avoid disabling TLS certificate verification in Chrome DevTools or CDP automation. Trust local certificates explicitly instead of bypassing TLS globally."
+    pattern-either:
+      - pattern: '{ ignoreHTTPSErrors: true, ... }'
+      - pattern: '{ acceptInsecureCerts: true, ... }'
+      - pattern: '"--acceptInsecureCerts"'
+      - pattern: '"--accept-insecure-certs"'
+      - pattern: '"--ignore-certificate-errors"'
+    metadata:
+      license: MIT
+      scar_id: SCAR-PACK-CHROME-DEVTOOLS-0003

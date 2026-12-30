@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-CHROME-DEVTOOLS-0002",
+  "original_id": null,
+  "title": "Bind Chrome Remote Debugging Strictly to Loopback Interfaces",
+  "category": "SEC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "chrome-devtools-mcp",
+    "cdp",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring Chrome `--remote-debugging-port`, `--remote-debugging-address`, `--browserUrl`, or `--wsEndpoint`",
+  "wound": "Binding `--remote-debugging-address=0.0.0.0` exposed unauthenticated CDP control to the local network and enabled arbitrary script execution in Chrome.",
+  "trap": "Engineers bind Chrome remote debugging to `0.0.0.0` or `::` for convenience in containers or remote hosts without restricting network access.",
+  "circuit_breaker": "Stop before passing `--remote-debugging-address=0.0.0.0` or pointing `--browserUrl` to a non-loopback network interface.",
+  "reflex": "Bind Chrome remote debugging strictly to `127.0.0.1`, `::1`, or `localhost`. Use SSH port forwarding for remote hosts.",
+  "socratic_probe": "Is Chrome remote debugging bound strictly to `127.0.0.1`, `::1`, or `localhost` rather than `0.0.0.0` or `::`?",
+  "keywords": [
+    "chrome remote debugging port loopback",
+    "remote debugging address 0.0.0.0",
+    "cdp 127.0.0.1 localhost bind",
+    "browserUrl wsEndpoint security",
+    "unauthenticated cdp exposure"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Chrome DevTools MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:rules/javascript/no-remote-debugging-wildcard-bind.yaml",
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "chrome-devtools"
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-CHROME-DEVTOOLS-0013",
+  "original_id": null,
+  "title": "Reset Emulation, Throttling, Cache, and Network Mocks Before Baseline Timings",
+  "category": "PERF",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "chrome-devtools-mcp",
+    "cdp",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Measuring page load speed, Core Web Vitals, or baseline benchmarks after using `emulate`, `mock_network`, or `ignoreCache`",
+  "wound": "Reporting timings while CPU throttling, network throttling, `ignoreCache: true`, or `mock_network` routes remained active distorted baseline metrics by orders of magnitude.",
+  "trap": "Agents forget that `mock_network` disables the page HTTP cache and that `emulate` throttling persists until reset on a later call.",
+  "circuit_breaker": "Stop before reporting baseline performance timings without checking active CPU throttling, network throttling, cache mode, and network mocks.",
+  "reflex": "Reset `emulate` (`cpuThrottlingRate: 1`, cleared network conditions), call `remove_network_mock`, and set `ignoreCache` intentionally only for explicit cold-load measurements.",
+  "socratic_probe": "Have you reset CPU throttling, network throttling, and active `mock_network` routes, and explicitly chosen warm versus cold cache mode?",
+  "keywords": [
+    "emulate cpuThrottlingRate reset baseline",
+    "mock_network disables http cache",
+    "ignoreCache cold load timing",
+    "remove_network_mock performance benchmark",
+    "diagnostic overhead cache realism"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "ChromeDevTools/chrome-devtools-mcp Tool Reference (Apache-2.0)",
+  "reference_url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "chrome-devtools"
+  ]
+}

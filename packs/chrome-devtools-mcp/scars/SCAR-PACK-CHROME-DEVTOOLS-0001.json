@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-PACK-CHROME-DEVTOOLS-0001",
+  "original_id": null,
+  "title": "Isolate Chrome Debugging Profiles With Temporary User Data Directories",
+  "category": "SEC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "chrome-devtools-mcp",
+    "cdp",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Launching or connecting Chrome DevTools MCP for automated debugging, testing, or scraping",
+  "wound": "Attaching Chrome DevTools MCP to a personal browser profile leaked active cookies, saved credentials, and extensions into agent sessions.",
+  "trap": "Agents connect to the default personal Chrome profile or enable `--autoConnect` without explicit approval instead of starting an isolated profile.",
+  "circuit_breaker": "Stop before attaching Chrome DevTools MCP to a personal logged-in profile unless the user explicitly approves session sharing.",
+  "reflex": "Launch `chrome-devtools-mcp` with `--isolated` or a dedicated temporary `--userDataDir` so browser state stays disposable and isolated.",
+  "socratic_probe": "Does this Chrome DevTools session run with `--isolated` or a dedicated temporary user data directory instead of a personal profile?",
+  "keywords": [
+    "chrome devtools mcp isolated profile",
+    "temporary user data dir",
+    "chrome user-data-dir isolation",
+    "personal browser profile session leak",
+    "autoConnect consent",
+    "remote debugging profile hygiene"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Chrome DevTools MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "chrome-devtools"
+  ]
+}

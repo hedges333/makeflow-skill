@@ -313,6 +313,27 @@ The Playwright MCP pack provides:
 3. **Target 40 Critic Rubric (`critic_rubric.md`)**: Anchors Playwright MCP verification checks automatically when `packs.enabled` includes `"playwright-mcp"`.
 4. **Watchlist Freshness**: Tracks `microsoft/playwright-mcp`, `microsoft/playwright`, official Playwright docs, `tested_versions`, and an optional `playwright --version` probe.
 
+### Chrome DevTools MCP Pack (`packs/chrome-devtools-mcp/`)
+
+Makeflow bundles the optional [`packs/chrome-devtools-mcp/`](../packs/chrome-devtools-mcp/pack.json) pack for `ChromeDevTools/chrome-devtools-mcp` and CDP inside `{plugin_root}/packs/`.
+Enable it explicitly in repositories that inspect live pages, network waterfalls, or performance traces over Chrome DevTools MCP:
+
+```bash
+python3 scripts/scar_pack.py enable chrome-devtools-mcp --scope project
+python3 scripts/scar_pack.py build packs/chrome-devtools-mcp
+python3 scripts/scar_pack.py validate packs/chrome-devtools-mcp --workspace .
+```
+
+Use `--scope project`, `--scope ticket`, or `includePaths` when you work on unrelated repositories.
+Because `chrome-devtools-mcp` declares `"languages": ["javascript", "typescript"]`, unscoped `--scope global` activates it on those tickets.
+
+The Chrome DevTools MCP pack provides:
+
+1. **14 Compiled Scars (`SCAR-PACK-CHROME-DEVTOOLS-0001` through `0014`)**: Original MIT and attributed Apache-2.0 scars cover isolated profiles, loopback remote debugging, and TLS verification. They also cover bounded network, console, trace, and heap capture, ephemeral live edits, CDP target lifecycle, source maps, timing resets, and header redaction.
+2. **Offline Semgrep Rules (`rules/javascript/`)**: Flags wildcard `--remote-debugging-address=0.0.0.0`, `::`, or `[::]` binds and disabled TLS checks in JavaScript and TypeScript. Positive and negative fixtures live under `rules/fixtures/`.
+3. **Target 40 Critic Rubric (`critic_rubric.md`)**: Anchors Chrome DevTools MCP verification checks automatically when `packs.enabled` includes `"chrome-devtools-mcp"`.
+4. **Watchlist Freshness**: Tracks `ChromeDevTools/chrome-devtools-mcp`, official tool and configuration docs, CDP docs, `tested_versions`, and an optional `chrome-devtools-mcp --version` probe.
+
 ### Standalone Interactive MCP Query Ergonomics
 
 You can query mounted `application_mcp` packs during live MCP sessions without starting a Git branch, `20_plan.md`, or pull request:

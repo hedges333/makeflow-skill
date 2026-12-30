@@ -1,0 +1,12 @@
+rules:
+  - id: chrome-devtools-no-remote-debugging-wildcard-bind
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "Do not bind Chrome remote debugging to 0.0.0.0, ::, or [::]. Bind strictly to 127.0.0.1, ::1, or localhost to avoid exposing unauthenticated CDP control."
+    pattern-either:
+      - pattern: '"--remote-debugging-address=0.0.0.0"'
+      - pattern: '"--remote-debugging-address=::"'
+      - pattern: '"--remote-debugging-address=[::]"'
+    metadata:
+      license: MIT
+      scar_id: SCAR-PACK-CHROME-DEVTOOLS-0002

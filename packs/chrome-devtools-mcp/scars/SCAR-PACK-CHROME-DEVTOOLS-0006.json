@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-CHROME-DEVTOOLS-0006",
+  "original_id": null,
+  "title": "Stop Performance Traces Promptly and Summarize Hotspots via Insights",
+  "category": "PERF",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "chrome-devtools-mcp",
+    "cdp",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Recording CPU or Core Web Vitals traces with `performance_start_trace`, `performance_stop_trace`, and `performance_analyze_insight`",
+  "wound": "Leaving performance traces running or opening multi-megabyte raw trace JSON files exhausted memory and agent context without isolating bottlenecks.",
+  "trap": "Agents record unbounded traces without `autoStop` or read raw `trace.json` files instead of calling structured insight analyzers.",
+  "circuit_breaker": "Stop before leaving a trace running across unrelated actions or reading raw multi-megabyte `trace.json` files into context.",
+  "reflex": "Bound recordings with `autoStop: true` or prompt `performance_stop_trace`, save traces to `filePath`, and inspect hotspots through `performance_analyze_insight`.",
+  "socratic_probe": "Did you stop the performance trace promptly and summarize hotspots with `performance_analyze_insight` instead of reading raw trace JSON?",
+  "keywords": [
+    "performance_start_trace autoStop reload",
+    "performance_stop_trace filePath",
+    "performance_analyze_insight core web vitals",
+    "lcp inp cls trace hotspot",
+    "bounded chrome trace capture"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "ChromeDevTools/chrome-devtools-mcp Tool Reference (Apache-2.0)",
+  "reference_url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "chrome-devtools"
+  ]
+}

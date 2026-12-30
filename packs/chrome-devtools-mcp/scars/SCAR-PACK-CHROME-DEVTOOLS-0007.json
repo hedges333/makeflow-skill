@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-CHROME-DEVTOOLS-0007",
+  "original_id": null,
+  "title": "Save Heap Snapshots to Disk and Close Loaded Snapshots Promptly",
+  "category": "PERF",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "chrome-devtools-mcp",
+    "cdp",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Capturing and comparing JavaScript memory profiles with `take_heapsnapshot`, `compare_heapsnapshots`, and `close_heapsnapshot`",
+  "wound": "Reading raw `.heapsnapshot` JSON or leaving cached snapshots loaded bloated MCP server memory and stalled subsequent debugging commands.",
+  "trap": "Agents inspect raw heap snapshot files directly or forget to call `close_heapsnapshot` after finishing memory leak comparisons.",
+  "circuit_breaker": "Stop before reading raw `.heapsnapshot` files into context or leaving loaded heap snapshots open after analysis.",
+  "reflex": "Save captures to disk with `take_heapsnapshot`, query structured retainers via `get_heapsnapshot_summary` or `compare_heapsnapshots`, and free memory with `close_heapsnapshot`.",
+  "socratic_probe": "Did you use structured heap snapshot tools and call `close_heapsnapshot` instead of reading raw `.heapsnapshot` JSON?",
+  "keywords": [
+    "take_heapsnapshot close_heapsnapshot",
+    "compare_heapsnapshots memory leak",
+    "get_heapsnapshot_summary retainers",
+    "chrome devtools heap profile",
+    "bounded memory profiling"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "ChromeDevTools/chrome-devtools-mcp Tool Reference (Apache-2.0)",
+  "reference_url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "chrome-devtools"
+  ]
+}

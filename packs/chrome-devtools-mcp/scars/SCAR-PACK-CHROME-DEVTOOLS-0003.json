@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-CHROME-DEVTOOLS-0003",
+  "original_id": null,
+  "title": "Keep TLS Certificate Verification Enabled on Remote Debugging Targets",
+  "category": "SEC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "chrome-devtools-mcp",
+    "cdp",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Launching Chrome or configuring `chrome-devtools-mcp` and CDP connections against HTTPS endpoints",
+  "wound": "Leaving `--acceptInsecureCerts` or `ignoreHTTPSErrors: true` enabled masked broken TLS chains and exposed authenticated debugging sessions to interception.",
+  "trap": "Developers disable certificate verification globally to bypass one local self-signed dev certificate and leave the flag in shared automation scripts.",
+  "circuit_breaker": "Stop before adding `--acceptInsecureCerts`, `--ignore-certificate-errors`, or `ignoreHTTPSErrors: true` to shared Chrome launch scripts.",
+  "reflex": "Keep TLS verification enabled by default and trust local dev certificates explicitly or scope overrides strictly to disposable loopback fixtures.",
+  "socratic_probe": "Does this Chrome launch configuration keep TLS certificate verification enabled instead of disabling certificate checks globally?",
+  "keywords": [
+    "chrome acceptInsecureCerts ignoreHTTPSErrors",
+    "ignore certificate errors flag",
+    "cdp tls verification security",
+    "self signed cert localhost debugging",
+    "chrome devtools https hygiene"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Chrome DevTools MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:rules/javascript/no-insecure-devtools-certs.yaml",
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "chrome-devtools"
+  ]
+}
