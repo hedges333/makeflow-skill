@@ -46,10 +46,11 @@ Attributes:
   polyglot_manuals: Ordered tuple of resolved ``polyglot/*.md`` manual paths.
   framework_manuals: Ordered tuple of resolved ``frameworks/*.md`` manual paths.
   suggested_packs: Ordered tuple of advisory ``SuggestedPack`` recommendations.
+  mcp_servers: Sorted mapping of canonical MCP server identifier to config source paths.
 
 #### `StackDetectionResult.__post_init__(self) -> None`
 
-Enforces immutable MappingProxyType snapshots for stack directory maps.
+Enforces immutable MappingProxyType snapshots for stack and MCP maps.
 
 #### `StackDetectionResult.to_dict(self) -> Dict[str, Any]`
 
@@ -57,7 +58,7 @@ Serializes the stack detection result to a JSON-ready dictionary.
 
 Returns:
   Dictionary containing ``repo_root``, ``total_files``, ``languages``,
-  ``frameworks``, ``applications``, ``polyglot_manuals``,
+  ``frameworks``, ``applications``, ``mcp_servers``, ``polyglot_manuals``,
   ``framework_manuals``, and ``suggested_packs``.
 
 #### `StackDetectionResult.format_text(self) -> str`
@@ -66,13 +67,14 @@ Formats a concise Simple English summary for Target 15 terminal display.
 
 Returns:
   Multiline string listing detected languages, frameworks, applications,
-  polyglot manuals, framework manuals, and advisory pack suggestions.
+  MCP servers, polyglot manuals, framework manuals, and advisory pack
+  suggestions.
 
 ### `class StackDetector`
 
 Detects repository languages, frameworks, applications, manuals, and packs.
 
-#### `StackDetector.__init__(self, repo_root: str, *, collector: Optional[RepoTreeCollector] = None, plugin_root: Optional[str] = None, home_dir: Optional[str] = None, agent: Optional[str] = None, pack_discoverer: Optional[PackDiscovererFn] = None) -> None`
+#### `StackDetector.__init__(self, repo_root: str, *, collector: Optional[RepoTreeCollector] = None, plugin_root: Optional[str] = None, home_dir: Optional[str] = None, agent: Optional[str] = None, pack_discoverer: Optional[PackDiscovererFn] = None, include_user_mcp_config: bool = False, mcp_detector: Optional[McpConfigDetector] = None) -> None`
 
 Initializes the stack detector with optional injected collaborators.
 
@@ -80,10 +82,13 @@ Args:
   repo_root: Path to the target Git repository root.
   collector: Optional preconfigured ``RepoTreeCollector`` for testing.
   plugin_root: Optional Makeflow plugin root override.
-  home_dir: Optional home directory override for pack discovery.
-  agent: Optional active agent override for pack discovery.
+  home_dir: Optional home directory override for pack and MCP discovery.
+  agent: Optional active agent override for pack and MCP discovery.
   pack_discoverer: Optional callable returning installed ``DiscoveredPack``
     entries for hermetic testing.
+  include_user_mcp_config: When True, also inspects the active agent's
+    user-global MCP configuration file.
+  mcp_detector: Optional preconfigured ``McpConfigDetector`` collaborator.
 
 #### `StackDetector.detect(self) -> StackDetectionResult`
 
@@ -139,7 +144,7 @@ Args:
 Returns:
   Sorted tuple of minimal non-overlapping directory strings.
 
-### `detect_stack(repo_root: str = '.', *, collector: Optional[RepoTreeCollector] = None, plugin_root: Optional[str] = None, home_dir: Optional[str] = None, agent: Optional[str] = None, pack_discoverer: Optional[PackDiscovererFn] = None) -> StackDetectionResult`
+### `detect_stack(repo_root: str = '.', *, collector: Optional[RepoTreeCollector] = None, plugin_root: Optional[str] = None, home_dir: Optional[str] = None, agent: Optional[str] = None, pack_discoverer: Optional[PackDiscovererFn] = None, include_user_mcp_config: bool = False, mcp_detector: Optional[McpConfigDetector] = None) -> StackDetectionResult`
 
 Convenience facade running ``StackDetector(repo_root, ...).detect()``.
 
@@ -147,9 +152,12 @@ Args:
   repo_root: Path to the target Git repository root.
   collector: Optional preconfigured ``RepoTreeCollector`` for testing.
   plugin_root: Optional Makeflow plugin root override.
-  home_dir: Optional home directory override for pack discovery.
-  agent: Optional active agent override for pack discovery.
+  home_dir: Optional home directory override for pack and MCP discovery.
+  agent: Optional active agent override for pack and MCP discovery.
   pack_discoverer: Optional callable returning installed packs for testing.
+  include_user_mcp_config: When True, also inspects the active agent's
+    user-global MCP configuration file.
+  mcp_detector: Optional preconfigured ``McpConfigDetector`` collaborator.
 
 Returns:
   Populated ``StackDetectionResult``.

@@ -10,6 +10,8 @@ if _REPO_ROOT not in sys.path:
 
 from lib.stack_detect import (  # noqa: E402
     DetectStackScript,
+    McpConfigDetector,
+    McpConfigScanResult,
     StackDetectionResult,
     StackDetector,
     SuggestedPack,
@@ -20,6 +22,8 @@ from lib.stack_detect import (  # noqa: E402
 
 __all__ = [
     "DetectStackScript",
+    "McpConfigDetector",
+    "McpConfigScanResult",
     "StackDetectionResult",
     "StackDetector",
     "SuggestedPack",
