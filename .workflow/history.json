@@ -26708,5 +26708,118 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-860",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/860",
+    "title": "Add Target 15 greenfield guided stack discovery and directory-layout proposal wizard",
+    "request": "Add deterministic greenfield classification, live registry catalog queries, consumer-repo Makefile catalog flags, and Target 15 wizard docs",
+    "branch": "feat/860-greenfield-stack-discovery",
+    "subprojects": [
+      "makeflow-skill"
+    ],
+    "started_at": "2026-12-30T08:52:53Z",
+    "completed_at": "2026-12-30T09:49:03Z",
+    "commit_sha": "982846921806e36b3a84d423828ae8171b22539e",
+    "pr_number": 875,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/875",
+    "closes_issue": true,
+    "tests_added": 10,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 6,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0010",
+          "SCAR-LANG-PYTHON-DATA-0003",
+          "SCAR-LANG-PYTHON-SYS-0002",
+          "SCAR-LANG-PYTHON-WIRE-0001",
+          "SCAR-SEC-0011",
+          "SCAR-STATE-0023",
+          "SCAR-TEST-0045",
+          "SCAR-TEST-0046"
+        ],
+        "returned_not_cited": [
+          "SCAR-API-0002",
+          "SCAR-API-0010",
+          "SCAR-ARCH-0006",
+          "SCAR-ARCH-0013",
+          "SCAR-ARCH-0022",
+          "SCAR-ARCH-0023",
+          "SCAR-ASYNC-0019",
+          "SCAR-BUILD-0003",
+          "SCAR-BUILD-0005",
+          "SCAR-CRAFT-0002",
+          "SCAR-CRAFT-0006",
+          "SCAR-CRAFT-0007",
+          "SCAR-CRAFT-0008",
+          "SCAR-DATA-0014",
+          "SCAR-DB-0002",
+          "SCAR-DB-0004",
+          "SCAR-DOC-0005",
+          "SCAR-DOC-0015",
+          "SCAR-GEOM-0004",
+          "SCAR-INV-0003",
+          "SCAR-LANG-PYTHON-ARCH-0001",
+          "SCAR-LANG-PYTHON-ARCH-0002",
+          "SCAR-LANG-PYTHON-DATA-0004",
+          "SCAR-LANG-PYTHON-MATH-0001",
+          "SCAR-LANG-PYTHON-REGEX-0001",
+          "SCAR-LANG-PYTHON-STORAGE-0003",
+          "SCAR-LANG-PYTHON-SYS-0003",
+          "SCAR-LANG-PYTHON-WIRE-0002",
+          "SCAR-REFACTOR-0001",
+          "SCAR-SCHEMA-0007",
+          "SCAR-SEC-0007",
+          "SCAR-SSR-0007",
+          "SCAR-STORAGE-0003",
+          "SCAR-STORAGE-0004",
+          "SCAR-STORAGE-0016",
+          "SCAR-STORAGE-0017",
+          "SCAR-TEST-0001",
+          "SCAR-TEST-0002",
+          "SCAR-TEST-0003",
+          "SCAR-TEST-0010",
+          "SCAR-TEST-0013",
+          "SCAR-TEST-0017",
+          "SCAR-TEST-0019",
+          "SCAR-TEST-0029",
+          "SCAR-TEST-0044",
+          "SCAR-TEST-0047",
+          "SCAR-TEST-0049",
+          "SCAR-TEST-0051"
+        ],
+        "cited_not_returned": [
+          "SCAR-API-0011",
+          "SCAR-ARCH-0005",
+          "SCAR-ARCH-0009",
+          "SCAR-CRAFT-0011",
+          "SCAR-DOC-0016",
+          "SCAR-HCI-0008",
+          "SCAR-PROC-0108",
+          "SCAR-PROC-0159",
+          "SCAR-SH-0001",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0050"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 2,
+        "conforming": 2,
+        "violations": 0
+      }
+    }
   }
 ]

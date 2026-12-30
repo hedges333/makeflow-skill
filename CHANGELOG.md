@@ -176,6 +176,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-789: Add Layer 2 Next.js framework guide, FRAMEWORK_GUIDE_BY_KEY and docs/frameworks.md wiring, 36 vetted permissive-licensed SCAR-FW-NEXTJS-* synthetic scars in skills/makeflow/data/scars_registry.db, and hermetic contract tests.
 - GH-647: Add optional Apache-2.0 TigerBeetle TigerStyle compliance Scar Pack under packs/tigerstyle/ with Semgrep rules, deterministic gates, 12 scars, critic rubric, docs, and tests.
 - GH-868: Add a third Target 50 ask_question pause option for /compact and /model. Extend fail-closed decline matching, Stop hook wording, docs, adapters, and tests.
+- GH-860: Add greenfield classification, live registry catalog queries, detect-stack Makefile catalog flags, and Target 15 stack discovery wizard documentation.
 
 ### Changed
 
