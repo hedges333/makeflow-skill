@@ -36,7 +36,7 @@ Move through these targets in dependency order:
 - Honor `workers.<role>.mode`. Enforce Immediate Supervisory Halt (`tool_calls: []`) while phase subagents run (`SCAR-PROC-0095`). Defer live bug reproduction from Target 15 to Target 30.
 - Treat the Makeflow harness as a black box during Target 30 through Target 90 (`SCAR-PROC-0124`). Run `make -f .workflow/state/Makefile` targets directly and follow Vector 4 Reflex output on exit code `2`.
 - Persist canonical JSON stage reports via `workflow_submit_report` and verify with `check-report` (`SCAR-ARCH-0010`, `SCAR-TOOL-0013`, `SCAR-PROC-0162`).
-- Finish `ask_question` discovery in Target 15 before writing `20_plan.md` and never call `ask_question` at any pause gate (`SCAR-PROC-0161`).
+- Finish `ask_question` discovery in Target 15 before writing `20_plan.md`. Never call `ask_question` at `T20`, `T42`, `T45`, `T60`, or `T75` (`SCAR-PROC-0161`), and limit Target 50 `ask_question` to the structured commit-and-autopilot choice.
 - On upstream merge or rebase conflicts at any workflow target (`Target 30` through `Target 80`, `SCAR-GIT-0020`), stop without altering Git state (`SCAR-GIT-0025`). Inspect upstream commits and conflicting hunks, then classify trivial/mechanical versus complex/semantic complexity. For complex conflicts, prompt for a conflict-resolution plan or `20_plan.md` revision before dispatching `tdd-worker`. After operator-approved resolution (forward `git merge origin/main` on open PRs per `SCAR-GIT-0018`), run `verify-regression` and re-lock `approved_tree.txt` (`SCAR-GIT-0023`). Then run `make test-static` and re-run Target 40 `adversarial-critic` (`SCAR-PROC-0105`).
 
 4. SIMPLE ENGLISH

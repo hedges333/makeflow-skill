@@ -111,12 +111,16 @@ Use `scripts/commit_msg.py` to format and validate commit messages:
 Target 50 is a mandatory human pause gate.
 
 1. Run `make -f .workflow/state/Makefile commit APPROVED=1` to verify `check-approved-tree`, `check-commit-msg`, and `check-regression`. It renders `AWAITING_DECLARATION (human-commit-approval)` in `.workflow/state/99_next_action.md`.
-2. Print `git status --short`, the diff stat, and the full text of `.workflow/state/50_commit_msg.txt` in chat.
-3. Stop tool calls (`tool_calls: []`) and wait for explicit user approval in chat.
-4. After user approval, check whether the operator authorized Post-Commit Autopilot (see Section 4). If authorized, run `make -f .workflow/state/Makefile arm-autopilot` first in its own shell call before running `git commit`. Then commit the staged tree from the saved message file in a separate shell call:
-   ```bash
-   git commit -F .workflow/state/50_commit_msg.txt
-   ```
+2. Print `git status --short`, diff stat, a `file://` link to `.workflow/state/50_commit_msg.txt`, and its full text in chat `content` (`SCAR-HCI-0008`).
+3. Call `ask_question` (or OpenCode `question`) in that step with two options. Option 1 approves the commit and continues without autopilot. Option 2 approves the commit and runs Post-Commit Autopilot (`T50 -> T90`). On agents without `ask_question`, stop (`tool_calls: []`) and wait in chat.
+4. Check the operator's decision before running `git commit`:
+   - If the operator declines, cancels, or requests edits, do not commit. Revise `.workflow/state/50_commit_msg.txt` and re-verify.
+   - If the operator chooses Post-Commit Autopilot, run `make -f .workflow/state/Makefile arm-autopilot` first in its own shell call before `git commit`.
+   - If the operator chooses Option 1 via `ask_question` and Target 45 review approval matches, `PreToolUse` allows `git commit` directly. Target 60 and Target 75 pause gates remain active.
+   - Run the staged commit in its own shell call:
+     ```bash
+     git commit -F .workflow/state/50_commit_msg.txt
+     ```
 5. The `PreToolUse` hook validates every active Target 50 `git commit` command before execution.
    - Inline `-m` / `--message` values (joined with blank lines) and `-F <file>` / `--file=<file>` contents must pass Conventional Commits 1.0.0 and trailer rules.
    - The hook denies stdin commits (`-F -`, `--file=-`), missing files, mixed `-m` and `-F` flags, and bare commits with `SCAR-GIT-0020`.
@@ -138,12 +142,11 @@ Target 50 is a mandatory human pause gate.
 
 ## 4. Per-Ticket Post-Commit Autopilot (`T50 -> T90`)
 
-A human operator may authorize Post-Commit Autopilot at Target 50.
-For example, reply `"Commit approved with autopilot to make finish"`.
+Operators authorize Post-Commit Autopilot at Target 50 via `ask_question` or chat reply (such as `"Commit approved with autopilot to make finish"`).
 
 1. Autopilot applies strictly to one ticket and never enables globally.
 2. Run `make -f .workflow/state/Makefile arm-autopilot` in its own shell call immediately after human Target 50 autopilot approval and before `git commit -F .workflow/state/50_commit_msg.txt`. This is the single canonical way to arm Post-Commit Autopilot so `PreToolUse` allows `git commit` without a `force_ask` prompt.
-3. `PreToolUse` and `scripts/workflow_gates.py` verify the Target 50 human `USER_INPUT` turn (`SCAR-PROC-0102`). Self-arming attempts fail closed.
+3. `PreToolUse` and `scripts/workflow_gates.py` verify the completed Target 50 `ask_question` answer or Target 50 human `USER_INPUT` turn (`SCAR-PROC-0102`). Self-arming attempts fail closed.
 4. Armed autopilot automates `T50` commit, `T60` push, PR creation, and `T70 -> T80` landing. It resolves mechanical `git rebase origin/main` conflicts (`CHANGELOG.md`, `.workflow/history.*`, `sync.deterministicArtifacts`). After rebase, it runs `verify-regression`, `make test-static` (skipping redundant static execution when `static_checks_included` is `true` on that tree), and `T60 -> T40` critic re-audit. At Target 90, it runs `scripts/scar_miner.py closeout --autopilot` and `make finish`.
 5. Autopilot disarms immediately on complex conflicts, test failures, static failures, or critic blockers. It also disarms on CI failures, actionable bot findings, `CHANGES_REQUESTED`, `PR_CLOSED`, or guard failures. Destructive Git commands stay unconditionally denied (`SCAR-GIT-0025`).
 6. Run `make -f .workflow/state/Makefile disarm-autopilot REASON="<reason>"` to disarm manually. Running `make finish` clears `.workflow/state/approvals.json` automatically.

@@ -31,10 +31,10 @@ This reference manual documents developer tooling, interaction patterns, prompt 
 
 ### SCAR-HCI-0008: Multi-Choice Prompt Rule
 
-- **Wound**: Calling `ask_question` with empty `content` or at pause gates leaves users with terse choices and delayed summaries.
+- **Wound**: Calling `ask_question` with empty `content` or at artifact-review pause gates leaves users with terse choices and delayed summaries.
 - **Trap**: Relying on stale pre-tool narration, `GENERIC` tool outputs, or post-answer summaries instead of describing options before the prompt.
-- **Circuit Breaker**: If a decision has one action ($N = 1$), sits at a pause gate, or needs long draft review, never call `ask_question`. Print full details with `file://` links in plain chat and stop (`tool_calls: []`).
-- **Permanent Reflex**: Reserve `ask_question` for structured multi-choice pickers ($N \ge 2$) outside pause gates. Print option explanations and `file://` links in `content` on the `PLANNER_RESPONSE` step calling `ask_question`. An uninterrupted prior finalized chat turn also satisfies context. Present complex trade-offs and long drafts in plain chat with `tool_calls: []`. Never defer explanations until after `ask_question` returns.
+- **Circuit Breaker**: If a decision has one action ($N = 1$) or needs long draft review, never call `ask_question`. Never call `ask_question` at non-T50 pause gates. Print full details with `file://` links in plain chat and stop (`tool_calls: []`).
+- **Permanent Reflex**: Reserve `ask_question` for structured multi-choice pickers ($N \ge 2$) outside non-T50 pause gates, including Target 50 commit choices. Print option explanations and `file://` links in `content` on the `PLANNER_RESPONSE` step calling `ask_question`. An uninterrupted prior finalized chat turn also satisfies context. Present complex trade-offs and long drafts in plain chat with `tool_calls: []`. Never defer explanations until after `ask_question` returns.
 - **Socratic Probe**: Does this decision belong in plain chat (`tool_calls: []`) or a structured multi-choice picker? If calling `ask_question`, did you print option descriptions and `file://` links in `content` on that `PLANNER_RESPONSE` step?
 
 ### SCAR-DOC-0016: Documentation Tree (Progressive Disclosure)

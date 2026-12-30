@@ -102,16 +102,18 @@ Makeflow stops tool calls at six checkpoints (`SCAR-PROC-0102`). Agents must nev
 | Plan Gate | `T20` | Archaeology and plan file complete | `"Plan approved. Proceed."` |
 | Blocker Gate | `T42` | Six-Pillar review reports blockers | `"Approved. Fix blockers 1 and 2."` |
 | Review Gate | `T45` | Six-Pillar review reports zero blockers | `"Review approved. Proceed to commit."` |
-| Commit Gate | `T50` | Full test suite and checks pass | `"Commit message approved. Commit."` |
+| Commit Gate | `T50` | Full test suite and checks pass | `ask_question` choice (without autopilot or autopilot to `make finish`), or plain chat reply |
 | Push Gate | `T60` | Branch merges cleanly with `main` | `"Approved. Push branch and open PR."` |
 | Landing Gate | `T75` | Remote CI passes and review bots finish | `"All checks green. Squash and merge."` |
 
 ### Per-Ticket Post-Commit Autopilot (`T50 -> T90`)
 
-At Target 50, you may authorize Post-Commit Autopilot for the active ticket.
-For example, reply `"Commit approved with autopilot to make finish"`.
-Makeflow verifies your Target 50 `USER_INPUT` turn first.
-It then records autopilot state in `.workflow/state/approvals.json` via `make -f .workflow/state/Makefile arm-autopilot` immediately after Target 50 authorization and before `git commit -F .workflow/state/50_commit_msg.txt`.
+At Target 50, Makeflow prints the commit proposal and calls `ask_question`.
+Option 1 approves the commit and continues to the next stage without autopilot.
+Option 2 approves the commit and continues to `make finish` with Post-Commit Autopilot.
+Plain chat replies (such as `"Commit approved with autopilot to make finish"`) still work.
+Makeflow verifies your completed Target 50 `ask_question` choice or Target 50 `USER_INPUT` turn first.
+It then runs `make -f .workflow/state/Makefile arm-autopilot` before `git commit -F .workflow/state/50_commit_msg.txt`.
 
 - Automates `T50` commit, `T60` push, PR creation, `T70` polling, `T75`/`T80` landing, and `T90` `make finish`.
 - Skips interactive lesson-triage and SemVer release pickers at Target 90.

@@ -125,9 +125,9 @@ Returns:
 Verifies human Target 50 authorization and arms per-ticket autopilot.
 
 Fails closed with ``SCAR-PROC-0102`` when Target 50 is not active, no active
-ticket exists, no readable transcript exists, or no intervening human
-``USER_INPUT`` turn strictly after Target 50 entry explicitly authorized
-autopilot.
+ticket exists, no readable transcript exists, or no post-Target-50 human
+``USER_INPUT`` turn or completed Target 50 ``ask_question`` response
+explicitly authorized autopilot.
 
 Args:
   req: Immutable ``ArmAutopilotRequest`` specifying repository root and

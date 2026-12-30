@@ -1,8 +1,9 @@
-"""Antigravity Stop hook guard for Target 90 SemVer release prompts (GH-479).
+"""Antigravity Stop hook guard for Target 50 commit and Target 90 release prompts (GH-479, GH-857).
 
 Enforces ``ask_question`` (SCAR-HCI-0008) before an agent yields a plain-text
-Target 90 SemVer release prompt turn to the operator while keeping legitimate
-pauses, errors, cancellations, background tasks, and continuation loops safe.
+Target 50 commit approval prompt or Target 90 SemVer release prompt turn to the
+operator while keeping legitimate pauses, conflicts, errors, cancellations,
+background tasks, and continuation loops safe.
 """
 
 import io
@@ -15,6 +16,10 @@ from lib.active_state import ActiveStateStore
 from lib.guards.alert_policy import maybe_play_stop_alert
 from lib.base_script import BaseScript, SilentArgumentParser
 from lib.config import find_state_dir, resolve_workflow_config
+from lib.guards.t50_commit_prompt import (
+    find_latest_t50_commit_prompt_decision,
+    has_t50_commit_prompt_signals,
+)
 from lib.guards.target90_guard import is_target90_autopilot_active
 from lib.guards.turn_boundary import (
     _has_completed_ask_question_in_steps,
@@ -25,9 +30,11 @@ from lib.guards.turn_boundary import (
     _step_effective_index,
     _unwrap_json_val,
     is_human_user_input_step,
+    is_verified_autopilot_armed,
     load_transcript_steps,
     read_gate_entry,
     resolve_t90_entry_step_index,
+    step_enters_gate,
 )
 from lib.hook_io import extract_hook_workspace_context, read_hook_payload
 from lib.reflex import emit_reflex
@@ -179,18 +186,106 @@ def _build_continue_reason() -> str:
   return f"{STOP_HOOK_SYSTEM_MARKER} {buf.getvalue().strip()}"
 
 
+def _build_t50_continue_reason() -> str:
+  """Formats the Target 50 Stop hook continuation instruction citing SCAR-HCI-0008."""
+  buf = io.StringIO()
+  emit_reflex(
+      stream=buf,
+      scar_id="SCAR-HCI-0008",
+      violation_code="TARGET50_COMMIT_PROMPT_REQUIRED",
+      trigger=(
+          "Target 50 turn stopped with zero tool calls after printing a"
+          " plain-text commit approval prompt without calling ask_question."
+      ),
+      rejected=(
+          "Yielding a plain-text Target 50 commit approval prompt instead of"
+          " presenting the structured ask_question choice for continuing"
+          " without autopilot versus continuing to make finish with"
+          " Post-Commit Autopilot (SCAR-HCI-0008)."
+      ),
+      reflex=(
+          "Include git status --short, diff stat, full"
+          " .workflow/state/50_commit_msg.txt, and a file:// link in chat"
+          " content, then call ask_question with two options: approve commit"
+          " and continue to the next stage without autopilot, or approve commit"
+          " and continue to make finish with Post-Commit Autopilot."
+      ),
+  )
+  return f"{STOP_HOOK_SYSTEM_MARKER} {buf.getvalue().strip()}"
+
+
+def _evaluate_t50_stop_hook(
+    state_dir: str,
+    steps: Sequence[Dict[str, Any]],
+    entry: Optional[Dict[str, Any]],
+    transcript_path: str,
+) -> Dict[str, str]:
+  """Evaluates Target 50 Stop hook continuation fail-open."""
+  if is_verified_autopilot_armed(state_dir, transcript_path=transcript_path):
+    return _allow_result()
+
+  last_t50_entry_pos = -1
+  for pos, st in enumerate(steps):
+    if step_enters_gate(st, "T50", default_state_dir=state_dir):
+      last_t50_entry_pos = pos
+
+  entry_step_idx = -1
+  if isinstance(entry, dict) and entry.get("gate") == "T50":
+    raw_idx = entry.get("entryStepIndex", -1)
+    if isinstance(raw_idx, int) and not isinstance(raw_idx, bool) and raw_idx >= 0:
+      entry_step_idx = raw_idx
+
+  if last_t50_entry_pos == -1 and entry_step_idx < 0:
+    return _allow_result()
+
+  decision = find_latest_t50_commit_prompt_decision(
+      steps,
+      last_t50_entry_pos=last_t50_entry_pos,
+      entry_step_idx=entry_step_idx,
+      transcript_path=transcript_path,
+  )
+  if decision.status != "missing":
+    return _allow_result()
+
+  for pos, st in enumerate(steps):
+    if not is_human_user_input_step(st):
+      continue
+    eff_idx = _step_effective_index(st, pos)
+    if last_t50_entry_pos != -1 and pos > last_t50_entry_pos:
+      return _allow_result()
+    if last_t50_entry_pos == -1 and entry_step_idx >= 0 and eff_idx > entry_step_idx:
+      return _allow_result()
+
+  eff_entry_idx = (
+      _step_effective_index(steps[last_t50_entry_pos], last_t50_entry_pos)
+      if last_t50_entry_pos != -1
+      else entry_step_idx
+  )
+  final_text = extract_final_turn_planner_text(
+      steps, transcript_path=transcript_path, entry_step_idx=eff_entry_idx
+  )
+  if not has_t50_commit_prompt_signals(final_text):
+    return _allow_result()
+
+  return {
+      "decision": "continue",
+      "reason": _build_t50_continue_reason(),
+  }
+
+
 def evaluate_stop_hook(payload: Any) -> Dict[str, str]:
-  """Evaluates an Antigravity ``Stop`` hook payload for Target 90 release prompts.
+  """Evaluates an Antigravity ``Stop`` hook payload for Target 50 and Target 90 prompts.
 
   Returns ``{"decision": "continue", "reason": "..."}`` only when every safety
   precondition holds:
   1. ``terminationReason == "NO_TOOL_CALL"``, ``fullyIdle is True``, and
      ``continuationActive`` is ``False`` (or omitted proto3 default).
-  2. Active target in ``.workflow/state/active_target.json`` is ``T90`` with
-     ``complete == False`` and ``release.promptOnFinish`` is ``True``.
-  3. No completed post-T90 release ``ask_question`` exists in the transcript.
-  4. The final plain-text ``PLANNER_RESPONSE`` contains SemVer release prompt
-     signals without Class 1 scar-draft anatomy.
+  2. Active target in ``.workflow/state/active_target.json`` is either active
+     ``T50`` (no armed autopilot, no post-T50 ``ask_question`` or human reply,
+     plain-text commit proposal without conflict or error markers) or active
+     ``T90`` (``release.promptOnFinish`` is ``True``, no completed post-T90
+     release ``ask_question``, plain-text SemVer release prompt without Class 1
+     scar-draft anatomy).
 
   Args:
     payload: Decoded Antigravity ``Stop`` hook JSON dictionary.
@@ -219,18 +314,13 @@ def evaluate_stop_hook(payload: Any) -> Dict[str, str]:
     return _allow_result()
 
   active_state = ActiveStateStore(state_dir).load()
-  if active_state is None or not active_state.is_target_90():
+  if active_state is None:
     return _allow_result()
 
-  ws_dir = _resolve_workspace_from_state_dir(state_dir)
-  try:
-    cfg = resolve_workflow_config(
-        workspace_dir=ws_dir if ws_dir and os.path.isdir(ws_dir) else None
-    )
-    if not bool((cfg.get("release") or {}).get("promptOnFinish", True)):
-      return _allow_result()
-  except (OSError, ValueError):
-    pass
+  is_t50 = active_state.is_active() and active_state.target == "T50"
+  is_t90 = active_state.is_target_90()
+  if not is_t50 and not is_t90:
+    return _allow_result()
 
   entry = read_gate_entry(state_dir)
   raw_transcript = payload.get("transcriptPath", "")
@@ -242,11 +332,24 @@ def evaluate_stop_hook(payload: Any) -> Dict[str, str]:
   if not transcript_path or not os.path.isfile(transcript_path):
     return _allow_result()
 
-  if is_target90_autopilot_active(state_dir, transcript_path=transcript_path):
-    return _allow_result()
-
   steps = load_transcript_steps(transcript_path)
   if not steps:
+    return _allow_result()
+
+  if is_t50:
+    return _evaluate_t50_stop_hook(state_dir, steps, entry, transcript_path)
+
+  ws_dir = _resolve_workspace_from_state_dir(state_dir)
+  try:
+    cfg = resolve_workflow_config(
+        workspace_dir=ws_dir if ws_dir and os.path.isdir(ws_dir) else None
+    )
+    if not bool((cfg.get("release") or {}).get("promptOnFinish", True)):
+      return _allow_result()
+  except (OSError, ValueError):
+    pass
+
+  if is_target90_autopilot_active(state_dir, transcript_path=transcript_path):
     return _allow_result()
 
   entry_step_idx = resolve_t90_entry_step_index(

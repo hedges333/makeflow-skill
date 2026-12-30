@@ -86,7 +86,8 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/guards/semgrep_rules.py`](lib/guards/semgrep_rules.md) | Canonical Makeflow Semgrep rule discovery, YAML loading, and validation (GH-525). |
 | [`lib/guards/shell_safety.py`](lib/guards/shell_safety.md) | Shared shell command tokenization, database isolation, and Git flag parsing helpers (GH-169, SCAR-ARCH-0005). |
 | [`lib/guards/static_check.py`](lib/guards/static_check.md) | Pre-flight structural static analysis runner (SCAR-TEST-0010). |
-| [`lib/guards/stop_guard.py`](lib/guards/stop_guard.md) | Antigravity Stop hook guard for Target 90 SemVer release prompts (GH-479). |
+| [`lib/guards/stop_guard.py`](lib/guards/stop_guard.md) | Antigravity Stop hook guard for Target 50 commit and Target 90 release prompts (GH-479, GH-857). |
+| [`lib/guards/t50_commit_prompt.py`](lib/guards/t50_commit_prompt.md) | Cohesive Target 50 commit/autopilot ask_question prompt guard helpers (GH-857). |
 | [`lib/guards/target90_guard.py`](lib/guards/target90_guard.md) | Shared Target 90 commit and workspace state detection helpers. |
 | [`lib/guards/tdd_guard.py`](lib/guards/tdd_guard.md) | Cryptographically anchored TDD Red-to-Green guard (GH-53, SCAR-TEST-0012). |
 | [`lib/guards/turn_boundary.py`](lib/guards/turn_boundary.md) | Declarative target configuration, turn-boundary guard, and subagent halt airlock (GH-186, GH-220). |

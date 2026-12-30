@@ -35,6 +35,13 @@ from lib.guards.shell_safety import (
     _unwrap_command_tokens,
 )
 
+from lib.guards.t50_commit_prompt import (
+    find_latest_t50_commit_prompt_decision,
+    is_t50_commit_autopilot_ask_question_call,
+    list_t50_commit_prompt_decisions,
+    verify_t50_autopilot_ask_question_step,
+)
+
 GATE_ENTRY_FILENAME = "gate_entry.json"
 ACTIVE_SUBAGENT_FILENAME = "active_subagent.json"
 MAKEFLOW_PHASE_WORKERS = frozenset({
@@ -1367,14 +1374,17 @@ def _active_ticket_id_for_state_dir(state_dir):
 
 
 def verify_human_autopilot_authorization(state_dir, transcript_path=""):
-  """Verifies an explicit human Target 50 turn authorized post-commit autopilot.
+  """Verifies an explicit human Target 50 decision authorized post-commit autopilot.
 
   Fails closed under ``SCAR-PROC-0102`` unless:
   1. The active workflow target in ``state_dir`` is strictly ``T50``,
   2. A readable session transcript JSONL file exists,
-  3. An intervening human ``USER_INPUT`` step occurred strictly after Target 50
-     entry (not in the same autonomous turn and never a ``SYSTEM_MESSAGE``), and
-  4. That human turn explicitly authorizes autopilot without negation.
+  3. Either an intervening human ``USER_INPUT`` step or a completed structured
+     Target 50 ``ask_question`` response occurred strictly after Target 50
+     entry (never in the same autonomous turn without operator response and
+     never a ``SYSTEM_MESSAGE``), and
+  4. The latest chronological human decision explicitly authorizes autopilot
+     without negation or disarm.
 
   Args:
     state_dir: Path to ``.workflow/state``.
@@ -1470,21 +1480,35 @@ def verify_human_autopilot_authorization(state_dir, transcript_path=""):
       last_user_pos = pos
       last_user_eff_idx = _step_effective_index(st, pos)
 
-  if last_user_pos == -1:
+  t50_decisions = list_t50_commit_prompt_decisions(
+      steps,
+      last_t50_entry_pos=last_t50_entry_pos,
+      entry_step_idx=entry_step_idx,
+      transcript_path=eff_transcript,
+  )
+  t50_decisions_by_pos = {d.response_pos: d for d in t50_decisions}
+  has_post_t50_ask = bool(t50_decisions)
+
+  if last_user_pos == -1 and not has_post_t50_ask:
     return (
         False,
         "BLOCKED: [SCAR-PROC-0102] Cannot arm Post-Commit Autopilot because no"
-        " human USER_INPUT turn exists in the transcript.",
+        " human USER_INPUT turn or completed Target 50 ask_question response"
+        " exists in the transcript.",
         None,
         eff_transcript,
     )
 
-  if last_t50_entry_pos != -1 and last_user_pos <= last_t50_entry_pos:
+  if (
+      last_t50_entry_pos != -1
+      and last_user_pos <= last_t50_entry_pos
+      and not has_post_t50_ask
+  ):
     return (
         False,
         "BLOCKED: [SCAR-PROC-0102] Cannot arm Post-Commit Autopilot in the same"
         " autonomous turn that entered Target 50 without an intervening human"
-        " USER_INPUT turn.",
+        " USER_INPUT turn or completed Target 50 ask_question response.",
         None,
         eff_transcript,
     )
@@ -1493,11 +1517,13 @@ def verify_human_autopilot_authorization(state_dir, transcript_path=""):
       last_t50_entry_pos == -1
       and entry_step_idx >= 0
       and last_user_eff_idx <= entry_step_idx
+      and not has_post_t50_ask
   ):
     return (
         False,
         "BLOCKED: [SCAR-PROC-0102] Cannot arm Post-Commit Autopilot without a"
-        " new human USER_INPUT turn after Target 50 gate entry.",
+        " new human USER_INPUT turn or completed Target 50 ask_question"
+        " response after Target 50 gate entry.",
         None,
         eff_transcript,
     )
@@ -1505,13 +1531,28 @@ def verify_human_autopilot_authorization(state_dir, transcript_path=""):
   full_map = None
   for pos in range(len(steps) - 1, -1, -1):
     st = steps[pos]
-    if not is_human_user_input_step(st):
-      continue
     eff_idx = _step_effective_index(st, pos)
     if last_t50_entry_pos != -1 and pos <= last_t50_entry_pos:
       break
-    if last_t50_entry_pos == -1 and entry_step_idx >= 0 and eff_idx <= entry_step_idx:
+    if (
+        last_t50_entry_pos == -1
+        and entry_step_idx >= 0
+        and eff_idx <= entry_step_idx
+    ):
       break
+    if pos in t50_decisions_by_pos:
+      dec = t50_decisions_by_pos[pos]
+      if dec.status == "approved_autopilot":
+        return True, "", dec.response_step_idx, eff_transcript
+      return (
+          False,
+          "BLOCKED: [SCAR-PROC-0102] Latest Target 50 ask_question response"
+          " declined or omitted Post-Commit Autopilot.",
+          None,
+          eff_transcript,
+      )
+    if not is_human_user_input_step(st):
+      continue
     if full_map is None and isinstance(st.get("truncated_fields"), list):
       full_map = _load_full_step_content_map(eff_transcript)
     user_text = _extract_step_text(
@@ -1531,8 +1572,9 @@ def verify_human_autopilot_authorization(state_dir, transcript_path=""):
   return (
       False,
       "BLOCKED: [SCAR-PROC-0102] Post-Commit Autopilot was not explicitly"
-      " authorized by the human in a Target 50 USER_INPUT turn. Proceed with"
-      " standard pause gates unless the human explicitly opts into autopilot.",
+      " authorized by the human in a Target 50 ask_question response or"
+      " USER_INPUT turn. Proceed with standard pause gates unless the human"
+      " explicitly opts into autopilot.",
       None,
       eff_transcript,
   )
@@ -1542,9 +1584,10 @@ def is_verified_autopilot_armed(state_dir, transcript_path=""):
   """Returns True only when ``approvals.json`` holds verified human-armed autopilot.
 
   Cross-checks ``AutopilotApproval`` against the active session status, ticket
-  ID scope, and the recorded human ``USER_INPUT`` step in the session
-  transcript so forged ``approvals.json`` records or later human stop requests
-  fail closed (SCAR-PROC-0102).
+  ID scope, and the recorded Target 50 human ``USER_INPUT`` turn or completed
+  Target 50 ``ask_question`` response step in the session transcript so forged
+  ``approvals.json`` records or later human stop/decline decisions fail closed
+  across both anchor and resumed/compacted transcripts (SCAR-PROC-0102).
 
   Args:
     state_dir: Path to ``.workflow/state``.
@@ -1552,7 +1595,8 @@ def is_verified_autopilot_armed(state_dir, transcript_path=""):
 
   Returns:
     True when post-commit autopilot is actively armed and cryptographically
-    anchored to a verified Target 50 human ``USER_INPUT`` step, else False.
+    anchored to a verified Target 50 human ``USER_INPUT`` or ``ask_question``
+    response step, else False.
   """
   if not state_dir or not os.path.isdir(state_dir):
     return False
@@ -1588,7 +1632,13 @@ def is_verified_autopilot_armed(state_dir, transcript_path=""):
       matched_pos = pos
       break
 
-  if matched_step is None or not is_human_user_input_step(matched_step):
+  if matched_step is None:
+    return False
+
+  is_t50_ask_anchor = verify_t50_autopilot_ask_question_step(
+      anchor_steps, matched_pos, transcript_path=anchor_transcript
+  )
+  if not is_t50_ask_anchor and not is_human_user_input_step(matched_step):
     return False
 
   # Prove matched_step occurred strictly after a Target 50 gate entry (BLOCKER-2).
@@ -1614,19 +1664,35 @@ def is_verified_autopilot_armed(state_dir, transcript_path=""):
     ):
       return False
 
-  full_map = (
-      _load_full_step_content_map(anchor_transcript)
-      if isinstance(matched_step.get("truncated_fields"), list)
-      else None
-  )
-  step_text = _extract_step_text(
-      matched_step, transcript_path=anchor_transcript, full_content_map=full_map
-  )
-  if not human_message_authorizes_autopilot(step_text):
-    return False
+  full_map = None
+  if not is_t50_ask_anchor:
+    full_map = (
+        _load_full_step_content_map(anchor_transcript)
+        if isinstance(matched_step.get("truncated_fields"), list)
+        else None
+    )
+    step_text = _extract_step_text(
+        matched_step, transcript_path=anchor_transcript, full_content_map=full_map
+    )
+    if not human_message_authorizes_autopilot(step_text):
+      return False
 
-  # Check if any later human turn in the anchor transcript explicitly disarmed it.
-  for st in anchor_steps[matched_pos + 1 :]:
+  # Check if any later human turn or later T50 ask_question response disarmed/declined it.
+  later_t50_decisions = {
+      d.response_pos: d
+      for d in list_t50_commit_prompt_decisions(
+          anchor_steps,
+          last_t50_entry_pos=matched_pos,
+          transcript_path=anchor_transcript,
+      )
+  }
+  for later_pos in range(matched_pos + 1, len(anchor_steps)):
+    if (
+        later_pos in later_t50_decisions
+        and later_t50_decisions[later_pos].status != "approved_autopilot"
+    ):
+      return False
+    st = anchor_steps[later_pos]
     if is_human_user_input_step(st):
       if full_map is None and isinstance(st.get("truncated_fields"), list):
         full_map = _load_full_step_content_map(anchor_transcript)
@@ -1636,7 +1702,7 @@ def is_verified_autopilot_armed(state_dir, transcript_path=""):
       if human_message_disarms_autopilot(txt):
         return False
 
-  # Check all human turns in a resumed/compacted live transcript (persistently fail-closed).
+  # Check all human turns and T50 ask_question decisions in a resumed/compacted live transcript.
   live_tr = str(transcript_path or "").strip()
   if (
       live_tr
@@ -1644,6 +1710,11 @@ def is_verified_autopilot_armed(state_dir, transcript_path=""):
       and os.path.abspath(live_tr) != os.path.abspath(anchor_transcript)
   ):
     live_steps = load_transcript_steps(live_tr)
+    for live_dec in list_t50_commit_prompt_decisions(
+        live_steps, transcript_path=live_tr
+    ):
+      if live_dec.status != "approved_autopilot":
+        return False
     live_full_map = None
     for st in live_steps:
       if is_human_user_input_step(st):
@@ -2513,6 +2584,145 @@ def _has_user_turn_since_entry(steps, gate, entry, default_state_dir=""):
   return has_after_idx and user_count > entry_user_count
 
 
+def _resolve_t50_approval_state(
+    steps, last_entry_idx, entry, transcript_path=""
+):
+  """Computes chronological Target 50 approval state across USER_INPUT and T50 ask_question.
+
+  Returns:
+    Tuple ``(last_approval_idx, approved_via_ask_status, latest_declined,
+    approval_after_entry_step)`` where ``last_approval_idx`` is the step
+    position of the latest valid approval (or ``-1``),
+    ``approved_via_ask_status`` is ``"approved_no_autopilot"`` or
+    ``"approved_autopilot"`` when the latest approval came from a verified
+    Target 50 ``ask_question`` picker (otherwise ``""``), ``latest_declined``
+    is True when the latest post-entry Target 50 ``ask_question`` response was
+    declined without a subsequent human approval, and
+    ``approval_after_entry_step`` tracks whether an approval occurred strictly
+    after ``entry["entryStepIndex"]``.
+  """
+  entry_step_idx = -1
+  if entry and entry.get("gate") == "T50":
+    raw_idx = entry.get("entryStepIndex", -1)
+    if isinstance(raw_idx, int) and not isinstance(raw_idx, bool) and raw_idx >= 0:
+      entry_step_idx = raw_idx
+
+  t50_decisions = list_t50_commit_prompt_decisions(
+      steps,
+      last_t50_entry_pos=last_entry_idx,
+      entry_step_idx=entry_step_idx,
+      transcript_path=transcript_path,
+  )
+  t50_by_pos = {d.response_pos: d for d in t50_decisions}
+
+  last_approval_idx = -1
+  approved_via_ask_status = ""
+  latest_declined = False
+  approval_after_entry_step = False
+
+  for idx, st in enumerate(steps):
+    if idx in t50_by_pos:
+      dec = t50_by_pos[idx]
+      if dec.status in ("approved_no_autopilot", "approved_autopilot"):
+        last_approval_idx = idx
+        approved_via_ask_status = dec.status
+        latest_declined = False
+        if entry_step_idx < 0 or dec.response_step_idx > entry_step_idx:
+          approval_after_entry_step = True
+      else:
+        approved_via_ask_status = ""
+        latest_declined = True
+        approval_after_entry_step = False
+    elif is_human_approval_step(st, "T50"):
+      last_approval_idx = idx
+      approved_via_ask_status = ""
+      latest_declined = False
+      eff_idx = _step_effective_index(st, idx)
+      if entry_step_idx < 0 or eff_idx > entry_step_idx:
+        approval_after_entry_step = True
+
+  return (
+      last_approval_idx,
+      approved_via_ask_status,
+      latest_declined,
+      approval_after_entry_step,
+  )
+
+
+def has_verified_t50_ask_question_commit_approval(
+    state_dir, transcript_path=""
+):
+  """Returns True when Target 50 Option 1 (without autopilot) was approved via ``ask_question``.
+
+  Used by ``PreToolUse`` so an operator selecting Option 1 (approve commit
+  without autopilot) in the Target 50 ``ask_question`` picker does not hit a
+  duplicate ``force_ask`` prompt on ``git commit`` when Target 45 review
+  approval is already valid (GH-857). Option 2 (``approved_autopilot``) returns
+  ``False`` so the agent must still run ``arm-autopilot`` in its own shell call
+  before ``git commit`` (GH-780). Plain-text ``USER_INPUT`` approvals without
+  ``ask_question`` also return ``False`` to preserve existing ``force_ask``
+  behavior.
+
+  Args:
+    state_dir: Path to ``.workflow/state``.
+    transcript_path: Optional live session transcript JSONL path.
+
+  Returns:
+    True only when active state is Target 50 and the latest post-T50 approval
+    is a completed Target 50 ``ask_question`` response with status
+    ``"approved_no_autopilot"``.
+  """
+  if not state_dir or not os.path.isdir(state_dir):
+    return False
+  active_state = ActiveStateStore(state_dir).load()
+  if active_state is None or active_state.is_terminal() or active_state.target != "T50":
+    return False
+
+  entry = read_gate_entry(state_dir)
+  eff_transcript = str(transcript_path or "").strip() or (
+      str(entry.get("transcriptPath") or "").strip() if entry else ""
+  )
+  if not eff_transcript or not os.path.isfile(eff_transcript):
+    return False
+  steps = load_transcript_steps(eff_transcript)
+  if not steps:
+    return False
+
+  last_entry_idx = -1
+  for idx, st in enumerate(steps):
+    if step_enters_gate(st, "T50", default_state_dir=state_dir):
+      last_entry_idx = idx
+
+  entry_step_idx = -1
+  if entry and entry.get("gate") == "T50":
+    raw_idx = entry.get("entryStepIndex", -1)
+    if isinstance(raw_idx, int) and not isinstance(raw_idx, bool) and raw_idx >= 0:
+      entry_step_idx = raw_idx
+
+  if last_entry_idx == -1 and entry_step_idx < 0:
+    return False
+
+  (
+      last_approval_idx,
+      approved_via_ask_status,
+      latest_declined,
+      after_entry_step,
+  ) = _resolve_t50_approval_state(
+      steps, last_entry_idx, entry, transcript_path=eff_transcript
+  )
+  if (
+      approved_via_ask_status != "approved_no_autopilot"
+      or latest_declined
+      or last_approval_idx == -1
+  ):
+    return False
+  if last_entry_idx != -1 and last_approval_idx <= last_entry_idx:
+    return False
+  if last_entry_idx == -1 and not after_entry_step:
+    return False
+  return True
+
+
 def evaluate_advance_target_turn_boundary(
     current_target, next_target, transcript_path, state_dir=None
 ):
@@ -2552,6 +2762,23 @@ def evaluate_advance_target_turn_boundary(
         last_user_idx = idx
       if step_enters_gate(st, gate, default_state_dir=eff_state_dir):
         last_entry_idx = idx
+
+    approved_via_t50_ask = False
+    t50_after_entry_step = False
+    if gate == "T50":
+      last_user_idx, approved_via_t50_ask, t50_declined, t50_after_entry_step = (
+          _resolve_t50_approval_state(
+              steps, last_entry_idx, entry, transcript_path=eff_transcript
+          )
+      )
+      if t50_declined:
+        return (
+            False,
+            f"BLOCKED: Transition {current_target} -> {next_target} denied"
+            " because the Target 50 ask_question response declined or did not"
+            " approve committing (SCAR-PROC-0102). Revise and obtain explicit"
+            " human approval before exiting Target 50.",
+        )
 
     if last_user_idx == -1:
       return (
@@ -2599,6 +2826,7 @@ def evaluate_advance_target_turn_boundary(
         entry
         and entry.get("gate") == gate
         and not entry.get("humanTurnVerified")
+        and not (approved_via_t50_ask and t50_after_entry_step)
         and not _has_user_turn_since_entry(
             steps, gate, entry, default_state_dir=eff_state_dir
         )
@@ -2978,9 +3206,38 @@ def evaluate_command_turn_boundary(cmd_gate, transcript_path, state_dir=None):
     return True, ""
 
   eff_state_dir = state_dir or ""
+  last_user_idx = -1
+  last_entry_idx = -1
+  approved_via_t50_ask = False
+  t50_declined = False
+  t50_after_entry_step = False
+  if steps:
+    for idx, st in enumerate(steps):
+      if is_human_approval_step(st, cmd_gate):
+        last_user_idx = idx
+      if step_enters_gate(st, cmd_gate, default_state_dir=eff_state_dir):
+        last_entry_idx = idx
+    if cmd_gate == "T50":
+      last_user_idx, approved_via_t50_ask, t50_declined, t50_after_entry_step = (
+          _resolve_t50_approval_state(
+              steps, last_entry_idx, entry, transcript_path=eff_transcript
+          )
+      )
+      if t50_declined:
+        return (
+            False,
+            "BLOCKED: Pause-gated command at T50 denied because the Target 50"
+            " ask_question response declined or did not approve committing"
+            " (SCAR-PROC-0102). Revise and obtain explicit human approval"
+            " before running git commit.",
+        )
+
   if entry and entry.get("gate") == cmd_gate and not entry.get("humanTurnVerified"):
-    if not steps or not _has_user_turn_since_entry(
-        steps, cmd_gate, entry, default_state_dir=eff_state_dir
+    if not steps or (
+        not (approved_via_t50_ask and t50_after_entry_step)
+        and not _has_user_turn_since_entry(
+            steps, cmd_gate, entry, default_state_dir=eff_state_dir
+        )
     ):
       return (
           False,
@@ -2992,14 +3249,6 @@ def evaluate_command_turn_boundary(cmd_gate, transcript_path, state_dir=None):
 
   if not steps:
     return True, ""
-
-  last_user_idx = -1
-  last_entry_idx = -1
-  for idx, st in enumerate(steps):
-    if is_human_approval_step(st, cmd_gate):
-      last_user_idx = idx
-    if step_enters_gate(st, cmd_gate, default_state_dir=eff_state_dir):
-      last_entry_idx = idx
 
   if last_user_idx == -1:
     return (
@@ -3125,11 +3374,13 @@ def _format_ask_question_pause_gate_reflex(violation_code, trigger):
           " gate approval (SCAR-PROC-0161)."
       ),
       reflex=(
-          "Do not call ask_question at pause gates (T20, T42, T45, T50, T60,"
-          " T75). Present the proposal with file:// links in plain chat and"
-          " stop tool calls (`tool_calls: []`). Complete pre-plan discovery"
-          " questions in Target 15 (or recover T20 -> T15) before writing"
-          " .workflow/state/20_plan.md."
+          "Do not call ask_question at pause gates (T20, T42, T45, T60, T75),"
+          " and restrict Target 50 ask_question strictly to the structured"
+          " commit-and-autopilot picker with fresh commit-proposal context"
+          " (SCAR-HCI-0008). At non-T50 pause gates, present the proposal with"
+          " file:// links in plain chat and stop tool calls (`tool_calls: []`)."
+          " Complete pre-plan discovery questions in Target 15 (or recover"
+          " T20 -> T15) before writing .workflow/state/20_plan.md."
       ),
   )
   return buf.getvalue().strip()
@@ -3272,27 +3523,33 @@ def _has_fresh_ask_question_chat_context(steps, last_user_idx, default_state_dir
   return False
 
 
-def evaluate_ask_question_turn_boundary(transcript_path, state_dir=None):
-  """Verifies ask_question is not called at pause gates and has fresh chat context.
+def evaluate_ask_question_turn_boundary(
+    transcript_path, state_dir=None, tool_call=None
+):
+  """Verifies ask_question respects pause-gate rules and has fresh chat context.
 
   Enforces SCAR-PROC-0161 (prohibiting ``ask_question`` at pause gates
-  ``T20``, ``T42``, ``T45``, ``T50``, ``T60``, ``T75`` or after writing a
-  pause-gate entry card in the same turn) and SCAR-HCI-0008 (requiring fresh
+  ``T20``, ``T42``, ``T45``, ``T60``, ``T75``, prohibiting arbitrary
+  ``ask_question`` calls at ``T50``, and allowing only the structured Target 50
+  commit/autopilot picker at ``T50``) and SCAR-HCI-0008 (requiring fresh
   assistant markdown content on the active ``ask_question`` step or in an
   uninterrupted prior chat step, excluding ``GENERIC`` tool outputs and stale
-  pre-tool narration). Preserves optional ``state_dir=None`` default for
-  backward compatibility (SCAR-API-0002).
+  pre-tool narration). Preserves optional ``state_dir=None`` and
+  ``tool_call=None`` defaults for backward compatibility (SCAR-API-0002).
 
   Args:
     transcript_path: Path to the session JSONL transcript file.
     state_dir: Optional path to ``.workflow/state`` directory.
+    tool_call: Optional serialized tool call mapping for the active
+      ``ask_question`` or ``question`` invocation.
 
   Returns:
     Tuple ``(allowed, deny_reason)`` where ``deny_reason`` is empty when
     allowed and contains a formatted Vector 4 Reflex when denied.
   """
+  is_t50_commit_picker = is_t50_commit_autopilot_ask_question_call(tool_call)
   active_gate = _active_pause_gate_for_state_dir(state_dir)
-  if active_gate:
+  if active_gate and not (active_gate == "T50" and is_t50_commit_picker):
     return (
         False,
         _format_ask_question_pause_gate_reflex(
@@ -3319,7 +3576,7 @@ def evaluate_ask_question_turn_boundary(transcript_path, state_dir=None):
   entered_gate = _pause_gate_entered_in_turn(
       turn_steps, default_state_dir=state_dir or ""
   )
-  if entered_gate:
+  if entered_gate and not (entered_gate == "T50" and is_t50_commit_picker):
     return (
         False,
         _format_ask_question_pause_gate_reflex(
