@@ -1,0 +1,9 @@
+rules:
+  - id: docker-no-privileged-container
+    languages: [yaml]
+    severity: ERROR
+    message: "Do not set privileged: true on Compose services. Drop all capabilities with cap_drop: [ALL] and grant only minimal required capabilities."
+    pattern-regex: '(?im)^[ \t]*privileged[ \t]*:[ \t]*[''"]?true[''"]?[ \t]*(?:#[^\r\n]*)?$'
+    metadata:
+      license: MIT
+      scar_id: SCAR-PACK-DOCKER-0002

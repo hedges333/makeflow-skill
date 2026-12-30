@@ -1,0 +1,9 @@
+rules:
+  - id: docker-no-floating-base-image-tag
+    languages: [dockerfile]
+    severity: ERROR
+    message: "Pin external Dockerfile base images to an explicit version tag and immutable @sha256: digest instead of :latest or floating tags."
+    pattern-regex: '(?im)^[ \t]*FROM[ \t]+(?:--[A-Za-z0-9_-]+=[^ \t\r\n]+[ \t]+)*(?!-)(?!scratch(?:[ \t\r\n]|$))(?![^ \t\r\n#]+@sha256:[0-9a-fA-F]{64}(?:[ \t\r\n]|$))[^ \t\r\n#-][^ \t\r\n#]*[:/@][^ \t\r\n#]*'
+    metadata:
+      license: MIT
+      scar_id: SCAR-PACK-DOCKER-0006

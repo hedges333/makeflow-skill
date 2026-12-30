@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PACK-DOCKER-0013",
+  "original_id": null,
+  "title": "Isolate Parallel Compose Stacks With Explicit Project Names and Pre-Checked Ports",
+  "category": "NET",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "compose",
+    "docker-mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running Compose v2 stacks across parallel git worktrees, test suites, or local environments",
+  "wound": "Parallel Compose invocations in sibling clones shared default directory project names, hijacked sibling containers, and failed on port collisions.",
+  "trap": "Agents run `docker compose up` without `-p <project>` or hardcoded `container_name:` fields while another stack uses the same ports.",
+  "circuit_breaker": "Stop before launching a parallel Compose stack without a unique `-p` project name and verified free host ports.",
+  "reflex": "Pass explicit `-p <project-slug>` names to `docker compose` and avoid static `container_name:` collisions. Verify bound host ports before starting parallel stacks.",
+  "socratic_probe": "Does this Compose invocation isolate resources with an explicit `-p` project name and non-colliding host ports?",
+  "keywords": [
+    "docker compose project name -p",
+    "parallel compose stack isolation",
+    "host port collision compose",
+    "static container_name conflict",
+    "compose v2 worktree isolation"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Docker MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "docker"
+  ]
+}

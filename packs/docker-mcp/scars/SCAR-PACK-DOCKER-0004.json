@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-PACK-DOCKER-0004",
+  "original_id": null,
+  "title": "Require Explicit Human Confirmation Before Destructive Volume or Prune Commands",
+  "category": "DATA",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "docker-mcp",
+    "compose",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Cleaning Docker disk space, tearing down Compose stacks, or removing volumes",
+  "wound": "Running `docker system prune -a --volumes` or `docker compose down -v` permanently erased local databases and named application volumes.",
+  "trap": "Agents run aggressive prune or `-v` teardown commands to reclaim space or reset state without confirming persistent volume impact.",
+  "circuit_breaker": "Stop before executing `docker system prune --volumes`, `docker volume prune`, `docker volume rm`, or `docker compose down -v` without explicit human confirmation.",
+  "reflex": "Never delete named Docker volumes or run volume-pruning commands without explicit operator approval. Use `docker compose down` without `-v` during routine restarts.",
+  "socratic_probe": "Did the human operator explicitly confirm volume deletion before any `prune --volumes`, `volume rm`, or `compose down -v` command runs?",
+  "keywords": [
+    "docker system prune volumes",
+    "docker volume rm",
+    "docker compose down -v",
+    "persistent named volume loss",
+    "destructive container cleanup",
+    "volume prune protection"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Docker MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "docker"
+  ]
+}

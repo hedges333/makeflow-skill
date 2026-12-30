@@ -334,6 +334,27 @@ The Chrome DevTools MCP pack provides:
 3. **Target 40 Critic Rubric (`critic_rubric.md`)**: Anchors Chrome DevTools MCP verification checks automatically when `packs.enabled` includes `"chrome-devtools-mcp"`.
 4. **Watchlist Freshness**: Tracks `ChromeDevTools/chrome-devtools-mcp`, official tool and configuration docs, CDP docs, `tested_versions`, and an optional `chrome-devtools-mcp --version` probe.
 
+### Docker MCP Pack (`packs/docker-mcp/`)
+
+Makeflow bundles the optional [`packs/docker-mcp/`](../packs/docker-mcp/pack.json) pack for Docker Engine, BuildKit, Compose v2, and `docker/mcp-gateway` inside `{plugin_root}/packs/`.
+Enable it explicitly in repositories that build container images, manage Compose stacks, or drive Docker MCP servers:
+
+```bash
+python3 scripts/scar_pack.py enable docker-mcp --scope project
+python3 scripts/scar_pack.py build packs/docker-mcp
+python3 scripts/scar_pack.py validate packs/docker-mcp --workspace .
+```
+
+Use `--scope project`, `--scope ticket`, or `includePaths` when you work on unrelated repositories.
+Because `docker-mcp` declares `"languages": ["dockerfile", "yaml"]`, unscoped `--scope global` activates it on all Dockerfile and YAML tickets.
+
+The Docker MCP pack provides:
+
+1. **14 Compiled Scars (`SCAR-PACK-DOCKER-0001` through `0014`)**: Original MIT and attributed Apache-2.0 scars cover socket boundaries, least-privilege capabilities, non-root containers, and volume protection. They also cover digest pinning, multi-stage builds, BuildKit secret mounts, cache order, bounded logs, diagnostics, loopback ports, Compose isolation, and `docker/mcp-gateway`.
+2. **Offline Semgrep Rules (`rules/dockerfile/`, `rules/yaml/`)**: Flags `/var/run/docker.sock` mounts, `privileged: true`, and `0.0.0.0` or `[::]` port binds in Compose YAML. Also flags floating base image tags and literal secret `ENV` or `ARG` values in Dockerfiles. Positive and negative fixtures live under `rules/fixtures/`.
+3. **Target 40 Critic Rubric (`critic_rubric.md`)**: Anchors Docker security, volume protection, BuildKit, log scoping, and Compose isolation checks automatically when `packs.enabled` includes `"docker-mcp"`.
+4. **Watchlist Freshness**: Tracks `docker/mcp-gateway`, `docker/compose`, `moby/buildkit`, official Docker and MCP docs, `tested_versions`, and an optional `docker --version` probe.
+
 ### Standalone Interactive MCP Query Ergonomics
 
 You can query mounted `application_mcp` packs during live MCP sessions without starting a Git branch, `20_plan.md`, or pull request:

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PACK-DOCKER-0009",
+  "original_id": null,
+  "title": "Order Dockerfile Layers for Deterministic BuildKit Cache Reuse and Clean Package Metadata",
+  "category": "BUILD",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "buildkit"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing Dockerfile dependency installation and package manager `RUN` steps",
+  "wound": "Copying full source trees before installing dependencies and splitting `apt-get update` across layers invalidated caches and bloated image sizes.",
+  "trap": "Authors place `COPY . .` near the top of a Dockerfile or separate `apt-get update` and `apt-get install` into separate `RUN` layers.",
+  "circuit_breaker": "Stop if `COPY . .` precedes dependency installation or `apt-get update` runs in its own `RUN` instruction.",
+  "reflex": "Copy dependency lockfiles first and install packages using BuildKit `--mount=type=cache`. Combine `apt-get update`, `--no-install-recommends` installs, and `/var/lib/apt/lists/*` cleanup in one `RUN` step.",
+  "socratic_probe": "Do dependency manifests install before full source copies, and do package installs clean metadata in the same `RUN` layer?",
+  "keywords": [
+    "dockerfile layer cache order",
+    "buildkit mount type cache",
+    "apt-get update no-install-recommends",
+    "copy lockfile before source",
+    "deterministic buildkit layers"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Docker MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "docker"
+  ]
+}

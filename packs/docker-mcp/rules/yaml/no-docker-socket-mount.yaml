@@ -1,0 +1,9 @@
+rules:
+  - id: docker-no-docker-socket-mount
+    languages: [yaml]
+    severity: ERROR
+    message: "Do not bind-mount /var/run/docker.sock or docker.sock into containers. Socket access grants host root equivalence."
+    pattern-regex: '(?im)^[ \t]*[^#\r\n]*(?:/var/run/docker\.sock|/run/docker\.sock|docker\.sock[ \t]*:)'
+    metadata:
+      license: MIT
+      scar_id: SCAR-PACK-DOCKER-0001

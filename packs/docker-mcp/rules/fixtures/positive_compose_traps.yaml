@@ -1,0 +1,17 @@
+services:
+  worker:
+    image: python:3.12-slim@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+
+    privileged: true
+    volumes:
+
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+
+      - "0.0.0.0:8080:8080"
+      - "[::]:5432:5432"
+
+  helper:
+    volumes:
+
+      - /run/docker.sock:/run/host.sock:ro

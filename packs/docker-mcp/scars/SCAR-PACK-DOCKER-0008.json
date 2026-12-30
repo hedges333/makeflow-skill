@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PACK-DOCKER-0008",
+  "original_id": null,
+  "title": "Pass Build-Time Credentials Through BuildKit Secret Mounts Instead of ENV or ARG",
+  "category": "SEC",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "buildkit"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authenticating to private registries, package feeds, or Git repositories during `docker build`",
+  "wound": "Passing tokens through `ARG` or `ENV` baked plaintext credentials into image layers and `docker history` metadata permanently.",
+  "trap": "Developers pass private package tokens with `--build-arg` or set `ENV API_TOKEN=...` in a Dockerfile assuming build stages hide them.",
+  "circuit_breaker": "Stop before writing any token, password, or private key into a Dockerfile `ENV` or `ARG` instruction.",
+  "reflex": "Mount build-time credentials strictly with BuildKit `RUN --mount=type=secret,id=...` or `--mount=type=ssh` so secrets never enter image layers.",
+  "socratic_probe": "Are all build-time tokens and keys mounted via BuildKit `--mount=type=secret` rather than `ENV` or `ARG`?",
+  "keywords": [
+    "buildkit mount type secret",
+    "dockerfile env arg secret leak",
+    "docker history credential exposure",
+    "build-arg token leak",
+    "buildkit ssh mount"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Docker MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:rules/dockerfile/no-secrets-in-env-arg.yaml",
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "docker"
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PACK-DOCKER-0007",
+  "original_id": null,
+  "title": "Use Multi-Stage Builds and Strict .dockerignore Files to Keep Images Minimal",
+  "category": "BUILD",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "buildkit"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Structuring Docker build contexts and production container images",
+  "wound": "Missing `.dockerignore` rules and single-stage builds copied `.git`, `.env` files, compilers, and caches into production images.",
+  "trap": "Developers run `COPY . .` in a single build stage without excluding repository metadata, secrets, or local virtual environments.",
+  "circuit_breaker": "Stop before adding `COPY . .` when `.dockerignore` does not exclude `.git`, `.env`, keys, and local build caches.",
+  "reflex": "Separate build toolchains from a slim runtime stage using multi-stage builds. Maintain a `.dockerignore` excluding `.git`, `.env*`, private keys, and local caches.",
+  "socratic_probe": "Does this image use a multi-stage runtime boundary and exclude `.git`, `.env`, secrets, and build caches in `.dockerignore`?",
+  "keywords": [
+    "multi-stage dockerfile build",
+    "dockerignore exclude git env secrets",
+    "minimal runtime container image",
+    "build context bloat",
+    "copy build artifacts stage"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Docker MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "docker"
+  ]
+}
