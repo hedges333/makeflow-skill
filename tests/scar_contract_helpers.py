@@ -15,23 +15,49 @@ import os
 import shutil
 import sqlite3
 import tempfile
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, FrozenSet, List, Mapping, Optional, Sequence, Tuple
 import unittest
 from unittest import mock
 import urllib.parse
 
+from lib.reference_manuals import (
+    FRAMEWORK_GUIDE_BY_KEY,
+    FRAMEWORK_PARENT_LANGUAGES,
+    resolve_framework_manuals,
+    resolve_manual_path,
+)
+from lib.scars.builder import (
+    CANONICAL_SCAR_JSON_FIELDS,
+    OPTIONAL_SCAR_JSON_FIELDS,
+    check_scars_db_parity,
+    compile_scar_record,
+    validate_scar_json_record,
+)
 from lib.scars.candidate import (
+    _CONTRACTION_RE,
     ScarCandidateValidator,
+    count_words_in_sentence,
+    split_into_sentences,
     validate_keywords,
     validate_socratic_probe,
 )
 from lib.scars.db import (
+    PERMISSIVE_SCAR_LICENSES,
     compute_raw_fields_hash,
     query_scars,
     validate_provenance_fields,
 )
 from lib.scars.maintenance import MaintainScarsScript
+from lib.scars.ontology import (
+    VALID_SCAR_FRAMEWORKS,
+    VALID_SCAR_LANGUAGES,
+    extract_id_namespace_prefix,
+    is_framework_scar_id,
+    parse_canonical_framework_namespace,
+)
+from lib.scars.spans import _strip_protected_and_inline_code
 from lib.scars.sync import SyncSyntheticScarsScript
+import mcp.server as mcp_server
 
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUNDLED_SCARS_DB = os.path.join(
@@ -74,6 +100,8 @@ class ScarContractSpec:
       ``keywords``, ``reference_source``, and ``reference_url`` fields.
     expected_lifecycle: Expected ``lifecycle`` column value (default ``"active"``).
     expected_enforced_by: Expected ``enforced_by`` pointer (default ``None``).
+    frameworks: Optional expected normalized framework tags tuple (for example
+      ``("nextjs",)`` for ``SCAR-FW-*`` records).
   """
 
   scar_id: str
@@ -93,6 +121,44 @@ class ScarContractSpec:
   forbidden_tokens: Tuple[str, ...] = ()
   expected_lifecycle: str = "active"
   expected_enforced_by: Optional[str] = None
+  frameworks: Optional[Tuple[str, ...]] = None
+
+
+@dataclass(frozen=True)
+class FrameworkContractSpec:
+  """Immutable contract specification for one Layer 2 framework guide and scar suite.
+
+  Attributes:
+    framework_key: Canonical lowercase alphanumeric framework key.
+    guide_relpath: Plugin-relative path to ``skills/makeflow/references/frameworks/<guide>.md``.
+    parent_languages: Declared parent language keys matching
+      ``FRAMEWORK_PARENT_LANGUAGES[framework_key]``.
+    required_sections: Mandatory headings expected inside the framework guide.
+    expected_idiomatic_subheadings: Topical ``### `` subheadings expected under
+      ``## Idiomatic Design Defaults``.
+    expected_lookup_urls: Curated reference URLs expected under
+      ``### Authoritative Lookup Resources``.
+    forbidden_tokens: Case-insensitive tokens forbidden inside guide prose.
+    max_idiomatic_bullets: Maximum allowed bullets under
+      ``## Idiomatic Design Defaults`` (default 80).
+    aliases: Optional stack-detector or user aliases resolving to ``framework_key``.
+    sibling_frameworks: Optional sibling framework keys checked for zero bleed.
+  """
+
+  framework_key: str
+  guide_relpath: str
+  parent_languages: Tuple[str, ...]
+  required_sections: Tuple[str, ...] = (
+      "## 1. Detection Markers",
+      "## Idiomatic Design Defaults",
+      "### Authoritative Lookup Resources",
+  )
+  expected_idiomatic_subheadings: Tuple[str, ...] = ()
+  expected_lookup_urls: Tuple[str, ...] = ()
+  forbidden_tokens: Tuple[str, ...] = ()
+  max_idiomatic_bullets: int = 80
+  aliases: Tuple[str, ...] = ()
+  sibling_frameworks: Tuple[str, ...] = ()
 
 
 def _readonly_sqlite_uri(db_path: str) -> str:
@@ -226,6 +292,8 @@ def assert_scar_row_contract(
   test_case.assertEqual(row["lifecycle"], spec.expected_lifecycle)
   test_case.assertEqual(row["enforced_by"], spec.expected_enforced_by)
   test_case.assertEqual(json.loads(row["languages"]), list(spec.languages))
+  if spec.frameworks is not None:
+    test_case.assertEqual(json.loads(row["frameworks"]), list(spec.frameworks))
 
   if spec.mf_targets is not None:
     test_case.assertEqual(json.loads(row["mf_targets"]), list(spec.mf_targets))
@@ -394,11 +462,18 @@ def assert_scar_fts_discovery(
     limit: Maximum hits requested per trigger query (default 10).
   """
   query_kwargs: Dict[str, Any] = {}
+  if spec.frameworks and len(spec.frameworks) == 1:
+    query_kwargs["framework"] = spec.frameworks[0]
   if spec.expected_lifecycle == "automated":
     enforced_ref = str(spec.expected_enforced_by or "").strip().lower()
     if enforced_ref.startswith("semgrep:"):
       test_case.assertEqual(
-          query_scars(db_path, query=spec.scar_id, limit=5),
+          query_scars(
+              db_path,
+              query=spec.scar_id,
+              limit=5,
+              **({k: v for k, v in query_kwargs.items() if k == "framework"}),
+          ),
           [],
           f"Automated scar {spec.scar_id} must stay excluded when semgrep is available",
       )
@@ -517,11 +592,18 @@ def assert_scars_survive_upstream_sync(
       test_case.assertEqual(after.get("lifecycle"), before.get("lifecycle"))
       test_case.assertEqual(after.get("enforced_by"), before.get("enforced_by"))
 
+      sync_query_kwargs: Dict[str, Any] = {}
+      if is_framework_scar_id(scar_id):
+        fw_key, _ = parse_canonical_framework_namespace(
+            extract_id_namespace_prefix(scar_id)
+        )
+        sync_query_kwargs["framework"] = fw_key
       synced_query = query_scars(
           db_copy,
           query=scar_id,
           lifecycle="all",
           limit=5,
+          **sync_query_kwargs,
       )
       test_case.assertEqual([r["id"] for r in synced_query], [scar_id])
 
@@ -552,3 +634,481 @@ def assert_maintain_scars_pending_clean(
   test_case.assertEqual(payload["needs_reconciliation"], [])
   test_case.assertEqual(payload["unvetted_complete"], [])
   test_case.assertEqual(payload["counts"]["unvetted"], 0)
+
+
+def _extract_h2_section(markdown_text: str, heading: str) -> str:
+  """Extracts the body of a top-level ``## `` Markdown section."""
+  lines = markdown_text.splitlines()
+  capturing = False
+  collected: List[str] = []
+  for line in lines:
+    stripped = line.strip()
+    if stripped == heading:
+      capturing = True
+      continue
+    if capturing and stripped.startswith("## "):
+      break
+    if capturing:
+      collected.append(line)
+  return "\n".join(collected)
+
+
+def assert_framework_guide_contract(
+    test_case: unittest.TestCase,
+    guide_path: str,
+    spec: FrameworkContractSpec,
+) -> str:
+  """Verifies framework guide sections, 80-bullet defaults cap, links, and Simple English.
+
+  Args:
+    test_case: Active ``unittest.TestCase`` providing assertion methods.
+    guide_path: Absolute filesystem path to the framework Markdown guide.
+    spec: Immutable ``FrameworkContractSpec`` declaring expected sections and caps.
+
+  Returns:
+    Raw UTF-8 text of the verified framework guide.
+  """
+  test_case.assertTrue(
+      os.path.isfile(guide_path), f"Missing framework guide: {guide_path}"
+  )
+  with open(guide_path, "r", encoding="utf-8") as handle:
+    guide = handle.read()
+
+  for heading in spec.required_sections:
+    test_case.assertIn(
+        heading, guide, f"{guide_path} missing required heading '{heading}'"
+    )
+  for subheading in spec.expected_idiomatic_subheadings:
+    test_case.assertIn(
+        subheading,
+        guide,
+        f"{guide_path} missing idiomatic subheading '{subheading}'",
+    )
+
+  lowered_guide = guide.lower()
+  for forbidden in spec.forbidden_tokens:
+    test_case.assertNotIn(
+        forbidden.lower(),
+        lowered_guide,
+        f"{guide_path} must not reference forbidden token '{forbidden}'",
+    )
+
+  section = _extract_h2_section(guide, "## Idiomatic Design Defaults")
+  test_case.assertTrue(
+      section.strip(), f"{guide_path} missing '## Idiomatic Design Defaults' body"
+  )
+  test_case.assertIn(
+      "### Authoritative Lookup Resources",
+      section,
+      f"{guide_path} missing '### Authoritative Lookup Resources' inside Idiomatic Design Defaults",
+  )
+  defaults_body, resources_body = section.split(
+      "### Authoritative Lookup Resources", 1
+  )
+
+  for url in spec.expected_lookup_urls:
+    test_case.assertIn(
+        url,
+        resources_body,
+        f"{guide_path} missing expected lookup URL '{url}'",
+    )
+
+  bullet_count = 0
+  for raw_line in defaults_body.splitlines():
+    stripped = raw_line.strip()
+    if not stripped.startswith("- "):
+      continue
+    bullet_count += 1
+    bullet_text = stripped[2:].strip()
+    prose_only = _strip_protected_and_inline_code(bullet_text)
+    test_case.assertNotIn(
+        ";", prose_only, f"Forbidden semicolon in bullet: {bullet_text}"
+    )
+    test_case.assertNotIn(
+        "\u2014", prose_only, f"Forbidden em-dash in bullet: {bullet_text}"
+    )
+    test_case.assertIsNone(
+        _CONTRACTION_RE.search(prose_only),
+        f"Forbidden contraction in bullet: {bullet_text}",
+    )
+    for sent in split_into_sentences(bullet_text):
+      wc = count_words_in_sentence(sent)
+      test_case.assertLessEqual(
+          wc,
+          20,
+          f"Imperative bullet sentence exceeds 20-word limit ({wc} words): {sent}",
+      )
+
+  test_case.assertGreaterEqual(
+      bullet_count,
+      1,
+      f"{guide_path} must define at least 1 Idiomatic Design Defaults bullet",
+  )
+  test_case.assertLessEqual(
+      bullet_count,
+      spec.max_idiomatic_bullets,
+      f"{guide_path} exceeds {spec.max_idiomatic_bullets}-bullet Idiomatic Design Defaults cap ({bullet_count})",
+  )
+
+  for raw_line in resources_body.splitlines():
+    stripped = raw_line.strip()
+    if not stripped or stripped.startswith("#"):
+      continue
+    line_text = stripped[2:].strip() if stripped.startswith("- ") else stripped
+    prose_only = _strip_protected_and_inline_code(line_text)
+    test_case.assertNotIn(
+        ";", prose_only, f"Forbidden semicolon in resources: {line_text}"
+    )
+    test_case.assertNotIn(
+        "\u2014", prose_only, f"Forbidden em-dash in resources: {line_text}"
+    )
+    test_case.assertIsNone(
+        _CONTRACTION_RE.search(prose_only),
+        f"Forbidden contraction in resources: {line_text}",
+    )
+    for sent in split_into_sentences(line_text):
+      wc = count_words_in_sentence(sent)
+      test_case.assertLessEqual(
+          wc,
+          25,
+          f"Lookup resource sentence exceeds 25-word limit ({wc} words): {sent}",
+      )
+
+  return guide
+
+
+def assert_framework_registry_contract(
+    test_case: unittest.TestCase,
+    spec: FrameworkContractSpec,
+    *,
+    plugin_root: Optional[str] = None,
+    guide_map: Optional[Mapping[str, str]] = None,
+    parent_languages_map: Optional[Mapping[str, Tuple[str, ...]]] = None,
+    valid_frameworks: Optional[FrozenSet[str]] = None,
+) -> None:
+  """Verifies ontology, parent languages, ``FRAMEWORK_GUIDE_BY_KEY``, and manual resolution.
+
+  Args:
+    test_case: Active ``unittest.TestCase`` providing assertion methods.
+    spec: Immutable ``FrameworkContractSpec`` describing expected registry entries.
+    plugin_root: Optional plugin installation root override.
+    guide_map: Optional override for ``FRAMEWORK_GUIDE_BY_KEY``.
+    parent_languages_map: Optional override for ``FRAMEWORK_PARENT_LANGUAGES``.
+    valid_frameworks: Optional override for ``VALID_SCAR_FRAMEWORKS``.
+  """
+  active_valid = (
+      VALID_SCAR_FRAMEWORKS if valid_frameworks is None else valid_frameworks
+  )
+  active_parents = (
+      FRAMEWORK_PARENT_LANGUAGES
+      if parent_languages_map is None
+      else parent_languages_map
+  )
+  active_guides = (
+      FRAMEWORK_GUIDE_BY_KEY if guide_map is None else guide_map
+  )
+
+  test_case.assertIn(
+      spec.framework_key,
+      active_valid,
+      f"'{spec.framework_key}' missing from VALID_SCAR_FRAMEWORKS",
+  )
+  test_case.assertEqual(
+      active_parents.get(spec.framework_key),
+      spec.parent_languages,
+      f"FRAMEWORK_PARENT_LANGUAGES['{spec.framework_key}'] mismatch",
+  )
+  test_case.assertEqual(
+      active_guides.get(spec.framework_key),
+      spec.guide_relpath,
+      f"FRAMEWORK_GUIDE_BY_KEY['{spec.framework_key}'] mismatch",
+  )
+
+  expected_abs = resolve_manual_path(spec.guide_relpath, plugin_root=plugin_root)
+  test_case.assertEqual(
+      resolve_framework_manuals(
+          [spec.framework_key], plugin_root=plugin_root, guide_map=active_guides
+      ),
+      (expected_abs,),
+  )
+  for alias in spec.aliases:
+    test_case.assertEqual(
+        resolve_framework_manuals(
+            [alias], plugin_root=plugin_root, guide_map=active_guides
+        ),
+        (expected_abs,),
+        f"Framework alias '{alias}' must resolve to {expected_abs}",
+    )
+
+
+def assert_framework_json_scars_contract(
+    test_case: unittest.TestCase,
+    scars_dir: str,
+    spec: FrameworkContractSpec,
+    scar_specs: Sequence[ScarContractSpec],
+    *,
+    db_path: Optional[str] = None,
+    upstream_dir: Optional[str] = None,
+    validator: Optional[ScarCandidateValidator] = None,
+) -> None:
+  """Verifies 24-key JSON schema, ``SCAR-FW-*`` ontology, parent languages, and zero prose bleed.
+
+  Args:
+    test_case: Active ``unittest.TestCase`` providing assertion methods.
+    scars_dir: Root directory containing ``frameworks/<fw>/<SCAR-ID>.json``.
+    spec: Immutable ``FrameworkContractSpec`` for the target framework.
+    scar_specs: Sequence of ``ScarContractSpec`` entries for the framework's scars.
+    db_path: Optional compiled SQLite DB path for parity and row checks.
+    upstream_dir: Optional upstream JSON directory passed to parity checks.
+    validator: Optional shared ``ScarCandidateValidator`` instance.
+  """
+  test_case.assertTrue(scar_specs, "scar_specs must be non-empty")
+  fw_dir = os.path.join(scars_dir, "frameworks", spec.framework_key)
+  test_case.assertTrue(
+      os.path.isdir(fw_dir), f"Missing framework scars directory: {fw_dir}"
+  )
+
+  disk_files = sorted(
+      name for name in os.listdir(fw_dir) if name.endswith(".json")
+  )
+  expected_files = sorted(f"{s.scar_id}.json" for s in scar_specs)
+  test_case.assertEqual(disk_files, expected_files)
+
+  active_validator = validator or ScarCandidateValidator()
+  allowed_optional = frozenset(OPTIONAL_SCAR_JSON_FIELDS)
+  first_record: Optional[Dict[str, Any]] = None
+  first_path: Optional[str] = None
+
+  for scar_spec in scar_specs:
+    json_path = os.path.join(fw_dir, f"{scar_spec.scar_id}.json")
+    with open(json_path, "r", encoding="utf-8") as handle:
+      raw_text = handle.read()
+    test_case.assertTrue(
+        raw_text.endswith("\n"), f"{json_path} must end with trailing newline"
+    )
+    record = json.loads(raw_text)
+    if first_record is None:
+      first_record = record
+      first_path = json_path
+
+    keys = tuple(record.keys())
+    test_case.assertEqual(
+        keys[: len(CANONICAL_SCAR_JSON_FIELDS)],
+        CANONICAL_SCAR_JSON_FIELDS,
+        f"{scar_spec.scar_id} must start with canonical 24-key order",
+    )
+    for extra_key in keys[len(CANONICAL_SCAR_JSON_FIELDS) :]:
+      test_case.assertIn(extra_key, allowed_optional)
+
+    test_case.assertTrue(
+        is_framework_scar_id(scar_spec.scar_id),
+        f"{scar_spec.scar_id} must use SCAR-FW-* prefix",
+    )
+    ns_fw, ns_domain = parse_canonical_framework_namespace(
+        extract_id_namespace_prefix(scar_spec.scar_id)
+    )
+    test_case.assertEqual(ns_fw, spec.framework_key)
+    test_case.assertEqual(record["category"], ns_domain)
+    test_case.assertEqual(record["frameworks"], [spec.framework_key])
+    for lang in record["languages"]:
+      test_case.assertIn(
+          lang,
+          spec.parent_languages,
+          f"{scar_spec.scar_id} language '{lang}' not in parent languages {spec.parent_languages}",
+      )
+    test_case.assertIn(
+        record.get("license"),
+        PERMISSIVE_SCAR_LICENSES,
+        f"{scar_spec.scar_id} license must be in PERMISSIVE_SCAR_LICENSES",
+    )
+    test_case.assertEqual(
+        validate_scar_json_record(
+            record,
+            file_path=json_path,
+            scars_dir=scars_dir,
+            validator=active_validator,
+        ),
+        [],
+    )
+
+    # Compilation must keep exact frameworks without prose-extracted sibling bleed.
+    bleed_probe = dict(record)
+    bleed_probe["wound"] = (
+        f"{record['wound']} Mentioning React useEffect FastAPI SQLAlchemy does not bleed."
+    )
+    compiled = compile_scar_record(bleed_probe)
+    test_case.assertEqual(
+        compiled["frameworks"],
+        [spec.framework_key],
+        f"{scar_spec.scar_id} leaked prose-extracted frameworks during compile",
+    )
+
+  # Negative multi-language parent validation falsification.
+  assert first_record is not None and first_path is not None
+  non_parents = sorted(
+      VALID_SCAR_LANGUAGES - set(spec.parent_languages) - {"universal"}
+  )
+  test_case.assertTrue(non_parents, "Expected at least one non-parent language")
+  bad_parent = dict(first_record, languages=[non_parents[0]])
+  bad_parent_errs = validate_scar_json_record(
+      bad_parent,
+      file_path=first_path,
+      scars_dir=scars_dir,
+      validator=active_validator,
+  )
+  test_case.assertTrue(
+      any("parent language" in err.lower() for err in bad_parent_errs),
+      bad_parent_errs,
+  )
+  bad_univ = dict(first_record, languages=["universal"])
+  bad_univ_errs = validate_scar_json_record(
+      bad_univ,
+      file_path=first_path,
+      scars_dir=scars_dir,
+      validator=active_validator,
+  )
+  test_case.assertTrue(
+      any("parent language" in err.lower() for err in bad_univ_errs),
+      bad_univ_errs,
+  )
+
+  if db_path is not None:
+    parity = check_scars_db_parity(
+        db_path, scars_dir, upstream_dir=upstream_dir
+    )
+    test_case.assertTrue(parity.in_sync, parity.to_dict())
+    for scar_spec in scar_specs:
+      assert_scar_row_contract(
+          test_case, db_path, scar_spec, validator=active_validator
+      )
+      assert_scar_negative_falsification(
+          test_case, db_path, scar_spec.scar_id, validator=active_validator
+      )
+
+
+def assert_framework_scar_query_isolation(
+    test_case: unittest.TestCase,
+    db_path: str,
+    spec: FrameworkContractSpec,
+    scar_specs: Sequence[ScarContractSpec],
+    *,
+    mcp_query_fn: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None,
+    limit: int = 10,
+) -> None:
+  """Verifies bare-language zero leakage, sibling zero bleed, and FTS5/MCP recall.
+
+  Args:
+    test_case: Active ``unittest.TestCase`` providing assertion methods.
+    db_path: Path to the SQLite scars registry database.
+    spec: Immutable ``FrameworkContractSpec`` for the target framework.
+    scar_specs: Sequence of ``ScarContractSpec`` entries for the framework's scars.
+    mcp_query_fn: Optional callable accepting MCP ``workflow_query_scars``
+      arguments and returning the decoded JSON payload dictionary.
+    limit: Maximum hits requested per happy-path query (default 10).
+  """
+  test_case.assertTrue(scar_specs, "scar_specs must be non-empty")
+  expected_ids = {s.scar_id for s in scar_specs}
+
+  def _call_mcp(arguments: Dict[str, Any]) -> Dict[str, Any]:
+    if mcp_query_fn is not None:
+      return mcp_query_fn(arguments)
+    resp = mcp_server.handle_tools_call(1, "workflow_query_scars", arguments)
+    result = resp["result"]
+    test_case.assertFalse(result.get("isError"), result)
+    return json.loads(result["content"][0]["text"])
+
+  # 1. Zero leakage on bare language queries without framework filter.
+  for lang in spec.parent_languages:
+    bare_rows = query_scars(db_path, language=lang, limit=50)
+    leaked = [r["id"] for r in bare_rows if is_framework_scar_id(r["id"])]
+    test_case.assertEqual(
+        leaked,
+        [],
+        f"Bare language='{lang}' query leaked SCAR-FW-* rows: {leaked}",
+    )
+
+  # 2. Zero cross-framework bleed on sibling framework queries.
+  for sibling in spec.sibling_frameworks:
+    if sibling == spec.framework_key:
+      continue
+    sibling_rows = query_scars(db_path, framework=sibling, limit=50)
+    bled = [r["id"] for r in sibling_rows if r["id"] in expected_ids]
+    test_case.assertEqual(
+        bled,
+        [],
+        f"Sibling framework='{sibling}' query bled {spec.framework_key} scars: {bled}",
+    )
+
+  # 3. Happy-path FTS5 and MCP recall with framework filter plus MCP bare-language isolation.
+  for scar_spec in scar_specs:
+    assert_scar_fts_discovery(test_case, db_path, scar_spec, limit=limit)
+    if not scar_spec.trigger_queries:
+      continue
+    trigger = scar_spec.trigger_queries[0]
+    first_lang = scar_spec.languages[0]
+
+    bare_trigger_hits = query_scars(
+        db_path, query=trigger, language=first_lang, limit=limit
+    )
+    test_case.assertFalse(
+        any(is_framework_scar_id(r["id"]) for r in bare_trigger_hits),
+        f"Bare query '{trigger}' with language='{first_lang}' leaked SCAR-FW-* rows",
+    )
+
+    mcp_payload = _call_mcp({
+        "dbPath": db_path,
+        "query": trigger,
+        "language": first_lang,
+        "framework": spec.framework_key,
+        "limit": limit,
+        "refreshLoaded": True,
+    })
+    test_case.assertIn(
+        scar_spec.scar_id,
+        [row["id"] for row in mcp_payload["scars"]],
+        f"MCP workflow_query_scars(framework='{spec.framework_key}') missed {scar_spec.scar_id}",
+    )
+
+    mcp_bare_payload = _call_mcp({
+        "dbPath": db_path,
+        "query": trigger,
+        "language": first_lang,
+        "limit": limit,
+        "refreshLoaded": True,
+    })
+    test_case.assertFalse(
+        any(is_framework_scar_id(row["id"]) for row in mcp_bare_payload["scars"]),
+        f"MCP bare language='{first_lang}' query leaked SCAR-FW-* rows",
+    )
+
+
+def assert_framework_scars_survive_sync(
+    test_case: unittest.TestCase,
+    db_path: str,
+    scar_ids: Sequence[str],
+    *,
+    upstream_payload: Optional[Dict[str, Any]] = None,
+    etag: str = '"mock-scar-contract-etag"',
+) -> None:
+  """Verifies ``SyncSyntheticScarsScript`` preserves ``SCAR-FW-*`` rows on an isolated copy.
+
+  Args:
+    test_case: Active ``unittest.TestCase`` providing assertion methods.
+    db_path: Path to the source SQLite scars registry.
+    scar_ids: Sequence of ``SCAR-FW-*`` IDs expected to survive sync verbatim.
+    upstream_payload: Optional mocked upstream JSON registry payload.
+    etag: Optional mocked ETag response header value.
+  """
+  test_case.assertTrue(scar_ids, "scar_ids must be non-empty")
+  for scar_id in scar_ids:
+    test_case.assertTrue(
+        is_framework_scar_id(scar_id),
+        f"Expected SCAR-FW-* ID, got '{scar_id}'",
+    )
+  assert_scars_survive_upstream_sync(
+      test_case,
+      db_path,
+      scar_ids,
+      upstream_payload=upstream_payload,
+      etag=etag,
+  )

@@ -6,8 +6,18 @@ This manual explains how to scan and test repositories that contain multiple pro
 
 Run `make -f .workflow/state/Makefile detect-stack` (or `python3 scripts/detect_stack.py --repo-root . --json`) first during Target 15 archaeology.
 The detector scans tracked and untracked non-ignored files once using Python standard library rules.
-It reports detected `languages`, `frameworks`, and `applications` collapsed to their highest-level subdirectories, resolved `polyglot_manuals`, and advisory `suggested_packs`.
+It reports detected `languages`, `frameworks`, and `applications` collapsed to their highest-level subdirectories, resolved `polyglot_manuals`, resolved `framework_manuals`, and advisory `suggested_packs`.
 Pass detected `languages`, `frameworks`, and `applications` directly into `workflow_query_scars` without silently activating opt-in Scar Packs.
+
+### Layer 2 Framework Guide Composition
+
+Compose detected Layer 2 framework guides (`framework_manuals`) alongside matched Layer 1 guides (`polyglot/<lang>.md`).
+Keep both layers active during Target 15, Target 20, and Target 30.
+Store Layer 2 guides under `skills/makeflow/references/frameworks/`.
+Multi-language frameworks load one shared guide alongside every matched parent language guide.
+Examples include React, Next.js, Vue, Spring Boot, Android, ASP.NET Core, and Tauri.
+Run targeted `workflow_query_scars(framework="<fw>", query="...", workflowPhase="...")` queries for each detected framework.
+Bare `language` queries exclude `SCAR-FW-*` rows automatically to prevent cross-repository leakage.
 
 In multi-language repositories (for example a Rust backend, a TypeScript web client, and Python scripts), `archaeology-worker` also confirms these manifest files:
 

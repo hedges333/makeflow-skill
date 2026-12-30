@@ -76,6 +76,50 @@ Args:
 Returns:
   Deduplicated tuple of uppercase category and prose-alias tokens to exclude.
 
+### `is_framework_scar_id(scar_id: str) -> bool`
+
+Return True when ``scar_id`` uses the canonical ``SCAR-FW-*`` prefix.
+
+Args:
+  scar_id: Candidate scar identifier string.
+
+Returns:
+  True when the stripped uppercase identifier starts with ``SCAR-FW-``.
+
+### `parse_canonical_framework_namespace(namespace: str) -> Tuple[str, str]`
+
+Parse and validate a canonical ``SCAR-FW-{FRAMEWORK}-{DOMAIN}`` prefix.
+
+Args:
+  namespace: Candidate canonical framework scar namespace prefix without
+    numeric suffix.
+
+Returns:
+  Tuple of ``(canonical_framework, canonical_domain)``.
+
+Raises:
+  ValueError: If ``namespace`` is malformed or names an unknown framework or
+    domain category.
+
+### `parse_canonical_scar_namespace(namespace: str) -> Tuple[Optional[str], Optional[str], str]`
+
+Parse universal, language, or framework canonical scar namespace prefixes.
+
+Accepts ``SCAR-{DOMAIN}``, ``SCAR-LANG-{LANG}-{DOMAIN}``, and
+``SCAR-FW-{FRAMEWORK}-{DOMAIN}`` prefixes validated against
+``DOMAIN_CATEGORY_ONTOLOGY``, ``VALID_SCAR_LANGUAGES``, and
+``VALID_SCAR_FRAMEWORKS``.
+
+Args:
+  namespace: Candidate canonical namespace prefix without numeric suffix.
+
+Returns:
+  Three-tuple of ``(language_or_none, framework_or_none, canonical_domain)``.
+
+Raises:
+  ValueError: If ``namespace`` is malformed or names an unknown language,
+    framework, or domain category.
+
 ### `parse_canonical_namespace(namespace: str) -> Tuple[Optional[str], str]`
 
 Parse and validate a canonical scar namespace prefix.
@@ -123,21 +167,28 @@ Args:
 Returns:
   Lowercase language name for single-language scars, or None.
 
-### `compute_canonical_scar_id(raw_id: str, domain: str, languages: Optional[Iterable[str]], reserved_ids: Set[str]) -> str`
+### `compute_canonical_scar_id(raw_id: str, domain: str, languages: Optional[Iterable[str]], reserved_ids: Set[str], *, framework: Optional[str] = None) -> str`
 
 Compute a collision-free canonical 4-digit scar ID and reserve it.
 
-Single-language scars use ``SCAR-LANG-{LANG}-{DOMAIN}-{NNNN}``. Universal and
-multi-language scars use ``SCAR-{DOMAIN}-{NNNN}``.
+Framework scars use ``SCAR-FW-{FRAMEWORK}-{DOMAIN}-{NNNN}``. Single-language
+scars use ``SCAR-LANG-{LANG}-{DOMAIN}-{NNNN}``. Universal and multi-language
+scars use ``SCAR-{DOMAIN}-{NNNN}``.
 
 Args:
   raw_id: Original scar identifier used to preserve numeric suffix when free.
   domain: Canonical uppercase domain code in DOMAIN_CATEGORY_ONTOLOGY.
   languages: Extracted language list for the scar.
   reserved_ids: Mutable set of already allocated canonical IDs in this namespace.
+  framework: Optional canonical lowercase framework key in
+    ``VALID_SCAR_FRAMEWORKS`` for Layer 2 ``SCAR-FW-*`` allocation.
 
 Returns:
   Allocated canonical scar ID added to ``reserved_ids``.
+
+Raises:
+  ValueError: If ``framework`` is non-empty and not in
+    ``VALID_SCAR_FRAMEWORKS``.
 
 ### `parse_upstream_targets(raw_phases: Any) -> List[int]`
 

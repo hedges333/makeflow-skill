@@ -68,6 +68,8 @@ class ManualBreadcrumbs:
       pause-gate approval.
     polyglot_manuals: Ordered tuple of resolved ``polyglot/<lang>.md`` paths
       matched from detected subproject languages.
+    framework_manuals: Ordered tuple of resolved ``frameworks/<guide>.md`` paths
+      matched from detected subproject frameworks.
     domain_manuals: Ordered tuple of resolved cross-cutting domain manual paths
       (such as ``database_migrations.md`` and
       ``15_ci_and_test_harness_engineering.md``) matched from manifest markers.
@@ -80,6 +82,7 @@ class ManualBreadcrumbs:
   companion_manuals: Tuple[str, ...] = ()
   next_after_approval_manual: Optional[str] = None
   polyglot_manuals: Tuple[str, ...] = ()
+  framework_manuals: Tuple[str, ...] = ()
   domain_manuals: Tuple[str, ...] = ()
   pack_critic_rubrics: Tuple[str, ...] = ()
 
@@ -93,7 +96,8 @@ class ManualBreadcrumbs:
     Returns:
       Dictionary containing ``phaseManual``, ``companionManuals``, optional
       ``nextAfterApprovalManual``, optional ``polyglotManuals``, optional
-      ``domainManuals``, and optional ``packCriticRubrics``.
+      ``frameworkManuals``, optional ``domainManuals``, and optional
+      ``packCriticRubrics``.
     """
     payload: Dict[str, Any] = {
         "phaseManual": self.phase_manual,
@@ -103,6 +107,8 @@ class ManualBreadcrumbs:
       payload["nextAfterApprovalManual"] = self.next_after_approval_manual
     if include_polyglot or self.polyglot_manuals:
       payload["polyglotManuals"] = list(self.polyglot_manuals)
+    if self.framework_manuals:
+      payload["frameworkManuals"] = list(self.framework_manuals)
     if self.domain_manuals:
       payload["domainManuals"] = list(self.domain_manuals)
     if self.pack_critic_rubrics:
@@ -324,6 +330,99 @@ POLYGLOT_COMPANION_LANGUAGES: Mapping[str, Tuple[str, ...]] = MappingProxyType({
     ".net": ("csharp",),
 })
 
+FRAMEWORK_GUIDE_BY_KEY: Mapping[str, str] = MappingProxyType({})
+
+FRAMEWORK_KEY_ALIASES: Mapping[str, str] = MappingProxyType({
+    "actix": "actixweb",
+    "actix-web": "actixweb",
+    "actix_web": "actixweb",
+    "asp.net": "aspnetcore",
+    "aspnet": "aspnetcore",
+    "aspnet-core": "aspnetcore",
+    "aspnet_core": "aspnetcore",
+    "chisel3": "chisel",
+    "d3.js": "d3",
+    "ef-core": "aspnetcore",
+    "efcore": "aspnetcore",
+    "jetpack-compose": "android",
+    "liveview": "phoenix",
+    "mod-perl2": "modperl2",
+    "mod_perl2": "modperl2",
+    "next": "nextjs",
+    "next.js": "nextjs",
+    "node": "nodejs",
+    "node.js": "nodejs",
+    "react.js": "react",
+    "ruby-on-rails": "rails",
+    "sea-orm": "seaorm",
+    "sea_orm": "seaorm",
+    "spring-boot": "spring",
+    "springboot": "spring",
+    "sveltekit": "svelte",
+    "three.js": "three",
+    "threejs": "three",
+    "torch": "pytorch",
+    "vue.js": "vue",
+    "vuejs": "vue",
+})
+
+FRAMEWORK_PARENT_LANGUAGES: Mapping[str, Tuple[str, ...]] = MappingProxyType({
+    # JavaScript & TypeScript
+    "react": ("javascript", "typescript"),
+    "nextjs": ("javascript", "typescript"),
+    "vue": ("javascript", "typescript"),
+    "angular": ("typescript",),
+    "svelte": ("javascript", "typescript"),
+    "nodejs": ("javascript", "typescript"),
+    "d3": ("javascript", "typescript"),
+    "three": ("javascript", "typescript"),
+    # Python
+    "django": ("python",),
+    "fastapi": ("python",),
+    "sqlalchemy": ("python",),
+    "pytorch": ("python",),
+    "pandas": ("python",),
+    "amaranth": ("python",),
+    # Rust
+    "tokio": ("rust",),
+    "axum": ("rust",),
+    "actixweb": ("rust",),
+    "seaorm": ("rust",),
+    "rocket": ("rust",),
+    "tauri": ("rust", "typescript", "javascript"),
+    "ratatui": ("rust",),
+    "leptos": ("rust",),
+    "dioxus": ("rust",),
+    "loco": ("rust",),
+    "yew": ("rust",),
+    # Perl
+    "moose": ("perl",),
+    "mojolicious": ("perl",),
+    "dancer2": ("perl",),
+    "catalyst": ("perl",),
+    "modperl2": ("perl",),
+    # Java & Kotlin
+    "spring": ("java", "kotlin"),
+    "android": ("kotlin", "java"),
+    # C# & .NET
+    "aspnetcore": ("csharp", "dotnet"),
+    # Ruby
+    "rails": ("ruby",),
+    # PHP
+    "laravel": ("php",),
+    # Elixir
+    "phoenix": ("elixir",),
+    # Swift
+    "swiftui": ("swift",),
+    # C++
+    "qt": ("cpp",),
+    # Scala
+    "chisel": ("scala",),
+    "spinalhdl": ("scala",),
+    # Julia
+    "makie": ("julia",),
+})
+
 _MANIFEST_TO_LANGUAGE: Mapping[str, str] = MappingProxyType({
     ".shellcheckrc": "bash",
     ".bats": "bash",
@@ -431,7 +530,7 @@ SCAR_SPOKE_BY_CATEGORY: Mapping[str, str] = MappingProxyType({
 })
 
 _SCAR_CATEGORY_RE = re.compile(
-    r"^(?:SCAR-)?(?:(?:LOCAL|USER|CUSTOM)-|LANG-[A-Z0-9]+-)?([A-Z0-9]+)-\d+$"
+    r"\A(?:SCAR-)?(?:(?:LOCAL|USER|CUSTOM)-|LANG-[A-Z0-9]+-|FW-[A-Z0-9]+-)?([A-Z0-9]+)-\d+\Z"
 )
 
 
@@ -618,6 +717,104 @@ def _expand_companion_languages(
   return tuple(ordered)
 
 
+def normalize_framework_key(raw_key: str) -> str:
+  """Normalizes a framework identifier or stack-detector alias to a canonical key.
+
+  Args:
+    raw_key: Raw framework token (for example ``"node"``, ``"Next.js"``,
+      ``"actix"``, or ``"react"``).
+
+  Returns:
+    Lowercase canonical framework key with known aliases resolved, or an empty
+    string when ``raw_key`` is blank.
+  """
+  if not isinstance(raw_key, str):
+    return ""
+  cleaned = raw_key.strip().strip("\"'`").rstrip(".:!?,;").lower()
+  if not cleaned:
+    return ""
+  return FRAMEWORK_KEY_ALIASES.get(cleaned, cleaned)
+
+
+def extract_framework_keys(
+    entries: Union[str, Sequence[str]],
+    *,
+    guide_map: Optional[Mapping[str, str]] = None,
+) -> Tuple[str, ...]:
+  """Extracts canonical registered framework keys from stack detector entries.
+
+  Resolves aliases via ``normalize_framework_key`` and preserves first-seen
+  order without duplicates.
+
+  Args:
+    entries: Single framework string or sequence of detected framework tokens.
+    guide_map: Optional mapping overriding ``FRAMEWORK_GUIDE_BY_KEY`` for
+      hermetic testing.
+
+  Returns:
+    Ordered deduplicated tuple of canonical keys present in ``guide_map``.
+  """
+  active_map = FRAMEWORK_GUIDE_BY_KEY if guide_map is None else guide_map
+  found: List[str] = []
+  seen: Set[str] = set()
+
+  def _add(raw_token: str) -> None:
+    norm = normalize_framework_key(raw_token)
+    if norm and norm in active_map and norm not in seen:
+      seen.add(norm)
+      found.append(norm)
+
+  items: Sequence[str] = (entries,) if isinstance(entries, str) else (entries or ())
+  for raw in items:
+    if not isinstance(raw, str):
+      continue
+    stripped = raw.strip().strip("\"'`").rstrip(".:!?,;")
+    if not stripped:
+      continue
+    norm_direct = normalize_framework_key(stripped)
+    if norm_direct in active_map:
+      _add(norm_direct)
+      continue
+    for token in _TOKEN_SPLIT_RE.split(stripped):
+      if token:
+        _add(token)
+  return tuple(found)
+
+
+def resolve_framework_manuals(
+    entries: Union[str, Sequence[str]],
+    *,
+    plugin_root: Optional[str] = None,
+    guide_map: Optional[Mapping[str, str]] = None,
+) -> Tuple[str, ...]:
+  """Resolves matching ``frameworks/<guide>.md`` paths for detected frameworks.
+
+  Args:
+    entries: Single framework key or sequence of detected framework keys or
+      aliases.
+    plugin_root: Optional plugin installation root override. Defaults to
+      ``PLUGIN_ROOT``.
+    guide_map: Optional mapping overriding ``FRAMEWORK_GUIDE_BY_KEY`` for
+      hermetic testing.
+
+  Returns:
+    Ordered deduplicated tuple of absolute ``PLUGIN_ROOT``-resolved framework
+    guide paths.
+  """
+  active_map = FRAMEWORK_GUIDE_BY_KEY if guide_map is None else guide_map
+  resolved: List[str] = []
+  seen: Set[str] = set()
+  for fw_key in extract_framework_keys(entries, guide_map=active_map):
+    rel_path = active_map.get(fw_key)
+    if not rel_path:
+      continue
+    abs_path = resolve_manual_path(rel_path, plugin_root=plugin_root)
+    if abs_path not in seen:
+      seen.add(abs_path)
+      resolved.append(abs_path)
+  return tuple(resolved)
+
+
 def resolve_polyglot_manuals(
     entries: Union[str, Sequence[str]], *, plugin_root: Optional[str] = None
 ) -> Tuple[str, ...]:
@@ -773,6 +970,7 @@ def resolve_target_breadcrumbs(
     plugin_root: Optional[str] = None,
     critic_mode: Optional[str] = None,
     detected_languages: Sequence[str] = (),
+    detected_frameworks: Sequence[str] = (),
     pack_critic_rubrics: Sequence[str] = (),
 ) -> ManualBreadcrumbs:
   """Resolves ``PLUGIN_ROOT``-anchored reference breadcrumbs for a target.
@@ -788,6 +986,8 @@ def resolve_target_breadcrumbs(
     detected_languages: Optional detected subproject descriptions, language
       names, or cross-cutting manifest markers used to append
       ``polyglot/<lang>.md`` and domain manuals at ``T15``.
+    detected_frameworks: Optional detected framework keys or aliases used to
+      append ``frameworks/<guide>.md`` manuals at ``T15``.
     pack_critic_rubrics: Optional active matching Scar Pack ``critic_rubric.md``
       paths anchored verbatim at ``T40`` alongside
       ``04_six_pillars_adversarial_review.md`` (SCAR-PROC-0105).
@@ -822,6 +1022,7 @@ def resolve_target_breadcrumbs(
       companions.append(sub_path)
 
   polyglot_manuals: Tuple[str, ...] = ()
+  framework_manuals: Tuple[str, ...] = ()
   domain_manuals: Tuple[str, ...] = ()
   if normalized == "T15" and detected_languages:
     polyglot_manuals = resolve_polyglot_manuals(
@@ -836,6 +1037,13 @@ def resolve_target_breadcrumbs(
     for domain_guide in domain_manuals:
       if domain_guide not in companions:
         companions.append(domain_guide)
+  if normalized == "T15" and detected_frameworks:
+    framework_manuals = resolve_framework_manuals(
+        detected_frameworks, plugin_root=plugin_root
+    )
+    for fw_guide in framework_manuals:
+      if fw_guide not in companions:
+        companions.append(fw_guide)
 
   anchored_rubrics: Tuple[str, ...] = ()
   if normalized == "T40" and pack_critic_rubrics:
@@ -862,6 +1070,7 @@ def resolve_target_breadcrumbs(
       companion_manuals=tuple(companions),
       next_after_approval_manual=next_hint,
       polyglot_manuals=polyglot_manuals,
+      framework_manuals=framework_manuals,
       domain_manuals=domain_manuals,
       pack_critic_rubrics=anchored_rubrics,
   )
@@ -873,6 +1082,7 @@ def resolve_gate_breadcrumbs(
     plugin_root: Optional[str] = None,
     critic_mode: Optional[str] = None,
     detected_languages: Sequence[str] = (),
+    detected_frameworks: Sequence[str] = (),
     pack_critic_rubrics: Sequence[str] = (),
 ) -> ManualBreadcrumbs:
   """Resolves reference breadcrumbs for an auxiliary Make gate or target name.
@@ -883,6 +1093,7 @@ def resolve_gate_breadcrumbs(
     plugin_root: Optional plugin installation root override.
     critic_mode: Optional critic worker mode for ``verify-regression`` / ``T40``.
     detected_languages: Optional detected subproject languages for ``T15``.
+    detected_frameworks: Optional detected subproject frameworks for ``T15``.
     pack_critic_rubrics: Optional active matching Scar Pack ``critic_rubric.md``
       paths anchored verbatim at ``T40``.
 
@@ -894,6 +1105,7 @@ def resolve_gate_breadcrumbs(
       plugin_root=plugin_root,
       critic_mode=critic_mode,
       detected_languages=detected_languages,
+      detected_frameworks=detected_frameworks,
       pack_critic_rubrics=pack_critic_rubrics,
   )
 
@@ -904,8 +1116,9 @@ def resolve_scar_spoke_path(
   """Resolves the matching ``skills/makeflow/references/scars/<spoke>.md`` path.
 
   Supports short IDs (``GIT-0025``), full IDs (``SCAR-PROC-0160``), tier-scoped
-  IDs (``SCAR-LOCAL-DATA-0001``), and language-scoped IDs
-  (``SCAR-LANG-PYTHON-SYS-0005``).
+  IDs (``SCAR-LOCAL-DATA-0001``), language-scoped IDs
+  (``SCAR-LANG-PYTHON-SYS-0005``), and framework-scoped IDs
+  (``SCAR-FW-REACT-ARCH-0001``).
 
   Args:
     scar_id: Raw or normalized synthetic scar identifier.
@@ -937,7 +1150,8 @@ def all_canonical_manual_relpaths() -> Tuple[str, ...]:
   Returns:
     Sorted tuple of unique relative paths covering ``FALLBACK_PHASE_MANUAL``,
     all ``TARGET_MANUAL_SPECS`` entries, all ``POLYGLOT_GUIDE_BY_LANGUAGE``
-    values, all ``CROSS_CUTTING_MANUAL_BY_KEY`` values, and all
+    values, all ``FRAMEWORK_GUIDE_BY_KEY`` values, all
+    ``CROSS_CUTTING_MANUAL_BY_KEY`` values, and all
     ``SCAR_SPOKE_BY_CATEGORY`` values.
   """
   paths = {FALLBACK_PHASE_MANUAL}
@@ -949,6 +1163,7 @@ def all_canonical_manual_relpaths() -> Tuple[str, ...]:
     if spec.subagent_companion:
       paths.add(spec.subagent_companion)
   paths.update(POLYGLOT_GUIDE_BY_LANGUAGE.values())
+  paths.update(FRAMEWORK_GUIDE_BY_KEY.values())
   paths.update(CROSS_CUTTING_MANUAL_BY_KEY.values())
   paths.update(SCAR_SPOKE_BY_CATEGORY.values())
   return tuple(sorted(paths))
