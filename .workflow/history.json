@@ -25488,5 +25488,77 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-846",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/846",
+    "title": "Wait for full POSIX process-group exit before releasing host lock on SIGINT",
+    "request": "Wait for the full POSIX child process group to exit (os.killpg ESRCH with SIGKILL escalation) before releasing slot-0.lock across host-lock, verify-regression, and trial-merge paths, and wrap vr_proc teardown in try/finally.",
+    "branch": "fix/846-host-lock-sigint-grandchild-exit",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-30T02:49:37Z",
+    "completed_at": "2026-12-30T04:24:41Z",
+    "commit_sha": "00fcdc45057e8ca85c8c49fa40cb1e6c38db6d34",
+    "pr_number": 858,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/858",
+    "closes_issue": true,
+    "tests_added": 5,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 6,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0007",
+          "SCAR-ASYNC-0001",
+          "SCAR-ASYNC-0009",
+          "SCAR-ASYNC-0010",
+          "SCAR-ASYNC-0013",
+          "SCAR-ASYNC-0019",
+          "SCAR-CRAFT-0002",
+          "SCAR-CRAFT-0009",
+          "SCAR-DB-0001",
+          "SCAR-DOC-0003",
+          "SCAR-INV-0003",
+          "SCAR-LANG-PYTHON-SYS-0006",
+          "SCAR-SCHEMA-0005",
+          "SCAR-SEC-0002",
+          "SCAR-TEST-0006",
+          "SCAR-TEST-0045"
+        ],
+        "returned_not_cited": [
+          "SCAR-STORAGE-0015"
+        ],
+        "cited_not_returned": [
+          "SCAR-ARCH-0005",
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-DOC-0016",
+          "SCAR-PROC-0104",
+          "SCAR-PROC-0108",
+          "SCAR-PROC-0159",
+          "SCAR-SYS-0007",
+          "SCAR-SYS-0008",
+          "SCAR-SYS-0009",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 1,
+        "conforming": 1,
+        "violations": 0
+      }
+    }
   }
 ]
