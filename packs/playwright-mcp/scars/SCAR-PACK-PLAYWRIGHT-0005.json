@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-PACK-PLAYWRIGHT-0005",
+  "original_id": null,
+  "title": "Avoid Flaky networkidle Waits on Polling or Streaming Web Apps",
+  "category": "ASYNC",
+  "languages": [
+    "typescript",
+    "javascript",
+    "python"
+  ],
+  "frameworks": [
+    "playwright",
+    "mcp"
+  ],
+  "diagnostic_codes": [
+    "TimeoutError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Waiting for page loads or client navigation in modern web applications",
+  "wound": "Waiting for `networkidle` timed out randomly on pages running background polling, WebSockets, live telemetry, or analytics beacons.",
+  "trap": "Agents treat `networkidle` as a universal signal that a page finished rendering interactive content.",
+  "circuit_breaker": "Stop before passing `networkidle` to `goto`, `waitForLoadState`, or `wait_for_load_state`.",
+  "reflex": "Wait for the specific visible heading, control, or target API response instead of `networkidle`.",
+  "socratic_probe": "Could background polling, WebSockets, or beacons prevent `networkidle` from ever settling on this page?",
+  "keywords": [
+    "playwright networkidle timeout flaky",
+    "waitforloadstate networkidle anti pattern",
+    "waituntil networkidle websocket polling",
+    "deterministic page ready check",
+    "analytics beacon hang"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Playwright Page Navigation Documentation (Apache-2.0)",
+  "reference_url": "https://playwright.dev/docs/api/class-page#page-wait-for-load-state",
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:rules/javascript/no-networkidle-wait.yaml",
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "playwright"
+  ]
+}

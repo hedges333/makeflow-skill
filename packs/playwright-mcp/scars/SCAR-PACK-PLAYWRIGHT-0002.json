@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-PLAYWRIGHT-0002",
+  "original_id": null,
+  "title": "Prefer User-Facing Role and Label Locators Over Fragile CSS or XPath",
+  "category": "A11Y",
+  "languages": [
+    "typescript",
+    "javascript",
+    "python"
+  ],
+  "frameworks": [
+    "playwright",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Selecting interactive controls in Playwright scripts or test suites",
+  "wound": "Deep CSS chains and positional XPath selectors broke whenever frontend builds changed wrapper elements or utility class names.",
+  "trap": "Authors copy DevTools CSS paths or index-based XPath queries instead of user-visible semantics.",
+  "circuit_breaker": "",
+  "reflex": "Locate controls with `getByRole`, `getByLabel`, `getByPlaceholder`, or `getByText`. Use `getByTestId` for dynamic text.",
+  "socratic_probe": "Does this selector use a resilient user-facing role or label locator instead of brittle CSS or XPath?",
+  "keywords": [
+    "playwright getbyrole locator",
+    "user facing label selector",
+    "brittle css xpath selector",
+    "playwright getbytestid resilient locator",
+    "accessibility role targeting"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Playwright Locators Documentation (Apache-2.0)",
+  "reference_url": "https://playwright.dev/docs/locators",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "playwright"
+  ]
+}

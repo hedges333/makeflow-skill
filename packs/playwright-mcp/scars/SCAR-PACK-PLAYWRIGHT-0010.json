@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-PLAYWRIGHT-0010",
+  "original_id": null,
+  "title": "Use Isolated Ephemeral Browser Contexts by Default",
+  "category": "SEC",
+  "languages": [
+    "typescript",
+    "javascript",
+    "python"
+  ],
+  "frameworks": [
+    "playwright",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Launching Playwright MCP servers or creating browser sessions for automated tests and verification",
+  "wound": "Reusing the default persistent browser profile leaked stale cookies, localStorage state, and cached auth sessions across unrelated runs.",
+  "trap": "Operators omit `--isolated` in Playwright MCP config or share one mutable browser context across tests.",
+  "circuit_breaker": "Stop before running automated verification against a shared persistent profile without intentional state isolation.",
+  "reflex": "Launch Playwright MCP with `--isolated` and create a fresh `browser.newContext()` per test so storage stays ephemeral.",
+  "socratic_probe": "Does this Playwright session run inside an isolated ephemeral context with zero cross-run cookie leakage?",
+  "keywords": [
+    "playwright mcp isolated flag",
+    "ephemeral browser context isolation",
+    "persistent profile cookie leak",
+    "fresh newcontext per test",
+    "clean browser storage state"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Microsoft Playwright MCP Server Documentation (Apache-2.0)",
+  "reference_url": "https://github.com/microsoft/playwright-mcp",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "playwright"
+  ]
+}

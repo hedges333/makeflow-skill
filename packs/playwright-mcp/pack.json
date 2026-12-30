@@ -1,0 +1,70 @@
+{
+  "id": "playwright-mcp",
+  "name": "Playwright MCP Scar Pack",
+  "kind": "application_mcp",
+  "version": "1.0.0",
+  "languages": [
+    "typescript",
+    "javascript",
+    "python"
+  ],
+  "applications": [
+    "playwright"
+  ],
+  "license": "MIT",
+  "description": "Clean-room MIT and attributed Apache-2.0 Application and MCP Scar Pack for microsoft/playwright-mcp and Playwright covering accessibility snapshots, deterministic waits, iframe and Shadow DOM boundaries, context isolation, and console/visual hygiene.",
+  "rulesDir": "rules",
+  "criticRubric": "critic_rubric.md",
+  "waiverPolicy": {
+    "allowed": true,
+    "requireRationale": true,
+    "requireApprover": true,
+    "maxDurationDays": 90,
+    "nonWaivableRules": []
+  },
+  "watchlist": {
+    "upstream_repos": [
+      {
+        "repo": "microsoft/playwright-mcp",
+        "last_reviewed_tag": "v0.0.88"
+      },
+      {
+        "repo": "microsoft/playwright",
+        "last_reviewed_tag": "v1.66.1"
+      }
+    ],
+    "upstream_docs": [
+      {
+        "url": "https://playwright.dev/docs/best-practices",
+        "role": "reference"
+      },
+      {
+        "url": "https://playwright.dev/docs/locators",
+        "role": "reference"
+      },
+      {
+        "url": "https://github.com/microsoft/playwright-mcp",
+        "role": "reference"
+      }
+    ],
+    "tested_versions": {
+      "playwright-mcp": ">=0.0.80 <1.0",
+      "playwright": ">=1.50 <2.0",
+      "node": ">=18.0",
+      "python": ">=3.9"
+    },
+    "last_verified_at": "2026-12-29",
+    "review_cadence_days": 90,
+    "smoke_probes": [
+      {
+        "id": "playwright-cli-version-check",
+        "binary": "playwright",
+        "args": [
+          "--version"
+        ],
+        "expect_exit_code": 0,
+        "expect_stdout_regex": "Version 1\\."
+      }
+    ]
+  }
+}

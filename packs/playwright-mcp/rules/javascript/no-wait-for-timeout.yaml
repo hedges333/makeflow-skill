@@ -1,0 +1,9 @@
+rules:
+  - id: playwright-no-wait-for-timeout
+    languages: [typescript, javascript]
+    severity: WARNING
+    message: "Avoid fixed waitForTimeout sleeps in Playwright. Use auto-waiting locators, web-first assertions, or targeted network waiters instead."
+    pattern: $TARGET.waitForTimeout(...)
+    metadata:
+      license: MIT
+      scar_id: SCAR-PACK-PLAYWRIGHT-0004

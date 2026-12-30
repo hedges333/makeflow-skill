@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-PLAYWRIGHT-0006",
+  "original_id": null,
+  "title": "Wait for Explicit Semantic UI States or Targeted Network Responses",
+  "category": "ASYNC",
+  "languages": [
+    "typescript",
+    "javascript",
+    "python"
+  ],
+  "frameworks": [
+    "playwright",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Submitting forms, triggering API fetches, or verifying asynchronous state transitions in Playwright",
+  "wound": "Registering a response waiter after clicking a submit button missed fast API responses and deadlocked the automation run.",
+  "trap": "Authors click a button first and start waiting for the resulting HTTP response or toast afterward.",
+  "circuit_breaker": "",
+  "reflex": "Register `waitForResponse` or `expect_response` concurrently with the click action. Otherwise assert the resulting semantic UI state directly.",
+  "socratic_probe": "Did you register the targeted network waiter before triggering the click, or assert a deterministic semantic UI state?",
+  "keywords": [
+    "playwright waitforresponse promise all",
+    "python expect response context manager",
+    "submit form race condition",
+    "semantic ui state assertion",
+    "browser wait for state"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Playwright Navigations and Events Documentation (Apache-2.0)",
+  "reference_url": "https://playwright.dev/docs/navigations",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "playwright"
+  ]
+}

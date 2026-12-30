@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-PLAYWRIGHT-0001",
+  "original_id": null,
+  "title": "Prefer Accessibility Snapshots Over Raw HTML DOM Dumps",
+  "category": "A11Y",
+  "languages": [
+    "typescript",
+    "javascript",
+    "python"
+  ],
+  "frameworks": [
+    "playwright",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Inspecting web page structure and interactive controls through Playwright MCP",
+  "wound": "Dumping raw page HTML with `page.content()` or `outerHTML` overflowed agent context windows with style tags, SVG paths, and noisy markup.",
+  "trap": "Agents fetch full DOM HTML strings to inspect a page instead of reading the structured accessibility tree.",
+  "circuit_breaker": "Stop before dumping full page HTML into agent context when `browser_snapshot` can inspect interactive controls.",
+  "reflex": "Call `browser_snapshot` first to inspect roles, names, and refs. Query targeted locators only when extra attributes matter.",
+  "socratic_probe": "Can `browser_snapshot` or a targeted accessibility query answer this question without dumping raw page HTML?",
+  "keywords": [
+    "playwright mcp browser snapshot",
+    "accessibility tree navigation",
+    "raw html dom dump context overflow",
+    "structured page inspection",
+    "role ref lookup"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Playwright MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "playwright"
+  ]
+}

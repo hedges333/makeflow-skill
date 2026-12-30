@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-PLAYWRIGHT-0007",
+  "original_id": null,
+  "title": "Use frameLocator to Inspect Iframes Before Declaring Elements Missing",
+  "category": "WEB",
+  "languages": [
+    "typescript",
+    "javascript",
+    "python"
+  ],
+  "frameworks": [
+    "playwright",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Interacting with embedded widgets, payment forms, OAuth prompts, or nested document frames",
+  "wound": "Top-level page locators returned zero matches for buttons inside embedded iframes, causing agents to misdiagnose missing UI controls.",
+  "trap": "Agents assume all visible elements live in the main document tree and ignore nested iframe boundaries.",
+  "circuit_breaker": "",
+  "reflex": "Inspect frame boundaries and scope nested lookups through `page.frameLocator()` or `page.frame_locator()` before concluding an element is missing.",
+  "socratic_probe": "Did you inspect iframe boundaries with `frameLocator` before concluding that the target control is missing?",
+  "keywords": [
+    "playwright framelocator iframe targeting",
+    "nested frame element missing",
+    "embedded widget payment iframe",
+    "cross frame locator lookup",
+    "iframe boundary inspection"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Playwright Frames Documentation (Apache-2.0)",
+  "reference_url": "https://playwright.dev/docs/frames",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "playwright"
+  ]
+}

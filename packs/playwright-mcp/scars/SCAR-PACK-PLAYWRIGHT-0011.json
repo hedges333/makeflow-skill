@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-PLAYWRIGHT-0011",
+  "original_id": null,
+  "title": "Block Automated Browser Mutations Against Live Production Apps",
+  "category": "SEC",
+  "languages": [
+    "typescript",
+    "javascript",
+    "python"
+  ],
+  "frameworks": [
+    "playwright",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Navigating authenticated web applications, admin consoles, or external services through Playwright MCP",
+  "wound": "An autonomous browser run clicked destructive admin controls and submitted live orders on a production web application.",
+  "trap": "Agents treat authenticated production web apps like disposable local test servers during exploratory browsing.",
+  "circuit_breaker": "Stop immediately before submitting forms, deleting records, or mutating state on a live production web application.",
+  "reflex": "Target localhost or staging environments by default. Require explicit human approval before any mutating action on live sites.",
+  "socratic_probe": "Does this target URL point to an isolated test environment, and did a human approve any external write action?",
+  "keywords": [
+    "playwright production safety guard",
+    "live admin panel mutation",
+    "automated browser external write",
+    "staging localhost browser target",
+    "destructive click prevention"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Playwright MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "playwright"
+  ]
+}

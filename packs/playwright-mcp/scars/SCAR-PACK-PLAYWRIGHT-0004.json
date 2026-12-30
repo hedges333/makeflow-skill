@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-PLAYWRIGHT-0004",
+  "original_id": null,
+  "title": "Ban Fixed Sleeps and waitForTimeout in Playwright Flows",
+  "category": "ASYNC",
+  "languages": [
+    "typescript",
+    "javascript",
+    "python"
+  ],
+  "frameworks": [
+    "playwright",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Waiting for asynchronous UI updates, animations, or data loads in Playwright automation",
+  "wound": "Hardcoded `waitForTimeout` and `time.sleep` calls caused slow suites on fast machines and flaky race failures under CI load.",
+  "trap": "Authors insert arbitrary millisecond sleeps to paper over asynchronous rendering races.",
+  "circuit_breaker": "Stop before adding `waitForTimeout`, `wait_for_timeout`, or fixed sleep delays to Playwright automation.",
+  "reflex": "Replace fixed sleeps with auto-waiting locator actions, web-first assertions, or `browser_wait_for` on visible text or state.",
+  "socratic_probe": "Does this flow wait on an observable UI condition instead of a hardcoded sleep or `waitForTimeout` call?",
+  "keywords": [
+    "playwright waitfortimeout flaky sleep",
+    "deterministic browser wait",
+    "playwright web first assertions",
+    "auto waiting locator",
+    "browser wait for text"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Playwright Best Practices Documentation (Apache-2.0)",
+  "reference_url": "https://playwright.dev/docs/best-practices",
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:rules/javascript/no-wait-for-timeout.yaml",
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "playwright"
+  ]
+}
