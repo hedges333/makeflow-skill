@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-CHROME-DEVTOOLS-0005",
+  "original_id": null,
+  "title": "Filter Console Streams With Types, Cursors, and Optional Stack Traces",
+  "category": "DIAG",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "chrome-devtools-mcp",
+    "cdp",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading browser console output with `list_console_messages` and `get_console_message`",
+  "wound": "Pulling unfiltered console logs with stack traces enabled dumped thousands of debug lines and crowded out real runtime errors.",
+  "trap": "Agents call `list_console_messages` without `types`, `pageSize`, or `sinceMsgId` when debugging noisy frontend applications.",
+  "circuit_breaker": "Stop before fetching unfiltered console logs with `includeStackTraces: true` across an entire session.",
+  "reflex": "Filter `list_console_messages` with `types`, `pageSize`, and `sinceMsgId`, then request stack traces only on target errors.",
+  "socratic_probe": "Did you bound console inspection with `types`, `pageSize`, or `sinceMsgId` before enabling verbose stack traces?",
+  "keywords": [
+    "list_console_messages types pageSize",
+    "sinceMsgId console pagination",
+    "includeStackTraces context size",
+    "chrome devtools console error triage",
+    "bounded console capture"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "ChromeDevTools/chrome-devtools-mcp Tool Reference (Apache-2.0)",
+  "reference_url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "chrome-devtools"
+  ]
+}

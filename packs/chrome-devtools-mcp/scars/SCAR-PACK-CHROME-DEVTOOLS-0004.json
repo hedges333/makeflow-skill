@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-CHROME-DEVTOOLS-0004",
+  "original_id": null,
+  "title": "Filter and Paginate Network Requests Before Inspecting Payloads",
+  "category": "NET",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "chrome-devtools-mcp",
+    "cdp",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Inspecting HTTP traffic and API responses with `list_network_requests` and `get_network_request`",
+  "wound": "Calling `list_network_requests` without filters and fetching inline bodies flooded context with images, fonts, source bundles, and base64 assets.",
+  "trap": "Agents dump every page asset and raw response body inline instead of filtering by resource type and saving large payloads to disk.",
+  "circuit_breaker": "Stop before fetching unfiltered network lists or inline binary response bodies into agent context.",
+  "reflex": "Filter `list_network_requests` with `resourceTypes` and `pageSize`, then inspect targeted `reqid` entries using `requestFilePath` or `responseFilePath` for large bodies.",
+  "socratic_probe": "Did you filter network capture by `resourceTypes` and save large bodies to disk instead of dumping them inline?",
+  "keywords": [
+    "list_network_requests resourceTypes pageSize",
+    "get_network_request responseFilePath",
+    "bounded network capture chrome devtools",
+    "filter xhr fetch requests",
+    "base64 asset context overflow"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "ChromeDevTools/chrome-devtools-mcp Tool Reference (Apache-2.0)",
+  "reference_url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "chrome-devtools"
+  ]
+}

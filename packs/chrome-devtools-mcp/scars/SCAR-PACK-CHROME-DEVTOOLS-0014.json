@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-CHROME-DEVTOOLS-0014",
+  "original_id": null,
+  "title": "Redact Authorization Headers, Cookies, and PII From Captured Network Logs",
+  "category": "SEC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "chrome-devtools-mcp",
+    "cdp",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Capturing network headers with `get_network_request` or injecting auth headers via `emulate` `extraHttpHeaders`",
+  "wound": "Saving raw `get_network_request` dumps or leaving `emulate` `extraHttpHeaders` active exposed bearer tokens, `Cookie` headers, `Set-Cookie` values, and user PII in logs and requests.",
+  "trap": "Agents record unredacted network traces or forget that `emulate` `extraHttpHeaders` persist across navigations until cleared with an empty string.",
+  "circuit_breaker": "Stop before saving or sharing unredacted `Authorization`, `Cookie`, or `Set-Cookie` headers from network logs.",
+  "reflex": "Enable `--redactNetworkHeaders` and scrub credentials and PII from saved network logs. Clear `emulate` `extraHttpHeaders` with an empty string afterward.",
+  "socratic_probe": "Are `Authorization`, `Cookie`, `Set-Cookie`, and PII redacted from network artifacts and persistent `extraHttpHeaders` cleared?",
+  "keywords": [
+    "redactNetworkHeaders chrome devtools",
+    "redact authorization cookie set-cookie pii",
+    "emulate extraHttpHeaders persist clear",
+    "network log secret leakage",
+    "get_network_request header hygiene"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "ChromeDevTools/chrome-devtools-mcp Configuration and Tool Reference (Apache-2.0)",
+  "reference_url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/configuration.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "chrome-devtools"
+  ]
+}

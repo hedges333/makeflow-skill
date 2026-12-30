@@ -712,6 +712,31 @@
       "lifecycle_detail": null,
       "status": "UNCHECKED"
     },
+    "https://chromedevtools.github.io/devtools-protocol/": {
+      "url": "https://chromedevtools.github.io/devtools-protocol/",
+      "scope_types": [
+        "app_mcp"
+      ],
+      "scope_keys": [
+        "chrome-devtools-mcp"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
     "https://clang.llvm.org/docs/AddressSanitizer.html": {
       "url": "https://clang.llvm.org/docs/AddressSanitizer.html",
       "scope_types": [
@@ -6713,6 +6738,81 @@
       "scope_keys": [
         "fs",
         "r"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/ChromeDevTools/chrome-devtools-mcp": {
+      "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+      "scope_types": [
+        "app_mcp"
+      ],
+      "scope_keys": [
+        "chrome-devtools-mcp"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/configuration.md": {
+      "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/configuration.md",
+      "scope_types": [
+        "app_mcp"
+      ],
+      "scope_keys": [
+        "chrome-devtools-mcp"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md": {
+      "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md",
+      "scope_types": [
+        "app_mcp"
+      ],
+      "scope_keys": [
+        "chrome-devtools-mcp"
       ],
       "link_role": "reference",
       "license": "MIT",
@@ -31862,6 +31962,15 @@
       "reference_source": "Original Makeflow synthesis from BATS-core Testing Framework documentation"
     },
     {
+      "url": "https://chromedevtools.github.io/devtools-protocol/",
+      "rel_path": "packs/chrome-devtools-mcp/pack.json",
+      "file_kind": "pack",
+      "scope_type": "app_mcp",
+      "scope_key": "chrome-devtools-mcp",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
       "url": "https://clang.llvm.org/docs/AddressSanitizer.html",
       "rel_path": "skills/makeflow/references/polyglot/c.md",
       "file_kind": "md",
@@ -34983,6 +35092,123 @@
       "scope_key": "r",
       "link_role": "reference",
       "reference_source": null
+    },
+    {
+      "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+      "rel_path": "packs/chrome-devtools-mcp/pack.json",
+      "file_kind": "pack",
+      "scope_type": "app_mcp",
+      "scope_key": "chrome-devtools-mcp",
+      "link_role": "reference",
+      "reference_source": "ChromeDevTools/chrome-devtools-mcp"
+    },
+    {
+      "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/configuration.md",
+      "rel_path": "packs/chrome-devtools-mcp/pack.json",
+      "file_kind": "pack",
+      "scope_type": "app_mcp",
+      "scope_key": "chrome-devtools-mcp",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/configuration.md",
+      "rel_path": "packs/chrome-devtools-mcp/scars/SCAR-PACK-CHROME-DEVTOOLS-0012.json",
+      "file_kind": "json",
+      "scope_type": "app_mcp",
+      "scope_key": "chrome-devtools-mcp",
+      "link_role": "reference",
+      "reference_source": "ChromeDevTools/chrome-devtools-mcp Configuration Guide (Apache-2.0)"
+    },
+    {
+      "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/configuration.md",
+      "rel_path": "packs/chrome-devtools-mcp/scars/SCAR-PACK-CHROME-DEVTOOLS-0014.json",
+      "file_kind": "json",
+      "scope_type": "app_mcp",
+      "scope_key": "chrome-devtools-mcp",
+      "link_role": "reference",
+      "reference_source": "ChromeDevTools/chrome-devtools-mcp Configuration and Tool Reference (Apache-2.0)"
+    },
+    {
+      "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md",
+      "rel_path": "packs/chrome-devtools-mcp/pack.json",
+      "file_kind": "pack",
+      "scope_type": "app_mcp",
+      "scope_key": "chrome-devtools-mcp",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md",
+      "rel_path": "packs/chrome-devtools-mcp/scars/SCAR-PACK-CHROME-DEVTOOLS-0004.json",
+      "file_kind": "json",
+      "scope_type": "app_mcp",
+      "scope_key": "chrome-devtools-mcp",
+      "link_role": "reference",
+      "reference_source": "ChromeDevTools/chrome-devtools-mcp Tool Reference (Apache-2.0)"
+    },
+    {
+      "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md",
+      "rel_path": "packs/chrome-devtools-mcp/scars/SCAR-PACK-CHROME-DEVTOOLS-0005.json",
+      "file_kind": "json",
+      "scope_type": "app_mcp",
+      "scope_key": "chrome-devtools-mcp",
+      "link_role": "reference",
+      "reference_source": "ChromeDevTools/chrome-devtools-mcp Tool Reference (Apache-2.0)"
+    },
+    {
+      "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md",
+      "rel_path": "packs/chrome-devtools-mcp/scars/SCAR-PACK-CHROME-DEVTOOLS-0006.json",
+      "file_kind": "json",
+      "scope_type": "app_mcp",
+      "scope_key": "chrome-devtools-mcp",
+      "link_role": "reference",
+      "reference_source": "ChromeDevTools/chrome-devtools-mcp Tool Reference (Apache-2.0)"
+    },
+    {
+      "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md",
+      "rel_path": "packs/chrome-devtools-mcp/scars/SCAR-PACK-CHROME-DEVTOOLS-0007.json",
+      "file_kind": "json",
+      "scope_type": "app_mcp",
+      "scope_key": "chrome-devtools-mcp",
+      "link_role": "reference",
+      "reference_source": "ChromeDevTools/chrome-devtools-mcp Tool Reference (Apache-2.0)"
+    },
+    {
+      "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md",
+      "rel_path": "packs/chrome-devtools-mcp/scars/SCAR-PACK-CHROME-DEVTOOLS-0009.json",
+      "file_kind": "json",
+      "scope_type": "app_mcp",
+      "scope_key": "chrome-devtools-mcp",
+      "link_role": "reference",
+      "reference_source": "ChromeDevTools/chrome-devtools-mcp Tool Reference (Apache-2.0)"
+    },
+    {
+      "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md",
+      "rel_path": "packs/chrome-devtools-mcp/scars/SCAR-PACK-CHROME-DEVTOOLS-0010.json",
+      "file_kind": "json",
+      "scope_type": "app_mcp",
+      "scope_key": "chrome-devtools-mcp",
+      "link_role": "reference",
+      "reference_source": "ChromeDevTools/chrome-devtools-mcp Tool Reference (Apache-2.0)"
+    },
+    {
+      "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md",
+      "rel_path": "packs/chrome-devtools-mcp/scars/SCAR-PACK-CHROME-DEVTOOLS-0011.json",
+      "file_kind": "json",
+      "scope_type": "app_mcp",
+      "scope_key": "chrome-devtools-mcp",
+      "link_role": "reference",
+      "reference_source": "ChromeDevTools/chrome-devtools-mcp Tool Reference (Apache-2.0)"
+    },
+    {
+      "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md",
+      "rel_path": "packs/chrome-devtools-mcp/scars/SCAR-PACK-CHROME-DEVTOOLS-0013.json",
+      "file_kind": "json",
+      "scope_type": "app_mcp",
+      "scope_key": "chrome-devtools-mcp",
+      "link_role": "reference",
+      "reference_source": "ChromeDevTools/chrome-devtools-mcp Tool Reference (Apache-2.0)"
     },
     {
       "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react",

@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-CHROME-DEVTOOLS-0012",
+  "original_id": null,
+  "title": "Verify Source Maps Before Mapping Minified Stack Frames to Source Files",
+  "category": "DIAG",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "chrome-devtools-mcp",
+    "cdp",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Triaging minified JavaScript or TypeScript bundle exceptions and console stack traces in Chrome DevTools",
+  "wound": "Mapping minified bundle line numbers without valid source maps pointed edits at unrelated TypeScript lines and introduced regressions.",
+  "trap": "Agents treat bundled stack frame coordinates as original source line numbers or overlook disabled `--sourceMaps` loading.",
+  "circuit_breaker": "Stop before editing TypeScript or bundled source lines from a minified stack trace without verified source map resolution.",
+  "reflex": "Confirm `--sourceMaps` is enabled and verify mapped source paths and line numbers against workspace files before patching code.",
+  "socratic_probe": "Are source maps loaded and verified against disk source lines before you edit code from this minified stack frame?",
+  "keywords": [
+    "chrome devtools source maps minified stack",
+    "sourceMaps flag typescript debugging",
+    "bundled stack trace line mapping",
+    "devtools console stack frame",
+    "verify source map resolution"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "ChromeDevTools/chrome-devtools-mcp Configuration Guide (Apache-2.0)",
+  "reference_url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/configuration.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "chrome-devtools"
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-CHROME-DEVTOOLS-0008",
+  "original_id": null,
+  "title": "Treat DevTools Live DOM, CSS, and Script Edits as Ephemeral Experiments",
+  "category": "WEB",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "chrome-devtools-mcp",
+    "cdp",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Prototyping DOM, CSS, or runtime state fixes inside Chrome DevTools via `evaluate_script` or live inspection",
+  "wound": "Declaring a bug fixed after patching DOM styles or JavaScript state in DevTools left repository source files broken after reload.",
+  "trap": "Agents verify a live DOM or CSS mutation made via `evaluate_script` and mistake the ephemeral browser state for a saved code fix.",
+  "circuit_breaker": "Stop before reporting a frontend fix complete based on live DevTools DOM, CSS, or `evaluate_script` mutations.",
+  "reflex": "Treat DevTools live edits strictly as diagnostic experiments. Port verified fixes into repository source files and re-verify after a clean reload.",
+  "socratic_probe": "Did you port live DevTools DOM, CSS, or script fixes into source files and verify them after reload?",
+  "keywords": [
+    "ephemeral devtools live edit",
+    "source persistence clean reload",
+    "evaluate_script temporary dom mutation",
+    "css style override not saved",
+    "port verified fix to repository"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Chrome DevTools MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "chrome-devtools"
+  ]
+}

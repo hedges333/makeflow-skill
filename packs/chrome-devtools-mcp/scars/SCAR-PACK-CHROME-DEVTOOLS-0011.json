@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-CHROME-DEVTOOLS-0011",
+  "original_id": null,
+  "title": "Refresh Accessibility Snapshots and Scope Subtrees Before Interacting",
+  "category": "UI",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "chrome-devtools-mcp",
+    "cdp",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Inspecting page structure and clicking or filling elements with `take_snapshot`, `click`, `fill`, and `fill_form`",
+  "wound": "Reusing element `uid` handles from an earlier snapshot after hydration or DOM updates clicked wrong elements or raised stale-element errors.",
+  "trap": "Agents cache old `uid` values across dynamic DOM updates or pass `verbose: true` on huge pages instead of scoping subtrees.",
+  "circuit_breaker": "Stop before interacting with cached element `uid` handles after navigation, modal transitions, or client hydration.",
+  "reflex": "Re-run `take_snapshot` after DOM transitions, scope large views with `rootUid`, and keep `verbose: false` unless extra accessibility nodes are needed.",
+  "socratic_probe": "Do these element `uid` handles come from a fresh `take_snapshot` scoped with `rootUid` after the latest DOM transition?",
+  "keywords": [
+    "take_snapshot rootUid stale uid",
+    "chrome devtools accessibility tree",
+    "refresh snapshot after hydration",
+    "click fill stale element uid",
+    "verbose snapshot context bloat"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "ChromeDevTools/chrome-devtools-mcp Tool Reference (Apache-2.0)",
+  "reference_url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "chrome-devtools"
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "id": "chrome-devtools-mcp",
+  "name": "Chrome DevTools MCP Scar Pack",
+  "kind": "application_mcp",
+  "version": "1.0.0",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "applications": [
+    "chrome-devtools"
+  ],
+  "license": "MIT",
+  "description": "Clean-room MIT and attributed Apache-2.0 Application and MCP Scar Pack for ChromeDevTools/chrome-devtools-mcp and Chrome DevTools Protocol (CDP) covering profile isolation, bounded network and trace capture, ephemeral live-edit discipline, CDP target lifecycle, and diagnostic overhead hygiene.",
+  "rulesDir": "rules",
+  "criticRubric": "critic_rubric.md",
+  "waiverPolicy": {
+    "allowed": true,
+    "requireRationale": true,
+    "requireApprover": true,
+    "maxDurationDays": 90,
+    "nonWaivableRules": []
+  },
+  "watchlist": {
+    "upstream_repos": [
+      {
+        "repo": "ChromeDevTools/chrome-devtools-mcp",
+        "last_reviewed_tag": "chrome-devtools-mcp-v1.17.0"
+      }
+    ],
+    "upstream_docs": [
+      {
+        "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md",
+        "role": "reference"
+      },
+      {
+        "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/configuration.md",
+        "role": "reference"
+      },
+      {
+        "url": "https://chromedevtools.github.io/devtools-protocol/",
+        "role": "reference"
+      }
+    ],
+    "tested_versions": {
+      "chrome-devtools-mcp": ">=1.0.0 <2.0",
+      "node": ">=20.19"
+    },
+    "last_verified_at": "2026-12-29",
+    "review_cadence_days": 90,
+    "smoke_probes": [
+      {
+        "id": "chrome-devtools-mcp-version-check",
+        "binary": "chrome-devtools-mcp",
+        "args": [
+          "--version"
+        ],
+        "expect_exit_code": 0,
+        "expect_stdout_regex": "\\d+\\.\\d+\\.\\d+"
+      }
+    ]
+  }
+}

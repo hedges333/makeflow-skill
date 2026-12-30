@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-CHROME-DEVTOOLS-0009",
+  "original_id": null,
+  "title": "Return Compact JSON-Serializable Projections From evaluate_script",
+  "category": "DIAG",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "chrome-devtools-mcp",
+    "cdp",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running page or service-worker JavaScript diagnostics with `evaluate_script`",
+  "wound": "Returning circular DOM nodes, `window` objects, or unbounded arrays from `evaluate_script` failed JSON serialization or flooded context with noise.",
+  "trap": "Agents return raw DOM elements or leave `waitForStableDom` enabled on read-only probes, causing serialization errors and avoidable wait latency.",
+  "circuit_breaker": "Stop before returning raw DOM elements, circular objects, or giant arrays from `evaluate_script`.",
+  "reflex": "Project only small JSON-serializable fields in `evaluate_script`, pass `waitForStableDom: false` for read-only probes, and write large outputs to `filePath`.",
+  "socratic_probe": "Does `evaluate_script` return a small JSON-serializable summary with `waitForStableDom: false` on read-only queries?",
+  "keywords": [
+    "evaluate_script json serializable",
+    "waitForStableDom read only probe",
+    "circular dom node serialization error",
+    "chrome devtools script evaluation",
+    "evaluate_script filePath"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "ChromeDevTools/chrome-devtools-mcp Tool Reference (Apache-2.0)",
+  "reference_url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "chrome-devtools"
+  ]
+}
