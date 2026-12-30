@@ -138,14 +138,17 @@ Returns:
 
 ### `verify_human_autopilot_authorization(state_dir, transcript_path = '')`
 
-Verifies an explicit human Target 50 turn authorized post-commit autopilot.
+Verifies an explicit human Target 50 decision authorized post-commit autopilot.
 
 Fails closed under ``SCAR-PROC-0102`` unless:
 1. The active workflow target in ``state_dir`` is strictly ``T50``,
 2. A readable session transcript JSONL file exists,
-3. An intervening human ``USER_INPUT`` step occurred strictly after Target 50
-   entry (not in the same autonomous turn and never a ``SYSTEM_MESSAGE``), and
-4. That human turn explicitly authorizes autopilot without negation.
+3. Either an intervening human ``USER_INPUT`` step or a completed structured
+   Target 50 ``ask_question`` response occurred strictly after Target 50
+   entry (never in the same autonomous turn without operator response and
+   never a ``SYSTEM_MESSAGE``), and
+4. The latest chronological human decision explicitly authorizes autopilot
+   without negation or disarm.
 
 Args:
   state_dir: Path to ``.workflow/state``.
@@ -160,9 +163,10 @@ Returns:
 Returns True only when ``approvals.json`` holds verified human-armed autopilot.
 
 Cross-checks ``AutopilotApproval`` against the active session status, ticket
-ID scope, and the recorded human ``USER_INPUT`` step in the session
-transcript so forged ``approvals.json`` records or later human stop requests
-fail closed (SCAR-PROC-0102).
+ID scope, and the recorded Target 50 human ``USER_INPUT`` turn or completed
+Target 50 ``ask_question`` response step in the session transcript so forged
+``approvals.json`` records or later human stop/decline decisions fail closed
+across both anchor and resumed/compacted transcripts (SCAR-PROC-0102).
 
 Args:
   state_dir: Path to ``.workflow/state``.
@@ -170,7 +174,8 @@ Args:
 
 Returns:
   True when post-commit autopilot is actively armed and cryptographically
-  anchored to a verified Target 50 human ``USER_INPUT`` step, else False.
+  anchored to a verified Target 50 human ``USER_INPUT`` or ``ask_question``
+  response step, else False.
 
 ### `is_from_omitted_recovery_transition(curr_t, next_t, from_omitted)`
 
@@ -360,6 +365,28 @@ Args:
   state_dir: Path to the ``.workflow/state`` directory.
   gate_target: Optional gate target ID; clears only when matching if set.
 
+### `has_verified_t50_ask_question_commit_approval(state_dir, transcript_path = '')`
+
+Returns True when Target 50 Option 1 (without autopilot) was approved via ``ask_question``.
+
+Used by ``PreToolUse`` so an operator selecting Option 1 (approve commit
+without autopilot) in the Target 50 ``ask_question`` picker does not hit a
+duplicate ``force_ask`` prompt on ``git commit`` when Target 45 review
+approval is already valid (GH-857). Option 2 (``approved_autopilot``) returns
+``False`` so the agent must still run ``arm-autopilot`` in its own shell call
+before ``git commit`` (GH-780). Plain-text ``USER_INPUT`` approvals without
+``ask_question`` also return ``False`` to preserve existing ``force_ask``
+behavior.
+
+Args:
+  state_dir: Path to ``.workflow/state``.
+  transcript_path: Optional live session transcript JSONL path.
+
+Returns:
+  True only when active state is Target 50 and the latest post-T50 approval
+  is a completed Target 50 ``ask_question`` response with status
+  ``"approved_no_autopilot"``.
+
 ### `evaluate_advance_target_turn_boundary(current_target, next_target, transcript_path, state_dir = None)`
 
 Verifies that a pause-gate exit occurs after an intervening human turn.
@@ -428,21 +455,24 @@ Args:
 Returns:
   Tuple of ``(allowed, deny_reason)``.
 
-### `evaluate_ask_question_turn_boundary(transcript_path, state_dir = None)`
+### `evaluate_ask_question_turn_boundary(transcript_path, state_dir = None, tool_call = None)`
 
-Verifies ask_question is not called at pause gates and has fresh chat context.
+Verifies ask_question respects pause-gate rules and has fresh chat context.
 
 Enforces SCAR-PROC-0161 (prohibiting ``ask_question`` at pause gates
-``T20``, ``T42``, ``T45``, ``T50``, ``T60``, ``T75`` or after writing a
-pause-gate entry card in the same turn) and SCAR-HCI-0008 (requiring fresh
+``T20``, ``T42``, ``T45``, ``T60``, ``T75``, prohibiting arbitrary
+``ask_question`` calls at ``T50``, and allowing only the structured Target 50
+commit/autopilot picker at ``T50``) and SCAR-HCI-0008 (requiring fresh
 assistant markdown content on the active ``ask_question`` step or in an
 uninterrupted prior chat step, excluding ``GENERIC`` tool outputs and stale
-pre-tool narration). Preserves optional ``state_dir=None`` default for
-backward compatibility (SCAR-API-0002).
+pre-tool narration). Preserves optional ``state_dir=None`` and
+``tool_call=None`` defaults for backward compatibility (SCAR-API-0002).
 
 Args:
   transcript_path: Path to the session JSONL transcript file.
   state_dir: Optional path to ``.workflow/state`` directory.
+  tool_call: Optional serialized tool call mapping for the active
+    ``ask_question`` or ``question`` invocation.
 
 Returns:
   Tuple ``(allowed, deny_reason)`` where ``deny_reason`` is empty when

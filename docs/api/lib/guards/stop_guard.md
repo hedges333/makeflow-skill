@@ -4,11 +4,12 @@
 
 [Back to API Reference](../../index.md)
 
-Antigravity Stop hook guard for Target 90 SemVer release prompts (GH-479).
+Antigravity Stop hook guard for Target 50 commit and Target 90 release prompts (GH-479, GH-857).
 
 Enforces ``ask_question`` (SCAR-HCI-0008) before an agent yields a plain-text
-Target 90 SemVer release prompt turn to the operator while keeping legitimate
-pauses, errors, cancellations, background tasks, and continuation loops safe.
+Target 50 commit approval prompt or Target 90 SemVer release prompt turn to the
+operator while keeping legitimate pauses, conflicts, errors, cancellations,
+background tasks, and continuation loops safe.
 
 ## Classes
 
@@ -74,17 +75,18 @@ Returns:
 
 ### `evaluate_stop_hook(payload: Any) -> Dict[str, str]`
 
-Evaluates an Antigravity ``Stop`` hook payload for Target 90 release prompts.
+Evaluates an Antigravity ``Stop`` hook payload for Target 50 and Target 90 prompts.
 
 Returns ``{"decision": "continue", "reason": "..."}`` only when every safety
 precondition holds:
 1. ``terminationReason == "NO_TOOL_CALL"``, ``fullyIdle is True``, and
    ``continuationActive`` is ``False`` (or omitted proto3 default).
-2. Active target in ``.workflow/state/active_target.json`` is ``T90`` with
-   ``complete == False`` and ``release.promptOnFinish`` is ``True``.
-3. No completed post-T90 release ``ask_question`` exists in the transcript.
-4. The final plain-text ``PLANNER_RESPONSE`` contains SemVer release prompt
-   signals without Class 1 scar-draft anatomy.
+2. Active target in ``.workflow/state/active_target.json`` is either active
+   ``T50`` (no armed autopilot, no post-T50 ``ask_question`` or human reply,
+   plain-text commit proposal without conflict or error markers) or active
+   ``T90`` (``release.promptOnFinish`` is ``True``, no completed post-T90
+   release ``ask_question``, plain-text SemVer release prompt without Class 1
+   scar-draft anatomy).
 
 Args:
   payload: Decoded Antigravity ``Stop`` hook JSON dictionary.

@@ -126,6 +126,7 @@ from lib.guards.turn_boundary import (
     PAUSE_GATE_EXITS,
     PAUSE_GATE_TARGETS,
     VALID_TRANSITIONS,
+    _shell_command_contains_gated_git_command,
     classify_bundled_pause_gate_violation,
     clear_gate_entry,
     detect_latest_target,
@@ -139,6 +140,7 @@ from lib.guards.turn_boundary import (
     extract_arm_autopilot_calls,
     extract_cancel_calls,
     format_missing_from_recovery_message,
+    has_verified_t50_ask_question_commit_approval,
     is_autonomous_review_remediation_context,
     is_from_omitted_recovery_transition,
     is_verified_autopilot_armed,
@@ -1033,7 +1035,15 @@ def _evaluate_git_tokens(
               f"PreToolUse commit message validation failed: {msg_reason}",
           )
         return "deny", msg_reason
-    if autopilot_armed and has_review:
+    if has_review and (
+        autopilot_armed
+        or (
+            effective_state_dir
+            and has_verified_t50_ask_question_commit_approval(
+                effective_state_dir, transcript_path=transcript_path
+            )
+        )
+    ):
       return "allow", ""
     if has_review:
       reason = (
@@ -1200,6 +1210,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "lib/guards/schedule_poll_guard.py",
     "lib/guards/shell_safety.py",
     "lib/guards/stop_guard.py",
+    "lib/guards/t50_commit_prompt.py",
     "lib/guards/target90_guard.py",
     "lib/guards/tdd_guard.py",
     "lib/guards/turn_boundary.py",
@@ -1953,7 +1964,7 @@ def evaluate_tool_call(payload):
       return {"decision": "allow"}
     if tool_name in ("ask_question", "question"):
       ok, reason = evaluate_ask_question_turn_boundary(
-          transcript_path, state_dir=state_dir
+          transcript_path, state_dir=state_dir, tool_call=tool_call
       )
       if not ok:
         return {"decision": "deny", "reason": reason}
@@ -2081,12 +2092,15 @@ def evaluate_tool_call(payload):
       shell_adv_calls
       and any(a["nextTarget"] in PAUSE_GATE_TARGETS for a in shell_adv_calls)
   )
+  has_gated_git = _shell_command_contains_gated_git_command(cmd)
   is_commit_msg_deny = (
       git_res.get("decision") == "deny"
       and "INVALID_COMMIT_MESSAGE_CONTRACT" in str(git_res.get("reason") or "")
   )
   if enters_pause_gate and (
-      git_res.get("decision") == "force_ask" or is_commit_msg_deny
+      has_gated_git
+      or git_res.get("decision") == "force_ask"
+      or is_commit_msg_deny
   ):
     return {
         "decision": "deny",
@@ -2098,7 +2112,9 @@ def evaluate_tool_call(payload):
         ),
     }
   if arm_auto_calls and (
-      git_res.get("decision") == "force_ask" or is_commit_msg_deny
+      has_gated_git
+      or git_res.get("decision") == "force_ask"
+      or is_commit_msg_deny
   ):
     return {
         "decision": "deny",
@@ -2110,7 +2126,9 @@ def evaluate_tool_call(payload):
         ),
     }
   if cancel_calls and (
-      git_res.get("decision") in ("force_ask", "deny") or is_commit_msg_deny
+      has_gated_git
+      or git_res.get("decision") in ("force_ask", "deny")
+      or is_commit_msg_deny
   ):
     return {
         "decision": "deny",
