@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-PACK-OPENSSF-CWE-0006",
+  "original_id": null,
+  "title": "Load Credentials From Secret Stores or Environment Variables Outside Source",
+  "category": "SEC",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "CWE-798",
+    "CWE-259"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring API keys, database passwords, signing secrets, or private keys (CWE-798, CWE-259)",
+  "wound": "Hardcoded credentials persist in Git history and let anyone with repository access compromise production accounts.",
+  "trap": "Developers commit temporary tokens, default passwords, or PEM private keys into source code or config files.",
+  "circuit_breaker": "Stop before committing any literal password, token, secret key, or private key into source files.",
+  "reflex": "Inject runtime credentials through a secret manager or environment variables, redact them from logs, and fail closed when absent.",
+  "socratic_probe": "Are all runtime credentials loaded from external secret stores and redacted from logs and error messages?",
+  "keywords": [
+    "hardcoded credentials",
+    "secret management",
+    "api key leak",
+    "private key rotation",
+    "environment variable secrets",
+    "cwe-798"
+  ],
+  "license": "MIT",
+  "reference_source": "OpenSSF Concise Guide (CC-BY-4.0 / Apache-2.0) and MITRE CWE Top 25 (CWE-798, CWE-259, Copyright The MITRE Corporation, CWE trademark)",
+  "reference_url": "https://cwe.mitre.org/top25/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

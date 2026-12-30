@@ -1,0 +1,129 @@
+rules:
+  - id: openssf-cwe-089-sql-injection-python
+    languages: [python]
+    severity: ERROR
+    message: "OpenSSF / CWE-89: Do not concatenate or format variables into SQL queries. Use parameterized placeholders instead."
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: $CUR.execute($SQL, ...)
+              - pattern: $CUR.executemany($SQL, ...)
+          - pattern-either:
+              - pattern: $CUR.execute(f"...", ...)
+              - pattern: $CUR.execute($A + $B, ...)
+              - pattern: $CUR.execute($A % $B, ...)
+              - pattern: $CUR.execute($A.format(...), ...)
+              - pattern: $CUR.executemany(f"...", ...)
+          - metavariable-regex:
+              metavariable: $SQL
+              regex: '(?is).*\b(?:SELECT|INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|REPLACE|WITH|MERGE)\b.*'
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-89
+      scar_id: SCAR-PACK-OPENSSF-CWE-0002
+
+  - id: openssf-cwe-089-sql-injection-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "OpenSSF / CWE-89: Do not interpolate or concatenate variables into SQL queries. Pass bind parameters separately."
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: $DB.query($SQL, ...)
+              - pattern: $DB.execute($SQL, ...)
+          - pattern-either:
+              - pattern: $DB.query(`...${$X}...`, ...)
+              - pattern: $DB.query($A + $B, ...)
+              - pattern: $DB.execute(`...${$X}...`, ...)
+              - pattern: $DB.execute($A + $B, ...)
+          - metavariable-regex:
+              metavariable: $SQL
+              regex: '(?is).*\b(?:SELECT|INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|REPLACE|WITH|MERGE)\b.*'
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-89
+      scar_id: SCAR-PACK-OPENSSF-CWE-0002
+
+  - id: openssf-cwe-089-sql-injection-go
+    languages: [go]
+    severity: ERROR
+    message: "OpenSSF / CWE-89: Do not build SQL strings with fmt.Sprintf or concatenation. Pass query placeholders and bound arguments."
+    pattern-either:
+      - pattern: $DB.Query(fmt.Sprintf(...), ...)
+      - pattern: $DB.QueryRow(fmt.Sprintf(...), ...)
+      - pattern: $DB.Exec(fmt.Sprintf(...), ...)
+      - pattern: $DB.Query($A + $B, ...)
+      - pattern: $DB.Exec($A + $B, ...)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-89
+      scar_id: SCAR-PACK-OPENSSF-CWE-0002
+
+  - id: openssf-cwe-089-sql-injection-java
+    languages: [java]
+    severity: ERROR
+    message: "OpenSSF / CWE-89: Do not concatenate strings into Statement.executeQuery or executeUpdate. Use PreparedStatement with bound parameters."
+    pattern-either:
+      - pattern: $STMT.executeQuery($A + $B)
+      - pattern: $STMT.executeUpdate($A + $B)
+      - patterns:
+          - pattern: $STMT.execute($SQL)
+          - pattern: $STMT.execute($A + $B)
+          - metavariable-regex:
+              metavariable: $SQL
+              regex: '(?is).*\b(?:SELECT|INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|REPLACE|WITH|MERGE)\b.*'
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-89
+      scar_id: SCAR-PACK-OPENSSF-CWE-0002
+
+  - id: openssf-cwe-089-sql-injection-php
+    languages: [php]
+    severity: ERROR
+    message: "OpenSSF / CWE-89: Do not concatenate variables into SQL queries. Use PDO prepare() and execute() with bound parameters."
+    pattern-either:
+      - pattern: $DB->query($A . $B)
+      - pattern: mysqli_query($CONN, $A . $B)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-89
+      scar_id: SCAR-PACK-OPENSSF-CWE-0002
+
+  - id: openssf-cwe-089-sql-injection-ruby
+    languages: [ruby]
+    severity: ERROR
+    message: "OpenSSF / CWE-89: Do not interpolate variables into ActiveRecord SQL fragments. Use placeholder arrays or hash conditions."
+    pattern-either:
+      - pattern: $MODEL.where("...#{$X}...")
+      - pattern: $MODEL.find_by_sql("...#{$X}...")
+      - pattern: $MODEL.where($A + $B)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-89
+      scar_id: SCAR-PACK-OPENSSF-CWE-0002
+
+  - id: openssf-cwe-089-sql-injection-csharp
+    languages: [csharp]
+    severity: ERROR
+    message: "OpenSSF / CWE-89: Do not concatenate variables into SqlCommand text. Use SqlParameter placeholders instead."
+    pattern-either:
+      - pattern: new SqlCommand($A + $B, ...)
+      - pattern: new SqlCommand($"...", ...)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-89
+      scar_id: SCAR-PACK-OPENSSF-CWE-0002

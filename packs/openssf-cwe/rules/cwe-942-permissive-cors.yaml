@@ -1,0 +1,22 @@
+rules:
+  - id: openssf-cwe-942-permissive-cors
+    languages: [generic]
+    severity: WARNING
+    paths:
+      exclude:
+        - "*.md"
+        - "*.markdown"
+        - "*.rst"
+        - "*.txt"
+        - "**/*.md"
+        - "**/*.markdown"
+        - "**/*.rst"
+        - "**/*.txt"
+    message: "OpenSSF / CWE-942: Avoid wildcard CORS policies ('*') on application APIs. Declare an explicit allowlist of trusted origins."
+    pattern-regex: '(?:Access-Control-Allow-Origin["'']?\s*[:,]\s*["'']\*["'']|\ballow_origins\s*=\s*\[\s*["'']\*["'']\s*\]|\borigin\s*:\s*["'']\*["'']|\bAllowAnyOrigin\s*\(\s*\)|@CrossOrigin\s*\(\s*origins\s*=\s*["'']\*["'']\s*\))'
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-942
+      scar_id: SCAR-PACK-OPENSSF-CWE-0010

@@ -1,0 +1,104 @@
+rules:
+  - id: openssf-cwe-918-ssrf-python
+    languages: [python]
+    severity: ERROR
+    message: "OpenSSF / CWE-918: Do not pass raw request URLs straight to outbound HTTP clients. Validate scheme, host allowlist, and non-private resolved IPs."
+    pattern-either:
+      - pattern: requests.get(request.args[$K], ...)
+      - pattern: requests.get(request.args.get(...), ...)
+      - pattern: requests.post(request.json[$K], ...)
+      - pattern: urllib.request.urlopen(request.args[$K], ...)
+      - pattern: httpx.get(request.args[$K], ...)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-918
+      scar_id: SCAR-PACK-OPENSSF-CWE-0007
+
+  - id: openssf-cwe-918-ssrf-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "OpenSSF / CWE-918: Do not pass raw req.query, req.body, or req.params URLs directly into fetch or axios without host allowlist and private-IP checks."
+    pattern-either:
+      - pattern: fetch(req.query.$K, ...)
+      - pattern: fetch(req.body.$K, ...)
+      - pattern: axios.get(req.query.$K, ...)
+      - pattern: axios.post(req.body.$K, ...)
+      - pattern: http.get(req.params.$K, ...)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-918
+      scar_id: SCAR-PACK-OPENSSF-CWE-0007
+
+  - id: openssf-cwe-918-ssrf-go
+    languages: [go]
+    severity: ERROR
+    message: "OpenSSF / CWE-918: Do not pass raw HTTP query URLs directly into http.Get or http.NewRequest without scheme, allowlist, and private-IP verification."
+    pattern-either:
+      - pattern: http.Get($R.URL.Query().Get($K))
+      - pattern: http.Post($R.URL.Query().Get($K), ...)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-918
+      scar_id: SCAR-PACK-OPENSSF-CWE-0007
+
+  - id: openssf-cwe-918-ssrf-java
+    languages: [java]
+    severity: ERROR
+    message: "OpenSSF / CWE-918: Do not open outbound connections directly to request.getParameter() URLs without scheme, host allowlist, and private-IP checks."
+    pattern-either:
+      - pattern: new URL($REQ.getParameter($K)).openConnection()
+      - pattern: new URL($REQ.getParameter($K)).openStream()
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-918
+      scar_id: SCAR-PACK-OPENSSF-CWE-0007
+
+  - id: openssf-cwe-918-ssrf-php
+    languages: [php]
+    severity: ERROR
+    message: "OpenSSF / CWE-918: Do not pass $_GET or $_POST URLs directly to curl_init() without scheme, host allowlist, and resolved IP checks."
+    pattern-either:
+      - pattern: curl_init($_GET[$K])
+      - pattern: curl_init($_POST[$K])
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-918
+      scar_id: SCAR-PACK-OPENSSF-CWE-0007
+
+  - id: openssf-cwe-918-ssrf-ruby
+    languages: [ruby]
+    severity: ERROR
+    message: "OpenSSF / CWE-918: Do not pass params[...] URLs directly into Net::HTTP.get or URI.open without allowlist and private-IP validation."
+    pattern-either:
+      - pattern: Net::HTTP.get(URI(params[$K]))
+      - pattern: Net::HTTP.get(URI.parse(params[$K]))
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-918
+      scar_id: SCAR-PACK-OPENSSF-CWE-0007
+
+  - id: openssf-cwe-918-ssrf-csharp
+    languages: [csharp]
+    severity: ERROR
+    message: "OpenSSF / CWE-918: Do not pass Request.Query URLs directly to HttpClient.GetAsync or GetStringAsync without allowlist and private-IP checks."
+    pattern-either:
+      - pattern: $CLIENT.GetAsync(Request.Query[$K])
+      - pattern: $CLIENT.GetStringAsync(Request.Query[$K])
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-918
+      scar_id: SCAR-PACK-OPENSSF-CWE-0007

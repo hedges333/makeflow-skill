@@ -1,0 +1,52 @@
+rules:
+  - id: openssf-cwe-377-unsafe-temp-python
+    languages: [python]
+    severity: ERROR
+    message: "OpenSSF / CWE-377: Avoid tempfile.mktemp() and predictable /tmp paths. Create temporary files atomically with tempfile.TemporaryDirectory() or NamedTemporaryFile()."
+    pattern-either:
+      - pattern: tempfile.mktemp(...)
+      - pattern: os.path.join("/tmp", ...)
+      - pattern: open(f"/tmp/...", ...)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-377
+      scar_id: SCAR-PACK-OPENSSF-CWE-0011
+
+  - id: openssf-cwe-377-unsafe-temp-c
+    languages: [c, cpp]
+    severity: ERROR
+    message: "OpenSSF / CWE-377: Avoid tmpnam(), tempnam(), and mktemp() symlink race vulnerabilities. Use mkstemp() or mkdtemp()."
+    pattern-either:
+      - pattern: tmpnam(...)
+      - pattern: tempnam(...)
+      - pattern: mktemp(...)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-377
+      scar_id: SCAR-PACK-OPENSSF-CWE-0011
+
+  - id: openssf-cwe-377-unsafe-temp-generic
+    languages: [generic]
+    severity: WARNING
+    paths:
+      exclude:
+        - "*.md"
+        - "*.markdown"
+        - "*.rst"
+        - "*.txt"
+        - "**/*.md"
+        - "**/*.markdown"
+        - "**/*.rst"
+        - "**/*.txt"
+    message: "OpenSSF / CWE-377: Avoid writing to predictable hardcoded /tmp/ file paths. Use OS atomic temporary file or directory APIs."
+    pattern-regex: '(?:\b(?:writeFileSync|writeFile|WriteFile|Create|write|WriteAllText|file_put_contents)\s*\(\s*["'']/tmp/[A-Za-z0-9._-]+["''])'
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-377
+      scar_id: SCAR-PACK-OPENSSF-CWE-0011

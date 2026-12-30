@@ -79,7 +79,7 @@ Keep licensed institutional prose inside private packs hosted under `packs.paths
 | :--- | :--- | :--- |
 | `C++ Core Guidelines` | Modern safe C++ resource and ownership rules | Combine `rules/cpp/` Semgrep checks with `scars/` design guidance. |
 | `Rust API Guidelines` | Idiomatic public Rust crate design and safety | Pair `clippy` custom gates with `critic_rubric.md` API audits. |
-| `OpenSSF` | OpenSSF Concise Guide and MITRE CWE Top 25 | Package cross-language security AST checks and vulnerability scars. |
+| `OpenSSF` | OpenSSF Concise Guide and MITRE CWE Top 25 | Bundled MIT opt-in compliance pack at [`packs/openssf-cwe/`](../packs/openssf-cwe/pack.json). |
 | `Google Style Guides` | Multi-language style conventions (`CC-BY-3.0`) | Scope per-language rules and linters across monorepo paths. |
 | `Airbnb JS` | JavaScript and TypeScript style rules | Pair ESLint custom gates with `rules/javascript/` and `rules/typescript/`. |
 
@@ -386,6 +386,48 @@ Enable optional SBOM and vulnerability-scan receipt verification by adding `.wor
   "requireVulnScan": true,
   "vulnScanPath": "vuln-scan.sarif.json",
   "failOnCritical": true
+}
+```
+
+---
+
+## 8. Bundled OpenSSF and MITRE CWE Top 25 Compliance Pack (`packs/openssf-cwe/`)
+
+Makeflow bundles the optional MIT compliance pack [`packs/openssf-cwe/`](../packs/openssf-cwe/pack.json) inside `{plugin_root}/packs/`.
+The pack enforces cross-language secure coding practices from two public sources.
+It draws from the OpenSSF Concise Guide for Developing More Secure Software (`CC-BY-4.0` docs / `Apache-2.0` code).
+It also covers MITRE CWE Top 25 Most Dangerous Software Weaknesses (Copyright The MITRE Corporation, CWE trademark).
+Like every Scar Pack, `openssf-cwe` stays strictly opt-in until you enable it:
+
+```bash
+python3 scripts/scar_pack.py enable openssf-cwe --scope project --enforcement strict
+python3 scripts/scar_pack.py build packs/openssf-cwe
+python3 scripts/scar_pack.py validate packs/openssf-cwe --workspace .
+```
+
+The `openssf-cwe` pack includes five components:
+
+1. **Cross-Language CWE Semgrep YAML Rules (`rules/` + `rules/tests/`)**: Covers command injection (`CWE-78`), SQL injection (`CWE-89`), XSS (`CWE-79`), and path traversal (`CWE-22`). Also covers unsafe deserialization (`CWE-502`), hardcoded credentials (`CWE-798`), SSRF (`CWE-918`), weak crypto (`CWE-327`, `CWE-330`), disabled TLS (`CWE-295`), wildcard CORS (`CWE-942`), and unsafe temp files (`CWE-377`). Positive and negative fixtures live in `rules/tests/`.
+2. **Optional Dependency-Audit Gate (`openssf-cwe-dependency-audit`)**: Runs an allowlisted local scanner (`pip-audit`, `npm`, `cargo-audit`, `govulncheck`, `osv-scanner`, `bundle-audit`, `composer`, or `dotnet`) or validates a SARIF/JSON receipt.
+3. **Optional Secret-Scan Gate (`openssf-cwe-secret-scan`)**: Runs an allowlisted local secret scanner (`gitleaks`, `trufflehog`, or `detect-secrets`) with redacted diagnostics, or validates a SARIF/JSON receipt.
+4. **12 Compiled Scars (`SCAR-PACK-OPENSSF-CWE-0001` through `0012`)**: Covers allowlists, parameterized queries, output encoding, least privilege, auth boundaries (`CWE-306`, `CWE-862`, `CWE-863`), safe defaults, and dependency hygiene.
+5. **Target 40 Critic Rubric and Watchlist**: Audits trust boundaries, authorization checks, secret handling, and fail-closed error paths. The watchlist tracks `ossf/wg-best-practices-os-developers` and MITRE CWE Top 25 URLs for `scripts/scar_pack.py check-freshness`.
+
+Enable optional dependency-audit or secret-scan hooks by adding `.workflow/openssf_cwe_gates.json`.
+If you configure gates via `MAKEFLOW_OPENSSF_*` environment variables instead, forward those variable names through `packs.gateEnvAllowlist`.
+
+```json
+{
+  "dependencyAudit": {
+    "enabled": true,
+    "scanner": "osv-scanner",
+    "requireScanner": false
+  },
+  "secretScan": {
+    "enabled": true,
+    "scanner": "gitleaks",
+    "requireScanner": false
+  }
 }
 ```
 

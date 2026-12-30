@@ -1,0 +1,95 @@
+rules:
+  - id: openssf-cwe-502-unsafe-deserialization-python
+    languages: [python]
+    severity: ERROR
+    message: "OpenSSF / CWE-502: Avoid unsafe native deserialization (pickle, shelve, marshal, yaml.unsafe_load, yaml.load without SafeLoader). Use JSON or yaml.safe_load."
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: pickle.load(...)
+      - pattern: marshal.loads(...)
+      - pattern: yaml.unsafe_load(...)
+      - patterns:
+          - pattern: yaml.load($DATA, ...)
+          - pattern-not: yaml.load($DATA, Loader=yaml.SafeLoader, ...)
+          - pattern-not: yaml.load($DATA, Loader=yaml.CSafeLoader, ...)
+          - pattern-not: yaml.load($DATA, Loader=yaml.BaseLoader, ...)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-502
+      scar_id: SCAR-PACK-OPENSSF-CWE-0005
+
+  - id: openssf-cwe-502-unsafe-deserialization-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "OpenSSF / CWE-502: Avoid node-serialize unserialize() or eval() on untrusted payloads. Use JSON.parse() with schema validation."
+    pattern-either:
+      - pattern: $SER.unserialize(...)
+      - pattern: eval($DATA)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-502
+      scar_id: SCAR-PACK-OPENSSF-CWE-0005
+
+  - id: openssf-cwe-502-unsafe-deserialization-java
+    languages: [java]
+    severity: ERROR
+    message: "OpenSSF / CWE-502: Avoid unrestricted ObjectInputStream.readObject() and XMLDecoder.readObject() on untrusted streams. Use JSON with strict type binding."
+    pattern-either:
+      - pattern: new ObjectInputStream(...)
+      - pattern: new XMLDecoder(...)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-502
+      scar_id: SCAR-PACK-OPENSSF-CWE-0005
+
+  - id: openssf-cwe-502-unsafe-deserialization-php
+    languages: [php]
+    severity: ERROR
+    message: "OpenSSF / CWE-502: Do not call unserialize() without allowed_classes => false. Prefer json_decode() for untrusted data."
+    pattern-either:
+      - patterns:
+          - pattern: unserialize($DATA, ...)
+          - pattern-not: unserialize($DATA, ['allowed_classes' => false])
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-502
+      scar_id: SCAR-PACK-OPENSSF-CWE-0005
+
+  - id: openssf-cwe-502-unsafe-deserialization-ruby
+    languages: [ruby]
+    severity: ERROR
+    message: "OpenSSF / CWE-502: Avoid Marshal.load() and YAML.load() on untrusted inputs. Use JSON.parse() or YAML.safe_load()."
+    pattern-either:
+      - pattern: Marshal.load(...)
+      - pattern: YAML.load(...)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-502
+      scar_id: SCAR-PACK-OPENSSF-CWE-0005
+
+  - id: openssf-cwe-502-unsafe-deserialization-csharp
+    languages: [csharp]
+    severity: ERROR
+    message: "OpenSSF / CWE-502: Avoid BinaryFormatter.Deserialize() and Json.NET TypeNameHandling.All or Auto. Use System.Text.Json with strict DTOs."
+    pattern-either:
+      - pattern: new BinaryFormatter()
+      - pattern: new SoapFormatter()
+      - pattern: new NetDataContractSerializer()
+      - pattern: TypeNameHandling.All
+      - pattern: TypeNameHandling.Auto
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-502
+      scar_id: SCAR-PACK-OPENSSF-CWE-0005
