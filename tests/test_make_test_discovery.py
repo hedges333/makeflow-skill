@@ -534,7 +534,7 @@ class TestMakeTestDiscovery(unittest.TestCase):
       self.assertIn("-m unittest -v -f", proc.stderr)
 
   def test_ci_workflow_runs_mcp_tests_via_unittest_runner(self):
-    """Verifies .github/workflows/ci.yml delegates tests/test_mcp_server.py to sharded make test-shard with full 1/N..N/N coverage (GH-216, GH-549, GH-640)."""
+    """Verifies .github/workflows/ci.yml delegates tests/test_mcp_server.py to sharded make test-shard with full 1/N..N/N coverage (GH-216, GH-549, GH-640, GH-711)."""
     from pathlib import Path
     from lib.test_runner import ShardSpec, discover_test_modules, select_shard_modules
 
@@ -542,10 +542,12 @@ class TestMakeTestDiscovery(unittest.TestCase):
     with open(ci_path, "r", encoding="utf-8") as f:
       ci_text = f.read()
     self.assertIn(
-        'make test-shard PYTHON="$PWD/.venv/bin/python" SHARD="${{ matrix.shard }}/4" TIMINGS=10',
+        'make test-shard PYTHON="$PWD/.venv/bin/python" SHARD="${{ matrix.shard }}/6" TIMINGS=10',
         ci_text,
     )
-    self.assertRegex(ci_text, r"(?m)^\s*shard:\s*\[1,\s*2,\s*3,\s*4\]\s*$")
+    self.assertRegex(
+        ci_text, r"(?m)^\s*shard:\s*\[1,\s*2,\s*3,\s*4,\s*5,\s*6\]\s*$"
+    )
     self.assertNotIn(
         "tests/test_mcp_server.py",
         ci_text,
@@ -557,8 +559,8 @@ class TestMakeTestDiscovery(unittest.TestCase):
         TESTS_DIR, excludes=("test_static_analysis.py",)
     )
     shard_assignments = [
-        select_shard_modules(discovered, ShardSpec(index=idx, total=4))
-        for idx in range(1, 5)
+        select_shard_modules(discovered, ShardSpec(index=idx, total=6))
+        for idx in range(1, 7)
     ]
     mcp_hits = sum(
         1 for shard in shard_assignments if mcp_path in shard
@@ -566,7 +568,7 @@ class TestMakeTestDiscovery(unittest.TestCase):
     self.assertEqual(
         mcp_hits,
         1,
-        "tests/test_mcp_server.py must be executed by exactly one shard across 1/4..4/4",
+        "tests/test_mcp_server.py must be executed by exactly one shard across 1/6..6/6",
     )
 
   def test_mcp_server_module_has_discrete_testcase_methods_without_premature_banner(self):

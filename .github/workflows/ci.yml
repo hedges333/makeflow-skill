@@ -55,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
 
     steps:
     - name: Checkout repository
@@ -78,10 +78,10 @@ jobs:
       if: steps.cache-venv.outputs.cache-hit != 'true'
       run: make setup-venv
 
-    - name: Run test shard ${{ matrix.shard }}/4
+    - name: Run test shard ${{ matrix.shard }}/6
       env:
         MAKEFLOW_NO_HOST_POOL: "1"
-      run: make test-shard PYTHON="$PWD/.venv/bin/python" SHARD="${{ matrix.shard }}/4" TIMINGS=10
+      run: make test-shard PYTHON="$PWD/.venv/bin/python" SHARD="${{ matrix.shard }}/6" TIMINGS=10
 
   validate:
     needs: [static-and-validate, test-shard]

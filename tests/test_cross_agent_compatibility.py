@@ -1100,15 +1100,38 @@ def _collect_compatibility_errors():
     errors.append(f"Missing {env_preflight_test_rel}")
 
   # 16. Python Interpreter Inheritance (sys.executable in test subprocesses)
-  hooks_test_rel = "tests/test_hooks.py"
-  hooks_test_script = repo_path(hooks_test_rel)
-  if os.path.exists(hooks_test_script):
+  hooks_helper_rel = "tests/hooks_test_helpers.py"
+  hooks_helper_path = repo_path(hooks_helper_rel)
+  if not os.path.exists(hooks_helper_path):
+    errors.append(f"Missing {hooks_helper_rel}")
+  else:
+    with open(hooks_helper_path, encoding="utf-8") as f:
+      helper_text = f.read()
+    if "sys.executable" not in helper_text:
+      errors.append(
+          f"{hooks_helper_rel} must use sys.executable for child subprocesses"
+      )
+    if '["python3"' in helper_text or "['python3'" in helper_text:
+      errors.append(
+          f"{hooks_helper_rel} must not hardcode 'python3' in subprocess calls"
+      )
+
+  for hooks_test_rel in (
+      "tests/test_hooks.py",
+      "tests/test_hooks_pre_tool_guard.py",
+      "tests/test_hooks_git_guards.py",
+      "tests/test_hooks_session_and_cli.py",
+  ):
+    hooks_test_script = repo_path(hooks_test_rel)
+    if not os.path.exists(hooks_test_script):
+      errors.append(f"Missing {hooks_test_rel}")
+      continue
     with open(hooks_test_script, encoding="utf-8") as f:
       ht_text = f.read()
-    if "sys.executable" not in ht_text:
-      errors.append(f"{hooks_test_rel} must use sys.executable for child subprocesses")
     if '["python3"' in ht_text or "['python3'" in ht_text:
-      errors.append(f"{hooks_test_rel} must not hardcode 'python3' in subprocess calls")
+      errors.append(
+          f"{hooks_test_rel} must not hardcode 'python3' in subprocess calls"
+      )
 
   mcp_test_rel = "tests/test_mcp_server.py"
   mcp_test_script = repo_path(mcp_test_rel)
