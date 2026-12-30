@@ -2896,5 +2896,686 @@ class TestTimingsBlockerAndNboRemediations(unittest.TestCase):
       self.assertIn('"test_zero.py": 0.0', raw_text)
 
 
+class TestParallelRunnerWorkerTempDirIsolation(unittest.TestCase):
+  """Hermetic tests for per-run worker TMPDIR isolation and cleanup (GH-844)."""
+
+  def test_build_child_env_sets_worker_temp_vars_and_keeps_zero_arg_compat(
+      self,
+  ) -> None:
+    """_build_child_env sets TMPDIR/TEMP/TMP when worker_tmp_dir is given and keeps zero-arg compat (GH-844)."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      root = Path(tmp_dir).resolve()
+      tests_dir = root / "tests"
+      tests_dir.mkdir()
+      inherited_tmp = str(root / "inherited_tmp")
+      worker_tmp = root / "makeflow-test-run-unit"
+      worker_tmp.mkdir()
+
+      runner = ParallelTestRunner(
+          RunnerConfig(
+              tests_dir=tests_dir,
+              jobs=1,
+              python_executable=sys.executable,
+              host_lock_dir=None,
+          ),
+          stdout=io.StringIO(),
+          stderr=io.StringIO(),
+          base_env={
+              "PATH": os.environ.get("PATH", ""),
+              "TMPDIR": inherited_tmp,
+              "TEMP": inherited_tmp,
+              "TMP": inherited_tmp,
+          },
+          install_signal_handlers=False,
+      )
+
+      env_default = runner._build_child_env()
+      self.assertEqual(env_default.get("TMPDIR"), inherited_tmp)
+
+      env_isolated = runner._build_child_env(worker_tmp_dir=worker_tmp)
+      self.assertEqual(env_isolated.get("TMPDIR"), str(worker_tmp))
+      self.assertEqual(env_isolated.get("TEMP"), str(worker_tmp))
+      self.assertEqual(env_isolated.get("TMP"), str(worker_tmp))
+
+  def test_normal_run_isolates_worker_tmpdir_and_cleans_up_on_exit(self) -> None:
+    """ParallelTestRunner assigns one per-run TMPDIR/TEMP/TMP to workers and removes it on exit (GH-844)."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      root = Path(tmp_dir).resolve()
+      tests_dir = root / "tests"
+      outer_tmp = root / "outer_tmp"
+      outer_tmp.mkdir()
+      report_dir = root / "reports"
+      report_dir.mkdir()
+
+      for idx in (1, 2):
+        report_file = report_dir / f"worker_{idx}.json"
+        _write_text(
+            tests_dir / f"test_worker_{idx}.py",
+            (
+                "import json, os, tempfile, unittest\n"
+                "from pathlib import Path\n"
+                f"class TestWorker{idx}(unittest.TestCase):\n"
+                "  def test_record_temp_env(self):\n"
+                "    tmpdir = os.environ.get('TMPDIR', '')\n"
+                "    with tempfile.TemporaryDirectory() as inner:\n"
+                "      Path(inner, 'data.txt').write_text('payload', encoding='utf-8')\n"
+                "      inner_parent = str(Path(inner).resolve().parent)\n"
+                "    # Leave a file directly in worker TMPDIR to verify parent dir cleanup.\n"
+                f"    Path(tmpdir, 'artifact_{idx}.txt').write_text('leftover', encoding='utf-8')\n"
+                "    payload = {\n"
+                "        'TMPDIR': tmpdir,\n"
+                "        'TEMP': os.environ.get('TEMP', ''),\n"
+                "        'TMP': os.environ.get('TMP', ''),\n"
+                "        'gettempdir': str(Path(tempfile.gettempdir()).resolve()),\n"
+                "        'inner_parent': inner_parent,\n"
+                "    }\n"
+                f"    Path({str(report_file)!r}).write_text(json.dumps(payload), encoding='utf-8')\n"
+            ),
+        )
+
+      parent_tmpdir_before = os.environ.get("TMPDIR")
+      parent_temp_before = os.environ.get("TEMP")
+      parent_tmp_before = os.environ.get("TMP")
+
+      base_env = dict(os.environ)
+      base_env["TMPDIR"] = str(outer_tmp)
+      base_env["TEMP"] = str(outer_tmp)
+      base_env["TMP"] = str(outer_tmp)
+
+      summary = ParallelTestRunner(
+          RunnerConfig(
+              tests_dir=tests_dir,
+              jobs=2,
+              python_executable=sys.executable,
+              host_lock_dir=None,
+          ),
+          stdout=io.StringIO(),
+          stderr=io.StringIO(),
+          base_env=base_env,
+          install_signal_handlers=False,
+      ).run()
+
+      self.assertEqual(summary.exit_code, 0)
+      self.assertEqual(summary.passed, 2)
+      self.assertEqual(os.environ.get("TMPDIR"), parent_tmpdir_before)
+      self.assertEqual(os.environ.get("TEMP"), parent_temp_before)
+      self.assertEqual(os.environ.get("TMP"), parent_tmp_before)
+
+      w1 = json.loads((report_dir / "worker_1.json").read_text(encoding="utf-8"))
+      w2 = json.loads((report_dir / "worker_2.json").read_text(encoding="utf-8"))
+      run_tmp = Path(w1["TMPDIR"]).resolve()
+      self.assertEqual(w1["TMPDIR"], w2["TMPDIR"])
+      self.assertEqual(w1["TEMP"], w1["TMPDIR"])
+      self.assertEqual(w1["TMP"], w1["TMPDIR"])
+      self.assertEqual(w1["gettempdir"], str(run_tmp))
+      self.assertEqual(w1["inner_parent"], str(run_tmp))
+      self.assertEqual(run_tmp.parent, outer_tmp)
+      self.assertTrue(run_tmp.name.startswith("makeflow-test-run-"))
+      self.assertFalse(
+          run_tmp.exists(),
+          f"Per-run worker temp directory leaked after normal exit: {run_tmp}",
+      )
+      self.assertEqual(list(outer_tmp.iterdir()), [])
+
+  def test_unwritable_base_env_tmpdir_falls_back_to_os_tempdir(self) -> None:
+    """Invalid base_env TMPDIR falls back cleanly to default OS tempdir and still cleans up (GH-844)."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      root = Path(tmp_dir).resolve()
+      tests_dir = root / "tests"
+      missing_parent = root / "missing_tmp_parent_does_not_exist"
+      recorded_path_file = root / "recorded_tmp.txt"
+
+      _write_text(
+          tests_dir / "test_fallback.py",
+          (
+              "import os, unittest\n"
+              "from pathlib import Path\n"
+              "class TestFallback(unittest.TestCase):\n"
+              "  def test_ok(self):\n"
+              "    worker_tmp = os.environ['TMPDIR']\n"
+              "    self.assertTrue(os.path.isdir(worker_tmp))\n"
+              f"    Path({str(recorded_path_file)!r}).write_text(worker_tmp, encoding='utf-8')\n"
+          ),
+      )
+
+      base_env = dict(os.environ)
+      base_env["TMPDIR"] = str(missing_parent)
+      base_env["TEMP"] = str(missing_parent)
+      base_env["TMP"] = str(missing_parent)
+
+      summary = ParallelTestRunner(
+          RunnerConfig(
+              tests_dir=tests_dir,
+              jobs=1,
+              python_executable=sys.executable,
+              host_lock_dir=None,
+          ),
+          stdout=io.StringIO(),
+          stderr=io.StringIO(),
+          base_env=base_env,
+          install_signal_handlers=False,
+      ).run()
+
+      self.assertEqual(summary.exit_code, 0)
+      worker_tmp = Path(recorded_path_file.read_text(encoding="utf-8").strip())
+      self.assertTrue(worker_tmp.name.startswith("makeflow-test-run-"))
+      self.assertFalse(worker_tmp.exists())
+
+  def test_host_test_lock_coordination_unaffected_by_worker_tmpdir(self) -> None:
+    """WithHostLockScript and resolve_host_lock_dir remain unaffected by per-run worker TMPDIR (GH-844)."""
+    from lib.concurrency_gate import resolve_host_lock_dir
+    from lib.host_lock import WithHostLockScript
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      root = Path(tmp_dir).resolve()
+      tests_dir = root / "tests"
+      host_tmp = root / "host_tmp"
+      host_tmp.mkdir()
+      worker_outer_tmp = root / "worker_outer_tmp"
+      worker_outer_tmp.mkdir()
+      recorded_worker_tmp = root / "worker_tmp.txt"
+
+      _write_text(
+          tests_dir / "test_under_host_lock.py",
+          (
+              "import os, unittest\n"
+              "from pathlib import Path\n"
+              "class TestUnderHostLock(unittest.TestCase):\n"
+              "  def test_check(self):\n"
+              f"    Path({str(recorded_worker_tmp)!r}).write_text(os.environ['TMPDIR'], encoding='utf-8')\n"
+          ),
+      )
+
+      host_env = dict(os.environ)
+      host_env.pop("WORKFLOW_HOST_LOCK_DIR", None)
+      host_env.pop("MAKEFLOW_TEST_LOCK_HELD", None)
+      host_env.pop("MAKEFLOW_DISABLE_TEST_LOCK", None)
+      host_env["TMPDIR"] = str(host_tmp)
+      expected_host_lock_root = Path(resolve_host_lock_dir(None, env=host_env))
+      expected_slot = expected_host_lock_root / "pools" / "make-test" / "slot-0.lock"
+      observed_slot_exists: list[bool] = []
+
+      def _wrapped_runner(_cmd: list[str], child_env: dict[str, str]) -> int:
+        observed_slot_exists.append(expected_slot.is_dir())
+        runner_env = dict(child_env)
+        runner_env["TMPDIR"] = str(worker_outer_tmp)
+        runner_env["TEMP"] = str(worker_outer_tmp)
+        runner_env["TMP"] = str(worker_outer_tmp)
+        summary = ParallelTestRunner(
+            RunnerConfig(
+                tests_dir=tests_dir,
+                jobs=1,
+                python_executable=sys.executable,
+                host_lock_dir=None,
+            ),
+            stdout=io.StringIO(),
+            stderr=io.StringIO(),
+            base_env=runner_env,
+            install_signal_handlers=False,
+        ).run()
+        return summary.exit_code
+
+      out = io.StringIO()
+      err = io.StringIO()
+      code = WithHostLockScript(
+          env=host_env,
+          runner_fn=_wrapped_runner,
+          register_signal_trap=False,
+      ).execute(
+          args=["--repo-root", str(root), "--", "dummy-test-cmd"],
+          stdout=out,
+          stderr=err,
+      )
+
+      self.assertEqual(code, 0, f"STDERR:\n{err.getvalue()}")
+      self.assertEqual(observed_slot_exists, [True])
+      self.assertFalse(expected_slot.exists(), "Host lock slot must release on exit")
+      self.assertEqual(
+          Path(resolve_host_lock_dir(None, env=host_env)),
+          expected_host_lock_root,
+      )
+      worker_tmp = Path(recorded_worker_tmp.read_text(encoding="utf-8").strip())
+      self.assertEqual(worker_tmp.resolve().parent, worker_outer_tmp)
+      self.assertFalse(worker_tmp.exists())
+      self.assertEqual(list(worker_outer_tmp.iterdir()), [])
+
+  def test_failfast_sigterm_removes_leaked_worker_temp_files_and_readonly_subdirs(
+      self,
+  ) -> None:
+    """--failfast SIGTERM teardown removes worker temp trees including read-only subdirs (GH-844)."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      root = Path(tmp_dir).resolve()
+      tests_dir = root / "tests"
+      outer_tmp = root / "outer_tmp"
+      outer_tmp.mkdir()
+      slow_pid_file = root / "slow.pid"
+      slow_tmp_file = root / "slow.tmp_path"
+      slow_ready_file = root / "slow.ready"
+
+      _write_text(
+          tests_dir / "test_slow_writer.py",
+          (
+              "import os, tempfile, time, unittest\n"
+              "from pathlib import Path\n"
+              "class TestSlowWriter(unittest.TestCase):\n"
+              "  def test_write_and_sleep(self):\n"
+              "    with tempfile.TemporaryDirectory() as work_dir:\n"
+              "      locked_dir = Path(work_dir) / 'readonly_sub'\n"
+              "      locked_dir.mkdir()\n"
+              "      locked_file = locked_dir / 'db.sqlite'\n"
+              "      locked_file.write_bytes(b'sqlite-bytes' * 128)\n"
+              "      os.chmod(locked_file, 0o400)\n"
+              "      os.chmod(locked_dir, 0o500)\n"
+              f"      Path({str(slow_pid_file)!r}).write_text(str(os.getpid()), encoding='utf-8')\n"
+              f"      Path({str(slow_tmp_file)!r}).write_text(work_dir, encoding='utf-8')\n"
+              f"      Path({str(slow_ready_file)!r}).write_text('ready', encoding='utf-8')\n"
+              "      time.sleep(12)\n"
+              "# " + ("S" * 600) + "\n"
+          ),
+      )
+      _write_text(
+          tests_dir / "test_fast_fail.py",
+          (
+              "import os, time, unittest\n"
+              "class TestFastFail(unittest.TestCase):\n"
+              "  def test_fail(self):\n"
+              "    deadline = time.monotonic() + 5.0\n"
+              f"    while not os.path.isfile({str(slow_ready_file)!r}) and time.monotonic() < deadline:\n"
+              "      time.sleep(0.02)\n"
+              '    self.fail("FAILFAST_TMP_TRIGGER")\n'
+              "# " + ("F" * 300) + "\n"
+          ),
+      )
+
+      base_env = dict(os.environ)
+      base_env["TMPDIR"] = str(outer_tmp)
+      base_env["TEMP"] = str(outer_tmp)
+      base_env["TMP"] = str(outer_tmp)
+
+      summary = ParallelTestRunner(
+          RunnerConfig(
+              tests_dir=tests_dir,
+              jobs=2,
+              failfast=True,
+              python_executable=sys.executable,
+              host_lock_dir=None,
+          ),
+          stdout=io.StringIO(),
+          stderr=io.StringIO(),
+          base_env=base_env,
+          install_signal_handlers=False,
+      ).run()
+
+      self.assertEqual(summary.exit_code, 1)
+      slow_pid = int(slow_pid_file.read_text(encoding="utf-8").strip())
+      self.assertFalse(_is_pid_alive(slow_pid))
+      worker_inner_dir = Path(slow_tmp_file.read_text(encoding="utf-8").strip())
+      self.assertFalse(
+          worker_inner_dir.exists(),
+          f"Leaked worker temp dir survived SIGTERM teardown: {worker_inner_dir}",
+      )
+      self.assertEqual(
+          list(outer_tmp.iterdir()),
+          [],
+          f"Leaked per-run temp dirs in {outer_tmp}",
+      )
+
+  def test_failfast_sigkill_escalation_removes_leaked_worker_temp_files(
+      self,
+  ) -> None:
+    """--failfast SIGKILL escalation removes worker temp trees after stubborn child exits (GH-844)."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      root = Path(tmp_dir).resolve()
+      tests_dir = root / "tests"
+      outer_tmp = root / "outer_tmp"
+      outer_tmp.mkdir()
+      stubborn_pid_file = root / "stubborn.pid"
+      stubborn_tmp_file = root / "stubborn.tmp_path"
+      stubborn_ready_file = root / "stubborn.ready"
+
+      _write_text(
+          tests_dir / "test_stubborn_writer.py",
+          (
+              "import os, signal, tempfile, time, unittest\n"
+              "from pathlib import Path\n"
+              "class TestStubbornWriter(unittest.TestCase):\n"
+              "  def test_ignore_sigterm_and_write(self):\n"
+              "    signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+              "    with tempfile.TemporaryDirectory() as work_dir:\n"
+              "      locked_dir = Path(work_dir) / 'readonly_sub'\n"
+              "      locked_dir.mkdir()\n"
+              "      (locked_dir / 'artifact.db').write_bytes(b'abc' * 256)\n"
+              "      os.chmod(locked_dir, 0o500)\n"
+              f"      Path({str(stubborn_pid_file)!r}).write_text(str(os.getpid()), encoding='utf-8')\n"
+              f"      Path({str(stubborn_tmp_file)!r}).write_text(work_dir, encoding='utf-8')\n"
+              f"      Path({str(stubborn_ready_file)!r}).write_text('ready', encoding='utf-8')\n"
+              "      time.sleep(12)\n"
+              "# " + ("X" * 600) + "\n"
+          ),
+      )
+      _write_text(
+          tests_dir / "test_trigger_fail.py",
+          (
+              "import os, time, unittest\n"
+              "class TestTriggerFail(unittest.TestCase):\n"
+              "  def test_fail(self):\n"
+              "    deadline = time.monotonic() + 5.0\n"
+              f"    while not os.path.isfile({str(stubborn_ready_file)!r}) and time.monotonic() < deadline:\n"
+              "      time.sleep(0.02)\n"
+              '    self.fail("STUBBORN_TMP_TRIGGER")\n'
+              "# " + ("Y" * 300) + "\n"
+          ),
+      )
+
+      base_env = dict(os.environ)
+      base_env["TMPDIR"] = str(outer_tmp)
+      base_env["TEMP"] = str(outer_tmp)
+      base_env["TMP"] = str(outer_tmp)
+
+      summary = ParallelTestRunner(
+          RunnerConfig(
+              tests_dir=tests_dir,
+              jobs=2,
+              failfast=True,
+              python_executable=sys.executable,
+              terminate_timeout=0.3,
+              host_lock_dir=None,
+          ),
+          stdout=io.StringIO(),
+          stderr=io.StringIO(),
+          base_env=base_env,
+          install_signal_handlers=False,
+      ).run()
+
+      self.assertEqual(summary.exit_code, 1)
+      stubborn_pid = int(stubborn_pid_file.read_text(encoding="utf-8").strip())
+      self.assertFalse(_is_pid_alive(stubborn_pid))
+      worker_inner_dir = Path(
+          stubborn_tmp_file.read_text(encoding="utf-8").strip()
+      )
+      self.assertFalse(worker_inner_dir.exists())
+      self.assertEqual(list(outer_tmp.iterdir()), [])
+
+  def test_sigterm_and_sigint_to_runner_remove_worker_temp_dir_cleanly(
+      self,
+  ) -> None:
+    """Sending SIGTERM or SIGINT to scripts/run_tests.py removes per-run worker temp directories (GH-844)."""
+    script_path = Path(_REPO_ROOT) / "scripts" / "run_tests.py"
+    for sig in (signal.SIGTERM, signal.SIGINT):
+      with self.subTest(signal=sig.name):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+          root = Path(tmp_dir).resolve()
+          tests_dir = root / "tests"
+          outer_tmp = root / "outer_tmp"
+          outer_tmp.mkdir()
+          pid_files = []
+          ready_files = []
+          tmp_record_files = []
+          for idx in (1, 2):
+            pid_file = root / f"worker_{idx}.pid"
+            ready_file = root / f"worker_{idx}.ready"
+            tmp_rec = root / f"worker_{idx}.tmp_path"
+            pid_files.append(pid_file)
+            ready_files.append(ready_file)
+            tmp_record_files.append(tmp_rec)
+            _write_text(
+                tests_dir / f"test_sig_sleep_{idx}.py",
+                (
+                    "import os, tempfile, time, unittest\n"
+                    "from pathlib import Path\n"
+                    f"class TestSigSleep{idx}(unittest.TestCase):\n"
+                    "  def test_sleep(self):\n"
+                    "    with tempfile.TemporaryDirectory() as work_dir:\n"
+                    "      locked = Path(work_dir) / 'ro_dir'\n"
+                    "      locked.mkdir()\n"
+                    "      (locked / 'copy.db').write_bytes(b'db' * 128)\n"
+                    "      os.chmod(locked, 0o500)\n"
+                    f"      Path({str(pid_file)!r}).write_text(str(os.getpid()), encoding='utf-8')\n"
+                    f"      Path({str(tmp_rec)!r}).write_text(work_dir, encoding='utf-8')\n"
+                    f"      Path({str(ready_file)!r}).write_text('ready', encoding='utf-8')\n"
+                    "      time.sleep(12)\n"
+                ),
+            )
+
+          proc_env = dict(os.environ)
+          proc_env["TMPDIR"] = str(outer_tmp)
+          proc_env["TEMP"] = str(outer_tmp)
+          proc_env["TMP"] = str(outer_tmp)
+          proc = subprocess.Popen(
+              [
+                  sys.executable,
+                  str(script_path),
+                  "--tests-dir",
+                  str(tests_dir),
+                  "--jobs",
+                  "2",
+                  "--no-host-pool",
+              ],
+              cwd=_REPO_ROOT,
+              env=proc_env,
+              stdout=subprocess.PIPE,
+              stderr=subprocess.PIPE,
+              text=True,
+          )
+          try:
+            self.assertTrue(
+                _wait_for_paths(tuple(ready_files), timeout_seconds=5.0),
+                f"Workers did not reach ready state before {sig.name}",
+            )
+            proc.send_signal(sig)
+            stdout_text, stderr_text = proc.communicate(timeout=10)
+          finally:
+            if proc.poll() is None:
+              proc.kill()
+              proc.communicate(timeout=5)
+
+          self.assertEqual(
+              proc.returncode,
+              128 + sig,
+              f"Expected {128 + sig} for {sig.name}, got {proc.returncode}\n"
+              f"STDOUT:\n{stdout_text}\nSTDERR:\n{stderr_text}",
+          )
+          for pid_file in pid_files:
+            child_pid = int(pid_file.read_text(encoding="utf-8").strip())
+            self.assertFalse(_is_pid_alive(child_pid))
+          for tmp_rec in tmp_record_files:
+            leaked_dir = Path(tmp_rec.read_text(encoding="utf-8").strip())
+            self.assertFalse(leaked_dir.exists())
+          self.assertEqual(
+              list(outer_tmp.iterdir()),
+              [],
+              f"Leaked per-run temp dirs after {sig.name}",
+          )
+
+  def test_exception_during_run_cleans_up_worker_temp_dir(self) -> None:
+    """Unhandled exception inside ParallelTestRunner.run removes per-run temp dir before propagating (GH-844)."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      root = Path(tmp_dir).resolve()
+      tests_dir = root / "tests"
+      outer_tmp = root / "outer_tmp"
+      outer_tmp.mkdir()
+      _write_text(tests_dir / "test_boom.py", "import unittest\n")
+
+      observed_tmp: list[str] = []
+
+      def _exploding_popen(_argv, **kwargs):
+        env = kwargs.get("env") or {}
+        worker_tmp = Path(env["TMPDIR"])
+        observed_tmp.append(str(worker_tmp))
+        locked = worker_tmp / "readonly_artifact"
+        locked.mkdir()
+        (locked / "data.bin").write_bytes(b"boom")
+        os.chmod(locked, 0o500)
+        raise RuntimeError("BOOM_POPEN")
+
+      base_env = dict(os.environ)
+      base_env["TMPDIR"] = str(outer_tmp)
+      base_env["TEMP"] = str(outer_tmp)
+      base_env["TMP"] = str(outer_tmp)
+
+      runner = ParallelTestRunner(
+          RunnerConfig(
+              tests_dir=tests_dir,
+              jobs=1,
+              python_executable=sys.executable,
+              host_lock_dir=None,
+          ),
+          stdout=io.StringIO(),
+          stderr=io.StringIO(),
+          popen_factory=_exploding_popen,
+          base_env=base_env,
+          install_signal_handlers=False,
+      )
+
+      with self.assertRaisesRegex(RuntimeError, "BOOM_POPEN"):
+        runner.run()
+
+      self.assertEqual(len(observed_tmp), 1)
+      self.assertFalse(Path(observed_tmp[0]).exists())
+      self.assertEqual(list(outer_tmp.iterdir()), [])
+
+  def test_cleanup_falls_back_to_rmtree_when_temporary_directory_cleanup_raises(
+      self,
+  ) -> None:
+    """When TemporaryDirectory.cleanup raises OSError, best-effort chmod + rmtree removes worker temp dir without altering symlink targets (GH-844)."""
+    import stat
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      root = Path(tmp_dir).resolve()
+      tests_dir = root / "tests"
+      outer_tmp = root / "outer_tmp"
+      outer_tmp.mkdir()
+      recorded_tmp = root / "worker_tmp.txt"
+      ext_dir = root / "external_ro_dir"
+      ext_dir.mkdir()
+      ext_file = root / "external_ro_file.txt"
+      ext_file.write_text("keep-readonly", encoding="utf-8")
+      os.chmod(ext_file, 0o400)
+      os.chmod(ext_dir, 0o500)
+
+      try:
+        _write_text(
+            tests_dir / "test_ro_leftover.py",
+            (
+                "import os, unittest\n"
+                "from pathlib import Path\n"
+                "class TestReadOnlyLeftover(unittest.TestCase):\n"
+                "  def test_create_readonly_tree(self):\n"
+                "    wtmp = Path(os.environ['TMPDIR'])\n"
+                "    ro_dir = wtmp / 'locked_subdir'\n"
+                "    ro_dir.mkdir()\n"
+                "    ro_file = ro_dir / 'locked.db'\n"
+                "    ro_file.write_bytes(b'data')\n"
+                "    os.chmod(ro_file, 0o400)\n"
+                "    os.chmod(ro_dir, 0o500)\n"
+                f"    os.symlink({str(ext_dir)!r}, str(wtmp / 'ext_dir_link'))\n"
+                f"    os.symlink({str(ext_file)!r}, str(wtmp / 'ext_file_link'))\n"
+                f"    Path({str(recorded_tmp)!r}).write_text(str(wtmp), encoding='utf-8')\n"
+            ),
+        )
+
+        base_env = dict(os.environ)
+        base_env["TMPDIR"] = str(outer_tmp)
+        base_env["TEMP"] = str(outer_tmp)
+        base_env["TMP"] = str(outer_tmp)
+
+        orig_cleanup = tempfile.TemporaryDirectory.cleanup
+        failed_targets: list[str] = []
+
+        def _failing_worker_cleanup(
+            self_td: tempfile.TemporaryDirectory,
+        ) -> None:
+          if Path(self_td.name).name.startswith("makeflow-test-run-"):
+            failed_targets.append(self_td.name)
+            raise PermissionError(
+                f"Simulated cleanup failure for {self_td.name}"
+            )
+          orig_cleanup(self_td)
+
+        with mock.patch.object(
+            tempfile.TemporaryDirectory,
+            "cleanup",
+            new=_failing_worker_cleanup,
+        ):
+          summary = ParallelTestRunner(
+              RunnerConfig(
+                  tests_dir=tests_dir,
+                  jobs=1,
+                  python_executable=sys.executable,
+                  host_lock_dir=None,
+              ),
+              stdout=io.StringIO(),
+              stderr=io.StringIO(),
+              base_env=base_env,
+              install_signal_handlers=False,
+          ).run()
+
+        self.assertEqual(summary.exit_code, 0)
+        self.assertEqual(len(failed_targets), 1)
+        worker_tmp = Path(recorded_tmp.read_text(encoding="utf-8").strip())
+        self.assertFalse(worker_tmp.exists())
+        self.assertEqual(list(outer_tmp.iterdir()), [])
+        self.assertTrue(ext_dir.is_dir())
+        self.assertTrue(ext_file.is_file())
+        self.assertEqual(stat.S_IMODE(ext_dir.stat().st_mode), 0o500)
+        self.assertEqual(stat.S_IMODE(ext_file.stat().st_mode), 0o400)
+      finally:
+        os.chmod(ext_dir, 0o700)
+        os.chmod(ext_file, 0o600)
+
+  def test_terminate_active_subprocesses_waits_for_sigkilled_child_to_exit(
+      self,
+  ) -> None:
+    """_terminate_active_subprocesses(wait_for_exit=True) waits via poll() after SIGKILL without proc.wait() (GH-844)."""
+
+    class _DelayedKillPopen:
+      def __init__(self) -> None:
+        self.returncode: int | None = None
+        self.terminated = False
+        self.killed = False
+        self.wait_called = False
+        self._polls_after_kill = 0
+
+      def poll(self) -> int | None:
+        if self.killed and self.returncode is None:
+          self._polls_after_kill += 1
+          if self._polls_after_kill >= 2:
+            self.returncode = -9
+        return self.returncode
+
+      def terminate(self) -> None:
+        self.terminated = True
+
+      def kill(self) -> None:
+        self.killed = True
+
+      def wait(self, timeout: float | None = None) -> int:
+        self.wait_called = True
+        raise AssertionError("proc.wait() must never be called on PIPE subprocesses")
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      runner = ParallelTestRunner(
+          RunnerConfig(
+              tests_dir=Path(tmp_dir),
+              jobs=1,
+              terminate_timeout=0.05,
+              python_executable=sys.executable,
+              host_lock_dir=None,
+          ),
+          stdout=io.StringIO(),
+          stderr=io.StringIO(),
+          install_signal_handlers=False,
+      )
+      fake_proc = _DelayedKillPopen()
+      runner._active_procs.add(fake_proc)  # type: ignore[arg-type]
+
+      runner._terminate_active_subprocesses(wait_for_exit=True)
+
+      self.assertTrue(fake_proc.terminated)
+      self.assertTrue(fake_proc.killed)
+      self.assertEqual(fake_proc.returncode, -9)
+      self.assertFalse(fake_proc.wait_called)
+
+
 if __name__ == "__main__":
   unittest.main()

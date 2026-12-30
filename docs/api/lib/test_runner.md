@@ -4,11 +4,12 @@
 
 [Back to API Reference](../index.md)
 
-Zero-dependency stdlib parallel unittest runner and CLI controller (GH-548, GH-679).
+Zero-dependency stdlib parallel unittest runner and CLI controller (GH-548, GH-679, GH-844).
 
 Provides pure test discovery, duration-weighted greedy LPT scheduling, timing
 manifest support, serpentine round-robin fallback, exclusion filtering, command
-generation, and timing summaries without third-party dependencies (SCAR-DEP-0001).
+generation, per-run worker temp isolation, and timing summaries without
+third-party dependencies (SCAR-DEP-0001).
 
 ## Classes
 
@@ -69,9 +70,12 @@ Args:
 
 Discovers, schedules, and executes selected test modules in parallel.
 
-Caps ``effective_jobs`` to ``effective_host_max`` when the host-wide slot
-pool is enabled so internal worker threads do not exceed pool capacity and
-starve longer LPT-ordered modules.
+Isolates child worker temporary files under one per-run parent ``TMPDIR``
+(``TMPDIR``, ``TEMP``, and ``TMP``). Removes that directory in ``finally``
+after all workers exit on normal runs, ``--failfast`` aborts, exceptions,
+or signals (GH-844). Caps ``effective_jobs`` to ``effective_host_max`` when
+the host-wide slot pool is enabled so internal worker threads do not exceed
+pool capacity and starve longer LPT-ordered modules.
 
 Returns:
   Immutable ``RunSummary`` describing module outcomes, timings, and exit code.
