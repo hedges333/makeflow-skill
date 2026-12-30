@@ -10,6 +10,7 @@ re-entrancy and explicit opt-out controls.
 
 import argparse
 import contextlib
+import errno
 import math
 import os
 import signal
@@ -35,30 +36,86 @@ from lib.config.loader import WorkflowConfigLoader
 from lib.signal_trap import SignalTrap
 
 _DEFAULT_CHILD_TERMINATE_GRACE_SECONDS: float = 2.0
+_DEFAULT_CHILD_KILL_WAIT_SECONDS: float = 2.0
+_DEFAULT_CHILD_POLL_INTERVAL_SECONDS: float = 0.02
 
 
-def _terminate_child_process_group(
+def is_process_group_alive(pgid: int) -> bool:
+  """Checks whether any process remains in a POSIX process group.
+
+  Args:
+    pgid: POSIX process group ID.
+
+  Returns:
+    True when at least one process exists in ``pgid`` (or ``EPERM`` is raised);
+    False on Windows, for invalid or non-positive ``pgid``, or when
+    ``os.killpg(pgid, 0)`` raises ``ProcessLookupError`` (``ESRCH``).
+  """
+  if isinstance(pgid, bool) or not isinstance(pgid, int) or pgid <= 0:
+    return False
+  if os.name == "nt":
+    return False
+  try:
+    os.killpg(pgid, 0)
+    return True
+  except ProcessLookupError:
+    return False
+  except PermissionError:
+    return True
+  except OSError as exc:
+    if exc.errno == errno.ESRCH:
+      return False
+    if exc.errno == errno.EPERM:
+      return True
+    return False
+
+
+def _is_proc_or_group_alive(proc: subprocess.Popen) -> bool:
+  """Reaps ``proc`` if exited and reports whether ``proc`` or its POSIX group is alive."""
+  if proc.poll() is None:
+    return True
+  if os.name != "nt":
+    return is_process_group_alive(proc.pid)
+  return False
+
+
+def terminate_child_process_group(
     proc: subprocess.Popen,
     *,
     grace_seconds: float = _DEFAULT_CHILD_TERMINATE_GRACE_SECONDS,
+    post_kill_wait_seconds: float = _DEFAULT_CHILD_KILL_WAIT_SECONDS,
+    poll_interval_seconds: float = _DEFAULT_CHILD_POLL_INTERVAL_SECONDS,
 ) -> None:
   """Terminates a child process group with SIGTERM then SIGKILL escalation.
+
+  Reaps the direct child ``proc`` via ``proc.poll()`` and waits until the
+  entire POSIX process group ``pgid == proc.pid`` has exited
+  (``os.killpg(pgid, 0)`` raising ``ProcessLookupError`` / ``ESRCH``). Escalates
+  to ``SIGKILL`` if any member survives past ``grace_seconds`` and waits up to
+  ``post_kill_wait_seconds`` for full process-group teardown before returning.
 
   Args:
     proc: Running ``subprocess.Popen`` handle started with ``start_new_session=True`` on POSIX.
     grace_seconds: Maximum seconds to wait after ``SIGTERM`` before sending ``SIGKILL``.
+    post_kill_wait_seconds: Maximum seconds to wait after ``SIGKILL`` for the
+      entire process group to exit.
+    poll_interval_seconds: Sleep interval in seconds between liveness polls.
   """
-  if proc.poll() is not None:
+  if not _is_proc_or_group_alive(proc):
     return
+
+  step = max(0.005, float(poll_interval_seconds))
+  pgid = proc.pid
 
   if os.name != "nt":
     try:
-      os.killpg(proc.pid, signal.SIGTERM)
+      os.killpg(pgid, signal.SIGTERM)
     except (ProcessLookupError, PermissionError, OSError):
-      try:
-        proc.terminate()
-      except OSError:
-        pass
+      if proc.poll() is None:
+        try:
+          proc.terminate()
+        except OSError:
+          pass
   else:
     try:
       proc.terminate()
@@ -66,23 +123,28 @@ def _terminate_child_process_group(
       pass
 
   deadline = time.monotonic() + max(0.0, grace_seconds)
-  while proc.poll() is None and time.monotonic() < deadline:
-    time.sleep(0.02)
+  while _is_proc_or_group_alive(proc) and time.monotonic() < deadline:
+    time.sleep(step)
 
-  if proc.poll() is None:
+  if _is_proc_or_group_alive(proc):
     if os.name != "nt":
       try:
-        os.killpg(proc.pid, signal.SIGKILL)
+        os.killpg(pgid, signal.SIGKILL)
       except (ProcessLookupError, PermissionError, OSError):
         pass
-    try:
-      proc.kill()
-    except OSError:
-      pass
-    try:
-      proc.wait(timeout=2.0)
-    except (subprocess.SubprocessError, OSError):
-      pass
+    if proc.poll() is None:
+      try:
+        proc.kill()
+      except OSError:
+        pass
+    kill_deadline = time.monotonic() + max(0.0, post_kill_wait_seconds)
+    while _is_proc_or_group_alive(proc) and time.monotonic() < kill_deadline:
+      time.sleep(step)
+    if proc.poll() is None:
+      try:
+        proc.wait(timeout=max(0.0, kill_deadline - time.monotonic()))
+      except (subprocess.SubprocessError, OSError):
+        pass
 
 
 class WithHostLockScript(BaseScript):
@@ -219,7 +281,7 @@ class WithHostLockScript(BaseScript):
     with self._proc_lock:
       proc = self._active_proc
     if proc is not None:
-      _terminate_child_process_group(proc)
+      terminate_child_process_group(proc)
 
   def _run_subprocess(self, cmd: List[str], child_env: Dict[str, str]) -> int:
     """Runs the wrapped command in its own POSIX session with SignalTrap cleanup."""
@@ -233,6 +295,7 @@ class WithHostLockScript(BaseScript):
       SignalTrap.get_instance().register_cleanup(self._terminate_active_child)
 
     proc: Optional[subprocess.Popen] = None
+    completed_normally = False
     try:
       with self._proc_lock:
         proc = subprocess.Popen(
@@ -242,9 +305,10 @@ class WithHostLockScript(BaseScript):
         )
         self._active_proc = proc
       returncode = proc.wait()
+      completed_normally = True
     finally:
-      if proc is not None and proc.poll() is None:
-        _terminate_child_process_group(proc)
+      if proc is not None and not completed_normally:
+        terminate_child_process_group(proc)
       with self._proc_lock:
         if proc is not None and self._active_proc is proc:
           self._active_proc = None
