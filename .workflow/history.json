@@ -26492,5 +26492,110 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-647",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/647",
+    "title": "Add optional TigerBeetle TigerStyle compliance Scar Pack",
+    "request": "Add opt-in Apache-2.0 TigerStyle compliance pack under packs/tigerstyle/ with language-scoped Semgrep AST rules, deterministic metrics and toolchain gates, 12 compiled scars, critic rubric, docs, and hermetic tests",
+    "branch": "feat/647-tigerstyle-compliance-pack",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-30T06:30:00Z",
+    "completed_at": "2026-12-30T08:30:00Z",
+    "commit_sha": "9de1c856ee880760f561df260d0be8bb78e07b31",
+    "pr_number": 872,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/872",
+    "closes_issue": true,
+    "tests_added": 22,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 6,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0022",
+          "SCAR-DEP-0001",
+          "SCAR-DOC-0015",
+          "SCAR-DOC-0016",
+          "SCAR-LANG-PYTHON-ARCH-0001",
+          "SCAR-LANG-PYTHON-ARCH-0002",
+          "SCAR-LANG-PYTHON-ARCH-0003",
+          "SCAR-STATE-0001",
+          "SCAR-TEST-0002"
+        ],
+        "returned_not_cited": [
+          "SCAR-API-0002",
+          "SCAR-ARCH-0013",
+          "SCAR-ARCH-0016",
+          "SCAR-ASYNC-0019",
+          "SCAR-BUILD-0005",
+          "SCAR-DATA-0005",
+          "SCAR-DIR-0001",
+          "SCAR-DOC-0006",
+          "SCAR-DOC-0018",
+          "SCAR-DOC-0020",
+          "SCAR-DOC-0021",
+          "SCAR-GENUI-0001",
+          "SCAR-GENUI-0002",
+          "SCAR-GENUI-0003",
+          "SCAR-GENUI-0005",
+          "SCAR-GEOM-0001",
+          "SCAR-PUB-0001",
+          "SCAR-PUB-0004",
+          "SCAR-PUB-0006",
+          "SCAR-SEC-0003",
+          "SCAR-SEC-0004",
+          "SCAR-SEC-0009",
+          "SCAR-STORAGE-0015",
+          "SCAR-TEST-0006",
+          "SCAR-TEST-0027",
+          "SCAR-TEST-0028",
+          "SCAR-UI-0002",
+          "SCAR-UI-0004",
+          "SCAR-UI-0011"
+        ],
+        "cited_not_returned": [
+          "SCAR-ARCH-0005",
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-ARCH-0024",
+          "SCAR-PACK-TIGERSTYLE-0001",
+          "SCAR-PACK-TIGERSTYLE-0002",
+          "SCAR-PACK-TIGERSTYLE-0003",
+          "SCAR-PACK-TIGERSTYLE-0004",
+          "SCAR-PACK-TIGERSTYLE-0005",
+          "SCAR-PACK-TIGERSTYLE-0006",
+          "SCAR-PACK-TIGERSTYLE-0007",
+          "SCAR-PACK-TIGERSTYLE-0008",
+          "SCAR-PACK-TIGERSTYLE-0009",
+          "SCAR-PACK-TIGERSTYLE-0010",
+          "SCAR-PACK-TIGERSTYLE-0011",
+          "SCAR-PACK-TIGERSTYLE-0012",
+          "SCAR-PROC-0159",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0012",
+          "SCAR-TEST-0045",
+          "SCAR-TEST-0047",
+          "SCAR-TOOL-0016"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 3,
+        "conforming": 3,
+        "violations": 0
+      }
+    }
   }
 ]

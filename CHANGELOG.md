@@ -174,6 +174,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-628: Add optional Chrome DevTools MCP Scar Pack with 14 compiled scars, 2 offline Semgrep rules, critic rubric, docs, and hermetic tests.
 - GH-850: Add Grok Build runtime support, pure-Python hook and transcript bridge (lib/grok_hook_bridge.py and scripts/grok_hook.py), adapters/grok/ bundle, and self-hosted .grok-plugin/ marketplace manifests.
 - GH-789: Add Layer 2 Next.js framework guide, FRAMEWORK_GUIDE_BY_KEY and docs/frameworks.md wiring, 36 vetted permissive-licensed SCAR-FW-NEXTJS-* synthetic scars in skills/makeflow/data/scars_registry.db, and hermetic contract tests.
+- GH-647: Add optional Apache-2.0 TigerBeetle TigerStyle compliance Scar Pack under packs/tigerstyle/ with Semgrep rules, deterministic gates, 12 scars, critic rubric, docs, and tests.
 
 ### Changed
 
