@@ -1080,6 +1080,112 @@ class TestRound1NboRollup(unittest.TestCase):
       self.assertEqual(len(reconciled), 1)
       self.assertEqual((reconciled[0].relevant_delta, reconciled[0].irrelevant_delta), (0, 1))
 
+  def test_framework_and_bundled_pack_relevance_recorded_while_private_pack_blocked(
+      self,
+  ) -> None:
+    """GH-884: SCAR-FW-* and bundled SCAR-PACK-* record keyword relevance while private SCAR-PACK-* drops."""
+    from lib.scars.closeout import ScarMiningReceipt
+    from lib.scars.relevance import (
+        QueryRelevanceDelta,
+        ScarRelevanceRating,
+        aggregate_relevance_feedback,
+        is_filter_only_query,
+        normalize_query_terms,
+        parse_relevance_comment_blocks,
+        reconcile_session_query_relevance,
+        sanitize_session_relevance_deltas,
+    )
+    from lib.scars.telemetry import ScarTelemetryStore, compute_repo_fingerprint
+
+    self.assertTrue(is_filter_only_query("SCAR-FW-REACT-STATE-0001"))
+    self.assertTrue(is_filter_only_query("SCAR-PACK-CHROME-DEVTOOLS-0001"))
+    self.assertEqual(
+        normalize_query_terms("SCAR-FW-REACT-STATE-0001 hydration mismatch"),
+        ("hydration", "mismatch"),
+    )
+    self.assertEqual(
+        normalize_query_terms("SCAR-PACK-CHROME-DEVTOOLS-0001 network throttle"),
+        ("network", "throttle"),
+    )
+
+    ratings = (
+        ScarRelevanceRating(
+            query="hydration mismatch",
+            scar_id="SCAR-FW-REACT-STATE-0001",
+            relevant=True,
+        ),
+        ScarRelevanceRating(
+            query="network throttle",
+            scar_id="SCAR-PACK-CHROME-DEVTOOLS-0001",
+            relevant=False,
+        ),
+        ScarRelevanceRating(
+            query="internal secrets",
+            scar_id="SCAR-PACK-ACME-INTERNAL-0001",
+            relevant=True,
+        ),
+    )
+    reconciled = reconcile_session_query_relevance(ratings, ())
+    reconciled_ids = {d.scar_id for d in reconciled}
+    self.assertEqual(
+        reconciled_ids,
+        {"SCAR-FW-REACT-STATE-0001", "SCAR-PACK-CHROME-DEVTOOLS-0001"},
+    )
+    self.assertNotIn("SCAR-PACK-ACME-INTERNAL-0001", reconciled_ids)
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+      db_path = os.path.join(tmp_root, "scar_telemetry.db")
+      store = ScarTelemetryStore(db_path)
+      fp = compute_repo_fingerprint(os.path.join(tmp_root, "repo"))
+      receipt = ScarMiningReceipt(
+          schema_version=1,
+          ticket_id="GH-884",
+          disposition="no_scars",
+          reason="Clean run.",
+          regret_signal_count=0,
+          sealed_at="2026-12-30T14:00:00Z",
+      )
+      raw_deltas = (
+          QueryRelevanceDelta("hydration", "SCAR-FW-REACT-STATE-0001", 1, 0),
+          QueryRelevanceDelta("network", "SCAR-PACK-CHROME-DEVTOOLS-0001", 0, 2),
+          QueryRelevanceDelta("secrets", "SCAR-PACK-ACME-INTERNAL-0001", 3, 0),
+      )
+      ingest = store.ingest_receipt(
+          receipt,
+          repo_fingerprint=fp,
+          makeflow_version="2.0.0",
+          query_relevance_deltas=raw_deltas,
+      )
+      self.assertEqual(ingest["queryRelevanceRecorded"], 2)
+      rows = store.get_query_relevance_stats(min_irrelevant=0)
+      stored_ids = {r["scar_id"] for r in rows}
+      self.assertEqual(
+          stored_ids,
+          {"SCAR-FW-REACT-STATE-0001", "SCAR-PACK-CHROME-DEVTOOLS-0001"},
+      )
+
+      preview = sanitize_session_relevance_deltas(
+          raw_deltas, makeflow_version="2.0.0"
+      )
+      self.assertEqual(
+          {d.scar_id for d in preview.deltas},
+          {"SCAR-FW-REACT-STATE-0001", "SCAR-PACK-CHROME-DEVTOOLS-0001"},
+      )
+      parsed, blocks_parsed, _ = parse_relevance_comment_blocks(
+          [{"body": preview.comment_markdown}]
+      )
+      self.assertEqual(blocks_parsed, 1)
+      self.assertEqual(
+          {d.scar_id for d in parsed},
+          {"SCAR-FW-REACT-STATE-0001", "SCAR-PACK-CHROME-DEVTOOLS-0001"},
+      )
+      agg = aggregate_relevance_feedback(raw_deltas, min_irrelevant=2)
+      agg_ids = {p["scar_id"] for p in agg["pairs"]}
+      self.assertEqual(
+          agg_ids,
+          {"SCAR-FW-REACT-STATE-0001", "SCAR-PACK-CHROME-DEVTOOLS-0001"},
+      )
+
 
 if __name__ == "__main__":
   unittest.main()

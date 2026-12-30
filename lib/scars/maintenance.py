@@ -1147,7 +1147,7 @@ class MaintainScarsScript(BaseScript):
         "--tier",
         choices=VALID_STATS_TIERS,
         default="all",
-        help="Source tier filter: core-md, bundled, user, project, custom, or all (default: all).",
+        help="Source tier filter: core-md, bundled, pack-bundled, pack-local, user, project, custom, or all (default: all).",
     )
     stats_p.add_argument("--telemetry-db", default=None, help="Optional explicit scar_telemetry.db path.")
     stats_p.add_argument("--db-path", default=None, help="Optional explicit bundled scars_registry.db path.")
@@ -1180,7 +1180,7 @@ class MaintainScarsScript(BaseScript):
         "--tier",
         choices=VALID_GLOBAL_AUTOMATION_TIERS,
         default="all",
-        help="SQLite tier filter: all (default), bundled, user, project, or custom.",
+        help="SQLite tier filter: all (default), bundled, pack-bundled, pack-local, user, project, or custom.",
     )
     ac_p.add_argument(
         "--threshold",
@@ -1727,7 +1727,9 @@ class MaintainScarsScript(BaseScript):
         plugin_root=self.plugin_root,
         bundled_db_override=self.raw_db_path,
     )
-    stats = ScarTelemetryStore(telemetry_path).compute_stats(
+    stats = ScarTelemetryStore(
+        telemetry_path, plugin_root=self.plugin_root
+    ).compute_stats(
         tier=self.stats_tier,
         known_scars_by_tier=known,
     )
@@ -1795,8 +1797,23 @@ class MaintainScarsScript(BaseScript):
     )
     locations = resolve_scar_locations(context=ctx, config=cfg)
 
+    from lib.scars.sanitizer import collect_configured_and_bundled_pack_databases
+
     bundled_db = locations.bundled_db
     db_paths: List[str] = list(locations.existing_databases)
+    pack_dbs: List[str] = list(locations.pack_databases)
+    seen_real = {os.path.realpath(p) for p in db_paths if p}
+
+    for pdb in collect_configured_and_bundled_pack_databases(
+        context=ctx, config=cfg, plugin_root=self.plugin_root
+    ):
+      real_pdb = os.path.realpath(pdb)
+      if real_pdb not in seen_real:
+        seen_real.add(real_pdb)
+        db_paths.append(pdb)
+      if pdb not in pack_dbs:
+        pack_dbs.append(pdb)
+
     if self.raw_db_path and str(self.raw_db_path).strip():
       override_bundled = os.path.abspath(os.path.expanduser(str(self.raw_db_path).strip()))
       orig_bundled_real = os.path.realpath(locations.bundled_db) if locations.bundled_db else ""
@@ -1807,7 +1824,9 @@ class MaintainScarsScript(BaseScript):
         db_paths.append(override_bundled)
       bundled_db = override_bundled
 
-    telemetry_metrics = ScarTelemetryStore(telemetry_path).get_scar_exposure_metrics(
+    telemetry_metrics = ScarTelemetryStore(
+        telemetry_path, plugin_root=self.plugin_root
+    ).get_scar_exposure_metrics(
         tier="all"
     )
     evaluator = SessionAutomationEvaluator(
@@ -1816,6 +1835,8 @@ class MaintainScarsScript(BaseScript):
         project_db=locations.project_db,
         user_db=locations.user_db,
         bundled_db=bundled_db,
+        pack_databases=pack_dbs,
+        plugin_root=self.plugin_root,
         telemetry_metrics=telemetry_metrics,
     )
     report = evaluator.evaluate_global(

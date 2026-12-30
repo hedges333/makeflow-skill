@@ -17,6 +17,7 @@ import urllib.parse
 from lib.config.defaults import DEFAULT_SCAR_AUTOMATION_EXPOSURE_THRESHOLD
 from lib.config.normalizers import _parse_positive_int
 from lib.scars.metadata import parse_json_list
+from lib.scars.sanitizer import is_bundled_pack_db_path, is_pack_db_path
 from lib.scars.schema import (
     ENFORCED_SCAR_LIFECYCLES,
     AUTOMATION_CROSSOVER_FORMULA,
@@ -25,10 +26,19 @@ from lib.scars.schema import (
     normalize_lifecycle,
 )
 
-_SQLITE_TIERS = frozenset({"bundled", "project", "user", "custom"})
+_SQLITE_TIERS = frozenset({
+    "bundled",
+    "pack-bundled",
+    "pack-local",
+    "project",
+    "user",
+    "custom",
+})
 VALID_GLOBAL_AUTOMATION_TIERS: Tuple[str, ...] = (
     "all",
     "bundled",
+    "pack-bundled",
+    "pack-local",
     "user",
     "project",
     "custom",
@@ -183,7 +193,7 @@ class AutomationCandidate:
     title: Descriptive scar title from SQLite metadata.
     category: Canonical domain category code (or empty string if unknown).
     source_tier: Effective storage tier (``project``, ``user``, ``custom``,
-      or ``bundled``).
+      ``pack-local``, ``pack-bundled``, or ``bundled``).
     lifecycle: Current operational lifecycle (``active`` or ``dormant``).
     languages: Normalized language tags associated with the scar.
     exposure_kind: How the scar entered the current session (``queried``,
@@ -202,8 +212,9 @@ class AutomationCandidate:
     crossover_formula: Canonical economic crossover formula (``D < N * C``).
     crossover_context: Concise Simple English ``D < N * C`` evaluation note.
     candidate_mechanisms: Ordered tuple of candidate ``EnforcementOption`` entries.
-    recommended_action_kind: ``local_automate`` for mutable local/user/custom tiers
-      or ``upstream_automation_proposal`` for read-only bundled scars.
+    recommended_action_kind: ``local_automate`` for mutable local/user/custom
+      tiers, ``pack_source_rebuild`` for local or private Scar Packs, or
+      ``upstream_automation_proposal`` for read-only bundled core or pack scars.
     recommended_action: Non-intrusive actionable next step in Simple English.
     db_path: Resolved SQLite database file path where the scar lives.
   """
@@ -607,6 +618,8 @@ def _infer_tier_from_db_path(
     user_db: Optional[str],
     bundled_db: Optional[str],
     fallback: str,
+    pack_databases: Sequence[str] = (),
+    plugin_root: Optional[str] = None,
 ) -> str:
   """Map a resolved SQLite database file path to its canonical source tier."""
   if not db_path:
@@ -618,6 +631,11 @@ def _infer_tier_from_db_path(
     return "user"
   if bundled_db and real_db == os.path.realpath(bundled_db):
     return "bundled"
+  if is_bundled_pack_db_path(db_path, plugin_root=plugin_root):
+    return "pack-bundled"
+  pack_real = {os.path.realpath(p) for p in pack_databases if p}
+  if real_db in pack_real or is_pack_db_path(db_path, plugin_root=plugin_root):
+    return "pack-local"
   return "custom"
 
 
@@ -625,9 +643,49 @@ def _build_recommended_action(
     scar_id: str,
     source_tier: str,
     db_path: str,
+    *,
+    plugin_root: Optional[str] = None,
 ) -> Tuple[str, str]:
   """Build non-intrusive tier-appropriate automation action guidance."""
-  if source_tier == "bundled":
+  eff_tier = str(source_tier or "").strip().lower()
+  if eff_tier == "custom" and is_pack_db_path(db_path, plugin_root=plugin_root):
+    eff_tier = (
+        "pack-bundled"
+        if is_bundled_pack_db_path(db_path, plugin_root=plugin_root)
+        else "pack-local"
+    )
+  if eff_tier == "pack-bundled":
+    pack_dir = os.path.dirname(db_path) if db_path else ""
+    pack_id = os.path.basename(pack_dir) if pack_dir else "<pack-id>"
+    return (
+        "upstream_automation_proposal",
+        (
+            f"Bundled Scar Pack scar {scar_id} (pack '{pack_id}') is read-only "
+            "locally. Check open issues for duplicates and ask for explicit "
+            "human confirmation (SCAR-PROC-0108) before proposing an upstream "
+            f"pack Semgrep rule or custom gate for packs/{pack_id}/ on "
+            "hedges333/makeflow-skill."
+        ),
+    )
+  if eff_tier == "pack-local":
+    pack_dir = os.path.dirname(db_path) if db_path else ""
+    pack_dir_hint = pack_dir or "packs/<id>"
+    scars_dir_hint = (
+        os.path.join(pack_dir, "scars") + "/"
+        if pack_dir
+        else "packs/<id>/scars/"
+    )
+    return (
+        "pack_source_rebuild",
+        (
+            f"Scar Pack scar {scar_id} compiles from source JSON under "
+            f"{scars_dir_hint} (do not mutate scars_registry.db directly). "
+            f"Update the scar JSON lifecycle and enforced_by fields under "
+            f"{scars_dir_hint} alongside your pack Semgrep rule or custom gate, "
+            f"then rebuild with 'python3 scripts/scar_pack.py build {pack_dir_hint}'."
+        ),
+    )
+  if eff_tier == "bundled":
     return (
         "upstream_automation_proposal",
         (
@@ -638,7 +696,7 @@ def _build_recommended_action(
             "on hedges333/makeflow-skill."
         ),
     )
-  if source_tier == "user":
+  if eff_tier == "user":
     return (
         "local_automate",
         (
@@ -649,7 +707,7 @@ def _build_recommended_action(
             "enforcement exists."
         ),
     )
-  if source_tier == "custom":
+  if eff_tier == "custom":
     db_hint = db_path or "<path>"
     return (
         "local_automate",
@@ -698,6 +756,8 @@ class SessionAutomationEvaluator:
       project_db: Optional[str] = None,
       user_db: Optional[str] = None,
       bundled_db: Optional[str] = None,
+      pack_databases: Optional[Sequence[str]] = None,
+      plugin_root: Optional[str] = None,
       telemetry_metrics: Optional[Mapping[Tuple[str, str], Mapping[str, Any]]] = None,
   ) -> None:
     """Initialize SessionAutomationEvaluator with injected read-only collaborators.
@@ -710,6 +770,10 @@ class SessionAutomationEvaluator:
       project_db: Optional project-local SQLite scar database path for tier labeling.
       user_db: Optional user-wide SQLite scar database path for tier labeling.
       bundled_db: Optional bundled SQLite scar database path for tier labeling.
+      pack_databases: Optional sequence of compiled Scar Pack SQLite registry
+        paths used to distinguish pack databases from custom databases.
+      plugin_root: Optional Makeflow plugin root directory override used to
+        distinguish bundled Makeflow packs from local or private packs.
       telemetry_metrics: Optional mapping from ``(scar_id, source_tier)`` to
         historical telemetry metric dictionaries containing ``runIds``,
         ``citedRunIds``, ``triggeredRunIds``, soak counts, and Axis 1 counts.
@@ -722,6 +786,10 @@ class SessionAutomationEvaluator:
     self.project_db = project_db
     self.user_db = user_db
     self.bundled_db = bundled_db
+    self.pack_databases: Tuple[str, ...] = (
+        tuple(pack_databases) if pack_databases else ()
+    )
+    self.plugin_root = plugin_root
     self.telemetry_metrics = telemetry_metrics or {}
 
   def _resolve_shadowed_metadata(
@@ -752,12 +820,62 @@ class SessionAutomationEvaluator:
   ) -> Mapping[str, Any]:
     """Find cumulative telemetry metrics for ``scar_id`` matching tier or fallback tier."""
     exact = self.telemetry_metrics.get((scar_id, source_tier))
+    legacy_bundled = (
+        self.telemetry_metrics.get((scar_id, "bundled"))
+        if source_tier in ("pack-bundled", "pack-local")
+        else None
+    )
+    if exact is not None and legacy_bundled is not None:
+      exact_runs = set(exact.get("runIds") or ())
+      legacy_runs = set(legacy_bundled.get("runIds") or ())
+      merged_runs = exact_runs | legacy_runs
+      merged_cited = set(exact.get("citedRunIds") or ()) | set(
+          legacy_bundled.get("citedRunIds") or ()
+      )
+      merged_triggered = set(exact.get("triggeredRunIds") or ()) | set(
+          legacy_bundled.get("triggeredRunIds") or ()
+      )
+      return {
+          "runIds": frozenset(merged_runs),
+          "citedRunIds": frozenset(merged_cited),
+          "triggeredRunIds": frozenset(merged_triggered),
+          "nExposed": (
+              len(merged_runs)
+              if merged_runs
+              else int(exact.get("nExposed", 0))
+              + int(legacy_bundled.get("nExposed", 0))
+          ),
+          "nCited": (
+              len(merged_cited)
+              if merged_cited
+              else int(exact.get("nCited", 0))
+              + int(legacy_bundled.get("nCited", 0))
+          ),
+          "nTriggered": (
+              len(merged_triggered)
+              if merged_triggered
+              else int(exact.get("nTriggered", 0))
+              + int(legacy_bundled.get("nTriggered", 0))
+          ),
+          "soakHealthy": int(exact.get("soakHealthy", 0))
+          + int(legacy_bundled.get("soakHealthy", 0)),
+          "soakHotfix": int(exact.get("soakHotfix", 0))
+          + int(legacy_bundled.get("soakHotfix", 0)),
+          "soakRollback": int(exact.get("soakRollback", 0))
+          + int(legacy_bundled.get("soakRollback", 0)),
+          "soakPending": int(exact.get("soakPending", 0))
+          + int(legacy_bundled.get("soakPending", 0)),
+          "axis1Regressions": int(exact.get("axis1Regressions", 0))
+          + int(legacy_bundled.get("axis1Regressions", 0)),
+      }
     if exact is not None:
       return exact
     if fallback_tier and fallback_tier != source_tier:
       alt = self.telemetry_metrics.get((scar_id, fallback_tier))
       if alt is not None:
         return alt
+    if legacy_bundled is not None:
+      return legacy_bundled
     return {}
 
   def _build_candidate(
@@ -798,7 +916,7 @@ class SessionAutomationEvaluator:
         source_tier=effective_tier,
     )
     action_kind, action_text = _build_recommended_action(
-        sid, effective_tier, db_path
+        sid, effective_tier, db_path, plugin_root=self.plugin_root
     )
     crossover_context = (
         f"Exposed in {n_exposed} session(s) and cited in {n_cited} "
@@ -905,6 +1023,8 @@ class SessionAutomationEvaluator:
           user_db=self.user_db,
           bundled_db=self.bundled_db,
           fallback=entry_tier,
+          pack_databases=self.pack_databases,
+          plugin_root=self.plugin_root,
       )
 
       cited_in_session = exposure_kind == "cited" or sid in cited_set
@@ -994,8 +1114,8 @@ class SessionAutomationEvaluator:
     without incrementing exposure counts for a synthetic active session.
 
     Args:
-      tier: SQLite tier filter (``all``, ``bundled``, ``user``, ``project``,
-        or ``custom``).
+      tier: SQLite tier filter (``all``, ``bundled``, ``pack-bundled``,
+        ``pack-local``, ``user``, ``project``, or ``custom``).
       min_cited: Non-negative minimum ``N_cited`` filter (default ``0``).
       sort_by: Ranking sort key (``exposed``, ``cited``, or ``regressions``).
 
@@ -1062,6 +1182,8 @@ class SessionAutomationEvaluator:
           user_db=self.user_db,
           bundled_db=self.bundled_db,
           fallback=fallback_tier,
+          pack_databases=self.pack_databases,
+          plugin_root=self.plugin_root,
       )
       if clean_tier != "all" and effective_tier != clean_tier:
         continue

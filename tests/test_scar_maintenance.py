@@ -2747,6 +2747,247 @@ class TestMaintainScarsCli(unittest.TestCase):
 
       self.assertFalse(os.path.exists(missing_db))
 
+  def test_automation_candidates_cli_supports_pack_tiers_and_safe_recommendations(
+      self,
+  ) -> None:
+    """GH-884: maintain_scars.py automation-candidates filters pack-bundled and pack-local with safe guidance."""
+    from lib.scars.telemetry import init_telemetry_db_schema
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      fake_plugin = os.path.join(tmp_dir, "plugin_root")
+      bundled_pack_dir = os.path.join(fake_plugin, "packs", "demo-bundled")
+      private_pack_dir = os.path.join(tmp_dir, "enterprise_packs", "acme")
+      ws_dir = os.path.join(tmp_dir, "workspace")
+      home_dir = os.path.join(tmp_dir, "home")
+      os.makedirs(bundled_pack_dir)
+      os.makedirs(private_pack_dir)
+      os.makedirs(os.path.join(ws_dir, ".workflow"))
+      os.makedirs(home_dir)
+
+      def _seed_pack(pdir: str, pid: str, sid: str, title: str) -> None:
+        with open(os.path.join(pdir, "pack.json"), "w", encoding="utf-8") as fh:
+          json.dump(
+              {
+                  "schemaVersion": 1,
+                  "id": pid,
+                  "name": f"Pack {pid}",
+                  "version": "1.0.0",
+                  "kind": "domain",
+                  "description": "Test pack.",
+                  "license": "MIT",
+                  "languages": ["python"],
+              },
+              fh,
+          )
+        conn = sqlite3.connect(os.path.join(pdir, "scars_registry.db"))
+        try:
+          init_scars_db_schema(conn)
+          conn.execute(
+              "INSERT INTO scars (id, title, category, languages, wound, trap, reflex, socratic_probe, lifecycle, active) "
+              "VALUES (?, ?, 'ARCH', '[\"python\"]', 'Wound.', 'Trap.', 'Reflex.', 'Probe?', 'active', 1)",
+              (sid, title),
+          )
+          conn.commit()
+        finally:
+          conn.close()
+
+      _seed_pack(bundled_pack_dir, "demo-bundled", "SCAR-PACK-DEMO-0001", "Bundled demo pack scar")
+      _seed_pack(private_pack_dir, "acme", "SCAR-PACK-ACME-0001", "Private enterprise pack scar")
+
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          "w",
+          encoding="utf-8",
+      ) as fh:
+        json.dump({"packs": {"paths": [private_pack_dir]}}, fh)
+
+      tel_db = os.path.join(tmp_dir, "scar_telemetry.db")
+      conn = sqlite3.connect(tel_db)
+      try:
+        init_telemetry_db_schema(conn)
+        for idx in (1, 2, 3):
+          rid = f"run-{idx}"
+          conn.execute(
+              "INSERT INTO ticket_runs (run_id, repo_fingerprint, ticket_id, makeflow_version, completed_at) "
+              "VALUES (?, 'fp', ?, '2.0.0', '2026-12-30T00:00:00Z')",
+              (rid, f"GH-{idx}"),
+          )
+          # Mix legacy 'bundled' rows and canonical pack tier rows
+          b_tier = "bundled" if idx == 1 else "pack-bundled"
+          p_tier = "bundled" if idx == 1 else "pack-local"
+          conn.execute(
+              "INSERT INTO scar_exposures (run_id, scar_id, source_tier, exposure_kind) VALUES (?, ?, ?, 'queried')",
+              (rid, "SCAR-PACK-DEMO-0001", b_tier),
+          )
+          conn.execute(
+              "INSERT INTO scar_exposures (run_id, scar_id, source_tier, exposure_kind) VALUES (?, ?, ?, 'queried')",
+              (rid, "SCAR-PACK-ACME-0001", p_tier),
+          )
+        conn.commit()
+      finally:
+        conn.close()
+
+      out_b, err_b = io.StringIO(), io.StringIO()
+      rc_b = MaintainScarsScript().execute(
+          [
+              "automation-candidates",
+              "--telemetry-db",
+              tel_db,
+              "--workspace",
+              ws_dir,
+              "--home",
+              home_dir,
+              "--plugin-root",
+              fake_plugin,
+              "--tier",
+              "pack-bundled",
+              "--format",
+              "json",
+          ],
+          stdout=out_b,
+          stderr=err_b,
+      )
+      self.assertEqual(rc_b, 0, msg=err_b.getvalue())
+      data_b = json.loads(out_b.getvalue())
+      self.assertEqual(
+          [c["scarId"] for c in data_b["automationCandidates"]],
+          ["SCAR-PACK-DEMO-0001"],
+      )
+      cand_b = data_b["automationCandidates"][0]
+      self.assertEqual(cand_b["sourceTier"], "pack-bundled")
+      self.assertEqual(cand_b["nExposed"], 3)
+      self.assertIn("SCAR-PROC-0108", cand_b["recommendedAction"])
+      self.assertNotIn("--tier custom", cand_b["recommendedAction"])
+
+      out_l, err_l = io.StringIO(), io.StringIO()
+      rc_l = MaintainScarsScript().execute(
+          [
+              "automation-candidates",
+              "--telemetry-db",
+              tel_db,
+              "--workspace",
+              ws_dir,
+              "--home",
+              home_dir,
+              "--plugin-root",
+              fake_plugin,
+              "--tier",
+              "pack-local",
+              "--format",
+              "json",
+          ],
+          stdout=out_l,
+          stderr=err_l,
+      )
+      self.assertEqual(rc_l, 0, msg=err_l.getvalue())
+      data_l = json.loads(out_l.getvalue())
+      self.assertEqual(
+          [c["scarId"] for c in data_l["automationCandidates"]],
+          ["SCAR-PACK-ACME-0001"],
+      )
+      cand_l = data_l["automationCandidates"][0]
+      self.assertEqual(cand_l["sourceTier"], "pack-local")
+      self.assertEqual(cand_l["nExposed"], 3)
+      self.assertIn("python3 scripts/scar_pack.py build", cand_l["recommendedAction"])
+      self.assertNotIn("--tier custom", cand_l["recommendedAction"])
+      self.assertNotIn("--custom-db", cand_l["recommendedAction"])
+
+  def test_automation_candidates_discovers_user_global_packs_without_workspace(
+      self,
+  ) -> None:
+    """GH-884 BLOCKER-2: automation-candidates resolves user-global packs.paths private packs when --workspace is omitted."""
+    from lib.config.agent_paths import AgentPathRegistry
+    from lib.scars.telemetry import init_telemetry_db_schema
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      fake_plugin = os.path.join(tmp_dir, "plugin_root")
+      private_pack_dir = os.path.join(tmp_dir, "enterprise_packs", "acme")
+      home_dir = os.path.join(tmp_dir, "home")
+      os.makedirs(fake_plugin)
+      os.makedirs(private_pack_dir)
+      os.makedirs(home_dir)
+
+      with open(os.path.join(private_pack_dir, "pack.json"), "w", encoding="utf-8") as fh:
+        json.dump(
+            {
+                "schemaVersion": 1,
+                "id": "acme",
+                "name": "Acme Pack",
+                "version": "1.0.0",
+                "kind": "domain",
+                "description": "Private user-global pack.",
+                "license": "MIT",
+                "languages": ["python"],
+            },
+            fh,
+        )
+      conn = sqlite3.connect(os.path.join(private_pack_dir, "scars_registry.db"))
+      try:
+        init_scars_db_schema(conn)
+        conn.execute(
+            "INSERT INTO scars (id, title, category, languages, wound, trap, reflex, socratic_probe, lifecycle, active) "
+            "VALUES ('SCAR-PACK-ACME-0001', 'User-global private pack scar', 'ARCH', '[\"python\"]', 'Wound.', 'Trap.', 'Reflex.', 'Probe?', 'active', 1)"
+        )
+        conn.commit()
+      finally:
+        conn.close()
+
+      user_cfg_path = AgentPathRegistry(home_dir=home_dir).get_profile("claude").global_config_path
+      os.makedirs(os.path.dirname(user_cfg_path), exist_ok=True)
+      with open(user_cfg_path, "w", encoding="utf-8") as fh:
+        json.dump({"packs": {"paths": [private_pack_dir]}}, fh)
+
+      tel_db = os.path.join(tmp_dir, "scar_telemetry.db")
+      tconn = sqlite3.connect(tel_db)
+      try:
+        init_telemetry_db_schema(tconn)
+        for idx in (1, 2, 3):
+          rid = f"ug-run-{idx}"
+          tconn.execute(
+              "INSERT INTO ticket_runs (run_id, repo_fingerprint, ticket_id, makeflow_version, completed_at) "
+              "VALUES (?, 'fp', ?, '2.0.0', '2026-12-30T00:00:00Z')",
+              (rid, f"GH-{idx}"),
+          )
+          tconn.execute(
+              "INSERT INTO scar_exposures (run_id, scar_id, source_tier, exposure_kind) VALUES (?, 'SCAR-PACK-ACME-0001', 'pack-local', 'queried')",
+              (rid,),
+          )
+        tconn.commit()
+      finally:
+        tconn.close()
+
+      out, err = io.StringIO(), io.StringIO()
+      rc = MaintainScarsScript().execute(
+          [
+              "automation-candidates",
+              "--telemetry-db",
+              tel_db,
+              "--agent",
+              "claude",
+              "--home",
+              home_dir,
+              "--plugin-root",
+              fake_plugin,
+              "--tier",
+              "pack-local",
+              "--format",
+              "json",
+          ],
+          stdout=out,
+          stderr=err,
+      )
+      self.assertEqual(rc, 0, msg=err.getvalue())
+      data = json.loads(out.getvalue())
+      self.assertEqual(
+          [c["scarId"] for c in data["automationCandidates"]],
+          ["SCAR-PACK-ACME-0001"],
+      )
+      self.assertEqual(data["automationCandidates"][0]["sourceTier"], "pack-local")
+      self.assertIn(
+          "python3 scripts/scar_pack.py build",
+          data["automationCandidates"][0]["recommendedAction"],
+      )
+
 
 if __name__ == "__main__":
   unittest.main()

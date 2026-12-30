@@ -657,6 +657,245 @@ class TestUpstreamSubmitAirlockAndFeedback(unittest.TestCase):
       self.assertEqual(row["axis1_regressions"], 0)
       self.assertEqual(row["axis3b_harness"], 0)
 
+  def test_bundled_export_allows_framework_and_verified_bundled_pack_ids_and_blocks_private_packs(
+      self,
+  ) -> None:
+    """GH-884: Allowlist permits SCAR-FW-* and verified bundled SCAR-PACK-* while blocking private packs."""
+    import sqlite3
+    from lib.scars.sanitizer import (
+        ALLOWED_TELEMETRY_TIERS,
+        build_sanitized_telemetry_export,
+        is_bundled_export_scar_id,
+        validate_telemetry_export_payload,
+    )
+    from lib.scars.schema import init_scars_db_schema
+
+    self.assertIn("pack-bundled", ALLOWED_TELEMETRY_TIERS)
+    self.assertNotIn("pack-local", ALLOWED_TELEMETRY_TIERS)
+
+    self.assertTrue(is_bundled_export_scar_id("SCAR-FW-REACT-STATE-0001"))
+    self.assertTrue(is_bundled_export_scar_id("SCAR-FW-NEXTJS-SSR-0002"))
+    self.assertTrue(is_bundled_export_scar_id("SCAR-PACK-CHROME-DEVTOOLS-0001"))
+    self.assertTrue(is_bundled_export_scar_id("SCAR-PACK-NIST-SSDF-AI-0001"))
+    self.assertTrue(is_bundled_export_scar_id("SCAR-PACK-TIGERSTYLE-0001"))
+
+    self.assertFalse(is_bundled_export_scar_id("SCAR-PACK-ACME-SECRET-0001"))
+    self.assertFalse(is_bundled_export_scar_id("SCAR-PACK-0001"))
+    self.assertFalse(is_bundled_export_scar_id("SCAR-FW-REACT-STATE-0001\nINJECT"))
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+      fake_plugin = os.path.join(tmp_root, "plugin_root")
+      bundled_pack_dir = os.path.join(fake_plugin, "packs", "demo-bundled")
+      private_pack_dir = os.path.join(tmp_root, "enterprise_packs", "acme")
+      os.makedirs(bundled_pack_dir)
+      os.makedirs(private_pack_dir)
+
+      def _seed_pack_db(db_path: str, scar_id: str) -> None:
+        conn = sqlite3.connect(db_path)
+        try:
+          init_scars_db_schema(conn)
+          conn.execute(
+              "INSERT INTO scars (id, title, category, wound, trap, reflex, socratic_probe) "
+              "VALUES (?, ?, ?, ?, ?, ?, ?)",
+              (scar_id, "Pack scar", "ARCH", "Wound.", "Trap.", "Reflex.", "Probe?"),
+          )
+          conn.commit()
+        finally:
+          conn.close()
+
+      _seed_pack_db(
+          os.path.join(bundled_pack_dir, "scars_registry.db"),
+          "SCAR-PACK-DEMO-BUNDLED-0001",
+      )
+      _seed_pack_db(
+          os.path.join(private_pack_dir, "scars_registry.db"),
+          "SCAR-PACK-ACME-PRIVATE-0001",
+      )
+      os.symlink(
+          private_pack_dir,
+          os.path.join(fake_plugin, "packs", "smuggled-symlink"),
+      )
+
+      self.assertTrue(
+          is_bundled_export_scar_id(
+              "SCAR-PACK-DEMO-BUNDLED-0001", plugin_root=fake_plugin
+          )
+      )
+      self.assertFalse(
+          is_bundled_export_scar_id(
+              "SCAR-PACK-ACME-PRIVATE-0001", plugin_root=fake_plugin
+          )
+      )
+
+      raw_stats = {
+          "scars": [
+              {
+                  "scarId": "SCAR-FW-REACT-STATE-0001",
+                  "sourceTier": "bundled",
+                  "nExposed": 4,
+                  "axis1Regressions": 1,
+                  "axis3bCount": 0,
+                  "soakHealthy": 3,
+                  "soakHotfix": 1,
+                  "soakRollback": 0,
+              },
+              {
+                  "scarId": "SCAR-PACK-DEMO-BUNDLED-0001",
+                  "sourceTier": "pack-bundled",
+                  "nExposed": 2,
+                  "axis1Regressions": 0,
+                  "axis3bCount": 0,
+                  "soakHealthy": 2,
+                  "soakHotfix": 0,
+                  "soakRollback": 0,
+              },
+              {
+                  "scarId": "SCAR-PACK-ACME-PRIVATE-0001",
+                  "sourceTier": "pack-local",
+                  "nExposed": 5,
+                  "axis1Regressions": 2,
+                  "axis3bCount": 0,
+                  "soakHealthy": 3,
+                  "soakHotfix": 2,
+                  "soakRollback": 0,
+              },
+              {
+                  "scarId": "SCAR-PACK-ACME-PRIVATE-0001",
+                  "sourceTier": "bundled",
+                  "nExposed": 1,
+                  "axis1Regressions": 0,
+                  "axis3bCount": 0,
+                  "soakHealthy": 1,
+                  "soakHotfix": 0,
+                  "soakRollback": 0,
+              },
+          ]
+      }
+      export = build_sanitized_telemetry_export(
+          raw_stats, makeflow_version="2.0.0", plugin_root=fake_plugin
+      )
+      self.assertEqual(
+          validate_telemetry_export_payload(export, plugin_root=fake_plugin), []
+      )
+      exported_pairs = {(r["scar_id"], r["source_tier"]) for r in export["scars"]}
+      self.assertEqual(
+          exported_pairs,
+          {
+              ("SCAR-FW-REACT-STATE-0001", "bundled"),
+              ("SCAR-PACK-DEMO-BUNDLED-0001", "pack-bundled"),
+          },
+      )
+
+      forged = {
+          "schemaVersion": 1,
+          "makeflow_version": "2.0.0",
+          "scars": [
+              {
+                  "scar_id": "SCAR-PACK-ACME-PRIVATE-0001",
+                  "source_tier": "pack-bundled",
+                  "n_exposed": 1,
+                  "axis1_regressions": 0,
+                  "axis3b_harness": 0,
+                  "soak_healthy": 1,
+                  "soak_hotfix": 0,
+                  "soak_rollback": 0,
+              }
+          ],
+      }
+      errs = validate_telemetry_export_payload(forged, plugin_root=fake_plugin)
+      self.assertTrue(errs, msg="Forged private pack export must fail validation")
+
+  def test_upstream_rule_contribution_rewrites_framework_and_pack_scar_ids(
+      self,
+  ) -> None:
+    """GH-884: prepare_upstream_semgrep_rule rewrites SCAR-FW-* and SCAR-PACK-* to SCAR-TBD."""
+    from lib.scars.rule_authoring import (
+        SemgrepRuleContribution,
+        prepare_upstream_semgrep_rule,
+    )
+
+    rule_yaml = (
+        "rules:\n"
+        "  - id: SCAR-FW-REACT-STATE-0001\n"
+        "    languages: [typescript]\n"
+        "    severity: ERROR\n"
+        "    message: Prevent stale state (SCAR-PACK-CHROME-DEVTOOLS-0001)\n"
+        "    pattern: setState($X)\n"
+        "    metadata:\n"
+        "      scar_id: SCAR-FW-REACT-STATE-0001\n"
+        "      license: MIT\n"
+    )
+    contrib = SemgrepRuleContribution(
+        rule_yaml=rule_yaml,
+        language="typescript",
+        positive_example="// triggers SCAR-FW-REACT-STATE-0001\nsetState(a);\n",
+        negative_example="// clean for SCAR-PACK-CHROME-DEVTOOLS-0001\nsetState((prev) => prev);\n",
+    )
+    prepared = prepare_upstream_semgrep_rule(contrib)
+    self.assertNotIn("SCAR-FW-REACT-STATE-0001", prepared["ruleYaml"])
+    self.assertNotIn("SCAR-PACK-CHROME-DEVTOOLS-0001", prepared["ruleYaml"])
+    self.assertIn("id: SCAR-TBD", prepared["ruleYaml"])
+    self.assertNotIn("SCAR-FW-REACT-STATE-0001", prepared["positiveExample"])
+    self.assertIn("SCAR-TBD", prepared["positiveExample"])
+    self.assertNotIn("SCAR-PACK-CHROME-DEVTOOLS-0001", prepared["negativeExample"])
+    self.assertIn("SCAR-TBD", prepared["negativeExample"])
+
+  def test_build_sanitized_telemetry_export_honors_plugin_root_override_on_store(
+      self,
+  ) -> None:
+    """GH-884 NBO-1: build_sanitized_telemetry_export applies plugin_root override when reading legacy bundled pack rows from a store."""
+    import sqlite3
+    from lib.scars.sanitizer import (
+        build_sanitized_telemetry_export,
+        validate_telemetry_export_payload,
+    )
+    from lib.scars.schema import init_scars_db_schema
+    from lib.scars.telemetry import ScarTelemetryStore, init_telemetry_db_schema
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+      fake_plugin = os.path.join(tmp_root, "plugin_root")
+      pack_dir = os.path.join(fake_plugin, "packs", "demo-bundled")
+      os.makedirs(pack_dir)
+      pconn = sqlite3.connect(os.path.join(pack_dir, "scars_registry.db"))
+      try:
+        init_scars_db_schema(pconn)
+        pconn.execute(
+            "INSERT INTO scars (id, title, category, wound, trap, reflex, socratic_probe) "
+            "VALUES ('SCAR-PACK-DEMO-BUNDLED-0001', 'Demo', 'ARCH', 'W.', 'T.', 'R.', 'P?')"
+        )
+        pconn.commit()
+      finally:
+        pconn.close()
+
+      tel_db = os.path.join(tmp_root, "scar_telemetry.db")
+      tconn = sqlite3.connect(tel_db)
+      try:
+        init_telemetry_db_schema(tconn)
+        tconn.execute(
+            "INSERT INTO ticket_runs (run_id, repo_fingerprint, ticket_id, makeflow_version, completed_at) "
+            "VALUES ('legacy-r1', 'fp', 'GH-1', '1.5.0', '2026-12-20T00:00:00Z')"
+        )
+        tconn.execute(
+            "INSERT INTO scar_exposures (run_id, scar_id, source_tier, exposure_kind) "
+            "VALUES ('legacy-r1', 'SCAR-PACK-DEMO-BUNDLED-0001', 'bundled', 'queried')"
+        )
+        tconn.commit()
+      finally:
+        tconn.close()
+
+      # Store constructed WITHOUT plugin_root, override supplied to export builder
+      store = ScarTelemetryStore(tel_db)
+      export = build_sanitized_telemetry_export(
+          store, makeflow_version="2.0.0", plugin_root=fake_plugin
+      )
+      self.assertEqual(
+          validate_telemetry_export_payload(export, plugin_root=fake_plugin), []
+      )
+      self.assertEqual(
+          {(r["scar_id"], r["source_tier"]) for r in export["scars"]},
+          {("SCAR-PACK-DEMO-BUNDLED-0001", "pack-bundled")},
+      )
+
 
 if __name__ == "__main__":
   unittest.main()

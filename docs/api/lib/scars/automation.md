@@ -41,7 +41,7 @@ Attributes:
   title: Descriptive scar title from SQLite metadata.
   category: Canonical domain category code (or empty string if unknown).
   source_tier: Effective storage tier (``project``, ``user``, ``custom``,
-    or ``bundled``).
+    ``pack-local``, ``pack-bundled``, or ``bundled``).
   lifecycle: Current operational lifecycle (``active`` or ``dormant``).
   languages: Normalized language tags associated with the scar.
   exposure_kind: How the scar entered the current session (``queried``,
@@ -60,8 +60,9 @@ Attributes:
   crossover_formula: Canonical economic crossover formula (``D < N * C``).
   crossover_context: Concise Simple English ``D < N * C`` evaluation note.
   candidate_mechanisms: Ordered tuple of candidate ``EnforcementOption`` entries.
-  recommended_action_kind: ``local_automate`` for mutable local/user/custom tiers
-    or ``upstream_automation_proposal`` for read-only bundled scars.
+  recommended_action_kind: ``local_automate`` for mutable local/user/custom
+    tiers, ``pack_source_rebuild`` for local or private Scar Packs, or
+    ``upstream_automation_proposal`` for read-only bundled core or pack scars.
   recommended_action: Non-intrusive actionable next step in Simple English.
   db_path: Resolved SQLite database file path where the scar lives.
 
@@ -102,7 +103,7 @@ Returns:
 
 Evaluates session-exposed non-enforced scars against cumulative telemetry.
 
-#### `SessionAutomationEvaluator.__init__(self, *, threshold: int = DEFAULT_SCAR_AUTOMATION_EXPOSURE_THRESHOLD, db_paths: Optional[Sequence[str]] = None, project_db: Optional[str] = None, user_db: Optional[str] = None, bundled_db: Optional[str] = None, telemetry_metrics: Optional[Mapping[Tuple[str, str], Mapping[str, Any]]] = None) -> None`
+#### `SessionAutomationEvaluator.__init__(self, *, threshold: int = DEFAULT_SCAR_AUTOMATION_EXPOSURE_THRESHOLD, db_paths: Optional[Sequence[str]] = None, project_db: Optional[str] = None, user_db: Optional[str] = None, bundled_db: Optional[str] = None, pack_databases: Optional[Sequence[str]] = None, plugin_root: Optional[str] = None, telemetry_metrics: Optional[Mapping[Tuple[str, str], Mapping[str, Any]]] = None) -> None`
 
 Initialize SessionAutomationEvaluator with injected read-only collaborators.
 
@@ -114,6 +115,10 @@ Args:
   project_db: Optional project-local SQLite scar database path for tier labeling.
   user_db: Optional user-wide SQLite scar database path for tier labeling.
   bundled_db: Optional bundled SQLite scar database path for tier labeling.
+  pack_databases: Optional sequence of compiled Scar Pack SQLite registry
+    paths used to distinguish pack databases from custom databases.
+  plugin_root: Optional Makeflow plugin root directory override used to
+    distinguish bundled Makeflow packs from local or private packs.
   telemetry_metrics: Optional mapping from ``(scar_id, source_tier)`` to
     historical telemetry metric dictionaries containing ``runIds``,
     ``citedRunIds``, ``triggeredRunIds``, soak counts, and Axis 1 counts.
@@ -147,8 +152,8 @@ inactive, and unresolved scars, and ``classify_enforcement_mechanisms()``
 without incrementing exposure counts for a synthetic active session.
 
 Args:
-  tier: SQLite tier filter (``all``, ``bundled``, ``user``, ``project``,
-    or ``custom``).
+  tier: SQLite tier filter (``all``, ``bundled``, ``pack-bundled``,
+    ``pack-local``, ``user``, ``project``, or ``custom``).
   min_cited: Non-negative minimum ``N_cited`` filter (default ``0``).
   sort_by: Ranking sort key (``exposed``, ``cited``, or ``regressions``).
 

@@ -47,7 +47,7 @@ VALID_RULE_STORAGE_TIERS: Tuple[str, ...] = ("project", "user", "custom")
 
 _SCAR_ID_RE = re.compile(r"\ASCAR-(?:[A-Z0-9]+-)+\d+\Z")
 _UPSTREAM_REPLACEABLE_SCAR_ID_RE = re.compile(
-    r"\bSCAR-(?:(?:LOCAL|USER|CUSTOM)-(?:[A-Z0-9]+-)*\d+|(?:LANG-[A-Z0-9]+-)?[A-Z0-9]+-\d{4,})\b",
+    r"\bSCAR-(?:(?:LOCAL|USER|CUSTOM)-(?:[A-Z0-9]+-)*\d+|PACK-(?:[A-Z0-9]+-)+\d{4,}|(?:(?:LANG|FW)-[A-Z0-9]+-)?[A-Z0-9]+-\d{4,})\b",
     re.IGNORECASE,
 )
 _TOP_LEVEL_RULES_RE = re.compile(r"(?m)^rules\s*:")

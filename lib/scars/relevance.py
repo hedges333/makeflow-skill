@@ -30,7 +30,7 @@ MAX_RELEVANCE_ENTRIES_PER_COMMENT = 500
 
 _FTS_TOKEN_RE = re.compile(r"[a-zA-Z0-9_\-]+")
 _SCAR_ID_TOKEN_RE = re.compile(
-    r"^scar-(?:(?:local|user|custom|lang-[a-z0-9]+)-)?[a-z0-9]+-\d+$",
+    r"\Ascar-(?:(?:local|user|custom)-(?:[a-z0-9]+-)*|pack-(?:[a-z0-9]+-)+|(?:(?:lang|fw)-[a-z0-9]+-)?[a-z0-9]+-)\d+\Z",
     re.IGNORECASE,
 )
 _SAFE_QUERY_TERM_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,48}$")

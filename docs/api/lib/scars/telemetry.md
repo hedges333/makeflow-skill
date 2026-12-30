@@ -18,12 +18,14 @@ consumer Git repositories.
 
 SQLite repository for user-local cross-repo scar telemetry (GH-394).
 
-#### `ScarTelemetryStore.__init__(self, db_path: str) -> None`
+#### `ScarTelemetryStore.__init__(self, db_path: str, *, plugin_root: Optional[str] = None) -> None`
 
 Initialize ScarTelemetryStore pointing at ``db_path``.
 
 Args:
   db_path: Filesystem path to ``scar_telemetry.db``.
+  plugin_root: Optional Makeflow plugin root directory override for bundled
+    Scar Pack verification and legacy tier classification.
 
 Raises:
   ValueError: If ``db_path`` is empty, contains null bytes, or is a directory.
@@ -157,8 +159,8 @@ callers can merge an active uningested session without double counting.
 
 Args:
   scar_ids: Optional sequence of scar IDs to filter results to.
-  tier: Tier filter (``core-md``, ``bundled``, ``user``, ``project``,
-    ``custom``, or ``all``).
+  tier: Tier filter (``core-md``, ``bundled``, ``pack-bundled``,
+    ``pack-local``, ``user``, ``project``, ``custom``, or ``all``).
 
 Returns:
   Mapping from ``(scar_id, source_tier)`` to cumulative telemetry metrics.
@@ -174,8 +176,8 @@ Reads ``scar_telemetry.db`` strictly in read-only mode (and returns clean
 zero counts when the database file does not exist yet).
 
 Args:
-  tier: Tier filter (``core-md``, ``bundled``, ``user``, ``project``,
-    ``custom``, or ``all``).
+  tier: Tier filter (``core-md``, ``bundled``, ``pack-bundled``,
+    ``pack-local``, ``user``, ``project``, ``custom``, or ``all``).
   known_scars_by_tier: Optional mapping of tier names to known scar IDs
     used to compute zero-exposure scars.
 
@@ -250,8 +252,9 @@ Args:
   bundled_db_override: Optional explicit bundled SQLite registry path.
 
 Returns:
-  Mapping from tier name (``core-md``, ``bundled``, ``user``, ``project``,
-  ``custom``) to sorted lists of uppercase scar IDs.
+  Mapping from tier name (``core-md``, ``bundled``, ``pack-bundled``,
+  ``pack-local``, ``user``, ``project``, ``custom``) to sorted lists of
+  uppercase scar IDs.
 
 ### `resolve_telemetry_db_path(*, telemetry_db: Optional[str] = None, agent: Optional[str] = None, home_dir: Optional[str] = None) -> str`
 

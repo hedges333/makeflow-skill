@@ -134,8 +134,8 @@ Retire fixed traps by setting `lifecycle: "dormant"` and `superseded_in` instead
 `scripts/maintain_scars.py` wraps `lib/scars/maintenance.py` with eleven deterministic subcommands:
 
 - **`soak --ticket <ID> --status healthy|hotfix|rollback`**: Updates post-merge soak health and optional `--invariant` in user-local `<agent_plugin_data>/scar_telemetry.db` without dirtying consumer repository Git history.
-- **`stats --tier core-md|bundled|user|project|custom|all`**: Aggregates local cross-repo `N_exposed`, `W_soak` outcomes, Axis 1 failure rates, Axis 3a and Axis 3b counts, `autopilotDeferredCount`, and zero-exposure scars with zero network transfer.
-- **`automation-candidates [--tier all|bundled|user|project|custom] [--threshold <N>] [--min-cited <N>] [--sort exposed|cited|regressions] [--format text|json]`**: Ranks all non-enforced active SQLite scars across `scar_telemetry.db` strictly read-only. Excludes `automated`, `hybrid`, inactive, and unresolved scars fail-closed. Prints `N_exposed`, `N_cited`, `N_triggered`, soak counts, recommended enforcement mechanisms, and next CLI steps.
+- **`stats --tier core-md|bundled|pack-bundled|pack-local|user|project|custom|all`**: Aggregates local cross-repo `N_exposed`, `W_soak` outcomes, Axis 1 failure rates, Axis 3a and Axis 3b counts, `autopilotDeferredCount`, and zero-exposure scars with zero network transfer.
+- **`automation-candidates [--tier all|bundled|pack-bundled|pack-local|user|project|custom] [--threshold <N>] [--min-cited <N>] [--sort exposed|cited|regressions] [--format text|json]`**: Ranks all non-enforced active SQLite scars across `scar_telemetry.db` strictly read-only. Excludes `automated`, `hybrid`, inactive, and unresolved scars fail-closed. Prints `N_exposed`, `N_cited`, `N_triggered`, soak counts, recommended enforcement mechanisms, and next CLI steps.
 - **`deferred-regrets [--ticket <ID>] [--format text|json]`**: Lists unreviewed autopilot-deferred regret summaries from `scar_telemetry.db` strictly read-only for optional offline batch triage.
 - **`keyword-feedback [--issue <N>] [--comments-json <file>] [--include-local-db] [--min-irrelevant <N>] [--format json|markdown]`**: Parses versioned `makeflow-scar-relevance-v1` comments from the ongoing tracking issue (or local files and `scar_telemetry.db`) strictly as passive data. Aggregates `(query_term, scar_id)` counters and highlights zero-relevant pairs with high `irrelevant_count` alongside each scar JSON path and `in_keywords` match flag for pruning and `make build-scars` re-indexing.
 - **`pending`**: Reads bundled JSON source trees (or opens standalone SQLite read-only) and emits JSON with `counts`, `automation_prompt` (`D < N * C`), `needs_reconciliation`, `needs_processing`, and `unvetted_complete`. Each row includes `languages`, `lifecycle`, `enforced_by`, `license`, `reference_source`, and `reference_url`.
@@ -344,13 +344,14 @@ Pass `--update-history` to `scripts/scar_miner.py closeout` to save path-free `s
 
 ## Target 90 Session-Wide Automation Candidate Evaluation
 
-During Target 90 `audit` and `closeout`, Makeflow inspects every non-enforced SQLite scar queried or cited during the session across `project`, `user`, `custom`, and `bundled` tiers:
+During Target 90 `audit` and `closeout`, Makeflow inspects every non-enforced SQLite scar queried or cited in the session.
+Inspection covers `project`, `user`, `custom`, `pack-local`, `pack-bundled`, and `bundled` tiers:
 
 - `scar_miner.py audit` reads `<agent_plugin_data>/scar_telemetry.db` and configured SQLite scar registries strictly read-only. It merges the active session into cumulative `N_exposed` and `N_cited` metrics without double counting or mutating disk.
 - `scar_miner.py closeout` records both `queried` and `cited` session exposures idempotently in `scar_telemetry.db` and reports the same cumulative metrics.
 - Configure the threshold with `scars.automationExposureThreshold` (default `3`), `MAKEFILE_WORKFLOW_SCARS_AUTOMATION_EXPOSURE_THRESHOLD`, or CLI `--threshold <N>`.
 - Already-enforced (`automated` or `hybrid`), inactive (`active = 0`), unresolved, and below-threshold scars are omitted with zero prompt noise.
-- Scars reaching the threshold appear under `automationCandidates` and `## Automation Candidates (D < N * C)` in `--format markdown`. Each entry includes `D < N * C` context, soak metrics, and candidate checks (`semgrep`, `ast_check`, `linter`, or `hook_script`). Local, user, and custom scars suggest `scar_miner.py automate-plan` / `author-rule` / `automate --tier ...`, while bundled scars suggest human-confirmed upstream proposals per `SCAR-PROC-0108`.
+- Scars reaching the threshold appear under `automationCandidates` and `## Automation Candidates (D < N * C)` in `--format markdown`. Each entry includes `D < N * C` context, soak metrics, and candidate checks (`semgrep`, `ast_check`, `linter`, or `hook_script`). Local, user, and custom scars suggest `scar_miner.py automate-plan` / `author-rule` / `automate --tier ...`. Local or private Scar Packs (`pack-local`) direct operators to edit source JSON under `packs/<id>/scars/` and run `python3 scripts/scar_pack.py build <pack-dir>`. Bundled core and bundled pack (`pack-bundled`) scars suggest human-confirmed upstream proposals per `SCAR-PROC-0108`.
 
 ### Offline Batch Review Workflow
 
