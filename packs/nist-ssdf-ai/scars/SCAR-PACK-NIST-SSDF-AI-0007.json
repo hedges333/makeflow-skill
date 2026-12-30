@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-NIST-SSDF-AI-0007",
+  "original_id": null,
+  "title": "Keep AI Provider API Keys Out of Source Files and Configuration Manifests",
+  "category": "AUTH",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring OpenAI, Anthropic, Hugging Face, or Google AI clients and YAML configs under NIST SP 800-218A PO.5, PS.1, and PW.6",
+  "wound": "Hardcoded model provider API tokens committed to source or YAML files leaked paid quotas and private fine-tuned models.",
+  "trap": "Developers paste temporary API keys into scripts or configs while prototyping prompts.",
+  "circuit_breaker": "Stop immediately if any source or config file contains a literal AI provider API key.",
+  "reflex": "Load AI provider credentials strictly from secret managers or runtime environment variables with scoped rotation.",
+  "socratic_probe": "Are all AI provider keys injected from runtime secrets instead of source or YAML literals? Could this commit leak provider tokens?",
+  "keywords": [
+    "hardcoded ai api key",
+    "openai anthropic secret leak",
+    "huggingface token exposure",
+    "llm provider credentials",
+    "secret manager ai client",
+    "api key source code"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices PO.5, PS.1, PW.6 (U.S. Government Public Domain, 17 U.S.C. 105)",
+  "reference_url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:rules/generic/hardcoded-ai-provider-api-key.yaml",
+  "active": 1,
+  "vetted": 1
+}

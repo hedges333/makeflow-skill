@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-NIST-SSDF-AI-0012",
+  "original_id": null,
+  "title": "Track AI Safety Incidents, Prompt Exploits, and Model Regressions With Permanent Guardrails",
+  "category": "TEST",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Responding to AI vulnerability reports, jailbreaks, data leaks, or model drift under NIST SP 800-218A RV.1, RV.2, and RV.3",
+  "wound": "Teams patched one prompt exploit verbally in system instructions without adding automated red-team regression cases or root-cause telemetry.",
+  "trap": "Engineers treat model misbehavior as one-off prompt tuning rather than a tracked vulnerability requiring recurring regression coverage.",
+  "circuit_breaker": "Stop before closing an AI safety incident lacking a reproducible regression test and root-cause boundary hardening.",
+  "reflex": "Convert every confirmed AI vulnerability or jailbreak into an automated evaluation case, tighten boundary controls, and update monitoring.",
+  "socratic_probe": "Does this AI vulnerability fix add a reproducible regression test to the evaluation suite? Have sibling prompts and tool boundaries been audited?",
+  "keywords": [
+    "ai vulnerability response",
+    "llm incident root cause",
+    "jailbreak regression guardrail",
+    "model drift monitoring",
+    "prompt exploit remediation",
+    "ssdf ai respond vulnerabilities"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices RV.1, RV.2, RV.3 (U.S. Government Public Domain, 17 U.S.C. 105)",
+  "reference_url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

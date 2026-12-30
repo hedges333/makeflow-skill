@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-NIST-SSDF-AI-0009",
+  "original_id": null,
+  "title": "Separate System Instructions From Untrusted Retrieved Context to Mitigate Prompt Injection",
+  "category": "SEC",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building RAG pipelines, system prompts, or agent workflows ingesting external documents under NIST SP 800-218A PW.1, PW.2, and PW.6",
+  "wound": "Concatenating untrusted documents directly into system instructions allowed indirect prompt injection to override safety rules and exfiltrate data.",
+  "trap": "Developers interpolate user text and retrieved snippets into one flat prompt string without role separation or output constraints.",
+  "circuit_breaker": "Stop if untrusted user or retrieved text is interpolated into privileged system instructions without boundary isolation.",
+  "reflex": "Isolate untrusted retrieved data in dedicated user or data roles, enforce minimal tool permissions, and test against indirect injection.",
+  "socratic_probe": "Are system instructions strictly separated from untrusted retrieved documents and user inputs? What prevents indirect prompt injection from triggering sensitive tools?",
+  "keywords": [
+    "prompt injection defense",
+    "indirect prompt injection rag",
+    "system prompt isolation",
+    "untrusted retrieved context",
+    "llm trust boundary",
+    "ai privilege separation"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices PW.1, PW.2, PW.6 (U.S. Government Public Domain, 17 U.S.C. 105)",
+  "reference_url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

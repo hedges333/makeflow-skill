@@ -71,6 +71,7 @@ Keep licensed institutional prose inside private packs hosted under `packs.paths
 | `IEC 62304` | Medical device software lifecycle processes | Record pack manifest SHA-256 digests and human waivers inside `approvals.json`. |
 | `HIPAA` | Protected health information (PHI) safeguards | Ban PHI logging in `rules/` and verify access boundaries in `critic_rubric.md`. |
 | `NIST SSDF` | Secure Software Development Framework (`SP 800-218`) | Bundled public-domain opt-in compliance pack at [`packs/nist-ssdf/`](../packs/nist-ssdf/pack.json). |
+| `NIST SSDF GenAI` | Generative AI and Foundation Models Profile (`SP 800-218A`) | Bundled public-domain opt-in companion pack at [`packs/nist-ssdf-ai/`](../packs/nist-ssdf-ai/pack.json). |
 | `PCI-DSS` | Payment card data handling and cryptography | Enforce secret redaction, TLS rules, and audit logging via strict packs. |
 
 ### Open Community Style and Security Guides
@@ -428,6 +429,43 @@ If you configure gates via `MAKEFLOW_OPENSSF_*` environment variables instead, f
     "scanner": "gitleaks",
     "requireScanner": false
   }
+}
+```
+
+---
+
+## 9. Bundled NIST SSDF GenAI (`SP 800-218A`) Companion Pack (`packs/nist-ssdf-ai/`)
+
+Makeflow bundles the optional public-domain companion pack [`packs/nist-ssdf-ai/`](../packs/nist-ssdf-ai/pack.json) inside `{plugin_root}/packs/`.
+All normative checks anchor on NIST SP 800-218A Final (July 26, 2024) for Generative AI and Dual-Use Foundation Models.
+Covered practice groups are `PO.1` to `PO.5`, `PS.1` to `PS.3`, `PW.1` to `PW.9` (including `PW.3` training data integrity), and `RV.1` to `RV.3`.
+Teams building or integrating AI models stack `nist-ssdf-ai` cleanly on top of `nist-ssdf` with zero rule ID, gate ID, or scar ID collisions:
+
+```bash
+python3 scripts/scar_pack.py enable nist-ssdf --scope project --enforcement strict
+python3 scripts/scar_pack.py enable nist-ssdf-ai --scope project --enforcement strict
+python3 scripts/scar_pack.py validate packs/nist-ssdf-ai --workspace .
+```
+
+The `nist-ssdf-ai` pack includes five components:
+
+1. **AI Security Semgrep YAML Rules (`rules/` + `rules/tests/`)**: Flags unsafe `torch.load`, pickle, and `numpy.load` model deserialization (`PS.1`, `PS.2`, `PW.4`). Flags unpinned remote model or dataset downloads (`PS.1`, `PW.3`, `PW.4`) and `trust_remote_code=True` (`PS.1`, `PW.4`, `PW.6`). Also flags hardcoded AI provider API keys (`PO.5`, `PS.1`, `PW.6`) and unvalidated model execution sinks (`PW.1`, `PW.2`, `PW.6`, `PW.9`).
+2. **Deterministic Model and Dataset Provenance Gate (`ssdf-ai-model-provenance`)**: Validates model pins, safe serialization formats, dataset licenses, and `PW.3` poisoning checks (`PS.1`, `PS.2`, `PW.3`, `PW.4`). Automatically validates present provenance manifests and enforces required manifests when enabled.
+3. **Optional Evaluation and Red-Team Receipt Gate (`ssdf-ai-eval-and-redteam-receipt`)**: Validates AI benchmark evaluation receipts (`PW.8`) and adversarial red-team safety receipts (`PW.8`, `RV.1`, `RV.2`). Enable it via `.workflow/ssdf_ai_gates.json` or allowlisted `MAKEFLOW_SSDF_AI_*` environment variables.
+4. **12 Compiled Public-Domain Scars (`SCAR-PACK-NIST-SSDF-AI-0001` through `0012`)**: Maps AI SDLC failure modes across `PO`, `PS`, `PW`, and `RV`. Records `PW.3` data integrity controls and NIST SP 800-218A provenance.
+5. **Target 40 Critic Rubric and Dual Watchlist**: Anchors AI traceability checks for dataset provenance, pinned models, inference boundaries, red-team coverage, acquirer vetting, and waivers. The watchlist tracks `https://csrc.nist.gov/pubs/sp/800/218a/final` and parent `https://csrc.nist.gov/pubs/sp/800/218/final` for `scripts/scar_pack.py check-freshness` and `scripts/doc_refs.py`.
+
+Enable required provenance, evaluation, and red-team receipt verification by adding `.workflow/ssdf_ai_gates.json`:
+
+```json
+{
+  "requireProvenanceManifest": true,
+  "provenanceManifestPath": "ai-provenance.json",
+  "requireEvalReceipt": true,
+  "evalReceiptPath": "ai-eval-receipt.json",
+  "requireRedTeamReceipt": true,
+  "redTeamReceiptPath": "ai-redteam-receipt.json",
+  "failOnHighRisk": true
 }
 ```
 

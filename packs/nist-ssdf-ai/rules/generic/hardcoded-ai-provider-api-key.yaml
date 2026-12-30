@@ -1,0 +1,14 @@
+rules:
+  - id: nist-ssdf-ai-hardcoded-provider-api-key
+    languages: [python, javascript, typescript, yaml, bash]
+    severity: ERROR
+    message: "NIST SP 800-218A (PO.5, PS.1, PW.6): Do not hardcode AI model provider API keys or Hub tokens in source code or configuration files. Load credentials from runtime secrets or environment variables."
+    pattern-regex: '(?:\bsk-(?:proj|svcacct|ant|live|test)-[A-Za-z0-9_-]{16,}|\bsk-[A-Za-z0-9]{32,}|\bhf_[A-Za-z0-9]{24,}|\bAIza[0-9A-Za-z_-]{35}|\b(?:OPENAI_API_KEY|ANTHROPIC_API_KEY|GEMINI_API_KEY|HF_TOKEN|HUGGING_FACE_HUB_TOKEN|MISTRAL_API_KEY|COHERE_API_KEY|DEEPSEEK_API_KEY)\s*(?:=|:)\s*([''"])(?!(?i:\s*(?:$|\$|%|\{|changeme|your[_-]|example|placeholder|redacted|replace[_-]|insert[_-]|null|none|todo|unset|op://|vault:|ssm:|arn:|secret://|env:)))[A-Za-z0-9._-]{12,}\1)'
+    metadata:
+      license: Public-Domain
+      standard: NIST SP 800-218A (2024)
+      practices:
+        - PO.5
+        - PS.1
+        - PW.6
+      scar_id: SCAR-PACK-NIST-SSDF-AI-0007

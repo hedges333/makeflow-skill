@@ -1,0 +1,35 @@
+rules:
+  - id: nist-ssdf-ai-unvalidated-tool-execution-sink
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: "NIST SP 800-218A (PW.1, PW.2, PW.6, PW.9): Do not pass untrusted LLM completions, prompt outputs, or tool-call payloads directly to eval, exec, os.system, or shell=True subprocess sinks."
+    pattern-sources:
+      - pattern: $CLIENT.chat.completions.create(...)
+      - pattern: $CLIENT.responses.create(...)
+      - pattern: $CLIENT.messages.create(...)
+      - pattern: $MODEL.generate_content(...)
+      - pattern: $MODEL.generate(...)
+      - pattern: $LLM.invoke(...)
+      - pattern: $TOOL_CALL.arguments
+      - pattern: $TOOL_CALL["arguments"]
+      - pattern: $MSG.tool_calls
+    pattern-sinks:
+      - pattern: eval(...)
+      - pattern: exec(...)
+      - pattern: os.system(...)
+      - pattern: os.popen(...)
+      - pattern: subprocess.run(..., shell=True, ...)
+      - pattern: subprocess.Popen(..., shell=True, ...)
+      - pattern: subprocess.call(..., shell=True, ...)
+      - pattern: subprocess.check_output(..., shell=True, ...)
+      - pattern: subprocess.check_call(..., shell=True, ...)
+    metadata:
+      license: Public-Domain
+      standard: NIST SP 800-218A (2024)
+      practices:
+        - PW.1
+        - PW.2
+        - PW.6
+        - PW.9
+      scar_id: SCAR-PACK-NIST-SSDF-AI-0008

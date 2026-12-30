@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-NIST-SSDF-AI-0011",
+  "original_id": null,
+  "title": "Vet Third-Party Foundation Models, LoRA Adapters, and Hosted APIs Before Acquisition",
+  "category": "DEP",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Adopting third-party checkpoints, community adapters, or hosted model endpoints under NIST SP 800-218A PO.1, PS.3, and PW.4",
+  "wound": "Adopting an unvetted community model introduced hidden backdoor behaviors, unclear data retention terms, and license conflicts.",
+  "trap": "Teams pull top-trending community weights or hosted endpoints without reviewing model cards, provenance, or data-handling terms.",
+  "circuit_breaker": "Stop before adopting a third-party model lacking documented provenance, license review, and security vetting.",
+  "reflex": "Verify model card lineage, artifact checksums, license compatibility, and provider data-retention policies before acquiring external AI components.",
+  "socratic_probe": "Have you verified provenance, artifact hashes, license terms, and data-retention controls for every external model or adapter?",
+  "keywords": [
+    "third party model vetting",
+    "acquirer model card review",
+    "lora adapter provenance",
+    "hosted llm api security",
+    "foundation model supply chain",
+    "ai component acquisition"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices PO.1, PS.3, PW.4 (U.S. Government Public Domain, 17 U.S.C. 105)",
+  "reference_url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

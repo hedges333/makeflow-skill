@@ -1,0 +1,66 @@
+rules:
+  - id: nist-ssdf-ai-unpinned-model-or-dataset-revision
+    languages: [python]
+    severity: ERROR
+    message: "NIST SP 800-218A (PS.1, PW.3, PW.4): Pin remote model, adapter, and dataset downloads to an immutable 40-character hex revision commit SHA."
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: $OBJ.from_pretrained(...)
+              - pattern: load_dataset(...)
+              - pattern: datasets.load_dataset(...)
+              - pattern: hf_hub_download(...)
+              - pattern: huggingface_hub.hf_hub_download(...)
+              - pattern: snapshot_download(...)
+              - pattern: huggingface_hub.snapshot_download(...)
+          - pattern-not: $OBJ.from_pretrained(..., revision=..., ...)
+          - pattern-not: $OBJ.from_pretrained(..., local_files_only=True, ...)
+          - pattern-not: load_dataset(..., revision=..., ...)
+          - pattern-not: datasets.load_dataset(..., revision=..., ...)
+          - pattern-not: hf_hub_download(..., revision=..., ...)
+          - pattern-not: hf_hub_download(..., local_files_only=True, ...)
+          - pattern-not: huggingface_hub.hf_hub_download(..., revision=..., ...)
+          - pattern-not: huggingface_hub.hf_hub_download(..., local_files_only=True, ...)
+          - pattern-not: snapshot_download(..., revision=..., ...)
+          - pattern-not: snapshot_download(..., local_files_only=True, ...)
+          - pattern-not: huggingface_hub.snapshot_download(..., revision=..., ...)
+          - pattern-not: huggingface_hub.snapshot_download(..., local_files_only=True, ...)
+      - patterns:
+          - pattern-either:
+              - pattern: $OBJ.from_pretrained(..., revision=None, ...)
+              - pattern: load_dataset(..., revision=None, ...)
+              - pattern: datasets.load_dataset(..., revision=None, ...)
+              - pattern: hf_hub_download(..., revision=None, ...)
+              - pattern: huggingface_hub.hf_hub_download(..., revision=None, ...)
+              - pattern: snapshot_download(..., revision=None, ...)
+              - pattern: huggingface_hub.snapshot_download(..., revision=None, ...)
+          - pattern-not: $OBJ.from_pretrained(..., local_files_only=True, ...)
+          - pattern-not: hf_hub_download(..., local_files_only=True, ...)
+          - pattern-not: huggingface_hub.hf_hub_download(..., local_files_only=True, ...)
+          - pattern-not: snapshot_download(..., local_files_only=True, ...)
+          - pattern-not: huggingface_hub.snapshot_download(..., local_files_only=True, ...)
+      - patterns:
+          - pattern-either:
+              - pattern: $OBJ.from_pretrained(..., revision="$REV", ...)
+              - pattern: load_dataset(..., revision="$REV", ...)
+              - pattern: datasets.load_dataset(..., revision="$REV", ...)
+              - pattern: hf_hub_download(..., revision="$REV", ...)
+              - pattern: huggingface_hub.hf_hub_download(..., revision="$REV", ...)
+              - pattern: snapshot_download(..., revision="$REV", ...)
+              - pattern: huggingface_hub.snapshot_download(..., revision="$REV", ...)
+          - pattern-not: $OBJ.from_pretrained(..., local_files_only=True, ...)
+          - pattern-not: hf_hub_download(..., local_files_only=True, ...)
+          - pattern-not: huggingface_hub.hf_hub_download(..., local_files_only=True, ...)
+          - pattern-not: snapshot_download(..., local_files_only=True, ...)
+          - pattern-not: huggingface_hub.snapshot_download(..., local_files_only=True, ...)
+          - metavariable-regex:
+              metavariable: $REV
+              regex: '(?s)\A(?![0-9a-fA-F]{40}\z).*\z'
+    metadata:
+      license: Public-Domain
+      standard: NIST SP 800-218A (2024)
+      practices:
+        - PS.1
+        - PW.3
+        - PW.4
+      scar_id: SCAR-PACK-NIST-SSDF-AI-0004

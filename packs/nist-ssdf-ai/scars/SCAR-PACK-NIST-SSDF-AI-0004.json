@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-NIST-SSDF-AI-0004",
+  "original_id": null,
+  "title": "Pin Remote Foundation Models, Adapters, and Datasets to Immutable Revision SHAs",
+  "category": "DEP",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Downloading remote model weights, LoRA adapters, or datasets with from_pretrained, load_dataset, or Hub APIs under NIST SP 800-218A PS.1, PS.2, and PW.4",
+  "wound": "Unpinned remote model downloads pulled altered upstream weights when a repository moved its main branch.",
+  "trap": "Developers pass only a repository identifier or floating tag assuming remote weights never change silently.",
+  "circuit_breaker": "Stop if any remote from_pretrained, load_dataset, or Hub download omits a 40-character hex commit SHA.",
+  "reflex": "Pin every remote model, adapter, and dataset call to an immutable 40-character hex revision commit SHA.",
+  "socratic_probe": "Does every remote model and dataset download specify an immutable 40-character commit SHA? Could a moved upstream tag swap model weights?",
+  "keywords": [
+    "pin model revision sha",
+    "from_pretrained revision commit",
+    "huggingface hub pinning",
+    "immutable model weights",
+    "dataset commit hash",
+    "unpinned remote model download"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices PS.1, PS.2, PW.4 (U.S. Government Public Domain, 17 U.S.C. 105)",
+  "reference_url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:rules/python/unpinned-model-or-dataset-revision.yaml",
+  "active": 1,
+  "vetted": 1
+}

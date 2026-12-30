@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-NIST-SSDF-AI-0002",
+  "original_id": null,
+  "title": "Isolate AI Training, Fine-Tuning, and Inference Runners From Ambient Secrets",
+  "category": "SEC",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring AI training clusters, fine-tuning pipelines, or inference services under NIST SP 800-218A PO.3 and PO.5",
+  "wound": "Shared training or inference workers exposed ambient cloud credentials to untrusted dataset scripts and model plugins.",
+  "trap": "Operators run model training, evaluation, and deployment inside one privileged environment with broad credentials.",
+  "circuit_breaker": "Stop if a training or inference runner inherits unrelated production secrets or unrestricted egress.",
+  "reflex": "Isolate training, evaluation, and inference environments with scoped least-privilege credentials and monitored egress.",
+  "socratic_probe": "Are training, fine-tuning, and inference workers isolated from unrelated production secrets? Could a poisoned script exfiltrate ambient credentials?",
+  "keywords": [
+    "ai training environment isolation",
+    "inference runner secrets",
+    "fine tuning cluster security",
+    "model pipeline least privilege",
+    "ambient credentials mlops",
+    "ssdf ai toolchain protection"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices PO.3, PO.5 (U.S. Government Public Domain, 17 U.S.C. 105)",
+  "reference_url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
