@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NODEJS-OBS-0001",
+  "original_id": null,
+  "title": "Synchronous `console.log()` Logging Blocking Event Loops and Dropping Correlation Metadata",
+  "category": "OBS",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Instrumenting production Node.js HTTP services and background workers for structured observability",
+  "wound": "High-frequency `console.log()` calls block stdout writes and degrade p99 latency. They also omit structured JSON fields, secret redaction, and request correlation IDs.",
+  "trap": "Teams leave ad-hoc `console.log` statements across route handlers instead of injecting a structured JSON logger with redaction rules.",
+  "circuit_breaker": "If production handlers emit high-volume `console.log` lines or log raw auth headers, halt and use structured logging.",
+  "reflex": "Inject a low-overhead structured JSON logger such as `pino` with explicit secret redaction paths and `AsyncLocalStorage` request correlation IDs.",
+  "socratic_probe": "Do production handlers log structured JSON with secret redaction and request IDs instead of raw `console.log`? Will you halt if raw secrets or blocking logs remain?",
+  "keywords": [
+    "nodejs pino structured json logging production",
+    "nodejs logger redact authorization header cookies",
+    "nodejs request correlation id logging middleware",
+    "nodejs high throughput async stdout logger",
+    "nodejs fastify logger configuration observability",
+    "nodejs child logger request context bindings",
+    "nodejs production observability json log format",
+    "nodejs express pino http request logging",
+    "nodejs structured async json logger node",
+    "nodejs pino redact sensitive header fields",
+    "nodejs async local storage log correlation",
+    "nodejs production logging performance node"
+  ],
+  "license": "MIT",
+  "reference_source": "Pino Logger Repository (pinojs/pino)",
+  "reference_url": "https://github.com/pinojs/pino",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

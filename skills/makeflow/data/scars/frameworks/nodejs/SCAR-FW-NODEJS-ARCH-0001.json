@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-FW-NODEJS-ARCH-0001",
+  "original_id": null,
+  "title": "Relative ESM Imports Omitting Explicit File Extensions and Directory Indexes",
+  "category": "ARCH",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [
+    "ERR_MODULE_NOT_FOUND",
+    "ERR_UNSUPPORTED_DIR_IMPORT"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring relative ES module imports in Node.js packages using \"type\": \"module\" or .mjs files",
+  "wound": "Omitting file extensions or importing bare directory paths in Node.js ES modules throws `ERR_MODULE_NOT_FOUND` or `ERR_UNSUPPORTED_DIR_IMPORT` at runtime. Code that passes bundlers stops under native `node`.",
+  "trap": "Developers write extensionless relative imports like `./utils` from CommonJS or bundler habits and skip executing compiled ESM artifacts directly in Node.js.",
+  "circuit_breaker": "If a Node.js ESM file imports a relative path without an explicit extension, halt and add it.",
+  "reflex": "Write explicit `.js`, `.mjs`, or `.cjs` extensions and full index filenames on every relative ESM import. Verify compiled entrypoints directly with `node`.",
+  "socratic_probe": "Does every relative ESM import specify an explicit extension and filename? If an extension is missing, will you halt and add it?",
+  "keywords": [
+    "nodejs esm relative import file extension",
+    "nodejs package json type module imports",
+    "nodejs mjs directory index resolution",
+    "nodejs native es module specifier path",
+    "nodejs compile typescript nodenext js extension",
+    "nodejs migrate commonjs require to esm import",
+    "nodejs esm index js explicit import path",
+    "nodejs runtime native module loader specifier",
+    "nodejs type module relative path import",
+    "nodejs esm explicit extension resolution rule",
+    "nodejs package json module entry import",
+    "nodejs javascript native esm file path"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Core Documentation (ECMAScript Modules)",
+  "reference_url": "https://github.com/nodejs/node/blob/main/doc/api/esm.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

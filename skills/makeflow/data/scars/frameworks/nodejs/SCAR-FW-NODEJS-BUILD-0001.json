@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-FW-NODEJS-BUILD-0001",
+  "original_id": null,
+  "title": "Loading Top-Level Await ES Modules Synchronously via `require(esm)`",
+  "category": "BUILD",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [
+    "ERR_REQUIRE_ASYNC_MODULE"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Loading ES modules from CommonJS code using Node.js 22.12+ synchronous `require(esm)` support",
+  "wound": "Node.js 22.12+ allows `require()` on synchronous ES module graphs, but throws `ERR_REQUIRE_ASYNC_MODULE` whenever the module or any transitive import contains top-level `await`.",
+  "trap": "Developers assume Node.js `require(esm)` works on all ES modules and add top-level `await` inside shared library initialization.",
+  "circuit_breaker": "If a CommonJS caller uses `require()` on an ESM module with top-level `await`, halt and refactor.",
+  "reflex": "Keep ESM packages consumed via `require()` free of top-level `await`, or load async ESM entrypoints through dynamic `import()`.",
+  "socratic_probe": "Does the required ESM graph contain top-level `await`? If CommonJS loads an async ESM module, will you halt and use `import()`?",
+  "keywords": [
+    "nodejs 22 require esm synchronous graph",
+    "nodejs commonjs load es module interop",
+    "nodejs top level await library initialization",
+    "nodejs dynamic import async module loader",
+    "nodejs dual module consumer require esm",
+    "nodejs esm package compatibility commonjs caller",
+    "nodejs cjs to esm migration strategy",
+    "nodejs synchronous module graph initialization",
+    "nodejs 22 commonjs esm interoperability",
+    "nodejs avoid top level await library",
+    "nodejs async module dynamic import loader",
+    "nodejs node 22 require es module"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Core Documentation (Modules: CommonJS and require(esm))",
+  "reference_url": "https://github.com/nodejs/node/blob/main/doc/api/modules.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applies_versions": ">=22.12.0"
+}

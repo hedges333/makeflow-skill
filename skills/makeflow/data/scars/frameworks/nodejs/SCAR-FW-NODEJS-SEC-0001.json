@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-FW-NODEJS-SEC-0001",
+  "original_id": null,
+  "title": "Disabling TLS Verification Process-Wide via `NODE_TLS_REJECT_UNAUTHORIZED=0`",
+  "category": "SEC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [
+    "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+    "DEPTH_ZERO_SELF_SIGNED_CERT"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Connecting Node.js clients or database drivers to internal HTTPS or TLS endpoints with private CAs",
+  "wound": "Setting `NODE_TLS_REJECT_UNAUTHORIZED=0` or `rejectUnauthorized: false` disables certificate validation across TLS sockets, exposing tokens, webhooks, and database traffic to man-in-the-middle interception.",
+  "trap": "Developers disable certificate verification to bypass self-signed corporate or staging certificates and ship that flag into production configs.",
+  "circuit_breaker": "If code or configuration sets `NODE_TLS_REJECT_UNAUTHORIZED=0` or `rejectUnauthorized: false`, halt immediately.",
+  "reflex": "Supply trusted private CA bundles via `NODE_EXTRA_CA_CERTS` or explicit `tls` `ca` options while keeping `rejectUnauthorized: true`.",
+  "socratic_probe": "Does any config or client disable TLS verification via `NODE_TLS_REJECT_UNAUTHORIZED=0` or `rejectUnauthorized: false`? Will you halt and configure `NODE_EXTRA_CA_CERTS`?",
+  "keywords": [
+    "nodejs NODE_EXTRA_CA_CERTS custom ca bundle",
+    "nodejs tls certificate verification https agent",
+    "nodejs corporate proxy private root ca",
+    "nodejs database ssl ca certificate config",
+    "nodejs undici tls connect options ca",
+    "nodejs internal mtls client certificate setup",
+    "nodejs self signed ca trust store",
+    "nodejs https request ca pem configuration",
+    "nodejs custom root certificate tls node",
+    "nodejs private ca bundle https client",
+    "nodejs tls rejectUnauthorized certificate validation",
+    "nodejs corporate ca NODE_EXTRA_CA_CERTS env"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Core Documentation (TLS and NODE_EXTRA_CA_CERTS)",
+  "reference_url": "https://github.com/nodejs/node/blob/main/doc/api/cli.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

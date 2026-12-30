@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-FW-NODEJS-DEP-0001",
+  "original_id": null,
+  "title": "Misordered Conditional Keys Inside `package.json` `exports` Blocking ESM or Types",
+  "category": "DEP",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [
+    "ERR_PACKAGE_PATH_NOT_EXPORTED",
+    "ERR_REQUIRE_ESM"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring conditional `exports` maps in Node.js library `package.json` manifests",
+  "wound": "Node.js evaluates `package.json` `exports` keys strictly in declaration order. Placing `default` before `import` or `require`, or putting `types` last, resolves the wrong entrypoint or drops declarations.",
+  "trap": "Developers sort `exports` keys alphabetically or place `default` first assuming Node.js picks the most specific key automatically.",
+  "circuit_breaker": "If `default` precedes specific keys or `types` is not first in `exports`, halt and reorder keys.",
+  "reflex": "Order every `exports` branch from most specific to least specific with `types` first, then `import` or `require`, and `default` last.",
+  "socratic_probe": "Does every `package.json` `exports` branch place `types` first and `default` last? If `default` appears early, will you halt and reorder keys?",
+  "keywords": [
+    "nodejs package json conditional exports order",
+    "nodejs dual package exports import require default",
+    "nodejs library subpath exports types first",
+    "nodejs configure package json entrypoints",
+    "nodejs conditional exports resolution priority",
+    "nodejs publish npm package exports field",
+    "nodejs subpath patterns exports manifest",
+    "nodejs typescript declarations exports condition",
+    "nodejs package json exports resolution order",
+    "nodejs dual esm cjs exports map",
+    "nodejs node exports types condition first",
+    "nodejs npm library exports default last"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Core Documentation (Packages Conditional Exports)",
+  "reference_url": "https://github.com/nodejs/node/blob/main/doc/api/packages.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

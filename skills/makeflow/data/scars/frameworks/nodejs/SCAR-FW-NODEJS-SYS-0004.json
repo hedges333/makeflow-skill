@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NODEJS-SYS-0004",
+  "original_id": null,
+  "title": "Unthrottled `node:cluster` Worker Respawn Loops and Unshared Worker Memory",
+  "category": "SYS",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Scaling Node.js across CPU cores using `node:cluster`",
+  "wound": "Calling `cluster.fork()` unconditionally inside `'exit'` spins a tight restart storm when startup config breaks, and assuming workers share module globals corrupts counters and WebSocket rooms.",
+  "trap": "Developers copy basic `cluster.on('exit', () => cluster.fork())` snippets without restart backoff, worker caps, or externalized state.",
+  "circuit_breaker": "If `cluster.on('exit')` forks immediately without backoff or startup-loop limits, halt and add throttling.",
+  "reflex": "Cap cluster workers to CPU quotas and throttle restarts with bounded backoff. Store shared state outside worker memory.",
+  "socratic_probe": "Does `node:cluster` cap worker count, throttle respawns with backoff, and avoid shared module state? Will you halt if `'exit'` forks unconditionally?",
+  "keywords": [
+    "nodejs cluster fork worker cpu scaling",
+    "nodejs cluster primary worker lifecycle restart",
+    "nodejs multi process horizontal scaling cluster",
+    "nodejs cluster worker exit backoff strategy",
+    "nodejs os availableParallelism worker count",
+    "nodejs cluster shared state redis adapter",
+    "nodejs multi core http server cluster",
+    "nodejs worker respawn circuit limit",
+    "nodejs cluster module worker management",
+    "nodejs primary process fork worker backoff",
+    "nodejs cluster worker graceful restart strategy",
+    "nodejs node cluster cpu quota scaling"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Core Documentation (cluster)",
+  "reference_url": "https://github.com/nodejs/node/blob/main/doc/api/cluster.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

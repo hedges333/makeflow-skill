@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-FW-NODEJS-TEST-0002",
+  "original_id": null,
+  "title": "Unrestored `undici.MockAgent` Global Dispatcher or `node:test` `mock.timers` Bleeding Across Tests",
+  "category": "TEST",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Stubbing outbound `fetch()` via `undici.MockAgent` or freezing clocks via `node:test` `mock.timers`",
+  "wound": "Calling `setGlobalDispatcher(mockAgent)` or `mock.timers.enable()` mutates global Node.js runtime state. Skipping cleanup leaves later tests hitting stale HTTP mocks or frozen `setTimeout` clocks.",
+  "trap": "Developers enable global `undici` mocks or fake timers inside a test body without saving and restoring the prior dispatcher in teardown.",
+  "circuit_breaker": "If a test installs global `undici` mocks or `mock.timers` without teardown restore, halt and add `t.after()` cleanup.",
+  "reflex": "Save `getGlobalDispatcher()` before `setGlobalDispatcher(mockAgent)`, call `await mockAgent.close()` and restore the prior dispatcher in `t.after()`, and reset `mock.timers` in teardown.",
+  "socratic_probe": "Does teardown restore the original `undici` global dispatcher and reset `mock.timers` after every test? Will you halt if global mocks remain active?",
+  "keywords": [
+    "nodejs undici MockAgent setGlobalDispatcher restore",
+    "nodejs node test mock timers reset teardown",
+    "nodejs stub global fetch hermetic unit test",
+    "nodejs getGlobalDispatcher afterEach cleanup",
+    "nodejs fake timers setTimeout deterministic test",
+    "nodejs undici intercept outbound api tests",
+    "nodejs mock clock date timer isolation",
+    "nodejs restore global fetch dispatcher teardown",
+    "nodejs undici mock agent test cleanup",
+    "nodejs node test mock timers cleanup",
+    "nodejs isolate global fetch mocks tests",
+    "nodejs deterministic timer mock reset teardown"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Undici Repository (nodejs/undici MockAgent)",
+  "reference_url": "https://github.com/nodejs/undici",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

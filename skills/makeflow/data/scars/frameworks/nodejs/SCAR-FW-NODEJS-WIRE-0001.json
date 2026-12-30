@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NODEJS-WIRE-0001",
+  "original_id": null,
+  "title": "Default `objectMode: true` Stream `highWaterMark` Buffering Sixteen Unbounded Objects",
+  "category": "WIRE",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building Node.js `Transform` or `Writable` pipelines with `objectMode: true` over large records",
+  "wound": "Node.js `objectMode` streams default to `highWaterMark: 16` objects regardless of byte weight. Buffering sixteen multi-megabyte parsed records per stage multiplies heap usage across pipeline stages.",
+  "trap": "Developers assume Node.js stream `highWaterMark` enforces a 16 KB byte budget even after enabling `objectMode: true`.",
+  "circuit_breaker": "If an `objectMode: true` stream carries large payloads with default `highWaterMark`, halt and lower the bound.",
+  "reflex": "Set an explicit low `highWaterMark` (such as `1` to `4`) on every `objectMode: true` stream handling large objects.",
+  "socratic_probe": "Does each `objectMode: true` stream declare an explicit low `highWaterMark` matching object size? Will you halt and bound buffered object count?",
+  "keywords": [
+    "nodejs stream objectMode highWaterMark sizing",
+    "nodejs transform stream large json records",
+    "nodejs tune object stream buffer count",
+    "nodejs pipeline memory budget objectMode",
+    "nodejs writable objectMode constructor options",
+    "nodejs etl csv json object stream",
+    "nodejs readable objectMode batch processing",
+    "nodejs custom transform stream options",
+    "nodejs objectMode stream backpressure limit",
+    "nodejs streaming database rows objectMode",
+    "nodejs large record transform pipeline node",
+    "nodejs highWaterMark object count tuning"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Core Documentation (stream Buffering and objectMode)",
+  "reference_url": "https://github.com/nodejs/node/blob/main/doc/api/stream.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

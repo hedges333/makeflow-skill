@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-FW-NODEJS-NET-0001",
+  "original_id": null,
+  "title": "Node.js `server.keepAliveTimeout` Shorter Than Load Balancer Idle Timeout Causing 502 Resets",
+  "category": "NET",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [
+    "ECONNRESET"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Deploying Node.js `http.Server`, Express, Fastify, or Koa services behind ALB, Nginx, or Envoy proxies",
+  "wound": "Node.js defaults `server.keepAliveTimeout` to 5 seconds while reverse proxies hold idle pools for 60 seconds. Node closes the socket mid-request, producing intermittent 502 responses under load.",
+  "trap": "Teams leave default `http.Server` timeouts unchanged because local direct requests without a reverse proxy never race connection reuse.",
+  "circuit_breaker": "If a proxied Node.js server leaves `keepAliveTimeout` below the proxy idle timeout, halt and raise both timeouts.",
+  "reflex": "Set `server.keepAliveTimeout` above the proxy idle timeout (for example 65000 ms for 60s). Set `server.headersTimeout` strictly higher than `keepAliveTimeout`.",
+  "socratic_probe": "Does `server.keepAliveTimeout` exceed the upstream proxy idle timeout with `headersTimeout` set higher? Will you halt and align server timeouts?",
+  "keywords": [
+    "nodejs http server keepAliveTimeout headersTimeout",
+    "nodejs alb nginx reverse proxy keepalive",
+    "nodejs configure http server timeout settings",
+    "nodejs express fastify koa server timeouts",
+    "nodejs persistent connection idle timeout tuning",
+    "nodejs envoy ingress backend keepalive timeout",
+    "nodejs aws load balancer http server",
+    "nodejs http server production socket configuration",
+    "nodejs reverse proxy keep alive alignment",
+    "nodejs http keepAliveTimeout headersTimeout order",
+    "nodejs nginx upstream node keepalive settings",
+    "nodejs http server socket timeout config"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Core Documentation (http.Server.keepAliveTimeout and headersTimeout)",
+  "reference_url": "https://github.com/nodejs/node/blob/main/doc/api/http.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

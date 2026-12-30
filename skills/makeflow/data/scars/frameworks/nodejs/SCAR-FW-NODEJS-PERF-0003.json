@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-FW-NODEJS-PERF-0003",
+  "original_id": null,
+  "title": "Pinning Shared 8 KB `Buffer` Pool Slabs via Long-Lived `.subarray()` Views",
+  "category": "PERF",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Retaining small binary slices parsed from Node.js `Buffer` instances inside caches or long-lived objects",
+  "wound": "Small `Buffer` allocations share an underlying 8 KB `ArrayBuffer` slab. Storing a 16-byte `.subarray()` view in a long-lived cache pins the entire 8 KB parent slab in heap memory.",
+  "trap": "Developers call `buf.subarray(start, end)` to save bytes in a cache, unaware that the view retains `buf.buffer`.",
+  "circuit_breaker": "If long-lived state stores a `Buffer.subarray()` slice from a larger slab, halt and copy the slice.",
+  "reflex": "Copy small slices retained in caches or maps using `Buffer.from(buf.subarray(start, end))` or `Uint8Array.prototype.slice()` so the parent slab frees promptly.",
+  "socratic_probe": "Do long-lived caches store `Buffer.subarray()` slices pointing into 8 KB parent slabs? Will you halt and copy detached bytes?",
+  "keywords": [
+    "nodejs buffer subarray slice arraybuffer slab",
+    "nodejs buffer poolSize memory retention",
+    "nodejs copy small binary slice cache",
+    "nodejs uint8array detach parent buffer",
+    "nodejs parse binary protocol buffer views",
+    "nodejs buffer byteOffset byteLength copy",
+    "nodejs retain token bytes from buffer",
+    "nodejs binary parser cache storage",
+    "nodejs buffer from subarray detached copy",
+    "nodejs buffer slab allocation 8kb pool",
+    "nodejs small binary slice heap retention",
+    "nodejs cache binary header bytes node"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Core Documentation (Buffer and Buffer.poolSize)",
+  "reference_url": "https://github.com/nodejs/node/blob/main/doc/api/buffer.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

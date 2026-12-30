@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-FW-NODEJS-NET-0005",
+  "original_id": null,
+  "title": "Instantiating Per-Request `undici.Agent` or `http.Agent` Pools Exhausting Sockets",
+  "category": "NET",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [
+    "EMFILE",
+    "EADDRNOTAVAIL"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Making outbound HTTP calls in Node.js services with `undici` or `node:http` / `node:https`",
+  "wound": "Creating a new `undici.Agent` or `http.Agent` inside every request handler opens unshared keep-alive pools, exhausting file descriptors and ephemeral TCP ports under sustained traffic.",
+  "trap": "Developers construct custom TLS or timeout HTTP agents inside helper functions called on every request instead of injecting one shared client.",
+  "circuit_breaker": "If a request handler constructs `new undici.Agent()` or `new http.Agent()` per call, halt and hoist it.",
+  "reflex": "Share one bounded `undici.Agent` or `http.Agent` per service with explicit `connections` and timeouts. Close or destroy it during shutdown.",
+  "socratic_probe": "Does outbound HTTP reuse one bounded shared `Agent` closed during shutdown? If an agent is allocated per request, will you halt and hoist it?",
+  "keywords": [
+    "nodejs undici agent connection pool reuse",
+    "nodejs http agent keepAlive maxSockets",
+    "nodejs outbound http client lifecycle shutdown",
+    "nodejs shared fetch dispatcher undici pool",
+    "nodejs configure connectTimeout headersTimeout undici",
+    "nodejs https agent custom tls pool",
+    "nodejs service client dependency injection pool",
+    "nodejs ephemeral port reuse outbound requests",
+    "nodejs undici pool connections timeout config",
+    "nodejs shared http client agent singleton",
+    "nodejs outbound api connection pooling node",
+    "nodejs close undici agent graceful shutdown"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Undici Repository (nodejs/undici Agent Docs)",
+  "reference_url": "https://github.com/nodejs/undici",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

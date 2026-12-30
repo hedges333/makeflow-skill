@@ -332,6 +332,7 @@ POLYGLOT_COMPANION_LANGUAGES: Mapping[str, Tuple[str, ...]] = MappingProxyType({
 
 FRAMEWORK_GUIDE_BY_KEY: Mapping[str, str] = MappingProxyType({
     "nextjs": "skills/makeflow/references/frameworks/nextjs.md",
+    "nodejs": "skills/makeflow/references/frameworks/nodejs.md",
     "react": "skills/makeflow/references/frameworks/react.md",
 })
 

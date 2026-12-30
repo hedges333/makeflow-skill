@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-FW-NODEJS-NET-0006",
+  "original_id": null,
+  "title": "Uncached `dns.lookup()` Calls Under High Outbound Concurrency Saturating Libuv Threads",
+  "category": "NET",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [
+    "EAI_AGAIN"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building high-concurrency Node.js outbound HTTP clients, proxies, or scrapers resolving many hostnames",
+  "wound": "Node.js defaults socket hostname resolution to `dns.lookup()`, which executes blocking OS `getaddrinfo()` on the four-thread libuv pool. Slow resolvers stall every DNS, file, and crypto operation concurrently.",
+  "trap": "Engineers assume `dns.lookup()` performs non-blocking async UDP queries like `dns.resolve4()` or caches DNS TTLs automatically.",
+  "circuit_breaker": "If a high-QPS outbound client calls uncached `dns.lookup()` without keep-alive pooling, halt and add pooling or caching.",
+  "reflex": "Reuse HTTP keep-alive pools and add TTL-bounded DNS caching. Keep `dns.lookup` versus `dns.resolve*` trade-offs explicit.",
+  "socratic_probe": "Does high-concurrency outbound networking reuse keep-alive pools or TTL-bounded DNS caching? Will you halt if uncached `dns.lookup()` saturates libuv?",
+  "keywords": [
+    "nodejs dns lookup vs dns resolve4",
+    "nodejs getaddrinfo libuv threadpool concurrency",
+    "nodejs outbound http keepalive dns cache",
+    "nodejs custom lookup function http agent",
+    "nodejs c-ares asynchronous dns resolver",
+    "nodejs hostname resolution high concurrency client",
+    "nodejs undici connect lookup dns caching",
+    "nodejs kubernetes nodelocal dnscache node",
+    "nodejs dns lookup libuv thread contention",
+    "nodejs outbound client hostname resolution caching",
+    "nodejs dns promises resolve4 async query",
+    "nodejs high throughput http dns strategy"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Core Documentation (dns Implementation Considerations)",
+  "reference_url": "https://github.com/nodejs/node/blob/main/doc/api/dns.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

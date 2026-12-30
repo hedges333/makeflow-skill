@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-FW-NODEJS-ARCH-0002",
+  "original_id": null,
+  "title": "Referencing CommonJS `__dirname`, `__filename`, or `require` Inside Native ES Modules",
+  "category": "ARCH",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [
+    "ReferenceError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Resolving local file paths or loading JSON and CommonJS modules inside Node.js ES modules",
+  "wound": "Native Node.js ES modules omit CommonJS wrapper globals `__dirname`, `__filename`, and `require`. Accessing them throws `ReferenceError` at module execution time.",
+  "trap": "Developers copy CommonJS path resolution snippets into `\"type\": \"module\"` or `.mjs` files assuming Node.js injects wrapper globals everywhere.",
+  "circuit_breaker": "If a native ES module references `__dirname`, `__filename`, or global `require`, halt and replace it.",
+  "reflex": "Use `import.meta.dirname` and `import.meta.filename` on Node.js 20.11+ or derive paths via `fileURLToPath(import.meta.url)`. Use `createRequire(import.meta.url)` for CommonJS interop.",
+  "socratic_probe": "Does any native ES module read `__dirname`, `__filename`, or bare `require`? Will you halt and switch to `import.meta` or `createRequire`?",
+  "keywords": [
+    "nodejs esm import meta dirname filename",
+    "nodejs fileURLToPath import meta url",
+    "nodejs createRequire load commonjs json",
+    "nodejs es module local asset path",
+    "nodejs resolve sibling config file esm",
+    "nodejs esm migration path helper",
+    "nodejs load json file inside es module",
+    "nodejs module directory path without commonjs",
+    "nodejs import meta url path resolve",
+    "nodejs esm read sibling asset file",
+    "nodejs node module createRequire helper",
+    "nodejs import meta dirname node 20"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Core Documentation (ECMAScript Modules)",
+  "reference_url": "https://github.com/nodejs/node/blob/main/doc/api/esm.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NODEJS-ASYNC-0001",
+  "original_id": null,
+  "title": "Losing `AsyncLocalStorage` Request Context Across Custom Callback Queues and Pools",
+  "category": "ASYNC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Propagating request IDs, tenant scope, or traces via `node:async_hooks` `AsyncLocalStorage`",
+  "wound": "Calling `AsyncLocalStorage.getStore()` returns `undefined` or a stale peer store after passing callbacks through custom in-memory queues, legacy connection pools, or manual event dispatchers.",
+  "trap": "Developers assume `AsyncLocalStorage` preserves request context automatically across user-space callback arrays and third-party callback pools.",
+  "circuit_breaker": "If a custom queue or pool invokes deferred callbacks without `AsyncResource.bind()` or `AsyncLocalStorage.snapshot()`, halt and bind context.",
+  "reflex": "Bind deferred user-space callbacks with `AsyncResource.bind()` or `AsyncLocalStorage.snapshot()` and use `als.run()` instead of `als.enterWith()`.",
+  "socratic_probe": "Do custom queues or pools invoke callbacks without `AsyncResource.bind()` or `AsyncLocalStorage.snapshot()`? Will you halt and bind async context?",
+  "keywords": [
+    "nodejs AsyncLocalStorage request context propagation",
+    "nodejs AsyncResource bind callback queue",
+    "nodejs AsyncLocalStorage snapshot run correlation id",
+    "nodejs trace tenant context across async",
+    "nodejs async_hooks request scoped store",
+    "nodejs propagate request id middleware logger",
+    "nodejs AsyncLocalStorage run vs enterWith",
+    "nodejs preserve context custom task pool",
+    "nodejs async hooks request tracing store",
+    "nodejs request scoped logger AsyncLocalStorage",
+    "nodejs bind deferred callback AsyncResource",
+    "nodejs multi tenant request context node"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Core Documentation (async_context and AsyncLocalStorage)",
+  "reference_url": "https://github.com/nodejs/node/blob/main/doc/api/async_context.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

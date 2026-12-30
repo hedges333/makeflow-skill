@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-FW-NODEJS-API-0002",
+  "original_id": null,
+  "title": "Calling `res.send()` or `res.json()` Without Returning Inside Route Branches",
+  "category": "API",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [
+    "ERR_HTTP_HEADERS_SENT"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Returning early responses inside Node.js `http`, Express, or Koa route handlers and guards",
+  "wound": "Calling `res.status(401).json(...)` without `return` continues executing the rest of the handler. Subsequent writes trigger `ERR_HTTP_HEADERS_SENT` and can execute privileged mutations after rejecting auth.",
+  "trap": "Developers treat `res.send()` or `res.end()` as control-flow termination like `return` or `throw`.",
+  "circuit_breaker": "If an early branch calls `res.send()`, `res.json()`, or `res.end()` without returning, halt and add `return`.",
+  "reflex": "Prefix every early response call (`return res.status(...).json(...)`) with `return` and check `res.headersSent` before writing fallback responses.",
+  "socratic_probe": "Does every early `res.send()` or `res.json()` branch return immediately? If execution continues after sending headers, will you halt and add `return`?",
+  "keywords": [
+    "nodejs express early return res json",
+    "nodejs http response res end headersSent",
+    "nodejs guard clause middleware return response",
+    "nodejs express route authorization early exit",
+    "nodejs send http status response control flow",
+    "nodejs express validation branch response return",
+    "nodejs serverresponse writeHead end guard",
+    "nodejs middleware auth check short circuit",
+    "nodejs express route handler early return",
+    "nodejs http response single write flow",
+    "nodejs express res status json return",
+    "nodejs route guard clause return response"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Core Documentation (http.ServerResponse)",
+  "reference_url": "https://github.com/nodejs/node/blob/main/doc/api/http.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

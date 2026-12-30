@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NODEJS-API-0001",
+  "original_id": null,
+  "title": "Express Fallback Middleware Omitting the Four-Argument Signature `(err, req, res, next)`",
+  "category": "API",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Registering centralized Express exception middleware",
+  "wound": "Express inspects `fn.length === 4` to detect exception-handling middleware. Removing the unused fourth `next` parameter turns it into normal middleware and exposes Express default HTML stack responses.",
+  "trap": "Linters flag unused `next` parameters, prompting developers to delete the fourth argument from `(err, req, res, next)`.",
+  "circuit_breaker": "If an Express exception middleware function declares fewer than four parameters, halt and restore `next`.",
+  "reflex": "Keep all four parameters `(err, req, res, _next)` on Express exception middleware and register it after all routes.",
+  "socratic_probe": "Does every Express exception middleware keep all four parameters and register after routes? If `next` was removed, will you halt and restore it?",
+  "keywords": [
+    "nodejs express centralized exception middleware four arguments",
+    "nodejs express next parameter arity registration",
+    "nodejs express custom json response handler",
+    "nodejs express middleware registration order routes",
+    "nodejs eslint unused next express middleware",
+    "nodejs express final route fallback handler",
+    "nodejs express global api response formatter",
+    "nodejs express middleware function length four",
+    "nodejs express four parameter middleware signature",
+    "nodejs express centralized api handler mount",
+    "nodejs express router terminal middleware order",
+    "nodejs express custom status response middleware"
+  ],
+  "license": "MIT",
+  "reference_source": "Express Core Repository (expressjs/express Router Layer)",
+  "reference_url": "https://github.com/expressjs/express",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

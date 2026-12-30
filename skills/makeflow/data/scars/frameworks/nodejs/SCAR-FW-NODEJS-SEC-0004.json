@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NODEJS-SEC-0004",
+  "original_id": null,
+  "title": "Treating `node:vm` Contexts as a Security Sandbox for Untrusted User Code",
+  "category": "SEC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Evaluating user-supplied plugins, formulas, templates, or scripts in Node.js",
+  "wound": "Node.js `node:vm` runs inside the same V8 process and offers zero security isolation. Untrusted scripts traverse prototype chains (`this.constructor.constructor('return process')()`) to gain full host shell access.",
+  "trap": "Developers assume `vm.runInNewContext()` creates a secure sandbox because the API accepts a fresh context object and timeout.",
+  "circuit_breaker": "If untrusted user code executes inside `node:vm`, halt immediately and switch to OS-level isolation.",
+  "reflex": "Never execute untrusted code in `node:vm`. Use a safe declarative expression parser or isolate execution inside separate unprivileged containers or hardened sandboxes.",
+  "socratic_probe": "Does any path pass untrusted user expressions or scripts into `node:vm`? Will you halt and switch to a safe parser or OS sandbox?",
+  "keywords": [
+    "nodejs node vm runInNewContext execution",
+    "nodejs evaluate user script plugin isolation",
+    "nodejs dynamic expression parser safe alternative",
+    "nodejs untrusted code container isolate execution",
+    "nodejs vm module security boundary",
+    "nodejs user formula template engine evaluation",
+    "nodejs plugin execution isolation architecture",
+    "nodejs run custom user rules engine",
+    "nodejs safe alternative to vm module",
+    "nodejs isolate untrusted javascript execution",
+    "nodejs container sandbox untrusted scripts node",
+    "nodejs declarative expression evaluator node"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Core Documentation (vm Security Warning)",
+  "reference_url": "https://github.com/nodejs/node/blob/main/doc/api/vm.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

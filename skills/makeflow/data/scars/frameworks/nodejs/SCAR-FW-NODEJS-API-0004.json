@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NODEJS-API-0004",
+  "original_id": null,
+  "title": "Koa Middleware Invoking `next()` Without `await` Detaching Downstream Route Execution",
+  "category": "API",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing onion-model async middleware in Koa applications",
+  "wound": "Calling `next()` without `await` or `return` lets the outer Koa middleware resolve early. Koa flushes a 404 response before downstream async routes assign `ctx.body` and bypasses outer `try/catch` blocks.",
+  "trap": "Developers used to Express callback `next()` call Koa `next()` as a fire-and-forget statement instead of awaiting its Promise.",
+  "circuit_breaker": "If any Koa middleware calls `next()` without `await` or `return`, halt and await it.",
+  "reflex": "Always `await next()` (or `return next()`) inside every Koa middleware so downstream routes and exception boundaries complete inside the onion lifecycle.",
+  "socratic_probe": "Does every Koa middleware `await next()` or `return next()`? If `next()` runs detached, will you halt and await it?",
+  "keywords": [
+    "nodejs koa middleware await next onion",
+    "nodejs koa ctx body async composition",
+    "nodejs koa cascading middleware response lifecycle",
+    "nodejs koa central try catch middleware",
+    "nodejs koa router async handler chain",
+    "nodejs koa timing logging middleware wrapper",
+    "nodejs koa app use async ctx next",
+    "nodejs koa response header post processing",
+    "nodejs koa onion middleware await chain",
+    "nodejs koa async route downstream execution",
+    "nodejs koa middleware return next promise",
+    "nodejs koa request pipeline composition"
+  ],
+  "license": "MIT",
+  "reference_source": "Koa Core Repository (koajs/koa Guide)",
+  "reference_url": "https://github.com/koajs/koa/blob/master/docs/guide.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

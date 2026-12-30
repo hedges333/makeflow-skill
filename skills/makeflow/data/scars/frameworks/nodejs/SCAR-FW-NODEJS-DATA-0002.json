@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NODEJS-DATA-0002",
+  "original_id": null,
+  "title": "Reading a Node.js `Readable` Stream After Flowing Mode Starts or Consuming It Twice",
+  "category": "DATA",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Forwarding, inspecting, or teeing Node.js `Readable` HTTP request or file streams across middleware",
+  "wound": "Attaching a `'data'` listener or calling `.resume()` starts flowing mode immediately. Late downstream consumers miss earlier chunks, and reading an already-consumed stream yields empty data.",
+  "trap": "Middleware logs or hashes a request stream synchronously and assumes the downstream route handler can still read the full body.",
+  "circuit_breaker": "If two handlers consume the same `Readable` stream without teeing or buffering, halt and split the stream.",
+  "reflex": "Tee a shared `Readable` into `PassThrough` branches before resuming, or buffer a bounded body once and pass that buffer downstream.",
+  "socratic_probe": "Do multiple handlers read the same `Readable` stream after flowing mode begins? Will you halt and tee or buffer the stream?",
+  "keywords": [
+    "nodejs readable stream flowing paused mode",
+    "nodejs tee stream PassThrough multiple consumers",
+    "nodejs middleware inspect request body stream",
+    "nodejs attach stream listeners before resume",
+    "nodejs readable stream single consumption",
+    "nodejs hash and upload stream simultaneously",
+    "nodejs webhook raw body verification stream",
+    "nodejs duplicate readable stream branch",
+    "nodejs http request body stream reading",
+    "nodejs readable stream pause resume lifecycle",
+    "nodejs passthrough stream clone consumer",
+    "nodejs middleware request payload buffering"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Core Documentation (stream Readable Modes)",
+  "reference_url": "https://github.com/nodejs/node/blob/main/doc/api/stream.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

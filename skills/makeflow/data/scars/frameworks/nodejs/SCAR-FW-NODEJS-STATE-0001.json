@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NODEJS-STATE-0001",
+  "original_id": null,
+  "title": "Using Default In-Memory Process Stores for Sessions or Rate Limits Across Workers",
+  "category": "STATE",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring user sessions, OAuth state, or API rate limiters in Node.js HTTP services",
+  "wound": "Default in-memory session and rate-limit stores grow heap usage without bounds. They split state across `node:cluster` workers or replicas, breaking logins and rate limits.",
+  "trap": "Developers keep default in-memory middleware stores from getting-started tutorials when moving services to multi-instance production.",
+  "circuit_breaker": "If production Node.js sessions or rate limiters use default in-memory process maps, halt and wire a shared store.",
+  "reflex": "Back production sessions, OAuth nonces, and rate limiters with an external TTL-bounded store such as Redis or a shared database.",
+  "socratic_probe": "Do production sessions and rate limiters use a shared TTL-bounded external store instead of process memory? Will you halt if default memory stores remain?",
+  "keywords": [
+    "nodejs express session redis store production",
+    "nodejs distributed rate limit redis cluster",
+    "nodejs multi replica session persistence",
+    "nodejs horizontal scaling stateless http server",
+    "nodejs oauth state store shared cache",
+    "nodejs express session memorystore replacement",
+    "nodejs fastify session store configuration",
+    "nodejs api throttle backing store architecture",
+    "nodejs redis session store multi worker",
+    "nodejs stateless node api session storage",
+    "nodejs express rate limiter redis store",
+    "nodejs production cluster shared session backend"
+  ],
+  "license": "MIT",
+  "reference_source": "Express Core Repository (expressjs/session Store Architecture)",
+  "reference_url": "https://github.com/expressjs/session",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
