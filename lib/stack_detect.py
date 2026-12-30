@@ -1145,7 +1145,7 @@ class StackDetector:
       pack_discoverer: Optional callable returning installed ``DiscoveredPack``
         entries for hermetic testing.
       include_user_mcp_config: When True, also inspects the active agent's
-        user-global MCP configuration file.
+        user-global MCP configuration files.
       mcp_detector: Optional preconfigured ``McpConfigDetector`` collaborator.
     """
     self.repo_root = os.path.abspath(repo_root)
@@ -1334,7 +1334,7 @@ def detect_stack(
     agent: Optional active agent override for pack and MCP discovery.
     pack_discoverer: Optional callable returning installed packs for testing.
     include_user_mcp_config: When True, also inspects the active agent's
-      user-global MCP configuration file.
+      user-global MCP configuration files.
     mcp_detector: Optional preconfigured ``McpConfigDetector`` collaborator.
 
   Returns:
@@ -1402,7 +1402,7 @@ class DetectStackScript(BaseScript):
         action="store_true",
         help=(
             "Opt in to inspecting the active agent's user-global MCP "
-            "configuration file (off by default for deterministic runs)."
+            "configuration files (off by default for deterministic runs)."
         ),
     )
     ns = parser.parse_args(args)

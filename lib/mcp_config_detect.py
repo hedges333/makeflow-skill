@@ -608,7 +608,7 @@ class McpConfigDetector:
     Args:
       repo_root: Path to the target Git repository root.
       include_user_mcp_config: When True, also inspects the active agent's
-        user-global MCP config path resolved from ``lib/config/agent_paths.py``.
+        user-global MCP config paths resolved from ``lib/config/agent_paths.py``.
       home_dir: Optional home directory override for hermetic testing.
       agent: Optional active agent override for user-global config lookup.
     """
@@ -677,28 +677,38 @@ class McpConfigDetector:
       server_sources: Dict[str, Set[str]],
       inferred_apps: Set[str],
   ) -> None:
-    """Inspects the active agent's user-global MCP config file if present."""
+    """Inspects all existing user-global MCP config files for the active agent."""
     try:
       registry = AgentPathRegistry(home_dir=self._home_dir)
       profile = registry.get_profile(self._agent)
     except (ValueError, OSError):
       return
 
-    user_cfg_path = profile.mcp_config_path
-    if not user_cfg_path or not os.path.isfile(user_cfg_path):
-      return
-    text = _read_bounded_utf8(user_cfg_path)
-    if text is None:
-      return
+    candidate_paths: Tuple[str, ...] = profile.mcp_config_paths
+    if not candidate_paths and profile.mcp_config_path:
+      candidate_paths = (profile.mcp_config_path,)
 
-    try:
-      rel_under_home = os.path.relpath(user_cfg_path, registry.home_dir)
-      rel_posix = rel_under_home.replace("\\", "/")
-      source_label = f"~/{rel_posix}"
-    except ValueError:
-      source_label = f"~/{os.path.basename(user_cfg_path)}"
+    seen_paths: Set[str] = set()
+    for user_cfg_path in candidate_paths:
+      if not user_cfg_path or not os.path.isfile(user_cfg_path):
+        continue
+      real_cfg_path = os.path.realpath(user_cfg_path)
+      if real_cfg_path in seen_paths:
+        continue
+      seen_paths.add(real_cfg_path)
 
-    for canonical_id, app in _parse_mcp_config_text(user_cfg_path, text):
-      server_sources[canonical_id].add(source_label)
-      if app is not None:
-        inferred_apps.add(app)
+      text = _read_bounded_utf8(user_cfg_path)
+      if text is None:
+        continue
+
+      try:
+        rel_under_home = os.path.relpath(user_cfg_path, registry.home_dir)
+        rel_posix = rel_under_home.replace("\\", "/")
+        source_label = f"~/{rel_posix}"
+      except ValueError:
+        source_label = f"~/{os.path.basename(user_cfg_path)}"
+
+      for canonical_id, app in _parse_mcp_config_text(user_cfg_path, text):
+        server_sources[canonical_id].add(source_label)
+        if app is not None:
+          inferred_apps.add(app)

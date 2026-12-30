@@ -1500,6 +1500,248 @@ class TestMcpConfigDetector(unittest.TestCase):
       ):
         self.assertNotIn(forbidden, rendered)
 
+  def test_claude_multi_path_user_global_mcp_discovery_and_dedup(self) -> None:
+    """Merges ~/.claude/settings.json and ~/.claude.json without leaking secrets or project entries (GH-861)."""
+    import io
+    import json
+    from unittest import mock
+    from lib.stack_detect import DetectStackScript
+
+    with (
+        tempfile.TemporaryDirectory() as tmp_dir,
+        tempfile.TemporaryDirectory() as fake_home,
+    ):
+      subprocess.run(
+          ["git", "init", "-q"],
+          cwd=tmp_dir,
+          check=True,
+          capture_output=True,
+      )
+      _write_files(tmp_dir, {"README.md": "# Empty project\n"})
+      _write_files(
+          fake_home,
+          {
+              ".claude/settings.json": json.dumps({
+                  "mcpServers": {
+                      "blender": {
+                          "command": "uvx",
+                          "args": ["blender-mcp"],
+                          "env": {"BLENDER_TOKEN": "CLAUDE_SETTINGS_SECRET_1"},
+                      },
+                      "k8s": {
+                          "command": "npx",
+                          "args": ["-y", "kubernetes-mcp-server"],
+                          "env": {"KUBE_TOKEN": "CLAUDE_KUBE_SECRET_2"},
+                      },
+                  }
+              }),
+              ".claude.json": json.dumps({
+                  "mcpServers": {
+                      "blender-dup": {
+                          "command": "uvx",
+                          "args": ["blender-mcp"],
+                          "env": {"BLENDER_TOKEN": "CLAUDE_JSON_SECRET_3"},
+                      },
+                      "tf": {
+                          "command": "terraform-mcp-server",
+                          "headers": {
+                              "Authorization": "Bearer CLAUDE_HEADER_SECRET_4"
+                          },
+                      },
+                  },
+                  "projects": {
+                      "/unrelated/other-repo": {
+                          "mcpServers": {
+                              "godot": {
+                                  "command": "uvx",
+                                  "args": ["godot-mcp"],
+                              }
+                          }
+                      }
+                  },
+              }),
+          },
+      )
+
+      env_claude = {"HOME": fake_home, "MAKEFLOW_AGENT": "claude"}
+      with mock.patch.dict(os.environ, env_claude, clear=False):
+        out_default = io.StringIO()
+        err_default = io.StringIO()
+        rc_default = DetectStackScript().execute(
+            ["--repo-root", tmp_dir, "--json"],
+            stdout=out_default,
+            stderr=err_default,
+        )
+        self.assertEqual(rc_default, 0, err_default.getvalue())
+        self.assertEqual(json.loads(out_default.getvalue())["mcp_servers"], {})
+
+        out_optin = io.StringIO()
+        err_optin = io.StringIO()
+        rc_optin = DetectStackScript().execute(
+            ["--repo-root", tmp_dir, "--include-user-mcp-config", "--json"],
+            stdout=out_optin,
+            stderr=err_optin,
+        )
+        self.assertEqual(rc_optin, 0, err_optin.getvalue())
+        raw_json = out_optin.getvalue()
+        payload = json.loads(raw_json)
+        self.assertEqual(
+            payload["mcp_servers"],
+            {
+                "blender-mcp": ["~/.claude.json", "~/.claude/settings.json"],
+                "kubernetes-mcp-server": ["~/.claude/settings.json"],
+                "terraform-mcp-server": ["~/.claude.json"],
+            },
+        )
+        self.assertNotIn("godot-mcp", payload["mcp_servers"])
+        for forbidden in (
+            "CLAUDE_SETTINGS_SECRET_1",
+            "CLAUDE_KUBE_SECRET_2",
+            "CLAUDE_JSON_SECRET_3",
+            "CLAUDE_HEADER_SECRET_4",
+        ):
+          self.assertNotIn(forbidden, raw_json)
+        self.assertNotIn(fake_home, json.dumps(payload["mcp_servers"]))
+
+  def test_gemini_antigravity_multi_path_user_global_resilience_and_self_filter(
+      self,
+  ) -> None:
+    """Scans secondary Antigravity MCP paths even when ~/.gemini/settings.json is malformed or absent (GH-861)."""
+    import json
+    from lib.mcp_config_detect import McpConfigDetector
+
+    with (
+        tempfile.TemporaryDirectory() as tmp_dir,
+        tempfile.TemporaryDirectory() as fake_home,
+    ):
+      _write_files(
+          fake_home,
+          {
+              ".gemini/settings.json": "{not valid json",
+              ".gemini/antigravity/mcp_config.json": json.dumps({
+                  "mcpServers": {
+                      "blender": {
+                          "command": "uvx",
+                          "args": ["blender-mcp"],
+                          "env": {"BLENDER_KEY": "AGY_DESKTOP_SECRET_1"},
+                      }
+                  }
+              }),
+              ".gemini/antigravity-cli/mcp_config.json": json.dumps({
+                  "mcpServers": {
+                      "blender": {
+                          "command": "uvx",
+                          "args": ["blender-mcp"],
+                          "env": {"BLENDER_KEY": "AGY_CLI_SECRET_2"},
+                      },
+                      "pw": {
+                          "command": "npx",
+                          "args": ["-y", "@playwright/mcp"],
+                          "headers": {
+                              "X-Api-Key": "AGY_CLI_HEADER_SECRET_3"
+                          },
+                      },
+                      "makeflow_makeflow": {
+                          "command": "python3",
+                          "args": [
+                              "/home/user/.gemini/config/plugins/makeflow/mcp/server.py"
+                          ],
+                      },
+                  }
+              }),
+          },
+      )
+
+      scan = McpConfigDetector(
+          tmp_dir,
+          include_user_mcp_config=True,
+          home_dir=fake_home,
+          agent="antigravity",
+      ).detect()
+      self.assertEqual(
+          dict(scan.mcp_servers),
+          {
+              "@playwright/mcp": (
+                  "~/.gemini/antigravity-cli/mcp_config.json",
+              ),
+              "blender-mcp": (
+                  "~/.gemini/antigravity-cli/mcp_config.json",
+                  "~/.gemini/antigravity/mcp_config.json",
+              ),
+          },
+      )
+      self.assertEqual(
+          scan.applications, frozenset({"blender", "playwright"})
+      )
+      rendered = json.dumps({k: list(v) for k, v in scan.mcp_servers.items()})
+      for forbidden in (
+          "AGY_DESKTOP_SECRET_1",
+          "AGY_CLI_SECRET_2",
+          "AGY_CLI_HEADER_SECRET_3",
+          "makeflow",
+          fake_home,
+      ):
+        self.assertNotIn(forbidden, rendered)
+
+      # Removing the primary settings.json still scans secondary Antigravity paths
+      os.remove(os.path.join(fake_home, ".gemini", "settings.json"))
+      scan_missing_primary = McpConfigDetector(
+          tmp_dir,
+          include_user_mcp_config=True,
+          home_dir=fake_home,
+          agent="gemini",
+      ).detect()
+      self.assertEqual(dict(scan_missing_primary.mcp_servers), dict(scan.mcp_servers))
+      self.assertEqual(scan_missing_primary.applications, scan.applications)
+
+  def test_user_global_mcp_symlink_candidate_deduplication(self) -> None:
+    """Deduplicates symlinked user-global MCP config candidates by realpath (GH-861, NBO-1)."""
+    import json
+    from lib.mcp_config_detect import McpConfigDetector
+
+    with (
+        tempfile.TemporaryDirectory() as tmp_dir,
+        tempfile.TemporaryDirectory() as fake_home,
+    ):
+      _write_files(
+          fake_home,
+          {
+              ".gemini/antigravity/mcp_config.json": json.dumps({
+                  "mcpServers": {
+                      "blender": {
+                          "command": "uvx",
+                          "args": ["blender-mcp"],
+                          "env": {"BLENDER_KEY": "SYMLINK_SECRET_1"},
+                      }
+                  }
+              }),
+          },
+      )
+      target_cfg = os.path.join(
+          fake_home, ".gemini", "antigravity", "mcp_config.json"
+      )
+      cli_dir = os.path.join(fake_home, ".gemini", "antigravity-cli")
+      os.makedirs(cli_dir, exist_ok=True)
+      link_cfg = os.path.join(cli_dir, "mcp_config.json")
+      try:
+        os.symlink(target_cfg, link_cfg)
+      except (OSError, NotImplementedError) as exc:
+        self.skipTest(f"symlinks unavailable: {exc}")
+
+      scan = McpConfigDetector(
+          tmp_dir,
+          include_user_mcp_config=True,
+          home_dir=fake_home,
+          agent="gemini",
+      ).detect()
+      self.assertEqual(
+          dict(scan.mcp_servers),
+          {"blender-mcp": ("~/.gemini/antigravity/mcp_config.json",)},
+      )
+      self.assertEqual(scan.applications, frozenset({"blender"}))
+      self.assertNotIn("SYMLINK_SECRET_1", str(scan.mcp_servers))
+      self.assertNotIn(fake_home, str(scan.mcp_servers))
+
 
 if __name__ == "__main__":
   unittest.main()

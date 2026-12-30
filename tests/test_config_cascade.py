@@ -180,45 +180,123 @@ class TestAgentPathRegistry(unittest.TestCase):
         self.assertEqual(registry.resolve_active_agent(), "gemini")
 
   def test_agent_user_mcp_config_paths_and_backward_compat(self):
-    """Verifies canonical user-global MCP config paths for all seven agents (GH-859)."""
+    """Verifies multi-path user-global MCP config resolution for all seven agents (GH-859, GH-861)."""
     with tempfile.TemporaryDirectory() as fake_home:
       registry = AgentPathRegistry(home_dir=fake_home)
-      expected_mcp_paths = {
-          "gemini": os.path.join(fake_home, ".gemini", "settings.json"),
-          "claude": os.path.join(fake_home, ".claude", "settings.json"),
-          "cursor": os.path.join(fake_home, ".cursor", "mcp.json"),
-          "copilot": os.path.join(fake_home, ".copilot", "mcp-config.json"),
-          "codex": os.path.join(fake_home, ".codex", "config.toml"),
-          "chatgpt": os.path.join(fake_home, ".chatgpt", "mcp.json"),
-          "opencode": os.path.join(
-              fake_home, ".config", "opencode", "opencode.json"
+      expected_mcp_path_tuples = {
+          "gemini": (
+              os.path.join(fake_home, ".gemini", "settings.json"),
+              os.path.join(
+                  fake_home, ".gemini", "antigravity", "mcp_config.json"
+              ),
+              os.path.join(
+                  fake_home, ".gemini", "antigravity-cli", "mcp_config.json"
+              ),
+          ),
+          "claude": (
+              os.path.join(fake_home, ".claude", "settings.json"),
+              os.path.join(fake_home, ".claude.json"),
+          ),
+          "cursor": (os.path.join(fake_home, ".cursor", "mcp.json"),),
+          "copilot": (os.path.join(fake_home, ".copilot", "mcp-config.json"),),
+          "codex": (os.path.join(fake_home, ".codex", "config.toml"),),
+          "chatgpt": (os.path.join(fake_home, ".chatgpt", "mcp.json"),),
+          "opencode": (
+              os.path.join(fake_home, ".config", "opencode", "opencode.json"),
           ),
       }
-      for agent_name, expected_path in expected_mcp_paths.items():
+      for agent_name, expected_paths in expected_mcp_path_tuples.items():
         with self.subTest(agent=agent_name):
           profile = registry.get_profile(agent_name)
-          self.assertEqual(profile.mcp_config_path, expected_path)
+          self.assertEqual(profile.mcp_config_path, expected_paths[0])
+          self.assertIsInstance(profile.mcp_config_paths, tuple)
+          self.assertEqual(profile.mcp_config_paths, expected_paths)
+          # Frozen dataclass with tuple fields stays hashable (SCAR-LANG-PYTHON-DATA-0006)
+          self.assertIsInstance(hash(profile), int)
 
-      ordered_paths = registry.mcp_config_paths(active_agent="cursor")
-      self.assertEqual(len(ordered_paths), 7)
-      self.assertEqual(ordered_paths[0], expected_mcp_paths["cursor"])
+      ordered_cursor = registry.mcp_config_paths(active_agent="cursor")
+      self.assertEqual(len(ordered_cursor), 10)
+      self.assertEqual(len(set(ordered_cursor)), 10)
+      self.assertEqual(ordered_cursor[0], expected_mcp_path_tuples["cursor"][0])
 
-      summary = registry.to_dict(agent="opencode", workspace_dir="/tmp/ws")
+      ordered_gemini = registry.mcp_config_paths(active_agent="gemini")
       self.assertEqual(
-          summary["userMcpConfigPath"], expected_mcp_paths["opencode"]
+          tuple(ordered_gemini[:3]), expected_mcp_path_tuples["gemini"]
       )
-      for agent_name, expected_path in expected_mcp_paths.items():
+
+      ordered_claude = registry.mcp_config_paths(active_agent="claude")
+      self.assertEqual(
+          tuple(ordered_claude[:2]), expected_mcp_path_tuples["claude"]
+      )
+
+      summary = registry.to_dict(agent="gemini", workspace_dir="/tmp/ws")
+      self.assertEqual(
+          summary["userMcpConfigPath"], expected_mcp_path_tuples["gemini"][0]
+      )
+      self.assertEqual(
+          summary["userMcpConfigPaths"],
+          list(expected_mcp_path_tuples["gemini"]),
+      )
+      for agent_name, expected_paths in expected_mcp_path_tuples.items():
         self.assertEqual(
-            summary["allAgents"][agent_name]["mcpConfigPath"], expected_path
+            summary["allAgents"][agent_name]["mcpConfigPath"],
+            expected_paths[0],
+        )
+        self.assertEqual(
+            summary["allAgents"][agent_name]["mcpConfigPaths"],
+            list(expected_paths),
         )
 
-      # Additive positional compatibility for 4-arg and 5-arg callers
+      # Additive positional compatibility for 4-, 5-, and 6-arg callers (SCAR-API-0002)
       legacy_4 = AgentPathProfile("gemini", "/a", "/a/c.json", "/a/s.db")
       self.assertEqual(legacy_4.mcp_config_path, "")
+      self.assertEqual(legacy_4.mcp_config_paths, ())
       legacy_5 = AgentPathProfile(
           "gemini", "/a", "/a/c.json", "/a/s.db", "/a/t.db"
       )
       self.assertEqual(legacy_5.mcp_config_path, "")
+      self.assertEqual(legacy_5.mcp_config_paths, ())
+      legacy_6 = AgentPathProfile(
+          "gemini", "/a", "/a/c.json", "/a/s.db", "/a/t.db", "/a/m.json"
+      )
+      self.assertEqual(legacy_6.mcp_config_path, "/a/m.json")
+      self.assertEqual(legacy_6.mcp_config_paths, ("/a/m.json",))
+
+      # Dual-field normalization preserves canonical mcp_config_path and enforces tuple immutability
+      from_paths_only = AgentPathProfile(
+          "claude",
+          "/a",
+          "/a/c.json",
+          "/a/s.db",
+          mcp_config_paths=["/a/m1.json", "/a/m2.json", "/a/m1.json"],
+      )
+      self.assertEqual(from_paths_only.mcp_config_path, "/a/m1.json")
+      self.assertEqual(
+          from_paths_only.mcp_config_paths, ("/a/m1.json", "/a/m2.json")
+      )
+      dual_fields = AgentPathProfile(
+          "claude",
+          "/a",
+          "/a/c.json",
+          "/a/s.db",
+          mcp_config_path="/a/primary.json",
+          mcp_config_paths=("/a/secondary.json", "/a/primary.json"),
+      )
+      self.assertEqual(dual_fields.mcp_config_path, "/a/primary.json")
+      self.assertEqual(
+          dual_fields.mcp_config_paths, ("/a/primary.json", "/a/secondary.json")
+      )
+
+      # Reject bare str or bytes passed to mcp_config_paths (NBO-2)
+      for bad_value in ("/a/m.json", b"/a/m.json"):
+        with self.assertRaisesRegex(TypeError, "mcp_config_paths"):
+          AgentPathProfile(
+              "claude",
+              "/a",
+              "/a/c.json",
+              "/a/s.db",
+              mcp_config_paths=bad_value,  # type: ignore[arg-type]
+          )
 
 
 class TestScarLocationsAndConfigCascade(unittest.TestCase):
