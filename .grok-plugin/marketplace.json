@@ -1,0 +1,26 @@
+{
+  "name": "makeflow-skill",
+  "description": "Self-hosted Grok Build plugin marketplace for Makeflow (Makefile Workflow for AI Agents).",
+  "owner": {
+    "name": "Mark Hedges"
+  },
+  "plugins": [
+    {
+      "name": "makeflow",
+      "description": "Compaction-immune, DAG-based ticket resolution workflow with hardware hooks, cross-agent MCP server, human pause gates, polyglot TDD, design pattern guides, and adversarial review.",
+      "version": "0.0.1",
+      "category": "development",
+      "homepage": "https://github.com/hedges333/makeflow-skill",
+      "keywords": [
+        "makeflow",
+        "makeflow-skill",
+        "synthetic-scars"
+      ],
+      "source": {
+        "type": "local",
+        "path": "./"
+      }
+    }
+  ]
+}
+

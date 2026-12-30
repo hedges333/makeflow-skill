@@ -13,7 +13,11 @@ import os
 import re
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
-_ASK_QUESTION_TOOL_NAMES = frozenset({"ask_question", "question"})
+_ASK_QUESTION_TOOL_NAMES = frozenset({
+    "ask_question",
+    "question",
+    "AskUserQuestion",
+})
 
 _AUTOPILOT_TOKEN_RE = re.compile(r"\b(?:autopilot|auto[- ]pilot)\b", re.I)
 _AUTOPILOT_NEG_RE = re.compile(

@@ -61,12 +61,35 @@ _OPENCODE_INSPECTION_TOOLS = frozenset({
     "read",
     "Read",
     "question",
+    "AskUserQuestion",
     "bash",
     "Bash",
+    "run_terminal_cmd",
 })
 _ALL_SUPERVISOR_INSPECTION_TOOLS = (
     SUPERVISOR_INSPECTION_TOOLS | _OPENCODE_INSPECTION_TOOLS
 )
+_READONLY_MAKEFLOW_MCP_TOOLS = frozenset({
+    "workflow_get_state",
+    "workflow_get_config",
+    "workflow_query_scars",
+    "workflow_repo_tree",
+    "workflow_repo_grep",
+    "workflow_git_ancestry",
+    "workflow_verify_tree",
+    "workflow_safety_check",
+    "workflow_poll_ci",
+})
+
+
+def _is_readonly_makeflow_mcp_tool(tool_name):
+  """Returns True when tool_name is a read-only Makeflow MCP inspection tool."""
+  cleaned = str(tool_name or "").strip()
+  for prefix in ("mcp__makeflow__", "makeflow__", "mcp_makeflow_makeflow_"):
+    if cleaned.startswith(prefix):
+      cleaned = cleaned[len(prefix) :]
+      break
+  return cleaned in _READONLY_MAKEFLOW_MCP_TOOLS
 
 _MAKE_GOAL_TO_TARGET = {
     "ticket-assigned": "T10",
@@ -91,8 +114,18 @@ _TARGET_TO_MAKE_GOAL = {
 }
 _GOAL_OR_INIT_TO_TARGET = {"read-init-d": "T00", **_MAKE_GOAL_TO_TARGET}
 
-_SHELL_TOOL_NAMES = frozenset({"run_command", "Bash", "bash", "shell"})
-_ASK_QUESTION_TOOL_NAMES = frozenset({"ask_question", "question"})
+_SHELL_TOOL_NAMES = frozenset({
+    "run_command",
+    "Bash",
+    "bash",
+    "shell",
+    "run_terminal_cmd",
+})
+_ASK_QUESTION_TOOL_NAMES = frozenset({
+    "ask_question",
+    "question",
+    "AskUserQuestion",
+})
 
 
 def _extract_question_option_text(opt):
@@ -351,6 +384,14 @@ def load_transcript_steps(transcript_path):
           continue
   except (OSError, UnicodeDecodeError):
     return []
+  if steps:
+    from lib.grok_hook_bridge import (
+        is_grok_transcript_record,
+        normalize_grok_transcript_records,
+    )
+
+    if any(is_grok_transcript_record(st) for st in steps):
+      return normalize_grok_transcript_records(steps)
   return steps
 
 
@@ -823,6 +864,8 @@ def extract_advance_target_calls(tool_calls, default_state_dir=""):
     elif name in (
         "workflow_advance_target",
         "mcp_makeflow_makeflow_workflow_advance_target",
+        "makeflow__workflow_advance_target",
+        "mcp__makeflow__workflow_advance_target",
     ) or (isinstance(name, str) and name.endswith("_workflow_advance_target")):
       inner_args = raw_args
 
@@ -2245,7 +2288,15 @@ def _tool_call_writes_entry_card(tc, entry_cards):
   tc_args = _unwrap_json_val(tc.get("args", {}))
   if not isinstance(tc_args, dict):
     return False
-  if tc_name in ("write_file", "edit_file", "write", "Write", "edit", "Edit"):
+  if tc_name in (
+      "write_file",
+      "edit_file",
+      "write",
+      "Write",
+      "edit",
+      "Edit",
+      "StrReplace",
+  ):
     path_val = str(
         _unwrap_json_val(
             tc_args.get("Path")
@@ -4267,15 +4318,16 @@ def is_human_user_input_step(step):
 def _maybe_record_phase_dispatch(
     tool_name, args, state_dir, caller_cid, transcript_path
 ):
-  """Records active_subagent.json when invoke_subagent or OpenCode task starts a phase worker."""
+  """Records active_subagent.json when invoke_subagent or OpenCode/Grok task starts a phase worker."""
   if tool_name == "invoke_subagent":
     worker_type = str(
         _unwrap_json_val(args.get("TypeName") or args.get("typeName") or "")
     ).strip()
-  elif tool_name == "task":
+  elif tool_name in ("task", "Task"):
     worker_type = str(
         _unwrap_json_val(
             args.get("subagent_type")
+            or args.get("subagentType")
             or args.get("agent")
             or args.get("TypeName")
             or ""
@@ -4358,7 +4410,10 @@ def evaluate_subagent_airlock(payload, state_dir):
       )
     return True, ""
 
-  if has_human_override and tool_name in _ALL_SUPERVISOR_INSPECTION_TOOLS:
+  if has_human_override and (
+      tool_name in _ALL_SUPERVISOR_INSPECTION_TOOLS
+      or _is_readonly_makeflow_mcp_tool(tool_name)
+  ):
     if tool_name == "manage_subagents" and not read_only:
       action = str(
           _unwrap_json_val(args.get("Action") or args.get("action") or "")

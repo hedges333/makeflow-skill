@@ -19,6 +19,7 @@ TITLE_RESTORE_TOOL_NAME = "ask_question"
 TITLE_RESTORE_TOOL_NAMES: FrozenSet[str] = frozenset({
     TITLE_RESTORE_TOOL_NAME,
     "question",
+    "AskUserQuestion",
 })
 
 

@@ -89,7 +89,16 @@ class TestAgentPathRegistry(unittest.TestCase):
       self.assertFalse(hasattr(registry, "scars_dirs"))
       self.assertEqual(
           SUPPORTED_AGENTS,
-          ("gemini", "claude", "cursor", "copilot", "codex", "chatgpt", "opencode"),
+          (
+              "gemini",
+              "claude",
+              "cursor",
+              "copilot",
+              "codex",
+              "chatgpt",
+              "opencode",
+              "grok",
+          ),
       )
       expected_plugin_dirs = {
           "gemini": os.path.join(
@@ -112,6 +121,9 @@ class TestAgentPathRegistry(unittest.TestCase):
           ),
           "opencode": os.path.join(
               fake_home, ".config", "opencode", "plugin_data", "makeflow"
+          ),
+          "grok": os.path.join(
+              fake_home, ".grok", "plugin_data", "makeflow"
           ),
       }
       for agent_name, expected_dir in expected_plugin_dirs.items():
@@ -161,7 +173,7 @@ class TestAgentPathRegistry(unittest.TestCase):
         self.assertEqual(registry.resolve_active_agent(), "codex")
         ordered = registry.all_profiles()
         self.assertEqual(ordered[0].name, "codex")
-        self.assertEqual(len(ordered), 7)
+        self.assertEqual(len(ordered), 8)
         self.assertEqual(
             registry.scars_db_paths()[0],
             os.path.join(
@@ -180,7 +192,7 @@ class TestAgentPathRegistry(unittest.TestCase):
         self.assertEqual(registry.resolve_active_agent(), "gemini")
 
   def test_agent_user_mcp_config_paths_and_backward_compat(self):
-    """Verifies multi-path user-global MCP config resolution for all seven agents (GH-859, GH-861)."""
+    """Verifies multi-path user-global MCP config resolution for all eight agents (GH-859, GH-861, GH-850)."""
     with tempfile.TemporaryDirectory() as fake_home:
       registry = AgentPathRegistry(home_dir=fake_home)
       expected_mcp_path_tuples = {
@@ -204,6 +216,7 @@ class TestAgentPathRegistry(unittest.TestCase):
           "opencode": (
               os.path.join(fake_home, ".config", "opencode", "opencode.json"),
           ),
+          "grok": (os.path.join(fake_home, ".grok", "config.toml"),),
       }
       for agent_name, expected_paths in expected_mcp_path_tuples.items():
         with self.subTest(agent=agent_name):
@@ -215,8 +228,8 @@ class TestAgentPathRegistry(unittest.TestCase):
           self.assertIsInstance(hash(profile), int)
 
       ordered_cursor = registry.mcp_config_paths(active_agent="cursor")
-      self.assertEqual(len(ordered_cursor), 10)
-      self.assertEqual(len(set(ordered_cursor)), 10)
+      self.assertEqual(len(ordered_cursor), 11)
+      self.assertEqual(len(set(ordered_cursor)), 11)
       self.assertEqual(ordered_cursor[0], expected_mcp_path_tuples["cursor"][0])
 
       ordered_gemini = registry.mcp_config_paths(active_agent="gemini")

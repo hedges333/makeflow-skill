@@ -114,13 +114,13 @@ Raises:
 Checks whether a directory is inside a Makeflow plugin installation root.
 
 Checks both the expanded path and its resolved realpath against known agent
-plugin cache roots (Gemini, Claude, Codex, Cursor, Copilot, OpenCode) so
-symlinks into installed plugin caches are recognized, then walks upward on
+plugin cache roots (Gemini, Claude, Codex, Cursor, Copilot, OpenCode, Grok)
+so symlinks into installed plugin caches are recognized, then walks upward on
 both the expanded path and resolved realpath for a non-Git Makeflow
 ``plugin.json`` manifest (treating both ``.git`` directories and worktree
 ``.git`` files as Git checkouts). Adapter manifest subdirectories
-(``.claude-plugin``, ``.codex-plugin``) check their enclosing parent
-directory for ``.git`` before matching.
+(``.claude-plugin``, ``.codex-plugin``, ``.grok-plugin``) check their
+enclosing parent directory for ``.git`` before matching.
 
 Args:
   path: Directory path string to inspect.

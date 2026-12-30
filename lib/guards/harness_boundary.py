@@ -41,6 +41,8 @@ PLUGIN_CACHE_RAW_PREFIXES: Tuple[str, ...] = (
     "~/.copilot/plugins",
     "~/.config/opencode/plugins",
     "~/.config/opencode/plugin_data/makeflow/runtime",
+    "~/.grok/plugins",
+    "~/.grok/plugin_data/makeflow/runtime",
 )
 KNOWN_PLUGIN_CACHE_PREFIXES: Tuple[str, ...] = tuple(
     os.path.abspath(os.path.expanduser(p)) for p in PLUGIN_CACHE_RAW_PREFIXES
@@ -91,6 +93,7 @@ HARNESS_INTERNAL_RELPATHS: FrozenSet[str] = frozenset({
     "scripts/pre_invocation.py",
     "scripts/post_tool_use.py",
     "scripts/stop_guard.py",
+    "scripts/grok_hook.py",
     "scripts/workspace_mutex.py",
     "lib/active_state.py",
     "lib/alert_sound.py",
@@ -137,6 +140,7 @@ HARNESS_INTERNAL_RELPATHS: FrozenSet[str] = frozenset({
     "lib/git_ancestry.py",
     "lib/git_index.py",
     "lib/gnu_make.py",
+    "lib/grok_hook_bridge.py",
     "lib/guards/__init__.py",
     "lib/guards/db_safety.py",
     "lib/guards/fanout_guard.py",
@@ -209,6 +213,17 @@ def _plugin_cache_prefixes() -> Set[str]:
   prefixes = set(KNOWN_PLUGIN_CACHE_PREFIXES)
   for raw_pref in PLUGIN_CACHE_RAW_PREFIXES:
     prefixes.add(os.path.abspath(os.path.expanduser(raw_pref)))
+  grok_home_env = os.getenv("GROK_HOME", "").strip()
+  if grok_home_env:
+    grok_home_abs = os.path.abspath(os.path.expanduser(grok_home_env))
+    prefixes.add(os.path.join(grok_home_abs, "plugins"))
+    prefixes.add(
+        os.path.join(grok_home_abs, "plugin_data", "makeflow", "runtime")
+    )
+  grok_data_env = os.getenv("GROK_PLUGIN_DATA", "").strip()
+  if grok_data_env:
+    grok_data_abs = os.path.abspath(os.path.expanduser(grok_data_env))
+    prefixes.add(os.path.join(grok_data_abs, "runtime"))
   return prefixes | {os.path.realpath(p) for p in prefixes}
 
 
@@ -243,8 +258,9 @@ def find_makeflow_plugin_root(abs_target: str) -> Optional[str]:
 
   Recognizes Makeflow's own repository root, directories containing co-located
   Makeflow repository markers, and directories containing a Makeflow
-  ``plugin.json`` manifest. Adapter manifests inside ``.claude-plugin`` or
-  ``.codex-plugin`` resolve to their enclosing root directory.
+  ``plugin.json`` manifest. Adapter manifests inside ``.claude-plugin``,
+  ``.codex-plugin``, or ``.grok-plugin`` resolve to their enclosing root
+  directory.
 
   Args:
     abs_target: Target path to resolve upward.
@@ -314,9 +330,21 @@ def _extract_plugin_cache_relpath(cand: str) -> str:
   plugin_root = find_makeflow_plugin_root(cand)
   if plugin_root is not None:
     return os.path.relpath(cand, plugin_root).replace(os.sep, "/")
+  grok_data_env = os.getenv("GROK_PLUGIN_DATA", "").strip()
+  grok_data_runtime_prefixes: Set[str] = set()
+  if grok_data_env:
+    rt = os.path.join(os.path.abspath(os.path.expanduser(grok_data_env)), "runtime")
+    grok_data_runtime_prefixes.add(rt)
+    grok_data_runtime_prefixes.add(os.path.realpath(rt))
   for pref in sorted(_plugin_cache_prefixes(), key=len, reverse=True):
     if cand.startswith(pref + os.sep):
       tail = cand[len(pref) + 1 :].replace(os.sep, "/")
+      norm_pref = pref.replace(os.sep, "/")
+      if (
+          norm_pref.endswith("/plugin_data/makeflow/runtime")
+          or pref in grok_data_runtime_prefixes
+      ):
+        return tail
       parts = tail.split("/", 1)
       if len(parts) == 2 and _is_makeflow_plugin_dir_name(parts[0]):
         return parts[1]

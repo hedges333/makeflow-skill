@@ -27,6 +27,7 @@ from lib.config.normalizers import (
 ADAPTER_MANIFEST_DIRS: FrozenSet[str] = frozenset({
     ".claude-plugin",
     ".codex-plugin",
+    ".grok-plugin",
 })
 
 PLUGIN_MANIFEST_RELPATHS: FrozenSet[str] = frozenset(
@@ -297,13 +298,13 @@ def is_plugin_dir(path):
   """Checks whether a directory is inside a Makeflow plugin installation root.
 
   Checks both the expanded path and its resolved realpath against known agent
-  plugin cache roots (Gemini, Claude, Codex, Cursor, Copilot, OpenCode) so
-  symlinks into installed plugin caches are recognized, then walks upward on
+  plugin cache roots (Gemini, Claude, Codex, Cursor, Copilot, OpenCode, Grok)
+  so symlinks into installed plugin caches are recognized, then walks upward on
   both the expanded path and resolved realpath for a non-Git Makeflow
   ``plugin.json`` manifest (treating both ``.git`` directories and worktree
   ``.git`` files as Git checkouts). Adapter manifest subdirectories
-  (``.claude-plugin``, ``.codex-plugin``) check their enclosing parent
-  directory for ``.git`` before matching.
+  (``.claude-plugin``, ``.codex-plugin``, ``.grok-plugin``) check their
+  enclosing parent directory for ``.git`` before matching.
 
   Args:
     path: Directory path string to inspect.
@@ -316,7 +317,7 @@ def is_plugin_dir(path):
     return False
   norm_path = os.path.abspath(os.path.expanduser(path))
   real_path = os.path.realpath(norm_path)
-  raw_plugin_prefixes = (
+  raw_plugin_prefixes = [
       "~/.gemini/config/plugins",
       "~/.gemini/plugins",
       "~/.claude/plugins",
@@ -325,7 +326,18 @@ def is_plugin_dir(path):
       "~/.copilot/plugins",
       "~/.config/opencode/plugins",
       "~/.config/opencode/plugin_data/makeflow/runtime",
-  )
+      "~/.grok/plugins",
+      "~/.grok/plugin_data/makeflow/runtime",
+  ]
+  grok_home_env = os.getenv("GROK_HOME", "").strip()
+  if grok_home_env:
+    raw_plugin_prefixes.extend([
+        os.path.join(grok_home_env, "plugins"),
+        os.path.join(grok_home_env, "plugin_data", "makeflow", "runtime"),
+    ])
+  grok_data_env = os.getenv("GROK_PLUGIN_DATA", "").strip()
+  if grok_data_env:
+    raw_plugin_prefixes.append(os.path.join(grok_data_env, "runtime"))
   expanded_prefixes = {
       os.path.abspath(os.path.expanduser(p)) for p in raw_plugin_prefixes
   }

@@ -1,8 +1,9 @@
-"""Canonical cross-agent plugin data, configuration, and scar path registry (GH-117, GH-304, GH-480).
+"""Canonical cross-agent plugin data, configuration, and scar path registry (GH-117, GH-304, GH-480, GH-850).
 
-Maps all seven supported Makeflow agent platforms (gemini, claude, cursor,
-copilot, codex, chatgpt, opencode) to immutable AgentPathProfile value objects
-covering user-global JSON config files and user-wide SQLite scar registries.
+Maps all eight supported Makeflow agent platforms (gemini, claude, cursor,
+copilot, codex, chatgpt, opencode, grok) to immutable AgentPathProfile value
+objects covering user-global JSON config files, user-wide SQLite scar
+registries, telemetry stores, and user-global MCP configuration paths.
 """
 
 from dataclasses import dataclass
@@ -82,6 +83,7 @@ SUPPORTED_AGENTS: Tuple[str, ...] = (
     "codex",
     "chatgpt",
     "opencode",
+    "grok",
 )
 
 AGENT_ALIASES: Dict[str, str] = {
@@ -98,6 +100,9 @@ AGENT_ALIASES: Dict[str, str] = {
     "gpt": "chatgpt",
     "opencode-ai": "opencode",
     "opencode_ai": "opencode",
+    "grok-build": "grok",
+    "grok_build": "grok",
+    "xai": "grok",
 }
 
 _AGENT_PLUGIN_DATA_SEGMENTS: Dict[str, Tuple[str, ...]] = {
@@ -108,6 +113,7 @@ _AGENT_PLUGIN_DATA_SEGMENTS: Dict[str, Tuple[str, ...]] = {
     "codex": (".codex", "plugin_data", "makeflow"),
     "chatgpt": (".chatgpt", "plugin_data", "makeflow"),
     "opencode": (".config", "opencode", "plugin_data", "makeflow"),
+    "grok": (".grok", "plugin_data", "makeflow"),
 }
 
 _AGENT_MCP_CONFIG_SEGMENTS: Dict[str, Tuple[Tuple[str, ...], ...]] = {
@@ -125,7 +131,18 @@ _AGENT_MCP_CONFIG_SEGMENTS: Dict[str, Tuple[Tuple[str, ...], ...]] = {
     "codex": ((".codex", "config.toml"),),
     "chatgpt": ((".chatgpt", "mcp.json"),),
     "opencode": ((".config", "opencode", "opencode.json"),),
+    "grok": ((".grok", "config.toml"),),
 }
+
+
+def _expand_agent_env_path(raw_value: str, home_dir: str) -> str:
+  """Expands a tilde- or relative-capable agent environment directory path."""
+  cleaned = raw_value.strip()
+  if cleaned == "~":
+    return home_dir
+  if cleaned.startswith(("~/", "~\\")):
+    return safe_abspath(cleaned[2:], base_dir=home_dir)
+  return safe_abspath(os.path.expanduser(cleaned), base_dir=home_dir)
 
 
 def normalize_agent_name(agent: Optional[str]) -> str:
@@ -289,7 +306,7 @@ class AgentPathProfile:
 
 
 class AgentPathRegistry:
-  """Registry resolving canonical Makeflow paths across all seven supported agents."""
+  """Registry resolving canonical Makeflow paths across all eight supported agents."""
 
   def __init__(self, home_dir: Optional[str] = None) -> None:
     """Initialize the registry anchored to a home directory.
@@ -300,14 +317,29 @@ class AgentPathRegistry:
     raw_home = home_dir if home_dir is not None else os.path.expanduser("~")
     self.home_dir = safe_abspath(os.path.expanduser(raw_home))
     self._profiles: Dict[str, AgentPathProfile] = {}
+    grok_home_env = os.getenv("GROK_HOME", "").strip()
+    grok_plugin_data_env = os.getenv("GROK_PLUGIN_DATA", "").strip()
     for agent_name in SUPPORTED_AGENTS:
-      segments = _AGENT_PLUGIN_DATA_SEGMENTS[agent_name]
-      plugin_data_dir = os.path.join(self.home_dir, *segments)
-      mcp_segment_list = _AGENT_MCP_CONFIG_SEGMENTS[agent_name]
-      mcp_paths = tuple(
-          os.path.join(self.home_dir, *mcp_segments)
-          for mcp_segments in mcp_segment_list
-      )
+      if agent_name == "grok":
+        grok_home = (
+            _expand_agent_env_path(grok_home_env, self.home_dir)
+            if grok_home_env
+            else os.path.join(self.home_dir, ".grok")
+        )
+        plugin_data_dir = (
+            _expand_agent_env_path(grok_plugin_data_env, self.home_dir)
+            if grok_plugin_data_env
+            else os.path.join(grok_home, "plugin_data", "makeflow")
+        )
+        mcp_paths = (os.path.join(grok_home, "config.toml"),)
+      else:
+        segments = _AGENT_PLUGIN_DATA_SEGMENTS[agent_name]
+        plugin_data_dir = os.path.join(self.home_dir, *segments)
+        mcp_segment_list = _AGENT_MCP_CONFIG_SEGMENTS[agent_name]
+        mcp_paths = tuple(
+            os.path.join(self.home_dir, *mcp_segments)
+            for mcp_segments in mcp_segment_list
+        )
       self._profiles[agent_name] = AgentPathProfile(
           name=agent_name,
           plugin_data_dir=plugin_data_dir,
@@ -361,13 +393,13 @@ class AgentPathRegistry:
   def all_profiles(
       self, active_agent: Optional[str] = None
   ) -> List[AgentPathProfile]:
-    """Return all seven agent profiles ordered with the active agent first.
+    """Return all eight agent profiles ordered with the active agent first.
 
     Args:
       active_agent: Optional active agent override.
 
     Returns:
-      Ordered list of all seven ``AgentPathProfile`` objects.
+      Ordered list of all eight ``AgentPathProfile`` objects.
     """
     active = self.resolve_active_agent(active_agent)
     ordered = [self._profiles[active]]
@@ -377,7 +409,7 @@ class AgentPathRegistry:
     return ordered
 
   def scars_db_paths(self, active_agent: Optional[str] = None) -> List[str]:
-    """Return all seven user-wide SQLite scar DB paths, active agent first.
+    """Return all eight user-wide SQLite scar DB paths, active agent first.
 
     Args:
       active_agent: Optional active agent override.
@@ -388,7 +420,7 @@ class AgentPathRegistry:
     return [p.scars_db_path for p in self.all_profiles(active_agent)]
 
   def telemetry_db_paths(self, active_agent: Optional[str] = None) -> List[str]:
-    """Return all seven user-local SQLite telemetry DB paths, active agent first.
+    """Return all eight user-local SQLite telemetry DB paths, active agent first.
 
     Args:
       active_agent: Optional active agent override.
@@ -399,7 +431,7 @@ class AgentPathRegistry:
     return [p.telemetry_db_path for p in self.all_profiles(active_agent)]
 
   def mcp_config_paths(self, active_agent: Optional[str] = None) -> List[str]:
-    """Return all user-global MCP config paths across all seven agents, active agent first.
+    """Return all user-global MCP config paths across all eight agents, active agent first.
 
     Args:
       active_agent: Optional active agent override.

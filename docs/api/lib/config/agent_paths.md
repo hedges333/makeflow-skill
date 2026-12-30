@@ -4,11 +4,12 @@
 
 [Back to API Reference](../../index.md)
 
-Canonical cross-agent plugin data, configuration, and scar path registry (GH-117, GH-304, GH-480).
+Canonical cross-agent plugin data, configuration, and scar path registry (GH-117, GH-304, GH-480, GH-850).
 
-Maps all seven supported Makeflow agent platforms (gemini, claude, cursor,
-copilot, codex, chatgpt, opencode) to immutable AgentPathProfile value objects
-covering user-global JSON config files and user-wide SQLite scar registries.
+Maps all eight supported Makeflow agent platforms (gemini, claude, cursor,
+copilot, codex, chatgpt, opencode, grok) to immutable AgentPathProfile value
+objects covering user-global JSON config files, user-wide SQLite scar
+registries, telemetry stores, and user-global MCP configuration paths.
 
 ## Classes
 
@@ -50,7 +51,7 @@ Raises:
 
 ### `class AgentPathRegistry`
 
-Registry resolving canonical Makeflow paths across all seven supported agents.
+Registry resolving canonical Makeflow paths across all eight supported agents.
 
 #### `AgentPathRegistry.__init__(self, home_dir: Optional[str] = None) -> None`
 
@@ -90,17 +91,17 @@ Raises:
 
 #### `AgentPathRegistry.all_profiles(self, active_agent: Optional[str] = None) -> List[AgentPathProfile]`
 
-Return all seven agent profiles ordered with the active agent first.
+Return all eight agent profiles ordered with the active agent first.
 
 Args:
   active_agent: Optional active agent override.
 
 Returns:
-  Ordered list of all seven ``AgentPathProfile`` objects.
+  Ordered list of all eight ``AgentPathProfile`` objects.
 
 #### `AgentPathRegistry.scars_db_paths(self, active_agent: Optional[str] = None) -> List[str]`
 
-Return all seven user-wide SQLite scar DB paths, active agent first.
+Return all eight user-wide SQLite scar DB paths, active agent first.
 
 Args:
   active_agent: Optional active agent override.
@@ -110,7 +111,7 @@ Returns:
 
 #### `AgentPathRegistry.telemetry_db_paths(self, active_agent: Optional[str] = None) -> List[str]`
 
-Return all seven user-local SQLite telemetry DB paths, active agent first.
+Return all eight user-local SQLite telemetry DB paths, active agent first.
 
 Args:
   active_agent: Optional active agent override.
@@ -120,7 +121,7 @@ Returns:
 
 #### `AgentPathRegistry.mcp_config_paths(self, active_agent: Optional[str] = None) -> List[str]`
 
-Return all user-global MCP config paths across all seven agents, active agent first.
+Return all user-global MCP config paths across all eight agents, active agent first.
 
 Args:
   active_agent: Optional active agent override.
