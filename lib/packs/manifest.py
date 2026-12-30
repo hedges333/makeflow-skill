@@ -28,6 +28,13 @@ VALID_PACK_KINDS: Tuple[str, ...] = (
     "domain",
 )
 
+VALID_WATCHLIST_DOC_ROLES: Tuple[str, ...] = (
+    "normative",
+    "revision_watch",
+    "companion_profile",
+    "reference",
+)
+
 PACK_LANGUAGE_ALIASES: Mapping[str, str] = MappingProxyType({
     "c++": "cpp",
     "cxx": "cpp",
@@ -214,18 +221,21 @@ class WatchlistDoc:
     etag: Optional stored HTTP ``ETag`` header value.
     last_modified: Optional stored HTTP ``Last-Modified`` string.
     content_sha256: Optional 64-hex SHA-256 content digest.
+    role: Optional standards link role (``normative``, ``revision_watch``,
+      ``companion_profile``, or ``reference``).
   """
 
   url: str
   etag: Optional[str] = None
   last_modified: Optional[str] = None
   content_sha256: Optional[str] = None
+  role: Optional[str] = None
 
   def to_dict(self) -> Dict[str, Any]:
     """Serializes the watched document entry to a dictionary.
 
     Returns:
-      Dictionary with ``url`` and any populated snapshot headers or hashes.
+      Dictionary with ``url`` and any populated snapshot headers, hashes, or role.
     """
     payload: Dict[str, Any] = {"url": self.url}
     if self.etag is not None:
@@ -234,6 +244,8 @@ class WatchlistDoc:
       payload["last_modified"] = self.last_modified
     if self.content_sha256 is not None:
       payload["content_sha256"] = self.content_sha256
+    if self.role is not None:
+      payload["role"] = self.role
     return payload
 
 
@@ -870,12 +882,26 @@ def _validate_watchlist(
             )
           else:
             sha_val = raw_sha.lower()
+        role_val: Optional[str] = None
+        if item.get("role") is not None:
+          raw_role = item.get("role")
+          if (
+              not isinstance(raw_role, str)
+              or raw_role.strip() not in VALID_WATCHLIST_DOC_ROLES
+          ):
+            allowed = ", ".join(VALID_WATCHLIST_DOC_ROLES)
+            errors.append(
+                f"Field '{prefix}.role' must be one of: {allowed}."
+            )
+          else:
+            role_val = raw_role.strip()
         docs.append(
             WatchlistDoc(
                 url=cleaned_url,
                 etag=etag_val,
                 last_modified=last_mod_val,
                 content_sha256=sha_val,
+                role=role_val,
             )
         )
 

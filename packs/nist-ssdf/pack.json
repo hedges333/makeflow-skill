@@ -80,10 +80,12 @@
     "upstream_repos": [],
     "upstream_docs": [
       {
-        "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/final",
+        "role": "normative"
       },
       {
-        "url": "https://csrc.nist.gov/pubs/sp/800/218/r1/ipd"
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/r1/ipd",
+        "role": "revision_watch"
       }
     ],
     "tested_versions": {

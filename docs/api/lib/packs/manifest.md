@@ -90,13 +90,15 @@ Attributes:
   etag: Optional stored HTTP ``ETag`` header value.
   last_modified: Optional stored HTTP ``Last-Modified`` string.
   content_sha256: Optional 64-hex SHA-256 content digest.
+  role: Optional standards link role (``normative``, ``revision_watch``,
+    ``companion_profile``, or ``reference``).
 
 #### `WatchlistDoc.to_dict(self) -> Dict[str, Any]`
 
 Serializes the watched document entry to a dictionary.
 
 Returns:
-  Dictionary with ``url`` and any populated snapshot headers or hashes.
+  Dictionary with ``url`` and any populated snapshot headers, hashes, or role.
 
 ### `class WatchlistSmokeProbe`
 

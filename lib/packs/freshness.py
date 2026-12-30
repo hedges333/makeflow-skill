@@ -306,13 +306,26 @@ class PackFreshnessReport:
     }
 
 
-def _validate_http_url(url: str) -> Tuple[str, str]:
-  """Validates ``url`` uses http/https with a non-empty host (SCAR-LANG-PYTHON-WIRE-0002)."""
+def validate_http_url(url: str) -> Tuple[str, str]:
+  """Validates ``url`` uses http/https with a non-empty host (SCAR-LANG-PYTHON-WIRE-0002).
+
+  Args:
+    url: Candidate HTTP or HTTPS URL string.
+
+  Returns:
+    Tuple of ``(scheme, lowercased_netloc)``.
+
+  Raises:
+    ValueError: If ``url`` does not use ``http``/``https`` or lacks a host.
+  """
   parsed = urlparse(url)
   scheme = (parsed.scheme or "").lower()
   if scheme not in _ALLOWED_HTTP_SCHEMES or not parsed.netloc:
     raise ValueError(f"Unsupported or invalid URL '{url}'. Expected http or https with host.")
   return scheme, parsed.netloc.lower()
+
+
+_validate_http_url = validate_http_url
 
 
 class _SameOriginAuthRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -331,14 +344,27 @@ class _SameOriginAuthRedirectHandler(urllib.request.HTTPRedirectHandler):
     return new_req
 
 
-def _default_http_transport(
+def default_http_transport(
     method: str,
     url: str,
     headers: Mapping[str, str],
     timeout_seconds: float,
 ) -> HttpResponse:
-  """Executes a bounded stdlib HTTP request with safe redirect auth handling."""
-  _validate_http_url(url)
+  """Executes a bounded stdlib HTTP request with safe redirect auth handling.
+
+  Args:
+    method: HTTP method such as ``"HEAD"`` or ``"GET"``.
+    url: Target HTTP or HTTPS URL.
+    headers: Request headers mapping.
+    timeout_seconds: Finite network timeout in seconds.
+
+  Returns:
+    Immutable ``HttpResponse`` capturing status code, headers, body, and final URL.
+
+  Raises:
+    ValueError: If ``url`` is not a valid HTTP or HTTPS URL.
+  """
+  validate_http_url(url)
   opener = urllib.request.build_opener(_SameOriginAuthRedirectHandler())
   req = urllib.request.Request(url, method=method.upper())
   for key, val in headers.items():
@@ -365,6 +391,9 @@ def _default_http_transport(
         body=err_body,
         final_url=exc.geturl() if hasattr(exc, "geturl") else url,
     )
+
+
+_default_http_transport = default_http_transport
 
 
 def _allowlisted_probe_env(base_env: Optional[Mapping[str, str]] = None) -> Dict[str, str]:
@@ -418,8 +447,15 @@ def _default_probe_runner(
     )
 
 
-def _parse_iso_utc_date(raw_val: Optional[str]) -> Optional[date]:
-  """Parses an ISO-8601 date or UTC timestamp string into a ``date``."""
+def parse_iso_utc_date(raw_val: Optional[str]) -> Optional[date]:
+  """Parses an ISO-8601 date or UTC timestamp string into a ``date``.
+
+  Args:
+    raw_val: Optional ISO-8601 date or timestamp string.
+
+  Returns:
+    Parsed ``datetime.date`` in UTC, or ``None`` when blank or invalid.
+  """
   if not raw_val or not isinstance(raw_val, str):
     return None
   cleaned = raw_val.strip()
@@ -435,6 +471,9 @@ def _parse_iso_utc_date(raw_val: Optional[str]) -> Optional[date]:
     return date.fromisoformat(candidate)
   except ValueError:
     return None
+
+
+_parse_iso_utc_date = parse_iso_utc_date
 
 
 def _check_single_repo(

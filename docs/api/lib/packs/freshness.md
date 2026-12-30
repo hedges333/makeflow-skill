@@ -137,6 +137,45 @@ Returns:
 
 ## Functions
 
+### `validate_http_url(url: str) -> Tuple[str, str]`
+
+Validates ``url`` uses http/https with a non-empty host (SCAR-LANG-PYTHON-WIRE-0002).
+
+Args:
+  url: Candidate HTTP or HTTPS URL string.
+
+Returns:
+  Tuple of ``(scheme, lowercased_netloc)``.
+
+Raises:
+  ValueError: If ``url`` does not use ``http``/``https`` or lacks a host.
+
+### `default_http_transport(method: str, url: str, headers: Mapping[str, str], timeout_seconds: float) -> HttpResponse`
+
+Executes a bounded stdlib HTTP request with safe redirect auth handling.
+
+Args:
+  method: HTTP method such as ``"HEAD"`` or ``"GET"``.
+  url: Target HTTP or HTTPS URL.
+  headers: Request headers mapping.
+  timeout_seconds: Finite network timeout in seconds.
+
+Returns:
+  Immutable ``HttpResponse`` capturing status code, headers, body, and final URL.
+
+Raises:
+  ValueError: If ``url`` is not a valid HTTP or HTTPS URL.
+
+### `parse_iso_utc_date(raw_val: Optional[str]) -> Optional[date]`
+
+Parses an ISO-8601 date or UTC timestamp string into a ``date``.
+
+Args:
+  raw_val: Optional ISO-8601 date or timestamp string.
+
+Returns:
+  Parsed ``datetime.date`` in UTC, or ``None`` when blank or invalid.
+
 ### `check_pack_freshness(pack_dir: Union[str, os.PathLike], *, http_client: Optional[HttpTransport] = None, probe_runner: Optional[ProbeRunner] = None, today_iso: Optional[str] = None, update_snapshot: bool = False, timeout_seconds: float = 15.0, github_token: Optional[str] = None) -> PackFreshnessReport`
 
 Audits one Scar Pack's ``watchlist`` freshness deterministically without an LLM.

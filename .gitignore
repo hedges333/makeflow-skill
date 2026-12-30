@@ -39,3 +39,4 @@ Thumbs.db
 .workflow/locks/
 .workflow/plan.md
 .workflow/commit_msg.txt
+.workflow/doc_references.db

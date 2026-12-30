@@ -390,3 +390,50 @@ External user projects can author, validate, and optionally share Semgrep scar r
    ```
    Makeflow verifies `metadata.license: MIT`, rewrites local scar IDs to `SCAR-TBD`, and strips local rule paths. It also scrubs workspace identifiers and secrets via `PrivacySanitizer`. Always inspect `--preview` and wait for explicit human confirmation before running with `--approved` (`SCAR-PROC-0108`).
 
+## Quarterly Documentation Reference Freshness Audits (`scripts/doc_refs.py`)
+
+Makeflow tracks documentation URLs across bundled scar JSON files, polyglot guides, framework guides, and Scar Pack manifests with zero LLM calls.
+The canonical Git-tracked ledger lives at `.workflow/doc_references.json`.
+The local SQLite query database compiles to `.workflow/doc_references.db` (ignored by Git to prevent binary merge conflicts across parallel PRs).
+
+### Periodic Maintenance Commands
+
+Run these commands during quarterly audits or after major upstream releases:
+
+```bash
+python3 scripts/doc_refs.py sync --build-db
+python3 scripts/doc_refs.py check --stale-days 90
+python3 scripts/doc_refs.py report --changed-only
+python3 scripts/doc_refs.py report --broken-only
+python3 scripts/doc_refs.py mark-incorporated <url>
+```
+
+To run sync, SQLite compilation, upstream probing, and reporting in one step, run:
+
+```bash
+make check-doc-refs
+```
+
+Pass `DOC_REFS_CHECK_ARGS="--scope compliance --key nist-ssdf"` to narrow live checks to one layer or pack.
+
+### Automatic Lineage Harvesting and SQLite Queries
+
+1. `python3 scripts/doc_refs.py sync`: Re-harvests curated URLs and exact file lineage without network calls. It preserves prior freshness metadata for retained URLs, initializes new URLs as `UNCHECKED`, and prunes removed URLs.
+2. `python3 scripts/doc_refs.py build-db`: Compiles `.workflow/doc_references.json` atomically into `.workflow/doc_references.db` with `PRAGMA foreign_keys = ON` and two normalized tables (`doc_links` and `doc_link_sources`). Pass `--check` to verify read-only parity without modifying disk.
+3. Query affected files directly with SQLite:
+   ```bash
+   sqlite3 .workflow/doc_references.db "SELECT l.status, l.url, s.rel_path FROM doc_links l JOIN doc_link_sources s ON s.url = l.url WHERE l.status IN ('BROKEN', 'CHANGED') ORDER BY l.status, l.url;"
+   ```
+
+### Standards Revision and Superseding-Edition Tracking
+
+`scripts/doc_refs.py check` reuses the stdlib HTTP and GitHub probing helpers in `lib/packs/freshness.py`.
+It checks GitHub releases or commits first, then HTTP `Last-Modified` and `ETag` headers.
+When headers omit dates, it parses bounded HTML metadata (`article:modified_time`, JSON-LD `dateModified`, `<time datetime>`) and SHA-256 content hashes.
+For compliance packs, it harvests `normative` baseline URLs, `revision_watch` draft URLs (such as NIST SP 800-218 Rev. 1 IPD), and `companion_profile` URLs.
+During `check`, Makeflow detects canonical path redirects (such as `/ipd` redirecting to `/final`).
+It also parses HTML lifecycle hints (`Initial Public Draft`, `Final Public Draft`, `Final`, `Withdrawn`, `Superseded by`, `Obsoleted by`).
+`scripts/doc_refs.py report` surfaces these alerts as `revision_available` or `status_changed` alongside every affected pack manifest and scar file.
+After updating derived guides or packs, run `python3 scripts/doc_refs.py mark-incorporated <url>...` to stamp `last_incorporated_at` and clear acknowledged alerts.
+
+

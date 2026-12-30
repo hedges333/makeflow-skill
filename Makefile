@@ -35,7 +35,7 @@ define STAGE_TO_DIR
 )
 endef
 
-.PHONY: all validate install uninstall install-opencode uninstall-opencode setup-venv setup-hooks test _test-body test-shard update-test-timings test-static ast-lint semgrep-check test-semgrep test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars build-scars test-scar-candidate test-manage-scars check-pack-freshness test-scar-packs test-compat test-compat-cwd test-opencode test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog test-history-ledger docs docs-check test-docs check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
+.PHONY: all validate install uninstall install-opencode uninstall-opencode setup-venv setup-hooks test _test-body test-shard update-test-timings test-static ast-lint semgrep-check test-semgrep test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars build-scars test-scar-candidate test-manage-scars check-pack-freshness test-scar-packs check-doc-refs test-doc-refs test-compat test-compat-cwd test-opencode test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog test-history-ledger docs docs-check test-docs check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
 
 all: test
 
@@ -59,6 +59,8 @@ help:
 	@echo "  make test-manage-scars  - Test user-local and project-local scar DB manager CLI (GH-191)"
 	@echo "  make check-pack-freshness - Run zero-LLM upstream watchlist freshness checks on Scar Packs (PACK_DIRS=...)"
 	@echo "  make test-scar-packs    - Test Scar Pack CLI, freshness engine, template pack, and docs (GH-683)"
+	@echo "  make check-doc-refs     - Sync, compile SQLite, probe upstream doc references, and print freshness report (GH-830)"
+	@echo "  make test-doc-refs      - Test documentation reference freshness tracker, SQLite store, and CLI (GH-830)"
 	@echo "  make sync-scars         - Sync public synthetic scars registry into upstream JSON and bundled SQLite"
 	@echo "  make build-scars        - Validate and compile skills/makeflow/data/scars/**/*.json and scars_upstream/**/*.json into scars_registry.db"
 	@echo "  make test-compat        - Check Claude, Codex, Cursor, Copilot, ChatGPT, and OpenCode adapters"
@@ -249,6 +251,23 @@ test-scar-packs:
 		--trigger "tests/test_scar_packs_cli_and_freshness.py failed." \
 		--rejected "Breaking Scar Pack CLI subcommands, watchlist freshness engine, MIT template pack, or docs." \
 		--reflex "Run $(PYTHON) -m unittest -v -f tests/test_scar_packs_cli_and_freshness.py, fix failing tests, and re-run make test-scar-packs."
+
+DOC_REFS_CHECK_ARGS ?=
+
+check-doc-refs:
+	@echo "Syncing, probing, and reporting documentation reference freshness..."
+	@$(PYTHON) "$(SCRIPTS_DIR)/doc_refs.py" sync --repo-root "$(REPO_ROOT)" --build-db
+	@$(PYTHON) "$(SCRIPTS_DIR)/doc_refs.py" check --repo-root "$(REPO_ROOT)" $(DOC_REFS_CHECK_ARGS)
+	@$(PYTHON) "$(SCRIPTS_DIR)/doc_refs.py" report --repo-root "$(REPO_ROOT)"
+
+test-doc-refs:
+	@echo "Testing centralized documentation reference freshness tracker..."
+	@$(TEST_ENV) $(PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_doc_refs.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+		--scar-id ARCH-0005 \
+		--code DOC_REFS_SUITE_FAILED \
+		--trigger "tests/test_doc_refs.py failed." \
+		--rejected "Breaking documentation reference harvesting, SQLite compilation, zero-LLM probing, or CLI reporting." \
+		--reflex "Run $(PYTHON) -m unittest -v -f tests/test_doc_refs.py, fix failing tests, and re-run make test-doc-refs."
 
 test-compat:
 	@echo "Testing cross-agent compatibility..."
