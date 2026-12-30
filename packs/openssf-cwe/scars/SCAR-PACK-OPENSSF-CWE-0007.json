@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-PACK-OPENSSF-CWE-0007",
+  "original_id": null,
+  "title": "Validate Outbound URL Schemes, Host Allowlists, and Resolved Private IPs",
+  "category": "SEC",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "CWE-918"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Fetching webhooks, remote images, or user-supplied URLs from backend services (CWE-918)",
+  "wound": "Unvalidated server-side HTTP fetches expose cloud metadata endpoints, loopback services, and private internal networks.",
+  "trap": "Developers pass user URLs straight to HTTP clients or check only string prefixes while allowing redirects to private IPs.",
+  "circuit_breaker": "Stop before sending an outbound server request to a user-influenced URL without scheme and destination validation.",
+  "reflex": "Allow only https or http schemes, enforce host allowlists, block loopback and private IP ranges, and revalidate redirects.",
+  "socratic_probe": "Does this outbound request enforce a host allowlist and block private or metadata IP addresses across redirects?",
+  "keywords": [
+    "server side request forgery",
+    "ssrf protection",
+    "outbound url allowlist",
+    "private ip metadata block",
+    "webhook validation",
+    "cwe-918"
+  ],
+  "license": "MIT",
+  "reference_source": "OpenSSF Concise Guide (CC-BY-4.0 / Apache-2.0) and MITRE CWE Top 25 (CWE-918, Copyright The MITRE Corporation, CWE trademark)",
+  "reference_url": "https://cwe.mitre.org/top25/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

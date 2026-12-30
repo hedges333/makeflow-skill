@@ -1,0 +1,194 @@
+rules:
+  - id: openssf-cwe-327-weak-crypto-python
+    languages: [python]
+    severity: ERROR
+    message: "OpenSSF / CWE-327: Avoid broken hashes (MD5, SHA-1) and weak ciphers (DES, ARC4, ECB). Use SHA-256+ and AEAD ciphers like AES-GCM."
+    pattern-either:
+      - patterns:
+          - pattern: hashlib.md5(...)
+          - pattern-not: hashlib.md5(..., usedforsecurity=False, ...)
+      - patterns:
+          - pattern: hashlib.sha1(...)
+          - pattern-not: hashlib.sha1(..., usedforsecurity=False, ...)
+      - pattern: DES.new(...)
+      - pattern: ARC4.new(...)
+      - pattern: AES.new(..., AES.MODE_ECB, ...)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-327
+      scar_id: SCAR-PACK-OPENSSF-CWE-0009
+
+  - id: openssf-cwe-330-insecure-random-python
+    languages: [python]
+    severity: ERROR
+    message: "OpenSSF / CWE-330: Do not generate tokens, nonces, secrets, keys, or passwords with Python's random module. Use the secrets module."
+    patterns:
+      - pattern-either:
+          - pattern: $VAR = random.randint(...)
+          - pattern: $VAR = random.choice(...)
+          - pattern: $VAR = random.choices(...)
+          - pattern: $VAR = random.getrandbits(...)
+          - pattern: $VAR = random.random()
+      - metavariable-regex:
+          metavariable: $VAR
+          regex: '(?i).*(?:token|secret|nonce|password|passwd|api_key|session|csrf|salt).*'
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-330
+      scar_id: SCAR-PACK-OPENSSF-CWE-0009
+
+  - id: openssf-cwe-327-weak-crypto-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "OpenSSF / CWE-327: Avoid MD5, SHA-1, DES, RC4, ECB mode, and deprecated crypto.createCipher(). Use SHA-256+ and aes-256-gcm."
+    pattern-either:
+      - pattern: crypto.createHash("md5")
+      - pattern: crypto.createHash("sha1")
+      - pattern: crypto.createCipher(...)
+      - pattern: crypto.createCipheriv("aes-128-ecb", ...)
+      - pattern: crypto.createCipheriv("des-ecb", ...)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-327
+      scar_id: SCAR-PACK-OPENSSF-CWE-0009
+
+  - id: openssf-cwe-330-insecure-random-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "OpenSSF / CWE-330: Do not generate tokens, nonces, secrets, keys, or session IDs with Math.random(). Use crypto.randomBytes() or crypto.randomUUID()."
+    patterns:
+      - pattern-either:
+          - pattern: const $VAR = Math.random()
+          - pattern: const $VAR = Math.random().$M(...)
+          - pattern: let $VAR = Math.random()
+          - pattern: let $VAR = Math.random().$M(...)
+          - pattern: $VAR = Math.random()
+          - pattern: $VAR = Math.random().$M(...)
+      - metavariable-regex:
+          metavariable: $VAR
+          regex: '(?i).*(?:token|secret|nonce|password|apiKey|session|csrf|salt).*'
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-330
+      scar_id: SCAR-PACK-OPENSSF-CWE-0009
+
+  - id: openssf-cwe-327-weak-crypto-go
+    languages: [go]
+    severity: ERROR
+    message: "OpenSSF / CWE-327: Avoid broken MD5, SHA-1, DES, and RC4 cryptographic primitives in Go. Use crypto/sha256 and crypto/cipher GCM."
+    pattern-either:
+      - pattern: md5.New()
+      - pattern: md5.Sum(...)
+      - pattern: sha1.New()
+      - pattern: sha1.Sum(...)
+      - pattern: des.NewCipher(...)
+      - pattern: rc4.NewCipher(...)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-327
+      scar_id: SCAR-PACK-OPENSSF-CWE-0009
+
+  - id: openssf-cwe-327-weak-crypto-java
+    languages: [java]
+    severity: ERROR
+    message: "OpenSSF / CWE-327: Avoid MD5, SHA-1, DES, and AES/ECB ciphers in Java. Use SHA-256 and AES/GCM/NoPadding."
+    pattern-either:
+      - pattern: MessageDigest.getInstance("MD5")
+      - pattern: MessageDigest.getInstance("SHA-1")
+      - pattern: MessageDigest.getInstance("SHA1")
+      - pattern: Cipher.getInstance("DES")
+      - pattern: Cipher.getInstance("AES/ECB/PKCS5Padding")
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-327
+      scar_id: SCAR-PACK-OPENSSF-CWE-0009
+
+  - id: openssf-cwe-327-weak-crypto-c
+    languages: [c, cpp]
+    severity: ERROR
+    message: "OpenSSF / CWE-327: Avoid broken OpenSSL MD5, SHA-1, and DES/ECB primitives. Use EVP_sha256() and EVP_aes_256_gcm()."
+    pattern-either:
+      - pattern: EVP_md5()
+      - pattern: EVP_sha1()
+      - pattern: EVP_des_ecb()
+      - pattern: MD5_Init(...)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-327
+      scar_id: SCAR-PACK-OPENSSF-CWE-0009
+
+  - id: openssf-cwe-327-weak-crypto-rust
+    languages: [rust]
+    severity: ERROR
+    message: "OpenSSF / CWE-327: Avoid broken MD5 and SHA-1 digests for security operations. Use SHA-256/SHA-3 or BLAKE3."
+    pattern-either:
+      - pattern: Md5::new()
+      - pattern: Md5::digest(...)
+      - pattern: Sha1::new()
+      - pattern: Sha1::digest(...)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-327
+      scar_id: SCAR-PACK-OPENSSF-CWE-0009
+
+  - id: openssf-cwe-327-weak-crypto-php
+    languages: [php]
+    severity: ERROR
+    message: "OpenSSF / CWE-327: Avoid md5(), sha1(), and mcrypt_encrypt() for security operations. Use hash('sha256', ...) or password_hash()."
+    pattern-either:
+      - pattern: md5(...)
+      - pattern: sha1(...)
+      - pattern: mcrypt_encrypt(...)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-327
+      scar_id: SCAR-PACK-OPENSSF-CWE-0009
+
+  - id: openssf-cwe-327-weak-crypto-ruby
+    languages: [ruby]
+    severity: ERROR
+    message: "OpenSSF / CWE-327: Avoid Digest::MD5, Digest::SHA1, and DES ciphers. Use Digest::SHA256 and aes-256-gcm."
+    pattern-either:
+      - pattern: Digest::MD5.hexdigest(...)
+      - pattern: Digest::SHA1.hexdigest(...)
+      - pattern: OpenSSL::Cipher.new("DES")
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-327
+      scar_id: SCAR-PACK-OPENSSF-CWE-0009
+
+  - id: openssf-cwe-327-weak-crypto-csharp
+    languages: [csharp]
+    severity: ERROR
+    message: "OpenSSF / CWE-327: Avoid MD5, SHA1, DES, and CipherMode.ECB in C#. Use SHA256 and AesGcm."
+    pattern-either:
+      - pattern: MD5.Create()
+      - pattern: SHA1.Create()
+      - pattern: DES.Create()
+      - pattern: CipherMode.ECB
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-327
+      scar_id: SCAR-PACK-OPENSSF-CWE-0009

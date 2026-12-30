@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PACK-OPENSSF-CWE-0012",
+  "original_id": null,
+  "title": "Pin Dependencies, Audit Vulnerabilities, and Enforce Least-Privilege Runtime Defaults",
+  "category": "DEP",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "CWE-1104",
+    "CWE-829",
+    "CWE-250"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Adding third-party libraries, configuring vulnerability scanners, or setting service runtime permissions (CWE-1104, CWE-829, CWE-250)",
+  "wound": "Unaudited dependencies pull known CVEs into builds, and privileged runtime defaults turn minor bugs into full host compromise.",
+  "trap": "Teams skip dependency lockfiles and scanner checks or run services with root privileges and broad ambient secrets.",
+  "circuit_breaker": "Stop before shipping unpinned dependencies or running automated tools with unnecessary root or ambient secret privileges.",
+  "reflex": "Pin dependencies in lockfiles, run automated dependency and secret audits, and execute services with minimal least-privilege permissions.",
+  "socratic_probe": "Are dependencies pinned and audited and does the runtime execute with least-privilege permissions?",
+  "keywords": [
+    "dependency hygiene",
+    "vulnerability scanning",
+    "pinned lockfile",
+    "least privilege runtime",
+    "supply chain security",
+    "cwe-1104",
+    "cwe-250"
+  ],
+  "license": "MIT",
+  "reference_source": "OpenSSF Concise Guide (CC-BY-4.0 / Apache-2.0) and MITRE CWE (CWE-1104, CWE-829, CWE-250, Copyright The MITRE Corporation, CWE trademark)",
+  "reference_url": "https://github.com/ossf/wg-best-practices-os-developers/blob/main/docs/Concise-Guide-for-Developing-More-Secure-Software.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

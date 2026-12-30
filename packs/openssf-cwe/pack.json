@@ -1,0 +1,135 @@
+{
+  "id": "openssf-cwe",
+  "name": "OpenSSF Secure Coding and MITRE CWE Top 25 Compliance Pack",
+  "kind": "compliance",
+  "version": "1.0.0",
+  "languages": [
+    "universal",
+    "python",
+    "javascript",
+    "typescript",
+    "go",
+    "java",
+    "c",
+    "cpp",
+    "rust",
+    "php",
+    "ruby",
+    "csharp"
+  ],
+  "license": "MIT",
+  "description": "Optional cross-language secure coding compliance pack enforcing OpenSSF secure development guidance and MITRE CWE Top 25 defenses via CWE-tagged Semgrep rules, optional security scanner gates, compiled scars, and a Target 40 critic rubric.",
+  "provenance": {
+    "standard": "OpenSSF Concise Guide and MITRE CWE Top 25",
+    "version": "2024",
+    "citation": "OpenSSF Best Practices Working Group, Concise Guide for Developing More Secure Software (CC-BY-4.0 docs / Apache-2.0 code); The MITRE Corporation, CWE Top 25 Most Dangerous Software Weaknesses.",
+    "licenseNotice": "Original Makeflow rules, optional gate templates, critic rubric, and Simple English scars licensed under MIT. Informed by the OpenSSF Concise Guide for Developing More Secure Software (CC-BY-4.0 documentation / Apache-2.0 code, OpenSSF / Linux Foundation) and MITRE CWE Top 25 (Copyright The MITRE Corporation; CWE is a trademark of The MITRE Corporation; used under MITRE permissive royalty-free terms).",
+    "urls": [
+      "https://github.com/ossf/wg-best-practices-os-developers/blob/main/docs/Concise-Guide-for-Developing-More-Secure-Software.md",
+      "https://cwe.mitre.org/top25/",
+      "https://cwe.mitre.org/top25/archive/2024/2024_cwe_top25.html"
+    ],
+    "cwes": [
+      "CWE-22",
+      "CWE-77",
+      "CWE-78",
+      "CWE-79",
+      "CWE-89",
+      "CWE-250",
+      "CWE-259",
+      "CWE-295",
+      "CWE-306",
+      "CWE-327",
+      "CWE-330",
+      "CWE-377",
+      "CWE-502",
+      "CWE-755",
+      "CWE-798",
+      "CWE-829",
+      "CWE-862",
+      "CWE-863",
+      "CWE-918",
+      "CWE-942",
+      "CWE-1104"
+    ]
+  },
+  "rulesDir": "rules",
+  "criticRubric": "critic_rubric.md",
+  "gates": [
+    {
+      "id": "openssf-cwe-dependency-audit",
+      "command": [
+        "python3",
+        "{script}"
+      ],
+      "script": "gates/check_dependency_audit.py",
+      "languages": [
+        "universal"
+      ],
+      "description": "Optional OpenSSF / CWE-1104 dependency-audit hook template invoking allowlisted local scanners or validating SARIF/JSON audit receipts when enabled.",
+      "timeoutSeconds": 60
+    },
+    {
+      "id": "openssf-cwe-secret-scan",
+      "command": [
+        "python3",
+        "{script}"
+      ],
+      "script": "gates/check_secret_scan.py",
+      "languages": [
+        "universal"
+      ],
+      "description": "Optional OpenSSF / CWE-798 secret-scan hook template invoking allowlisted local secret scanners or validating SARIF/JSON secret receipts when enabled.",
+      "timeoutSeconds": 60
+    }
+  ],
+  "waiverPolicy": {
+    "allowed": true,
+    "requireRationale": true,
+    "requireApprover": true,
+    "maxDurationDays": 30,
+    "nonWaivableRules": [
+      "openssf-cwe-hardcoded-credentials",
+      "openssf-cwe-disabled-tls-verification"
+    ]
+  },
+  "watchlist": {
+    "upstream_repos": [
+      {
+        "repo": "ossf/wg-best-practices-os-developers",
+        "branch": "main"
+      }
+    ],
+    "upstream_docs": [
+      {
+        "url": "https://github.com/ossf/wg-best-practices-os-developers/blob/main/docs/Concise-Guide-for-Developing-More-Secure-Software.md",
+        "role": "normative"
+      },
+      {
+        "url": "https://cwe.mitre.org/top25/",
+        "role": "normative"
+      },
+      {
+        "url": "https://cwe.mitre.org/top25/archive/2024/2024_cwe_top25.html",
+        "role": "reference"
+      }
+    ],
+    "tested_versions": {
+      "python": ">=3.9",
+      "semgrep": ">=1.90.0"
+    },
+    "last_verified_at": "2026-12-29",
+    "review_cadence_days": 90,
+    "smoke_probes": [
+      {
+        "id": "python3-runtime-check",
+        "binary": "python3",
+        "args": [
+          "--version"
+        ],
+        "expect_exit_code": 0,
+        "expect_stdout_regex": "Python 3\\."
+      }
+    ]
+  }
+}

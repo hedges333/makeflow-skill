@@ -1,0 +1,106 @@
+rules:
+  - id: openssf-cwe-022-path-traversal-python
+    languages: [python]
+    severity: ERROR
+    message: "OpenSSF / CWE-22: Do not pass raw request parameters directly to file open or send_file paths. Resolve canonical paths and verify root containment."
+    pattern-either:
+      - pattern: open(os.path.join($BASE, request.args[$K]), ...)
+      - pattern: open(os.path.join($BASE, request.args.get(...)), ...)
+      - pattern: open(os.path.join($BASE, request.form[$K]), ...)
+      - pattern: send_file(os.path.join($BASE, request.args[$K]), ...)
+      - pattern: send_file($BASE + request.args[$K], ...)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-22
+      scar_id: SCAR-PACK-OPENSSF-CWE-0004
+
+  - id: openssf-cwe-022-path-traversal-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "OpenSSF / CWE-22: Do not pass raw req.params or req.query values into fs or res.sendFile paths without canonical root containment checks."
+    pattern-either:
+      - pattern: fs.readFile(path.join($BASE, req.params.$K), ...)
+      - pattern: fs.readFileSync(path.join($BASE, req.query.$K), ...)
+      - pattern: fs.readFileSync(req.query.$K, ...)
+      - pattern: res.sendFile(path.join($BASE, req.params.$K), ...)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-22
+      scar_id: SCAR-PACK-OPENSSF-CWE-0004
+
+  - id: openssf-cwe-022-path-traversal-go
+    languages: [go]
+    severity: ERROR
+    message: "OpenSSF / CWE-22: Do not join raw HTTP query parameters directly into os.ReadFile or os.Open without filepath.Clean and root containment verification."
+    pattern-either:
+      - pattern: os.ReadFile(filepath.Join($BASE, $R.URL.Query().Get($K)))
+      - pattern: os.Open(filepath.Join($BASE, $R.URL.Query().Get($K)))
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-22
+      scar_id: SCAR-PACK-OPENSSF-CWE-0004
+
+  - id: openssf-cwe-022-path-traversal-java
+    languages: [java]
+    severity: ERROR
+    message: "OpenSSF / CWE-22: Do not pass request.getParameter() directly to new File() without canonical path containment verification."
+    pattern-either:
+      - pattern: new File($BASE, $REQ.getParameter($K))
+      - pattern: Paths.get($BASE, $REQ.getParameter($K))
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-22
+      scar_id: SCAR-PACK-OPENSSF-CWE-0004
+
+  - id: openssf-cwe-022-path-traversal-php
+    languages: [php]
+    severity: ERROR
+    message: "OpenSSF / CWE-22: Do not pass $_GET or $_POST inputs directly to file_get_contents, include, or require without allowlist and realpath containment."
+    pattern-either:
+      - pattern: file_get_contents($BASE . $_GET[$K])
+      - pattern: file_get_contents($_GET[$K])
+      - pattern: include($_GET[$K]);
+      - pattern: require($_GET[$K]);
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-22
+      scar_id: SCAR-PACK-OPENSSF-CWE-0004
+
+  - id: openssf-cwe-022-path-traversal-ruby
+    languages: [ruby]
+    severity: ERROR
+    message: "OpenSSF / CWE-22: Do not pass params[...] directly into File.read or send_file without File.expand_path root containment checks."
+    pattern-either:
+      - pattern: File.read(File.join($BASE, params[$K]))
+      - pattern: File.read(params[$K])
+      - pattern: send_file(params[$K])
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-22
+      scar_id: SCAR-PACK-OPENSSF-CWE-0004
+
+  - id: openssf-cwe-022-path-traversal-csharp
+    languages: [csharp]
+    severity: ERROR
+    message: "OpenSSF / CWE-22: Do not pass Request.Query values directly to Path.Combine and File.ReadAllText without GetFullPath root containment."
+    pattern-either:
+      - pattern: File.ReadAllText(Path.Combine($BASE, Request.Query[$K]))
+      - pattern: File.OpenRead(Path.Combine($BASE, Request.Query[$K]))
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-22
+      scar_id: SCAR-PACK-OPENSSF-CWE-0004

@@ -1,0 +1,190 @@
+rules:
+  - id: openssf-cwe-078-command-injection-python
+    languages: [python]
+    severity: ERROR
+    message: "OpenSSF / CWE-78: Avoid shell=True, os.system, and os.popen. Pass explicit argument arrays with shell=False."
+    pattern-either:
+      - pattern: subprocess.run(..., shell=True, ...)
+      - pattern: subprocess.Popen(..., shell=True, ...)
+      - pattern: subprocess.call(..., shell=True, ...)
+      - pattern: subprocess.check_call(..., shell=True, ...)
+      - pattern: subprocess.check_output(..., shell=True, ...)
+      - pattern: os.system(...)
+      - pattern: os.popen(...)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-78
+      scar_id: SCAR-PACK-OPENSSF-CWE-0001
+
+  - id: openssf-cwe-078-command-injection-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "OpenSSF / CWE-78: Avoid child_process.exec or execSync with dynamic strings. Use execFile or spawn with an argument array."
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: |
+                  const $CP = require("child_process");
+                  ...
+                  $CP.exec($CMD, ...)
+              - pattern: |
+                  const $CP = require("node:child_process");
+                  ...
+                  $CP.exec($CMD, ...)
+              - pattern: |
+                  const $CP = require("child_process");
+                  ...
+                  $CP.execSync($CMD, ...)
+              - pattern: |
+                  const $CP = require("node:child_process");
+                  ...
+                  $CP.execSync($CMD, ...)
+              - pattern: |
+                  import $CP from "child_process";
+                  ...
+                  $CP.exec($CMD, ...)
+              - pattern: |
+                  import * as $CP from "child_process";
+                  ...
+                  $CP.exec($CMD, ...)
+              - pattern: |
+                  import { exec } from "child_process";
+                  ...
+                  exec($CMD, ...)
+              - pattern: |
+                  import { execSync } from "child_process";
+                  ...
+                  execSync($CMD, ...)
+              - pattern: |
+                  const { exec } = require("child_process");
+                  ...
+                  exec($CMD, ...)
+              - pattern: |
+                  const { execSync } = require("child_process");
+                  ...
+                  execSync($CMD, ...)
+              - pattern: require("child_process").exec($CMD, ...)
+              - pattern: require("child_process").execSync($CMD, ...)
+          - pattern-not: |
+              const $CP = require("child_process");
+              ...
+              $CP.exec("...", ...)
+          - pattern-not: |
+              const $CP = require("child_process");
+              ...
+              $CP.execSync("...", ...)
+          - pattern-not: |
+              import { exec } from "child_process";
+              ...
+              exec("...", ...)
+          - pattern-not: |
+              const { exec } = require("child_process");
+              ...
+              exec("...", ...)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-78
+      scar_id: SCAR-PACK-OPENSSF-CWE-0001
+
+  - id: openssf-cwe-078-command-injection-go
+    languages: [go]
+    severity: ERROR
+    message: "OpenSSF / CWE-78: Avoid invoking a shell via exec.Command with '-c' and dynamic input. Pass the executable and arguments directly."
+    pattern-either:
+      - patterns:
+          - pattern: exec.Command($SH, "-c", $CMD)
+          - metavariable-regex:
+              metavariable: $SH
+              regex: '^"(?:/bin/)?(?:sh|bash|dash|zsh)"$'
+          - pattern-not: exec.Command($SH, "-c", "...")
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-78
+      scar_id: SCAR-PACK-OPENSSF-CWE-0001
+
+  - id: openssf-cwe-078-command-injection-java
+    languages: [java]
+    severity: ERROR
+    message: "OpenSSF / CWE-78: Avoid Runtime.getRuntime().exec with dynamic command strings. Use ProcessBuilder with fixed argument lists."
+    pattern-either:
+      - patterns:
+          - pattern: Runtime.getRuntime().exec($CMD)
+          - pattern-not: Runtime.getRuntime().exec("...")
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-78
+      scar_id: SCAR-PACK-OPENSSF-CWE-0001
+
+  - id: openssf-cwe-078-command-injection-c
+    languages: [c, cpp]
+    severity: ERROR
+    message: "OpenSSF / CWE-78: Avoid system() and popen() shell invocation. Use execve/posix_spawn with explicit argument arrays."
+    pattern-either:
+      - pattern: system($CMD)
+      - pattern: popen($CMD, ...)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-78
+      scar_id: SCAR-PACK-OPENSSF-CWE-0001
+
+  - id: openssf-cwe-078-command-injection-php
+    languages: [php]
+    severity: ERROR
+    message: "OpenSSF / CWE-78: Avoid shell_exec, system, passthru, or exec with unvalidated input. Use strict allowlists and argument escaping."
+    pattern-either:
+      - pattern: shell_exec(...)
+      - pattern: system(...)
+      - pattern: passthru(...)
+      - patterns:
+          - pattern: exec($CMD, ...)
+          - pattern-not: exec("...", ...)
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-78
+      scar_id: SCAR-PACK-OPENSSF-CWE-0001
+
+  - id: openssf-cwe-078-command-injection-ruby
+    languages: [ruby]
+    severity: ERROR
+    message: "OpenSSF / CWE-78: Avoid shell string execution in system(), exec(), or IO.popen(). Pass separate executable and argument strings."
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: system($CMD)
+              - pattern: IO.popen($CMD)
+          - pattern-not: system("...")
+          - pattern-not: IO.popen("...")
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-78
+      scar_id: SCAR-PACK-OPENSSF-CWE-0001
+
+  - id: openssf-cwe-078-command-injection-csharp
+    languages: [csharp]
+    severity: ERROR
+    message: "OpenSSF / CWE-78: Avoid ProcessStartInfo with UseShellExecute = true or shell command concatenation. Use ArgumentList with UseShellExecute = false."
+    pattern-either:
+      - pattern: |
+          $PSI.UseShellExecute = true;
+      - pattern: |
+          new ProcessStartInfo { ..., UseShellExecute = true, ... }
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-78
+      scar_id: SCAR-PACK-OPENSSF-CWE-0001

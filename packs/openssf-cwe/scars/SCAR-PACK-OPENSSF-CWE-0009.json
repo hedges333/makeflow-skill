@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-PACK-OPENSSF-CWE-0009",
+  "original_id": null,
+  "title": "Use Modern Authenticated Cryptography and OS Cryptographic Randomness",
+  "category": "SEC",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "CWE-327",
+    "CWE-330"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Hashing passwords, encrypting data, signing messages, or generating security tokens and nonces (CWE-327, CWE-330)",
+  "wound": "Broken hashes, ECB ciphers, and non-cryptographic PRNGs let attackers forge tokens, crack passwords, or recover plaintext.",
+  "trap": "Developers pick MD5, SHA-1, DES, ECB mode, or `Math.random()` and `random` for security-sensitive operations.",
+  "circuit_breaker": "Stop if security code uses MD5, SHA-1, DES, RC4, ECB mode, or a non-cryptographic PRNG.",
+  "reflex": "Use SHA-256 or better, AEAD ciphers like AES-GCM, memory-hard password hashes, and OS CSPRNG APIs for all secrets.",
+  "socratic_probe": "Does this security operation use vetted modern cryptography and an OS cryptographic random generator?",
+  "keywords": [
+    "weak cryptography",
+    "insecure randomness",
+    "csprng secrets token",
+    "aes gcm sha256 argon2",
+    "md5 sha1 ecb",
+    "cwe-327",
+    "cwe-330"
+  ],
+  "license": "MIT",
+  "reference_source": "OpenSSF Concise Guide (CC-BY-4.0 / Apache-2.0) and MITRE CWE Top 25 (CWE-327, CWE-330, Copyright The MITRE Corporation, CWE trademark)",
+  "reference_url": "https://github.com/ossf/wg-best-practices-os-developers/blob/main/docs/Concise-Guide-for-Developing-More-Secure-Software.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-PACK-OPENSSF-CWE-0010",
+  "original_id": null,
+  "title": "Keep TLS Verification Enabled and Restrict Cross-Origin Access Policies",
+  "category": "SEC",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "CWE-295",
+    "CWE-942"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring HTTPS clients, TLS contexts, or browser CORS response headers (CWE-295, CWE-942)",
+  "wound": "Disabling TLS verification enables man-in-the-middle interception, and wildcard CORS exposes authenticated browser APIs to untrusted origins.",
+  "trap": "Developers set `verify=False`, `InsecureSkipVerify: true`, or wildcard `Access-Control-Allow-Origin: *` to bypass local setup errors.",
+  "circuit_breaker": "Stop if any client disables TLS certificate validation or an authenticated API allows wildcard CORS origins.",
+  "reflex": "Enforce strict TLS certificate and hostname verification with trusted CA bundles and restrict CORS to explicit origin allowlists.",
+  "socratic_probe": "Is TLS verification enabled with trusted certificates and is CORS limited to explicit allowed origins?",
+  "keywords": [
+    "tls certificate verification",
+    "insecure skip verify",
+    "permissive cors policy",
+    "origin allowlist",
+    "safe network defaults",
+    "cwe-295",
+    "cwe-942"
+  ],
+  "license": "MIT",
+  "reference_source": "OpenSSF Concise Guide (CC-BY-4.0 / Apache-2.0) and MITRE CWE (CWE-295, CWE-942, Copyright The MITRE Corporation, CWE trademark)",
+  "reference_url": "https://github.com/ossf/wg-best-practices-os-developers/blob/main/docs/Concise-Guide-for-Developing-More-Secure-Software.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

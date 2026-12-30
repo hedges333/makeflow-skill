@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-PACK-OPENSSF-CWE-0004",
+  "original_id": null,
+  "title": "Canonicalize Paths and Verify Root Containment on External File Inputs",
+  "category": "SEC",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "CWE-22",
+    "CWE-73"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Resolving filenames, archive entries, or upload paths from external inputs (CWE-22, CWE-73)",
+  "wound": "Unchecked path joins allow parent traversal or symlinks to read secrets or overwrite files outside the target directory.",
+  "trap": "Developers strip parent-directory substrings or call `path.join` without checking the canonical resolved path against the base root.",
+  "circuit_breaker": "Stop before opening or writing a user-influenced path without canonical root containment verification.",
+  "reflex": "Validate filenames against allowlists, resolve symlinks to canonical paths, and confirm containment inside the intended base directory.",
+  "socratic_probe": "Did you resolve the canonical path and verify root containment before reading or writing this file?",
+  "keywords": [
+    "path traversal",
+    "directory containment",
+    "canonical path resolution",
+    "symlink escape",
+    "allowlist input validation",
+    "cwe-22"
+  ],
+  "license": "MIT",
+  "reference_source": "OpenSSF Concise Guide (CC-BY-4.0 / Apache-2.0) and MITRE CWE Top 25 (CWE-22, CWE-73, Copyright The MITRE Corporation, CWE trademark)",
+  "reference_url": "https://cwe.mitre.org/top25/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

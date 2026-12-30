@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-PACK-OPENSSF-CWE-0005",
+  "original_id": null,
+  "title": "Reject Untrusted Native Deserialization and Require Strict Data Schemas",
+  "category": "SEC",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "CWE-502"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Parsing serialized payloads from network requests, cookies, queues, or untrusted files (CWE-502)",
+  "wound": "Native object deserializers construct arbitrary types during parsing and grant attackers remote code execution.",
+  "trap": "Developers pass untrusted bytes into `pickle`, `yaml.load`, `ObjectInputStream`, `unserialize`, `Marshal.load`, or `BinaryFormatter`.",
+  "circuit_breaker": "Stop if code invokes an unrestricted object deserializer on external or persisted data.",
+  "reflex": "Exchange data with inert formats such as JSON or safe YAML loaders and validate every field against an explicit schema.",
+  "socratic_probe": "Does this parser use a safe data-only format and validate decoded fields against a schema?",
+  "keywords": [
+    "unsafe deserialization",
+    "safe yaml json schema",
+    "pickle objectinputstream binaryformatter",
+    "cwe-502",
+    "untrusted payload parsing"
+  ],
+  "license": "MIT",
+  "reference_source": "OpenSSF Concise Guide (CC-BY-4.0 / Apache-2.0) and MITRE CWE Top 25 (CWE-502, Copyright The MITRE Corporation, CWE trademark)",
+  "reference_url": "https://cwe.mitre.org/top25/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

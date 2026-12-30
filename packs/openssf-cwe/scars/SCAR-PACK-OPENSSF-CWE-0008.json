@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PACK-OPENSSF-CWE-0008",
+  "original_id": null,
+  "title": "Enforce Authentication and Object-Level Authorization on Every Privileged Action",
+  "category": "AUTH",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "CWE-306",
+    "CWE-862",
+    "CWE-863"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Adding HTTP routes, RPC handlers, admin endpoints, or tenant-scoped resource mutations (CWE-306, CWE-862, CWE-863)",
+  "wound": "Missing authentication or tenant ownership checks let unauthorized callers read, alter, or delete other accounts' data.",
+  "trap": "Developers rely on hidden UI routes or check only login state without verifying role and object ownership on the server.",
+  "circuit_breaker": "Stop before exposing any privileged route or resource mutation without server-side authentication and authorization checks.",
+  "reflex": "Deny by default, require server-side authentication and object-level authorization on every handler, and grant least-privilege scopes.",
+  "socratic_probe": "Does this endpoint enforce server-side authentication, least-privilege roles, and object ownership before accessing data?",
+  "keywords": [
+    "missing authentication",
+    "missing authorization",
+    "broken access control",
+    "object ownership check",
+    "least privilege",
+    "cwe-306",
+    "cwe-862",
+    "cwe-863"
+  ],
+  "license": "MIT",
+  "reference_source": "OpenSSF Concise Guide (CC-BY-4.0 / Apache-2.0) and MITRE CWE Top 25 (CWE-306, CWE-862, CWE-863, Copyright The MITRE Corporation, CWE trademark)",
+  "reference_url": "https://github.com/ossf/wg-best-practices-os-developers/blob/main/docs/Concise-Guide-for-Developing-More-Secure-Software.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

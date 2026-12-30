@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-PACK-OPENSSF-CWE-0002",
+  "original_id": null,
+  "title": "Bind Parameters in Prepared Statements Instead of Building SQL Strings",
+  "category": "SEC",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "CWE-89"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Constructing database queries with request parameters or dynamic filters (CWE-89)",
+  "wound": "Concatenating user inputs into SQL text lets attackers alter query logic, read private tables, or modify records.",
+  "trap": "Developers use string formatting or template literals to assemble dynamic WHERE clauses and table filters.",
+  "circuit_breaker": "Stop if any query string interpolates a variable instead of using placeholders.",
+  "reflex": "Use prepared statements with bound parameters for values and strict static allowlists for identifiers or sort columns.",
+  "socratic_probe": "Does every query bind user values as parameters and restrict dynamic identifiers to an allowlist?",
+  "keywords": [
+    "sql injection",
+    "parameterized query",
+    "prepared statement",
+    "bind parameters",
+    "cwe-89",
+    "database query builder"
+  ],
+  "license": "MIT",
+  "reference_source": "OpenSSF Concise Guide (CC-BY-4.0 / Apache-2.0) and MITRE CWE Top 25 (CWE-89, Copyright The MITRE Corporation, CWE trademark)",
+  "reference_url": "https://cwe.mitre.org/top25/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

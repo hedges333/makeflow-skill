@@ -1,0 +1,22 @@
+rules:
+  - id: openssf-cwe-disabled-tls-verification
+    languages: [generic]
+    severity: ERROR
+    paths:
+      exclude:
+        - "*.md"
+        - "*.markdown"
+        - "*.rst"
+        - "*.txt"
+        - "**/*.md"
+        - "**/*.markdown"
+        - "**/*.rst"
+        - "**/*.txt"
+    message: "OpenSSF / CWE-295: Do not disable TLS certificate or hostname verification. Keep certificate validation enabled with trusted CA bundles."
+    pattern-regex: '(?:\bverify\s*=\s*False\b|\bssl\._create_unverified_context\s*\(|\bverify_mode\s*=\s*ssl\.CERT_NONE\b|\brejectUnauthorized\s*:\s*false\b|\bNODE_TLS_REJECT_UNAUTHORIZED\s*=\s*["'']?0["'']?|\bInsecureSkipVerify\s*:\s*true\b|\bNoopHostnameVerifier\b|\bCURLOPT_SSL_VERIFYPEER\s*,\s*(?:false|0L?|FALSE)\b|\bSSL_VERIFY_NONE\b|\bOpenSSL::SSL::VERIFY_NONE\b|\bdanger_accept_invalid_certs\s*\(\s*true\s*\)|\bServerCertificateCustomValidationCallback\s*=\s*[^\n;]*=>\s*true\b)'
+    metadata:
+      license: MIT
+      standard: OpenSSF Concise Guide and MITRE CWE Top 25
+      cwe:
+        - CWE-295
+      scar_id: SCAR-PACK-OPENSSF-CWE-0010
