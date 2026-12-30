@@ -125,39 +125,119 @@ Returns:
 
 ## Functions
 
-### `is_bundled_export_scar_id(scar_id: str) -> bool`
+### `is_bundled_pack_db_path(db_path: str, *, plugin_root: Optional[str] = None) -> bool`
 
-Return True only when ``scar_id`` is a valid Tier 1a/1b/2 bundled scar ID.
+Return True when ``db_path`` is a compiled bundled Makeflow Scar Pack DB.
+
+Verifies symlink-resolved containment inside ``{plugin_root}/packs/<id>/``
+so symlinked private packs outside ``plugin_root`` are never treated as
+bundled Makeflow packs (SCAR-LANG-PYTHON-STORAGE-0001).
+
+Args:
+  db_path: Candidate SQLite database path.
+  plugin_root: Optional Makeflow plugin root directory override.
+
+Returns:
+  True when ``db_path`` resolves to ``{plugin_root}/packs/<id>/scars_registry.db``.
+
+### `is_pack_db_path(db_path: str, *, plugin_root: Optional[str] = None) -> bool`
+
+Return True when ``db_path`` is a compiled Scar Pack SQLite registry.
+
+Detects both bundled packs under ``{plugin_root}/packs/<id>/`` and local or
+private packs containing ``pack.json`` or located at
+``.../packs/<id>/scars_registry.db``.
+
+Args:
+  db_path: Candidate SQLite database path.
+  plugin_root: Optional Makeflow plugin root directory override.
+
+Returns:
+  True when ``db_path`` points to a compiled Scar Pack ``scars_registry.db``.
+
+### `list_bundled_pack_db_paths(plugin_root: Optional[str] = None) -> Tuple[str, ...]`
+
+Return sorted real paths of compiled bundled pack databases under ``{plugin_root}/packs/``.
+
+Skips symlinked directories or files escaping ``{plugin_root}/packs/`` so
+private packs cannot masquerade as bundled Makeflow packs.
+
+Args:
+  plugin_root: Optional Makeflow plugin root directory override.
+
+Returns:
+  Sorted tuple of verified bundled ``scars_registry.db`` paths.
+
+### `load_bundled_pack_scar_ids(plugin_root: Optional[str] = None) -> FrozenSet[str]`
+
+Load all scar IDs published in bundled ``{plugin_root}/packs/*/scars_registry.db``.
+
+Validates directory containment and caches results by file mtime and size so
+repeated allowlist checks stay fast and never serve stale test fixtures.
+
+Args:
+  plugin_root: Optional Makeflow plugin root directory override.
+
+Returns:
+  Frozen set of uppercase scar IDs present in bundled Makeflow Scar Packs.
+
+### `collect_configured_and_bundled_pack_databases(*, context: Optional[Any] = None, config: Optional[Dict[str, Any]] = None, plugin_root: Optional[str] = None) -> Tuple[str, ...]`
+
+Collect existing compiled SQLite registries from configured and bundled Scar Packs.
+
+Resolves stacked configured packs (including user-global ``packs.paths`` even
+when ``workspace_dir`` is empty) followed by read-only bundled pack registries
+under ``{plugin_root}/packs/``, deduplicated by canonical ``realpath``.
+
+Args:
+  context: Optional ``PathContext`` for workspace, agent, home, and plugin root.
+  config: Optional pre-resolved workflow configuration dictionary.
+  plugin_root: Optional Makeflow plugin root directory override.
+
+Returns:
+  Ordered, deduplicated tuple of existing Scar Pack ``scars_registry.db`` paths.
+
+### `is_bundled_export_scar_id(scar_id: str, *, plugin_root: Optional[str] = None, bundled_pack_ids: Optional[Iterable[str]] = None) -> bool`
+
+Return True only when ``scar_id`` is a valid bundled or bundled-pack scar ID.
+
+Accepts canonical universal, ``SCAR-LANG-*``, ``SCAR-FW-*``, and verified
+bundled ``SCAR-PACK-*`` IDs present in ``{plugin_root}/packs/`` registries.
+Rejects ``SCAR-LOCAL-*``, ``SCAR-USER-*``, ``SCAR-CUSTOM-*``, and private
+pack IDs from ``packs.paths``.
 
 Args:
   scar_id: Candidate scar identifier string.
+  plugin_root: Optional Makeflow plugin root override for bundled pack lookup.
+  bundled_pack_ids: Optional preloaded bundled pack scar ID collection.
 
 Returns:
-  True if ``scar_id`` matches bundled canonical patterns and is not a
-  ``SCAR-LOCAL-*``, ``SCAR-USER-*``, or ``SCAR-CUSTOM-*`` identifier.
+  True if ``scar_id`` is allowlisted for upstream telemetry and keyword export.
 
-### `validate_telemetry_export_payload(payload: Any) -> List[str]`
+### `validate_telemetry_export_payload(payload: Any, *, plugin_root: Optional[str] = None) -> List[str]`
 
 Validate a telemetry export dictionary against the strict privacy allowlist.
 
 Args:
   payload: Candidate JSON export dictionary.
+  plugin_root: Optional Makeflow plugin root override for bundled pack lookup.
 
 Returns:
   List of diagnostic violation strings (empty when strictly compliant).
 
-### `build_sanitized_telemetry_export(source: Any, *, makeflow_version: str = 'unknown') -> Dict[str, Any]`
+### `build_sanitized_telemetry_export(source: Any, *, makeflow_version: str = 'unknown', plugin_root: Optional[str] = None) -> Dict[str, Any]`
 
 Build a strict allowlist-only aggregate telemetry export for bundled scars.
 
-Strips all ``SCAR-LOCAL-*``, ``SCAR-USER-*``, and ``SCAR-CUSTOM-*`` IDs,
-workspace paths, repo names, git remotes, ticket IDs, and free text by
-construction.
+Strips all ``SCAR-LOCAL-*``, ``SCAR-USER-*``, ``SCAR-CUSTOM-*``, and private
+``pack-local`` IDs, workspace paths, repo names, git remotes, ticket IDs, and
+free text by construction.
 
 Args:
   source: Either a ``ScarTelemetryStore`` instance or a precomputed stats
     dictionary returned by ``ScarTelemetryStore.compute_stats()``.
   makeflow_version: Installed Makeflow version string.
+  plugin_root: Optional Makeflow plugin root override for bundled pack lookup.
 
 Returns:
   Validated allowlist-only export dictionary.

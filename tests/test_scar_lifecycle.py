@@ -3360,6 +3360,183 @@ class TestSessionAutomationEvaluatorAndClassifier(unittest.TestCase):
       self.assertEqual(report_idempotent.summary, "")
       self.assertEqual(render_automation_candidates_markdown(report_idempotent), "")
 
+  def test_pack_tier_inference_and_safe_pack_recommended_actions(self) -> None:
+    """GH-884: Bundled and local packs infer pack-bundled/pack-local and never suggest --tier custom --custom-db."""
+    from lib.scars.automation import (
+        VALID_GLOBAL_AUTOMATION_TIERS,
+        SessionAutomationEvaluator,
+        _build_recommended_action,
+        _infer_tier_from_db_path,
+    )
+    from lib.scars.closeout import ExposedScarEntry
+
+    self.assertIn("pack-bundled", VALID_GLOBAL_AUTOMATION_TIERS)
+    self.assertIn("pack-local", VALID_GLOBAL_AUTOMATION_TIERS)
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+      fake_plugin = os.path.join(tmp_root, "plugin_root")
+      bundled_core_db = os.path.join(
+          fake_plugin, "skills", "makeflow", "data", "scars_registry.db"
+      )
+      bundled_pack_dir = os.path.join(fake_plugin, "packs", "demo-bundled")
+      bundled_pack_db = os.path.join(bundled_pack_dir, "scars_registry.db")
+      private_pack_dir = os.path.join(tmp_root, "enterprise_packs", "acme")
+      private_pack_db = os.path.join(private_pack_dir, "scars_registry.db")
+      custom_db = os.path.join(tmp_root, "team_custom.db")
+      for p in (bundled_core_db, bundled_pack_db, private_pack_db, custom_db):
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+      with open(os.path.join(private_pack_dir, "pack.json"), "w", encoding="utf-8") as fh:
+        fh.write('{"schemaVersion": 1, "id": "acme"}\n')
+
+      def _seed_one(path: str, sid: str, title: str) -> None:
+        conn = sqlite3.connect(path)
+        try:
+          init_scars_db_schema(conn)
+          _insert_complete_row(
+              conn.cursor(),
+              scar_id=sid,
+              title=title,
+              lifecycle="active",
+              languages='["python"]',
+          )
+          conn.commit()
+        finally:
+          conn.close()
+
+      _seed_one(bundled_core_db, "SCAR-FW-REACT-STATE-0001", "Framework scar")
+      _seed_one(bundled_pack_db, "SCAR-PACK-DEMO-0001", "Bundled pack scar")
+      _seed_one(private_pack_db, "SCAR-PACK-ACME-0001", "Private pack scar")
+      _seed_one(custom_db, "SCAR-CUSTOM-SEC-0001", "Custom DB scar")
+
+      self.assertEqual(
+          _infer_tier_from_db_path(
+              bundled_pack_db,
+              project_db=None,
+              user_db=None,
+              bundled_db=bundled_core_db,
+              fallback="bundled",
+              pack_databases=(bundled_pack_db, private_pack_db),
+              plugin_root=fake_plugin,
+          ),
+          "pack-bundled",
+      )
+      self.assertEqual(
+          _infer_tier_from_db_path(
+              private_pack_db,
+              project_db=None,
+              user_db=None,
+              bundled_db=bundled_core_db,
+              fallback="bundled",
+              pack_databases=(bundled_pack_db, private_pack_db),
+              plugin_root=fake_plugin,
+          ),
+          "pack-local",
+      )
+      self.assertEqual(
+          _infer_tier_from_db_path(
+              custom_db,
+              project_db=None,
+              user_db=None,
+              bundled_db=bundled_core_db,
+              fallback="custom",
+              pack_databases=(bundled_pack_db, private_pack_db),
+              plugin_root=fake_plugin,
+          ),
+          "custom",
+      )
+
+      # Direct action checks
+      b_kind, b_text = _build_recommended_action(
+          "SCAR-PACK-DEMO-0001", "pack-bundled", bundled_pack_db
+      )
+      self.assertEqual(b_kind, "upstream_automation_proposal")
+      self.assertIn("SCAR-PROC-0108", b_text)
+      self.assertNotIn("--tier custom", b_text)
+      self.assertNotIn("--custom-db", b_text)
+
+      p_kind, p_text = _build_recommended_action(
+          "SCAR-PACK-ACME-0001", "pack-local", private_pack_db
+      )
+      self.assertEqual(p_kind, "pack_source_rebuild")
+      self.assertIn("scars/", p_text)
+      self.assertIn("python3 scripts/scar_pack.py build", p_text)
+      self.assertNotIn("--tier custom", p_text)
+      self.assertNotIn("--custom-db", p_text)
+
+      # Defense-in-depth: even if called with source_tier='custom' on a pack DB, never suggest --tier custom --custom-db
+      _, safe_text = _build_recommended_action(
+          "SCAR-PACK-ACME-0001", "custom", private_pack_db
+      )
+      self.assertIn("python3 scripts/scar_pack.py build", safe_text)
+      self.assertNotIn("--tier custom", safe_text)
+      self.assertNotIn("--custom-db", safe_text)
+
+      # End-to-end evaluator including legacy ('bundled') telemetry merge for pack scar
+      metrics = {
+          ("SCAR-FW-REACT-STATE-0001", "bundled"): {
+              "runIds": frozenset({"r1", "r2"}),
+              "citedRunIds": frozenset({"r1"}),
+              "triggeredRunIds": frozenset(),
+              "soakHealthy": 2,
+              "soakHotfix": 0,
+              "soakRollback": 0,
+              "soakPending": 0,
+              "axis1Regressions": 0,
+          },
+          ("SCAR-PACK-DEMO-0001", "bundled"): {
+              "runIds": frozenset({"r1", "r2"}),
+              "citedRunIds": frozenset({"r1"}),
+              "triggeredRunIds": frozenset(),
+              "soakHealthy": 2,
+              "soakHotfix": 0,
+              "soakRollback": 0,
+              "soakPending": 0,
+              "axis1Regressions": 0,
+          },
+          ("SCAR-PACK-ACME-0001", "pack-local"): {
+              "runIds": frozenset({"r1", "r2"}),
+              "citedRunIds": frozenset(),
+              "triggeredRunIds": frozenset(),
+              "soakHealthy": 2,
+              "soakHotfix": 0,
+              "soakRollback": 0,
+              "soakPending": 0,
+              "axis1Regressions": 0,
+          },
+      }
+      evaluator = SessionAutomationEvaluator(
+          threshold=3,
+          db_paths=(bundled_pack_db, private_pack_db, bundled_core_db, custom_db),
+          bundled_db=bundled_core_db,
+          pack_databases=(bundled_pack_db, private_pack_db),
+          plugin_root=fake_plugin,
+          telemetry_metrics=metrics,
+      )
+      report = evaluator.evaluate(
+          (
+              ExposedScarEntry("SCAR-FW-REACT-STATE-0001", "bundled", "queried"),
+              ExposedScarEntry("SCAR-PACK-DEMO-0001", "pack-bundled", "queried"),
+              ExposedScarEntry("SCAR-PACK-ACME-0001", "pack-local", "queried"),
+          ),
+          current_run_id="r3",
+      )
+      by_id = {c.scar_id: c for c in report.candidates}
+      self.assertEqual(
+          set(by_id.keys()),
+          {
+              "SCAR-FW-REACT-STATE-0001",
+              "SCAR-PACK-DEMO-0001",
+              "SCAR-PACK-ACME-0001",
+          },
+      )
+      self.assertEqual(by_id["SCAR-FW-REACT-STATE-0001"].source_tier, "bundled")
+      self.assertEqual(by_id["SCAR-PACK-DEMO-0001"].source_tier, "pack-bundled")
+      self.assertEqual(by_id["SCAR-PACK-DEMO-0001"].n_exposed, 3)
+      self.assertEqual(by_id["SCAR-PACK-ACME-0001"].source_tier, "pack-local")
+      self.assertNotIn("--tier custom", by_id["SCAR-PACK-DEMO-0001"].recommended_action)
+      self.assertNotIn("--tier custom", by_id["SCAR-PACK-ACME-0001"].recommended_action)
+      self.assertIn("python3 scripts/scar_pack.py build", by_id["SCAR-PACK-ACME-0001"].recommended_action)
+
 
 if __name__ == "__main__":
   unittest.main()

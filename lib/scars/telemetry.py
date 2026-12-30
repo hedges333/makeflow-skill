@@ -25,7 +25,13 @@ from lib.scars.closeout import (
     VALID_TRI_AXIS,
     ScarMiningReceipt,
 )
-from lib.scars.sanitizer import is_bundled_export_scar_id
+from lib.scars.sanitizer import (
+    collect_configured_and_bundled_pack_databases,
+    is_bundled_export_scar_id,
+    is_bundled_pack_db_path,
+    is_pack_db_path,
+    load_bundled_pack_scar_ids,
+)
 from lib.scars.spoke_parity import load_core_md_scar_ids
 from lib.ticket_state import canonicalize_ticket_id
 
@@ -45,6 +51,8 @@ VALID_SOAK_UPDATE_STATUSES: Tuple[str, ...] = (
 VALID_SOURCE_TIERS: Tuple[str, ...] = (
     "core-md",
     "bundled",
+    "pack-bundled",
+    "pack-local",
     "user",
     "project",
     "custom",
@@ -78,10 +86,29 @@ def _utc_now_iso() -> str:
   return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def _normalize_legacy_source_tier(
+    scar_id: Optional[str],
+    source_tier: Optional[str],
+    *,
+    bundled_pack_ids: FrozenSet[str],
+) -> Optional[str]:
+  """Reclassify legacy ``bundled`` pack telemetry rows on read without mutating disk."""
+  if not source_tier or source_tier != "bundled" or not scar_id:
+    return source_tier
+  upper = scar_id.strip().upper()
+  if upper in bundled_pack_ids:
+    return "pack-bundled"
+  if upper.startswith("SCAR-PACK-"):
+    return "pack-local"
+  return source_tier
+
+
 def _classify_scar_tier(
     scar_id: str,
     *,
     core_md_ids: Optional[FrozenSet[str]] = None,
+    bundled_pack_ids: Optional[FrozenSet[str]] = None,
+    plugin_root: Optional[str] = None,
 ) -> str:
   """Infer canonical source tier from a scar identifier string."""
   upper = str(scar_id or "").strip().upper()
@@ -91,7 +118,20 @@ def _classify_scar_tier(
     return "user"
   if upper.startswith("SCAR-CUSTOM-"):
     return "custom"
-  active_core = core_md_ids if core_md_ids is not None else load_core_md_scar_ids()
+  active_bundled_packs = (
+      bundled_pack_ids
+      if bundled_pack_ids is not None
+      else load_bundled_pack_scar_ids(plugin_root=plugin_root)
+  )
+  if upper in active_bundled_packs:
+    return "pack-bundled"
+  if upper.startswith("SCAR-PACK-"):
+    return "pack-local"
+  active_core = (
+      core_md_ids
+      if core_md_ids is not None
+      else load_core_md_scar_ids(plugin_root=plugin_root)
+  )
   if upper in active_core or _CORE_MD_SCAR_ID_RE.fullmatch(upper):
     return "core-md"
   return "bundled"
@@ -103,6 +143,8 @@ def _resolve_axis_tier(
     tiers_by_scar: Dict[str, List[str]],
     *,
     core_md_ids: Optional[FrozenSet[str]] = None,
+    bundled_pack_ids: Optional[FrozenSet[str]] = None,
+    plugin_root: Optional[str] = None,
 ) -> Optional[str]:
   """Resolve canonical ``source_tier`` for an ``axis_events`` row without misattribution.
 
@@ -112,6 +154,8 @@ def _resolve_axis_tier(
     tiers_by_scar: Mapping from uppercase scar ID to deduplicated exposed tiers
       observed in the current run.
     core_md_ids: Optional preloaded Tier 1a core-md scar ID set.
+    bundled_pack_ids: Optional preloaded bundled Scar Pack scar ID set.
+    plugin_root: Optional Makeflow plugin root directory override.
 
   Returns:
     Explicit valid ``source_tier`` when provided, the sole exposed tier when
@@ -120,7 +164,14 @@ def _resolve_axis_tier(
     fallback when ``scar_id`` was not exposed in the run.
   """
   if explicit_tier in VALID_SOURCE_TIERS:
-    return explicit_tier
+    active_bundled_packs = (
+        bundled_pack_ids
+        if bundled_pack_ids is not None
+        else load_bundled_pack_scar_ids(plugin_root=plugin_root)
+    )
+    return _normalize_legacy_source_tier(
+        scar_id, explicit_tier, bundled_pack_ids=active_bundled_packs
+    )
   if not scar_id:
     return None
   exposed_tiers = tiers_by_scar.get(scar_id, ())
@@ -128,7 +179,12 @@ def _resolve_axis_tier(
     return exposed_tiers[0]
   if len(exposed_tiers) > 1:
     return None
-  return _classify_scar_tier(scar_id, core_md_ids=core_md_ids)
+  return _classify_scar_tier(
+      scar_id,
+      core_md_ids=core_md_ids,
+      bundled_pack_ids=bundled_pack_ids,
+      plugin_root=plugin_root,
+  )
 
 
 def compute_repo_fingerprint(workspace_dir: str) -> str:
@@ -377,21 +433,23 @@ def collect_known_scars_by_tier(
     bundled_db_override: Optional explicit bundled SQLite registry path.
 
   Returns:
-    Mapping from tier name (``core-md``, ``bundled``, ``user``, ``project``,
-    ``custom``) to sorted lists of uppercase scar IDs.
+    Mapping from tier name (``core-md``, ``bundled``, ``pack-bundled``,
+    ``pack-local``, ``user``, ``project``, ``custom``) to sorted lists of
+    uppercase scar IDs.
   """
-  locations = resolve_scar_locations(
-      context=PathContext(
-          workspace_dir=workspace_dir if workspace_dir else "",
-          agent=agent,
-          home_dir=home_dir,
-          plugin_root=plugin_root,
-      )
+  ctx = PathContext(
+      workspace_dir=workspace_dir if workspace_dir else "",
+      agent=agent,
+      home_dir=home_dir,
+      plugin_root=plugin_root,
   )
+  locations = resolve_scar_locations(context=ctx)
   bundled_path = bundled_db_override or locations.bundled_db
   known: Dict[str, Set[str]] = {
       "core-md": _read_core_md_scar_ids(locations.process_scar_files),
       "bundled": _read_sqlite_scar_ids_readonly(bundled_path),
+      "pack-bundled": set(),
+      "pack-local": set(),
       "user": _read_sqlite_scar_ids_readonly(locations.user_db),
       "project": _read_sqlite_scar_ids_readonly(locations.project_db),
       "custom": set(),
@@ -401,8 +459,27 @@ def collect_known_scars_by_tier(
       for p in (bundled_path, locations.user_db, locations.project_db)
       if p
   }
+  pack_real = {
+      os.path.realpath(p) for p in locations.pack_databases if p
+  }
+  for pdb in collect_configured_and_bundled_pack_databases(
+      context=ctx, plugin_root=plugin_root
+  ):
+    if is_bundled_pack_db_path(pdb, plugin_root=plugin_root):
+      known["pack-bundled"].update(_read_sqlite_scar_ids_readonly(pdb))
+    else:
+      known["pack-local"].update(_read_sqlite_scar_ids_readonly(pdb))
+    pack_real.add(os.path.realpath(pdb))
+
   for db_path in locations.existing_databases:
-    if os.path.realpath(db_path) not in known_real:
+    real_db = os.path.realpath(db_path)
+    if real_db in known_real:
+      continue
+    if is_bundled_pack_db_path(db_path, plugin_root=plugin_root):
+      known["pack-bundled"].update(_read_sqlite_scar_ids_readonly(db_path))
+    elif real_db in pack_real or is_pack_db_path(db_path, plugin_root=plugin_root):
+      known["pack-local"].update(_read_sqlite_scar_ids_readonly(db_path))
+    else:
       known["custom"].update(_read_sqlite_scar_ids_readonly(db_path))
   return {tier: sorted(ids) for tier, ids in known.items()}
 
@@ -445,11 +522,18 @@ def resolve_telemetry_db_path(
 class ScarTelemetryStore:
   """SQLite repository for user-local cross-repo scar telemetry (GH-394)."""
 
-  def __init__(self, db_path: str) -> None:
+  def __init__(
+      self,
+      db_path: str,
+      *,
+      plugin_root: Optional[str] = None,
+  ) -> None:
     """Initialize ScarTelemetryStore pointing at ``db_path``.
 
     Args:
       db_path: Filesystem path to ``scar_telemetry.db``.
+      plugin_root: Optional Makeflow plugin root directory override for bundled
+        Scar Pack verification and legacy tier classification.
 
     Raises:
       ValueError: If ``db_path`` is empty, contains null bytes, or is a directory.
@@ -464,6 +548,7 @@ class ScarTelemetryStore:
           f"Telemetry database path '{abs_path}' exists and is a directory."
       )
     self.db_path = abs_path
+    self.plugin_root = plugin_root
 
   def _connect_rw(self) -> sqlite3.Connection:
     """Create parent directory if needed, open read-write connection, and ensure schema."""
@@ -542,7 +627,7 @@ class ScarTelemetryStore:
       sid = str(raw_sid or "").strip().upper()
       if not term or not sid:
         continue
-      if not is_bundled_export_scar_id(sid):
+      if not is_bundled_export_scar_id(sid, plugin_root=self.plugin_root):
         skipped_private += 1
         continue
       if (
@@ -792,7 +877,8 @@ class ScarTelemetryStore:
         else self._deterministic_run_id(clean_fp, raw_ticket, completed_at)
     )
 
-    core_md_ids = load_core_md_scar_ids()
+    core_md_ids = load_core_md_scar_ids(plugin_root=self.plugin_root)
+    bundled_pack_ids = load_bundled_pack_scar_ids(plugin_root=self.plugin_root)
     exposures: List[Tuple[str, str, str]] = []
     seen_exposures: Set[Tuple[str, str, str]] = set()
     tiers_by_scar: Dict[str, List[str]] = {}
@@ -806,9 +892,17 @@ class ScarTelemetryStore:
           item.get("sourceTier") or item.get("source_tier") or ""
       ).strip().lower()
       tier = (
-          raw_tier
+          _normalize_legacy_source_tier(
+              sid, raw_tier, bundled_pack_ids=bundled_pack_ids
+          )
+          or raw_tier
           if raw_tier in VALID_SOURCE_TIERS
-          else _classify_scar_tier(sid, core_md_ids=core_md_ids)
+          else _classify_scar_tier(
+              sid,
+              core_md_ids=core_md_ids,
+              bundled_pack_ids=bundled_pack_ids,
+              plugin_root=self.plugin_root,
+          )
       )
       raw_kind = str(
           item.get("exposureKind") or item.get("exposure_kind") or "queried"
@@ -832,7 +926,12 @@ class ScarTelemetryStore:
       elif len(exposed_tiers) > 1:
         continue
       else:
-        tier = _classify_scar_tier(sid, core_md_ids=core_md_ids)
+        tier = _classify_scar_tier(
+            sid,
+            core_md_ids=core_md_ids,
+            bundled_pack_ids=bundled_pack_ids,
+            plugin_root=self.plugin_root,
+        )
       key = (sid, tier, "cited")
       if key not in seen_exposures:
         seen_exposures.add(key)
@@ -886,6 +985,8 @@ class ScarTelemetryStore:
               explicit_tier,
               tiers_by_scar,
               core_md_ids=core_md_ids,
+              bundled_pack_ids=bundled_pack_ids,
+              plugin_root=self.plugin_root,
           )
           axis_rows.append(
               (
@@ -944,6 +1045,8 @@ class ScarTelemetryStore:
           raw_tier,
           tiers_by_scar,
           core_md_ids=core_md_ids,
+          bundled_pack_ids=bundled_pack_ids,
+          plugin_root=self.plugin_root,
       )
       axis_rows.append(
           (sid_val, tier_val, ax, disp, completed_at, entry_summary, entry_ref)
@@ -1109,6 +1212,11 @@ class ScarTelemetryStore:
       cur.execute("SELECT 1 FROM ticket_runs WHERE run_id = ?", (run_id,))
       if cur.fetchone() is None:
         raise ValueError(f"Telemetry run '{run_id}' does not exist.")
+      bundled_pack_ids = load_bundled_pack_scar_ids(plugin_root=self.plugin_root)
+      if norm_tier is not None and norm_sid is not None:
+        norm_tier = _normalize_legacy_source_tier(
+            norm_sid, norm_tier, bundled_pack_ids=bundled_pack_ids
+        )
       if norm_tier is None and norm_sid is not None:
         cur.execute(
             "SELECT DISTINCT LOWER(TRIM(source_tier)) FROM scar_exposures "
@@ -1117,7 +1225,12 @@ class ScarTelemetryStore:
         )
         exposed_tiers = list(
             dict.fromkeys(
-                str(row[0]).strip().lower()
+                _normalize_legacy_source_tier(
+                    norm_sid,
+                    str(row[0]).strip().lower(),
+                    bundled_pack_ids=bundled_pack_ids,
+                )
+                or str(row[0]).strip().lower()
                 for row in cur.fetchall()
                 if row and str(row[0] or "").strip()
             )
@@ -1126,6 +1239,8 @@ class ScarTelemetryStore:
             norm_sid,
             "",
             {norm_sid: exposed_tiers} if exposed_tiers else {},
+            bundled_pack_ids=bundled_pack_ids,
+            plugin_root=self.plugin_root,
         )
       cur.execute(
           """
@@ -1331,12 +1446,23 @@ class ScarTelemetryStore:
                 "bot_findings_accepted": int(b_acc or 0),
             }
 
+          bundled_pack_ids = load_bundled_pack_scar_ids(
+              plugin_root=self.plugin_root
+          )
           cur.execute(
               "SELECT run_id, scar_id, source_tier, exposure_kind FROM scar_exposures"
           )
           for rid, sid, src_tier, exp_kind in cur.fetchall():
             norm_sid = str(sid or "").strip().upper()
-            norm_tier = str(src_tier or "").strip().lower()
+            raw_norm_tier = str(src_tier or "").strip().lower()
+            norm_tier = (
+                _normalize_legacy_source_tier(
+                    norm_sid,
+                    raw_norm_tier,
+                    bundled_pack_ids=bundled_pack_ids,
+                )
+                or raw_norm_tier
+            )
             norm_kind = str(exp_kind or "queried").strip().lower()
             if not norm_sid:
               continue
@@ -1363,10 +1489,13 @@ class ScarTelemetryStore:
             if norm_ax in axis_counts:
               axis_counts[norm_ax] += 1
             norm_sid = str(sid).strip().upper() if sid and str(sid).strip() else None
-            norm_ev_tier = (
+            raw_ev_tier = (
                 str(ev_tier).strip().lower()
                 if ev_tier and str(ev_tier).strip()
                 else None
+            )
+            norm_ev_tier = _normalize_legacy_source_tier(
+                norm_sid, raw_ev_tier, bundled_pack_ids=bundled_pack_ids
             )
             axis_events_by_run.setdefault(str(rid), []).append(
                 (norm_sid, norm_ev_tier, norm_ax, norm_disp)
@@ -1482,8 +1611,8 @@ class ScarTelemetryStore:
 
     Args:
       scar_ids: Optional sequence of scar IDs to filter results to.
-      tier: Tier filter (``core-md``, ``bundled``, ``user``, ``project``,
-        ``custom``, or ``all``).
+      tier: Tier filter (``core-md``, ``bundled``, ``pack-bundled``,
+        ``pack-local``, ``user``, ``project``, ``custom``, or ``all``).
 
     Returns:
       Mapping from ``(scar_id, source_tier)`` to cumulative telemetry metrics.
@@ -1521,8 +1650,8 @@ class ScarTelemetryStore:
     zero counts when the database file does not exist yet).
 
     Args:
-      tier: Tier filter (``core-md``, ``bundled``, ``user``, ``project``,
-        ``custom``, or ``all``).
+      tier: Tier filter (``core-md``, ``bundled``, ``pack-bundled``,
+        ``pack-local``, ``user``, ``project``, ``custom``, or ``all``).
       known_scars_by_tier: Optional mapping of tier names to known scar IDs
         used to compute zero-exposure scars.
 

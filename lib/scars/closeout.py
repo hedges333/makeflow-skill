@@ -13,7 +13,7 @@ import io
 import json
 import os
 import re
-from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+from typing import Any, Dict, FrozenSet, List, Optional, Sequence, Set, Tuple
 
 from lib.active_state import atomic_write_text
 from lib.reflex import emit_reflex
@@ -203,7 +203,13 @@ def _read_json_dict(path: str) -> Optional[Dict[str, Any]]:
     return None
 
 
-def _classify_sql_scar_tier(scar_id: str) -> str:
+def _classify_sql_scar_tier(
+    scar_id: str,
+    *,
+    bundled_pack_ids: Optional[FrozenSet[str]] = None,
+    local_pack_ids: Optional[FrozenSet[str]] = None,
+    plugin_root: Optional[str] = None,
+) -> str:
   """Classifies a loaded SQLite scar ID into its canonical source tier."""
   upper = scar_id.strip().upper()
   if upper.startswith("SCAR-LOCAL-"):
@@ -212,6 +218,18 @@ def _classify_sql_scar_tier(scar_id: str) -> str:
     return "user"
   if upper.startswith("SCAR-CUSTOM-"):
     return "custom"
+  if local_pack_ids and upper in local_pack_ids:
+    return "pack-local"
+  if bundled_pack_ids is None:
+    from lib.scars.sanitizer import load_bundled_pack_scar_ids
+
+    active_bundled_packs = load_bundled_pack_scar_ids(plugin_root=plugin_root)
+  else:
+    active_bundled_packs = bundled_pack_ids
+  if upper in active_bundled_packs:
+    return "pack-bundled"
+  if upper.startswith("SCAR-PACK-"):
+    return "pack-local"
   return "bundled"
 
 
@@ -317,8 +335,8 @@ class ExposedScarEntry:
 
   Attributes:
     scar_id: Canonical synthetic scar identifier.
-    source_tier: Storage origin (``core-md``, ``bundled``, ``user``,
-      ``project``, or ``custom``).
+    source_tier: Storage origin (``core-md``, ``bundled``, ``pack-bundled``,
+      ``pack-local``, ``user``, ``project``, or ``custom``).
     exposure_kind: How the scar entered the session (``queried``, ``cited``, or
       ``triggered``).
   """
@@ -1098,8 +1116,13 @@ def _extract_exposed_scars(
     transcript_path: str = "",
     *,
     cited_scar_ids: Optional[Sequence[str]] = None,
+    plugin_root: Optional[str] = None,
+    local_pack_ids: Optional[FrozenSet[str]] = None,
 ) -> Tuple[ExposedScarEntry, ...]:
   """Collects exposed SQLite scar IDs and cited or triggered scar IDs across tiers."""
+  from lib.scars.sanitizer import load_bundled_pack_scar_ids
+
+  bundled_pack_ids = load_bundled_pack_scar_ids(plugin_root=plugin_root)
   by_key: Dict[Tuple[str, str], ExposedScarEntry] = {}
   loaded_ids: Set[str] = set()
 
@@ -1109,7 +1132,11 @@ def _extract_exposed_scars(
       scar_id = str(raw_id or "").strip().upper()
       if not scar_id:
         continue
-      source_tier = _classify_sql_scar_tier(scar_id)
+      source_tier = _classify_sql_scar_tier(
+          scar_id,
+          bundled_pack_ids=bundled_pack_ids,
+          local_pack_ids=local_pack_ids,
+      )
       loaded_ids.add(scar_id)
       key = (scar_id, source_tier)
       if key not in by_key:
@@ -1121,7 +1148,7 @@ def _extract_exposed_scars(
 
   from lib.scars.spoke_parity import load_core_md_scar_ids
 
-  core_md_ids = load_core_md_scar_ids()
+  core_md_ids = load_core_md_scar_ids(plugin_root=plugin_root)
   eff_cited = (
       tuple(cited_scar_ids)
       if cited_scar_ids is not None
@@ -1134,7 +1161,11 @@ def _extract_exposed_scars(
     if scar_id in core_md_ids or _LEGACY_CORE_PROCESS_SCAR_RE.fullmatch(scar_id):
       source_tier = "core-md"
     elif _SQLITE_SCAR_ID_RE.fullmatch(scar_id):
-      source_tier = _classify_sql_scar_tier(scar_id)
+      source_tier = _classify_sql_scar_tier(
+          scar_id,
+          bundled_pack_ids=bundled_pack_ids,
+          local_pack_ids=local_pack_ids,
+      )
     else:
       continue
     key = (scar_id, source_tier)
@@ -1182,7 +1213,11 @@ def _extract_exposed_scars(
         if norm in core_md_ids or _LEGACY_CORE_PROCESS_SCAR_RE.fullmatch(norm):
           source_tier = "core-md"
         else:
-          source_tier = _classify_sql_scar_tier(norm)
+          source_tier = _classify_sql_scar_tier(
+              norm,
+              bundled_pack_ids=bundled_pack_ids,
+              local_pack_ids=local_pack_ids,
+          )
         key = (norm, source_tier)
         if key not in by_key:
           by_key[key] = ExposedScarEntry(
@@ -1258,7 +1293,7 @@ def evaluate_session_automation_candidates(
         compute_repo_fingerprint,
     )
 
-    store = ScarTelemetryStore(telemetry_db_path)
+    store = ScarTelemetryStore(telemetry_db_path, plugin_root=plugin_root)
     exposed_ids = [
         (
             str(item.get("scarId") or item.get("scar_id") or "").strip().upper()
@@ -1275,12 +1310,29 @@ def evaluate_session_automation_candidates(
           compute_repo_fingerprint(workspace_dir), ticket_id
       )
 
+  from lib.scars.sanitizer import collect_configured_and_bundled_pack_databases
+
+  db_paths: List[str] = list(locations.existing_databases)
+  pack_dbs: List[str] = list(locations.pack_databases)
+  seen_real = {os.path.realpath(p) for p in db_paths if p}
+  for pdb in collect_configured_and_bundled_pack_databases(
+      context=ctx, config=eff_config, plugin_root=plugin_root
+  ):
+    real_pdb = os.path.realpath(pdb)
+    if real_pdb not in seen_real:
+      seen_real.add(real_pdb)
+      db_paths.append(pdb)
+    if pdb not in pack_dbs:
+      pack_dbs.append(pdb)
+
   evaluator = SessionAutomationEvaluator(
       threshold=eff_threshold,
-      db_paths=locations.existing_databases,
+      db_paths=db_paths,
       project_db=locations.project_db,
       user_db=locations.user_db,
       bundled_db=locations.bundled_db,
+      pack_databases=pack_dbs,
+      plugin_root=plugin_root,
       telemetry_metrics=telemetry_metrics,
   )
   return evaluator.evaluate(
@@ -1293,6 +1345,8 @@ def evaluate_session_automation_candidates(
 def _audit_target90_core(
     state_dir: str,
     transcript_path: str = "",
+    *,
+    plugin_root: Optional[str] = None,
 ) -> CloseoutAuditReport:
   """Collect regret signals, exposed scars, and session audit without automation evaluation."""
   ticket_id = _detect_ticket_id(state_dir)
@@ -1479,6 +1533,7 @@ def _audit_target90_core(
       state_dir,
       transcript_path=eff_transcript,
       cited_scar_ids=cited_scar_ids,
+      plugin_root=plugin_root,
   )
   session_audit: Optional[Dict[str, Any]] = None
   passive_deltas: Tuple[Any, ...] = ()
@@ -1583,7 +1638,9 @@ def audit_target90_state(
     Immutable ``CloseoutAuditReport`` summarizing regret signals, exposures,
     and threshold-crossing automation candidates.
   """
-  core_report = _audit_target90_core(state_dir, transcript_path=transcript_path)
+  core_report = _audit_target90_core(
+      state_dir, transcript_path=transcript_path, plugin_root=plugin_root
+  )
   ws_anchor = (
       workspace_dir
       if isinstance(workspace_dir, str) and workspace_dir.strip()

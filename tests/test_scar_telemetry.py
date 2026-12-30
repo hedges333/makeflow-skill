@@ -1825,6 +1825,266 @@ class TestCollidingScarTelemetryKeying(unittest.TestCase):
             disposition="dismissed",
         )
 
+  def test_pack_tiers_storage_legacy_bundled_read_compat_and_known_scars_separation(
+      self,
+  ) -> None:
+    """GH-884: pack-bundled and pack-local tiers preserve legacy bundled rows read-only and separate known scars."""
+    import json
+    import sqlite3
+    from lib.scars.closeout import ScarMiningReceipt
+    from lib.scars.sanitizer import (
+        build_sanitized_telemetry_export,
+        validate_telemetry_export_payload,
+    )
+    from lib.scars.schema import init_scars_db_schema
+    from lib.scars.telemetry import (
+        VALID_SOURCE_TIERS,
+        VALID_STATS_TIERS,
+        ScarTelemetryStore,
+        collect_known_scars_by_tier,
+        compute_repo_fingerprint,
+        init_telemetry_db_schema,
+    )
+
+    self.assertIn("pack-bundled", VALID_SOURCE_TIERS)
+    self.assertIn("pack-local", VALID_SOURCE_TIERS)
+    self.assertIn("pack-bundled", VALID_STATS_TIERS)
+    self.assertIn("pack-local", VALID_STATS_TIERS)
+
+    def _seed_scar_db(db_path: str, scar_id: str) -> None:
+      os.makedirs(os.path.dirname(db_path), exist_ok=True)
+      conn = sqlite3.connect(db_path)
+      try:
+        init_scars_db_schema(conn)
+        conn.execute(
+            "INSERT INTO scars (id, title, category, wound, trap, reflex, socratic_probe) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (scar_id, "Test scar", "ARCH", "Wound.", "Trap.", "Reflex.", "Probe?"),
+        )
+        conn.commit()
+      finally:
+        conn.close()
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      fake_plugin = os.path.join(tmp_dir, "plugin_root")
+      bundled_pack_dir = os.path.join(fake_plugin, "packs", "demo-pack")
+      private_pack_dir = os.path.join(tmp_dir, "enterprise_packs", "acme")
+      ws_dir = os.path.join(tmp_dir, "workspace")
+      home_dir = os.path.join(tmp_dir, "home")
+      os.makedirs(os.path.join(ws_dir, ".workflow"))
+      os.makedirs(home_dir)
+
+      _seed_scar_db(
+          os.path.join(bundled_pack_dir, "scars_registry.db"),
+          "SCAR-PACK-DEMO-0001",
+      )
+      _seed_scar_db(
+          os.path.join(private_pack_dir, "scars_registry.db"),
+          "SCAR-PACK-ACME-0001",
+      )
+      custom_db = os.path.join(tmp_dir, "team_custom.db")
+      _seed_scar_db(custom_db, "SCAR-CUSTOM-SEC-0001")
+
+      for pdir, pid in (
+          (bundled_pack_dir, "demo-pack"),
+          (private_pack_dir, "acme"),
+      ):
+        with open(os.path.join(pdir, "pack.json"), "w", encoding="utf-8") as fh:
+          json.dump(
+              {
+                  "schemaVersion": 1,
+                  "id": pid,
+                  "name": f"Pack {pid}",
+                  "version": "1.0.0",
+                  "kind": "domain",
+                  "description": "Test pack.",
+                  "license": "MIT",
+                  "languages": ["python"],
+              },
+              fh,
+          )
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          "w",
+          encoding="utf-8",
+      ) as fh:
+        json.dump(
+            {
+                "scars": {"databases": [custom_db]},
+                "packs": {"enabled": ["demo-pack"], "paths": [private_pack_dir]},
+            },
+            fh,
+        )
+      with open(os.path.join(ws_dir, "app.py"), "w", encoding="utf-8") as fh:
+        fh.write("x = 1\n")
+
+      # Seed populated legacy scar_telemetry.db where packs were written under 'bundled'
+      telemetry_db = os.path.join(tmp_dir, "scar_telemetry.db")
+      conn = sqlite3.connect(telemetry_db)
+      try:
+        init_telemetry_db_schema(conn)
+        conn.execute(
+            "INSERT INTO ticket_runs (run_id, repo_fingerprint, ticket_id, makeflow_version, completed_at, soak_status) "
+            "VALUES ('legacy-pack-r1', 'fp-legacy', 'GH-100', '1.5.0', '2026-12-20T00:00:00Z', 'healthy')"
+        )
+        conn.executemany(
+            "INSERT INTO scar_exposures (run_id, scar_id, source_tier, exposure_kind) VALUES (?, ?, ?, ?)",
+            [
+                ("legacy-pack-r1", "SCAR-PACK-DEMO-0001", "bundled", "queried"),
+                ("legacy-pack-r1", "SCAR-PACK-ACME-0001", "bundled", "queried"),
+                ("legacy-pack-r1", "SCAR-FW-REACT-STATE-0001", "bundled", "queried"),
+            ],
+        )
+        conn.execute(
+            "INSERT INTO axis_events (run_id, scar_id, source_tier, axis, disposition, recorded_at) "
+            "VALUES ('legacy-pack-r1', 'SCAR-PACK-DEMO-0001', 'bundled', 'axis1', 'saved', '2026-12-20T00:01:00Z')"
+        )
+        conn.commit()
+      finally:
+        conn.close()
+
+      store = ScarTelemetryStore(telemetry_db, plugin_root=fake_plugin)
+      stats_all = store.compute_stats(tier="all")
+      by_id = {row["scarId"]: row for row in stats_all["scars"]}
+      self.assertEqual(by_id["SCAR-PACK-DEMO-0001"]["sourceTier"], "pack-bundled")
+      self.assertEqual(by_id["SCAR-PACK-DEMO-0001"]["axis1Regressions"], 1)
+      self.assertEqual(by_id["SCAR-PACK-ACME-0001"]["sourceTier"], "pack-local")
+      self.assertEqual(by_id["SCAR-FW-REACT-STATE-0001"]["sourceTier"], "bundled")
+
+      self.assertEqual(
+          [r["scarId"] for r in store.compute_stats(tier="pack-bundled")["scars"]],
+          ["SCAR-PACK-DEMO-0001"],
+      )
+      self.assertEqual(
+          [r["scarId"] for r in store.compute_stats(tier="pack-local")["scars"]],
+          ["SCAR-PACK-ACME-0001"],
+      )
+      self.assertEqual(
+          [r["scarId"] for r in store.compute_stats(tier="bundled")["scars"]],
+          ["SCAR-FW-REACT-STATE-0001"],
+      )
+
+      # Legacy private pack row must never leak into upstream sanitized export
+      export = build_sanitized_telemetry_export(
+          store, makeflow_version="2.0.0", plugin_root=fake_plugin
+      )
+      self.assertEqual(
+          validate_telemetry_export_payload(export, plugin_root=fake_plugin), []
+      )
+      self.assertEqual(
+          {(r["scar_id"], r["source_tier"]) for r in export["scars"]},
+          {
+              ("SCAR-FW-REACT-STATE-0001", "bundled"),
+              ("SCAR-PACK-DEMO-0001", "pack-bundled"),
+          },
+      )
+
+      # New run merges cleanly with legacy run under canonical pack tiers
+      fp = compute_repo_fingerprint(ws_dir)
+      store.ingest_receipt(
+          ScarMiningReceipt(
+              schema_version=1,
+              ticket_id="GH-884",
+              disposition="no_scars",
+              reason="Second run.",
+              regret_signal_count=0,
+              scars_exposed=(
+                  {"scarId": "SCAR-PACK-DEMO-0001", "sourceTier": "pack-bundled", "exposureKind": "queried"},
+                  {"scarId": "SCAR-PACK-ACME-0001", "sourceTier": "pack-local", "exposureKind": "queried"},
+              ),
+              sealed_at="2026-12-30T15:00:00Z",
+          ),
+          repo_fingerprint=fp,
+          makeflow_version="2.0.0",
+      )
+      metrics = store.get_scar_exposure_metrics(tier="all")
+      self.assertEqual(metrics[("SCAR-PACK-DEMO-0001", "pack-bundled")]["nExposed"], 2)
+      self.assertEqual(metrics[("SCAR-PACK-ACME-0001", "pack-local")]["nExposed"], 2)
+      self.assertNotIn(("SCAR-PACK-DEMO-0001", "bundled"), metrics)
+      self.assertNotIn(("SCAR-PACK-ACME-0001", "bundled"), metrics)
+
+      # collect_known_scars_by_tier separates bundled packs, local packs, and custom DBs
+      known = collect_known_scars_by_tier(
+          workspace_dir=ws_dir,
+          home_dir=home_dir,
+          plugin_root=fake_plugin,
+      )
+      self.assertIn("SCAR-PACK-DEMO-0001", known["pack-bundled"])
+      self.assertIn("SCAR-PACK-ACME-0001", known["pack-local"])
+      self.assertIn("SCAR-CUSTOM-SEC-0001", known["custom"])
+      self.assertNotIn("SCAR-PACK-DEMO-0001", known["custom"])
+      self.assertNotIn("SCAR-PACK-ACME-0001", known["custom"])
+
+  def test_collect_known_scars_discovers_user_global_packs_without_workspace_and_forwards_plugin_root(
+      self,
+  ) -> None:
+    """GH-884 BLOCKER-2 & NBO-2: User-global packs.paths resolve without workspace_dir and _classify_scar_tier forwards plugin_root."""
+    import json
+    import sqlite3
+    from lib.config.agent_paths import AgentPathRegistry
+    from lib.scars.schema import init_scars_db_schema
+    from lib.scars.telemetry import (
+        _classify_scar_tier,
+        collect_known_scars_by_tier,
+    )
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      fake_plugin = os.path.join(tmp_dir, "plugin_root")
+      spokes_dir = os.path.join(fake_plugin, "skills", "makeflow", "references", "scars")
+      private_pack_dir = os.path.join(tmp_dir, "enterprise_packs", "acme")
+      home_dir = os.path.join(tmp_dir, "home")
+      os.makedirs(spokes_dir)
+      os.makedirs(private_pack_dir)
+      os.makedirs(home_dir)
+
+      # Seed custom Tier 1a spoke scar inside fake_plugin (NBO-2)
+      with open(os.path.join(spokes_dir, "process.md"), "w", encoding="utf-8") as fh:
+        fh.write("### SCAR-PROC-9999: Custom Plugin Spoke\n")
+      self.assertEqual(
+          _classify_scar_tier("SCAR-PROC-9999", plugin_root=fake_plugin),
+          "core-md",
+      )
+
+      # Seed user-global private pack with no workspace_dir (BLOCKER-2)
+      with open(os.path.join(private_pack_dir, "pack.json"), "w", encoding="utf-8") as fh:
+        json.dump(
+            {
+                "schemaVersion": 1,
+                "id": "acme",
+                "name": "Acme Pack",
+                "version": "1.0.0",
+                "kind": "domain",
+                "description": "User-global pack.",
+                "license": "MIT",
+                "languages": ["python"],
+            },
+            fh,
+        )
+      conn = sqlite3.connect(os.path.join(private_pack_dir, "scars_registry.db"))
+      try:
+        init_scars_db_schema(conn)
+        conn.execute(
+            "INSERT INTO scars (id, title, category, wound, trap, reflex, socratic_probe) "
+            "VALUES ('SCAR-PACK-ACME-0001', 'Private', 'ARCH', 'W.', 'T.', 'R.', 'P?')"
+        )
+        conn.commit()
+      finally:
+        conn.close()
+
+      user_cfg = AgentPathRegistry(home_dir=home_dir).get_profile("claude").global_config_path
+      os.makedirs(os.path.dirname(user_cfg), exist_ok=True)
+      with open(user_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"packs": {"paths": [private_pack_dir]}}, fh)
+
+      known = collect_known_scars_by_tier(
+          workspace_dir=None,
+          agent="claude",
+          home_dir=home_dir,
+          plugin_root=fake_plugin,
+      )
+      self.assertIn("SCAR-PACK-ACME-0001", known["pack-local"])
+      self.assertNotIn("SCAR-PACK-ACME-0001", known["custom"])
+
 
 if __name__ == "__main__":
   unittest.main()

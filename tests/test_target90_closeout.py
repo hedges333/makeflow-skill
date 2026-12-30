@@ -3065,6 +3065,180 @@ class TestConciseSignalDetailSummaryCap(unittest.TestCase):
       self.assertEqual(len(deferred), 1)
       self.assertEqual(deferred[0]["summary"], long_wound)
 
+  def test_closeout_classifies_bundled_and_private_packs_consistently(
+      self,
+  ) -> None:
+    """GH-884: Closeout classifies SCAR-FW-* as bundled, bundled packs as pack-bundled, and private packs as pack-local."""
+    import sqlite3
+    from lib.scars.closeout import _extract_exposed_scars, audit_target90_state
+    from lib.scars.schema import init_scars_db_schema
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+      fake_plugin = os.path.join(tmp_root, "plugin_root")
+      bundled_pack_dir = os.path.join(fake_plugin, "packs", "demo-pack")
+      os.makedirs(bundled_pack_dir)
+      conn = sqlite3.connect(os.path.join(bundled_pack_dir, "scars_registry.db"))
+      try:
+        init_scars_db_schema(conn)
+        conn.execute(
+            "INSERT INTO scars (id, title, category, wound, trap, reflex, socratic_probe) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            ("SCAR-PACK-DEMO-0001", "Demo pack scar", "ARCH", "Wound.", "Trap.", "Reflex.", "Probe?"),
+        )
+        conn.commit()
+      finally:
+        conn.close()
+
+      ws_dir = os.path.join(tmp_root, "workspace")
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir)
+      _write_json(os.path.join(state_dir, "10_ticket.json"), {"ticketId": "GH-884"})
+      _write_json(
+          os.path.join(state_dir, "loaded_scars.json"),
+          {
+              "ticketId": "GH-884",
+              "loadedIds": [
+                  "SCAR-FW-REACT-STATE-0001",
+                  "SCAR-PACK-DEMO-0001",
+                  "SCAR-PACK-ACME-0001",
+              ],
+          },
+      )
+      _write_json(
+          os.path.join(state_dir, "30_tdd_report.json"),
+          {
+              "ticket_id": "GH-884",
+              "changed_files": ["lib/scars/closeout.py"],
+              "test_commands_run": [{"command": "unittest", "exit_code": 0, "phase": "green"}],
+              "applied_scars": ["SCAR-PACK-ACME-0002"],
+              "summary": "Pack tier test.",
+          },
+      )
+
+      entries = _extract_exposed_scars(state_dir, plugin_root=fake_plugin)
+      by_id = {e.scar_id: e for e in entries}
+      self.assertEqual(by_id["SCAR-FW-REACT-STATE-0001"].source_tier, "bundled")
+      self.assertEqual(by_id["SCAR-PACK-DEMO-0001"].source_tier, "pack-bundled")
+      self.assertEqual(by_id["SCAR-PACK-ACME-0001"].source_tier, "pack-local")
+      self.assertEqual(by_id["SCAR-PACK-ACME-0002"].source_tier, "pack-local")
+
+      report = audit_target90_state(
+          state_dir, workspace_dir=ws_dir, plugin_root=fake_plugin
+      )
+      rep_by_id = {e.scar_id: e for e in report.scars_exposed}
+      self.assertEqual(rep_by_id["SCAR-FW-REACT-STATE-0001"].source_tier, "bundled")
+      self.assertEqual(rep_by_id["SCAR-PACK-DEMO-0001"].source_tier, "pack-bundled")
+      self.assertEqual(rep_by_id["SCAR-PACK-ACME-0001"].source_tier, "pack-local")
+      self.assertEqual(rep_by_id["SCAR-PACK-ACME-0002"].source_tier, "pack-local")
+
+  def test_closeout_evaluates_pack_automation_candidates_without_active_diff_or_plan(
+      self,
+  ) -> None:
+    """GH-884 BLOCKER-1: Target 90 closeout resolves bundled and private pack automation candidates even with empty diff and plan."""
+    import sqlite3
+    from lib.scars.closeout import audit_target90_state
+    from lib.scars.schema import init_scars_db_schema
+    from lib.scars.telemetry import init_telemetry_db_schema
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+      fake_plugin = os.path.join(tmp_root, "plugin_root")
+      bundled_pack_dir = os.path.join(fake_plugin, "packs", "demo-pack")
+      private_pack_dir = os.path.join(tmp_root, "enterprise_packs", "acme")
+      ws_dir = os.path.join(tmp_root, "workspace")
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      home_dir = os.path.join(tmp_root, "home")
+      os.makedirs(bundled_pack_dir)
+      os.makedirs(private_pack_dir)
+      os.makedirs(state_dir)
+      os.makedirs(home_dir)
+
+      def _seed_pack(pdir: str, pid: str, sid: str, title: str) -> None:
+        _write_json(
+            os.path.join(pdir, "pack.json"),
+            {
+                "schemaVersion": 1,
+                "id": pid,
+                "name": f"Pack {pid}",
+                "version": "1.0.0",
+                "kind": "domain",
+                "description": "Test pack.",
+                "license": "MIT",
+                "languages": ["python"],
+            },
+        )
+        conn = sqlite3.connect(os.path.join(pdir, "scars_registry.db"))
+        try:
+          init_scars_db_schema(conn)
+          conn.execute(
+              "INSERT INTO scars (id, title, category, languages, wound, trap, reflex, socratic_probe, lifecycle, active) "
+              "VALUES (?, ?, 'ARCH', '[\"python\"]', 'Wound.', 'Trap.', 'Reflex.', 'Probe?', 'active', 1)",
+              (sid, title),
+          )
+          conn.commit()
+        finally:
+          conn.close()
+
+      _seed_pack(bundled_pack_dir, "demo-pack", "SCAR-PACK-DEMO-0001", "Bundled demo pack scar")
+      _seed_pack(private_pack_dir, "acme", "SCAR-PACK-ACME-0001", "Private enterprise pack scar")
+
+      # Configure packs without any active git diff or 20_plan.md (post-merge T90 state)
+      _write_json(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          {"packs": {"enabled": ["demo-pack"], "paths": [private_pack_dir]}},
+      )
+      _write_json(os.path.join(state_dir, "10_ticket.json"), {"ticketId": "GH-884"})
+      _write_json(
+          os.path.join(state_dir, "loaded_scars.json"),
+          {
+              "ticketId": "GH-884",
+              "loadedIds": ["SCAR-PACK-DEMO-0001", "SCAR-PACK-ACME-0001"],
+          },
+      )
+
+      tel_db = os.path.join(tmp_root, "scar_telemetry.db")
+      conn = sqlite3.connect(tel_db)
+      try:
+        init_telemetry_db_schema(conn)
+        for idx in (1, 2):
+          rid = f"prior-{idx}"
+          conn.execute(
+              "INSERT INTO ticket_runs (run_id, repo_fingerprint, ticket_id, makeflow_version, completed_at) "
+              "VALUES (?, 'fp', ?, '2.0.0', '2026-12-29T00:00:00Z')",
+              (rid, f"GH-{idx}"),
+          )
+          conn.execute(
+              "INSERT INTO scar_exposures (run_id, scar_id, source_tier, exposure_kind) VALUES (?, 'SCAR-PACK-DEMO-0001', 'pack-bundled', 'queried')",
+              (rid,),
+          )
+          conn.execute(
+              "INSERT INTO scar_exposures (run_id, scar_id, source_tier, exposure_kind) VALUES (?, 'SCAR-PACK-ACME-0001', 'pack-local', 'queried')",
+              (rid,),
+          )
+        conn.commit()
+      finally:
+        conn.close()
+
+      report = audit_target90_state(
+          state_dir,
+          workspace_dir=ws_dir,
+          telemetry_db_path=tel_db,
+          home_dir=home_dir,
+          plugin_root=fake_plugin,
+      )
+      self.assertIsNotNone(report.automation_evaluation)
+      self.assertEqual(report.automation_evaluation.excluded_unresolved_count, 0)
+      cand_by_id = {c.scar_id: c for c in report.automation_evaluation.candidates}
+      self.assertEqual(
+          set(cand_by_id.keys()),
+          {"SCAR-PACK-DEMO-0001", "SCAR-PACK-ACME-0001"},
+      )
+      self.assertEqual(cand_by_id["SCAR-PACK-DEMO-0001"].source_tier, "pack-bundled")
+      self.assertIn("SCAR-PROC-0108", cand_by_id["SCAR-PACK-DEMO-0001"].recommended_action)
+      self.assertNotIn("--tier custom", cand_by_id["SCAR-PACK-DEMO-0001"].recommended_action)
+      self.assertEqual(cand_by_id["SCAR-PACK-ACME-0001"].source_tier, "pack-local")
+      self.assertIn("python3 scripts/scar_pack.py build", cand_by_id["SCAR-PACK-ACME-0001"].recommended_action)
+      self.assertNotIn("--tier custom", cand_by_id["SCAR-PACK-ACME-0001"].recommended_action)
+
 
 if __name__ == "__main__":
   unittest.main()

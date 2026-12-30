@@ -54,8 +54,8 @@ Immutable snapshot entry for one scar consulted or triggered during the ticket.
 
 Attributes:
   scar_id: Canonical synthetic scar identifier.
-  source_tier: Storage origin (``core-md``, ``bundled``, ``user``,
-    ``project``, or ``custom``).
+  source_tier: Storage origin (``core-md``, ``bundled``, ``pack-bundled``,
+    ``pack-local``, ``user``, ``project``, or ``custom``).
   exposure_kind: How the scar entered the session (``queried``, ``cited``, or
     ``triggered``).
 
