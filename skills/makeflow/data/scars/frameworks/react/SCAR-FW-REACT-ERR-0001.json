@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-FW-REACT-ERR-0001",
+  "original_id": null,
+  "title": "Missing Render Recovery Boundaries and Uncaught Async or Event Exceptions",
+  "category": "ERR",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing route shells, widget isolation, event handlers, and async callbacks in React applications",
+  "wound": "Uncaught render exceptions without a recovery boundary unmount the entire React tree into a blank screen. Conversely, boundaries never catch exceptions thrown inside event handlers or async callbacks.",
+  "trap": "Developers ship routes without recovery boundaries or assume a top-level boundary catches click handler and fetch promise rejections.",
+  "circuit_breaker": "If a feature root lacks a recovery boundary or expects one to catch async exceptions, stop immediately.",
+  "reflex": "Wrap major routes and isolated widgets in recovery boundaries with fallback UI and reset keys. Handle event and async rejections directly with `try`/`catch` and state.",
+  "socratic_probe": "Will a render exception unmount the whole application, or does an event handler expect a boundary to catch it? Did you stop to isolate both paths?",
+  "keywords": [
+    "react fallback boundary component",
+    "componentDidCatch render recovery react",
+    "route level fallback ui react",
+    "handle exception in react click handler",
+    "async rejection state react component",
+    "reset fallback boundary on navigation",
+    "isolate widget tree react",
+    "react resilience boundary fallback",
+    "widget recovery wrapper react",
+    "catch async fetch rejection react",
+    "reset recovery boundary key react"
+  ],
+  "license": "MIT",
+  "reference_source": "React Repository (packages/react-reconciler Boundary Unwinding Semantics)",
+  "reference_url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

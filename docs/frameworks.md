@@ -35,4 +35,4 @@ Individual framework guides register in `FRAMEWORK_GUIDE_BY_KEY` (`lib/reference
 
 | Framework / Library | Key | Parent Languages | Detection Markers | Guide |
 | :--- | :--- | :--- | :--- | :--- |
-| *(None registered yet)* | `-` | `-` | `-` | [Frameworks Directory](../skills/makeflow/references/frameworks/README.md) |
+| React | `react` | `javascript`, `typescript` | `package.json` (`react`, `react-dom`) | [react.md](../skills/makeflow/references/frameworks/react.md) |

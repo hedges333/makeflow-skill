@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-FW-REACT-UI-0005",
+  "original_id": null,
+  "title": "Non-Deterministic Keys Generated Inside Render Destroying Subtree State",
+  "category": "UI",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Assigning React key props to list items or dynamic components without database IDs",
+  "wound": "Calling `key={Math.random()}` or `key={crypto.randomUUID()}` during render gives every element a brand-new key on each render. React destroys and recreates all DOM nodes and child state.",
+  "trap": "Developers generate random keys inline inside `.map()` when source items lack an explicit `id` field.",
+  "circuit_breaker": "If a JSX `key` prop invokes `Math.random()`, `Date.now()`, or `randomUUID()` during render, halt immediately.",
+  "reflex": "Assign stable IDs once when records are created or loaded into state, never inside the render function.",
+  "socratic_probe": "Does any JSX `key` change value across identical re-renders? Did you halt to assign stable IDs at data creation time instead of during render?",
+  "keywords": [
+    "react list key without id",
+    "generate unique key for jsx list",
+    "crypto randomUUID react list item",
+    "stable key assignment react state",
+    "react reconciliation key stability",
+    "client created items key react",
+    "preserve dom nodes across renders",
+    "uuid key on item creation react",
+    "deterministic jsx key prop react",
+    "react list key stability across renders",
+    "assign id before rendering list react"
+  ],
+  "license": "MIT",
+  "reference_source": "React Repository (packages/react-reconciler ChildFiber Key Reconciliation)",
+  "reference_url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

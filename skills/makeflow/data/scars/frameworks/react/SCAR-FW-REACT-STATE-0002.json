@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-FW-REACT-STATE-0002",
+  "original_id": null,
+  "title": "In-Place State Object or Array Mutation Skipping React Reconciliation",
+  "category": "STATE",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Updating arrays, maps, sets, or nested objects stored in React useState or useReducer",
+  "wound": "Mutating state arrays with `push` or changing nested object properties passes the same reference to `setState`. React compares references with `Object.is` and skips rendering updates.",
+  "trap": "Developers mutate state containers in place and pass the mutated object back to `setState` expecting a re-render.",
+  "circuit_breaker": "If a state update mutates an array, map, set, or nested object in place, halt immediately.",
+  "reflex": "Create new array and object references with spread, `map`, `filter`, or `toSorted` before calling `setState` or returning from reducers.",
+  "socratic_probe": "Will `Object.is` see the same container reference after this state change? Did you halt to replace in-place mutation with immutable updates?",
+  "keywords": [
+    "react useState update array item",
+    "react useReducer immutable nested object",
+    "update array state react",
+    "react Object is state equality",
+    "add remove item react state",
+    "nested form state update react",
+    "immutable reducer transition react",
+    "update Set Map in useState react",
+    "sort list inside react state",
+    "spread operator nested state react"
+  ],
+  "license": "MIT",
+  "reference_source": "React Repository (packages/react-reconciler Fiber State Bailout)",
+  "reference_url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

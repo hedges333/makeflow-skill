@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-REACT-STATE-0007",
+  "original_id": null,
+  "title": "External Mutable Store Reads Without useSyncExternalStore Causing Concurrent Tearing",
+  "category": "STATE",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Subscribing React components to module-level stores, browser APIs, matchMedia, or navigator state",
+  "wound": "Reading mutable external state directly in render or via manual `useEffect` subscriptions shows inconsistent values across components during concurrent transitions. Missing server snapshots also break SSR.",
+  "trap": "Developers wrap global event emitters or `window` APIs in `useState` plus `useEffect` instead of React external store primitives.",
+  "circuit_breaker": "If a component subscribes to mutable state outside React without `useSyncExternalStore`, stop and migrate it.",
+  "reflex": "Bind external stores and browser APIs with `useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)` returning cached immutable snapshots.",
+  "socratic_probe": "Can concurrent rendering or SSR read mismatched snapshots from this external store? Did you halt to use `useSyncExternalStore` with cached snapshots?",
+  "keywords": [
+    "react useSyncExternalStore subscribe",
+    "react external store subscription",
+    "react window matchMedia hook",
+    "react navigator onLine listener",
+    "custom state manager react hook",
+    "getSnapshot getServerSnapshot react",
+    "browser storage subscription react",
+    "window innerWidth resize hook react",
+    "module singleton store react",
+    "react subscribe to browser history",
+    "external event emitter react hook"
+  ],
+  "license": "MIT",
+  "reference_source": "React Repository (packages/use-sync-external-store)",
+  "reference_url": "https://github.com/facebook/react/tree/main/packages/use-sync-external-store",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applies_versions": ">=18.0.0"
+}

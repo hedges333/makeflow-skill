@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-FW-REACT-UI-0001",
+  "original_id": null,
+  "title": "Array Index Keys Corrupting Child State and Focus on List Reorder",
+  "category": "UI",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [
+    "react/no-array-index-key"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Rendering dynamic, sortable, filterable, or editable lists with Array.prototype.map in JSX",
+  "wound": "Passing `key={index}` binds child component state and DOM input values to array positions instead of data records. Inserting, deleting, or sorting items attaches old state to wrong rows.",
+  "trap": "Developers silence React missing-key warnings by passing the second `map` index parameter as `key`.",
+  "circuit_breaker": "If a dynamic list uses array index as `key`, stop and assign a stable entity ID.",
+  "reflex": "Assign each list element a stable, unique data identifier as `key`. Generate stable IDs when creating new client-side items before render.",
+  "socratic_probe": "What happens to row inputs and local state when items insert, filter, or reorder? Did you stop to replace array index keys with stable IDs?",
+  "keywords": [
+    "react map list key prop",
+    "dynamic list rendering jsx",
+    "sortable editable list react",
+    "filterable table rows react key",
+    "stable unique id list item react",
+    "jsx reconciliation list keys",
+    "todo list add remove items react",
+    "Fragment key mapped list react",
+    "drag and drop list keys react",
+    "reorderable checklist key prop react",
+    "react list reconciliation item identity"
+  ],
+  "license": "MIT",
+  "reference_source": "eslint-plugin-react (no-array-index-key Rule Documentation)",
+  "reference_url": "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/no-array-index-key.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

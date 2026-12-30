@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-FW-REACT-ASYNC-0004",
+  "original_id": null,
+  "title": "Non-Idempotent User Mutations Triggered in useEffect Under StrictMode",
+  "category": "ASYNC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Submitting POST mutations, billing charges, or one-shot actions after user interactions in React",
+  "wound": "Routing form submissions or purchases through state flags watched by `useEffect` triggers duplicate POST requests on StrictMode remounts or navigation re-renders.",
+  "trap": "Developers set a submitted flag in an event handler and run the network POST inside `useEffect`.",
+  "circuit_breaker": "If a non-idempotent POST or purchase mutation runs inside `useEffect` instead of an event handler, halt immediately.",
+  "reflex": "Execute user-initiated mutations directly inside event handlers or React form actions. Reserve `useEffect` strictly for synchronizing external systems.",
+  "socratic_probe": "Will StrictMode remounting trigger this POST mutation twice? Did you halt to move user-driven mutations out of `useEffect` into event handlers?",
+  "keywords": [
+    "react form submit POST request",
+    "react event handler vs useEffect",
+    "user triggered mutation react",
+    "checkout button click api call",
+    "react form action submission",
+    "side effect synchronization vs event",
+    "idempotent mount effect react",
+    "send analytics event on button click",
+    "create record api call react",
+    "react save button click handler",
+    "avoid mount effect mutation react"
+  ],
+  "license": "MIT",
+  "reference_source": "React Repository (packages/react-reconciler StrictMode Mount Replay)",
+  "reference_url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

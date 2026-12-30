@@ -330,7 +330,9 @@ POLYGLOT_COMPANION_LANGUAGES: Mapping[str, Tuple[str, ...]] = MappingProxyType({
     ".net": ("csharp",),
 })
 
-FRAMEWORK_GUIDE_BY_KEY: Mapping[str, str] = MappingProxyType({})
+FRAMEWORK_GUIDE_BY_KEY: Mapping[str, str] = MappingProxyType({
+    "react": "skills/makeflow/references/frameworks/react.md",
+})
 
 FRAMEWORK_KEY_ALIASES: Mapping[str, str] = MappingProxyType({
     "actix": "actixweb",
@@ -353,6 +355,7 @@ FRAMEWORK_KEY_ALIASES: Mapping[str, str] = MappingProxyType({
     "node": "nodejs",
     "node.js": "nodejs",
     "react.js": "react",
+    "reactjs": "react",
     "ruby-on-rails": "rails",
     "sea-orm": "seaorm",
     "sea_orm": "seaorm",

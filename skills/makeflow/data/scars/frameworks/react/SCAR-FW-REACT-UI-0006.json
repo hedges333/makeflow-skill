@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-FW-REACT-UI-0006",
+  "original_id": null,
+  "title": "React Portal Synthetic Events Bubbling Through the Component Tree",
+  "category": "UI",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Rendering modals, tooltips, or nested forms via createPortal inside clickable parents or outer forms",
+  "wound": "Events fired inside `createPortal` bubble up the React component tree instead of the physical DOM tree. Clicking or submitting inside a portal triggers parent card clicks or outer form submissions.",
+  "trap": "Developers assume mounting a portal into `document.body` isolates its React synthetic events from ancestor components.",
+  "circuit_breaker": "If a portal renders inside a clickable ancestor or outer form without isolating propagation, stop and guard events.",
+  "reflex": "Call `event.stopPropagation()` at the portal boundary when isolating clicks or submits, or hoist portal state outside clickable containers.",
+  "socratic_probe": "Will clicks or form submissions inside this `createPortal` bubble into an ancestor React handler? Did you stop to isolate event propagation at the portal boundary?",
+  "keywords": [
+    "react createPortal modal events",
+    "portal button triggers parent click",
+    "nested form inside react portal",
+    "react synthetic event bubbling tree",
+    "dialog modal createPortal document body",
+    "tooltip popover portal stopPropagation",
+    "react portal event isolation",
+    "dropdown menu portal click handler",
+    "react portal ancestor event propagation",
+    "modal dialog inside card react",
+    "createPortal form submit bubbling"
+  ],
+  "license": "MIT",
+  "reference_source": "React Repository (packages/react-dom Portal Event Dispatch)",
+  "reference_url": "https://github.com/facebook/react/tree/main/packages/react-dom",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

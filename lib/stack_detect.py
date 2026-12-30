@@ -139,6 +139,7 @@ _SHEBANG_INTERPRETER_MAP: Mapping[str, str] = MappingProxyType({
 
 _JS_DEPENDENCY_TO_FRAMEWORKS: Mapping[str, Tuple[str, ...]] = MappingProxyType({
     "react": ("react",),
+    "react-dom": ("react",),
     "react-native": ("react-native",),
     "vue": ("vue",),
     "next": ("nextjs",),

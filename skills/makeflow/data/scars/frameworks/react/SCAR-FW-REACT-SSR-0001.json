@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-FW-REACT-SSR-0001",
+  "original_id": null,
+  "title": "Non-Deterministic Browser Values During Initial Render Causing Hydration Mismatches",
+  "category": "SSR",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Server-rendering and hydrating React components that read window, localStorage, timezones, or random values",
+  "wound": "Branching initial JSX on `typeof window`, `Date.now()`, `Math.random()`, or `localStorage` generates different client and server markup. React throws hydration mismatches and discards server HTML.",
+  "trap": "Developers read browser globals or local clock formatting directly in render assuming client hydration reconciles minor text differences.",
+  "circuit_breaker": "If initial SSR render output depends on browser globals, local timezone, or randomness, halt immediately.",
+  "reflex": "Keep initial client and server renders byte-identical. Read browser-only values inside `useEffect` or `useSyncExternalStore` with an explicit server snapshot.",
+  "socratic_probe": "Can server HTML differ from the first client render because of `window`, locale, or time values? Did you halt to defer client-only reads?",
+  "keywords": [
+    "react ssr hydrateRoot initial render",
+    "server rendering timezone date format react",
+    "read localStorage in ssr react",
+    "typeof window check react render",
+    "useSyncExternalStore server snapshot ssr",
+    "client only mount state react",
+    "deterministic ssr markup react",
+    "renderToPipeableStream client hydration",
+    "ssr safe browser api hook react",
+    "match server client initial markup react",
+    "timezone safe date rendering ssr react"
+  ],
+  "license": "MIT",
+  "reference_source": "React Repository (packages/react-dom Hydration Verification)",
+  "reference_url": "https://github.com/facebook/react/tree/main/packages/react-dom",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

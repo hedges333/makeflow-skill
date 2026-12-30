@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-FW-REACT-TEST-0001",
+  "original_id": null,
+  "title": "Brittle Implementation-Detail Queries and Unawaited Async Updates in Component Tests",
+  "category": "TEST",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing React component unit and integration tests with React Testing Library",
+  "wound": "Querying by CSS classes or `container.querySelector` breaks on refactors while missing real accessibility defects. Asserting before async renders settle emits `act` warnings and intermittent flakiness.",
+  "trap": "Developers query internal DOM structure, use raw `fireEvent` for user typing, or read synchronous `getBy` queries after async fetches.",
+  "circuit_breaker": "If a React test queries CSS classes or skips awaiting async user interactions, stop and rewrite at accessible seams.",
+  "reflex": "Drive interactions with awaited `userEvent.setup()`, query via accessible `getByRole` or `getByLabelText`, and await async UI transitions with `findBy` or `waitFor`.",
+  "socratic_probe": "Do your tests query accessible roles and await async transitions via `findBy` or `userEvent`? Did you stop instead of asserting CSS selectors or unawaited updates?",
+  "keywords": [
+    "react testing library getByRole",
+    "testing library userEvent setup await",
+    "react test async findBy waitFor",
+    "component test accessible queries",
+    "react act warning async state test",
+    "vitest jest react testing library",
+    "test form submission react component",
+    "queryByLabelText screen react test",
+    "testing library accessible role query",
+    "await user click async ui react test",
+    "hermetic react component testing"
+  ],
+  "license": "MIT",
+  "reference_source": "Testing Library Documentation (React Testing Library Guiding Principles)",
+  "reference_url": "https://testing-library.com/docs/react-testing-library/intro/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

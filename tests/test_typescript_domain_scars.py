@@ -43,6 +43,7 @@ from lib.scars.db import (
     upsert_scar,
     validate_provenance_fields,
 )
+from lib.scars.ontology import is_framework_scar_id
 from lib.scars.spans import _strip_protected_and_inline_code
 import mcp.server as mcp_server
 from tests.scar_contract_helpers import (
@@ -662,6 +663,7 @@ class TestTypeScriptDomainScarsContractAndDiscovery(unittest.TestCase):
         )
         if "typescript" in json.loads(row.get("languages") or "[]")
         and row["active"] == 1
+        and not is_framework_scar_id(row["id"])
     ]
     self.assertEqual(len(ts_makeflow_rows), 35)
 

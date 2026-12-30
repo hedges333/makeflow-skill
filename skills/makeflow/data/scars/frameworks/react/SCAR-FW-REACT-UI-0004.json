@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-FW-REACT-UI-0004",
+  "original_id": null,
+  "title": "Conditional Logical-AND Rendering Printing Literal Zero Into JSX",
+  "category": "UI",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [
+    "react/jsx-no-leaked-render"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Conditionally rendering JSX blocks based on array lengths or numeric counts",
+  "wound": "Writing `{items.length && <List />}` renders a visible literal `0` text node whenever `items` is empty because React skips booleans and `null` but prints numbers.",
+  "trap": "Developers assume JavaScript falsy values like `0` or `NaN` render nothing inside JSX logical-AND expressions.",
+  "circuit_breaker": "If a JSX `&&` condition uses a numeric expression like `.length` without a boolean comparison, stop and convert it.",
+  "reflex": "Use an explicit boolean predicate (`{items.length > 0 && <List />}`) or a ternary (`{items.length > 0 ? <List /> : null}`).",
+  "socratic_probe": "Can the left side of this JSX `&&` expression evaluate to `0` or `NaN`? Did you stop to write an explicit boolean comparison or ternary?",
+  "keywords": [
+    "react conditional rendering jsx",
+    "items length logical and jsx",
+    "render list when non empty react",
+    "jsx ternary vs logical and",
+    "react boolean condition rendering",
+    "conditional badge count jsx",
+    "react empty list conditional output",
+    "notification count badge jsx",
+    "react show section when count positive",
+    "explicit boolean jsx expression react",
+    "guard array length rendering jsx"
+  ],
+  "license": "MIT",
+  "reference_source": "eslint-plugin-react (jsx-no-leaked-render Rule Documentation)",
+  "reference_url": "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/jsx-no-leaked-render.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

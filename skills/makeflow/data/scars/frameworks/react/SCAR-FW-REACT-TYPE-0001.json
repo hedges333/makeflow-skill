@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-REACT-TYPE-0001",
+  "original_id": null,
+  "title": "Outdated React.FC Children Assumptions, Loose Event Types, and Ref Typing Mismatches",
+  "category": "TYPE",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [
+    "TS2322",
+    "TS2554",
+    "TS2339"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Typing React 18 and 19 component props, DOM event handlers, and useRef hooks in TypeScript",
+  "wound": "Assuming `React.FC` injects `children` breaks under `@types/react` 18 and 19, while calling `useRef<HTMLInputElement>()` without `null` breaks React 19 strict argument requirements. Loose event types hide invalid target properties.",
+  "trap": "Developers copy legacy React 17 `React.FC` snippets, omit initial `null` on DOM refs, or type handlers with `any`.",
+  "circuit_breaker": "If a TypeScript React component relies on implicit FC children, untyped events, or argumentless DOM `useRef`, stop and type explicitly.",
+  "reflex": "Type plain function component props with explicit `ReactNode` children, concrete `React.ChangeEvent` or `FormEvent` handlers, and `useRef<HTMLInputElement>(null)`. Pass `ref` as a standard prop in React 19.",
+  "socratic_probe": "Do your TypeScript component props declare `children` explicitly and initialize DOM refs with `null`? Did you stop to replace loose event types with concrete React event types?",
+  "keywords": [
+    "typescript react component props children",
+    "react ChangeEvent FormEvent handler type",
+    "useRef HTMLInputElement null typescript",
+    "react 19 ref prop typescript",
+    "ComponentPropsWithoutRef wrapper typescript",
+    "react typescript strict event typing",
+    "plain function component vs React FC",
+    "typed useReducer discriminated union react",
+    "react propsWithChildren explicit ReactNode",
+    "forwardRef migration react 19 typescript",
+    "generic list component props typescript"
+  ],
+  "license": "MIT",
+  "reference_source": "React TypeScript Cheatsheet and DefinitelyTyped @types/react",
+  "reference_url": "https://github.com/typescript-cheatsheets/react",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applies_versions": ">=18.0.0"
+}

@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-REACT-PERF-0001",
+  "original_id": null,
+  "title": "Unmemoized Context Provider Values and Combined High-Frequency State",
+  "category": "PERF",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [
+    "react/jsx-no-constructed-context-values"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Providing shared application state or dispatch functions through React Context",
+  "wound": "Passing an inline object literal `value={{ state, setState }}` to a Context Provider allocates a new object every parent render. Every `useContext` consumer subtree then re-renders unnecessarily.",
+  "trap": "Developers bundle rapidly changing state and stable setters inside one unmemoized Context value object.",
+  "circuit_breaker": "If a Context Provider passes an inline object or mixes fast-changing values with stable dispatchers, stop and split it.",
+  "reflex": "Memoize Context Provider value objects with `useMemo`. Split frequently updated state and stable dispatch callbacks into separate Contexts.",
+  "socratic_probe": "Will every `useContext` consumer re-render whenever the provider parent renders? Did you stop to memoize the provider value and split state from dispatch?",
+  "keywords": [
+    "react context provider value useMemo",
+    "split state and dispatch context",
+    "react useContext re-render optimization",
+    "app state provider context react",
+    "theme auth context provider react",
+    "stable context value object",
+    "high frequency context updates react",
+    "createContext provider wrapper react",
+    "memoize context provider value react",
+    "separate read write react contexts",
+    "prevent context consumer cascade react"
+  ],
+  "license": "MIT",
+  "reference_source": "eslint-plugin-react (jsx-no-constructed-context-values Rule Documentation)",
+  "reference_url": "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/jsx-no-constructed-context-values.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

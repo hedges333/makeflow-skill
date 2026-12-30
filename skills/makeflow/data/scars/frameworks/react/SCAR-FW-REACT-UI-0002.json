@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-REACT-UI-0002",
+  "original_id": null,
+  "title": "Nested Component Definitions Inside Render Causing Full Subtree Remounts",
+  "category": "UI",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [
+    "react/no-unstable-nested-components"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Declaring helper components or render callbacks inside another React component body",
+  "wound": "Declaring `function Child()` inside `function Parent()` creates a new component function identity on every render. React unmounts and remounts the entire subtree, losing input focus and local state.",
+  "trap": "Developers define small helper components inside a parent component so they can close over parent variables.",
+  "circuit_breaker": "If a component function is declared inside another component body, halt and hoist it to module scope.",
+  "reflex": "Define every component at top-level module scope and pass needed data explicitly through props.",
+  "socratic_probe": "Does declaring this child component inside a parent create a fresh function reference every render? Did you halt to hoist it to module scope?",
+  "keywords": [
+    "nested component inside parent react",
+    "helper component definition jsx",
+    "input loses focus on typing react",
+    "component remounts every render",
+    "hoist child component module scope",
+    "react fiber element type identity",
+    "render prop component wrapper react",
+    "table cell renderer component react",
+    "inline subcomponent inside jsx",
+    "top level function component react",
+    "preserve child state across renders"
+  ],
+  "license": "MIT",
+  "reference_source": "eslint-plugin-react (no-unstable-nested-components Rule Documentation)",
+  "reference_url": "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/no-unstable-nested-components.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-FW-REACT-ASYNC-0001",
+  "original_id": null,
+  "title": "Unaborted Async Fetch in useEffect Causing Out-of-Order Race Overwrites",
+  "category": "ASYNC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Fetching asynchronous data inside useEffect when route params, search text, or filter props change",
+  "wound": "Rapid prop changes launch overlapping requests without cancellation. An older slow response resolves after a newer response and overwrites visible UI with stale data.",
+  "trap": "Developers call `fetch` inside `useEffect` and pass the JSON straight to `setState` without tracking request currency.",
+  "circuit_breaker": "If a `useEffect` async fetch updates state without `AbortController` or a cleanup ignore guard, halt immediately.",
+  "reflex": "Create an `AbortController` inside `useEffect`, pass `controller.signal` to `fetch`, and call `controller.abort()` plus set an `ignore` flag during cleanup.",
+  "socratic_probe": "Can an earlier slow fetch resolve after a newer query and overwrite visible state? Did you halt to bind `AbortController` and cleanup cancellation?",
+  "keywords": [
+    "react fetch data in useEffect",
+    "react search input async fetch",
+    "AbortController useEffect cleanup",
+    "cancel previous fetch react hook",
+    "route parameter data loading react",
+    "async state update useEffect",
+    "filter query fetch react component",
+    "typeahead autocomplete fetch react",
+    "ignore flag useEffect async request",
+    "react fetch cleanup abort signal",
+    "paginated table fetch useEffect react"
+  ],
+  "license": "MIT",
+  "reference_source": "React Repository (packages/react-reconciler Effect Cleanup Lifecycle)",
+  "reference_url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

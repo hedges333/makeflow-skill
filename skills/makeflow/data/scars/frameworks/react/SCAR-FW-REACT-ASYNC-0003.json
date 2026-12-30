@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-FW-REACT-ASYNC-0003",
+  "original_id": null,
+  "title": "Passing an Async Function Directly to useEffect Returning a Promise",
+  "category": "ASYNC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running async await logic inside React useEffect or useLayoutEffect callbacks",
+  "wound": "Passing `async () => {}` directly to `useEffect` returns a `Promise` instead of `undefined` or a cleanup function. React ignores the `Promise` as teardown and rejects cleanup registration.",
+  "trap": "Developers add the `async` keyword directly to the `useEffect` callback to write `await` statements inline.",
+  "circuit_breaker": "If `useEffect` or `useLayoutEffect` receives an `async` callback directly, stop and extract an inner async function.",
+  "reflex": "Keep the outer `useEffect` callback synchronous, invoke an inner `async` helper with cancellation, and return a synchronous cleanup function.",
+  "socratic_probe": "Does your `useEffect` callback return a `Promise` instead of `undefined` or a cleanup function? Did you stop to wrap `await` inside an inner helper?",
+  "keywords": [
+    "async await inside useEffect",
+    "react useEffect async helper function",
+    "useLayoutEffect async callback",
+    "promise returned from useEffect",
+    "synchronous effect cleanup react",
+    "react effect callback signature",
+    "load async data inside useEffect",
+    "initialize async sdk in useEffect",
+    "async IIFE inside useEffect react",
+    "react effect return value cleanup",
+    "useEffect fetch data wrapper function"
+  ],
+  "license": "MIT",
+  "reference_source": "React Repository (packages/react-reconciler Effect Destroy Validation)",
+  "reference_url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -28,6 +28,7 @@ if _REPO_ROOT not in sys.path:
 
 from lib.scars.builder import (
     CANONICAL_SCAR_JSON_FIELDS,
+    OPTIONAL_SCAR_JSON_FIELDS,
     BuildScarsDbScript,
     ScarBuildResult,
     ScarParityReport,
@@ -876,10 +877,20 @@ class TestBundledExportParityAndDocs(unittest.TestCase):
       with open(abs_path, "r", encoding="utf-8") as handle:
         raw_text = handle.read()
       parsed = json.loads(raw_text)
+      keys = tuple(parsed.keys())
       self.assertEqual(
-          tuple(parsed.keys()),
+          keys[: len(CANONICAL_SCAR_JSON_FIELDS)],
           CANONICAL_SCAR_JSON_FIELDS,
-          f"{rel_path} keys must follow CANONICAL_SCAR_JSON_FIELDS order",
+          f"{rel_path} keys must start with CANONICAL_SCAR_JSON_FIELDS order",
+      )
+      extra_keys = keys[len(CANONICAL_SCAR_JSON_FIELDS) :]
+      expected_optional = tuple(
+          key for key in OPTIONAL_SCAR_JSON_FIELDS if key in extra_keys
+      )
+      self.assertEqual(
+          extra_keys,
+          expected_optional,
+          f"{rel_path} optional keys must follow OPTIONAL_SCAR_JSON_FIELDS order",
       )
       self.assertTrue(raw_text.endswith("\n"))
 

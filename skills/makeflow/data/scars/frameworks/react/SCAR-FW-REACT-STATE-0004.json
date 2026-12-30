@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-FW-REACT-STATE-0004",
+  "original_id": null,
+  "title": "Expensive useState Initializer Invoked Eagerly on Every Render",
+  "category": "STATE",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Initializing React useState with JSON parsing, localStorage reads, or expensive data construction",
+  "wound": "Calling `useState(buildInitialMap(data))` executes `buildInitialMap` on every single re-render and discards the return value. Heavy parsers or storage reads slow every interaction.",
+  "trap": "Developers assume React skips evaluating the argument expression passed to `useState` after the initial mount.",
+  "circuit_breaker": "If `useState` receives a function call expression for expensive initialization, stop and pass a lazy function.",
+  "reflex": "Pass a zero-argument initializer function like `useState(() => buildInitialMap(data))` so React runs it only once on mount.",
+  "socratic_probe": "Will JavaScript evaluate this `useState` argument on every re-render? Did you stop to wrap expensive setup in a lazy initializer function?",
+  "keywords": [
+    "react useState lazy initializer",
+    "useState initial value from localStorage",
+    "useState parse json initial state",
+    "expensive initial state react",
+    "pass function to useState",
+    "useReducer lazy init third argument",
+    "react mount only state initialization",
+    "hydrate state from storage react",
+    "avoid repeated state setup react",
+    "react initial state factory function",
+    "compute default state once on mount"
+  ],
+  "license": "MIT",
+  "reference_source": "React Repository (packages/react-reconciler mountState Lazy Initializer)",
+  "reference_url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-REACT-SEC-0003",
+  "original_id": null,
+  "title": "Spreading Untrusted Objects Onto JSX Elements Enabling Prop Injection",
+  "category": "SEC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [
+    "react/jsx-props-no-spreading"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Forwarding props to wrapper components or rendering elements from JSON or CMS schemas",
+  "wound": "Spreading unvalidated objects like `<div {...apiProps} />` lets untrusted keys inject `dangerouslySetInnerHTML`, event handlers, or unexpected DOM attributes directly onto elements.",
+  "trap": "Developers spread raw API dictionaries or unconstrained props objects onto host DOM elements for brevity.",
+  "circuit_breaker": "If an untrusted or unvalidated dictionary spreads directly onto a JSX element, halt immediately.",
+  "reflex": "Destructure and pass explicit allowlisted props to DOM elements. Strip internal props before forwarding typed HTML attributes in wrapper components.",
+  "socratic_probe": "Could an external object inject `dangerouslySetInnerHTML` or event handlers through JSX prop spreading? Did you halt to allowlist explicit props?",
+  "keywords": [
+    "react wrapper component forward props",
+    "jsx props spreading host element",
+    "cms json component props react",
+    "destructure rest props react",
+    "filter custom props before dom",
+    "allowlist attributes jsx element",
+    "reusable button wrapper props react",
+    "dynamic schema ui renderer react",
+    "explicit prop forwarding wrapper react",
+    "omit internal props before dom spread",
+    "typed html attributes wrapper react"
+  ],
+  "license": "MIT",
+  "reference_source": "eslint-plugin-react (jsx-props-no-spreading Rule Documentation)",
+  "reference_url": "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/jsx-props-no-spreading.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
