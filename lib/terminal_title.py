@@ -661,6 +661,185 @@ def _is_safe_pty_device(
   return stat.S_ISCHR(st.st_mode) and st.st_uid == uid
 
 
+def _read_process_tty_entry(
+    target_pid: int,
+    *,
+    proc_dir: str,
+    use_proc: bool,
+    stat_reader: Optional[Callable[[int], Optional[str]]],
+    ps_runner: Optional[Callable[[int], Optional[str]]],
+) -> Optional[Tuple[int, Optional[str]]]:
+  """Reads (ppid, tty_device_path) for a PID via Linux /proc or POSIX ps.
+
+  Args:
+    target_pid: Process ID to inspect.
+    proc_dir: Root procfs directory path.
+    use_proc: When True, read /proc/<pid>/stat instead of running ps.
+    stat_reader: Optional callback returning /proc/<pid>/stat text for tests.
+    ps_runner: Optional callback returning ps output text for tests.
+
+  Returns:
+    Tuple of (ppid, device_path_or_none), or None if unavailable or unparseable.
+  """
+  if use_proc:
+    raw_stat: Optional[str] = None
+    if stat_reader is not None:
+      raw_stat = stat_reader(target_pid)
+    else:
+      stat_path = os.path.join(proc_dir, str(target_pid), "stat")
+      try:
+        with open(stat_path, "r", encoding="utf-8") as f:
+          raw_stat = f.read()
+      except (OSError, UnicodeDecodeError):
+        return None
+    parsed = _parse_proc_stat_entry(raw_stat or "")
+    if parsed is None:
+      return None
+    ppid, tty_nr = parsed
+    return ppid, _decode_tty_nr(tty_nr)
+
+  raw_ps: Optional[str] = None
+  if ps_runner is not None:
+    raw_ps = ps_runner(target_pid)
+  else:
+    try:
+      proc = subprocess.run(
+          ["ps", "-p", str(target_pid), "-o", "ppid=,tty="],
+          capture_output=True,
+          text=True,
+          check=False,
+          timeout=2,
+      )
+      if proc.returncode == 0:
+        raw_ps = proc.stdout
+    except (OSError, subprocess.SubprocessError):
+      return None
+  return _parse_ps_entry(raw_ps or "")
+
+
+def _resolve_dev_tty_concrete_path(
+    *,
+    uid: int,
+    lstat_fn: Callable[[str], os.stat_result],
+    path: Optional[str] = None,
+    ttyname_fn: Optional[Callable[[int], str]] = None,
+) -> Optional[str]:
+  """Opens /dev/tty non-blockingly and validates a concrete os.ttyname() path.
+
+  Args:
+    uid: Required owning UID for device validation.
+    lstat_fn: Stat lookup function (os.lstat in production).
+    path: Optional device path override. Defaults to ``_DEV_TTY_PATH``.
+    ttyname_fn: Optional callback replacing ``os.ttyname`` for tests.
+
+  Returns:
+    Validated concrete pseudo-terminal device path, or None when unavailable or
+    not a safe concrete PTY.
+  """
+  target = _DEV_TTY_PATH if path is None else path
+  if not target:
+    return None
+  if ttyname_fn is None and not hasattr(os, "ttyname"):
+    return None
+  ttyname_cb = os.ttyname if ttyname_fn is None else ttyname_fn
+  open_flags = (
+      os.O_WRONLY
+      | getattr(os, "O_NOCTTY", 0)
+      | getattr(os, "O_NONBLOCK", 0)
+  )
+  fd: Optional[int] = None
+  try:
+    fd = os.open(target, open_flags)
+    if not os.isatty(fd):
+      return None
+    candidate = ttyname_cb(fd)
+  except OSError:
+    return None
+  finally:
+    if fd is not None:
+      try:
+        os.close(fd)
+      except OSError:
+        pass
+  if candidate and _is_safe_pty_device(candidate, uid, lstat_fn):
+    return candidate
+  return None
+
+
+def find_controlling_pty(
+    start_pid: Optional[int] = None,
+    *,
+    proc_dir: str = "/proc",
+    stat_reader: Optional[Callable[[int], Optional[str]]] = None,
+    ps_runner: Optional[Callable[[int], Optional[str]]] = None,
+    lstat_fn: Optional[Callable[[str], os.stat_result]] = None,
+    uid: Optional[int] = None,
+    dev_tty_path: Optional[str] = None,
+    ttyname_fn: Optional[Callable[[int], str]] = None,
+) -> Optional[str]:
+  """Resolves a safe same-UID concrete controlling PTY for a process.
+
+  Inspects the process controlling terminal via Linux ``/proc/<pid>/stat`` (or
+  POSIX ``ps`` when ``/proc`` is absent) and validates the decoded device path
+  with ``_is_safe_pty_device()``. When inspecting the current process and no
+  concrete PTY is found in process metadata, falls back to opening ``/dev/tty``
+  and validating ``os.ttyname()``. Never returns literal ``"/dev/tty"``.
+
+  Args:
+    start_pid: Target process ID (defaults to ``os.getpid()``).
+    proc_dir: Root procfs directory path (defaults to ``"/proc"``).
+    stat_reader: Optional callback returning ``/proc/<pid>/stat`` text for tests.
+    ps_runner: Optional callback returning ``ps`` output text for tests.
+    lstat_fn: Optional stat callback replacing ``os.lstat`` for tests.
+    uid: Optional expected owning UID (defaults to ``os.getuid()``).
+    dev_tty_path: Optional device path override replacing ``"/dev/tty"``.
+    ttyname_fn: Optional callback replacing ``os.ttyname`` for tests.
+
+  Returns:
+    Validated concrete pseudo-terminal path (such as ``"/dev/pts/6"`` or
+    ``"/dev/ttys001"``), or ``None`` when unavailable or unsafe.
+  """
+  if os.name != "posix":
+    return None
+  if uid is None and not hasattr(os, "getuid"):
+    return None
+  current_uid = os.getuid() if uid is None else uid
+  lstat_cb = os.lstat if lstat_fn is None else lstat_fn
+  self_pid = os.getpid()
+  pid = self_pid if start_pid is None else start_pid
+  if pid <= 0:
+    return None
+
+  use_proc = stat_reader is not None or os.path.isdir(proc_dir)
+  start_info = _read_process_tty_entry(
+      pid,
+      proc_dir=proc_dir,
+      use_proc=use_proc,
+      stat_reader=stat_reader,
+      ps_runner=ps_runner,
+  )
+  if start_info is not None:
+    _, own_tty_path = start_info
+    if own_tty_path and _is_safe_pty_device(
+        own_tty_path, current_uid, lstat_cb
+    ):
+      return own_tty_path
+
+  if (
+      start_pid is None
+      or start_pid == self_pid
+      or dev_tty_path is not None
+      or ttyname_fn is not None
+  ):
+    return _resolve_dev_tty_concrete_path(
+        uid=current_uid,
+        lstat_fn=lstat_cb,
+        path=dev_tty_path,
+        ttyname_fn=ttyname_fn,
+    )
+  return None
+
+
 def find_ancestor_pty(
     start_pid: Optional[int] = None,
     *,
@@ -698,40 +877,13 @@ def find_ancestor_pty(
   use_proc = stat_reader is not None or os.path.isdir(proc_dir)
 
   def _read_entry(target_pid: int) -> Optional[Tuple[int, Optional[str]]]:
-    if use_proc:
-      raw_stat: Optional[str] = None
-      if stat_reader is not None:
-        raw_stat = stat_reader(target_pid)
-      else:
-        stat_path = os.path.join(proc_dir, str(target_pid), "stat")
-        try:
-          with open(stat_path, "r", encoding="utf-8") as f:
-            raw_stat = f.read()
-        except (OSError, UnicodeDecodeError):
-          return None
-      parsed = _parse_proc_stat_entry(raw_stat or "")
-      if parsed is None:
-        return None
-      ppid, tty_nr = parsed
-      return ppid, _decode_tty_nr(tty_nr)
-
-    raw_ps: Optional[str] = None
-    if ps_runner is not None:
-      raw_ps = ps_runner(target_pid)
-    else:
-      try:
-        proc = subprocess.run(
-            ["ps", "-p", str(target_pid), "-o", "ppid=,tty="],
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=2,
-        )
-        if proc.returncode == 0:
-          raw_ps = proc.stdout
-      except (OSError, subprocess.SubprocessError):
-        return None
-    return _parse_ps_entry(raw_ps or "")
+    return _read_process_tty_entry(
+        target_pid,
+        proc_dir=proc_dir,
+        use_proc=use_proc,
+        stat_reader=stat_reader,
+        ps_runner=ps_runner,
+    )
 
   start_info = _read_entry(pid)
   if start_info is None:
@@ -907,19 +1059,27 @@ def _write_escape_to_pty(path: str, seq: str) -> bool:
 
 def resolve_direct_pty_path(
     env: Optional[Mapping[str, str]] = None,
+    *,
+    require_concrete: bool = False,
 ) -> Optional[str]:
-  """Resolves an outer ancestor PTY or controlling ``/dev/tty`` device path.
+  """Resolves an outer ancestor PTY, concrete controlling PTY, or ``/dev/tty``.
 
   Respects ``MAKEFLOW_DISABLE_TERMINAL_TITLE`` opt-out and never falls back to
-  ``stdout`` or ``stderr``.
+  ``stdout`` or ``stderr``. Prefers an outer ancestor PTY when present, then
+  resolves the current process controlling PTY to a validated concrete device
+  path. Falls back to session-relative ``"/dev/tty"`` only when
+  ``require_concrete`` is False.
 
   Args:
     env: Optional environment variable mapping override. Defaults to
       ``os.environ``.
+    require_concrete: When True, never fall back to session-relative
+      ``"/dev/tty"`` and return ``None`` if no concrete PTY device path exists.
 
   Returns:
-    Validated pseudo-terminal device path (such as ``"/dev/pts/8"`` or
-    ``"/dev/tty"``), or ``None`` when disabled or unavailable.
+    Validated pseudo-terminal device path (such as ``"/dev/pts/8"``, or
+    ``"/dev/tty"`` when ``require_concrete`` is False), or ``None`` when
+    disabled or unavailable.
   """
   target_env = os.environ if env is None else env
   disabled = (
@@ -932,7 +1092,10 @@ def resolve_direct_pty_path(
   target_pty = find_ancestor_pty()
   if target_pty:
     return target_pty
-  if os.name == "posix" and _probe_dev_tty():
+  own_pty = find_controlling_pty()
+  if own_pty:
+    return own_pty
+  if not require_concrete and os.name == "posix" and _probe_dev_tty():
     return _DEV_TTY_PATH
   return None
 

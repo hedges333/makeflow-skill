@@ -1242,6 +1242,124 @@ class TestAudioPlayerSelectionAndPlayback(unittest.TestCase):
         [("/dev/pts/7", FLASH_REVERSE_ON), ("/dev/pts/7", FLASH_REVERSE_OFF)],
     )
 
+  def test_flash_terminal_detached_requires_concrete_pty_and_rejects_dev_tty(
+      self,
+  ) -> None:
+    """GH-843: flash_terminal_detached requests require_concrete=True and never passes /dev/tty across start_new_session."""
+    from unittest import mock
+    from lib.alert_sound import flash_terminal_detached
+
+    spawned = []
+
+    def _fake_popen(argv, **kwargs):
+      spawned.append((argv, kwargs))
+      return mock.MagicMock()
+
+    # 1. Default resolver path passes require_concrete=True to resolve_direct_pty_path
+    with mock.patch(
+        "lib.terminal_title.resolve_direct_pty_path",
+        return_value="/dev/pts/6",
+    ) as mock_resolve:
+      ok = flash_terminal_detached(
+          env={"PATH": "/usr/bin"},
+          popen_fn=_fake_popen,
+          platform_name="linux",
+      )
+    self.assertTrue(ok)
+    mock_resolve.assert_called_once_with(
+        env={"PATH": "/usr/bin"}, require_concrete=True
+    )
+    self.assertEqual(len(spawned), 1)
+    self.assertTrue(spawned[0][1].get("start_new_session"))
+    self.assertEqual(
+        spawned[0][1]["env"]["MAKEFLOW_FLASH_PTY_PATH"], "/dev/pts/6"
+    )
+
+    # 2. Returns False without spawning when no concrete PTY can be resolved
+    spawned.clear()
+    with mock.patch(
+        "lib.terminal_title.resolve_direct_pty_path",
+        return_value=None,
+    ) as mock_resolve_none:
+      self.assertFalse(
+          flash_terminal_detached(
+              env={},
+              popen_fn=_fake_popen,
+              platform_name="linux",
+          )
+      )
+    mock_resolve_none.assert_called_once_with(env={}, require_concrete=True)
+    self.assertEqual(spawned, [])
+
+    # 3. Never passes literal /dev/tty (or normalized variants) across start_new_session=True
+    for bad_path in ("/dev/tty", "/dev//tty", "/dev/./tty"):
+      with self.subTest(bad_path=bad_path):
+        self.assertFalse(
+            flash_terminal_detached(
+                env={},
+                pty_resolver=lambda p=bad_path: p,
+                popen_fn=_fake_popen,
+                platform_name="linux",
+            )
+        )
+    self.assertEqual(spawned, [])
+
+  @unittest.skipUnless(os.name == "posix", "POSIX PTY required")
+  def test_flash_terminal_inline_script_succeeds_across_start_new_session_on_concrete_pty(
+      self,
+  ) -> None:
+    """GH-843: _FLASH_TERMINAL_SCRIPT flashes a concrete openpty slave across start_new_session=True."""
+    import select
+    import subprocess
+    import time as _time
+    from lib.alert_sound import (
+        FLASH_REVERSE_OFF,
+        FLASH_REVERSE_ON,
+        _FLASH_TERMINAL_SCRIPT,
+    )
+
+    master_fd, slave_fd = os.openpty()
+    try:
+      slave_name = os.ttyname(slave_fd)
+      proc = subprocess.run(
+          [sys.executable, "-c", _FLASH_TERMINAL_SCRIPT],
+          start_new_session=True,
+          env={
+              "PATH": os.environ.get("PATH", ""),
+              "MAKEFLOW_FLASH_PTY_PATH": slave_name,
+              "MAKEFLOW_FLASH_DURATION_MS": "15",
+              "MAKEFLOW_FLASH_PULSES": "3",
+              "MAKEFLOW_FLASH_GAP_MS": "10",
+          },
+          capture_output=True,
+          check=False,
+          timeout=5,
+      )
+      self.assertEqual(proc.returncode, 0, f"stderr={proc.stderr!r}")
+
+      buf = bytearray()
+      deadline = _time.monotonic() + 2.0
+      while _time.monotonic() < deadline:
+        rlist, _, _ = select.select([master_fd], [], [], 0.05)
+        if not rlist:
+          if buf:
+            break
+          continue
+        try:
+          chunk = os.read(master_fd, 4096)
+        except OSError:
+          break
+        if not chunk:
+          break
+        buf.extend(chunk)
+      captured = buf.decode("utf-8", errors="replace")
+      self.assertEqual(captured.count(FLASH_REVERSE_ON), 3)
+      self.assertGreaterEqual(captured.count(FLASH_REVERSE_OFF), 3)
+      self.assertTrue(captured.endswith(FLASH_REVERSE_OFF))
+    finally:
+      os.close(slave_fd)
+      os.close(master_fd)
+
   def test_play_alert_cli_test_and_finish_flags_report_all_settings_and_flash(
       self,
   ) -> None:

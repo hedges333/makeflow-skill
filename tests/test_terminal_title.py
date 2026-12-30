@@ -2415,16 +2415,18 @@ class TestDirectTtyHookTitleDelivery(unittest.TestCase):
           "/dev/pts/9",
       )
 
-    # 2. Falls back to /dev/tty when ancestor PTY is absent and _probe_dev_tty is True
+    # 2. Falls back to /dev/tty when ancestor and controlling PTYs are absent and _probe_dev_tty is True
     with (
         patch("lib.terminal_title.find_ancestor_pty", return_value=None),
+        patch("lib.terminal_title.find_controlling_pty", return_value=None),
         patch("lib.terminal_title._probe_dev_tty", return_value=True),
     ):
       self.assertEqual(resolve_direct_pty_path(env={}), "/dev/tty")
 
-    # 3. Returns None when neither ancestor PTY nor /dev/tty is available
+    # 3. Returns None when neither ancestor PTY, controlling PTY, nor /dev/tty is available
     with (
         patch("lib.terminal_title.find_ancestor_pty", return_value=None),
+        patch("lib.terminal_title.find_controlling_pty", return_value=None),
         patch("lib.terminal_title._probe_dev_tty", return_value=False),
     ):
       self.assertIsNone(resolve_direct_pty_path(env={}))
@@ -2444,6 +2446,215 @@ class TestDirectTtyHookTitleDelivery(unittest.TestCase):
     with open(regular_file, "w", encoding="utf-8") as fh:
       fh.write("")
     self.assertFalse(write_escape_to_pty(regular_file, "\x1b[?5h"))
+
+  @unittest.skipUnless(os.name == "posix", "POSIX PTY required")
+  def test_find_controlling_pty_resolves_same_pty_hook_via_proc_and_ps(self):
+    """GH-843: find_controlling_pty resolves concrete PTY when hook shares parent PTY via /proc or ps."""
+    _, _, slave_path = self._open_pty_pair()
+    slave_rdev = os.lstat(slave_path).st_rdev
+    my_uid = os.getuid()
+
+    # Hook (200) shares the exact same controlling PTY as agy (150) and bash (100)
+    shared_stats = {
+        200: f"200 (python3) R 150 200 200 {slave_rdev} 200\n",
+        150: f"150 (agy) S 100 150 150 {slave_rdev} 150\n",
+        100: f"100 (bash) S 1 100 100 {slave_rdev} 100\n",
+    }
+    self.assertIsNone(
+        terminal_title.find_ancestor_pty(
+            start_pid=200,
+            stat_reader=lambda p: shared_stats.get(p),
+            uid=my_uid,
+        )
+    )
+    self.assertEqual(
+        terminal_title.find_controlling_pty(
+            start_pid=200,
+            stat_reader=lambda p: shared_stats.get(p),
+            uid=my_uid,
+        ),
+        slave_path,
+    )
+
+    # POSIX ps fallback when /proc is absent (Linux pts, macOS ttys, BSD ptyp)
+    absent_proc = os.path.join(self.temp_dir, "missing_proc_controlling")
+    slave_short = slave_path[len("/dev/") :]
+    self.assertEqual(
+        terminal_title.find_controlling_pty(
+            start_pid=200,
+            proc_dir=absent_proc,
+            ps_runner=lambda p: {200: f"150 {slave_short}\n"}.get(p),
+            uid=my_uid,
+        ),
+        slave_path,
+    )
+    valid_chr = os.stat_result(
+        (stat.S_IFCHR | 0o600, 0, 0, 1, my_uid, 0, 0, 0, 0, 0)
+    )
+    for dev_short in ("ttys001", "ptyp0"):
+      self.assertEqual(
+          terminal_title.find_controlling_pty(
+              start_pid=200,
+              proc_dir=absent_proc,
+              ps_runner=lambda p, d=dev_short: {200: f"150 {d}\n"}.get(p),
+              lstat_fn=lambda _p: valid_chr,
+              uid=my_uid,
+          ),
+          f"/dev/{dev_short}",
+      )
+
+  @unittest.skipUnless(os.name == "posix", "POSIX PTY required")
+  def test_find_controlling_pty_ttyname_fallback_and_safety_checks(self):
+    """GH-843: find_controlling_pty falls back to /dev/tty + os.ttyname and enforces _is_safe_pty_device."""
+    _, _, slave_path = self._open_pty_pair()
+    slave_rdev = os.lstat(slave_path).st_rdev
+    vt_rdev = os.makedev(4, 2)
+    my_uid = os.getuid()
+
+    # 1. Falls back to opening dev_tty_path + os.ttyname when /proc has no tty_nr
+    self.assertEqual(
+        terminal_title.find_controlling_pty(
+            start_pid=os.getpid(),
+            stat_reader=lambda _p: f"{os.getpid()} (python3) R 1 1 1 0 1\n",
+            dev_tty_path=slave_path,
+            uid=my_uid,
+        ),
+        slave_path,
+    )
+
+    # 2. Rejects literal '/dev/tty' returned by ttyname_fn
+    self.assertIsNone(
+        terminal_title.find_controlling_pty(
+            start_pid=os.getpid(),
+            stat_reader=lambda _p: f"{os.getpid()} (python3) R 1 1 1 0 1\n",
+            dev_tty_path=slave_path,
+            ttyname_fn=lambda _fd: "/dev/tty",
+            uid=my_uid,
+        )
+    )
+
+    # 3. Rejects non-PTY VTs (/dev/tty2) from /proc and ttyname_fn
+    self.assertIsNone(
+        terminal_title.find_controlling_pty(
+            start_pid=200,
+            stat_reader=lambda _p: f"200 (python3) R 1 200 200 {vt_rdev} 200\n",
+            uid=my_uid,
+        )
+    )
+    self.assertIsNone(
+        terminal_title.find_controlling_pty(
+            start_pid=os.getpid(),
+            stat_reader=lambda _p: f"{os.getpid()} (python3) R 1 1 1 0 1\n",
+            dev_tty_path=slave_path,
+            ttyname_fn=lambda _fd: "/dev/tty2",
+            uid=my_uid,
+        )
+    )
+
+    # 4. Rejects symlinks and foreign-UID character devices
+    fake_lnk = os.stat_result(
+        (stat.S_IFLNK | 0o777, 0, 0, 1, my_uid, 0, 0, 0, 0, 0)
+    )
+    other_uid_chr = os.stat_result(
+        (stat.S_IFCHR | 0o600, 0, 0, 1, my_uid + 1, 0, 0, 0, 0, 0)
+    )
+    for bad_stat in (fake_lnk, other_uid_chr):
+      self.assertIsNone(
+          terminal_title.find_controlling_pty(
+              start_pid=200,
+              stat_reader=lambda _p: f"200 (python3) R 1 200 200 {slave_rdev} 200\n",
+              lstat_fn=lambda _p, st=bad_stat: st,
+              uid=my_uid,
+          )
+      )
+      self.assertIsNone(
+          terminal_title.find_controlling_pty(
+              start_pid=os.getpid(),
+              stat_reader=lambda _p: f"{os.getpid()} (python3) R 1 1 1 0 1\n",
+              dev_tty_path=slave_path,
+              lstat_fn=lambda _p, st=bad_stat: st,
+              uid=my_uid,
+          )
+      )
+
+    # 5. Rejects regular non-TTY files passed as dev_tty_path
+    regular_file = os.path.join(self.temp_dir, "not_a_tty")
+    with open(regular_file, "w", encoding="utf-8") as fh:
+      fh.write("")
+    self.assertIsNone(
+        terminal_title.find_controlling_pty(
+            start_pid=os.getpid(),
+            stat_reader=lambda _p: f"{os.getpid()} (python3) R 1 1 1 0 1\n",
+            dev_tty_path=regular_file,
+            uid=my_uid,
+        )
+    )
+
+    # 6. Does not consult current process /dev/tty when inspecting a different start_pid
+    with patch("lib.terminal_title._resolve_dev_tty_concrete_path") as mock_dev:
+      self.assertIsNone(
+          terminal_title.find_controlling_pty(
+              start_pid=os.getpid() + 99999,
+              stat_reader=lambda _p: "99999 (other) R 1 1 1 0 1\n",
+              uid=my_uid,
+          )
+      )
+      mock_dev.assert_not_called()
+
+  def test_resolve_direct_pty_path_concrete_precedence_and_require_concrete(self):
+    """GH-843: resolve_direct_pty_path prefers outer ancestor, falls back to controlling PTY, and honors require_concrete."""
+    from lib.terminal_title import resolve_direct_pty_path
+
+    # 1. Outer ancestor PTY takes precedence over own controlling PTY
+    with (
+        patch("lib.terminal_title.find_ancestor_pty", return_value="/dev/pts/9"),
+        patch(
+            "lib.terminal_title.find_controlling_pty",
+            return_value="/dev/pts/12",
+        ),
+    ):
+      self.assertEqual(resolve_direct_pty_path(env={}), "/dev/pts/9")
+      self.assertEqual(
+          resolve_direct_pty_path(env={}, require_concrete=True), "/dev/pts/9"
+      )
+
+    # 2. Same-PTY hook falls back to concrete controlling PTY when outer ancestor is absent
+    with (
+        patch("lib.terminal_title.find_ancestor_pty", return_value=None),
+        patch(
+            "lib.terminal_title.find_controlling_pty",
+            return_value="/dev/pts/6",
+        ),
+        patch("lib.terminal_title._probe_dev_tty", return_value=True),
+    ):
+      self.assertEqual(resolve_direct_pty_path(env={}), "/dev/pts/6")
+      self.assertEqual(
+          resolve_direct_pty_path(env={}, require_concrete=True), "/dev/pts/6"
+      )
+
+    # 3. require_concrete=True returns None instead of '/dev/tty' when no concrete PTY resolves
+    with (
+        patch("lib.terminal_title.find_ancestor_pty", return_value=None),
+        patch("lib.terminal_title.find_controlling_pty", return_value=None),
+        patch("lib.terminal_title._probe_dev_tty", return_value=True),
+    ):
+      self.assertEqual(resolve_direct_pty_path(env={}), "/dev/tty")
+      self.assertIsNone(resolve_direct_pty_path(env={}, require_concrete=True))
+
+    # 4. MAKEFLOW_DISABLE_TERMINAL_TITLE=1 disables concrete resolution too
+    with (
+        patch("lib.terminal_title.find_ancestor_pty", return_value=None),
+        patch(
+            "lib.terminal_title.find_controlling_pty",
+            return_value="/dev/pts/6",
+        ),
+    ):
+      self.assertIsNone(
+          resolve_direct_pty_path(
+              env={"MAKEFLOW_DISABLE_TERMINAL_TITLE": "1"},
+              require_concrete=True,
+          )
+      )
 
 
 if __name__ == "__main__":

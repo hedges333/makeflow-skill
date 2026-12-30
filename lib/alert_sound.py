@@ -11,6 +11,7 @@ appends bounded JSONL delivery logs, and exposes ``PlayAlertScript`` for
 from dataclasses import dataclass, field
 import json
 import os
+import posixpath
 import shutil
 import subprocess
 import sys
@@ -365,14 +366,15 @@ def flash_terminal_detached(
     popen_fn: Optional[Callable[..., Any]] = None,
     platform_name: Optional[str] = None,
 ) -> bool:
-  """Emits a detached multi-pulse DEC reverse-video flash on the originating PTY.
+  """Emits a detached multi-pulse DEC reverse-video flash on a concrete PTY.
 
-  Resolves the outer ancestor PTY or ``/dev/tty`` inside the caller process,
-  then spawns a detached Python child with an allowlisted minimal environment
-  that writes ``pulses`` reverse-video pulses (``\\x1b[?5h`` / ``\\x1b[?5l``)
-  and restores ``\\x1b[?5l`` inside a signal-safe ``finally`` block. Never
-  writes escape bytes to ``stdout`` or ``stderr`` and fails open silently when
-  no PTY exists.
+  Resolves a validated concrete PTY device path (outer ancestor PTY or current
+  controlling PTY, never session-relative ``"/dev/tty"``) inside the caller
+  process, then spawns a detached Python child with an allowlisted minimal
+  environment that writes ``pulses`` reverse-video pulses (``\\x1b[?5h`` /
+  ``\\x1b[?5l``) and restores ``\\x1b[?5l`` inside a signal-safe ``finally``
+  block. Never writes escape bytes to ``stdout`` or ``stderr`` and returns
+  False silently when no concrete PTY exists.
 
   Args:
     env: Optional environment mapping override.
@@ -384,7 +386,8 @@ def flash_terminal_detached(
     platform_name: Optional platform string override for testing.
 
   Returns:
-    True when the detached flash process was spawned, else False.
+    True when the detached flash process was spawned on a concrete PTY, else
+    False.
   """
   if is_terminal_flash_disabled(env):
     return False
@@ -394,8 +397,8 @@ def flash_terminal_detached(
     else:
       from lib.terminal_title import resolve_direct_pty_path
 
-      pty_path = resolve_direct_pty_path(env=env)
-    if not pty_path:
+      pty_path = resolve_direct_pty_path(env=env, require_concrete=True)
+    if not pty_path or posixpath.normpath(pty_path) == _DEV_TTY_PATH:
       return False
     launcher = subprocess.Popen if popen_fn is None else popen_fn
     child_env = _build_flash_child_env(

@@ -128,14 +128,15 @@ Returns:
 
 ### `flash_terminal_detached(*, env: Optional[Mapping[str, str]] = None, duration_ms: int = DEFAULT_FLASH_DURATION_MS, pulses: int = DEFAULT_FLASH_PULSES, gap_ms: int = DEFAULT_FLASH_GAP_MS, pty_resolver: Optional[Callable[[], Optional[str]]] = None, popen_fn: Optional[Callable[..., Any]] = None, platform_name: Optional[str] = None) -> bool`
 
-Emits a detached multi-pulse DEC reverse-video flash on the originating PTY.
+Emits a detached multi-pulse DEC reverse-video flash on a concrete PTY.
 
-Resolves the outer ancestor PTY or ``/dev/tty`` inside the caller process,
-then spawns a detached Python child with an allowlisted minimal environment
-that writes ``pulses`` reverse-video pulses (``\x1b[?5h`` / ``\x1b[?5l``)
-and restores ``\x1b[?5l`` inside a signal-safe ``finally`` block. Never
-writes escape bytes to ``stdout`` or ``stderr`` and fails open silently when
-no PTY exists.
+Resolves a validated concrete PTY device path (outer ancestor PTY or current
+controlling PTY, never session-relative ``"/dev/tty"``) inside the caller
+process, then spawns a detached Python child with an allowlisted minimal
+environment that writes ``pulses`` reverse-video pulses (``\x1b[?5h`` /
+``\x1b[?5l``) and restores ``\x1b[?5l`` inside a signal-safe ``finally``
+block. Never writes escape bytes to ``stdout`` or ``stderr`` and returns
+False silently when no concrete PTY exists.
 
 Args:
   env: Optional environment mapping override.
@@ -147,7 +148,8 @@ Args:
   platform_name: Optional platform string override for testing.
 
 Returns:
-  True when the detached flash process was spawned, else False.
+  True when the detached flash process was spawned on a concrete PTY, else
+  False.
 
 ### `flash_terminal_sync(*, env: Optional[Mapping[str, str]] = None, duration_ms: int = DEFAULT_FLASH_DURATION_MS, pulses: int = DEFAULT_FLASH_PULSES, gap_ms: int = DEFAULT_FLASH_GAP_MS, pty_resolver: Optional[Callable[[], Optional[str]]] = None, write_fn: Optional[Callable[[str, str], bool]] = None, sleep_fn: Optional[Callable[[float], None]] = None) -> bool`
 
