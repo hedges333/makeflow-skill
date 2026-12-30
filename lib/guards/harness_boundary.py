@@ -182,6 +182,7 @@ HARNESS_INTERNAL_RELPATHS: FrozenSet[str] = frozenset({
     "lib/pre_invocation.py",
     "lib/post_tool_use.py",
     "lib/signal_trap.py",
+    "lib/simple_english.py",
     "lib/state_reports.py",
     "lib/sync_state.py",
     "lib/ticket_state.py",

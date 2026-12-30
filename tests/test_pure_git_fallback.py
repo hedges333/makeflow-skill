@@ -370,7 +370,7 @@ class TestPureGitFallbackWorkflowPath(unittest.TestCase):
                 "subprojects": ["root (.) - Python 3"],
                 "belnap_facts": [
                     {
-                        "claim": "gh CLI unavailable; Pure Git Mode selected",
+                        "claim": "gh CLI unavailable. Pure Git Mode selected.",
                         "truth_state": "ESTABLISHED",
                         "evidence": "GitHubForgeProvider.detect returned False",
                     }

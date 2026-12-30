@@ -47,7 +47,7 @@ When running in an orchestrator that supports subagents, launch `adversarial-cri
    - `### 4. Blast Radius`
    - `### 5. Reviewer Defense`
    - `### 6. Immune Defenses & Crash Antibodies`
-   `Blast Radius` serves as a mandatory domain canary. The critic must write multi-sentence prose under every heading inside `.workflow/state/40_critic_review_round<N>.md`. In chat, the supervisor writes 1 to 2 concise sentences per heading and links `.workflow/state/40_critic_review.md`. Never compress findings into a six-row summary table.
+   `Blast Radius` serves as a mandatory domain canary. The critic writes clear, complete Simple English prose under every heading inside `.workflow/state/40_critic_review_round<N>.md`. In chat, the supervisor writes complete Simple English findings per heading with no sentence-count cap and links `.workflow/state/40_critic_review.md`. Never compress findings into a six-row summary table.
 3. **Self-Contained Canonical Review Artifacts Across Rounds (`SCAR-PROC-0162`)**:
    In both subagent mode and supervisor mode, submit structured JSON via MCP `workflow_submit_report` (`reportType: "critic_review"`). The server writes `40_critic_review_round<N>.json` and `40_critic_review_round<N>.md` atomically. Run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to promote `.workflow/state/40_critic_review.json` and `.workflow/state/40_critic_review.md`. Verify the promoted file with `make -f .workflow/state/Makefile check-report REPORT_TYPE=critic_review`. Transitions `T40 -> T42` and `T40 -> T45` strictly require valid canonical `40_critic_review.json` with zero Markdown-only fallback. Never write `.workflow/state/40_critic_review.md` manually or reduce it to a link stub.
 4. **Exhaustive Round 1 Falsification & Anti-Single-Blocker Satisficing (`SCAR-PROC-0115`)**:
@@ -133,10 +133,10 @@ Submit all required fields via `workflow_submit_report(reportType="critic_review
 | :--- | :--- | :--- |
 | `round` | Positive integer (`>= 1`) | Review round number matching `40_critic_review_round<N>.json`. |
 | `verdict` | `"APPROVED"` or `"REJECTED"` | Binary verdict matching `len(blockers)` (`APPROVED` requires `0` and `REJECTED` requires `>= 1`). |
-| `pillars` | Object with all 6 keys (`intent`, `verification`, `architecture`, `blast_radius`, `reviewer_defense`, `immune_defenses`) | Non-empty unfenced multi-sentence architectural prose for every canonical pillar. |
+| `pillars` | Object with all 6 keys (`intent`, `verification`, `architecture`, `blast_radius`, `reviewer_defense`, `immune_defenses`) | Non-empty unfenced Simple English prose for every canonical pillar. |
 | `blockers` | List of `{id, pillar, location, wound, trap, diagnostic_invariant}` | Structured blockers when `verdict` is `"REJECTED"`, or an empty list when `"APPROVED"`. |
 | `non_blocking_observations` | List of `{id, pillar, location, relationship, disposition, summary, recommended_action}` | Scope-triaged observations per `SCAR-PROC-0108`. `summary` states the observed problem. `recommended_action` states the proposed fix or dismissal rationale. |
-| `pillar_summaries` | Optional object mapping pillar keys to concise strings | One-to-two sentence summaries per pillar for Target 45 chat output. |
+| `pillar_summaries` | Optional object mapping pillar keys to Simple English strings | Clear Simple English summaries per pillar for Target 45 chat output. |
 | `auditScope` | Optional `"full"` or `"incremental"` | Records whether the round audited the full feature diff or a tree-SHA remediation delta. |
 | `baseTreeSha` | Optional 7 to 64 hex Git SHA (required when `auditScope` is `"incremental"`) | Prior round baseline Git tree SHA used for `git diff <baseTreeSha> <targetTreeSha>`. |
 | `targetTreeSha` | Optional 7 to 64 hex Git SHA (required when `auditScope` is `"incremental"`) | Active locked Git tree SHA reviewed in this round. |
@@ -176,7 +176,7 @@ Keep `review.skipCriticReauditForNboOnly` independent and orthogonal to `review.
 
 ## 4. The Canonical Six Pillars (Polyglot Engineering Audit)
 
-The critic evaluates the diff against six engineering pillars. Every pillar must contain thorough architectural prose.
+The critic evaluates the diff against six engineering pillars. Every pillar, blocker, and non-blocking observation must use clear, complete Simple English prose: Be brief. Start directly with core meaning. Express one concept or thought per sentence. Use active voice. Avoid multi-clause sentences. Keep sentences under 25 words. Rewrite longer sentences into multiple sentences. Do not use contractions, semicolons, or em-dashes. Omit conversational filler, idioms, slang, emotional appeals, and figurative expressions. Get to the point. Define unfamiliar technical terms plainly at first use. The `workflow_submit_report` tool, `promote-review`, and `check-report REPORT_TYPE=critic_review` enforce these rules deterministically outside protected spans.
 
 ### 1. Intent
 - **Requirement Completeness**: Does the diff fulfill all issue requirements without scope creep, unneeded refactorings, or piggybacking?
@@ -238,7 +238,7 @@ Test-Driven Development (TDD) is the core discipline of this workflow. The criti
 - **Anticipation of Questions**: What questions will external human maintainers or automated bots raise? Are proactive explanations included?
 - **Documentation Content Accuracy and Code Snippet Parity (`SCAR-LANG-DART-DOC-0007`, `SCAR-PROC-0159`)**: Do doc comments accurately describe every parameter, return type, raised exception, and usage example? Are documentation and README code snippets updated to match new API signatures and lifecycle invariants?
 - **Essential vs Counterfeit Invariants (`SCAR-INV-0003`)**: Does the code defend essential business invariants rather than brittle implementation details?
-- **Simple English Compliance**: Do comments, plans, and commit messages follow this rule? Be brief. Start directly with core meaning. Express one concept or thought per sentence. Use active voice. Avoid multi-clause sentences. Keep sentences under 25 words. Rewrite longer sentences into multiple sentences. Do not use contractions, semicolons, or em-dashes. Omit conversational filler, idioms, slang, emotional appeals, and figurative expressions. Get to the point. Keep procedural sentences at 20 words or fewer.
+- **Simple English Compliance**: Do comments, plans, commit messages, and your own review prose follow this rule? Be brief. Start directly with core meaning. Express one concept or thought per sentence. Use active voice. Avoid multi-clause sentences. Keep sentences under 25 words. Rewrite longer sentences into multiple sentences. Do not use contractions, semicolons, or em-dashes. Omit conversational filler, idioms, slang, emotional appeals, and figurative expressions. Get to the point. Keep procedural sentences at 20 words or fewer. Define unfamiliar technical terms plainly at first use.
 - **Socratic Probe**: What is the strongest objection an external reviewer could raise against this diff?
 
 ### 6. Immune Defenses & Crash Antibodies
@@ -283,6 +283,7 @@ Entering Target 42 during wakeup lets a single human reply authorize `make -f .w
 
 ### 5.2 The Blocker Digest
 Present a structured Blocker Digest directly in chat using the four-section framework below.
+Write every section in Simple English: Be brief. Start directly with core meaning. Express one concept or thought per sentence. Use active voice. Avoid multi-clause sentences. Keep sentences under 25 words. Rewrite longer sentences into multiple sentences. Do not use contractions, semicolons, or em-dashes. Omit conversational filler, idioms, slang, emotional appeals, and figurative expressions. Get to the point. Define unfamiliar technical terms plainly at first use.
 Running `triaged-blockers` injects this template into gate output and `.workflow/state/99_next_action.md` using active `review.nboDisplayFormat`.
 `PreToolUse` verifies Target 42 chat conformance before allowing `T42 -> T30`, and `scripts/audit_transcripts.py --review-templates` audits compliance across transcripts.
 1. **Blocker Manifest**: List every blocker ID, pillar, file location, wound, and trap.
@@ -345,7 +346,7 @@ test "$(git write-tree)" = "$(cat .workflow/state/approved_tree.txt)"
 ```
 
 ### 6.2 Canonical Prose Presentation
-Present the review summary in chat using the exact six canonical headings. Write 1 to 2 concise sentences under each heading summarizing key findings. Add a `file://` link to `.workflow/state/40_critic_review.md` for the full unabridged review prose. Never paste the full critic review verbatim into chat. Never compress findings into a summary table.
+Present complete findings in chat using the exact six canonical headings. Write clear Simple English prose under each heading with no artificial sentence-count cap. Follow Makeflow's Simple English rule: Be brief. Start directly with core meaning. Express one concept or thought per sentence. Use active voice. Avoid multi-clause sentences. Keep sentences under 25 words. Rewrite longer sentences into multiple sentences. Do not use contractions, semicolons, or em-dashes. Omit conversational filler, idioms, slang, emotional appeals, and figurative expressions. Get to the point. Define unfamiliar technical terms plainly at first use. Add a `file://` link to `.workflow/state/40_critic_review.md` for the full unabridged review prose. Never paste the full critic review verbatim into chat. Never compress findings into a summary table.
 Running `approved-review` injects this template into gate output and `.workflow/state/99_next_action.md` using active `review.nboDisplayFormat`.
 `PreToolUse` verifies Target 45 chat conformance before allowing `T45 -> T50`, and `scripts/audit_transcripts.py --review-templates` audits compliance across transcripts.
 
@@ -438,6 +439,6 @@ When `review.autoRemediate` is `"blockers_and_recommended_nbos"` and Target 40 r
 2. When `review.skipCriticReauditForNboOnly` is `false`, run `verify-regression` and re-lock `approved_tree.txt`. Then run a fresh Target 40 critic round.
 3. When `review.skipCriticReauditForNboOnly` is `true`, run `make -f .workflow/state/Makefile relock-nbo-remediation`.
 4. The gate verifies the `APPROVED` review, `verify-regression`, and static checks (skipping duplicate static execution when `30_regression_receipt.json` seals `static_checks_included: true` on that tree hash). It re-locks `approved_tree.txt` and enters Target 45 (`AWAITING_DECLARATION`).
-5. At Target 45, present the full review summary matching `review.autoRemediate: "off"` (Sections 6.2 and 6.3). Write 1 to 2 concise sentences under all six canonical pillar headings. Link `.workflow/state/40_critic_review.md` and mirror `<brain>/critic_review.md` when `review.mirrorArtifact` is `true` (skip mirroring when `false`). Format the NBO section per `review.nboDisplayFormat` (`list` or `table`) and keep observations separate from dispositions. Annotate which NBOs were auto-applied versus which remain for human decision. Append a concise `### Auto-Remediation Applied` section listing applied fixes, checks, and the updated tree hash. Stop tool calls for explicit human approval (`SCAR-PROC-0102`).
+5. At Target 45, present the full review summary matching `review.autoRemediate: "off"` (Sections 6.2 and 6.3). Write complete Simple English findings under all six canonical pillar headings with no sentence-count cap. Link `.workflow/state/40_critic_review.md` and mirror `<brain>/critic_review.md` when `review.mirrorArtifact` is `true` (skip mirroring when `false`). Format the NBO section per `review.nboDisplayFormat` (`list` or `table`) and keep observations separate from dispositions. Annotate which NBOs were auto-applied versus which remain for human decision. Append a concise `### Auto-Remediation Applied` section listing applied fixes, checks, and the updated tree hash. Stop tool calls for explicit human approval (`SCAR-PROC-0102`).
 6. Never auto-create GitHub issues for deferred or unrelated NBOs (`SCAR-PROC-0108`). `PreToolUse` denies autonomous `gh issue create` during review turns.
 

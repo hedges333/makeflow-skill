@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from lib.approval_state import ApprovalStateStore
 from lib.reflex import GateFailure
+from lib.simple_english import validate_simple_english_prose
 
 CANONICAL_PLAN_HEADINGS: Tuple[str, ...] = (
     "## 1. Problem Statement and Root Cause Summary",
@@ -407,10 +408,13 @@ def validate_plan_markdown(text: str) -> PlanValidationResult:
           "in canonical sequence."
       )
 
+  all_lines = text.splitlines()
+
   for heading in CANONICAL_PLAN_HEADINGS:
     if heading not in first_pos_by_heading:
       continue
-    sec_lines = _slice_section_lines(unfenced, first_pos_by_heading[heading])
+    start_pos = first_pos_by_heading[heading]
+    sec_lines = _slice_section_lines(unfenced, start_pos)
     if not _has_substantive_prose(sec_lines):
       errors.append(
           f"Canonical plan section '{heading}' must contain non-empty body content."
@@ -422,6 +426,21 @@ def validate_plan_markdown(text: str) -> PlanValidationResult:
       errors.extend(_validate_section3_subheadings(sec_lines))
     elif heading == CANONICAL_PLAN_HEADINGS[6]:
       errors.extend(_validate_section7_table(sec_lines))
+
+    start_line_idx = unfenced[start_pos][0]
+    end_line_idx = len(all_lines)
+    for next_line_idx, next_raw in unfenced[start_pos + 1 :]:
+      if _H2_HEADING_RE.match(next_raw.strip()):
+        end_line_idx = next_line_idx
+        break
+    raw_section_text = "\n".join(all_lines[start_line_idx + 1 : end_line_idx])
+    errors.extend(
+        validate_simple_english_prose(
+            raw_section_text,
+            context_label=f"Plan section '{heading}'",
+            base_line=start_line_idx + 2,
+        )
+    )
 
   warnings = _validate_scar_plan_warnings(text, unfenced)
 
@@ -487,8 +506,10 @@ def build_plan_spec_failure(trigger: str) -> GateFailure:
       reflex=(
           "Update .workflow/state/20_plan.md with all 8 canonical headings in "
           "order, the 3 Section 3 subheadings, Section 2 Given-When-Then "
-          "criteria, and the Section 7 Socratic Invariant Audit Table per "
-          "02_archaeology_and_planning.md, then re-run check-plan."
+          "criteria, the Section 7 Socratic Invariant Audit Table, and Simple "
+          "English prose (under 25 words per sentence, no contractions, "
+          "semicolons, or em-dashes) per 02_archaeology_and_planning.md, then "
+          "re-run check-plan."
       ),
   )
 
@@ -616,10 +637,11 @@ def sync_plan_file(
             reflex=(
                 f"Patch '{src_path}' using edit_file with all 8 canonical "
                 "headings in order, the 3 Section 3 subheadings, Section 2 "
-                "Given-When-Then criteria, and the Section 7 Socratic "
-                "Invariant Audit Table per 02_archaeology_and_planning.md, "
-                "then re-run make -f .workflow/state/Makefile sync-plan "
-                f"SRC={src_path}."
+                "Given-When-Then criteria, the Section 7 Socratic Invariant "
+                "Audit Table, and Simple English prose (under 25 words per "
+                "sentence, no contractions, semicolons, or em-dashes) per "
+                "02_archaeology_and_planning.md, then re-run "
+                f"make -f .workflow/state/Makefile sync-plan SRC={src_path}."
             ),
             target="T20",
         ),
