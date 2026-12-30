@@ -15,6 +15,7 @@ Each executable script in `scripts/` is a thin wrapper that delegates to a `Base
 | `scripts/commit_msg.py` | Commit Message Formatter and Validator CLI entrypoint. |
 | `scripts/detect_stack.py` | Deterministic Target 15 project stack detector CLI wrapper (GH-785, SCAR-ARCH-0005). |
 | `scripts/discover_semgrep_rules.py` | System Semgrep rule library discovery and config updater CLI wrapper (GH-528, SCAR-ARCH-0005). |
+| `scripts/doc_refs.py` | Thin CLI entrypoint for the documentation reference freshness tracker (GH-830). |
 | `scripts/emit_reflex.py` | Standardized SCAR Reflex Emitter CLI entrypoint. |
 | `scripts/env_preflight.py` | Environment Path Pre-Flight Validator CLI entrypoint (SCAR-SYS-0006). |
 | `scripts/generate_docs.py` | Documentation generator and verifier CLI entrypoint (GH-344). |

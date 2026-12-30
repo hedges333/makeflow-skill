@@ -6,7 +6,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 
 ## Sections
 
-- [CLI Entrypoints (`scripts/`)](scripts/index.md) (35 scripts)
+- [CLI Entrypoints (`scripts/`)](scripts/index.md) (36 scripts)
 - [MCP Server (`mcp/__init__.py`)](mcp/__init__.md): Makeflow Model Context Protocol (MCP) server package.
 - [MCP Server (`mcp/server.py`)](mcp/server.md): Makefile Workflow MCP Server.
 
@@ -31,6 +31,12 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/config/paths.py`](lib/config/paths.md) | Plugin root, workspace, Memento state directory, and scar path resolvers (GH-317). |
 | [`lib/config/planning.py`](lib/config/planning.md) | Target 15 planning BDD mode helpers and atomic JSON persistence (GH-317). |
 | [`lib/config/scar_locations.py`](lib/config/scar_locations.md) | Canonical single source of truth for synthetic scar filesystem locations (GH-304). |
+| [`lib/doc_refs/__init__.py`](lib/doc_refs/__init__.md) | Centralized zero-LLM documentation reference freshness tracker (GH-830). |
+| [`lib/doc_refs/cli.py`](lib/doc_refs/cli.md) | Prioritized maintenance report formatter and BaseScript CLI controller (GH-830). |
+| [`lib/doc_refs/harvester.py`](lib/doc_refs/harvester.md) | Zero-network documentation link and file lineage harvester (GH-830). |
+| [`lib/doc_refs/models.py`](lib/doc_refs/models.md) | Data models and constants for the documentation reference freshness tracker (GH-830). |
+| [`lib/doc_refs/prober.py`](lib/doc_refs/prober.md) | Zero-LLM upstream HTTP/GitHub prober and HTML metadata extractor (GH-830). |
+| [`lib/doc_refs/store.py`](lib/doc_refs/store.md) | Deterministic JSON ledger persistence and two-table SQLite compiler/query layer (GH-830). |
 | [`lib/docgen.py`](lib/docgen.md) | Stdlib AST API documentation generator, docstring auditor, and Markdown link checker (GH-344). |
 | [`lib/env_preflight.py`](lib/env_preflight.md) | Native Runtime Environment Path Pre-Flight Utility (SCAR-SYS-0006). |
 | [`lib/forges/__init__.py`](lib/forges/__init__.md) | Pluggable hosted Git forge provider package (GH-314). |
