@@ -27749,5 +27749,89 @@
         "violations": 2
       }
     }
+  },
+  {
+    "id": "GH-889",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/889",
+    "title": "Remove undeclared top-level keys from SessionStart hook stdout",
+    "request": "Fix Antigravity protojson rejection by removing top-level phaseManual and companionManuals keys from SessionStart stdout while keeping manual paths inline.",
+    "branch": "fix/889-session-start-protojson-keys",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-30T23:10:13Z",
+    "completed_at": "2026-12-30T23:41:56Z",
+    "commit_sha": "246c7139efbb478c2c13a00a910e2b95f836636a",
+    "pr_number": 893,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/893",
+    "closes_issue": true,
+    "tests_added": 6,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 6,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0005",
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-ARCH-0021",
+          "SCAR-ARCH-0022",
+          "SCAR-ARCH-0023",
+          "SCAR-BUILD-0004",
+          "SCAR-DATA-0016",
+          "SCAR-DB-0003",
+          "SCAR-DB-0004",
+          "SCAR-LANG-PYTHON-WIRE-0001",
+          "SCAR-SCHEMA-0007",
+          "SCAR-STORAGE-0001",
+          "SCAR-STORAGE-0017",
+          "SCAR-STORAGE-0018",
+          "SCAR-TEST-0029",
+          "SCAR-TEST-0047",
+          "SCAR-TEST-0051",
+          "SCAR-WIRE-0001"
+        ],
+        "returned_not_cited": [
+          "SCAR-BUILD-0005",
+          "SCAR-CRAFT-0008",
+          "SCAR-DB-0001",
+          "SCAR-DOC-0005",
+          "SCAR-GEOM-0004",
+          "SCAR-SCHEMA-0001",
+          "SCAR-SCHEMA-0004",
+          "SCAR-STATE-0023",
+          "SCAR-STORAGE-0006"
+        ],
+        "cited_not_returned": [
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0010",
+          "SCAR-DATA-0012",
+          "SCAR-DOC-0016",
+          "SCAR-HCI-0008",
+          "SCAR-PROC-0159",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0012",
+          "SCAR-TEST-0024",
+          "SCAR-TEST-0045",
+          "SCAR-TEST-0048",
+          "SCAR-TEST-0050"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 1,
+        "conforming": 1,
+        "violations": 0
+      }
+    }
   }
 ]

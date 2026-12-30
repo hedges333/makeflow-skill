@@ -304,6 +304,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-846: Wait for full POSIX child process-group exit via os.killpg polling and SIGKILL escalation before releasing slot-0.lock across host-locked paths. Wrap vr_proc cleanup in try/finally.
 - GH-877: Gate static receipt caching on active tickets and unlink idle regular-file 30_static_receipt.json orphans during Target 10 intake.
 - GH-884: Fix SCAR-FW-* and bundled SCAR-PACK-* telemetry drops, align pack-bundled and pack-local tiers, and replace unsafe --tier custom pack automation hints.
+- GH-889: Remove undeclared top-level keys from SessionStart stdout and keep manual breadcrumbs inline. Add 6 hermetic five-hook protojson schema tests with allow_nan=False.
 
 ### Removed
 
