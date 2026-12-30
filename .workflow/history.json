@@ -25914,5 +25914,94 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-831",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/831",
+    "title": "Add NIST SP 800-218A SSDF GenAI compliance pack",
+    "request": "Build bundled opt-in public-domain NIST SP 800-218A compliance Scar Pack at packs/nist-ssdf-ai/ with Semgrep rules, stdlib gates, 12 scars, critic rubric, tests, and docs.",
+    "branch": "feat/831-nist-ssdf-ai-pack",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-30T04:35:29Z",
+    "completed_at": "2026-12-30T06:26:35Z",
+    "commit_sha": "9b3498a70cd1d7684095ae6a6a4c0a08eb36b549",
+    "pr_number": 866,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/866",
+    "closes_issue": true,
+    "tests_added": 22,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 6,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0008",
+          "SCAR-DEP-0001",
+          "SCAR-LANG-PYTHON-ARCH-0003",
+          "SCAR-LANG-PYTHON-STORAGE-0001",
+          "SCAR-LANG-PYTHON-STORAGE-0002",
+          "SCAR-LANG-PYTHON-STORAGE-0003",
+          "SCAR-LANG-PYTHON-SYS-0003"
+        ],
+        "returned_not_cited": [
+          "SCAR-API-0010",
+          "SCAR-DATA-0008",
+          "SCAR-GENUI-0001",
+          "SCAR-LANG-PYTHON-ARCH-0001",
+          "SCAR-LANG-PYTHON-ARCH-0002",
+          "SCAR-LANG-PYTHON-DB-0002",
+          "SCAR-LANG-PYTHON-TEST-0001",
+          "SCAR-TEST-0029",
+          "SCAR-WIRE-0001"
+        ],
+        "cited_not_returned": [
+          "SCAR-API-0002",
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0013",
+          "SCAR-ARCH-0024",
+          "SCAR-DOC-0015",
+          "SCAR-DOC-0016",
+          "SCAR-DOC-0018",
+          "SCAR-INV-0003",
+          "SCAR-LANG-PYTHON-REGEX-0001",
+          "SCAR-LANG-PYTHON-SYS-0002",
+          "SCAR-PACK-NIST-SSDF-AI-0001",
+          "SCAR-PACK-NIST-SSDF-AI-0002",
+          "SCAR-PACK-NIST-SSDF-AI-0003",
+          "SCAR-PACK-NIST-SSDF-AI-0004",
+          "SCAR-PACK-NIST-SSDF-AI-0005",
+          "SCAR-PACK-NIST-SSDF-AI-0006",
+          "SCAR-PACK-NIST-SSDF-AI-0007",
+          "SCAR-PACK-NIST-SSDF-AI-0008",
+          "SCAR-PACK-NIST-SSDF-AI-0009",
+          "SCAR-PACK-NIST-SSDF-AI-0010",
+          "SCAR-PACK-NIST-SSDF-AI-0011",
+          "SCAR-PACK-NIST-SSDF-AI-0012",
+          "SCAR-PROC-0108",
+          "SCAR-PROC-0159",
+          "SCAR-PUB-0001",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0045",
+          "SCAR-TEST-0050",
+          "SCAR-TEST-0051"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 2,
+        "conforming": 2,
+        "violations": 0
+      }
+    }
   }
 ]
