@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-FW-REACT-ASYNC-0005",
+  "original_id": null,
+  "title": "Uncoordinated Async Pending State and Overlapping Form Submissions",
+  "category": "ASYNC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Managing pending flags, optimistic updates, or sequential async form actions in React 18 and 19",
+  "wound": "Manual `setIsLoading(true)` flags paired with uncoordinated async handlers race across rapid double-clicks, leaving stuck spinners or out-of-order state commits when requests settle.",
+  "trap": "Developers wire ad-hoc loading booleans without guarding concurrent submissions or coordinating async transitions.",
+  "circuit_breaker": "If an async submission toggles manual loading state without concurrency or transition coordination, stop and coordinate it.",
+  "reflex": "Use `useTransition`, `useActionState`, or explicit in-flight guards to sequence async actions, reflect pending status accurately, and commit consistent state.",
+  "socratic_probe": "What happens when a user double-clicks submit while an async action is pending? Did you stop to coordinate pending state with transitions or guards?",
+  "keywords": [
+    "react useTransition async action",
+    "react useActionState form pending",
+    "react useOptimistic update",
+    "form submit button disabled pending",
+    "loading spinner state react form",
+    "prevent double submit react button",
+    "async transition state react 19",
+    "useFormStatus pending submit button",
+    "optimistic ui list update react",
+    "react startTransition pending flag",
+    "coordinate async submit action react"
+  ],
+  "license": "MIT",
+  "reference_source": "React Repository (packages/react-reconciler Async Actions and Transitions)",
+  "reference_url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applies_versions": ">=18.0.0"
+}

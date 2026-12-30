@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-FW-REACT-STATE-0005",
+  "original_id": null,
+  "title": "Stale Closures Capturing Initial Render Values Inside Timers and Listeners",
+  "category": "STATE",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [
+    "react-hooks/exhaustive-deps"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Registering intervals, DOM event listeners, or WebSocket callbacks inside useEffect",
+  "wound": "Suppressing `exhaustive-deps` with an empty dependency array traps initial state inside timer or socket callbacks. Long-lived handlers then read outdated props and state forever.",
+  "trap": "Developers omit dependencies from `useEffect` to stop re-subscribing and disable `exhaustive-deps` warnings.",
+  "circuit_breaker": "If you disable `react-hooks/exhaustive-deps` to avoid re-subscribing an effect, stop and redesign the callback boundary.",
+  "reflex": "Use functional state updaters and list real dependencies. Separate non-reactive callbacks into a synced ref or `useEffectEvent`.",
+  "socratic_probe": "Will this interval or socket callback still read the latest state after re-renders? Did you stop instead of disabling `exhaustive-deps`?",
+  "keywords": [
+    "react setInterval useEffect state",
+    "react window addEventListener useEffect",
+    "websocket listener useEffect react",
+    "react exhaustive deps callback",
+    "useEffectEvent non reactive logic",
+    "latest callback ref pattern react",
+    "long lived subscription useEffect",
+    "keydown shortcut listener react hook",
+    "polling interval reads latest props react",
+    "react timer callback closure state",
+    "react effect subscription handler"
+  ],
+  "license": "MIT",
+  "reference_source": "React Repository (packages/eslint-plugin-react-hooks ExhaustiveDeps)",
+  "reference_url": "https://github.com/facebook/react/tree/main/packages/eslint-plugin-react-hooks",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

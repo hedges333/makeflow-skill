@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-FW-REACT-TEST-0002",
+  "original_id": null,
+  "title": "Fake Timers Hanging userEvent and Async Testing Library Assertions",
+  "category": "TEST",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Testing debounced inputs, polling hooks, or toast timeouts with fake timers and React Testing Library",
+  "wound": "Calling `vi.useFakeTimers()` or `jest.useFakeTimers()` without configuring `advanceTimers` hangs `userEvent` delays and `waitFor` polling until timeout. Omitting `useRealTimers()` in cleanup poisons sibling tests.",
+  "trap": "Developers enable fake timers globally for debounce tests without wiring `userEvent.setup({ advanceTimers })` or restoring real timers.",
+  "circuit_breaker": "If a test enables fake timers with `userEvent` without `advanceTimers` and `afterEach` timer restoration, halt immediately.",
+  "reflex": "Pass `advanceTimers` to `userEvent.setup()` matching the runner clock, and always restore real timers inside `afterEach`.",
+  "socratic_probe": "Will fake timers stall `userEvent` or `waitFor` timeouts across this test file? Did you halt to configure `advanceTimers` and restore real timers in `afterEach`?",
+  "keywords": [
+    "react testing library fake timers",
+    "userEvent setup advanceTimers vitest jest",
+    "test debounced search input react",
+    "test setTimeout toast notification react",
+    "useRealTimers afterEach react test",
+    "waitFor timeout fake timers react",
+    "polling hook unit test react",
+    "vi advanceTimersByTime react component",
+    "jest advanceTimersByTime userEvent",
+    "cleanup fake timers react unit test",
+    "deterministic debounce test react"
+  ],
+  "license": "MIT",
+  "reference_source": "Testing Library Documentation (user-event advanceTimers Option)",
+  "reference_url": "https://testing-library.com/docs/user-event/options/#advancetimers",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

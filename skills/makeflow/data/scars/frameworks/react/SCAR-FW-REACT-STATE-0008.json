@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-FW-REACT-STATE-0008",
+  "original_id": null,
+  "title": "Reading or Writing ref.current During Render Breaking Pure Idempotency",
+  "category": "STATE",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Using useRef inside React function components alongside concurrent rendering or StrictMode",
+  "wound": "Reading or mutating `ref.current` directly in the render body produces divergent JSX across StrictMode double-renders and interrupted concurrent passes. Ref mutations never notify React to re-render.",
+  "trap": "Developers use `ref.current` as synchronous hidden state during render to avoid triggering re-renders.",
+  "circuit_breaker": "If component render logic reads or writes `ref.current` outside lazy single-init, stop and refactor.",
+  "reflex": "Keep values affecting rendered output in `useState`. Read and mutate `ref.current` exclusively inside event handlers or `useEffect` hooks.",
+  "socratic_probe": "Does render logic read or mutate `ref.current` across StrictMode double-invocations? Did you stop to move ref access into handlers or effects?",
+  "keywords": [
+    "react useRef current render",
+    "mutable ref object react component",
+    "store previous value react ref",
+    "dom ref callback react",
+    "react component purity strict mode",
+    "useRef vs useState react",
+    "imperative ref handle react",
+    "render counter ref react",
+    "ref mutation inside component body",
+    "react pure render function rules",
+    "access ref current inside event handler"
+  ],
+  "license": "MIT",
+  "reference_source": "React Repository (packages/eslint-plugin-react-hooks Rules of React)",
+  "reference_url": "https://github.com/facebook/react/tree/main/packages/eslint-plugin-react-hooks",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-FW-REACT-A11Y-0001",
+  "original_id": null,
+  "title": "Non-Semantic Clickable Divs and Spans Breaking Keyboard and Screen Reader Access",
+  "category": "A11Y",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [
+    "jsx-a11y/no-static-element-interactions",
+    "jsx-a11y/click-events-have-key-events"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building clickable cards, icon actions, menu triggers, or navigation items in React JSX",
+  "wound": "Attaching `onClick` to `div` or `span` elements omits keyboard tab focus, Enter and Space activation, and semantic roles. Keyboard and assistive-technology users cannot activate the control.",
+  "trap": "Developers attach `onClick` to styled `div` elements instead of native buttons or links to avoid default browser styles.",
+  "circuit_breaker": "If a clickable control uses a `div` or `span` instead of a native button or anchor, stop and switch elements.",
+  "reflex": "Use native `<button type=\"button\">` for actions and `<a href>` for navigation. Reserve ARIA roles and keyboard handlers strictly for true custom composite widgets.",
+  "socratic_probe": "Can keyboard users focus and activate this control with Tab, Enter, and Space? Did you stop to use a native button or anchor element?",
+  "keywords": [
+    "react clickable card component",
+    "icon action button jsx accessibility",
+    "button type button vs submit react",
+    "keyboard accessible interactive control jsx",
+    "navigation link vs action button react",
+    "screen reader role interactive react",
+    "custom menu trigger button jsx",
+    "semantic html button react ui",
+    "native anchor link jsx accessibility",
+    "accessible clickable list row react",
+    "keyboard focusable action control jsx"
+  ],
+  "license": "MIT",
+  "reference_source": "eslint-plugin-jsx-a11y (no-static-element-interactions Rule Documentation)",
+  "reference_url": "https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/main/docs/rules/no-static-element-interactions.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

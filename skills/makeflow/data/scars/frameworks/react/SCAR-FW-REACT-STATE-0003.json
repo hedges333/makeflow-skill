@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-FW-REACT-STATE-0003",
+  "original_id": null,
+  "title": "Derived State Mirrored in useEffect Causing Stale Frames and Cascading Renders",
+  "category": "STATE",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Computing derived values from props or state or resetting child state when a prop changes",
+  "wound": "Copying props into `useState` and syncing them inside `useEffect` renders one stale frame first. Extra effect passes cause flicker, cascading renders, and drifted state.",
+  "trap": "Developers treat `useEffect` as a reactive watcher to mirror props or derived arrays into redundant state.",
+  "circuit_breaker": "If `useEffect` exists only to call `setState` from props or other state, stop and remove it.",
+  "reflex": "Compute derived values directly during render or with `useMemo`. Reset component state on identity changes by passing a React `key` prop.",
+  "socratic_probe": "Can you compute this value during render or reset it with a `key` prop? Did you halt to delete redundant `useEffect` state syncing?",
+  "keywords": [
+    "react derived state from props",
+    "compute filtered list during render",
+    "reset child state on prop change",
+    "react key prop reset component state",
+    "sync props with useState useEffect",
+    "useMemo derived calculation react",
+    "react single source of truth state",
+    "transform props into state react",
+    "reset form when userId prop changes",
+    "avoid cascading effects react"
+  ],
+  "license": "MIT",
+  "reference_source": "React Repository (packages/eslint-plugin-react-hooks Effect Guidance)",
+  "reference_url": "https://github.com/facebook/react/tree/main/packages/eslint-plugin-react-hooks",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

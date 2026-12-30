@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-REACT-ARCH-0002",
+  "original_id": null,
+  "title": "Unstable Inline Objects or Functions in Hook Dependencies Causing Infinite Loops",
+  "category": "ARCH",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [
+    "react-hooks/exhaustive-deps"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing objects, arrays, default parameter objects, or helper functions into useEffect dependency arrays",
+  "wound": "Inline objects like `{ page, limit }` or default props like `options = {}` allocate new references every render. When a dependent `useEffect` calls `setState`, React enters an infinite update loop.",
+  "trap": "Developers list object variables or inline callbacks in dependency arrays assuming structural equality instead of `Object.is` reference identity.",
+  "circuit_breaker": "If a hook dependency allocates a fresh object, array, or function every render, stop and stabilize it.",
+  "reflex": "Depend on primitives or hoist static defaults to module scope. Move helpers inside `useEffect`, or memoize with `useMemo` and `useCallback`.",
+  "socratic_probe": "Does any dependency in this hook array allocate a new reference on every render? Did you stop to depend on primitives or hoist stable constants?",
+  "keywords": [
+    "react useEffect dependency array object",
+    "default object prop useEffect react",
+    "stable callback dependency useCallback",
+    "primitive dependencies useEffect react",
+    "hoist constant default prop react",
+    "object reference equality useEffect",
+    "memoize options object useMemo",
+    "custom hook options object dependency",
+    "stabilize object dependency useEffect",
+    "react hook dependency array primitives",
+    "move helper function inside useEffect"
+  ],
+  "license": "MIT",
+  "reference_source": "React Repository (packages/eslint-plugin-react-hooks ExhaustiveDeps)",
+  "reference_url": "https://github.com/facebook/react/tree/main/packages/eslint-plugin-react-hooks",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

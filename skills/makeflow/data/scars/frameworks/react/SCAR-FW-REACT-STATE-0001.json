@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-FW-REACT-STATE-0001",
+  "original_id": null,
+  "title": "Stale State Overwrites When Updating From Render Snapshots Instead of Functional Updaters",
+  "category": "STATE",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Updating React state based on prior state inside batched handlers, memoized callbacks, or async callbacks",
+  "wound": "Calling `setCount(count + 1)` multiple times in one event or stale callback reads one frozen render snapshot. React batches updates and overwrites earlier increments silently.",
+  "trap": "Developers treat `useState` variables as mutable live references instead of immutable per-render snapshots.",
+  "circuit_breaker": "If a state setter computes the next value from current state, stop and use a functional updater.",
+  "reflex": "Pass an updater function like `setCount((prev) => prev + 1)` whenever next state depends on previous state.",
+  "socratic_probe": "Can batched calls or queued callbacks read a stale state variable? Did you halt to pass a functional updater to `setState`?",
+  "keywords": [
+    "react useState functional updater",
+    "setState previous state callback",
+    "batched state updates react",
+    "increment counter useState",
+    "queue multiple state updates",
+    "react state snapshot update",
+    "useCallback state setter dependency",
+    "toggle boolean state react",
+    "append item to state queue react",
+    "rapid button clicks useState"
+  ],
+  "license": "MIT",
+  "reference_source": "React Repository (packages/react-reconciler Hook Queue Semantics)",
+  "reference_url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

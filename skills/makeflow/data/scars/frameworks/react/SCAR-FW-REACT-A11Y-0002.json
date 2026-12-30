@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-FW-REACT-A11Y-0002",
+  "original_id": null,
+  "title": "Duplicate Static Form IDs and Missing Focus Restoration in Reusable Dialogs",
+  "category": "A11Y",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [
+    "jsx-a11y/label-has-associated-control"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring reusable React form fields, aria-describedby hints, modals, and drawers",
+  "wound": "Hardcoding `id=\"email\"` inside a reusable field collides when mounted twice, breaking label focus and assistive descriptions. Closing dialogs without restoring focus strands keyboard users at document body.",
+  "trap": "Developers write literal HTML `id` strings in reusable components and omit dialog focus management.",
+  "circuit_breaker": "If a reusable component hardcodes DOM `id` attributes or opens a modal without focus management, stop and fix it.",
+  "reflex": "Generate unique accessible IDs with React `useId()` for `htmlFor` and ARIA attributes. Move focus into opened dialogs and restore focus to the trigger on close.",
+  "socratic_probe": "Will mounting two instances of this form component collide on DOM `id` attributes? Did you stop to use `useId()` and restore focus when dialogs close?",
+  "keywords": [
+    "react useId form label htmlFor",
+    "accessible modal dialog focus react",
+    "restore focus on dialog close react",
+    "aria-describedby hint text react",
+    "reusable input field id react",
+    "drawer focus management react ref",
+    "accessible form field component jsx",
+    "unique aria labelledby id react",
+    "modal trigger focus return react",
+    "form field label association react",
+    "multiple instances form input id react"
+  ],
+  "license": "MIT",
+  "reference_source": "eslint-plugin-jsx-a11y (label-has-associated-control) and React useId",
+  "reference_url": "https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/main/docs/rules/label-has-associated-control.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applies_versions": ">=18.0.0"
+}

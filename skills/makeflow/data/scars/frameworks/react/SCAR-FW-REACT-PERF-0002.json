@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-FW-REACT-PERF-0002",
+  "original_id": null,
+  "title": "Defeated React.memo Bailouts From Inline Object, Array, and Callback Props",
+  "category": "PERF",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Wrapping expensive child subtrees in React.memo while passing callbacks, style objects, or config arrays",
+  "wound": "Passing inline `style={{ ... }}`, `items={[...]}`, or `onSelect={() => ...}` to a memoized child fails shallow prop comparison on every render. The child re-renders constantly despite `React.memo`.",
+  "trap": "Developers wrap slow child components in `React.memo` without auditing whether parent props keep stable object identities.",
+  "circuit_breaker": "If a `React.memo` child receives fresh inline objects, arrays, or lambdas every parent render, stop and stabilize props.",
+  "reflex": "Lift static prop objects to module scope and stabilize dynamic props with `useMemo` or `useCallback`. Pass `children` JSX slots to preserve bailouts.",
+  "socratic_probe": "Do inline objects, arrays, or callbacks defeat shallow comparison on this `React.memo` child? Did you stop to stabilize parent props or lift constants?",
+  "keywords": [
+    "react memo shallow prop comparison",
+    "useCallback prop for memoized child",
+    "useMemo style config prop react",
+    "optimize expensive child component react",
+    "children prop composition bailout",
+    "prevent child re-render react",
+    "stable callback handler prop react",
+    "chart table memoized component props",
+    "hoist static style prop object react",
+    "react memo custom comparator alternative",
+    "stable array prop react component"
+  ],
+  "license": "MIT",
+  "reference_source": "React Repository (packages/react-reconciler MemoComponent ShallowEqual)",
+  "reference_url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

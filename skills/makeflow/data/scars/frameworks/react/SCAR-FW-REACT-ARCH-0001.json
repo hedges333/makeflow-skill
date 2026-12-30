@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-REACT-ARCH-0001",
+  "original_id": null,
+  "title": "Conditional or Early-Return Hook Calls Shifting React Fiber Hook Slots",
+  "category": "ARCH",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [
+    "react-hooks/rules-of-hooks"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring React components, custom hooks, or conditional loading guards",
+  "wound": "Calling hooks inside `if` blocks, loops, callbacks, or after early `return` statements shifts React fiber hook slots between renders. Subsequent hooks read the wrong state or abort rendering.",
+  "trap": "Developers add an early loading return above a `useEffect` or write a non-`use`-prefixed helper that calls hooks conditionally.",
+  "circuit_breaker": "If any hook executes conditionally, inside a loop, or after an early return, halt immediately.",
+  "reflex": "Call every hook unconditionally at the top level of components or `use`-prefixed custom hooks. Move conditional branching inside the hook body or a child component.",
+  "socratic_probe": "Can any early return or branch change the count or order of hooks across renders? Did you halt to call all hooks unconditionally at top level?",
+  "keywords": [
+    "react custom hook naming convention",
+    "early return before useEffect react",
+    "conditional data hook react component",
+    "rules of hooks fiber call order",
+    "loading guard component hooks react",
+    "extract child component for hooks",
+    "top level hook invocation react",
+    "helper function calling hooks react",
+    "react component hook call order",
+    "split component for conditional hooks",
+    "useState useEffect top level react"
+  ],
+  "license": "MIT",
+  "reference_source": "React Repository (packages/eslint-plugin-react-hooks RulesOfHooks)",
+  "reference_url": "https://github.com/facebook/react/tree/main/packages/eslint-plugin-react-hooks",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

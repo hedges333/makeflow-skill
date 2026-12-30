@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-REACT-SEC-0002",
+  "original_id": null,
+  "title": "Unvalidated Dynamic URL Schemes in JSX href, src, and formAction Props",
+  "category": "SEC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [
+    "react/jsx-no-script-url"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Rendering user-provided or external links, iframe sources, or form action URLs in JSX",
+  "wound": "Binding unvalidated external strings to `href`, `src`, or `formAction` allows `javascript:` or `data:` URLs to execute script or navigate users to unsafe targets.",
+  "trap": "Developers assume React JSX attribute escaping prevents executable URL schemes inside anchor and iframe attributes.",
+  "circuit_breaker": "If a dynamic `href`, `src`, or `formAction` prop comes from external input without protocol validation, halt immediately.",
+  "reflex": "Parse dynamic URLs with `new URL()` and allow only explicit safe schemes like `https:`, `http:`, or `mailto:` before rendering.",
+  "socratic_probe": "Could an external string inject a `javascript:` or `data:` scheme into `href` or `src`? Did you halt to validate parsed URL protocols?",
+  "keywords": [
+    "react dynamic anchor href url",
+    "validate user link url react",
+    "react iframe src external url",
+    "jsx formAction dynamic url",
+    "safe link component protocol allowlist",
+    "parse url new URL react component",
+    "external profile website link jsx",
+    "user submitted link attribute react",
+    "validate external href protocol react",
+    "sanitize anchor url component jsx",
+    "safe redirect url check react"
+  ],
+  "license": "MIT",
+  "reference_source": "eslint-plugin-react (jsx-no-script-url Rule Documentation)",
+  "reference_url": "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/jsx-no-script-url.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

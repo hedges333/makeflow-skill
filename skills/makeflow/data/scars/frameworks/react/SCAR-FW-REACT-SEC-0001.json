@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-REACT-SEC-0001",
+  "original_id": null,
+  "title": "Unsanitized HTML Injection via dangerouslySetInnerHTML and Ref innerHTML",
+  "category": "SEC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [
+    "react/no-danger"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Rendering rich text, Markdown output, CMS content, or SVG snippets in React components",
+  "wound": "Passing raw API, Markdown, or user HTML into `dangerouslySetInnerHTML` or `ref.current.innerHTML` bypasses React JSX text escaping and executes attacker scripts in the user session.",
+  "trap": "Developers trust Markdown renderers or backend rich-text strings and inject HTML directly without allowlist sanitization.",
+  "circuit_breaker": "If untrusted or rendered HTML reaches `dangerouslySetInnerHTML` or `innerHTML` without allowlist sanitization, halt immediately.",
+  "reflex": "Render structured React elements instead of raw HTML whenever possible. When HTML is unavoidable, sanitize every payload with `DOMPurify` using a strict allowlist.",
+  "socratic_probe": "Could attacker-controlled markup reach `dangerouslySetInnerHTML` or `ref.current.innerHTML`? Did you halt to replace raw HTML or enforce strict `DOMPurify` allowlist sanitization?",
+  "keywords": [
+    "react render markdown html safely",
+    "dangerouslySetInnerHTML DOMPurify react",
+    "rich text cms content react",
+    "render svg string in react",
+    "ref innerHTML dom write react",
+    "sanitize html string jsx",
+    "structured react elements vs html",
+    "wysiwyg editor output display react",
+    "allowlist html sanitizer react",
+    "safe rich text rendering component",
+    "render trusted ast nodes react"
+  ],
+  "license": "MIT",
+  "reference_source": "eslint-plugin-react (no-danger Rule Documentation)",
+  "reference_url": "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/no-danger.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-REACT-PERF-0003",
+  "original_id": null,
+  "title": "Blocking Input Responsiveness With Unvirtualized Lists or Synchronous Heavy Filters",
+  "category": "PERF",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Rendering large tables, logs, or live search results driven by keystrokes in React",
+  "wound": "Mounting thousands of DOM rows directly or recalculating heavy filtered subtrees synchronously on every keystroke blocks the main thread and makes text inputs lag visibly.",
+  "trap": "Developers map entire multi-thousand-row datasets straight into JSX or bind live search input directly to expensive renders.",
+  "circuit_breaker": "If a component renders unbounded large lists synchronously on keystrokes, stop and add windowing or deferred rendering.",
+  "reflex": "Virtualize large scrollable lists to render only visible rows. Defer expensive filter renders with `useDeferredValue` or `startTransition` while keeping input updates urgent.",
+  "socratic_probe": "Will keystrokes block while rendering thousands of DOM nodes synchronously? Did you stop to virtualize large lists or defer heavy updates with `useDeferredValue`?",
+  "keywords": [
+    "react large list virtualization windowing",
+    "react useDeferredValue search filter",
+    "startTransition responsive input react",
+    "render thousands of table rows react",
+    "keep text input responsive react",
+    "concurrent rendering priority react",
+    "memoized deferred list component",
+    "log viewer large dataset react",
+    "windowed virtual scroll list react",
+    "defer heavy table filtering react",
+    "react concurrent transition filter ui"
+  ],
+  "license": "MIT",
+  "reference_source": "React Repository (packages/react-reconciler Concurrent Deferred Value)",
+  "reference_url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applies_versions": ">=18.0.0"
+}

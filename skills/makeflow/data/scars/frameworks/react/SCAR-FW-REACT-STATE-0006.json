@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-FW-REACT-STATE-0006",
+  "original_id": null,
+  "title": "Switching Form Inputs Between Uncontrolled and Controlled States",
+  "category": "STATE",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Binding React state or async loaded records to input, textarea, or select value and checked props",
+  "wound": "Passing `undefined` initially as `value` or `checked` creates an uncontrolled DOM input. Setting a string later flips it to controlled, dropping keystrokes or locking edits.",
+  "trap": "Developers bind optional API properties like `value={user.email}` before data arrives or omit `onChange` on controlled inputs.",
+  "circuit_breaker": "If a controlled input `value` or `checked` prop can start as `undefined`, stop and supply a defined default.",
+  "reflex": "Keep controlled inputs defined from mount with `value={field ?? \"\"}` and `checked={Boolean(flag)}`, or use `defaultValue` for uncontrolled forms.",
+  "socratic_probe": "Can this input `value` or `checked` prop transition between `undefined` and a defined value? Did you stop to normalize initial controlled values?",
+  "keywords": [
+    "react controlled input value prop",
+    "react uncontrolled defaultValue form",
+    "checkbox checked prop react",
+    "textarea select value react form",
+    "async loaded form initial state react",
+    "controlled form field onChange react",
+    "react form reset controlled input",
+    "radio input controlled react",
+    "nullable api field form binding react",
+    "react select dropdown value default",
+    "normalize empty string input prop react"
+  ],
+  "license": "MIT",
+  "reference_source": "React Repository (packages/react-dom Controlled Input Wrapper)",
+  "reference_url": "https://github.com/facebook/react/tree/main/packages/react-dom",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-FW-REACT-SSR-0002",
+  "original_id": null,
+  "title": "Invalid HTML Nesting and Server useLayoutEffect Breaking Hydration Alignment",
+  "category": "SSR",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring server-rendered React tables, paragraphs, interactive tags, or DOM measurement hooks",
+  "wound": "Invalid HTML nesting like `div` inside `p`, nested buttons, or `tr` without `tbody` forces browsers to rewrite the DOM tree during parsing, breaking hydration. Running `useLayoutEffect` on the server also emits warnings.",
+  "trap": "Developers nest arbitrary JSX tags without checking HTML content models or call `useLayoutEffect` in shared SSR components.",
+  "circuit_breaker": "If SSR JSX violates HTML nesting rules or runs `useLayoutEffect` unguarded on the server, stop and fix it.",
+  "reflex": "Follow valid HTML nesting rules including explicit `tbody` inside tables. Use `useEffect` for SSR-safe work or guard layout measurement cleanly for client execution.",
+  "socratic_probe": "Will the browser HTML parser rearrange any JSX table or paragraph nesting before hydration? Did you stop to fix nesting and guard `useLayoutEffect`?",
+  "keywords": [
+    "react ssr table tbody nesting",
+    "valid html nesting jsx hydration",
+    "useLayoutEffect server rendering react",
+    "isomorphic layout effect ssr",
+    "paragraph div nesting jsx react",
+    "button inside anchor jsx html",
+    "react hydrateRoot dom structure",
+    "measure dom rect ssr component",
+    "valid html table markup jsx react",
+    "ssr safe useLayoutEffect alternative",
+    "html content model nesting react"
+  ],
+  "license": "MIT",
+  "reference_source": "React Repository (packages/react-dom ValidateDOMNesting)",
+  "reference_url": "https://github.com/facebook/react/tree/main/packages/react-dom",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

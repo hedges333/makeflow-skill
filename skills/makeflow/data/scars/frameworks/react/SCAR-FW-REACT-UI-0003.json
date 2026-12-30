@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-REACT-UI-0003",
+  "original_id": null,
+  "title": "Imperative DOM Libraries Mutating React-Owned Subtrees",
+  "category": "UI",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [
+    "NotFoundError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Integrating imperative DOM libraries like D3, Chart.js, Leaflet, or editors inside React components",
+  "wound": "Allowing an external library to insert, move, or delete nodes inside a React-managed subtree breaks React reconciliation. Subsequent updates throw `NotFoundError` on `removeChild` or `insertBefore`.",
+  "trap": "Developers pass a ref from a container that also renders React JSX children to an imperative DOM library.",
+  "circuit_breaker": "If an imperative DOM library mutates a container that also renders React JSX children, halt immediately.",
+  "reflex": "Mount imperative libraries exclusively inside an empty leaf element ref with zero React children. Destroy the library instance in `useEffect` cleanup.",
+  "socratic_probe": "Does an imperative DOM library modify nodes inside a React-rendered subtree? Did you halt to isolate it inside an empty leaf ref with teardown?",
+  "keywords": [
+    "react integrate d3 chartjs leaflet",
+    "imperative dom library react ref",
+    "third party widget mount useEffect",
+    "empty container ref react wrapper",
+    "canvas map component react lifecycle",
+    "react dom ownership boundary",
+    "cleanup imperative instance unmount",
+    "google maps wrapper component react",
+    "rich text editor dom ref react",
+    "wrap third party js library react",
+    "leaf div ref imperative chart react"
+  ],
+  "license": "MIT",
+  "reference_source": "React Repository (packages/react-dom Host Config DOM Ownership)",
+  "reference_url": "https://github.com/facebook/react/tree/main/packages/react-dom",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

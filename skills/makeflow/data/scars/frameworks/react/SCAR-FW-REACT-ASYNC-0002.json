@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-FW-REACT-ASYNC-0002",
+  "original_id": null,
+  "title": "Missing useEffect Cleanup Retaining Timers, Listeners, and Observers Across Mounts",
+  "category": "ASYNC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Attaching DOM listeners, intervals, WebSockets, ResizeObserver, or IntersectionObserver inside useEffect",
+  "wound": "Omitting a cleanup function leaves orphaned listeners and intervals active after unmount. React 18 and 19 StrictMode replays effects on mount, doubling uncleaned handlers immediately.",
+  "trap": "Developers attach browser resources inside `useEffect` and assume unmounting automatically removes listeners and timers.",
+  "circuit_breaker": "If `useEffect` registers a timer, listener, observer, or socket without returning a teardown function, stop immediately.",
+  "reflex": "Return a symmetric cleanup function from every subscribing `useEffect` that clears timers, removes listeners, disconnects observers, and closes sockets.",
+  "socratic_probe": "Will StrictMode double-mounting or unmounting leave active listeners or timers behind? Did you halt to return a symmetric teardown function?",
+  "keywords": [
+    "react useEffect cleanup function",
+    "ResizeObserver useEffect react",
+    "IntersectionObserver react hook",
+    "clearInterval useEffect unmount",
+    "removeEventListener react useEffect",
+    "websocket close useEffect cleanup",
+    "react strict mode effect replay",
+    "EventSource SSE cleanup react",
+    "MutationObserver disconnect react hook",
+    "clearTimeout useEffect cleanup react",
+    "react subscribe unsubscribe lifecycle"
+  ],
+  "license": "MIT",
+  "reference_source": "React Repository (packages/react-reconciler StrictEffects Replay)",
+  "reference_url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
