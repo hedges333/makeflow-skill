@@ -24780,5 +24780,81 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-711",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/711",
+    "title": "Split monolithic slow test modules, refresh timings, and rebalance CI shards",
+    "request": "Split tests/test_hooks.py, tests/test_semgrep_graduated_scars.py, and tests/test_state_machine.py into balanced modules, update Makefile targets, refresh tests/test_timings.json, and expand CI sharding to 6 LPT shards",
+    "branch": "feat/711-split-slow-test-modules",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-29T23:00:00Z",
+    "completed_at": "2026-12-30T01:03:01Z",
+    "commit_sha": "9797965044fe836aeda169538e2016e0b7374bb8",
+    "pr_number": 842,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/842",
+    "closes_issue": true,
+    "tests_added": 5,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 10,
+      "hit_calls": 9,
+      "zero_hit_calls": 1,
+      "hit_rate": 0.9,
+      "zero_hit_rate": 0.1,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0007",
+          "SCAR-CI-0023",
+          "SCAR-LANG-PYTHON-ARCH-0001",
+          "SCAR-LANG-PYTHON-ARCH-0003",
+          "SCAR-LANG-PYTHON-TEST-0001",
+          "SCAR-STORAGE-0018",
+          "SCAR-TEST-0045",
+          "SCAR-TEST-0051"
+        ],
+        "returned_not_cited": [
+          "SCAR-API-0010",
+          "SCAR-ARCH-0003",
+          "SCAR-ASYNC-0013",
+          "SCAR-GEOM-0004",
+          "SCAR-INV-0003",
+          "SCAR-LANG-PYTHON-API-0002",
+          "SCAR-LANG-PYTHON-PERF-0001",
+          "SCAR-TEST-0013",
+          "SCAR-TEST-0019"
+        ],
+        "cited_not_returned": [
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-ARCH-0024",
+          "SCAR-BUILD-0004",
+          "SCAR-DOC-0016",
+          "SCAR-GIT-0025",
+          "SCAR-LANG-PYTHON-MATH-0001",
+          "SCAR-PROC-0159",
+          "SCAR-PROC-0160",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0012",
+          "SCAR-TEST-0014",
+          "SCAR-TEST-0047",
+          "SCAR-TEST-0050",
+          "SCAR-UI-0003"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 4,
+        "conforming": 4,
+        "violations": 0
+      }
+    }
   }
 ]
