@@ -171,6 +171,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-857: Support a structured Target 50 ask_question commit and autopilot picker with Stop hook enforcement. Keep non-T50 pause gates and anti-bundling guards fail-closed.
 - GH-831: Add optional NIST SP 800-218A SSDF GenAI compliance pack at packs/nist-ssdf-ai/ with Semgrep rules, stdlib gates, twelve scars, critic rubric, tests, and docs.
 - GH-861: Support multiple user-global MCP config paths per agent in AgentPathRegistry and McpConfigDetector. Scan secondary Claude Code and Google Antigravity configs with realpath deduplication and secret safety.
+- GH-628: Add optional Chrome DevTools MCP Scar Pack with 14 compiled scars, 2 offline Semgrep rules, critic rubric, docs, and hermetic tests.
 
 ### Changed
 
