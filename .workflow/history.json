@@ -27116,5 +27116,81 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-877",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/877",
+    "title": "Gate static receipt caching on active tickets and unlink idle intake orphans",
+    "request": "Prevent idle make test, make test-static, make install, make install-opencode, and pre-push runs from creating 30_static_receipt.json and blocking the next Target 10 intake.",
+    "branch": "fix/877-idle-static-receipt-intake-block",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-30T20:51:23Z",
+    "completed_at": "2026-12-30T21:40:10Z",
+    "commit_sha": "f47214b55430dbf0a972b92c60d3d6506406e32e",
+    "pr_number": 882,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/882",
+    "closes_issue": true,
+    "tests_added": 4,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 7,
+      "hit_calls": 7,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0021",
+          "SCAR-LANG-PYTHON-STORAGE-0003",
+          "SCAR-LANG-PYTHON-TEST-0001"
+        ],
+        "returned_not_cited": [
+          "SCAR-ASYNC-0011",
+          "SCAR-ASYNC-0013",
+          "SCAR-LANG-PYTHON-DATA-0002",
+          "SCAR-LANG-PYTHON-INTEROP-0001",
+          "SCAR-LANG-PYTHON-SEC-0002",
+          "SCAR-LANG-PYTHON-STORAGE-0002",
+          "SCAR-LANG-PYTHON-SYS-0003",
+          "SCAR-LANG-PYTHON-SYS-0006",
+          "SCAR-STATE-0018"
+        ],
+        "cited_not_returned": [
+          "SCAR-API-0008",
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-ARCH-0023",
+          "SCAR-ARCH-0024",
+          "SCAR-CRAFT-0010",
+          "SCAR-DATA-0012",
+          "SCAR-DOC-0016",
+          "SCAR-GIT-0025",
+          "SCAR-INV-0003",
+          "SCAR-PROC-0108",
+          "SCAR-PROC-0159",
+          "SCAR-STORAGE-0018",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0012",
+          "SCAR-TEST-0029",
+          "SCAR-TEST-0045",
+          "SCAR-TEST-0047",
+          "SCAR-TEST-0050"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 1,
+        "conforming": 1,
+        "violations": 0
+      }
+    }
   }
 ]
