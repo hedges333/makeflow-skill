@@ -81,7 +81,7 @@ Keep licensed institutional prose inside private packs hosted under `packs.paths
 | `C++ Core Guidelines` | Modern safe C++ resource and ownership rules | Combine `rules/cpp/` Semgrep checks with `scars/` design guidance. |
 | `Rust API Guidelines` | Idiomatic public Rust crate design and safety | Pair `clippy` custom gates with `critic_rubric.md` API audits. |
 | `OpenSSF` | OpenSSF Concise Guide and MITRE CWE Top 25 | Bundled MIT opt-in compliance pack at [`packs/openssf-cwe/`](../packs/openssf-cwe/pack.json). |
-| `Google Style Guides` | Multi-language style conventions (`CC-BY-3.0`) | Scope per-language rules and linters across monorepo paths. |
+| `Google Style Guides` | Multi-language style conventions (`CC-BY-3.0`) | Bundled `CC-BY-3.0` opt-in compliance pack at [`packs/google-style/`](../packs/google-style/pack.json). |
 | `Airbnb JS` | JavaScript and TypeScript style rules | Pair ESLint custom gates with `rules/javascript/` and `rules/typescript/`. |
 
 ---
@@ -545,6 +545,39 @@ Configure optional structural overrides or native compiler checks by adding `.wo
     "tool": "zig-build",
     "requireTool": false
   }
+}
+```
+
+---
+
+## 11. Bundled Google Style Guides Compliance Pack (`packs/google-style/`)
+
+Makeflow bundles the optional `CC-BY-3.0` compliance pack [`packs/google-style/`](../packs/google-style/pack.json) inside `{plugin_root}/packs/`.
+The pack encodes enforceable semantic rules from Google's [`google/styleguide`](https://github.com/google/styleguide) (`CC-BY-3.0`).
+Supported languages are C++, Python, Go, Java, TypeScript, Bash, and R.
+Like every Scar Pack, `google-style` stays strictly opt-in until you enable it:
+
+```bash
+python3 scripts/scar_pack.py enable google-style --scope project --enforcement strict
+python3 scripts/scar_pack.py build packs/google-style
+python3 scripts/scar_pack.py validate packs/google-style --workspace .
+```
+
+The `google-style` pack includes five components:
+
+1. **Seven-Language Semgrep YAML Rules (`rules/` and `rules/tests/`)**: Targets enforceable non-formatting rules across all seven languages. Covers Python mutable defaults, bare `except:`, wildcard imports, mutable globals, and unmanaged `open()`. Covers TypeScript `any`, `var`, `namespace`, double casts, and coercing equality. Covers C++ header `using namespace`, static destructors, implicit constructors, and C-style casts. Covers Go ignored errors, `init()` side effects, context structs, and library panics. Covers Bash unquoted expansions, `eval`, missing `local`, and unchecked `cd`. Covers Java unsafe deserialization, reflection, and mutable public statics. Covers R `attach()`, `T`/`F` shortcuts, and `<<-` super-assignment.
+2. **Optional Linter Adapter Gate (`google-style-linters`)**: Disabled by default. Enable allowlisted linters (`ruff`, `shellcheck`, `golangci-lint`, or `auto`) via `.workflow/google_style_gates.json`. Supports JSON and SARIF lint receipt checks.
+3. **14 Compiled `CC-BY-3.0` Scars (`SCAR-PACK-GOOGLE-STYLE-0001` through `0014`)**: Captures Google Style rationales for readability, ownership, API boundaries, docstrings, and errors. Records upstream section URLs and Google LLC attribution.
+4. **Target 40 Critic Rubric and License Notice (`critic_rubric.md`, `LICENSE`)**: Audits API readability, docstrings, modularity, idioms, and waivers. Preserves explicit `CC-BY-3.0` Google LLC attribution.
+5. **Watchlist Freshness**: Tracks `google/styleguide` (`gh-pages` branch) and all seven official guide URLs. Works with `scripts/scar_pack.py check-freshness` and `scripts/doc_refs.py`.
+
+Enable optional standard linter checks by adding `.workflow/google_style_gates.json`:
+
+```json
+{
+  "enabled": true,
+  "linter": "auto",
+  "requireLinter": false
 }
 ```
 

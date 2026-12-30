@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-GOOGLE-STYLE-0006",
+  "original_id": null,
+  "title": "Enforce Explicit C++ Ownership, Named Casts, and Trivial Static Storage",
+  "category": "ARCH",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Managing object lifetimes, static storage, or type conversions in C++",
+  "wound": "Static or global objects with non-trivial destructors trigger indeterminate destruction order bugs at shutdown. C-style casts silently strip constness or perform unsafe pointer reinterpretation.",
+  "trap": "Developers define static std::string or std::vector globals and write C-style casts instead of constexpr trivial types, unique_ptr ownership, and C++ named casts.",
+  "circuit_breaker": "Stop before defining a non-const static object with a destructor or writing a C-style cast in C++.",
+  "reflex": "Restrict static storage to trivially destructible constexpr values or function-local NoDestructor patterns. Express ownership with smart pointers and use named C++ casts.",
+  "socratic_probe": "Is every static or global C++ object trivially destructible? Does every type conversion use static_cast or another explicit named C++ cast?",
+  "keywords": [
+    "cpp static storage duration",
+    "cpp smart pointer ownership",
+    "cpp named static cast",
+    "cpp constexpr constant",
+    "cpp object lifetime",
+    "google cpp style"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google C++ Style Guide (google/styleguide cppguide.html, CC-BY 3.0)",
+  "reference_url": "https://google.github.io/styleguide/cppguide.html#Static_and_Global_Variables",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

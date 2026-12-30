@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-GOOGLE-STYLE-0009",
+  "original_id": null,
+  "title": "Quote Expansions, Scope Locals, and Check Directory Changes in Bash",
+  "category": "SH",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing Bash scripts, automation wrappers, and shell helper functions",
+  "wound": "Unquoted variables split on whitespace and expand globs into destructive arguments. Unchecked cd commands run subsequent file operations in the wrong directory, and non-local variables clobber caller state.",
+  "trap": "Authors write bare variable expansions, omit local inside shell functions, or run cd without verifying its exit status.",
+  "circuit_breaker": "Stop before leaving shell variable expansions unquoted, omitting local in functions, or running an unchecked cd command.",
+  "reflex": "Double-quote variable expansions, declare function variables with local, and guard every cd with an explicit return or exit check.",
+  "socratic_probe": "Are all Bash variable expansions double-quoted and function variables declared local? Does every cd command verify success before continuing?",
+  "keywords": [
+    "bash variable quoting",
+    "shell function local",
+    "bash cd directory check",
+    "shell script safety",
+    "bash return status",
+    "google shell style"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google Shell Style Guide (google/styleguide shellguide.md, CC-BY 3.0)",
+  "reference_url": "https://google.github.io/styleguide/shellguide.html#local-variables",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

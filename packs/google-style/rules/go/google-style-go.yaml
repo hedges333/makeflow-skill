@@ -1,0 +1,75 @@
+rules:
+  - id: google-style-go-ignored-error
+    languages: [go]
+    severity: ERROR
+    message: >-
+      Google Go Style Guide: Do not discard error returns with '_'. Handle, log, or
+      wrap and propagate errors explicitly.
+    pattern-either:
+      - pattern: _ = $OBJ.Close()
+      - pattern: _ = $OBJ.Write(...)
+      - pattern: _, _ = $OBJ.Write(...)
+      - pattern: $N, _ := $OBJ.Write(...)
+      - pattern: $N, _ = $OBJ.Write(...)
+      - pattern: _ = os.Remove(...)
+      - pattern: _ = json.Unmarshal(...)
+      - pattern: $VAL, _ := os.Open(...)
+      - pattern: $VAL, _ := strconv.Atoi(...)
+      - pattern: $VAL, _ := json.Marshal(...)
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/go/decisions#error-handling
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0007
+
+  - id: google-style-go-init-side-effects
+    languages: [go]
+    severity: WARNING
+    message: >-
+      Google Go Style Guide: Avoid package init() functions with side effects.
+      Construct and inject dependencies explicitly in main or constructors.
+    pattern: |
+      func init() {
+        ...
+      }
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/go/decisions#init
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0008
+
+  - id: google-style-go-context-in-struct
+    languages: [go]
+    severity: ERROR
+    message: >-
+      Google Go Style Guide: Do not store context.Context inside a struct.
+      Pass context.Context as the first parameter to request-scoped functions.
+    pattern: |
+      type $STRUCT struct {
+        ...
+        $FIELD context.Context
+        ...
+      }
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/go/decisions#contexts
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0008
+
+  - id: google-style-go-panic-in-library
+    languages: [go]
+    severity: WARNING
+    message: >-
+      Google Go Style Guide: Do not call panic() inside library functions.
+      Return an explicit error so callers decide how to handle failures.
+    patterns:
+      - pattern: panic(...)
+      - pattern-not-inside: |
+          func main() {
+            ...
+          }
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/go/decisions#dont-panic
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0007

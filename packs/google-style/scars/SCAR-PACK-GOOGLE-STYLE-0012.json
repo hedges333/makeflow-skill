@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-PACK-GOOGLE-STYLE-0012",
+  "original_id": null,
+  "title": "Restrict Java Reflection, Handle Caught Exceptions, and Write Clear Javadoc",
+  "category": "API",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing Java public APIs, exception handlers, or dynamic class loading code",
+  "wound": "Bypassing access controls with setAccessible or loading arbitrary class names breaks encapsulation and security boundaries. Empty catch blocks conceal failures and break debugging.",
+  "trap": "Authors use reflection to access private internals, leave catch blocks empty, or skip Javadoc on public classes and non-trivial methods.",
+  "circuit_breaker": "Stop before calling setAccessible(true) on private members or leaving a Java catch block empty.",
+  "reflex": "Program against public Java interfaces instead of reflection. Handle or document every caught exception and maintain accurate Javadoc on public APIs.",
+  "socratic_probe": "Can a clean public interface replace this reflective call? Does every public Java method carry concise Javadoc and handle caught exceptions explicitly?",
+  "keywords": [
+    "java public interface",
+    "java exception catch",
+    "java javadoc contract",
+    "java encapsulation api",
+    "google java style"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google Java Style Guide (google/styleguide javaguide.html, CC-BY 3.0)",
+  "reference_url": "https://google.github.io/styleguide/javaguide.html#s6.2-caught-exceptions",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

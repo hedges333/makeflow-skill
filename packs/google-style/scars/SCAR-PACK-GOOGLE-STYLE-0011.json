@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-PACK-GOOGLE-STYLE-0011",
+  "original_id": null,
+  "title": "Keep Java Public Statics Immutable and Avoid Native Deserialization",
+  "category": "SEC",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining shared Java class constants, public fields, or data serialization boundaries",
+  "wound": "Mutable public static fields allow any caller or thread to corrupt shared application state. Native Java ObjectInputStream deserialization executes arbitrary gadget chains on untrusted bytes.",
+  "trap": "Developers declare public static fields without final or rely on Java ObjectInputStream instead of immutable constants and explicit JSON or Protobuf schemas.",
+  "circuit_breaker": "Stop before exposing a mutable public static field or calling ObjectInputStream.readObject in Java.",
+  "reflex": "Mark shared constants public static final with immutable types. Replace Java native serialization with explicit schema formats such as JSON or Protobuf.",
+  "socratic_probe": "Is every public static Java field final and deeply immutable? Does data exchange use an explicit schema instead of ObjectInputStream?",
+  "keywords": [
+    "java public static final",
+    "java immutable constant",
+    "java serialization json protobuf",
+    "java class field visibility",
+    "google java style"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google Java Style Guide (google/styleguide javaguide.html, CC-BY 3.0)",
+  "reference_url": "https://google.github.io/styleguide/javaguide.html#s5.2.4-constant-names",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

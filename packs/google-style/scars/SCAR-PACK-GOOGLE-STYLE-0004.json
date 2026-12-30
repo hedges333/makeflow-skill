@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-GOOGLE-STYLE-0004",
+  "original_id": null,
+  "title": "Use Const or Let, Strict Equality, and Safe Narrowing in TypeScript",
+  "category": "TYPE",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Declaring variables, comparing values, or narrowing types in TypeScript",
+  "wound": "Function-scoped var declarations hoist unexpectedly across blocks. Loose equality and unsafe type assertions hide runtime type mismatches until production execution.",
+  "trap": "Developers carry over var, double-equals checks, or forced type assertions instead of const bindings, triple-equals comparisons, and explicit runtime narrowing.",
+  "circuit_breaker": "Stop before using var, loose equality operators, or unchecked double type assertions in TypeScript.",
+  "reflex": "Declare bindings with const by default or let when reassigned. Use strict equality and validate shapes before narrowing types.",
+  "socratic_probe": "Should this TypeScript binding use const instead of let or var? Does this comparison use strict equality without unchecked type assertions?",
+  "keywords": [
+    "typescript const let declaration",
+    "typescript strict equality",
+    "typescript type narrowing",
+    "typescript runtime validation",
+    "block scoped variable",
+    "google typescript style"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google TypeScript Style Guide (google/styleguide tsguide.html, CC-BY 3.0)",
+  "reference_url": "https://google.github.io/styleguide/tsguide.html#local-variable-declarations",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

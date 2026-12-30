@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-PACK-GOOGLE-STYLE-0013",
+  "original_id": null,
+  "title": "Use Explicit TRUE and FALSE and Avoid Attach in R",
+  "category": "DATA",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing R scripts, statistical functions, and data frame transformations",
+  "wound": "Calling attach injects data frame columns into the search path and causes silent variable masking. Shortcuts T and F are mutable symbols that user code can overwrite.",
+  "trap": "Analysts use attach to shorten column access or type T and F in function calls assuming they behave like reserved boolean literals.",
+  "circuit_breaker": "Stop before calling attach or writing T or F boolean shortcuts in R code.",
+  "reflex": "Spell boolean literals as TRUE and FALSE. Reference data frame columns explicitly via named arguments, with, or explicit indexing instead of attach.",
+  "socratic_probe": "Does every R boolean use full TRUE or FALSE keywords? Are all data frame columns referenced explicitly without calling attach?",
+  "keywords": [
+    "r boolean literal",
+    "r data frame column",
+    "r statistical script",
+    "r function argument",
+    "google r style"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google R Style Guide (google/styleguide Rguide.md, CC-BY 3.0)",
+  "reference_url": "https://google.github.io/styleguide/Rguide.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

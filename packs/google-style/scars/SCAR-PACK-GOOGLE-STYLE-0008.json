@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-GOOGLE-STYLE-0008",
+  "original_id": null,
+  "title": "Pass Go Context Explicitly and Keep Package Init Pure",
+  "category": "ARCH",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Structuring Go services, request handlers, and package initialization",
+  "wound": "Storing context.Context inside structs entangles request cancellation lifetimes across calls. Performing I/O or global mutation in init breaks testability and import order predictability.",
+  "trap": "Authors embed context.Context fields on service structs or open connections inside func init instead of passing ctx as the first parameter and injecting constructors.",
+  "circuit_breaker": "Stop before storing context.Context in a Go struct or adding side effects to func init.",
+  "reflex": "Pass context.Context as the first parameter of request-scoped functions. Construct dependencies explicitly in main or constructors instead of init blocks.",
+  "socratic_probe": "Is context.Context passed as the first function parameter rather than stored on a struct? Are package imports free of init side effects?",
+  "keywords": [
+    "go context parameter",
+    "go request cancellation",
+    "go constructor injection",
+    "go package initialization",
+    "go service struct",
+    "google go style"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google Go Style Guide (google/styleguide go/decisions.md, CC-BY 3.0)",
+  "reference_url": "https://google.github.io/styleguide/go/decisions#contexts",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

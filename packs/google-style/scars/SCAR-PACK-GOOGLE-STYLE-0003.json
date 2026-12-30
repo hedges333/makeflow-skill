@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-GOOGLE-STYLE-0003",
+  "original_id": null,
+  "title": "Prefer Strict Types Over Any and Use ES Modules in TypeScript",
+  "category": "TYPE",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing TypeScript interfaces, generic APIs, and module boundaries",
+  "wound": "Using any disables compile-time type checking across callers. TypeScript namespaces pollute global scope and break tree-shaking and standard ES module tooling.",
+  "trap": "Authors annotate tricky values with any or group helpers inside legacy namespace blocks instead of using unknown, type guards, and ES module exports.",
+  "circuit_breaker": "Stop before introducing any annotations, double casts, or TypeScript namespace blocks.",
+  "reflex": "Replace any with concrete types or unknown narrowed by runtime guards. Organize code with standard ES module imports and exports.",
+  "socratic_probe": "Can unknown with a type guard replace this any annotation? Does this file export clean ES modules instead of legacy namespaces?",
+  "keywords": [
+    "typescript strict typing",
+    "typescript unknown narrowing",
+    "typescript type guard",
+    "es module exports",
+    "typescript api contract",
+    "google typescript style"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google TypeScript Style Guide (google/styleguide tsguide.html, CC-BY 3.0)",
+  "reference_url": "https://google.github.io/styleguide/tsguide.html#any",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

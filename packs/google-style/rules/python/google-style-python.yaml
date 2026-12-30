@@ -1,0 +1,88 @@
+rules:
+  - id: google-style-python-mutable-default-arg
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Google Python Style Guide (2.6): Avoid mutable default arguments ([], {}, set()).
+      Default to None and allocate a fresh container inside the function body.
+    pattern-either:
+      - pattern: |
+          def $FUNC(..., $ARG=[], ...):
+            ...
+      - pattern: |
+          def $FUNC(..., $ARG={}, ...):
+            ...
+      - pattern: |
+          def $FUNC(..., $ARG=set(), ...):
+            ...
+      - pattern: |
+          def $FUNC(..., $ARG=list(), ...):
+            ...
+      - pattern: |
+          def $FUNC(..., $ARG=dict(), ...):
+            ...
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/pyguide.html#26-default-argument-values
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0001
+
+  - id: google-style-python-bare-except
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Google Python Style Guide (2.4): Avoid bare 'except:' clauses that swallow
+      KeyboardInterrupt and SystemExit. Catch specific exception types instead.
+    pattern: |
+      try:
+        ...
+      except:
+        ...
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/pyguide.html#24-exceptions
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0002
+
+  - id: google-style-python-wildcard-import
+    languages: [python]
+    severity: WARNING
+    message: >-
+      Google Python Style Guide (2.2): Avoid wildcard 'from ... import *' imports.
+      Import explicit module or package names so symbol origins remain clear.
+    pattern: from $MODULE import *
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/pyguide.html#22-imports
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0002
+
+  - id: google-style-python-global-mutable-state
+    languages: [python]
+    severity: WARNING
+    message: >-
+      Google Python Style Guide (2.5): Avoid mutable global state declared via 'global'.
+      Pass state explicitly through function arguments or class instances.
+    pattern: global $VAR
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/pyguide.html#25-global-variables
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0002
+
+  - id: google-style-python-unmanaged-open
+    languages: [python]
+    severity: WARNING
+    message: >-
+      Google Python Style Guide (2.11): Open files inside a 'with' context manager
+      so file descriptors close deterministically on early returns or exceptions.
+    patterns:
+      - pattern: $HANDLE = open(...)
+      - pattern-not-inside: |
+          with open(...) as $HANDLE:
+            ...
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/pyguide.html#211-power-features
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0001
