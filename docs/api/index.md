@@ -110,6 +110,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/packs/manifest.py`](lib/packs/manifest.md) | Unified Scar Pack manifest schema, path containment, and SHA-256 hashing (GH-680). |
 | [`lib/packs/mounting.py`](lib/packs/mounting.md) | Active Scar Pack database mounting, parity validation, and Semgrep rule resolution (GH-681). |
 | [`lib/packs/scoping.py`](lib/packs/scoping.md) | Polyglot ticket-scoped Scar Pack activation and Target 15 validation (GH-680). |
+| [`lib/packs/tool_guards.py`](lib/packs/tool_guards.md) | Declarative data-only Scar Pack toolGuards schema, safety validation, and evaluation (GH-885). |
 | [`lib/parking_state.py`](lib/parking_state.md) | Structured JSON parking state modeling, persistence, and renderers (GH-47). |
 | [`lib/post_tool_use.py`](lib/post_tool_use.md) | PostToolUse hook that restores the Makeflow terminal title (GH-565). |
 | [`lib/pre_invocation.py`](lib/pre_invocation.md) | Deterministic PreInvocation hook for compaction reload and terminal title restore (GH-392, GH-565). |

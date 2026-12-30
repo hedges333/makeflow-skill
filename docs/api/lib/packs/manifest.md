@@ -159,6 +159,7 @@ Attributes:
   critic_rubric: Optional pack-relative POSIX path to Target 40 critic rubric file.
   waiver_policy: Optional validated ``PackWaiverPolicy`` specification.
   watchlist: Optional validated ``PackWatchlist`` specification.
+  tool_guards: Tuple of validated declarative ``PreToolUse`` toolGuard specs.
 
 #### `PackManifest.to_dict(self) -> Dict[str, Any]`
 

@@ -32,8 +32,14 @@ from lib.packs.scoping import (
     ActivePack,
     PackActivationResult,
     collect_ticket_scope_files,
+    detect_language_for_file_path,
     detect_languages_from_file_paths,
+    match_include_glob,
     resolve_active_packs,
+)
+from lib.packs.tool_guards import (
+    CompiledToolGuard,
+    compile_pack_tool_guards,
 )
 from lib.scars.builder import ScarParityReport, check_scars_db_parity
 from lib.scars.ontology import expand_query_languages
@@ -781,3 +787,145 @@ def validate_pack_semgrep_rules_for_target15(
     raise PackValidationError(
         f"Pack '{pack.manifest.id}' offline Semgrep rule compilation failed: {detail}"
     )
+
+
+def _normalize_scope_paths(raw_files: Iterable[str]) -> Tuple[str, ...]:
+  """Normalizes relative POSIX paths for pack toolGuard scope checks."""
+  cleaned: List[str] = []
+  for item in raw_files:
+    if not isinstance(item, str):
+      continue
+    norm = item.strip().replace("\\", "/")
+    while norm.startswith("./"):
+      norm = norm[2:]
+    norm = norm.lstrip("/")
+    if norm:
+      cleaned.append(norm)
+  return tuple(sorted(set(cleaned)))
+
+
+def _pack_tool_guards_in_scope(
+    pack: DiscoveredPack, scoped_files: Tuple[str, ...]
+) -> bool:
+  """Returns True when ``pack`` matches active ticket scope for ``toolGuards``."""
+  pack_langs = set(pack.manifest.languages)
+  is_universal = "universal" in pack_langs
+  is_app_mcp = pack.manifest.kind == "application_mcp"
+
+  if pack.include_paths:
+    if not scoped_files:
+      return False
+    glob_matched = tuple(
+        path
+        for path in scoped_files
+        if any(match_include_glob(path, pat) for pat in pack.include_paths)
+    )
+    if not glob_matched:
+      return False
+    if is_app_mcp or is_universal:
+      return True
+    return any(
+        (lang := detect_language_for_file_path(path)) and lang in pack_langs
+        for path in glob_matched
+    )
+
+  if is_app_mcp or is_universal:
+    return True
+  if not scoped_files:
+    return False
+  return any(
+      (lang := detect_language_for_file_path(path)) and lang in pack_langs
+      for path in scoped_files
+  )
+
+
+def resolve_active_pack_tool_guards(
+    *,
+    ticket_files: Optional[Iterable[str]] = None,
+    scope_phase: str = "auto",
+    config: Optional[Mapping[str, Any]] = None,
+    state_dir: Optional[Union[str, os.PathLike]] = None,
+    workspace_dir: Optional[str] = None,
+    agent: Optional[str] = None,
+    home_dir: Optional[str] = None,
+    plugin_root: Optional[str] = None,
+    context: Optional[PathContext] = None,
+    env: Optional[Mapping[str, str]] = None,
+) -> Tuple[CompiledToolGuard, ...]:
+  """Resolves compiled declarative ``toolGuards`` from enabled, scope-matched packs.
+
+  Short-circuits immediately without inspecting Git diffs or ticket scope when
+  zero packs are configured or when zero enabled packs declare ``toolGuards``.
+  Disabled packs are excluded by ``resolve_stacked_packs()`` and out-of-scope
+  language or ``includePaths`` packs never mount.
+
+  Args:
+    ticket_files: Optional explicit ticket-scoped file paths.
+    scope_phase: Automatic file collection strategy (``"auto"``, ``"plan"``,
+      or ``"diff"``) when ``ticket_files`` is None.
+    config: Optional pre-resolved workflow configuration dictionary.
+    state_dir: Optional ``.workflow/state`` directory path.
+    workspace_dir: Optional project repository root directory.
+    agent: Optional active agent override.
+    home_dir: Optional home directory override for hermetic testing.
+    plugin_root: Optional Makeflow plugin root override.
+    context: Optional bundled ``PathContext`` overriding legacy path kwargs.
+    env: Optional environment mapping for config resolution.
+
+  Returns:
+    Tuple of ``CompiledToolGuard`` records in active pack precedence order.
+  """
+  ctx = resolve_path_context(
+      context,
+      workspace_dir=workspace_dir,
+      agent=agent,
+      home_dir=home_dir,
+      plugin_root=plugin_root,
+  )
+  discovery: PackDiscoveryResult = resolve_stacked_packs(
+      config=config,
+      state_dir=state_dir,
+      context=ctx,
+      env=env,
+  )
+  if discovery.is_noop:
+    return ()
+
+  packs_with_guards = [
+      pack for pack in discovery.stacked_packs if pack.manifest.tool_guards
+  ]
+  if not packs_with_guards:
+    return ()
+
+  needs_scope_files = any(
+      bool(pack.include_paths)
+      or (
+          pack.manifest.kind != "application_mcp"
+          and "universal" not in pack.manifest.languages
+      )
+      for pack in packs_with_guards
+  )
+  scoped_files: Tuple[str, ...] = ()
+  if needs_scope_files:
+    if ticket_files is not None:
+      scoped_files = _normalize_scope_paths(ticket_files)
+    else:
+      eff_ws = (
+          safe_abspath(expand_user_path(ctx.workspace_dir, home_dir=ctx.home_dir))
+          if ctx.workspace_dir
+          else None
+      )
+      scoped_files = _collect_auto_scope_files(
+          workspace_dir=eff_ws,
+          state_dir=state_dir,
+          scope_phase=scope_phase,
+      )
+
+  compiled: List[CompiledToolGuard] = []
+  for pack in packs_with_guards:
+    if not _pack_tool_guards_in_scope(pack, scoped_files):
+      continue
+    compiled.extend(
+        compile_pack_tool_guards(pack.manifest.id, pack.manifest.tool_guards)
+    )
+  return tuple(compiled)
