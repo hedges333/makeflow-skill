@@ -284,3 +284,4 @@ Historical ticket records before the first tagged release live in `.workflow/his
 ### Removed
 
 - GH-536: Remove legacy ~/.gemini/config/makeflow.json fallback so every agent loads one canonical <agent_plugin_data>/config.json file.
+- GH-847: Remove deprecated map_to_agy_tier helper and agyModelTiers config field so workers.<role>.model strings pass through verbatim with inherit default.

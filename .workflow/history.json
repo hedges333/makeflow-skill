@@ -25191,5 +25191,90 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-847",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/847",
+    "title": "Remove deprecated map_to_agy_tier and agyModelTiers tier mapping",
+    "request": "Remove deprecated map_to_agy_tier helper and agyModelTiers config field so workers.<role>.model strings pass through verbatim",
+    "branch": "ticket/847-remove-agy-model-tiers",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-30T02:45:00Z",
+    "completed_at": "2026-12-30T03:32:26Z",
+    "commit_sha": "6112a2e5563f78b3b80a6b236893b27429b570a4",
+    "pr_number": 854,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/854",
+    "closes_issue": true,
+    "tests_added": 0,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 7,
+      "hit_calls": 7,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0009",
+          "SCAR-DOC-0016",
+          "SCAR-LANG-PYTHON-DATA-0003",
+          "SCAR-TEST-0051"
+        ],
+        "returned_not_cited": [
+          "SCAR-API-0001",
+          "SCAR-API-0002",
+          "SCAR-API-0008",
+          "SCAR-API-0010",
+          "SCAR-ARCH-0012",
+          "SCAR-ARCH-0014",
+          "SCAR-BUILD-0004",
+          "SCAR-BUILD-0005",
+          "SCAR-DATA-0016",
+          "SCAR-DB-0005",
+          "SCAR-DOC-0002",
+          "SCAR-DOC-0004",
+          "SCAR-DOC-0005",
+          "SCAR-DOC-0006",
+          "SCAR-DOC-0011",
+          "SCAR-DOC-0014",
+          "SCAR-DOC-0017",
+          "SCAR-GENUI-0005",
+          "SCAR-STORAGE-0006",
+          "SCAR-STORAGE-0017",
+          "SCAR-TEST-0026"
+        ],
+        "cited_not_returned": [
+          "SCAR-API-0006",
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0008",
+          "SCAR-LANG-PYTHON-DB-0002",
+          "SCAR-PROC-0099",
+          "SCAR-PROC-0159",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0009",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0012",
+          "SCAR-TEST-0029",
+          "SCAR-TEST-0045",
+          "SCAR-TEST-0047",
+          "SCAR-TEST-0048",
+          "SCAR-TEST-0049",
+          "SCAR-TEST-0050",
+          "SCAR-TOOL-0025"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 2,
+        "conforming": 2,
+        "violations": 0
+      }
+    }
   }
 ]
