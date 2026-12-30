@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NEXTJS-STATE-0003",
+  "original_id": null,
+  "title": "Cross-User Cache Contamination in Shared Server Caches Missing Tenant or User Keys",
+  "category": "STATE",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Caching database queries or API responses with `unstable_cache` or `force-cache` in multi-user Next.js apps",
+  "wound": "Caching user-specific queries in `unstable_cache` or shared `force-cache` fetches without tenant or user keys exposes private data across users. Calling `cookies()` inside `unstable_cache` also throws.",
+  "trap": "Developers wrap authenticated database queries in `unstable_cache` using static key arrays or rely on closure-captured session variables.",
+  "circuit_breaker": "If a shared server cache stores private user data without explicit tenant or user key scope, halt immediately.",
+  "reflex": "Read session identity outside cached functions and pass `tenantId` or `userId` in arguments and cache keys. Bypass shared caching with `cache: 'no-store'` for sensitive private payloads.",
+  "socratic_probe": "Can a shared cache entry return User A's private data to User B? Did you halt to scope cache keys by tenant or user ID, or disable shared caching?",
+  "keywords": [
+    "nextjs unstable_cache key parts arguments",
+    "nextjs cache multi tenant user specific data",
+    "nextjs data cache isolation authenticated requests",
+    "nextjs next cache memoize database query",
+    "nextjs react cache per request deduplication",
+    "nextjs unstable_cache cookies headers boundary",
+    "nextjs tenant scoped cache tags revalidation",
+    "nextjs private api response no-store",
+    "nextjs cache per organization dashboard query",
+    "nextjs safe caching authenticated server component",
+    "nextjs include user id in cache key parts",
+    "nextjs revalidateTag scoped to tenant id"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (next/cache unstable_cache and Data Cache Isolation Docs)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

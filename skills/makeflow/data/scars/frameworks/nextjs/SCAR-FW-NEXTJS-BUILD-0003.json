@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NEXTJS-BUILD-0003",
+  "original_id": null,
+  "title": "Missing `.next/static` and `public/` Copies in `output: 'standalone'` Container Builds",
+  "category": "BUILD",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Containerizing or self-hosting Next.js with `output: 'standalone'` in `next.config.*`",
+  "wound": "Next.js `output: 'standalone'` intentionally excludes `public/` and `.next/static/` from `.next/standalone`. Running `node server.js` without copying both folders serves HTTP 404 for every stylesheet and JS chunk.",
+  "trap": "Developers copy only `.next/standalone` into the final Docker runner stage assuming it contains all static assets.",
+  "circuit_breaker": "If a Dockerfile copies `.next/standalone` without copying `.next/static` and `public`, halt immediately.",
+  "reflex": "Copy `.next/standalone` to `/app`, copy `.next/static` to `/app/.next/static`, and copy `public` to `/app/public` in the final container stage. Verify `/_next/static` assets in container smoke tests.",
+  "socratic_probe": "Does the standalone container copy both `.next/static` and `public` alongside `.next/standalone`? Did you halt to verify static chunk delivery in the built image?",
+  "keywords": [
+    "nextjs output standalone dockerfile copy static",
+    "nextjs self host docker server js production",
+    "nextjs containerize app router multi stage build",
+    "nextjs standalone public folder next static",
+    "nextjs docker image deployment configuration",
+    "nextjs next config output standalone",
+    "nextjs production container static assets",
+    "nextjs self hosting node server js",
+    "nextjs kubernetes container deployment nextjs",
+    "nextjs minimal docker runner image nextjs",
+    "nextjs hostname 0 0 0 0 standalone server",
+    "nextjs serve css js chunks standalone mode"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (examples/with-docker Standalone Output Guide)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/examples/with-docker",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

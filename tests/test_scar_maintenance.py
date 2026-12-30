@@ -40,6 +40,7 @@ from lib.scars.db import (
     query_scars,
     upsert_scar,
 )
+from lib.scars.ontology import is_framework_scar_id
 
 
 def _seed_maintenance_db(db_path: str, rows) -> None:
@@ -418,6 +419,13 @@ class TestScarMetadata(unittest.TestCase):
     for scar_id in sorted(rows):
       with self.subTest(bundled_row_id=scar_id):
         stored_fw = json.loads(rows[scar_id]["frameworks"] or "[]")
+        if is_framework_scar_id(scar_id):
+          self.assertNotIn(
+              "docker",
+              stored_fw,
+              f"Layer 2 framework row {scar_id} must preserve exact framework scope without prose-extracted docker tag: stored={stored_fw}",
+          )
+          continue
         recomputed = extract_scar_metadata(rows[scar_id])["frameworks"]
         self.assertEqual(
             "docker" in stored_fw,

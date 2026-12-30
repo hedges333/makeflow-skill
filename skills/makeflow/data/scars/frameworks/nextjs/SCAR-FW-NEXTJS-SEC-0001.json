@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NEXTJS-SEC-0001",
+  "original_id": null,
+  "title": "Transitive Client Import of Server Secrets Without the `server-only` Guard",
+  "category": "SEC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring shared Next.js utilities that access private credentials, API keys, or database clients",
+  "wound": "A `'use client'` component transitively imports a helper containing server credentials or database drivers. Bundling exposes server code to browser bundles or breaks client compilation.",
+  "trap": "Developers place database clients, signing keys, and formatting helpers inside one shared `lib/` module without build-time boundary enforcement.",
+  "circuit_breaker": "If a module reads server secrets or database connections without `import 'server-only'`, halt immediately.",
+  "reflex": "Add `import 'server-only'` at the top of every server-only data access and secret helper module. Separate browser-safe formatters into distinct pure modules.",
+  "socratic_probe": "Can any `'use client'` module transitively import server credentials or database clients? Did you halt to add `import 'server-only'` at module top?",
+  "keywords": [
+    "nextjs server only package import guard",
+    "nextjs protect database client module boundary",
+    "nextjs separate server helper from client bundle",
+    "nextjs data access layer module isolation",
+    "nextjs prevent private api key in client bundle",
+    "nextjs app router server module boundary",
+    "nextjs shared utils server and client split",
+    "nextjs client only browser utility guard",
+    "nextjs enforce server module build boundary",
+    "nextjs isolate prisma client server only",
+    "nextjs guard stripe secret key helper module",
+    "nextjs mark server repository server only"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (App Router Data Security and server-only Package)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

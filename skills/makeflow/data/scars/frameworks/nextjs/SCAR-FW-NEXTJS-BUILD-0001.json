@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-NEXTJS-BUILD-0001",
+  "original_id": null,
+  "title": "Bundling Native Node Addons Without Declaring `serverExternalPackages`",
+  "category": "BUILD",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Using native Node modules, binary drivers, or dynamic-require SDKs in Next.js 15+ server routes",
+  "wound": "Next.js bundles server dependencies by default. Bundling native `.node` addons or dynamic-require libraries such as `better-sqlite3`, `bcrypt`, or OpenTelemetry loaders breaks production builds with missing binaries.",
+  "trap": "Developers install a native Node library for Route Handlers without declaring it external in `next.config.*`.",
+  "circuit_breaker": "If server routes use native addons or dynamic-require SDKs absent from `serverExternalPackages`, halt and configure `next.config.*`.",
+  "reflex": "Add native and dynamic-require server dependencies to `serverExternalPackages` in `next.config.*` so Node loads them natively at runtime.",
+  "socratic_probe": "Do server routes depend on native addons or dynamic-require packages outside `serverExternalPackages`? Did you halt to opt them out of server bundling?",
+  "keywords": [
+    "nextjs serverExternalPackages next config",
+    "nextjs native node addon webpack turbopack",
+    "nextjs better-sqlite3 bcrypt server route build",
+    "nextjs opentelemetry instrumentation external packages",
+    "nextjs next config ts server bundling opt out",
+    "nextjs 15 serverComponentsExternalPackages rename",
+    "nextjs prisma sharp server external package",
+    "nextjs native binary module app router",
+    "nextjs pino logger worker threads serverExternalPackages",
+    "nextjs canvas puppeteer server route external",
+    "nextjs node gyp dependency next build",
+    "nextjs externalize server sdk next config"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (next.config serverExternalPackages Reference)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applies_versions": ">=15.0.0"
+}

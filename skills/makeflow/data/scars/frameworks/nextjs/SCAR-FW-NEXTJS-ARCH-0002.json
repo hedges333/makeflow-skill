@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NEXTJS-ARCH-0002",
+  "original_id": null,
+  "title": "Passing Non-Serializable Objects Across the Server-to-Client Component Boundary",
+  "category": "ARCH",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing props from Next.js Server Components to `'use client'` Client Components",
+  "wound": "Passing class instances, functions, ORM models, or Symbols from Server Components into Client Components breaks RSC Flight serialization or strips prototype methods at runtime.",
+  "trap": "Developers pass raw ORM entities or helper callbacks from an async Server Component directly into a Client Component prop.",
+  "circuit_breaker": "If a Server Component passes a class instance, ORM model, or plain function into a Client Component, halt immediately.",
+  "reflex": "Convert server records into plain JSON-serializable DTO objects with primitive fields before passing props across `'use client'`. Pass only `'use server'` actions as callable props.",
+  "socratic_probe": "Do all props crossing from Server Components to `'use client'` contain plain serializable data? Did you halt to map class instances into plain DTOs?",
+  "keywords": [
+    "nextjs pass props server component to client component",
+    "nextjs serialize dto across use client boundary",
+    "nextjs pass prisma drizzle entity to client component",
+    "nextjs rsc flight serialization props",
+    "nextjs format date string for client component",
+    "nextjs pass server action prop to client component",
+    "nextjs app router server to client data transfer",
+    "nextjs plain object dto mapping server component",
+    "nextjs convert mongoose document for client props",
+    "nextjs pass decimal or bigint to client component",
+    "nextjs rsc serializable props contract",
+    "nextjs map server model to client viewmodel"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (App Router Server and Client Props Serialization)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

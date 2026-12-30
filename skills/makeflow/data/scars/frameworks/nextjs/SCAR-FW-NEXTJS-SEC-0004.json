@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NEXTJS-SEC-0004",
+  "original_id": null,
+  "title": "Exposing Secrets via `NEXT_PUBLIC_` or Assuming Runtime Override of Inlined Public Variables",
+  "category": "SEC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading environment variables in Next.js components, Docker builds, or multi-environment deployments",
+  "wound": "Prefixing secrets with `NEXT_PUBLIC_` embeds credentials permanently into client JavaScript bundles. Expecting `NEXT_PUBLIC_*` to change per Docker runtime environment silently uses build-time values instead.",
+  "trap": "Developers add `NEXT_PUBLIC_` to silence undefined client variables or build one container image expecting `NEXT_PUBLIC_API_URL` to update at container startup.",
+  "circuit_breaker": "If a secret uses `NEXT_PUBLIC_` or a single container image expects runtime changes in `NEXT_PUBLIC_*`, halt immediately.",
+  "reflex": "Keep every private credential unprefixed on the server only. Read runtime-varying public config inside dynamic Server Components or Route Handlers using `connection()` before passing props.",
+  "socratic_probe": "Does any secret carry the `NEXT_PUBLIC_` prefix or rely on runtime overrides of build-inlined variables? Did you halt to load runtime config dynamically on the server?",
+  "keywords": [
+    "nextjs environment variables NEXT_PUBLIC prefix",
+    "nextjs runtime config docker container env",
+    "nextjs process env client component configuration",
+    "nextjs dynamic server component runtime env",
+    "nextjs build time inlined public variables",
+    "nextjs configure api url across staging production",
+    "nextjs server only secret environment variables",
+    "nextjs connection dynamic env reading",
+    "nextjs pass runtime config from server layout",
+    "nextjs env local production deployment settings",
+    "nextjs single docker image multiple environments",
+    "nextjs feature flags runtime environment variables"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (Environment Variables Configuration Docs)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

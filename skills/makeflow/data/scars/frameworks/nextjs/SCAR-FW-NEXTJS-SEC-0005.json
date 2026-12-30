@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NEXTJS-SEC-0005",
+  "original_id": null,
+  "title": "Passing Raw Database Records With Private Fields Into Client Component RSC Payloads",
+  "category": "SEC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Querying database rows in Server Components and passing user or account objects to Client Components",
+  "wound": "Passing full database rows into Client Component props serializes hidden columns into public HTML Flight payloads. Password hashes, reset tokens, and internal flags expose directly to browsers.",
+  "trap": "Developers pass `user` objects returned by an ORM directly to a Client Component assuming unused props stay hidden on the server.",
+  "circuit_breaker": "If a Server Component passes an unprojected ORM record to a Client Component, halt and construct an explicit DTO.",
+  "reflex": "Select only required columns in the database query. Return a minimal public DTO from the Data Access Layer before crossing `'use client'`.",
+  "socratic_probe": "Could passing a full database record serialize private fields into the HTML RSC payload? Did you halt to project an explicit public DTO?",
+  "keywords": [
+    "nextjs data access layer dto projection",
+    "nextjs pass user object to client component",
+    "nextjs rsc payload serialized fields props",
+    "nextjs prisma select public fields server component",
+    "nextjs app router minimize client props",
+    "nextjs prevent sensitive columns in server render",
+    "nextjs taint unique value server data security",
+    "nextjs filter orm record before client boundary",
+    "nextjs drizzle column projection server component",
+    "nextjs strip password hash before client prop",
+    "nextjs safe user profile dto app router",
+    "nextjs rsc flight html payload data minimization"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (App Router Data Security DTO Projection Guide)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

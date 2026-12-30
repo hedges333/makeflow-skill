@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-FW-NEXTJS-NET-0002",
+  "original_id": null,
+  "title": "Omitting `config.matcher` in `middleware.ts` Intercepting Static Assets and `_next` Chunks",
+  "category": "NET",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Adding request interception, redirects, or localization in `middleware.ts`",
+  "wound": "Without `config.matcher`, `middleware.ts` intercepts `/_next/static`, `/_next/image`, and `favicon.ico`. Auth redirects break CSS and JavaScript chunk loads and multiply serverless invocations.",
+  "trap": "Developers export a `middleware()` function without a `config.matcher` filter, assuming static files bypass Middleware automatically.",
+  "circuit_breaker": "If `middleware.ts` omits `config.matcher` or forgets to exclude `_next/static` and `_next/image`, halt immediately.",
+  "reflex": "Export an explicit `config = { matcher: [...] }` excluding `_next/static`, `_next/image`, `favicon.ico`, and static asset extensions. Keep matcher patterns static literals so Next.js analyzes them at build time.",
+  "socratic_probe": "Does `middleware.ts` export a static `config.matcher` excluding `_next/static`, `_next/image`, and public assets? Did you halt before intercepting every chunk request?",
+  "keywords": [
+    "nextjs middleware config matcher exclude static",
+    "nextjs middleware ignore _next static image",
+    "nextjs middleware auth redirect matcher pattern",
+    "nextjs middleware path filtering regex",
+    "nextjs i18n locale routing middleware matcher",
+    "nextjs middleware static asset exclusions",
+    "nextjs middleware ts config export",
+    "nextjs avoid middleware running on chunks",
+    "nextjs middleware negative lookahead matcher",
+    "nextjs middleware skip favicon robots sitemap",
+    "nextjs middleware match only dashboard paths",
+    "nextjs static literal matcher config nextjs"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (Middleware Matcher Configuration Docs)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

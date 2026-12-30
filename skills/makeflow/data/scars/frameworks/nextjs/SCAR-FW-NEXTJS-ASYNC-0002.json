@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-FW-NEXTJS-ASYNC-0002",
+  "original_id": null,
+  "title": "Unawaited Post-Response Background Promises Dropped by Serverless Runtimes",
+  "category": "ASYNC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running audit logging, analytics, or webhook side effects in Next.js 15+ Route Handlers, Server Actions, or Server Components",
+  "wound": "Launching unawaited Promises before returning a Response lets serverless runtimes freeze or terminate the isolate early. Background audit logs and telemetry drop silently.",
+  "trap": "Developers fire `sendTelemetry(event)` without `await` to keep response latency low, assuming the background Promise finishes like a long-lived Express server.",
+  "circuit_breaker": "If a Route Handler or Server Action spawns unawaited background Promises without `after()`, halt immediately.",
+  "reflex": "Await critical writes before returning. Wrap non-blocking post-response logging or analytics in `after(() => ...)` from `next/server` so Next.js extends execution lifetime safely.",
+  "socratic_probe": "Are any background Promises launched unawaited in a Route Handler or Server Action? Did you halt to `await` critical writes or schedule non-blocking tasks with `after()`?",
+  "keywords": [
+    "nextjs after api next server background task",
+    "nextjs post response logging route handler",
+    "nextjs server action analytics after response",
+    "nextjs serverless waitUntil background promise",
+    "nextjs non blocking audit log route handler",
+    "nextjs extend response lifecycle after callback",
+    "nextjs 15 next server after function",
+    "nextjs async side effect after render",
+    "nextjs flush telemetry metrics after response",
+    "nextjs schedule background webhook notification",
+    "nextjs post render audit event server component",
+    "nextjs serverless background work lifecycle"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (next/server after Post-Response API Docs)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applies_versions": ">=15.0.0"
+}

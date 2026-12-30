@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NEXTJS-STATE-0001",
+  "original_id": null,
+  "title": "Mutating Data Without Explicit Cache Revalidation (`revalidatePath` or `revalidateTag`)",
+  "category": "STATE",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing database records in Next.js Server Actions or Route Handlers while serving cached pages or fetches",
+  "wound": "Mutating database rows without calling `revalidateTag()` or `revalidatePath()` leaves cached Data Cache and Full Route Cache pages serving stale pre-mutation state to users.",
+  "trap": "Developers assume completing a Server Action or `POST` Route Handler automatically refreshes cached Server Component data across routes.",
+  "circuit_breaker": "If a Server Action or Route Handler mutates cached domain data without calling `revalidateTag()` or `revalidatePath()`, halt immediately.",
+  "reflex": "Tag cached queries with `next: { tags: [...] }` and call `revalidateTag()` or `revalidatePath()` explicitly after every committed write. Use `cache: 'no-store'` for reads that must stay live.",
+  "socratic_probe": "Does every mutation invalidate its affected cache tags or paths after committing? Did you halt to add `revalidateTag()`, `revalidatePath()`, or `cache: 'no-store'`?",
+  "keywords": [
+    "nextjs revalidatePath after server action mutation",
+    "nextjs revalidateTag cache invalidation",
+    "nextjs refresh server component data after write",
+    "nextjs app router data cache revalidation",
+    "nextjs stale page after database update",
+    "nextjs fetch next tags cache invalidation",
+    "nextjs on demand revalidation route handler",
+    "nextjs cache no-store live query",
+    "nextjs invalidate full route cache layout",
+    "nextjs refresh list page after create delete",
+    "nextjs granular cache tags mutation strategy",
+    "nextjs update cached ui after server action"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (App Router Caching and Revalidating Docs)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-FW-NEXTJS-UI-0001",
+  "original_id": null,
+  "title": "Blocking Streaming and Hydration With Raw `<script>` Tags or Misplaced `next/script` Strategy",
+  "category": "UI",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Loading third-party analytics, tag managers, or embed scripts in Next.js",
+  "wound": "Synchronous `<script src=\"...\">` tags block HTML parsing and stall React hydration. Using `beforeInteractive` outside the root layout or omitting script `id` breaks inline script execution.",
+  "trap": "Developers paste third-party vendor `<script>` snippets directly into `<head>` or nested Client Components.",
+  "circuit_breaker": "If a third-party script uses a raw synchronous `<script>` tag or misuses `beforeInteractive` outside root layout, halt immediately.",
+  "reflex": "Load third-party scripts with `next/script` using `strategy=\"afterInteractive\"` or `strategy=\"lazyOnload\"`. Give inline scripts a unique `id` and reserve `beforeInteractive` strictly for root layout critical scripts.",
+  "socratic_probe": "Do all third-party scripts load through `next/script` with an appropriate non-blocking strategy and unique `id`? Did you halt instead of inserting raw `<script>` tags?",
+  "keywords": [
+    "nextjs next script strategy afterInteractive lazyOnload",
+    "nextjs load third party analytics app router",
+    "nextjs inline script unique id next script",
+    "nextjs beforeInteractive root layout script",
+    "nextjs google tag manager third parties next",
+    "nextjs non blocking vendor script loading",
+    "nextjs script onLoad callback client component",
+    "nextjs embed third party widget script",
+    "nextjs add chat widget script app router",
+    "nextjs next third-parties google analytics component",
+    "nextjs script nonce csp app router",
+    "nextjs defer external javascript next script"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (next/script Component API and packages/eslint-plugin-next)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/packages/eslint-plugin-next",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

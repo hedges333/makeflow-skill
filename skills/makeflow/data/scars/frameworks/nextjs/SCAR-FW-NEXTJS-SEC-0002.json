@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NEXTJS-SEC-0002",
+  "original_id": null,
+  "title": "Relying Exclusively on Middleware for Route Authentication and Authorization",
+  "category": "SEC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Protecting authenticated pages, API Route Handlers, and Server Actions in Next.js",
+  "wound": "Relying solely on `middleware.ts` for authorization leaves Server Components, Route Handlers, and Server Actions exposed when middleware matching misses paths or header-bypass issues occur.",
+  "trap": "Developers treat `middleware.ts` as a hard security perimeter and skip session or role checks inside underlying data queries and endpoints.",
+  "circuit_breaker": "If protected pages, Route Handlers, or Server Actions rely solely on `middleware.ts` for authorization, halt immediately.",
+  "reflex": "Enforce session verification and resource authorization inside a dedicated Data Access Layer. Call it from every Server Component, Route Handler, and Server Action. Reserve Middleware for optimistic redirects only.",
+  "socratic_probe": "Does every data query, Route Handler, and Server Action verify session and permissions directly? Did you halt instead of relying solely on `middleware.ts`?",
+  "keywords": [
+    "nextjs authentication middleware data access layer",
+    "nextjs protect dashboard routes session check",
+    "nextjs verify user permissions app router",
+    "nextjs defense in depth authorization dal",
+    "nextjs middleware optimistic redirect auth",
+    "nextjs route handler session authorization",
+    "nextjs server component verify session token",
+    "nextjs rbac authorization app router",
+    "nextjs verifySession helper data access layer",
+    "nextjs protect admin pages and api routes",
+    "nextjs app router auth architecture best practice",
+    "nextjs centralize authorization checks server queries"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (Authentication Guide and Data Access Layer Pattern)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

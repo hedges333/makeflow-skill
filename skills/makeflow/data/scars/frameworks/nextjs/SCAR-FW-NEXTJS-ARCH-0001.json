@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NEXTJS-ARCH-0001",
+  "original_id": null,
+  "title": "Importing a Server Component Directly Inside a Client Component Module",
+  "category": "ARCH",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Composing Server Components and Client Components inside the Next.js App Router",
+  "wound": "Importing a Server Component module inside a `'use client'` file converts it into client code. Server imports such as `fs` or `cookies()` break bundling and bloat browser JavaScript.",
+  "trap": "Developers import a data-fetching Server Component inside an interactive Client Component wrapper instead of passing JSX through props.",
+  "circuit_breaker": "If a `'use client'` file imports a Server Component directly, halt and refactor composition.",
+  "reflex": "Pass Server Components into Client Components as `children` or named JSX props from a parent Server Component. Keep `'use client'` boundaries at interactive leaf components.",
+  "socratic_probe": "Does any `'use client'` file import a Server Component directly? Did you halt to pass Server Components as `children` or JSX props?",
+  "keywords": [
+    "nextjs compose server component inside client component",
+    "nextjs pass server component as children prop",
+    "nextjs app router use client boundary",
+    "nextjs interactive modal wrapping server content",
+    "nextjs context provider wrapping server children",
+    "nextjs client wrapper layout composition",
+    "nextjs rsc module graph client boundary",
+    "nextjs keep client bundle small leaf components",
+    "nextjs render server component slot inside drawer",
+    "nextjs interleave server and client components",
+    "nextjs theme provider root layout children",
+    "nextjs named jsx prop server component composition"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (App Router Server and Client Composition Docs)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-NEXTJS-NET-0001",
+  "original_id": null,
+  "title": "Assuming `fetch()` and `GET` Route Handlers Are Cached by Default in Next.js 15+",
+  "category": "NET",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring data caching for `fetch()` calls and `GET` Route Handlers in Next.js 15 and newer",
+  "wound": "Next.js 15 switched `fetch()` and `GET` Route Handlers from cached by default to uncached (`no-store`). Relying on legacy implicit caching hammers upstream APIs and databases on every request.",
+  "trap": "Developers migrate or author Next.js 15+ routes assuming bare `fetch(url)` and `export async function GET()` cache responses automatically as in Next.js 14.",
+  "circuit_breaker": "If a Next.js 15+ read path expects server-side caching without explicit cache options or `dynamic = 'force-static'`, halt immediately.",
+  "reflex": "Declare caching explicitly on every cacheable `fetch()` using `{ cache: 'force-cache' }` or `{ next: { revalidate, tags } }`. Set `export const dynamic = 'force-static'` on static `GET` Route Handlers.",
+  "socratic_probe": "Do cacheable Next.js 15+ `fetch()` calls and `GET` handlers declare explicit caching options? Did you halt instead of relying on implicit defaults?",
+  "keywords": [
+    "nextjs 15 fetch caching default force-cache",
+    "nextjs 15 get route handler dynamic force-static",
+    "nextjs opt in data cache revalidate",
+    "nextjs upgrade next 15 caching behavior",
+    "nextjs explicit cache strategy app router",
+    "nextjs fetch next revalidate seconds tags",
+    "nextjs route segment config revalidate static",
+    "nextjs prevent origin traffic spike caching",
+    "nextjs 15 client router cache staleTimes",
+    "nextjs cache static json route handler",
+    "nextjs configure time based revalidation fetch",
+    "nextjs next 14 to 15 cache migration"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (Next.js 15 Caching Semantics Upgrade Guide)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applies_versions": ">=15.0.0"
+}

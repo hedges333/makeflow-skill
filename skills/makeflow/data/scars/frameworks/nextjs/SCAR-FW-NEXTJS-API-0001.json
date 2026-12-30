@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NEXTJS-API-0001",
+  "original_id": null,
+  "title": "Placing Both `page.tsx` and `route.ts` in the Same App Router Segment",
+  "category": "API",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Organizing UI pages and HTTP Route Handlers inside the Next.js `app/` directory",
+  "wound": "Placing `page.tsx` and `route.ts` inside the same `app/` directory creates a conflicting URL route. Next.js rejects the build because both files claim the same path.",
+  "trap": "Developers co-locate a REST `route.ts` endpoint beside the `page.tsx` screen for the same resource path.",
+  "circuit_breaker": "If a directory under `app/` contains both `page.*` and `route.*`, halt and separate the route segment.",
+  "reflex": "Place HTTP Route Handlers under dedicated path segments such as `app/api/<resource>/route.ts`, or use Server Actions for page-bound UI mutations.",
+  "socratic_probe": "Does any directory under `app/` contain both a `page` file and a `route` handler? Did you halt to move the handler under `app/api/`?",
+  "keywords": [
+    "nextjs app router route handler structure",
+    "nextjs route ts alongside page tsx",
+    "nextjs api endpoint directory convention",
+    "nextjs app api resource route handler",
+    "nextjs organize pages and route handlers",
+    "nextjs app directory file routing conventions",
+    "nextjs rest endpoint app router folder",
+    "nextjs separate ui route and api route",
+    "nextjs route handler get post segment path",
+    "nextjs webhook endpoint app api directory",
+    "nextjs export json endpoint app router",
+    "nextjs colocate api handlers under app api"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (App Router Route Handlers File Conventions)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

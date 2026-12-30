@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NEXTJS-SEC-0003",
+  "original_id": null,
+  "title": "Unauthenticated or Unvalidated Next.js Server Actions Exposed as Public HTTP Endpoints",
+  "category": "SEC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining `'use server'` Server Actions for form submissions or client mutations",
+  "wound": "Next.js compiles every `'use server'` function into a publicly callable HTTP `POST` endpoint. Attackers invoke actions directly with forged IDs or arbitrary payloads, causing unauthorized writes.",
+  "trap": "Developers assume only rendered buttons call Server Actions and trust TypeScript parameter types without runtime authentication, ownership checks, or input validation.",
+  "circuit_breaker": "If a `'use server'` action mutates data without session verification, ownership checks, and schema validation, halt immediately.",
+  "reflex": "Treat every Server Action as a public HTTP endpoint. Verify the authenticated user, check resource ownership, and validate every input with a runtime schema before mutating data.",
+  "socratic_probe": "Does every `'use server'` action verify session, check ownership, and validate inputs at runtime? Did you halt before trusting TypeScript types alone?",
+  "keywords": [
+    "nextjs server actions form mutation handler",
+    "nextjs use server function input validation",
+    "nextjs zod validate server action formdata",
+    "nextjs server action session authorization check",
+    "nextjs app router mutate database server action",
+    "nextjs secure use server endpoint arguments",
+    "nextjs server action resource ownership verification",
+    "nextjs handle form submit useActionState server action",
+    "nextjs parse formData safely in server action",
+    "nextjs authorize delete update server action",
+    "nextjs server action idor protection check",
+    "nextjs validate server action payload runtime schema"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (App Router Server Actions and Mutations Security Docs)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

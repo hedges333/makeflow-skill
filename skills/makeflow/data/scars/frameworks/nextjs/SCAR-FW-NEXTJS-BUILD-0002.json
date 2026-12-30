@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NEXTJS-BUILD-0002",
+  "original_id": null,
+  "title": "Barrel File Re-Exports Pulling Server Modules or Unused Icons Into Client Bundles",
+  "category": "BUILD",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Structuring component and utility exports or importing large icon and UI packages in Next.js",
+  "wound": "Re-exporting mixed server and client modules through one `index.ts` barrel pulls server-only imports into client chunks. Large icon barrels also slow dev builds by parsing unused modules.",
+  "trap": "Developers export all components, hooks, and server helpers from a single `components/index.ts` or `lib/index.ts` barrel file.",
+  "circuit_breaker": "If a barrel `index.ts` mixes `'use client'` and server modules or re-exports large icon suites unoptimized, halt immediately.",
+  "reflex": "Import concrete module paths directly and keep client and server exports in separate files. List large third-party icon or UI libraries under `experimental.optimizePackageImports` in `next.config.*`.",
+  "socratic_probe": "Does any barrel file mix server and client modules or pull whole icon packs into client chunks? Did you halt to use direct imports and `optimizePackageImports`?",
+  "keywords": [
+    "nextjs optimizePackageImports icon library bundle",
+    "nextjs barrel file index ts tree shaking",
+    "nextjs reduce client bundle size app router",
+    "nextjs separate client and server exports",
+    "nextjs direct module imports dev build speed",
+    "nextjs lucide icons client bundle optimization",
+    "nextjs avoid mixed server client barrel",
+    "nextjs bundle analyzer client chunk size",
+    "nextjs speed up next dev module compilation",
+    "nextjs export client components separately from server",
+    "nextjs mui lodash optimizePackageImports config",
+    "nextjs shrink first load js client chunk"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (optimizePackageImports and Bundle Optimization Docs)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
