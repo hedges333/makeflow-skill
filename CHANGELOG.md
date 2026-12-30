@@ -161,6 +161,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-652: Add optional public-domain NIST SP 800-218 compliance Scar Pack under packs/nist-ssdf/. Include Semgrep rules, two gates, 12 scars, rubric, docs, and 18 tests.
 - GH-705: Serialize host-wide make test and verify-regression runs with a UID-scoped /tmp atomic lock directory, CLI wrapper, non-recursive Makefile _test-body, and testing lock config keys.
 - GH-785: Add deterministic Target 15 stack detector (lib/stack_detect.py, scripts/detect_stack.py, detect-stack) with directory collapsing and advisory Scar Pack suggestions.
+- GH-830: Add centralized zero-LLM documentation reference freshness tracker (lib/doc_refs, scripts/doc_refs.py, .workflow/doc_references.json, SQLite store, standards revision tracking, and docs).
 
 ### Changed
 
