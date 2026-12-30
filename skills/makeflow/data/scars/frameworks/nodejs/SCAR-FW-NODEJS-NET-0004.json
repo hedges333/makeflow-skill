@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-FW-NODEJS-NET-0004",
+  "original_id": null,
+  "title": "Hardcoding Loopback `127.0.0.1` Bind Address Inside Containerized Node.js Servers",
+  "category": "NET",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [
+    "ECONNREFUSED"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring `server.listen(port, host)` for Fastify, Koa, Express, or `node:http` services deployed in containers",
+  "wound": "Fastify defaults `listen()` to `127.0.0.1`. Running a loopback-bound server inside Docker or Kubernetes rejects container ingress traffic and readiness probes while passing local workstation checks.",
+  "trap": "Developers call `fastify.listen({ port: 3000 })` without configuring `host` from environment variables.",
+  "circuit_breaker": "If a containerized Node.js service hardcodes `127.0.0.1` or relies on Fastify loopback defaults, halt and parameterize `host`.",
+  "reflex": "Pass explicit `host` and `port` configuration from environment variables (`0.0.0.0` in containers, `127.0.0.1` in local tests).",
+  "socratic_probe": "Does `server.listen()` read `host` from configuration (`0.0.0.0` in containers, `127.0.0.1` in tests)? Will you halt if loopback is hardcoded for containers?",
+  "keywords": [
+    "nodejs fastify listen host 0.0.0.0 docker",
+    "nodejs http server bind interface kubernetes",
+    "nodejs configure server port host environment",
+    "nodejs container health probe network bind",
+    "nodejs express koa listen address config",
+    "nodejs server startup bind address env",
+    "nodejs expose http service inside container",
+    "nodejs ipv4 ipv6 host listen options",
+    "nodejs docker server listen all interfaces",
+    "nodejs fastify listen host environment variable",
+    "nodejs kubernetes service port binding node",
+    "nodejs express server listen host config"
+  ],
+  "license": "MIT",
+  "reference_source": "Fastify Core Repository (fastify/fastify Server Listen Docs)",
+  "reference_url": "https://github.com/fastify/fastify/blob/main/docs/Reference/Server.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

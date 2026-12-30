@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-NODEJS-NET-0003",
+  "original_id": null,
+  "title": "Unconfigured or Wildcard `trust proxy: true` Allowing Spoofed `X-Forwarded-For` Headers",
+  "category": "NET",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading client IPs, enforcing rate limits, or setting secure cookies behind proxies in Express, Fastify, or Koa",
+  "wound": "Omitting proxy trust makes `req.ip` report the load balancer IP. Setting Express `trust proxy: true` or Koa `app.proxy = true` with `maxIpsCount: 0` allows `X-Forwarded-For` spoofing.",
+  "trap": "Developers enable `trust proxy: true` in Express or `app.proxy = true` in Koa without bounding proxy hops via hop counts or `app.maxIpsCount`.",
+  "circuit_breaker": "If Express uses blanket `trust proxy: true` or Koa leaves `app.maxIpsCount` at `0`, halt and bound hops.",
+  "reflex": "Configure an explicit hop count or trusted CIDR list in Express (`trust proxy`) and Fastify (`trustProxy`). In Koa, pair `app.proxy = true` with a positive `app.maxIpsCount`.",
+  "socratic_probe": "Do Express and Fastify specify hop counts or CIDRs, and does Koa set a positive `app.maxIpsCount`? Will you halt if proxy trust is unbounded?",
+  "keywords": [
+    "nodejs express trust proxy hop count",
+    "nodejs fastify trustProxy cidr subnet",
+    "nodejs koa app proxy x-forwarded-for",
+    "nodejs koa app proxy maxIpsCount",
+    "nodejs reverse proxy client ip rate limit",
+    "nodejs secure cookies behind load balancer",
+    "nodejs req ip protocol reverse proxy",
+    "nodejs configure trusted ingress hops",
+    "nodejs express rate limit proxy config",
+    "nodejs x-forwarded-for proxy trust configuration",
+    "nodejs fastify trustProxy reverse proxy",
+    "nodejs koa proxy client ip extraction",
+    "nodejs load balancer trusted subnet proxy"
+  ],
+  "license": "MIT",
+  "reference_source": "Express Core Repository (expressjs/express Proxy Trust)",
+  "reference_url": "https://github.com/expressjs/express",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

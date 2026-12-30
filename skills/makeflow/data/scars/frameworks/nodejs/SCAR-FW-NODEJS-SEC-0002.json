@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NODEJS-SEC-0002",
+  "original_id": null,
+  "title": "Missing HTTP Security Headers or Reflecting Arbitrary CORS Origins With Credentials",
+  "category": "SEC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring HTTP headers and CORS middleware in Express, Fastify, or Koa APIs",
+  "wound": "Express emits `X-Powered-By: Express` and omits CSP and HSTS by default. Reflecting arbitrary `Origin` headers alongside `credentials: true` lets malicious sites read authenticated API responses.",
+  "trap": "Developers enable `cors({ origin: true, credentials: true })` to silence browser CORS notices without restricting trusted origins.",
+  "circuit_breaker": "If CORS reflects untrusted origins with `credentials: true` or omits security headers, halt and lock down allowlists.",
+  "reflex": "Disable `x-powered-by`, apply `helmet` (or `@fastify/helmet`) security headers, and restrict credentialed CORS to an explicit static origin allowlist.",
+  "socratic_probe": "Does the server enable `helmet` headers and enforce an explicit origin allowlist for credentialed CORS? Will you halt if arbitrary origins are reflected?",
+  "keywords": [
+    "nodejs helmet security headers express fastify",
+    "nodejs cors origin allowlist credentials",
+    "nodejs disable x-powered-by express header",
+    "nodejs content security policy hsts middleware",
+    "nodejs cross origin api header hardening",
+    "nodejs fastify helmet cors plugin setup",
+    "nodejs cookie auth cors origin policy",
+    "nodejs http response hardening middleware",
+    "nodejs express helmet security middleware",
+    "nodejs explicit cors origin allowlist config",
+    "nodejs fastify security headers plugin setup",
+    "nodejs browser security headers node api"
+  ],
+  "license": "MIT",
+  "reference_source": "Helmet Repository (helmetjs/helmet)",
+  "reference_url": "https://github.com/helmetjs/helmet",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

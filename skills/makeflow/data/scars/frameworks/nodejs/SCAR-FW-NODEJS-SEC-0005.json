@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-FW-NODEJS-SEC-0005",
+  "original_id": null,
+  "title": "Over-Broad `--allow-fs-read=*` or `--allow-child-process` Flags Under the Permission Model",
+  "category": "SEC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [
+    "ERR_ACCESS_DENIED"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Hardening Node.js 20+ CLI tools or services using --experimental-permission (20.0-22.12) or --permission (22.13+)",
+  "wound": "Enabling `--experimental-permission` (Node 20.0 to 22.12) or `--permission` (Node 22.13+) with `--allow-fs-read=*`, `--allow-child-process`, or `--allow-worker` defeats confinement. Spawned processes and workers bypass Node.js permission checks.",
+  "trap": "Developers silence `ERR_ACCESS_DENIED` startup prompts by adding wildcard filesystem flags or child-process permissions.",
+  "circuit_breaker": "If a `--permission` or `--experimental-permission` launch grants `--allow-fs-read=*` or `--allow-child-process`, halt and narrow grants.",
+  "reflex": "Use `--experimental-permission` on Node 20.0 to 22.12 or `--permission` on Node 22.13+. Scope `--allow-fs-read` and `--allow-fs-write` narrowly and omit `--allow-child-process` and `--allow-worker`.",
+  "socratic_probe": "Do `--experimental-permission` or `--permission` flags scope filesystem grants narrowly without child-process bypasses? Will you halt and narrow over-broad flags?",
+  "keywords": [
+    "nodejs permission model allow-fs-read allow-fs-write",
+    "nodejs 20 runtime least privilege flags",
+    "nodejs harden cli tool permission flags",
+    "nodejs experimental permission filesystem scope",
+    "nodejs restrict runtime capabilities node flags",
+    "nodejs process permission has api check",
+    "nodejs least privilege server launch flags",
+    "nodejs confine filesystem access runtime",
+    "nodejs permission flag filesystem directory scope",
+    "nodejs 20 security permission model cli",
+    "nodejs restrict fs read write flags",
+    "nodejs runtime permission policy hardening"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Core Documentation (Permissions Model)",
+  "reference_url": "https://github.com/nodejs/node/blob/main/doc/api/permissions.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applies_versions": ">=20.0.0"
+}

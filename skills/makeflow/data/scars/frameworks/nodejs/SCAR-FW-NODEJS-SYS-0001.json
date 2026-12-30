@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-FW-NODEJS-SYS-0001",
+  "original_id": null,
+  "title": "Calling `server.close()` on `SIGTERM` Without Draining Keep-Alive Sockets and Pools",
+  "category": "SYS",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [
+    "SIGTERM",
+    "SIGINT"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing graceful shutdown handlers in Node.js HTTP servers",
+  "wound": "Calling `server.close()` stops new connections but waits indefinitely for idle HTTP/1.1 keep-alive sockets. Orchestrators hit the grace deadline and send `SIGKILL`, dropping in-flight requests and database transactions.",
+  "trap": "Developers assume `server.close(cb)` immediately closes idle keep-alive sockets and releases database pools.",
+  "circuit_breaker": "If a `SIGTERM` handler calls `server.close()` without draining idle sockets and setting a deadline, halt and fix shutdown.",
+  "reflex": "Mark readiness probes unavailable, call `server.close()`, invoke `server.closeIdleConnections()`, close database and HTTP pools, and enforce an `.unref()` shutdown deadline.",
+  "socratic_probe": "Does the `SIGTERM` handler drain idle keep-alive sockets, close resource pools, and bound shutdown time? Will you halt if `server.close()` can hang?",
+  "keywords": [
+    "nodejs graceful shutdown sigterm sigint",
+    "nodejs http server closeIdleConnections closeAllConnections",
+    "nodejs kubernetes preStop readiness probe drain",
+    "nodejs shutdown database pool http agent",
+    "nodejs unref shutdown deadline timer",
+    "nodejs zero downtime rolling deploy node",
+    "nodejs express fastify server close sequence",
+    "nodejs drain active requests before exit",
+    "nodejs graceful shutdown keepalive connection drain",
+    "nodejs http server shutdown deadline timer",
+    "nodejs kubernetes pod termination sigterm node",
+    "nodejs close database connections on sigterm"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Core Documentation (http.Server.closeIdleConnections)",
+  "reference_url": "https://github.com/nodejs/node/blob/main/doc/api/http.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

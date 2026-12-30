@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-FW-NODEJS-CONC-0001",
+  "original_id": null,
+  "title": "Spawning a Fresh `worker_threads.Worker` Per Request Instead of Reusing a Pool",
+  "category": "CONC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [
+    "ERR_WORKER_OUT_OF_MEMORY"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Offloading CPU-intensive work to `node:worker_threads` inside Node.js services",
+  "wound": "Each `new Worker()` boots a separate V8 isolate and Node.js runtime, consuming tens of milliseconds and tens of megabytes. Per-request spawning exhausts memory under burst traffic.",
+  "trap": "Developers treat `new Worker()` like a lightweight async task or OS thread instead of an expensive isolate startup.",
+  "circuit_breaker": "If an HTTP handler instantiates `new Worker()` per incoming request, halt and introduce a bounded pool.",
+  "reflex": "Maintain a fixed-size reusable worker pool bounded to CPU cores with a finite task queue and clean shutdown termination.",
+  "socratic_probe": "Does any request handler construct `new Worker()` on every call? Will you halt and route CPU jobs through a bounded worker pool?",
+  "keywords": [
+    "nodejs worker_threads reusable worker pool",
+    "nodejs offload cpu bound task worker",
+    "nodejs configure worker thread concurrency limit",
+    "nodejs v8 isolate worker startup reuse",
+    "nodejs messagechannel worker task queue",
+    "nodejs parallel image pdf processing workers",
+    "nodejs availableParallelism worker pool sizing",
+    "nodejs worker thread pool shutdown termination",
+    "nodejs worker threads cpu intensive server",
+    "nodejs node worker_threads task queue pool",
+    "nodejs reusable worker thread pool pattern",
+    "nodejs offload heavy compute worker_threads"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Core Documentation (worker_threads)",
+  "reference_url": "https://github.com/nodejs/node/blob/main/doc/api/worker_threads.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

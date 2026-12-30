@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-FW-NODEJS-API-0003",
+  "original_id": null,
+  "title": "Mixing `async` Return Values With `reply.send()` Inside Fastify Route Handlers",
+  "category": "API",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [
+    "FST_ERR_REP_ALREADY_SENT"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring `async` route handlers and lifecycle hooks in Fastify",
+  "wound": "Returning a payload after calling `reply.send()` in an `async` Fastify handler triggers `FST_ERR_REP_ALREADY_SENT`. Calling `reply.send()` inside a detached callback resolves the `async` promise early with an empty body.",
+  "trap": "Developers port Express `res.send()` style directly into `async` Fastify handlers without returning `reply`.",
+  "circuit_breaker": "If an `async` Fastify handler calls `reply.send()` without returning `reply` or also returns a value, halt and unify style.",
+  "reflex": "Return response payloads directly from `async` Fastify handlers, or `return reply.code(status).send(payload)` when using explicit `reply` control.",
+  "socratic_probe": "Does every `async` Fastify handler return a payload directly or `return reply` cleanly? Will you halt if both `reply.send()` and another return execute?",
+  "keywords": [
+    "nodejs fastify async route handler return reply",
+    "nodejs fastify reply send payload lifecycle",
+    "nodejs fastify hooks onRequest preHandler async",
+    "nodejs fastify route response serialization",
+    "nodejs migrate express handler to fastify",
+    "nodejs fastify reply code json stream",
+    "nodejs fastify plugin route handler contract",
+    "nodejs fastify async hook early response",
+    "nodejs fastify return promise route handler",
+    "nodejs fastify reply send return pattern",
+    "nodejs fastify handler response lifecycle",
+    "nodejs fastify async controller payload return"
+  ],
+  "license": "MIT",
+  "reference_source": "Fastify Core Repository (fastify/fastify Routes Documentation)",
+  "reference_url": "https://github.com/fastify/fastify/blob/main/docs/Reference/Routes.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

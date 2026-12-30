@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NODEJS-NET-0002",
+  "original_id": null,
+  "title": "Express 4 Async Route Handlers Dropping Rejected Promises and Hanging Client Requests",
+  "category": "NET",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing `async` route handlers and middleware in Express 4 applications",
+  "wound": "Express 4 does not await Promises returned by route handlers. A rejected promise skips centralized middleware, leaving the client socket hanging until timeout or terminating the process.",
+  "trap": "Developers write `app.get('/items', async (req, res) => ...)` in Express 4 expecting automatic rejection forwarding like Express 5 or Fastify.",
+  "circuit_breaker": "If an Express 4 `async` handler lacks explicit rejection forwarding to `next(err)`, halt and wrap it.",
+  "reflex": "Wrap every Express 4 `async` handler with `Promise.resolve(fn(req, res, next)).catch(next)` or upgrade to Express 5, Fastify, or Koa.",
+  "socratic_probe": "Does every Express 4 `async` route handler forward rejected promises to `next`? Will you halt and wrap unwrapped async handlers?",
+  "keywords": [
+    "nodejs express async route handler next",
+    "nodejs express 4 promise forwarding middleware",
+    "nodejs express 5 native async routes",
+    "nodejs wrap async express controller function",
+    "nodejs express route exception pipeline",
+    "nodejs express router async middleware wrapper",
+    "nodejs express controller async await pattern",
+    "nodejs express rest api handler composition",
+    "nodejs express async handler catch wrapper",
+    "nodejs express route promise middleware flow",
+    "nodejs express 4 upgrade express 5 async",
+    "nodejs express controller async next forwarding"
+  ],
+  "license": "MIT",
+  "reference_source": "Express Core Repository (expressjs/express)",
+  "reference_url": "https://github.com/expressjs/express",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

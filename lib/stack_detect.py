@@ -122,6 +122,7 @@ _FRAMEWORK_MARKER_FILENAMES: Mapping[str, str] = MappingProxyType({
     "schema.prisma": "prisma",
     "alembic.ini": "alembic",
     "dbt_project.yml": "dbt",
+    ".nvmrc": "node",
 })
 
 _FRAMEWORK_MARKER_PREFIXES: Tuple[Tuple[str, str], ...] = (

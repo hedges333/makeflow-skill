@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-FW-NODEJS-SYS-0002",
+  "original_id": null,
+  "title": "Running `node` Directly as Container PID 1 Ignoring `SIGTERM` and Orphaned Children",
+  "category": "SYS",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [
+    "SIGTERM"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing Dockerfiles and container entrypoints for Node.js services",
+  "wound": "Linux PID 1 ignores default `SIGTERM` and `SIGINT` actions unless explicitly handled and never reaps adopted zombie subprocesses. Containers hang until `SIGKILL` during every deploy.",
+  "trap": "Dockerfiles use `CMD [\"node\", \"server.js\"]` or `CMD npm start` directly as PID 1 without an init reaper or signal forwarding.",
+  "circuit_breaker": "If a Dockerfile launches `npm start` or bare `node` as PID 1 without init supervision, halt and add an init wrapper.",
+  "reflex": "Run Node.js containers under `tini` or `docker run --init`, invoke `node` directly instead of `npm`, and register explicit `SIGTERM` and `SIGINT` handlers.",
+  "socratic_probe": "Does the container run Node.js under `tini` or `--init` rather than bare `npm` as PID 1? Will you halt and add signal supervision?",
+  "keywords": [
+    "nodejs docker container pid 1 tini",
+    "nodejs dockerfile entrypoint cmd node direct",
+    "nodejs kubernetes container sigterm signal forwarding",
+    "nodejs docker init process reaper",
+    "nodejs production container startup command",
+    "nodejs container graceful stop signal delivery",
+    "nodejs dumb-init tini node entrypoint",
+    "nodejs avoid npm start docker cmd",
+    "nodejs dockerfile tini init wrapper node",
+    "nodejs container pid 1 signal handling",
+    "nodejs docker run init node service",
+    "nodejs kubernetes container entrypoint node binary"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Core Documentation (Process Signal Events)",
+  "reference_url": "https://github.com/nodejs/node/blob/main/doc/api/process.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

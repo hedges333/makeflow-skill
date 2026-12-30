@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-FW-NODEJS-TEST-0001",
+  "original_id": null,
+  "title": "Binding Fixed TCP Ports in Node.js HTTP Tests Causing Parallel `EADDRINUSE` Collisions",
+  "category": "TEST",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [
+    "EADDRINUSE"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing hermetic HTTP integration tests for Node.js, Express, Fastify, or Koa servers",
+  "wound": "Hardcoding port `3000` or `8080` causes `EADDRINUSE` collisions across parallel `node --test` or Vitest workers. Unclosed servers leave open handles after tests finish.",
+  "trap": "Test helpers import the main production entrypoint that calls `app.listen(3000)` at module load time.",
+  "circuit_breaker": "If a test binds a fixed TCP port or skips closing its server in `t.after()`, halt and use port `0`.",
+  "reflex": "Export app factories without auto-listening, bind test servers to `server.listen(0, '127.0.0.1')`, read `server.address().port`, and close them inside `t.after()` or `afterAll()`.",
+  "socratic_probe": "Does every HTTP test bind an ephemeral `127.0.0.1:0` port and close the server in teardown? Will you halt if any test hardcodes a port?",
+  "keywords": [
+    "nodejs node test ephemeral port 0",
+    "nodejs export express fastify app factory",
+    "nodejs parallel http integration test server",
+    "nodejs server address port loopback testing",
+    "nodejs close test server t after hook",
+    "nodejs vitest supertest http server isolation",
+    "nodejs fastify inject lightweight route testing",
+    "nodejs parallel worker http test suite",
+    "nodejs http integration test ephemeral port",
+    "nodejs test server listen zero loopback",
+    "nodejs decouple app factory from listen",
+    "nodejs isolated http server unit test"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Core Documentation (node:test and net.Server.listen)",
+  "reference_url": "https://github.com/nodejs/node/blob/main/doc/api/test.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NODEJS-SEC-0003",
+  "original_id": null,
+  "title": "Exposing Dotfiles or Serving Untrusted User Uploads Directly via `express.static`",
+  "category": "SEC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Mounting static file servers or user-uploaded asset routes in Node.js web services",
+  "wound": "Serving the project root exposes `.env` and `.git` files. Serving user-uploaded HTML or SVG inline executes stored XSS under the application origin.",
+  "trap": "Developers mount `express.static('.')` or serve raw user upload folders inline without denying dotfiles or forcing safe downloads.",
+  "circuit_breaker": "If static middleware serves the repository root, dotfiles, or inline user HTML/SVG uploads, halt and isolate assets.",
+  "reflex": "Point static middleware strictly at a dedicated `public/` directory with `dotfiles: 'deny'`. Serve user uploads from isolated storage with `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`.",
+  "socratic_probe": "Does static middleware restrict roots to `public/` with `dotfiles: 'deny'`? Will you halt if user uploads serve inline on the app origin?",
+  "keywords": [
+    "nodejs express static public dotfiles deny",
+    "nodejs serve user uploads content disposition",
+    "nodejs static asset middleware isolation",
+    "nodejs nosniff safe file download route",
+    "nodejs fastify static root directory config",
+    "nodejs koa static mount public folder",
+    "nodejs object storage user file downloads",
+    "nodejs prevent hidden file static serving",
+    "nodejs express static security configuration",
+    "nodejs safe user upload download headers",
+    "nodejs isolate static assets public directory",
+    "nodejs serve static files express fastify"
+  ],
+  "license": "MIT",
+  "reference_source": "Express Core Repository (expressjs/serve-static)",
+  "reference_url": "https://github.com/expressjs/serve-static",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

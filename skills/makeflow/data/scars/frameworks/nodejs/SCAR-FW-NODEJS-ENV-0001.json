@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NODEJS-ENV-0001",
+  "original_id": null,
+  "title": "Deploying Express and Node.js Services Without `NODE_ENV=production`",
+  "category": "ENV",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring deployment manifests, Dockerfiles, and startup scripts for Node.js web frameworks",
+  "wound": "Leaving `NODE_ENV` unset keeps Express and companion middleware in development mode, disabling template caching and returning verbose internal stack traces to HTTP clients.",
+  "trap": "Teams deploy built Node.js images assuming production builds automatically switch runtime `NODE_ENV` to `production`.",
+  "circuit_breaker": "If a production Dockerfile or deployment manifest omits `NODE_ENV=production`, halt and set it explicitly.",
+  "reflex": "Set `ENV NODE_ENV=production` in production container stages and validate required runtime environment variables once at startup.",
+  "socratic_probe": "Do production manifests set `NODE_ENV=production` and validate startup config? Will you halt if `NODE_ENV` defaults to development mode?",
+  "keywords": [
+    "nodejs NODE_ENV production dockerfile express",
+    "nodejs production runtime environment variables",
+    "nodejs express view cache production mode",
+    "nodejs startup env schema validation",
+    "nodejs deployment runtime configuration",
+    "nodejs docker multi stage production env",
+    "nodejs fastify express production settings",
+    "nodejs kubernetes deployment env NODE_ENV",
+    "nodejs set NODE_ENV production container",
+    "nodejs express production mode configuration",
+    "nodejs startup config validation production node",
+    "nodejs production runtime environment setup"
+  ],
+  "license": "MIT",
+  "reference_source": "Express Core Repository (expressjs/express Production Settings)",
+  "reference_url": "https://github.com/expressjs/express",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

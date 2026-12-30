@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-FW-NODEJS-PERF-0002",
+  "original_id": null,
+  "title": "Unbounded V8 Heap Growth Against Container Memory Limits Without `--max-old-space-size`",
+  "category": "PERF",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [
+    "SIGKILL"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring Node.js memory budgets inside Linux containers with explicit cgroup limits",
+  "wound": "V8 can overestimate host RAM or leave zero headroom for off-heap memory. The Linux kernel then terminates Node.js abruptly with exit code 137 before garbage collection runs.",
+  "trap": "Teams deploy Node.js in containers without reserving off-heap headroom for `Buffer`, TLS, and native addons inside `--max-old-space-size`.",
+  "circuit_breaker": "If a container runs Node.js near its cgroup cap without explicit heap headroom, halt and configure `--max-old-space-size`.",
+  "reflex": "Set `NODE_OPTIONS=--max-old-space-size=<MB>` to 70 to 75 percent of the container memory limit. Reserve the rest for off-heap buffers and stacks.",
+  "socratic_probe": "Does the container configure `--max-old-space-size` with headroom for off-heap buffers and native stacks? Will you halt and bound V8 heap size?",
+  "keywords": [
+    "nodejs max-old-space-size container memory limit",
+    "nodejs v8 heap headroom native buffers",
+    "nodejs docker kubernetes NODE_OPTIONS memory",
+    "nodejs v8 getHeapStatistics memory tuning",
+    "nodejs configure garbage collection heap budget",
+    "nodejs container cgroup memory allocation",
+    "nodejs kubernetes pod memory limits node",
+    "nodejs production heap size configuration",
+    "nodejs v8 old space memory sizing",
+    "nodejs docker memory limit NODE_OPTIONS",
+    "nodejs container off heap buffer headroom",
+    "nodejs memory tuning production node service"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Core Documentation (CLI --max-old-space-size)",
+  "reference_url": "https://github.com/nodejs/node/blob/main/doc/api/cli.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-FW-NODEJS-PERF-0001",
+  "original_id": null,
+  "title": "Starving the Four-Thread Libuv Pool With Heavy Crypto, Zlib, File I/O, and DNS Lookups",
+  "category": "PERF",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [
+    "ETIMEDOUT"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running concurrent `crypto.scrypt`, `zlib`, `fs`, and `dns.lookup()` operations in Node.js servers",
+  "wound": "Node.js runs `fs`, `zlib`, `crypto.scrypt`, `crypto.pbkdf2`, and `dns.lookup()` on one shared four-thread libuv pool. Heavy hashing or compression stalls unrelated file I/O and DNS lookups.",
+  "trap": "Developers assume every async Node.js callback runs on non-blocking kernel epoll or kqueue without sharing a fixed four-thread worker queue.",
+  "circuit_breaker": "If heavy crypto or compression shares default `UV_THREADPOOL_SIZE=4` with latency-critical I/O, halt and size capacity.",
+  "reflex": "Tune `UV_THREADPOOL_SIZE` before startup, bound concurrent crypto or compression jobs, and use `dns.promises.resolve*` or worker pools when workloads contend.",
+  "socratic_probe": "Do heavy `scrypt` or `zlib` tasks share the four-thread libuv pool with request I/O? Will you halt and tune pool concurrency?",
+  "keywords": [
+    "nodejs UV_THREADPOOL_SIZE libuv worker pool",
+    "nodejs concurrent crypto scrypt pbkdf2 zlib",
+    "nodejs async fs dns lookup threadpool",
+    "nodejs tune libuv concurrency server startup",
+    "nodejs background compression hashing throughput",
+    "nodejs password hashing server scalability",
+    "nodejs libuv threadpool sizing cpu cores",
+    "nodejs concurrent file io crypto workload",
+    "nodejs scrypt password hashing concurrency",
+    "nodejs zlib gzip compression threadpool contention",
+    "nodejs node env UV_THREADPOOL_SIZE startup",
+    "nodejs crypto pbkdf2 async threadpool tuning"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Core Documentation (CLI UV_THREADPOOL_SIZE)",
+  "reference_url": "https://github.com/nodejs/node/blob/main/doc/api/cli.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

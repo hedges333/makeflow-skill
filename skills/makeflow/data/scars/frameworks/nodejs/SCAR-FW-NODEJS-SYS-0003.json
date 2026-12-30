@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NODEJS-SYS-0003",
+  "original_id": null,
+  "title": "Continuing Request Processing After `uncaughtException` With Corrupted Runtime State",
+  "category": "SYS",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Registering top-level `process.on('uncaughtException')` handlers in Node.js services",
+  "wound": "Swallowing `uncaughtException` to keep a Node.js server alive leaves partial transactions, unclosed file descriptors, and broken closure state active across future requests.",
+  "trap": "Developers attach `process.on('uncaughtException', console.log)` hoping to prevent process restarts during outages.",
+  "circuit_breaker": "If an `uncaughtException` listener logs and keeps serving traffic without exiting, halt and enforce clean termination.",
+  "reflex": "Log the fault synchronously inside `uncaughtException`, stop accepting requests, and run bounded cleanup. Exit non-zero for supervisor restart.",
+  "socratic_probe": "Does the `uncaughtException` handler stop accepting requests and exit non-zero after logging? Will you halt if the process keeps serving?",
+  "keywords": [
+    "nodejs process uncaughtException shutdown restart",
+    "nodejs process uncaughtExceptionMonitor logging",
+    "nodejs top level process supervisor recovery",
+    "nodejs fatal runtime boundary exit code",
+    "nodejs server process stability lifecycle",
+    "nodejs unhandledRejection process policy",
+    "nodejs kubernetes restart unhealthy node process",
+    "nodejs synchronous flush logger before exit",
+    "nodejs uncaughtException clean process exit",
+    "nodejs process supervisor restart recovery node",
+    "nodejs graceful exit after uncaughtException",
+    "nodejs top level exception handler policy"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Core Documentation (Warning: Using uncaughtException Correctly)",
+  "reference_url": "https://github.com/nodejs/node/blob/main/doc/api/process.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

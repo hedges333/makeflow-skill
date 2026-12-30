@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NODEJS-DATA-0001",
+  "original_id": null,
+  "title": "Decoding Chunked UTF-8 Streams With `chunk.toString()` Splitting Multi-Byte Characters",
+  "category": "DATA",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nodejs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Converting binary Node.js `Readable` chunks into UTF-8 strings across network or file streams",
+  "wound": "Network packets and file buffers split multi-byte UTF-8 code points across adjacent `Buffer` chunks. Calling `chunk.toString('utf8')` on each chunk emits `U+FFFD` replacement characters and corrupts text.",
+  "trap": "Developers test only ASCII fixtures where every character fits in one byte, hiding boundary splits on Unicode payloads.",
+  "circuit_breaker": "If a stream `'data'` handler calls `chunk.toString('utf8')` directly on raw chunks, halt and use `StringDecoder`.",
+  "reflex": "Decode chunked UTF-8 streams through `new StringDecoder('utf8')` (flushing with `decoder.end()`) or call `stream.setEncoding('utf8')` before consuming text.",
+  "socratic_probe": "Does any stream handler decode raw binary chunks with `chunk.toString('utf8')`? Will you halt and switch to `StringDecoder` or `setEncoding('utf8')`?",
+  "keywords": [
+    "nodejs StringDecoder utf8 stream chunks",
+    "nodejs readable setEncoding utf8 multibyte",
+    "nodejs decode binary tcp chunks text",
+    "nodejs stream text utf8 boundary handling",
+    "nodejs node string_decoder write end",
+    "nodejs read unicode file stream chunks",
+    "nodejs parse streaming json ndjson utf8",
+    "nodejs http response chunk string conversion",
+    "nodejs multi byte utf8 stream decoding",
+    "nodejs node string_decoder streaming text",
+    "nodejs readable stream unicode chunk assembly",
+    "nodejs socket data chunk utf8 decoding"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Core Documentation (string_decoder)",
+  "reference_url": "https://github.com/nodejs/node/blob/main/doc/api/string_decoder.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
