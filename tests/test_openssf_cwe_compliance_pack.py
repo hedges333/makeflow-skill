@@ -761,8 +761,18 @@ class TestOpenssfCweGatesAndCompliance(unittest.TestCase):
     from lib.optional_tools import find_optional_tool
     from lib.packs.compliance import evaluate_pack_compliance
 
-    if not find_optional_tool("semgrep", repo_root=_REPO_ROOT):
+    semgrep_bin = find_optional_tool("semgrep", repo_root=_REPO_ROOT)
+    if not semgrep_bin:
       self.skipTest("semgrep CLI not installed in PATH or .venv")
+
+    semgrep_dir = os.path.dirname(os.path.abspath(semgrep_bin))
+    test_env = dict(os.environ)
+    existing_path = test_env.get("PATH", "")
+    test_env["PATH"] = (
+        f"{semgrep_dir}{os.pathsep}{existing_path}"
+        if existing_path
+        else semgrep_dir
+    )
 
     with tempfile.TemporaryDirectory() as tmp_dir:
       ws = Path(tmp_dir)
@@ -796,6 +806,7 @@ class TestOpenssfCweGatesAndCompliance(unittest.TestCase):
           workspace_dir=str(ws),
           state_dir=str(state_dir),
           plugin_root=_REPO_ROOT,
+          env=test_env,
           today_iso="2026-12-29",
           run_gates=True,
           use_host_pool=False,
@@ -815,6 +826,7 @@ class TestOpenssfCweGatesAndCompliance(unittest.TestCase):
           workspace_dir=str(ws),
           state_dir=str(state_dir),
           plugin_root=_REPO_ROOT,
+          env=test_env,
           today_iso="2026-12-29",
           run_gates=True,
           use_host_pool=False,
@@ -844,6 +856,7 @@ class TestOpenssfCweGatesAndCompliance(unittest.TestCase):
           workspace_dir=str(ws),
           state_dir=str(state_dir),
           plugin_root=_REPO_ROOT,
+          env=test_env,
           today_iso="2026-12-29",
           run_gates=True,
           use_host_pool=False,
@@ -870,6 +883,7 @@ class TestOpenssfCweGatesAndCompliance(unittest.TestCase):
           workspace_dir=str(ws),
           state_dir=str(state_dir),
           plugin_root=_REPO_ROOT,
+          env=test_env,
           today_iso="2026-12-29",
           run_gates=True,
           use_host_pool=False,
