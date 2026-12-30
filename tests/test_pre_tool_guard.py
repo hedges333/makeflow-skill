@@ -8631,10 +8631,10 @@ class TestPreToolUseAlertNotifications(unittest.TestCase):
     self.assertIn("lib/guards/alert_policy.py", GOVERNANCE_FILE_RELPATHS)
     self.assertIn("lib/guards/alert_policy.py", HARNESS_INTERNAL_RELPATHS)
 
-  def test_pre_tool_guard_plays_on_allowed_ask_question_and_force_ask_only(
+  def test_pre_tool_guard_plays_on_allowed_ask_question_only(
       self,
   ) -> None:
-    """Plays detached sound on allowed ask_question and force_ask; stays silent on deny and readOnly."""
+    """Plays detached sound on allowed ask_question only; stays silent on force_ask, deny, and readOnly (GH-839)."""
     import io
     from unittest import mock
     from lib.guards.pre_tool_guard import PreToolGuardScript
@@ -8701,7 +8701,7 @@ class TestPreToolUseAlertNotifications(unittest.TestCase):
         self.assertEqual(len(spawned), 1)
         self.assertTrue(spawned[0][1].get("start_new_session"))
 
-        # 2. force_ask decision (git rebase origin/main) plays detached alert
+        # 2. force_ask decision (git rebase origin/main) stays silent (GH-839)
         spawned.clear()
         out = io.StringIO()
         rc = PreToolGuardScript().execute(
@@ -8721,7 +8721,7 @@ class TestPreToolUseAlertNotifications(unittest.TestCase):
         )
         self.assertEqual(rc, 0)
         self.assertEqual(json.loads(out.getvalue())["decision"], "force_ask")
-        self.assertEqual(len(spawned), 1)
+        self.assertEqual(spawned, [])
 
         # 3. Denied command stays silent
         spawned.clear()
@@ -8896,7 +8896,7 @@ class TestPreToolUseAlertNotifications(unittest.TestCase):
   def test_pre_tool_guard_handles_check_only_question_ask_and_alert_exception(
       self,
   ) -> None:
-    """Covers checkOnly=True silence, OpenCode 'question', 'ask' decision, and alert fail-open (NBO-4)."""
+    """Covers checkOnly=True silence, OpenCode 'question', silent 'ask' decision, and alert fail-open (NBO-4, GH-839)."""
     import io
     from unittest import mock
     from lib.guards.pre_tool_guard import PreToolGuardScript
@@ -8981,7 +8981,7 @@ class TestPreToolUseAlertNotifications(unittest.TestCase):
         self.assertEqual(json.loads(out.getvalue())["decision"], "allow")
         self.assertEqual(len(spawned), 1)
 
-        # 3. 'ask' decision triggers alert
+        # 3. 'ask' decision on non-question tool stays silent (GH-839)
         spawned.clear()
         out = io.StringIO()
         with mock.patch(
@@ -9001,7 +9001,7 @@ class TestPreToolUseAlertNotifications(unittest.TestCase):
           )
         self.assertEqual(rc, 0)
         self.assertEqual(json.loads(out.getvalue())["decision"], "ask")
-        self.assertEqual(len(spawned), 1)
+        self.assertEqual(spawned, [])
 
       # 4. Unexpected exception in maybe_play_pre_tool_alert fails open without corrupting stdout JSON
       out = io.StringIO()
@@ -9214,6 +9214,113 @@ class TestPreToolUseAlertNotifications(unittest.TestCase):
       self.assertEqual(spawned, [])
       self.assertEqual(flashes, [])
       self.assertFalse(os.path.exists(log_file))
+
+  def test_pre_tool_alert_silences_non_question_tools_across_all_decisions_and_plays_question_allow(
+      self,
+  ) -> None:
+    """Non-question tools stay silent with reason='not_prompting_user' on allow/ask/force_ask/deny; allowed ask_question/question still play (GH-839)."""
+    from lib.guards.alert_policy import maybe_play_pre_tool_alert
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      sound_file = os.path.join(tmpdir, "ding.mp3")
+      with open(sound_file, "wb") as f:
+        f.write(b"ID3dummy")
+      log_file = os.path.join(tmpdir, "alerts.log")
+      ws_dir = self._make_active_workspace(
+          tmpdir,
+          config_obj={
+              "notifications": {
+                  "soundFile": sound_file,
+                  "logFile": log_file,
+                  "flashTerminal": True,
+                  "onAskQuestion": True,
+                  "activeTicketOnly": True,
+              }
+          },
+      )
+
+      spawned = []
+      flashes = []
+
+      def _run_policy(tool_name: str, tool_args: dict, decision: str):
+        return maybe_play_pre_tool_alert(
+            {
+                "workspacePaths": [ws_dir],
+                "conversationId": "pre-cid-gh839",
+                "toolCall": {"name": tool_name, "args": tool_args},
+            },
+            {"decision": decision},
+            env={},
+            home_dir=tmpdir,
+            which_fn=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None,
+            popen_fn=lambda argv, **kw: spawned.append((argv, kw)),
+            flash_fn=lambda: flashes.append("flash") or True,
+            is_temp_dir_fn=lambda _p: False,
+        )
+
+      # 1. Non-question run_command tools stay silent across allow, ask, force_ask, and deny
+      guarded_commands = (
+          "git rebase origin/main",
+          "git rebase --continue",
+          "git commit -F .workflow/state/50_commit_msg.txt",
+          "git push -u origin fix/839-drop-force-ask-alerts",
+      )
+      for cmd in guarded_commands:
+        for decision in ("allow", "ask", "force_ask", "deny"):
+          with self.subTest(cmd=cmd, decision=decision):
+            outcome = _run_policy("run_command", {"CommandLine": cmd}, decision)
+            self.assertFalse(outcome.played)
+            self.assertFalse(outcome.flashed)
+            self.assertEqual(outcome.backend, "")
+            self.assertEqual(outcome.resolved_path, "")
+            self.assertEqual(outcome.reason, "not_prompting_user")
+            self.assertEqual(spawned, [])
+            self.assertEqual(flashes, [])
+            self.assertFalse(os.path.exists(log_file))
+
+      # 2. ask_question and question stay silent on ask and force_ask without logging
+      for q_tool in ("ask_question", "question"):
+        for decision in ("ask", "force_ask"):
+          with self.subTest(tool=q_tool, decision=decision):
+            outcome = _run_policy(q_tool, {}, decision)
+            self.assertFalse(outcome.played)
+            self.assertFalse(outcome.flashed)
+            self.assertEqual(outcome.reason, "not_prompting_user")
+            self.assertEqual(spawned, [])
+            self.assertEqual(flashes, [])
+            self.assertFalse(os.path.exists(log_file))
+
+      # 3. Denied ask_question and question stay silent with reason='denied' and log audit records
+      for idx, q_tool in enumerate(("ask_question", "question"), start=1):
+        with self.subTest(tool=q_tool, decision="deny"):
+          outcome = _run_policy(q_tool, {}, "deny")
+          self.assertFalse(outcome.played)
+          self.assertFalse(outcome.flashed)
+          self.assertEqual(outcome.reason, "denied")
+          self.assertEqual(spawned, [])
+          self.assertEqual(flashes, [])
+          with open(log_file, "r", encoding="utf-8") as fh:
+            recs = [json.loads(line) for line in fh if line.strip()]
+          self.assertEqual(len(recs), idx)
+          self.assertEqual(recs[-1]["toolName"], q_tool)
+          self.assertEqual(recs[-1]["decision"], "deny")
+          self.assertEqual(recs[-1]["reason"], "denied")
+          self.assertFalse(recs[-1]["played"])
+
+      # 4. Allowed ask_question and question still spawn playback and flash
+      for idx, q_tool in enumerate(("ask_question", "question"), start=1):
+        with self.subTest(tool=q_tool, decision="allow"):
+          outcome = _run_policy(q_tool, {}, "allow")
+          self.assertTrue(outcome.played)
+          self.assertTrue(outcome.flashed)
+          self.assertEqual(len(spawned), idx)
+          self.assertEqual(len(flashes), idx)
+          with open(log_file, "r", encoding="utf-8") as fh:
+            recs = [json.loads(line) for line in fh if line.strip()]
+          self.assertEqual(recs[-1]["toolName"], q_tool)
+          self.assertEqual(recs[-1]["decision"], "allow")
+          self.assertTrue(recs[-1]["played"])
+          self.assertTrue(recs[-1]["flashed"])
 
   def test_pre_tool_guard_enforces_scar_tool_0025_fanout_confirmation(self):
     """GH-658: PreToolUse gates run_workflow and swarm on turn-local ask_question confirmation."""
