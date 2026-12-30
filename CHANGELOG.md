@@ -181,6 +181,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-793: Add Node.js Layer 2 framework guide, .nvmrc stack detection, docs/frameworks.md row, 36 MIT-licensed SCAR-FW-NODEJS-* synthetic scars, rebuilt scars_registry.db, and hermetic contract tests.
 - GH-631: Add optional Docker MCP scar pack under `packs/docker-mcp/` with 14 scars, 5 Semgrep rules, fixtures, rubric, docs, and 6 tests.
 - GH-650: Add opt-in Google Style Guides compliance pack under packs/google-style/ with 28 Semgrep rules, 14 CC-BY-3.0 scars, critic rubric, optional linter gate, and tests.
+- GH-878: Add lib/simple_english.py to enforce Simple English across archaeology receipts, plans, critic reviews, and review chat templates. Frontload Simple English rules and remove the Target 45 sentence cap.
 
 ### Changed
 

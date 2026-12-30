@@ -27298,5 +27298,82 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-878",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/878",
+    "title": "Frontload and enforce Simple English across archaeology, plan, critic, and review chat summaries",
+    "request": "Frontload Makeflow's Simple English rule across prompts, manuals, rules, and adapters, remove the Target 45 1 to 2 sentence cap, and enforce Simple English across archaeology receipts, plans, critic reviews, and Target 42/45 chat templates.",
+    "branch": "feat/878-simple-english-enforcement",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-30T21:06:39Z",
+    "completed_at": "2026-12-30T22:11:46Z",
+    "commit_sha": "16ed4e66dc10ad3a6817c9b43453c9497c870c83",
+    "pr_number": 888,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/888",
+    "closes_issue": true,
+    "tests_added": 19,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 6,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0010",
+          "SCAR-ARCH-0023",
+          "SCAR-DATA-0014",
+          "SCAR-DOC-0009",
+          "SCAR-LANG-PYTHON-REGEX-0001",
+          "SCAR-REGEX-0004"
+        ],
+        "returned_not_cited": [
+          "SCAR-API-0011",
+          "SCAR-ARCH-0002",
+          "SCAR-DATA-0016",
+          "SCAR-DOC-0003",
+          "SCAR-LANG-PYTHON-API-0001",
+          "SCAR-LANG-PYTHON-SEC-0003",
+          "SCAR-LANG-PYTHON-STORAGE-0003",
+          "SCAR-LANG-PYTHON-WIRE-0002",
+          "SCAR-STORAGE-0018",
+          "SCAR-TEST-0007"
+        ],
+        "cited_not_returned": [
+          "SCAR-API-0006",
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-DOC-0016",
+          "SCAR-LANG-PYTHON-API-0002",
+          "SCAR-LANG-PYTHON-ARCH-0001",
+          "SCAR-LANG-PYTHON-ERR-0003",
+          "SCAR-LANG-PYTHON-SYS-0002",
+          "SCAR-PROC-0159",
+          "SCAR-REGEX-0003",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0045",
+          "SCAR-TEST-0046",
+          "SCAR-TEST-0047",
+          "SCAR-TEST-0048",
+          "SCAR-TEST-0050"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 3,
+        "conforming": 2,
+        "violations": 1
+      }
+    }
   }
 ]
