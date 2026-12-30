@@ -26597,5 +26597,116 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-868",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/868",
+    "title": "Add Target 50 pause option for /compact and /model",
+    "request": "Add a third pause-in-chat option to the Target 50 ask_question picker for /compact and /model with exact autopilot continuation phrases",
+    "branch": "feat/868-t50-pause-option",
+    "subprojects": [
+      "makeflow-skill"
+    ],
+    "started_at": "2026-12-30T08:52:25Z",
+    "completed_at": "2026-12-30T09:31:55Z",
+    "commit_sha": "180c44b28daa6641e765c090700e838723e40297",
+    "pr_number": 874,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/874",
+    "closes_issue": true,
+    "tests_added": 4,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 7,
+      "hit_calls": 7,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0023",
+          "SCAR-DOC-0016",
+          "SCAR-DOC-0021",
+          "SCAR-INV-0003",
+          "SCAR-LANG-PYTHON-REGEX-0001",
+          "SCAR-LANG-PYTHON-TEST-0001",
+          "SCAR-REGEX-0004",
+          "SCAR-TEST-0029",
+          "SCAR-TEST-0050"
+        ],
+        "returned_not_cited": [
+          "SCAR-API-0002",
+          "SCAR-API-0006",
+          "SCAR-API-0008",
+          "SCAR-API-0010",
+          "SCAR-ARCH-0006",
+          "SCAR-ARCH-0010",
+          "SCAR-ARCH-0013",
+          "SCAR-ASYNC-0013",
+          "SCAR-ASYNC-0019",
+          "SCAR-BUILD-0002",
+          "SCAR-BUILD-0003",
+          "SCAR-BUILD-0004",
+          "SCAR-DATA-0001",
+          "SCAR-DATA-0005",
+          "SCAR-DATA-0009",
+          "SCAR-DATA-0014",
+          "SCAR-DATA-0016",
+          "SCAR-DOC-0002",
+          "SCAR-DOC-0005",
+          "SCAR-DOC-0009",
+          "SCAR-DOC-0015",
+          "SCAR-GENUI-0011",
+          "SCAR-GEOM-0004",
+          "SCAR-LANG-PYTHON-API-0001",
+          "SCAR-LANG-PYTHON-API-0002",
+          "SCAR-LANG-PYTHON-ARCH-0001",
+          "SCAR-LANG-PYTHON-ARCH-0002",
+          "SCAR-LANG-PYTHON-ARCH-0003",
+          "SCAR-LANG-PYTHON-DATA-0002",
+          "SCAR-LANG-PYTHON-DATA-0003",
+          "SCAR-LANG-PYTHON-DB-0002",
+          "SCAR-LANG-PYTHON-INTEROP-0001",
+          "SCAR-LANG-PYTHON-STORAGE-0002",
+          "SCAR-LANG-PYTHON-SYS-0006",
+          "SCAR-LANG-PYTHON-WIRE-0002",
+          "SCAR-PROC-0123",
+          "SCAR-PROC-0141",
+          "SCAR-PROC-0157",
+          "SCAR-PROC-0162",
+          "SCAR-PROC-0168",
+          "SCAR-REFACTOR-0001",
+          "SCAR-REGEX-0001",
+          "SCAR-REGEX-0002",
+          "SCAR-REGEX-0003",
+          "SCAR-SEC-0004",
+          "SCAR-SEC-0005",
+          "SCAR-SEC-0009",
+          "SCAR-TEST-0001",
+          "SCAR-TEST-0016"
+        ],
+        "cited_not_returned": [
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0009",
+          "SCAR-HCI-0008",
+          "SCAR-PROC-0102",
+          "SCAR-PROC-0159",
+          "SCAR-PROC-0161",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0045"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 1,
+        "conforming": 1,
+        "violations": 0
+      }
+    }
   }
 ]
