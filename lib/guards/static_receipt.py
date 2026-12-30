@@ -36,7 +36,7 @@ from lib.active_state import atomic_write_text
 from lib.config import resolve_workflow_config, sanitize_make_subprocess_env
 from lib.config.agent_paths import AgentPathRegistry
 from lib.config.defaults import PLUGIN_ROOT
-from lib.config.paths import expand_semgrep_rule_path
+from lib.config.paths import expand_semgrep_rule_path, is_ticket_active
 from lib.guards.regression_gate import (
     _git_head_sha,
     compute_working_tree_hash,
@@ -631,7 +631,7 @@ def _can_use_receipt_cache(req: StaticCheckRunRequest) -> Tuple[bool, str]:
 
   Returns ``(eligible, reason)`` where ``eligible`` is False when ``SRC_DIR``
   is non-empty, ``tests_dir`` overrides default ``tests/``, ``CI`` is truthy,
-  or ``.workflow/state/`` does not exist.
+  ``.workflow/state/`` does not exist, or no ticket is active.
   """
   if (req.src_dir or "").strip():
     return False, "partial SRC_DIR scan"
@@ -643,6 +643,8 @@ def _can_use_receipt_cache(req: StaticCheckRunRequest) -> Tuple[bool, str]:
   state_dir = os.path.join(abs_repo, ".workflow", "state")
   if not os.path.isdir(state_dir):
     return False, "absent .workflow/state/"
+  if not is_ticket_active(state_dir):
+    return False, "no active ticket"
   return True, ""
 
 
@@ -769,8 +771,9 @@ def verify_static_receipt(
 ) -> Tuple[bool, Optional[Dict[str, Any]], str]:
   """Independently verifies ``.workflow/state/30_static_receipt.json`` against live truth.
 
-  Treats a receipt as a valid cache hit only when the cryptographic seal matches
-  live ground truth AND ``checks_executed`` is a superset of ``required_checks``.
+  Treats a receipt as a valid cache hit only when a ticket is active in
+  ``.workflow/state/``, the cryptographic seal matches live ground truth, AND
+  ``checks_executed`` is a superset of ``required_checks``.
 
   Args:
     repo_root: Target repository root directory.
@@ -783,6 +786,9 @@ def verify_static_receipt(
     Tuple ``(is_hit, receipt_dict_or_none, reason)``.
   """
   abs_repo = os.path.abspath(repo_root)
+  state_dir = os.path.join(abs_repo, ".workflow", "state")
+  if not is_ticket_active(state_dir):
+    return False, None, "no active ticket"
   receipt_path = os.path.join(abs_repo, DEFAULT_STATIC_RECEIPT_REL)
   if not os.path.isfile(receipt_path):
     return False, None, "receipt absent"
@@ -961,11 +967,13 @@ def run_static_checks(
 ) -> StaticCheckRunResult:
   """Runs required static checks with sealed ``30_static_receipt.json`` reuse.
 
-  Consults ``.workflow/state/30_static_receipt.json`` when caching is eligible
-  and ``MAKEFLOW_FORCE_TEST_STATIC`` is not truthy. Reuses verified superset
-  receipts immediately, runs only missing checks when upgrading a valid narrower
-  receipt on an unchanged tree, and seals a new receipt only when all checks
-  exit ``0`` with ``pre_tree_hash == post_tree_hash``.
+  Consults and writes ``.workflow/state/30_static_receipt.json`` only when a
+  ticket is active and caching is eligible. Setting
+  ``MAKEFLOW_FORCE_TEST_STATIC`` to a truthy value bypasses cache reads while
+  still sealing a fresh receipt when caching is eligible. Reuses verified
+  superset receipts immediately, runs only missing checks when upgrading a
+  valid narrower receipt on an unchanged tree, and seals a new receipt only
+  when all checks exit ``0`` with ``pre_tree_hash == post_tree_hash``.
 
   Args:
     req: Immutable ``StaticCheckRunRequest`` describing repo, profile, and env.

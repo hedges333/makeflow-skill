@@ -113,8 +113,9 @@ Returns:
 
 Independently verifies ``.workflow/state/30_static_receipt.json`` against live truth.
 
-Treats a receipt as a valid cache hit only when the cryptographic seal matches
-live ground truth AND ``checks_executed`` is a superset of ``required_checks``.
+Treats a receipt as a valid cache hit only when a ticket is active in
+``.workflow/state/``, the cryptographic seal matches live ground truth, AND
+``checks_executed`` is a superset of ``required_checks``.
 
 Args:
   repo_root: Target repository root directory.
@@ -130,11 +131,13 @@ Returns:
 
 Runs required static checks with sealed ``30_static_receipt.json`` reuse.
 
-Consults ``.workflow/state/30_static_receipt.json`` when caching is eligible
-and ``MAKEFLOW_FORCE_TEST_STATIC`` is not truthy. Reuses verified superset
-receipts immediately, runs only missing checks when upgrading a valid narrower
-receipt on an unchanged tree, and seals a new receipt only when all checks
-exit ``0`` with ``pre_tree_hash == post_tree_hash``.
+Consults and writes ``.workflow/state/30_static_receipt.json`` only when a
+ticket is active and caching is eligible. Setting
+``MAKEFLOW_FORCE_TEST_STATIC`` to a truthy value bypasses cache reads while
+still sealing a fresh receipt when caching is eligible. Reuses verified
+superset receipts immediately, runs only missing checks when upgrading a
+valid narrower receipt on an unchanged tree, and seals a new receipt only
+when all checks exit ``0`` with ``pre_tree_hash == post_tree_hash``.
 
 Args:
   req: Immutable ``StaticCheckRunRequest`` describing repo, profile, and env.
