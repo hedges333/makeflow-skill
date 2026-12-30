@@ -179,6 +179,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-860: Add greenfield classification, live registry catalog queries, detect-stack Makefile catalog flags, and Target 15 stack discovery wizard documentation.
 - GH-873: Add unified static-check runner in lib/guards/static_receipt.py and seal .workflow/state/30_static_receipt.json to skip duplicate test-static runs on unchanged trees.
 - GH-793: Add Node.js Layer 2 framework guide, .nvmrc stack detection, docs/frameworks.md row, 36 MIT-licensed SCAR-FW-NODEJS-* synthetic scars, rebuilt scars_registry.db, and hermetic contract tests.
+- GH-631: Add optional Docker MCP scar pack under `packs/docker-mcp/` with 14 scars, 5 Semgrep rules, fixtures, rubric, docs, and 6 tests.
 
 ### Changed
 
