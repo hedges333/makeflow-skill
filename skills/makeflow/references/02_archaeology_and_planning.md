@@ -12,7 +12,7 @@ Do not plan code edits from guesswork. Inspect the repository first to gather fa
 4. Apply grep-first large-file discipline in both modes. Before reading any file larger than 400 lines, locate symbol definitions and call sites with `workflow_repo_grep` or `git grep -n`. Read targeted `StartLine`..`EndLine` windows around matching functions, classes, and call sites instead of paging 2,000 to 4,000 line monoliths sequentially. Reserve full-file reads for small modules or files undergoing broad structural rewrites.
 5. In `"subagent"` mode, enforce Immediate Supervisory Halt (`tool_calls: []`) right after `invoke_subagent` (`SCAR-PROC-0095`). Do not run concurrent supervisor file reads or shell commands while the worker runs.
 6. Never run live CLI or shell bug-reproduction experiments in the Depth-0 supervisor during Target 15. Direct live bug reproduction to `tdd-worker` at Target 30.
-7. Run `make -f .workflow/state/Makefile detect-stack` (or `python3 scripts/detect_stack.py --repo-root . --json`). The detector reports `languages`, `frameworks`, `applications`, `mcp_servers`, top subdirectories, `polyglot_manuals`, `framework_manuals`, and advisory `suggested_packs`. Pass `--include-user-mcp-config` to opt into inspecting the active agent user-global MCP config. Verify runtimes and test runners across discovered subprojects.
+7. Run `make -f .workflow/state/Makefile detect-stack` (or `python3 scripts/detect_stack.py --repo-root . --json`). The detector reports `is_greenfield`, `unrecognized_extensions`, `languages`, `frameworks`, `applications`, `mcp_servers`, top subdirectories, `polyglot_manuals`, `framework_manuals`, and advisory `suggested_packs`. Pass `--include-user-mcp-config` to opt into inspecting the active agent user-global MCP config. When `is_greenfield` is `true`, run the greenfield discovery wizard in Section `1.3`. When `languages`, `frameworks`, and `applications` are empty and `is_greenfield` is `false`, report `unrecognized_extensions` or non-bootstrap files to the operator before assuming a blank project. Verify runtimes and test runners across discovered subprojects.
 8. Apply anti-anchoring before reading speculative patches pasted in an issue. Inspect the problem contract, source files, and diagnostics first. Diagnose structural causes instead of locally polishing a speculative snippet.
 9. Read sibling modules so that new code matches existing names, OO design patterns, error handling, and return types. Audit module size and cohesion boundaries against `skills/makeflow/references/14_design_patterns_and_architecture.md`. Record **Module Layout and Layer Separation** against `skills/makeflow/references/polyglot/<lang>.md` (`SCAR-ARCH-0008`), and flag structural anti-patterns with Belnap `ESTABLISHED` file evidence.
 10. Run bounded temporal archaeology on candidate modified files using MCP `workflow_git_ancestry` (or optional `make -f .workflow/state/Makefile git-ancestry ANCESTRY_PATHS="<paths>"`). Start with `mode: "oneline"` (`limit: 10`), then inspect key guards with `mode: "patch"` (`limit: 3`). Recover historical intent (Chesterton's Fence) and note each existing Purpose Contract that the ticket will `preserve` or `renegotiate` inside `historical_precedents`.
@@ -64,6 +64,28 @@ Submit the required fields (plus optional `historical_precedents` and `notes`) v
 | `notes` | Optional string | Database isolation, doc standards, and affected doc files. |
 
 Run `make -f .workflow/state/Makefile check-report REPORT_TYPE=archaeology` to confirm exit code `0` before entering Target 20.
+
+### 1.3 Greenfield Guided Stack Discovery and Directory-Layout Proposal Wizard
+
+Run this wizard in Target 15 when `detect-stack` returns `is_greenfield: true`.
+Never create project directories, manifests, or source files before Target 20 plan approval.
+Check when `languages`, `frameworks`, and `applications` are empty while `is_greenfield` is `false`.
+List `unrecognized_extensions` and non-bootstrap files in chat and ask before starting greenfield setup.
+
+Follow six rules across all discovery rounds:
+
+1. **Skip already-answered rounds**: Pre-fill answers already stated in the ticket or user prompt. Skip any round whose choices are already complete.
+2. **Use live registry catalogs**: Run `make -f .workflow/state/Makefile detect-stack CATALOG=1 JSON=1` (or `python3 <plugin_root>/scripts/detect_stack.py --catalog --json`) before Round 1. Run `make -f .workflow/state/Makefile detect-stack CATALOG_LANGUAGES=<csv> JSON=1` (or `python3 <plugin_root>/scripts/detect_stack.py --catalog-for-languages <csv> --json`) before Round 2. Never hardcode stale language, framework, or pack lists (`SCAR-ARCH-0010`).
+3. **Present option context in chat (`SCAR-HCI-0008`)**: Print concise descriptions for every option in plain chat `content` before or alongside each `ask_question` call.
+4. **Use cascading multi-select pickers with clean fallback**: Call `ask_question` with `is_multi_select: true` where supported and rely on the built-in `"Other"` write-in option for unlisted entries. On agents without multi-select UI support, print a concise numbered checklist in plain chat and stop (`tool_calls: []`) so the operator can reply in text.
+5. **Run three cascading rounds**:
+   - **Round 1 (Archetype and Languages)**: Ask for the project archetype (single-select, for example CLI tool, web app, API service, library, game/simulation, or data/ML pipeline). Ask for primary programming languages (multi-select from live `CATALOG=1` options).
+   - **Round 2 (Frameworks and Opt-In Scar Packs)**: Run `make -f .workflow/state/Makefile detect-stack CATALOG_LANGUAGES=<csv> JSON=1` using Round 1 languages. Ask for Layer 2 frameworks filtered to those parent languages (multi-select). Ask for installed compliance or domain packs (multi-select) and `application_mcp` packs (multi-select). When `detect-stack` already found `mcp_servers` on the greenfield repository, pre-fill the matching `application_mcp` packs.
+   - **Round 3 (Idiomatic Directory-Layout Proposals)**: Load the matched `polyglot/<lang>.md`, `frameworks/<fw>.md`, and `15_ci_and_test_harness_engineering.md` Stage 1 guides. Print 2 to 3 idiomatic directory layout proposals in plain chat following `SCAR-ARCH-0008` layer separation and `SCAR-TEST-0008` two-tier test isolation. Ask the operator to select or refine one layout before leaving Target 15.
+6. **Persist decisions and defer scaffolding to Target 30**:
+   - Record the confirmed archetype, languages, frameworks, packs, and chosen directory layout inside `15_archaeology_receipt.json` (`belnap_facts`, `subprojects`, `consulted_references`, and `notes`) via `workflow_submit_report`. On `/compact` or session resume, read `15_archaeology_receipt.json` and never re-quiz the operator.
+   - When the operator picks Scar Packs, offer to persist `packs.enabled` in `.workflow/config.json` or keep them ticket-only in `.workflow/state/ticket_packs.json`.
+   - Place the approved directory skeleton, bootstrap manifests, and initial smoke test files inside `.workflow/state/20_plan.md` Section 3. Target 30 scaffolds those files under Red-Green TDD after explicit Target 20 plan approval.
 
 ## 2. Target 20: Plan File Creation (`20_plan.md`)
 

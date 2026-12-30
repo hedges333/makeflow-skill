@@ -12,7 +12,7 @@ import json
 import os
 import re
 from types import MappingProxyType
-from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
+from typing import Any, Callable, Dict, FrozenSet, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
 import xml.etree.ElementTree as ET
 
 try:
@@ -21,7 +21,11 @@ except ImportError:  # pragma: no cover - Python 3.9/3.10 fallback
   _tomllib = None
 
 from lib.base_script import BaseScript, ScriptArgumentError, ScriptArgumentParser
-from lib.mcp_config_detect import McpConfigDetector, McpConfigScanResult
+from lib.mcp_config_detect import (
+    McpConfigDetector,
+    McpConfigScanResult,
+    is_project_mcp_config_path,
+)
 from lib.packs.discovery import DiscoveredPack, discover_installed_packs
 from lib.packs.manifest import PackValidationError
 from lib.packs.scoping import PACK_EXTENSION_TO_LANGUAGE
@@ -32,9 +36,24 @@ from lib.reference_manuals import (
 )
 from lib.repo_tree import RepoTreeCollector
 from lib.scars.ontology import VALID_SCAR_LANGUAGES
+from lib.stack_catalog import (
+    CatalogFramework,
+    CatalogLanguage,
+    CatalogPack,
+    StackCatalogBuilder,
+    StackCatalogResult,
+    build_stack_catalog,
+)
 
 _SHEBANG_READ_BYTES = 128
 _MAX_MANIFEST_BYTES = 1024 * 1024
+
+_GREENFIELD_BOOTSTRAP_FILENAMES: FrozenSet[str] = frozenset({
+    ".gitignore",
+    ".gitattributes",
+    ".editorconfig",
+    ".gitkeep",
+})
 
 LANGUAGE_EXTENSION_MAP: Mapping[str, str] = MappingProxyType({
     ext: lang
@@ -369,6 +388,11 @@ class StackDetectionResult:
     framework_manuals: Ordered tuple of resolved ``frameworks/*.md`` manual paths.
     suggested_packs: Ordered tuple of advisory ``SuggestedPack`` recommendations.
     mcp_servers: Sorted mapping of canonical MCP server identifier to config source paths.
+    is_greenfield: True only when no languages, frameworks, applications, or
+      non-bootstrap files exist in the repository.
+    unrecognized_extensions: Sorted tuple of lowercase non-bootstrap file
+      extensions that did not map to any known language, framework, or
+      application.
   """
 
   repo_root: str
@@ -382,15 +406,26 @@ class StackDetectionResult:
   mcp_servers: Mapping[str, Tuple[str, ...]] = field(
       default_factory=lambda: MappingProxyType({})
   )
+  is_greenfield: bool = False
+  unrecognized_extensions: Tuple[str, ...] = ()
 
   def __post_init__(self) -> None:
-    """Enforces immutable MappingProxyType snapshots for stack and MCP maps."""
+    """Enforces immutable MappingProxyType snapshots and normalized greenfield fields."""
     for field_name in ("languages", "frameworks", "applications", "mcp_servers"):
       raw_map = getattr(self, field_name)
       frozen_map = MappingProxyType({
           str(key): tuple(dirs) for key, dirs in sorted(raw_map.items())
       })
       object.__setattr__(self, field_name, frozen_map)
+    object.__setattr__(self, "is_greenfield", bool(self.is_greenfield))
+    normalized_exts = tuple(
+        sorted({
+            str(ext).strip().lower()
+            for ext in self.unrecognized_extensions
+            if str(ext).strip()
+        })
+    )
+    object.__setattr__(self, "unrecognized_extensions", normalized_exts)
 
   def to_dict(self) -> Dict[str, Any]:
     """Serializes the stack detection result to a JSON-ready dictionary.
@@ -398,7 +433,8 @@ class StackDetectionResult:
     Returns:
       Dictionary containing ``repo_root``, ``total_files``, ``languages``,
       ``frameworks``, ``applications``, ``mcp_servers``, ``polyglot_manuals``,
-      ``framework_manuals``, and ``suggested_packs``.
+      ``framework_manuals``, ``suggested_packs``, ``is_greenfield``, and
+      ``unrecognized_extensions``.
     """
     return {
         "repo_root": self.repo_root,
@@ -419,18 +455,26 @@ class StackDetectionResult:
         "polyglot_manuals": list(self.polyglot_manuals),
         "framework_manuals": list(self.framework_manuals),
         "suggested_packs": [pack.to_dict() for pack in self.suggested_packs],
+        "is_greenfield": self.is_greenfield,
+        "unrecognized_extensions": list(self.unrecognized_extensions),
     }
 
   def format_text(self) -> str:
     """Formats a concise Simple English summary for Target 15 terminal display.
 
     Returns:
-      Multiline string listing detected languages, frameworks, applications,
-      MCP servers, polyglot manuals, framework manuals, and advisory pack
-      suggestions.
+      Multiline string listing greenfield status, unrecognized extensions,
+      detected languages, frameworks, applications, MCP servers, polyglot
+      manuals, framework manuals, and advisory pack suggestions.
     """
     lines = [
-        f"Stack detection ({self.total_files} files in {self.repo_root}):"
+        f"Stack detection ({self.total_files} files in {self.repo_root}):",
+        f"Greenfield: {'yes' if self.is_greenfield else 'no'}",
+        (
+            f"Unrecognized extensions: {', '.join(self.unrecognized_extensions)}"
+            if self.unrecognized_extensions
+            else "Unrecognized extensions: (none)"
+        ),
     ]
     for heading, mapping in (
         ("Languages", self.languages),
@@ -494,6 +538,30 @@ def _parent_directory(rel_path: str) -> str:
   if "/" not in cleaned:
     return "."
   return _normalize_directory(cleaned.rsplit("/", 1)[0])
+
+
+def _is_greenfield_bootstrap_path(rel_path: str) -> bool:
+  """Returns True when ``rel_path`` is an ignored greenfield bootstrap or MCP config file."""
+  cleaned = str(rel_path or "").strip().replace("\\", "/")
+  while cleaned.startswith("./"):
+    cleaned = cleaned[2:]
+  cleaned = cleaned.lstrip("/")
+  if not cleaned:
+    return True
+  lowered = cleaned.lower()
+  if lowered == ".workflow" or lowered.startswith(".workflow/"):
+    return True
+  base_lower = os.path.basename(lowered)
+  if base_lower in _GREENFIELD_BOOTSTRAP_FILENAMES:
+    return True
+  if is_project_mcp_config_path(cleaned):
+    return True
+  for prefix in ("readme", "license", "licence"):
+    if base_lower == prefix or base_lower.startswith(
+        (f"{prefix}.", f"{prefix}-", f"{prefix}_")
+    ):
+      return True
+  return False
 
 
 def collapse_subdirectories(directories: Iterable[str]) -> Tuple[str, ...]:
@@ -1188,15 +1256,19 @@ class StackDetector:
     lang_dirs: Dict[str, Set[str]] = defaultdict(set)
     framework_dirs: Dict[str, Set[str]] = defaultdict(set)
     app_dirs: Dict[str, Set[str]] = defaultdict(set)
+    unrecognized_exts: Set[str] = set()
+    has_non_bootstrap_unrecognized = False
 
     for rel_path in tree.files:
       parent = _parent_directory(rel_path)
       base_lower = os.path.basename(rel_path).lower()
       full_path = os.path.join(self.repo_root, *rel_path.split("/"))
+      matched_known = False
 
       lang = _match_language_from_filename(base_lower)
       if lang:
         lang_dirs[lang].add(parent)
+        matched_known = True
       elif (
           not base_lower.startswith(".")
           and os.path.splitext(base_lower)[1] == ""
@@ -1204,21 +1276,31 @@ class StackDetector:
         shebang_lang = _detect_shebang_language(full_path)
         if shebang_lang:
           lang_dirs[shebang_lang].add(parent)
+          matched_known = True
 
       app = _match_application_from_filename(base_lower)
       if app:
         app_dirs[app].add(parent)
+        matched_known = True
 
       marker_fw = _match_framework_marker_filename(base_lower)
       if marker_fw:
         framework_dirs[marker_fw].add(parent)
+        matched_known = True
 
       manifest_parser = _select_manifest_parser(base_lower)
       if manifest_parser is not None:
+        matched_known = True
         manifest_text = _read_bounded_utf8(full_path)
         if manifest_text is not None:
           for framework in manifest_parser(manifest_text):
             framework_dirs[framework].add(parent)
+
+      if not matched_known and not _is_greenfield_bootstrap_path(rel_path):
+        has_non_bootstrap_unrecognized = True
+        ext = os.path.splitext(base_lower)[1]
+        if ext:
+          unrecognized_exts.add(ext)
 
     collapsed_langs = MappingProxyType({
         key: collapse_subdirectories(dirs)
@@ -1249,6 +1331,12 @@ class StackDetector:
             set(collapsed_apps.keys()) | set(mcp_scan.applications)
         ),
     )
+    is_greenfield = (
+        not collapsed_langs
+        and not collapsed_frameworks
+        and not collapsed_apps
+        and not has_non_bootstrap_unrecognized
+    )
 
     return StackDetectionResult(
         repo_root=self.repo_root,
@@ -1260,6 +1348,8 @@ class StackDetector:
         framework_manuals=framework_manuals,
         suggested_packs=suggested_packs,
         mcp_servers=mcp_scan.mcp_servers,
+        is_greenfield=is_greenfield,
+        unrecognized_extensions=tuple(sorted(unrecognized_exts)),
     )
 
   def _suggest_matching_packs(
@@ -1359,9 +1449,12 @@ class DetectStackScript(BaseScript):
     """Initializes default CLI option state."""
     super().__init__()
     self.repo_root: str = "."
+    self._explicit_repo_root: bool = False
     self.plugin_root: Optional[str] = None
     self.as_json: bool = False
     self.include_user_mcp_config: bool = False
+    self.catalog_mode: bool = False
+    self.catalog_languages: Optional[Tuple[str, ...]] = None
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
     """Parses CLI flags and rejects explicit blank path strings (SCAR-API-0011).
@@ -1377,7 +1470,8 @@ class DetectStackScript(BaseScript):
         prog="detect_stack.py",
         description=(
             "Detect repository languages, frameworks, applications, MCP servers, "
-            "highest-level subdirectories, polyglot manuals, and opt-in packs."
+            "highest-level subdirectories, polyglot manuals, and opt-in packs, "
+            "or query Makeflow's live greenfield stack catalog."
         ),
     )
     parser.add_argument(
@@ -1405,10 +1499,29 @@ class DetectStackScript(BaseScript):
             "configuration files (off by default for deterministic runs)."
         ),
     )
+    parser.add_argument(
+        "--catalog",
+        dest="catalog",
+        action="store_true",
+        help=(
+            "Emit live supported languages, frameworks, and installed Scar "
+            "Packs for Target 15 greenfield discovery."
+        ),
+    )
+    parser.add_argument(
+        "--catalog-for-languages",
+        dest="catalog_for_languages",
+        default=None,
+        help=(
+            "Comma-separated list of language keys or aliases to filter live "
+            "catalog frameworks and compatible Scar Packs."
+        ),
+    )
     ns = parser.parse_args(args)
 
     if ns.repo_root is None:
       self.repo_root = "."
+      self._explicit_repo_root = False
     else:
       cleaned_root = str(ns.repo_root).strip()
       if not cleaned_root:
@@ -1416,6 +1529,7 @@ class DetectStackScript(BaseScript):
             "--repo-root must be a non-empty directory path."
         )
       self.repo_root = cleaned_root
+      self._explicit_repo_root = True
 
     if ns.plugin_root is None:
       self.plugin_root = None
@@ -1427,15 +1541,61 @@ class DetectStackScript(BaseScript):
         )
       self.plugin_root = cleaned_plugin
 
+    if ns.catalog and ns.catalog_for_languages is not None:
+      raise ScriptArgumentError(
+          "Cannot combine --catalog and --catalog-for-languages."
+      )
+
+    if ns.catalog_for_languages is not None:
+      parsed_langs = tuple(
+          token.strip()
+          for token in str(ns.catalog_for_languages).split(",")
+          if token.strip()
+      )
+      if not parsed_langs:
+        raise ScriptArgumentError(
+            "--catalog-for-languages must contain at least one language."
+        )
+      self.catalog_mode = True
+      self.catalog_languages = parsed_langs
+    elif ns.catalog:
+      self.catalog_mode = True
+      self.catalog_languages = None
+    else:
+      self.catalog_mode = False
+      self.catalog_languages = None
+
     self.as_json = bool(ns.as_json)
     self.include_user_mcp_config = bool(ns.include_user_mcp_config)
 
   def run(self) -> int:
-    """Executes stack detection and writes JSON or text output to ``self.stdout``.
+    """Executes stack detection or live catalog queries and writes output to ``self.stdout``.
 
     Returns:
       Zero exit code on success.
+
+    Raises:
+      ScriptArgumentError: When an explicit ``--repo-root`` directory does not
+        exist in catalog mode.
     """
+    if self.catalog_mode:
+      if self._explicit_repo_root and not os.path.isdir(self.repo_root):
+        raise ScriptArgumentError(
+            f"--repo-root directory does not exist: {self.repo_root}"
+        )
+      catalog = build_stack_catalog(
+          self.catalog_languages,
+          repo_root=self.repo_root,
+          plugin_root=self.plugin_root,
+      )
+      if self.as_json:
+        self.stdout.write(
+            json.dumps(catalog.to_dict(), indent=2, allow_nan=False) + "\n"
+        )
+      else:
+        self.stdout.write(catalog.format_text() + "\n")
+      return 0
+
     result = detect_stack(
         self.repo_root,
         plugin_root=self.plugin_root,

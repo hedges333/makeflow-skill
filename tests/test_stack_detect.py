@@ -1743,5 +1743,741 @@ class TestMcpConfigDetector(unittest.TestCase):
       self.assertNotIn(fake_home, str(scan.mcp_servers))
 
 
+class TestGreenfieldClassification(unittest.TestCase):
+  """Tests deterministic greenfield classification and unrecognized extensions (GH-860)."""
+
+  def test_empty_repo_classifies_as_greenfield(self) -> None:
+    """Empty repository returns is_greenfield=True and empty unrecognized_extensions."""
+    from lib.stack_detect import StackDetector
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      collector = RepoTreeCollector(tmp_dir, runner=_fake_runner_for_files([]))
+      result = StackDetector(
+          tmp_dir,
+          collector=collector,
+          pack_discoverer=lambda **_: (),
+      ).detect()
+
+      self.assertTrue(result.is_greenfield)
+      self.assertEqual(result.unrecognized_extensions, ())
+      payload = result.to_dict()
+      self.assertTrue(payload["is_greenfield"])
+      self.assertEqual(payload["unrecognized_extensions"], [])
+      text = result.format_text()
+      self.assertIn("Greenfield: yes", text)
+      self.assertIn("Unrecognized extensions: (none)", text)
+
+  def test_bootstrap_only_and_mcp_config_repo_stays_greenfield_with_prefill(
+      self,
+  ) -> None:
+    """Bootstrap files, .workflow/*, and project MCP configs stay greenfield and suggest MCP packs."""
+    import json
+    from lib.packs.discovery import DiscoveredPack
+    from lib.packs.manifest import PackManifest
+    from lib.stack_detect import StackDetector
+
+    blender_pack = DiscoveredPack(
+        manifest=PackManifest(
+            id="blender-mcp",
+            name="Blender MCP Scar Pack",
+            kind="application_mcp",
+            version="1.0.0",
+            languages=("python",),
+            license="MIT",
+            manifest_sha256="b" * 64,
+            applications=("blender",),
+        ),
+        pack_dir="/packs/blender-mcp",
+        manifest_path="/packs/blender-mcp/pack.json",
+        source="bundled",
+    )
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      files = _write_files(
+          tmp_dir,
+          {
+              "README.md": "# Blank Project\n",
+              "README-dev.rst": "Dev notes\n",
+              "LICENSE": "MIT\n",
+              "LICENSE-APACHE": "Apache\n",
+              ".gitignore": ".venv/\n",
+              ".gitattributes": "* text=auto\n",
+              ".editorconfig": "root = true\n",
+              ".gitkeep": "",
+              ".workflow/config.json": '{"planning": {"bddMode": "adaptive"}}\n',
+              ".workflow/state/99_next_action.md": "# State\n",
+              ".mcp.json": json.dumps({
+                  "mcpServers": {
+                      "blender": {
+                          "command": "uvx",
+                          "args": ["blender-mcp"],
+                      }
+                  }
+              }),
+              ".vscode/mcp.json": json.dumps({"servers": {}}),
+          },
+      )
+      collector = RepoTreeCollector(
+          tmp_dir, runner=_fake_runner_for_files(files)
+      )
+      result = StackDetector(
+          tmp_dir,
+          collector=collector,
+          pack_discoverer=lambda **_: (blender_pack,),
+      ).detect()
+
+      self.assertTrue(result.is_greenfield)
+      self.assertEqual(result.unrecognized_extensions, ())
+      self.assertEqual(result.languages, {})
+      self.assertEqual(result.frameworks, {})
+      self.assertEqual(result.applications, {})
+      self.assertIn("blender-mcp", result.mcp_servers)
+      self.assertEqual([p.id for p in result.suggested_packs], ["blender-mcp"])
+
+  def test_unrecognized_extensions_and_extensionless_files_disqualify_greenfield(
+      self,
+  ) -> None:
+    """Non-bootstrap unknown extensions or extensionless files return is_greenfield=False."""
+    from lib.stack_detect import StackDetectionResult, StackDetector
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      files = _write_files(
+          tmp_dir,
+          {
+              "README.md": "# Legacy\n",
+              "src/main.COBOL": "IDENTIFICATION DIVISION.\n",
+              "src/copybook.cobol": "01 REC.\n",
+              "data/layout.xyz": "payload\n",
+          },
+      )
+      collector = RepoTreeCollector(
+          tmp_dir, runner=_fake_runner_for_files(files)
+      )
+      result = StackDetector(
+          tmp_dir,
+          collector=collector,
+          pack_discoverer=lambda **_: (),
+      ).detect()
+
+      self.assertFalse(result.is_greenfield)
+      self.assertEqual(result.unrecognized_extensions, (".cobol", ".xyz"))
+      payload = result.to_dict()
+      self.assertFalse(payload["is_greenfield"])
+      self.assertEqual(payload["unrecognized_extensions"], [".cobol", ".xyz"])
+      text = result.format_text()
+      self.assertIn("Greenfield: no", text)
+      self.assertIn("Unrecognized extensions: .cobol, .xyz", text)
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      files = _write_files(
+          tmp_dir,
+          {
+              "README.md": "# Has Makefile\n",
+              "Makefile": "all:\n\techo hi\n",
+          },
+      )
+      collector = RepoTreeCollector(
+          tmp_dir, runner=_fake_runner_for_files(files)
+      )
+      result = StackDetector(
+          tmp_dir,
+          collector=collector,
+          pack_discoverer=lambda **_: (),
+      ).detect()
+
+      self.assertFalse(result.is_greenfield)
+      self.assertEqual(result.unrecognized_extensions, ())
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      files = _write_files(
+          tmp_dir,
+          {
+              "README.md": "# Python repo\n",
+              "app.py": "print('ok')\n",
+              "notes.xyz": "extra\n",
+          },
+      )
+      collector = RepoTreeCollector(
+          tmp_dir, runner=_fake_runner_for_files(files)
+      )
+      result = StackDetector(
+          tmp_dir,
+          collector=collector,
+          pack_discoverer=lambda **_: (),
+      ).detect()
+
+      self.assertFalse(result.is_greenfield)
+      self.assertEqual(result.languages, {"python": (".",)})
+      self.assertEqual(result.unrecognized_extensions, (".xyz",))
+
+    normalized = StackDetectionResult(
+        repo_root="/tmp/demo",
+        total_files=2,
+        languages={},
+        frameworks={},
+        applications={},
+        is_greenfield=False,
+        unrecognized_extensions=(".XYZ", ".abc", ".xyz"),
+    )
+    self.assertEqual(normalized.unrecognized_extensions, (".abc", ".xyz"))
+
+
+class TestStackCatalogBuilder(unittest.TestCase):
+  """Tests live registry catalog option builder and filtering (GH-860)."""
+
+  def _make_pack(
+      self,
+      *,
+      pack_id: str,
+      name: str,
+      kind: str,
+      languages: tuple,
+      applications: tuple = (),
+      description: str = "",
+      source: str = "bundled",
+  ):
+    from lib.packs.discovery import DiscoveredPack
+    from lib.packs.manifest import PackManifest
+
+    manifest = PackManifest(
+        id=pack_id,
+        name=name,
+        kind=kind,
+        version="1.0.0",
+        languages=languages,
+        license="MIT",
+        manifest_sha256="c" * 64,
+        applications=applications,
+        description=description,
+    )
+    return DiscoveredPack(
+        manifest=manifest,
+        pack_dir=f"/packs/{pack_id}",
+        manifest_path=f"/packs/{pack_id}/pack.json",
+        source=source,
+    )
+
+  def _sample_packs(self) -> tuple:
+    return (
+        self._make_pack(
+            pack_id="nist-ssdf",
+            name="NIST SSDF Pack",
+            kind="compliance",
+            languages=("universal",),
+            description="Universal compliance pack.",
+        ),
+        self._make_pack(
+            pack_id="openssf-cwe",
+            name="OpenSSF CWE Pack",
+            kind="compliance",
+            languages=("python", "typescript", "rust"),
+            description="Multi-language secure coding pack.",
+        ),
+        self._make_pack(
+            pack_id="tigerstyle",
+            name="TigerStyle Pack",
+            kind="compliance",
+            languages=("c", "cpp", "go", "rust"),
+            description="Systems compliance pack.",
+        ),
+        self._make_pack(
+            pack_id="blender-mcp",
+            name="Blender MCP Pack",
+            kind="application_mcp",
+            languages=("python",),
+            applications=("blender",),
+        ),
+        self._make_pack(
+            pack_id="chrome-devtools-mcp",
+            name="Chrome DevTools MCP Pack",
+            kind="application_mcp",
+            languages=("javascript", "typescript"),
+            applications=("chrome-devtools",),
+        ),
+        self._make_pack(
+            pack_id="kicad-mcp",
+            name="KiCad MCP Pack",
+            kind="application_mcp",
+            languages=(),
+            applications=("kicad",),
+        ),
+        self._make_pack(
+            pack_id="rust-embedded-mcp",
+            name="Rust Embedded MCP Pack",
+            kind="application_mcp",
+            languages=("rust",),
+            applications=("probe-rs",),
+        ),
+        self._make_pack(
+            pack_id="fintech-domain",
+            name="Fintech Domain Pack",
+            kind="domain",
+            languages=("python",),
+            source="project",
+        ),
+    )
+
+  def test_unfiltered_catalog_returns_live_registries_and_all_installed_packs(
+      self,
+  ) -> None:
+    """Unfiltered catalog mirrors VALID_SCAR_LANGUAGES, VALID_SCAR_FRAMEWORKS, and installed packs."""
+    from lib.reference_manuals import (
+        FRAMEWORK_GUIDE_BY_KEY,
+        POLYGLOT_COMPANION_LANGUAGES,
+        POLYGLOT_GUIDE_BY_LANGUAGE,
+    )
+    from lib.scars.ontology import VALID_SCAR_FRAMEWORKS, VALID_SCAR_LANGUAGES
+    from lib.stack_catalog import build_stack_catalog
+    import lib.stack_detect as stack_detect
+    import scripts.detect_stack as detect_stack_script
+
+    self.assertIs(stack_detect.build_stack_catalog, build_stack_catalog)
+    self.assertIs(detect_stack_script.build_stack_catalog, build_stack_catalog)
+
+    catalog = build_stack_catalog(pack_discoverer=lambda **_: self._sample_packs())
+    self.assertEqual(catalog.selected_languages, ())
+    self.assertEqual(catalog.unknown_languages, ())
+    self.assertEqual(catalog.selected_polyglot_manuals, ())
+
+    expected_langs = sorted(
+        lang for lang in VALID_SCAR_LANGUAGES if lang != "universal"
+    )
+    self.assertEqual([item.id for item in catalog.languages], expected_langs)
+
+    lang_by_id = {item.id: item for item in catalog.languages}
+    self.assertIsNotNone(lang_by_id["python"].polyglot_manual)
+    self.assertTrue(lang_by_id["python"].polyglot_manual.endswith("python.md"))
+    self.assertEqual(
+        lang_by_id["typescript"].companion_languages,
+        POLYGLOT_COMPANION_LANGUAGES["typescript"],
+    )
+    for lang_id, item in lang_by_id.items():
+      if lang_id in POLYGLOT_GUIDE_BY_LANGUAGE:
+        self.assertIsNotNone(item.polyglot_manual)
+      else:
+        self.assertIsNone(item.polyglot_manual)
+
+    self.assertEqual(
+        [item.id for item in catalog.frameworks],
+        sorted(VALID_SCAR_FRAMEWORKS),
+    )
+    fw_by_id = {item.id: item for item in catalog.frameworks}
+    for key in FRAMEWORK_GUIDE_BY_KEY:
+      self.assertIsNotNone(fw_by_id[key].framework_manual)
+    self.assertIsNone(fw_by_id["django"].framework_manual)
+
+    self.assertEqual(
+        [p.id for p in catalog.compliance_packs],
+        ["nist-ssdf", "openssf-cwe", "tigerstyle"],
+    )
+    self.assertEqual(
+        [p.id for p in catalog.application_mcp_packs],
+        ["blender-mcp", "chrome-devtools-mcp", "kicad-mcp", "rust-embedded-mcp"],
+    )
+    self.assertEqual([p.id for p in catalog.domain_packs], ["fintech-domain"])
+
+    payload = catalog.to_dict()
+    self.assertEqual(payload["selected_languages"], [])
+    self.assertEqual(len(payload["languages"]), len(expected_langs))
+    self.assertEqual(len(payload["frameworks"]), len(VALID_SCAR_FRAMEWORKS))
+    text = catalog.format_text()
+    self.assertIn("Stack catalog", text)
+    self.assertIn("Compliance packs:", text)
+    self.assertIn("Application/MCP packs:", text)
+
+  def test_language_filtered_catalog_normalizes_aliases_and_filters_frameworks_and_packs(
+      self,
+  ) -> None:
+    """Filtering by language aliases resolves companions, parent frameworks, and compatible packs."""
+    from lib.stack_catalog import build_stack_catalog
+
+    catalog = build_stack_catalog(
+        languages=("py", "TS", "python"),
+        pack_discoverer=lambda **_: self._sample_packs(),
+    )
+    self.assertEqual(catalog.selected_languages, ("python", "typescript"))
+    self.assertEqual(catalog.unknown_languages, ())
+
+    manual_basenames = [
+        os.path.basename(p) for p in catalog.selected_polyglot_manuals
+    ]
+    self.assertIn("python.md", manual_basenames)
+    self.assertIn("typescript.md", manual_basenames)
+    self.assertIn("javascript.md", manual_basenames)
+
+    fw_ids = {item.id for item in catalog.frameworks}
+    self.assertIn("django", fw_ids)
+    self.assertIn("fastapi", fw_ids)
+    self.assertIn("react", fw_ids)
+    self.assertIn("nextjs", fw_ids)
+    self.assertIn("angular", fw_ids)
+    self.assertIn("tauri", fw_ids)
+    self.assertNotIn("axum", fw_ids)
+    self.assertNotIn("rails", fw_ids)
+    self.assertNotIn("phoenix", fw_ids)
+
+    self.assertEqual(
+        [p.id for p in catalog.compliance_packs],
+        ["nist-ssdf", "openssf-cwe"],
+    )
+    self.assertEqual(
+        [p.id for p in catalog.application_mcp_packs],
+        ["blender-mcp", "chrome-devtools-mcp", "kicad-mcp"],
+    )
+    self.assertEqual([p.id for p in catalog.domain_packs], ["fintech-domain"])
+
+  def test_unknown_writein_language_and_pack_discovery_errors_degrade_safely(
+      self,
+  ) -> None:
+    """Unknown write-in languages keep universal packs; PackValidationError degrades safely."""
+    from lib.packs.manifest import PackValidationError
+    from lib.stack_catalog import build_stack_catalog
+
+    catalog = build_stack_catalog(
+        languages=("cobol",),
+        pack_discoverer=lambda **_: self._sample_packs(),
+    )
+    self.assertEqual(catalog.selected_languages, ("cobol",))
+    self.assertEqual(catalog.unknown_languages, ("cobol",))
+    self.assertEqual(catalog.selected_polyglot_manuals, ())
+    self.assertEqual(catalog.frameworks, ())
+    self.assertEqual([p.id for p in catalog.compliance_packs], ["nist-ssdf"])
+    self.assertEqual(
+        [p.id for p in catalog.application_mcp_packs], ["kicad-mcp"]
+    )
+    self.assertEqual(catalog.domain_packs, ())
+
+    def _broken_discoverer(**_kwargs):
+      raise PackValidationError("corrupt pack.json")
+
+    degraded = build_stack_catalog(
+        languages=("python",),
+        pack_discoverer=_broken_discoverer,
+    )
+    self.assertEqual(degraded.selected_languages, ("python",))
+    self.assertGreater(len(degraded.frameworks), 0)
+    self.assertEqual(degraded.compliance_packs, ())
+    self.assertEqual(degraded.application_mcp_packs, ())
+    self.assertEqual(degraded.domain_packs, ())
+
+  def test_cli_catalog_and_catalog_for_languages_modes_and_validation(
+      self,
+  ) -> None:
+    """DetectStackScript supports --catalog and --catalog-for-languages with strict validation."""
+    import io
+    import json
+    from unittest import mock
+    from lib.stack_detect import DetectStackScript
+
+    with (
+        tempfile.TemporaryDirectory() as non_git_dir,
+        tempfile.TemporaryDirectory() as fake_home,
+    ):
+      with mock.patch.dict(os.environ, {"HOME": fake_home}, clear=False):
+        # Unfiltered --catalog --json works even in a non-git directory
+        out_all = io.StringIO()
+        err_all = io.StringIO()
+        rc_all = DetectStackScript().execute(
+            ["--repo-root", non_git_dir, "--catalog", "--json"],
+            stdout=out_all,
+            stderr=err_all,
+        )
+        self.assertEqual(rc_all, 0, err_all.getvalue())
+        all_payload = json.loads(out_all.getvalue())
+        self.assertEqual(all_payload["selected_languages"], [])
+        self.assertIn("python", [item["id"] for item in all_payload["languages"]])
+        self.assertIn("react", [item["id"] for item in all_payload["frameworks"]])
+        self.assertIn(
+            "nist-ssdf",
+            [pack["id"] for pack in all_payload["compliance_packs"]],
+        )
+        self.assertIn(
+            "tigerstyle",
+            [pack["id"] for pack in all_payload["compliance_packs"]],
+        )
+        self.assertIn(
+            "blender-mcp",
+            [pack["id"] for pack in all_payload["application_mcp_packs"]],
+        )
+
+        # Unfiltered --catalog text mode
+        out_txt = io.StringIO()
+        err_txt = io.StringIO()
+        rc_txt = DetectStackScript().execute(
+            ["--repo-root", non_git_dir, "--catalog"],
+            stdout=out_txt,
+            stderr=err_txt,
+        )
+        self.assertEqual(rc_txt, 0, err_txt.getvalue())
+        text = out_txt.getvalue()
+        self.assertIn("Stack catalog (all supported stacks):", text)
+        self.assertIn("Supported languages", text)
+        self.assertIn("Compliance packs:", text)
+
+        # Language-filtered --catalog-for-languages python,typescript --json
+        out_flt = io.StringIO()
+        err_flt = io.StringIO()
+        rc_flt = DetectStackScript().execute(
+            [
+                "--repo-root",
+                non_git_dir,
+                "--catalog-for-languages",
+                "python, typescript",
+                "--json",
+            ],
+            stdout=out_flt,
+            stderr=err_flt,
+        )
+        self.assertEqual(rc_flt, 0, err_flt.getvalue())
+        flt_payload = json.loads(out_flt.getvalue())
+        self.assertEqual(
+            flt_payload["selected_languages"], ["python", "typescript"]
+        )
+        fw_ids = {item["id"] for item in flt_payload["frameworks"]}
+        self.assertIn("django", fw_ids)
+        self.assertIn("react", fw_ids)
+        self.assertNotIn("axum", fw_ids)
+        comp_ids = {pack["id"] for pack in flt_payload["compliance_packs"]}
+        self.assertIn("nist-ssdf", comp_ids)
+        self.assertIn("openssf-cwe", comp_ids)
+        self.assertNotIn("tigerstyle", comp_ids)
+        mcp_ids = {pack["id"] for pack in flt_payload["application_mcp_packs"]}
+        self.assertIn("blender-mcp", mcp_ids)
+        self.assertIn("playwright-mcp", mcp_ids)
+        self.assertIn("chrome-devtools-mcp", mcp_ids)
+        manual_names = [
+            os.path.basename(p)
+            for p in flt_payload["selected_polyglot_manuals"]
+        ]
+        self.assertIn("python.md", manual_names)
+        self.assertIn("typescript.md", manual_names)
+        self.assertIn("javascript.md", manual_names)
+
+        # Invalid catalog flag combinations fail fast
+        missing_dir = os.path.join(non_git_dir, "missing-subdir")
+        for bad_args, expected_token in (
+            (["--catalog-for-languages", ""], "--catalog-for-languages"),
+            (["--catalog-for-languages", " , , "], "--catalog-for-languages"),
+            (
+                ["--catalog", "--catalog-for-languages", "python"],
+                "--catalog",
+            ),
+            (["--catalog", "--repo-root", ""], "--repo-root"),
+            (["--catalog", "--repo-root", missing_dir], "does not exist"),
+        ):
+          out_bad = io.StringIO()
+          err_bad = io.StringIO()
+          rc_bad = DetectStackScript().execute(
+              bad_args, stdout=out_bad, stderr=err_bad
+          )
+          self.assertNotEqual(rc_bad, 0)
+          self.assertIn(expected_token, err_bad.getvalue())
+
+  def test_target15_greenfield_wizard_documentation_contract(self) -> None:
+    """02_archaeology_and_planning.md and docs/usage.md document the greenfield wizard (GH-860)."""
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    arch_path = os.path.join(
+        repo_root, "skills/makeflow/references/02_archaeology_and_planning.md"
+    )
+    usage_path = os.path.join(repo_root, "docs/usage.md")
+
+    with open(arch_path, "r", encoding="utf-8") as fh:
+      arch_doc = fh.read()
+    with open(usage_path, "r", encoding="utf-8") as fh:
+      usage_doc = fh.read()
+
+    self.assertLess(arch_doc.index("### 1.1 "), arch_doc.index("### 1.2 "))
+    self.assertLess(arch_doc.index("### 1.2 "), arch_doc.index("### 1.3 "))
+
+    for token in (
+        "is_greenfield",
+        "unrecognized_extensions",
+        "--catalog --json",
+        "--catalog-for-languages",
+        "CATALOG=1",
+        "CATALOG_LANGUAGES=",
+        "<plugin_root>/scripts/detect_stack.py",
+        "Round 1",
+        "Round 2",
+        "Round 3",
+        "is_multi_select",
+        "SCAR-HCI-0008",
+        "numbered checklist",
+        "15_archaeology_receipt.json",
+        "ticket_packs.json",
+        "SCAR-ARCH-0008",
+        "SCAR-TEST-0008",
+        "15_ci_and_test_harness_engineering.md",
+        "Section 3",
+        "Target 30",
+    ):
+      self.assertIn(token, arch_doc, f"02_archaeology_and_planning.md missing {token!r}")
+
+    for token in (
+        "is_greenfield",
+        "--catalog",
+        "CATALOG=1",
+        "CATALOG_LANGUAGES=",
+        "greenfield",
+    ):
+      self.assertIn(token, usage_doc, f"docs/usage.md missing {token!r}")
+
+  def test_bare_string_and_bytes_languages_raise_type_error(self) -> None:
+    """Passing a bare str or bytes to build_stack_catalog raises TypeError (GH-860, NBO-4)."""
+    from lib.stack_catalog import build_stack_catalog
+
+    for bad_input in ("python", "python,typescript", b"python"):
+      with self.assertRaises(TypeError) as ctx:
+        build_stack_catalog(
+            bad_input,  # type: ignore[arg-type]
+            pack_discoverer=lambda **_: (),
+        )
+      self.assertIn("iterable", str(ctx.exception).lower())
+
+  def test_state_makefile_detect_stack_supports_catalog_flags_safely_without_new_exports(
+      self,
+  ) -> None:
+    """State Makefile detect-stack supports CATALOG and CATALOG_LANGUAGES safely (GH-860, NBO-1)."""
+    import json
+    from lib.gates.state_makefile import generate_state_makefile
+
+    with (
+        tempfile.TemporaryDirectory() as tmp_dir,
+        tempfile.TemporaryDirectory() as fake_home,
+    ):
+      mk_text = generate_state_makefile(tmp_dir)
+      self.assertIn("CATALOG ?=\n", mk_text)
+      self.assertIn("CATALOG_LANGUAGES ?=\n", mk_text)
+
+      exported = set()
+      for line in mk_text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("export "):
+          exported.update(stripped[len("export "):].split())
+      self.assertNotIn("CATALOG", exported)
+      self.assertNotIn("CATALOG_LANGUAGES", exported)
+      self.assertEqual(len(exported), 20)
+
+      mk_path = os.path.join(tmp_dir, "state.mk")
+      with open(mk_path, "w", encoding="utf-8") as fh:
+        fh.write(mk_text)
+
+      child_env = {
+          k: v
+          for k, v in os.environ.items()
+          if k
+          not in (
+              "MAKELEVEL",
+              "MAKEFLAGS",
+              "MFLAGS",
+              "GNUMAKEFLAGS",
+              "MAKEOVERRIDES",
+          )
+      }
+      child_env["HOME"] = fake_home
+
+      # Unfiltered CATALOG=1 JSON=1
+      proc_all = subprocess.run(
+          [
+              "make",
+              "--no-print-directory",
+              "-f",
+              mk_path,
+              "detect-stack",
+              "CATALOG=1",
+              "JSON=1",
+          ],
+          cwd=tmp_dir,
+          env=child_env,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(proc_all.returncode, 0, proc_all.stderr)
+      all_payload = json.loads(proc_all.stdout)
+      self.assertEqual(all_payload["selected_languages"], [])
+      self.assertIn("python", [item["id"] for item in all_payload["languages"]])
+      self.assertIn(
+          "nist-ssdf",
+          [pack["id"] for pack in all_payload["compliance_packs"]],
+      )
+
+      # Language-filtered CATALOG_LANGUAGES=python,typescript JSON=1
+      proc_flt = subprocess.run(
+          [
+              "make",
+              "--no-print-directory",
+              "-f",
+              mk_path,
+              "detect-stack",
+              "CATALOG_LANGUAGES=python,typescript",
+              "JSON=1",
+          ],
+          cwd=tmp_dir,
+          env=child_env,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(proc_flt.returncode, 0, proc_flt.stderr)
+      flt_payload = json.loads(proc_flt.stdout)
+      self.assertEqual(
+          flt_payload["selected_languages"], ["python", "typescript"]
+      )
+      fw_ids = {item["id"] for item in flt_payload["frameworks"]}
+      self.assertIn("django", fw_ids)
+      self.assertIn("react", fw_ids)
+      self.assertNotIn("axum", fw_ids)
+      comp_ids = {pack["id"] for pack in flt_payload["compliance_packs"]}
+      self.assertIn("nist-ssdf", comp_ids)
+      self.assertNotIn("tigerstyle", comp_ids)
+
+      # Combining CATALOG=1 and CATALOG_LANGUAGES fails fast
+      proc_conflict = subprocess.run(
+          [
+              "make",
+              "--no-print-directory",
+              "-f",
+              mk_path,
+              "detect-stack",
+              "CATALOG=1",
+              "CATALOG_LANGUAGES=python",
+              "JSON=1",
+          ],
+          cwd=tmp_dir,
+          env=child_env,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertNotEqual(proc_conflict.returncode, 0)
+      self.assertIn("--catalog", proc_conflict.stderr)
+
+      # Shell metacharacters in CATALOG_LANGUAGES stay safely single-quoted
+      pwned_path = os.path.join(tmp_dir, "pwned")
+      proc_meta = subprocess.run(
+          [
+              "make",
+              "--no-print-directory",
+              "-f",
+              mk_path,
+              "detect-stack",
+              "CATALOG_LANGUAGES=python';touch pwned;'",
+              "JSON=1",
+          ],
+          cwd=tmp_dir,
+          env=child_env,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(proc_meta.returncode, 0, proc_meta.stderr)
+      self.assertFalse(os.path.exists(pwned_path))
+      meta_payload = json.loads(proc_meta.stdout)
+      self.assertEqual(
+          meta_payload["unknown_languages"], ["python';touch pwned;'"]
+      )
+
+
 if __name__ == "__main__":
   unittest.main()
