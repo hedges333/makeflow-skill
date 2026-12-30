@@ -199,16 +199,18 @@ def _build_t50_continue_reason() -> str:
       ),
       rejected=(
           "Yielding a plain-text Target 50 commit approval prompt instead of"
-          " presenting the structured ask_question choice for continuing"
-          " without autopilot versus continuing to make finish with"
-          " Post-Commit Autopilot (SCAR-HCI-0008)."
+          " presenting the structured three-option ask_question choice"
+          " (standard pause gates without autopilot, Post-Commit Autopilot to"
+          " make finish, or pausing in chat first for /compact or /model)"
+          " (SCAR-HCI-0008)."
       ),
       reflex=(
           "Include git status --short, diff stat, full"
           " .workflow/state/50_commit_msg.txt, and a file:// link in chat"
-          " content, then call ask_question with two options: approve commit"
-          " and continue to the next stage without autopilot, or approve commit"
-          " and continue to make finish with Post-Commit Autopilot."
+          " content, then call ask_question with three options: commit and"
+          " continue with standard pause gates (without autopilot), commit and"
+          " continue to make finish with Post-Commit Autopilot, or pause in"
+          " chat first (to run /compact or switch /model)."
       ),
   )
   return f"{STOP_HOOK_SYSTEM_MARKER} {buf.getvalue().strip()}"

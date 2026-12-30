@@ -34,8 +34,10 @@ Attributes:
 Returns True when ``tool_call`` is a structured Target 50 commit/autopilot picker.
 
 Requires ``ask_question`` (or OpenCode ``question``) with at least two options
-explicitly presenting both continuation without autopilot and continuation
-with Post-Commit Autopilot, while excluding unrelated Makeflow pickers.
+explicitly presenting both continuation without autopilot (standard pause
+gates) and continuation with Post-Commit Autopilot, optionally alongside a
+third pause-in-chat option for ``/compact`` or ``/model`` (GH-868), while
+excluding unrelated Makeflow pickers.
 
 Args:
   tool_call: Serialized tool call mapping from hook payload or transcript.
@@ -68,9 +70,11 @@ Returns:
 Classifies a Target 50 ``ask_question`` answer fail-closed.
 
 Rejects empty replies, questions, informational or inspection requests,
-revision directives, and mid-sentence negations outside explicit
-``without/no autopilot`` clauses. Requires explicit affirmative approval or
-continuation verbs rather than bare topic nouns.
+revision directives, pause-in-chat choices for ``/compact`` or ``/model``
+(GH-868), and mid-sentence negations outside explicit ``without/no autopilot``
+clauses. Requires explicit affirmative approval or continuation verbs rather
+than bare topic nouns, while preserving ``standard pause gates`` Option 1
+wording.
 
 Args:
   answer_text: Extracted operator answer string.
@@ -79,7 +83,8 @@ Returns:
   ``"approved_autopilot"`` when the answer unambiguously authorizes committing
   with Post-Commit Autopilot, ``"approved_no_autopilot"`` when it
   unambiguously approves committing without autopilot, or ``"declined"`` for
-  declines, revision requests, questions, empty text, or ambiguous replies.
+  pause-in-chat choices, declines, revision requests, questions, empty text,
+  or ambiguous replies.
 
 ### `find_latest_t50_commit_prompt_decision(steps: Sequence[Mapping[str, Any]], *, last_t50_entry_pos: int = -1, entry_step_idx: int = -1, transcript_path: str = '') -> T50CommitPromptDecision`
 

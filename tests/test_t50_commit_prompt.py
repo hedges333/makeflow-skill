@@ -1365,17 +1365,24 @@ class TestT50StopHookAndDocsContract(unittest.TestCase):
   def test_docs_scars_rules_and_skill_document_t50_ask_question_within_budgets(
       self,
   ) -> None:
-    """GH-857 / SCAR-PROC-0159: Manuals, scars, rules, SKILL.md, and docs/usage.md document T50 ask_question."""
+    """GH-857 / GH-868 / SCAR-PROC-0159: Manuals, scars, rules, adapters, SKILL.md, and docs/usage.md document 3-option T50 ask_question."""
     checks = {
         "skills/makeflow/references/05_pre_commit_hygiene.md": (
             "ask_question",
             "without autopilot",
             "arm-autopilot",
+            "Pause in chat",
+            "/compact",
+            "/model",
+            "Commit approved with autopilot to make finish",
+            "Commit approved",
         ),
         "skills/makeflow/references/scars/process.md": (
             "SCAR-PROC-0161",
             "T50",
             "commit-and-autopilot",
+            "/compact",
+            "/model",
         ),
         "skills/makeflow/references/scars/tooling_and_hci.md": (
             "SCAR-HCI-0008",
@@ -1385,15 +1392,42 @@ class TestT50StopHookAndDocsContract(unittest.TestCase):
             "SCAR-PROC-0161",
             "Target 50",
             "ask_question",
+            "/compact",
+            "/model",
+            "Commit approved with autopilot to make finish",
         ),
         "skills/makeflow/SKILL.md": (
             "ask_question",
             "arm-autopilot",
+            "/compact",
+            "/model",
+            "Commit approved with autopilot to make finish",
         ),
         "docs/usage.md": (
             "ask_question",
             "without autopilot",
             "arm-autopilot",
+            "/compact",
+            "/model",
+            "Commit approved with autopilot to make finish",
+        ),
+        "adapters/opencode/AGENTS.md": (
+            "SCAR-PROC-0161",
+            "/compact",
+            "/model",
+            "Commit approved with autopilot to make finish",
+        ),
+        "adapters/chatgpt/instructions.md": (
+            "SCAR-PROC-0161",
+            "/compact",
+            "/model",
+            "Commit approved with autopilot to make finish",
+        ),
+        "adapters/grok/AGENTS.md": (
+            "SCAR-PROC-0161",
+            "/compact",
+            "/model",
+            "Commit approved with autopilot to make finish",
         ),
     }
     for rel, tokens in checks.items():
@@ -1824,6 +1858,691 @@ class TestRound1CriticBlockerAndNboRemediations(unittest.TestCase):
             "transcriptPath": tr_path,
         })
         self.assertEqual(res_other["decision"], "allow", res_other)
+
+
+def _t50_three_option_ask_args(
+    question: str = "How would you like to proceed with Target 50 commit?",
+) -> dict:
+  """Builds the canonical three-option Target 50 commit/autopilot/pause picker."""
+  return {
+      "questions": [
+          {
+              "question": question,
+              "options": [
+                  "Commit and continue with standard pause gates (T60 / T75).",
+                  "Commit and continue with Post-Commit Autopilot (T50 -> T90).",
+                  "Pause in chat first (to run /compact or switch /model).",
+              ],
+          }
+      ]
+  }
+
+
+class TestT50PauseOptionThreeFlow(unittest.TestCase):
+  """GH-868: Three-option Target 50 picker, Option 3 pause classification, Stop hook, and recovery."""
+
+  def test_three_option_picker_matching_and_option3_fail_closed_classification(
+      self,
+  ) -> None:
+    """GH-868 Slice 1: Accepts 3-option T50 pickers and classifies Option 3 fail-closed across formats."""
+    from lib.guards.t50_commit_prompt import (
+        classify_t50_commit_answer,
+        find_latest_t50_commit_prompt_decision,
+        is_t50_commit_autopilot_ask_question_call,
+    )
+
+    for tool_name in ("ask_question", "question", "AskUserQuestion"):
+      with self.subTest(tool_name=tool_name):
+        self.assertTrue(
+            is_t50_commit_autopilot_ask_question_call({
+                "name": tool_name,
+                "args": _t50_three_option_ask_args(),
+            })
+        )
+
+    opencode_three_opt = {
+        "name": "question",
+        "args": {
+            "questions": [
+                {
+                    "question": "How would you like to proceed with Target 50 commit?",
+                    "options": [
+                        {
+                            "label": "Standard pause gates",
+                            "description": "Commit and continue with standard pause gates (T60 / T75).",
+                        },
+                        {
+                            "label": "Post-Commit Autopilot",
+                            "description": "Commit and continue with Post-Commit Autopilot (T50 -> T90).",
+                        },
+                        {
+                            "label": "Pause in chat first",
+                            "description": "Pause in chat first (to run /compact or switch /model).",
+                        },
+                    ],
+                }
+            ]
+        },
+    }
+    self.assertTrue(is_t50_commit_autopilot_ask_question_call(opencode_three_opt))
+
+    # Option 3 wording mentioning autopilot/continue must never count as a valid autopilot option
+    deceptive_two_opt = {
+        "name": "ask_question",
+        "args": {
+            "questions": [
+                {
+                    "question": "How would you like to proceed with Target 50 commit?",
+                    "options": [
+                        "Commit and continue with standard pause gates (T60 / T75).",
+                        "Pause in chat first to run /compact or switch /model before continuing with autopilot.",
+                    ],
+                }
+            ]
+        },
+    }
+    self.assertFalse(is_t50_commit_autopilot_ask_question_call(deceptive_two_opt))
+
+    # Option 1 ("standard pause gates") and Option 2 keep exact approval polarity
+    self.assertEqual(
+        classify_t50_commit_answer(
+            "Commit and continue with standard pause gates (T60 / T75)."
+        ),
+        "approved_no_autopilot",
+    )
+    self.assertEqual(
+        classify_t50_commit_answer(
+            "Commit and continue with Post-Commit Autopilot (T50 -> T90)."
+        ),
+        "approved_autopilot",
+    )
+
+    # Option 3 pause, /compact, /model, and mixed wordings must fail closed as declined
+    for pause_answer in (
+        "Pause in chat first (to run /compact or switch /model).",
+        "Pause in chat",
+        "Pause first",
+        "Pausing before commit",
+        "/compact",
+        "/model",
+        "Run /compact or switch /model first",
+        "Switch /model before continuing",
+        "Pause in chat first to run /compact or switch /model before continuing with autopilot.",
+        "Approve commit after I /compact and switch models",
+        "Continue with autopilot after /model switch",
+        "Downgrade model before committing",
+    ):
+      with self.subTest(pause_answer=pause_answer):
+        self.assertEqual(classify_t50_commit_answer(pause_answer), "declined")
+
+    # Multi-format Option 3 response extraction (Antigravity GENERIC, OpenCode "Q"="A", USER_INPUT)
+    format_cases = (
+        (
+            "antigravity_generic",
+            {
+                "step_index": 5,
+                "type": "GENERIC",
+                "content": "A1: Pause in chat first (to run /compact or switch /model).",
+            },
+        ),
+        (
+            "opencode_qa_pair",
+            {
+                "step_index": 5,
+                "type": "TOOL_RESULT",
+                "content": (
+                    '"How would you like to proceed with Target 50 commit?"='
+                    '"Pause in chat first (to run /compact or switch /model)."'
+                ),
+            },
+        ),
+        (
+            "user_input_reply",
+            {
+                "step_index": 5,
+                "type": "USER_INPUT",
+                "content": "Pause in chat first (to run /compact or switch /model).",
+            },
+        ),
+    )
+    for label, resp_step in format_cases:
+      with self.subTest(format=label):
+        steps = [
+            {"step_index": 1, "type": "USER_INPUT", "content": "Review approved"},
+            {
+                "step_index": 2,
+                "type": "PLANNER_RESPONSE",
+                "content": "Entering T50",
+                "tool_calls": [
+                    {
+                        "name": "run_command",
+                        "args": {
+                            "CommandLine": (
+                                "make -f .workflow/state/Makefile commit APPROVED=1"
+                            )
+                        },
+                    }
+                ],
+            },
+            {"step_index": 3, "type": "GENERIC", "content": "SUCCESS: T45 -> T50"},
+            {
+                "step_index": 4,
+                "type": "PLANNER_RESPONSE",
+                "content": "Commit proposal ready with 50_commit_msg.txt.",
+                "tool_calls": [
+                    {
+                        "name": "ask_question",
+                        "args": _t50_three_option_ask_args(),
+                    }
+                ],
+            },
+            resp_step,
+        ]
+        dec = find_latest_t50_commit_prompt_decision(steps, last_t50_entry_pos=1)
+        self.assertEqual(dec.status, "declined", dec)
+        self.assertEqual(dec.response_pos, 4, dec)
+
+  def test_stop_hook_allows_option3_pause_reply_and_reflex_lists_three_options(
+      self,
+  ) -> None:
+    """GH-868 Slice 2: Stop hook allows Option 3 pause reply printing autopilot phrase and lists 3 options on plain-text continue."""
+    from lib.guards.stop_guard import evaluate_stop_hook
+
+    stop_helper = TestT50StopHookAndDocsContract()
+
+    # 1. Option 3 completed answer followed by agent pause reply printing exact continuation phrase must allow
+    resp_formats = (
+        (
+            "antigravity_generic",
+            {
+                "step_index": 5,
+                "type": "GENERIC",
+                "content": "A1: Pause in chat first (to run /compact or switch /model).",
+            },
+        ),
+        (
+            "opencode_qa_pair",
+            {
+                "step_index": 5,
+                "type": "TOOL_RESULT",
+                "content": (
+                    '"How would you like to proceed with Target 50 commit?"='
+                    '"Pause in chat first (to run /compact or switch /model)."'
+                ),
+            },
+        ),
+        (
+            "user_input_reply",
+            {
+                "step_index": 5,
+                "type": "USER_INPUT",
+                "content": "Pause in chat first (to run /compact or switch /model).",
+            },
+        ),
+    )
+    for label, resp_step in resp_formats:
+      with self.subTest(format=label), tempfile.TemporaryDirectory() as ws_dir:
+        _, tr_path = stop_helper._make_t50_stop_workspace(ws_dir)
+        with open(tr_path, "a", encoding="utf-8") as fh:
+          fh.write(
+              json.dumps({
+                  "step_index": 4,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Commit proposal ready with `.workflow/state/50_commit_msg.txt`.",
+                  "tool_calls": [
+                      {
+                          "name": "ask_question",
+                          "args": _t50_three_option_ask_args(),
+                      }
+                  ],
+              })
+              + "\n"
+          )
+          fh.write(json.dumps(resp_step) + "\n")
+          fh.write(
+              json.dumps({
+                  "step_index": 6,
+                  "type": "PLANNER_RESPONSE",
+                  "content": (
+                      "Paused in chat at Target 50 before committing. Run `/compact` or"
+                      " switch `/model` now. When ready, reply with:\n"
+                      "- `Commit approved with autopilot to make finish` (Post-Commit Autopilot)\n"
+                      "- `Commit approved` (standard pause gates without autopilot)"
+                  ),
+                  "tool_calls": [],
+              })
+              + "\n"
+          )
+        res = evaluate_stop_hook({
+            "terminationReason": "NO_TOOL_CALL",
+            "fullyIdle": True,
+            "continuationActive": False,
+            "workspacePaths": [ws_dir],
+            "transcriptPath": tr_path,
+        })
+        self.assertEqual(res["decision"], "allow", res)
+
+    # 2. Plain-text Target 50 prompt without ask_question must instruct calling ask_question with three options
+    with tempfile.TemporaryDirectory() as ws_plain:
+      _, tr_path = stop_helper._make_t50_stop_workspace(ws_plain)
+      with open(tr_path, "a", encoding="utf-8") as fh:
+        fh.write(
+            json.dumps({
+                "step_index": 4,
+                "type": "PLANNER_RESPONSE",
+                "content": (
+                    "Target 50 commit proposal ready. Review `.workflow/state/50_commit_msg.txt`"
+                    " and reply to approve the commit or enable Post-Commit Autopilot."
+                ),
+                "tool_calls": [],
+            })
+            + "\n"
+        )
+      res_plain = evaluate_stop_hook({
+          "terminationReason": "NO_TOOL_CALL",
+          "fullyIdle": True,
+          "continuationActive": False,
+          "workspacePaths": [ws_plain],
+          "transcriptPath": tr_path,
+      })
+      self.assertEqual(res_plain["decision"], "continue", res_plain)
+      reason = res_plain.get("reason", "")
+      self.assertIn("three options", reason)
+      self.assertIn("pausing in chat", reason)
+      self.assertIn("/compact", reason)
+      self.assertIn("/model", reason)
+
+  def test_option3_pause_blocks_actions_and_plain_chat_recovery_supersedes_with_compaction(
+      self,
+  ) -> None:
+    """GH-868 Slice 3: Option 3 blocks commit/autopilot; later plain-chat reply (with /compact CHECKPOINT) cleanly recovers."""
+    import io
+    from lib.gates.workflow_gates import WorkflowGatesScript
+    from lib.guards.pre_tool_guard import evaluate_tool_call
+    from lib.guards.turn_boundary import (
+        evaluate_advance_target_turn_boundary,
+        evaluate_command_turn_boundary,
+        has_verified_t50_ask_question_commit_approval,
+        is_verified_autopilot_armed,
+        verify_human_autopilot_authorization,
+    )
+
+    flow_helper = TestT50PostAnswerCommitAndAutopilotFlow()
+    option3_variants = (
+        (
+            "antigravity_generic",
+            {
+                "step_index": 5,
+                "type": "GENERIC",
+                "content": (
+                    "A1: Pause in chat first (to run /compact or switch /model)."
+                ),
+            },
+        ),
+        (
+            "opencode_tool_result",
+            {
+                "step_index": 5,
+                "type": "TOOL_RESULT",
+                "content": (
+                    '"How would you like to proceed with Target 50 commit?"='
+                    '"Pause in chat first (to run /compact or switch /model)."'
+                ),
+            },
+        ),
+        (
+            "user_input_answer",
+            {
+                "step_index": 5,
+                "type": "USER_INPUT",
+                "content": "Pause in chat first (to run /compact or switch /model).",
+            },
+        ),
+    )
+
+    for label, opt3_step in option3_variants:
+      # Path A: Option 3 alone fails closed; subsequent plain-chat autopilot phrase (after CHECKPOINT) arms and allows commit
+      with (
+          self.subTest(path="autopilot_recovery", variant=label),
+          tempfile.TemporaryDirectory() as ws_dir,
+      ):
+        state_dir, tr_path = flow_helper._setup_t50_repo(ws_dir, with_review=True)
+        with open(tr_path, "a", encoding="utf-8") as fh:
+          fh.write(
+              json.dumps({
+                  "step_index": 4,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Commit proposal ready with `.workflow/state/50_commit_msg.txt`.",
+                  "tool_calls": [
+                      {
+                          "name": "ask_question",
+                          "args": _t50_three_option_ask_args(),
+                      }
+                  ],
+              })
+              + "\n"
+          )
+          fh.write(json.dumps(opt3_step) + "\n")
+          fh.write(
+              json.dumps({
+                  "step_index": 6,
+                  "type": "PLANNER_RESPONSE",
+                  "content": (
+                      "Paused in chat. Run /compact or switch /model, then reply"
+                      ' "Commit approved with autopilot to make finish" or'
+                      ' "Commit approved".'
+                  ),
+                  "tool_calls": [],
+              })
+              + "\n"
+          )
+
+        # Option 3 alone MUST block arm-autopilot, git commit, and T50 -> T60
+        out, err = io.StringIO(), io.StringIO()
+        rc_opt3 = WorkflowGatesScript().execute(
+            args=[
+                "--repo-root",
+                ws_dir,
+                "arm-autopilot",
+                "--transcript",
+                tr_path,
+            ],
+            stdout=out,
+            stderr=err,
+        )
+        self.assertEqual(rc_opt3, 2, out.getvalue() + err.getvalue())
+        self.assertIn("PROC-0102", err.getvalue())
+        self.assertFalse(is_verified_autopilot_armed(state_dir, tr_path))
+        self.assertFalse(
+            has_verified_t50_ask_question_commit_approval(state_dir, tr_path)
+        )
+
+        res_commit_blocked = evaluate_tool_call({
+            "toolCall": {
+                "name": "run_command",
+                "args": {
+                    "CommandLine": (
+                        "git commit -F .workflow/state/50_commit_msg.txt"
+                    )
+                },
+            },
+            "workspacePaths": [ws_dir],
+            "transcriptPath": tr_path,
+        })
+        self.assertEqual(res_commit_blocked["decision"], "deny", res_commit_blocked)
+        self.assertIn("SCAR-PROC-0102", res_commit_blocked.get("reason", ""))
+
+        ok_exit, reason_exit = evaluate_advance_target_turn_boundary(
+            "T50", "T60", tr_path, state_dir=state_dir
+        )
+        self.assertFalse(ok_exit)
+        self.assertIn("SCAR-PROC-0102", reason_exit)
+
+        # Operator runs /compact (CHECKPOINT) and replies with exact autopilot continuation phrase
+        with open(tr_path, "a", encoding="utf-8") as fh:
+          fh.write(
+              json.dumps({
+                  "step_index": 7,
+                  "type": "CHECKPOINT",
+                  "content": "Compacted conversation at Target 50.",
+              })
+              + "\n"
+          )
+          fh.write(
+              json.dumps({
+                  "step_index": 8,
+                  "type": "USER_INPUT",
+                  "content": "Commit approved with autopilot to make finish",
+              })
+              + "\n"
+          )
+
+        ok_auth, auth_reason, auth_step, _ = verify_human_autopilot_authorization(
+            state_dir, transcript_path=tr_path
+        )
+        self.assertTrue(ok_auth, auth_reason)
+        self.assertEqual(auth_step, 8)
+
+        out2, err2 = io.StringIO(), io.StringIO()
+        rc_arm = WorkflowGatesScript().execute(
+            args=[
+                "--repo-root",
+                ws_dir,
+                "arm-autopilot",
+                "--transcript",
+                tr_path,
+            ],
+            stdout=out2,
+            stderr=err2,
+        )
+        self.assertEqual(rc_arm, 0, err2.getvalue())
+        self.assertTrue(is_verified_autopilot_armed(state_dir, tr_path))
+
+        res_commit_auto = evaluate_tool_call({
+            "toolCall": {
+                "name": "run_command",
+                "args": {
+                    "CommandLine": (
+                        "git commit -F .workflow/state/50_commit_msg.txt"
+                    )
+                },
+            },
+            "workspacePaths": [ws_dir],
+            "transcriptPath": tr_path,
+        })
+        self.assertEqual(res_commit_auto["decision"], "allow", res_commit_auto)
+
+        ok_exit_auto, reason_exit_auto = evaluate_advance_target_turn_boundary(
+            "T50", "T60", tr_path, state_dir=state_dir
+        )
+        self.assertTrue(ok_exit_auto, reason_exit_auto)
+
+      # Path B: Option 3 + CHECKPOINT + plain-chat "Commit approved" recovers standard pause gates (no autopilot)
+      with (
+          self.subTest(path="standard_gates_recovery", variant=label),
+          tempfile.TemporaryDirectory() as ws_std,
+      ):
+        state_dir, tr_path = flow_helper._setup_t50_repo(ws_std, with_review=True)
+        with open(tr_path, "a", encoding="utf-8") as fh:
+          fh.write(
+              json.dumps({
+                  "step_index": 4,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Commit proposal ready with `.workflow/state/50_commit_msg.txt`.",
+                  "tool_calls": [
+                      {
+                          "name": "ask_question",
+                          "args": _t50_three_option_ask_args(),
+                      }
+                  ],
+              })
+              + "\n"
+          )
+          fh.write(json.dumps(opt3_step) + "\n")
+          fh.write(
+              json.dumps({
+                  "step_index": 6,
+                  "type": "PLANNER_RESPONSE",
+                  "content": (
+                      "Paused in chat. Reply 'Commit approved with autopilot to"
+                      " make finish' or 'Commit approved'."
+                  ),
+                  "tool_calls": [],
+              })
+              + "\n"
+          )
+          fh.write(
+              json.dumps({
+                  "step_index": 7,
+                  "type": "CHECKPOINT",
+                  "content": "Compacted conversation at Target 50.",
+              })
+              + "\n"
+          )
+          fh.write(
+              json.dumps({
+                  "step_index": 8,
+                  "type": "USER_INPUT",
+                  "content": "Commit approved",
+              })
+              + "\n"
+          )
+
+        # arm-autopilot MUST stay blocked on plain "Commit approved"
+        out_std, err_std = io.StringIO(), io.StringIO()
+        rc_std_arm = WorkflowGatesScript().execute(
+            args=[
+                "--repo-root",
+                ws_std,
+                "arm-autopilot",
+                "--transcript",
+                tr_path,
+            ],
+            stdout=out_std,
+            stderr=err_std,
+        )
+        self.assertEqual(rc_std_arm, 2, out_std.getvalue() + err_std.getvalue())
+        self.assertIn("PROC-0102", err_std.getvalue())
+        self.assertFalse(is_verified_autopilot_armed(state_dir, tr_path))
+
+        # Turn boundary and PreToolUse MUST supersede Option 3 decline for standard-gate commit
+        ok_cmd, reason_cmd = evaluate_command_turn_boundary(
+            "T50", tr_path, state_dir=state_dir
+        )
+        self.assertTrue(ok_cmd, reason_cmd)
+
+        res_commit_std = evaluate_tool_call({
+            "toolCall": {
+                "name": "run_command",
+                "args": {
+                    "CommandLine": (
+                        "git commit -F .workflow/state/50_commit_msg.txt"
+                    )
+                },
+            },
+            "workspacePaths": [ws_std],
+            "transcriptPath": tr_path,
+        })
+        self.assertEqual(res_commit_std["decision"], "force_ask", res_commit_std)
+
+        ok_exit_std, reason_exit_std = evaluate_advance_target_turn_boundary(
+            "T50", "T60", tr_path, state_dir=state_dir
+        )
+        self.assertTrue(ok_exit_std, reason_exit_std)
+
+  def test_round1_blocker1_and_blocker2_branch_isolated_option3_falsification(
+      self,
+  ) -> None:
+    """GH-868 Round 1 BLOCKER-1/2 & NBO-2: Falsifies each Option 3 decline branch in isolation."""
+    from lib.guards.t50_commit_prompt import (
+        classify_t50_commit_answer,
+        is_t50_commit_autopilot_ask_question_call,
+    )
+
+    def _picker_with_option2(opt2: str) -> dict:
+      return {
+          "name": "ask_question",
+          "args": {
+              "questions": [
+                  {
+                      "question": "How would you like to proceed with Target 50 commit?",
+                      "options": [
+                          "Commit and continue with standard pause gates (T60 / T75).",
+                          opt2,
+                      ],
+                  }
+              ]
+          },
+      }
+
+    # Branch 1 (pause/paused/pauses/pausing) isolated with affirmative verb + autopilot, no /compact or /model
+    for ans in (
+        "Pause in chat before continuing with autopilot",
+        "Pause first before proceeding",
+        "Pauses in chat before continuing with autopilot",
+        "Pausing in chat before continuing",
+    ):
+      with self.subTest(branch="pause", answer=ans):
+        self.assertEqual(classify_t50_commit_answer(ans), "declined")
+    for deceptive in (
+        "Pause in chat before continuing with autopilot",
+        "Pauses in chat before continuing with autopilot",
+    ):
+      with self.subTest(branch="pause_option", option=deceptive):
+        self.assertFalse(
+            is_t50_commit_autopilot_ask_question_call(_picker_with_option2(deceptive))
+        )
+
+    # Branch 2 (compact/compacting/compaction) isolated with affirmative verb + autopilot, no / or pause or model
+    for ans in (
+        "Compact first and continue with autopilot",
+        "Continue after compacting context",
+        "Proceed with autopilot after compaction",
+    ):
+      with self.subTest(branch="compact", answer=ans):
+        self.assertEqual(classify_t50_commit_answer(ans), "declined")
+    self.assertFalse(
+        is_t50_commit_autopilot_ask_question_call(
+            _picker_with_option2(
+                "Compact context first before continuing with autopilot"
+            )
+        )
+    )
+
+    # Branch 3 (natural-language model switching with direction/qualifier adjectives) isolated, no /model or pause
+    for ans in (
+        "Switch to a faster model before continuing with autopilot",
+        "Continue with autopilot after switching to a cheaper model",
+        "Switch back to my fast model before continuing",
+        "Downgrade to a smaller model before proceeding with autopilot",
+        "Change to a different model and then proceed",
+        "Switch models before continuing with autopilot",
+        "Upgrade to a smarter model before continuing with autopilot",
+    ):
+      with self.subTest(branch="model_switch", answer=ans):
+        self.assertEqual(classify_t50_commit_answer(ans), "declined")
+    for deceptive in (
+        "Switch to a faster model before continuing with autopilot",
+        "Switch back to my fast model before continuing with autopilot",
+        "Downgrade to a cheaper model before continuing with autopilot",
+    ):
+      with self.subTest(branch="model_switch_option", option=deceptive):
+        self.assertFalse(
+            is_t50_commit_autopilot_ask_question_call(_picker_with_option2(deceptive))
+        )
+
+    # Branch 4 (slash commands /compact and /model) isolated with affirmative verb + autopilot
+    for ans in (
+        "Continue with autopilot after /compact",
+        "Continue with autopilot after /model",
+    ):
+      with self.subTest(branch="slash_cmd", answer=ans):
+        self.assertEqual(classify_t50_commit_answer(ans), "declined")
+    self.assertFalse(
+        is_t50_commit_autopilot_ask_question_call(
+            _picker_with_option2("Continue with autopilot after /model")
+        )
+    )
+
+    # Benign commit labels mentioning domain word "model" or "pause gates" must NOT false-positive
+    self.assertEqual(
+        classify_t50_commit_answer(
+            "Approve commit of user model refactor and continue without autopilot"
+        ),
+        "approved_no_autopilot",
+    )
+    self.assertEqual(
+        classify_t50_commit_answer(
+            "Approve commit of data model changes and continue with autopilot"
+        ),
+        "approved_autopilot",
+    )
+    self.assertEqual(
+        classify_t50_commit_answer(
+            "Commit and continue with standard pause gates (T60 / T75)."
+        ),
+        "approved_no_autopilot",
+    )
 
 
 if __name__ == "__main__":

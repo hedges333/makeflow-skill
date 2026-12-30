@@ -28,18 +28,33 @@ _AUTOPILOT_NEG_RE = re.compile(
     r"\b(?:off|disabled?|disarmed?|cancelled?|canceled?|no|false|not|stopped?)\b)",
     re.I,
 )
+_PAUSE_OR_MODEL_SWITCH_WORD_FRAGMENT = (
+    r"pause(?![ \t]+gates?\b)|paused|pauses|pausing|"
+    r"compact(?:ing|ion)?|"
+    r"(?:switch|chang|downgrad|upgrad)(?:e|ed|es|ing)?\s+"
+    r"(?:(?:back|over)\s+)?"
+    r"(?:to\s+)?"
+    r"(?:(?:the|my|a|an|another)\s+)?"
+    r"(?:(?:fast(?:er)?|cheap(?:er)?|small(?:er)?|light(?:er)?|"
+    r"smart(?:er)?|strong(?:er)?|deep(?:er)?|reasoning|"
+    r"different|other|default|previous|new|current|flash|pro)\s+){0,2}"
+    r"/?models?"
+)
+_PAUSE_SLASH_CMD_FRAGMENT = r"(?<!\w)/(?:compact|model)\b"
 _OPTION_DECLINE_RE = re.compile(
-    r"\b(?:"
+    r"(?:\b(?:"
     r"cancel\w*|declin\w*|deny|denied|reject\w*|abort\w*|"
     r"revis\w*|edit\w*|reword\w*|"
     r"hold(?:\s+on|\s+off|\s+commit)?|wait\s+for|defer\w*|postpone\w*|"
     r"not\s+ready|do\s+not\s+commit|don'?t\s+commit|no\s+commit|"
-    r"stop\s+commit\w*|pause\s+commit\w*|refus\w*|disapprov\w*"
-    r")\b",
+    r"stop\s+commit\w*|"
+    + _PAUSE_OR_MODEL_SWITCH_WORD_FRAGMENT
+    + r"|refus\w*|disapprov\w*"
+    r")\b)|" + _PAUSE_SLASH_CMD_FRAGMENT,
     re.I,
 )
 _ANSWER_DECLINE_OR_QUERY_RE = re.compile(
-    r"\b(?:"
+    r"(?:\b(?:"
     r"cancel\w*|declin\w*|deny|denied|reject\w*|abort\w*|"
     r"revis\w*|edit\w*|reword\w*|modif\w*|rewrit\w*|"
     r"fix\s+(?:the\s+)?(?:typo|commit|message|scope|subject|title|wording)\b|"
@@ -49,10 +64,10 @@ _ANSWER_DECLINE_OR_QUERY_RE = re.compile(
     r"tell\s+me\b|let\s+me\b|"
     r"hold(?:\s+on|\s+off|\s+commit)?|wait(?:\s+a|\s+for|\s+on|\s+until|\b)|"
     r"defer\w*|postpone\w*|later|maybe|stop\b|"
-    r"pause\s+(?:here|now|before|commit)|"
-    r"not\s+ready|do\s+not\s+commit|don'?t\s+commit|no\s+commit|"
+    + _PAUSE_OR_MODEL_SWITCH_WORD_FRAGMENT
+    + r"|not\s+ready|do\s+not\s+commit|don'?t\s+commit|no\s+commit|"
     r"refus\w*|disapprov\w*"
-    r")\b",
+    r")\b)|" + _PAUSE_SLASH_CMD_FRAGMENT,
     re.I,
 )
 _NO_AUTOPILOT_CLAUSE_RE = re.compile(
@@ -404,8 +419,10 @@ def is_t50_commit_autopilot_ask_question_call(tool_call: Any) -> bool:
   """Returns True when ``tool_call`` is a structured Target 50 commit/autopilot picker.
 
   Requires ``ask_question`` (or OpenCode ``question``) with at least two options
-  explicitly presenting both continuation without autopilot and continuation
-  with Post-Commit Autopilot, while excluding unrelated Makeflow pickers.
+  explicitly presenting both continuation without autopilot (standard pause
+  gates) and continuation with Post-Commit Autopilot, optionally alongside a
+  third pause-in-chat option for ``/compact`` or ``/model`` (GH-868), while
+  excluding unrelated Makeflow pickers.
 
   Args:
     tool_call: Serialized tool call mapping from hook payload or transcript.
@@ -534,9 +551,11 @@ def classify_t50_commit_answer(answer_text: Any) -> str:
   """Classifies a Target 50 ``ask_question`` answer fail-closed.
 
   Rejects empty replies, questions, informational or inspection requests,
-  revision directives, and mid-sentence negations outside explicit
-  ``without/no autopilot`` clauses. Requires explicit affirmative approval or
-  continuation verbs rather than bare topic nouns.
+  revision directives, pause-in-chat choices for ``/compact`` or ``/model``
+  (GH-868), and mid-sentence negations outside explicit ``without/no autopilot``
+  clauses. Requires explicit affirmative approval or continuation verbs rather
+  than bare topic nouns, while preserving ``standard pause gates`` Option 1
+  wording.
 
   Args:
     answer_text: Extracted operator answer string.
@@ -545,7 +564,8 @@ def classify_t50_commit_answer(answer_text: Any) -> str:
     ``"approved_autopilot"`` when the answer unambiguously authorizes committing
     with Post-Commit Autopilot, ``"approved_no_autopilot"`` when it
     unambiguously approves committing without autopilot, or ``"declined"`` for
-    declines, revision requests, questions, empty text, or ambiguous replies.
+    pause-in-chat choices, declines, revision requests, questions, empty text,
+    or ambiguous replies.
   """
   if not isinstance(answer_text, str):
     return "declined"

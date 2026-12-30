@@ -112,8 +112,13 @@ Target 50 is a mandatory human pause gate.
 
 1. Run `make -f .workflow/state/Makefile commit APPROVED=1` to verify `check-approved-tree`, `check-commit-msg`, and `check-regression`. It renders `AWAITING_DECLARATION (human-commit-approval)` in `.workflow/state/99_next_action.md`.
 2. Print `git status --short`, diff stat, a `file://` link to `.workflow/state/50_commit_msg.txt`, and its full text in chat `content` (`SCAR-HCI-0008`).
-3. Call `ask_question` (or OpenCode `question`) in that step with two options. Option 1 approves the commit and continues without autopilot. Option 2 approves the commit and runs Post-Commit Autopilot (`T50 -> T90`). On agents without `ask_question`, stop (`tool_calls: []`) and wait in chat.
+3. Call `ask_question` (or OpenCode `question`) in that step with three options:
+   - Option 1: Commit and continue with standard pause gates (`T60` / `T75`, without autopilot).
+   - Option 2: Commit and continue with Post-Commit Autopilot (`T50 -> T90`).
+   - Option 3: Pause in chat first (to run `/compact` or switch `/model`).
+   On agents without `ask_question`, stop (`tool_calls: []`) and wait in chat.
 4. Check the operator's decision before running `git commit`:
+   - If the operator chooses Option 3 (pause in chat), leave Git state unchanged, keep autopilot disarmed, and stop (`tool_calls: []`). Print the exact continuation phrase `"Commit approved with autopilot to make finish"` in chat. Also print `"Commit approved"` for standard pause gates without autopilot.
    - If the operator declines, cancels, or requests edits, do not commit. Revise `.workflow/state/50_commit_msg.txt` and re-verify.
    - If the operator chooses Post-Commit Autopilot, run `make -f .workflow/state/Makefile arm-autopilot` first in its own shell call before `git commit`.
    - If the operator chooses Option 1 via `ask_question` and Target 45 review approval matches, `PreToolUse` allows `git commit` directly. Target 60 and Target 75 pause gates remain active.
