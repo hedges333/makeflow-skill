@@ -6,7 +6,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 
 ## Sections
 
-- [CLI Entrypoints (`scripts/`)](scripts/index.md) (34 scripts)
+- [CLI Entrypoints (`scripts/`)](scripts/index.md) (35 scripts)
 - [MCP Server (`mcp/__init__.py`)](mcp/__init__.md): Makeflow Model Context Protocol (MCP) server package.
 - [MCP Server (`mcp/server.py`)](mcp/server.md): Makefile Workflow MCP Server.
 
@@ -136,6 +136,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/scars/upstream_json.py`](lib/scars/upstream_json.md) | Per-scar JSON schema, validator, compiler, atomic store, and exporter for upstream scars (GH-507). |
 | [`lib/session_start.py`](lib/session_start.md) | SessionStart hook runner implementing BaseScript (SCAR-ARCH-0005). |
 | [`lib/signal_trap.py`](lib/signal_trap.md) | POSIX Signal Trapping for Long-Running Workers (SCAR-SYS-0007, SCAR-SYS-0008). |
+| [`lib/stack_detect.py`](lib/stack_detect.md) | Deterministic Target 15 project stack detector (GH-785). |
 | [`lib/state_reports.py`](lib/state_reports.md) | Canonical JSON subagent report registry, strict schema validators, and atomic dual writer (GH-281). |
 | [`lib/sync_state.py`](lib/sync_state.md) | Structured pre-Target-50 sync checkpoint and pending review action state (GH-425). |
 | [`lib/terminal_title.py`](lib/terminal_title.md) | Dynamically detects terminal capabilities and updates terminal titles (GH-103, GH-113, GH-224). |

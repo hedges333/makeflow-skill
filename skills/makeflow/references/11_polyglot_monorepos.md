@@ -4,7 +4,12 @@ This manual explains how to scan and test repositories that contain multiple pro
 
 ## 1. Subproject Discovery (Target 15)
 
-In multi-language repositories (for example a Rust backend, a TypeScript web client, and Python scripts), `archaeology-worker` searches for manifest files:
+Run `make -f .workflow/state/Makefile detect-stack` (or `python3 scripts/detect_stack.py --repo-root . --json`) first during Target 15 archaeology.
+The detector scans tracked and untracked non-ignored files once using Python standard library rules.
+It reports detected `languages`, `frameworks`, and `applications` collapsed to their highest-level subdirectories, resolved `polyglot_manuals`, and advisory `suggested_packs`.
+Pass detected `languages`, `frameworks`, and `applications` directly into `workflow_query_scars` without silently activating opt-in Scar Packs.
+
+In multi-language repositories (for example a Rust backend, a TypeScript web client, and Python scripts), `archaeology-worker` also confirms these manifest files:
 
 - Bash and POSIX Shell: `*.sh`, `*.bash`, `.shellcheckrc`, `*.bats`
 - Rust: `Cargo.toml`
