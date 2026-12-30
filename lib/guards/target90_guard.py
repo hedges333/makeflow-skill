@@ -107,7 +107,7 @@ def is_target_90_state_dir(state_dir):
     return False
   active_state = ActiveStateStore(state_dir).load()
   if active_state is not None:
-    if active_state.is_complete():
+    if active_state.is_terminal():
       return False
     if active_state.has_explicit_status():
       return active_state.is_target_90()

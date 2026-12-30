@@ -22,6 +22,7 @@ VALID_ACTIVE_STATUSES: FrozenSet[str] = frozenset({
     "ACTIVE",
     "PARKED",
     "COMPLETE",
+    "CANCELED",
 })
 
 POST_LANDING_TARGETS: FrozenSet[str] = frozenset({"T80", "T90"})
@@ -100,41 +101,49 @@ def _resolve_lifecycle(
     raw_complete: Any,
     raw_parked: Any,
     raw_parking_reason: Any,
-) -> Tuple[str, bool, bool, str]:
-  """Normalizes status, complete, parked, and parking_reason from one rule set.
+    raw_cancel_reason: Any = "",
+) -> Tuple[str, bool, bool, str, str]:
+  """Normalizes status, complete, parked, parking_reason, and cancel_reason.
 
   Precedence order:
   1. ``COMPLETE`` (``status == "COMPLETE"`` or ``complete is True``) clears
-     ``parked`` and ``parking_reason``.
-  2. ``PARKED`` (``status == "PARKED"`` or ``parked is True`` when status is
+     ``parked``, ``parking_reason``, and ``cancel_reason``.
+  2. ``CANCELED`` (``status == "CANCELED"``) clears ``complete``, ``parked``,
+     and ``parking_reason``, keeping ``cancel_reason``.
+  3. ``PARKED`` (``status == "PARKED"`` or ``parked is True`` when status is
      not explicitly ``"ACTIVE"``) enforces ``parked=True`` and keeps
      ``parking_reason``.
-  3. ``ACTIVE`` (``status == "ACTIVE"`` or ``complete is False``) clears
-     ``parked`` and ``parking_reason``.
-  4. Legacy pre-GH-281 records omitting all lifecycle markers return
-     ``("", False, False, "")``.
+  4. ``ACTIVE`` (``status == "ACTIVE"`` or ``complete is False``) clears
+     ``parked``, ``parking_reason``, and ``cancel_reason``.
+  5. Legacy pre-GH-281 records omitting all lifecycle markers return
+     ``("", False, False, "", "")``.
 
   Args:
     raw_status: Candidate lifecycle status value (case-insensitive string).
     raw_complete: Candidate completion boolean (non-bool values are ignored).
     raw_parked: Candidate parking boolean (non-bool values are ignored).
     raw_parking_reason: Candidate parking reason text.
+    raw_cancel_reason: Candidate cancellation reason text.
 
   Returns:
-    Normalized ``(status, complete, parked, parking_reason)`` tuple.
+    Normalized ``(status, complete, parked, parking_reason, cancel_reason)``
+    tuple.
   """
   status_token = _clean_str(raw_status).upper()
   complete_bool = raw_complete if isinstance(raw_complete, bool) else None
   parked_bool = raw_parked if isinstance(raw_parked, bool) else False
   reason = _clean_str(raw_parking_reason)
+  cancel_reason = _clean_str(raw_cancel_reason)
 
   if status_token == "COMPLETE" or complete_bool is True:
-    return ("COMPLETE", True, False, "")
+    return ("COMPLETE", True, False, "", "")
+  if status_token == "CANCELED":
+    return ("CANCELED", False, False, "", cancel_reason)
   if status_token == "PARKED" or (status_token != "ACTIVE" and parked_bool):
-    return ("PARKED", False, True, reason)
+    return ("PARKED", False, True, reason, "")
   if status_token == "ACTIVE" or complete_bool is False:
-    return ("ACTIVE", False, False, "")
-  return ("", False, False, "")
+    return ("ACTIVE", False, False, "", "")
+  return ("", False, False, "", "")
 
 
 def stage_atomic_text(
@@ -244,14 +253,16 @@ class ActiveTargetState:
     target_name: Human-readable target goal name (for example ``"finish"``).
     previous_target: Prior canonical Makeflow target ID before transition.
     status: Explicit lifecycle status (``"ACTIVE"``, ``"PARKED"``,
-      ``"COMPLETE"``), or ``""`` when loaded from a legacy pre-GH-281 file
-      omitting both ``status`` and ``complete``.
+      ``"COMPLETE"``, ``"CANCELED"``), or ``""`` when loaded from a legacy
+      pre-GH-281 file omitting both ``status`` and ``complete``.
     complete: True when ``make finish`` has completed the ticket lifecycle.
     ticket_id: Canonical ticket identifier (for example ``"GH-281"``).
     branch: Active Git branch associated with the ticket.
     skipped_targets: Tuple of skipped canonical target IDs (such as ``"T60"``).
     parked: True when a Target 70 session is actively parked (GH-47).
     parking_reason: Concise human-readable reason for Target 70 parking.
+    cancel_reason: Optional human-readable reason recorded by ``make cancel``
+      (GH-784).
     min_review_round: Minimum critic review round allowed in Target 40 (GH-396).
     review_tree_sha: Locked ``approved_tree.txt`` SHA bound to Target 40 (GH-396).
     retracted_premise_bounces: Count of recorded ``RETRACTED_PREMISE`` bounces
@@ -273,6 +284,7 @@ class ActiveTargetState:
   skipped_targets: Tuple[str, ...] = ()
   parked: bool = False
   parking_reason: str = ""
+  cancel_reason: str = ""
   min_review_round: int = 0
   review_tree_sha: str = ""
   retracted_premise_bounces: int = 0
@@ -295,11 +307,18 @@ class ActiveTargetState:
     if not isinstance(data, dict):
       raise TypeError("ActiveTargetState.from_dict expects a dict.")
 
-    status, is_complete, is_parked, parking_reason = _resolve_lifecycle(
+    (
+        status,
+        is_complete,
+        is_parked,
+        parking_reason,
+        cancel_reason,
+    ) = _resolve_lifecycle(
         data.get("status"),
         data.get("complete"),
         data.get("parked"),
         data.get("parkingReason"),
+        data.get("cancelReason"),
     )
 
     return cls(
@@ -313,6 +332,7 @@ class ActiveTargetState:
         skipped_targets=_clean_str_tuple(data.get("skippedTargets")),
         parked=is_parked,
         parking_reason=parking_reason,
+        cancel_reason=cancel_reason,
         min_review_round=_clean_non_neg_int(data.get("minReviewRound")),
         review_tree_sha=_clean_str(data.get("reviewTreeSha")),
         retracted_premise_bounces=_clean_non_neg_int(
@@ -326,21 +346,22 @@ class ActiveTargetState:
         ),
     )
 
-  def _resolved_lifecycle(self) -> Tuple[str, bool, bool, str]:
-    """Resolves normalized ``(status, complete, parked, parking_reason)``."""
+  def _resolved_lifecycle(self) -> Tuple[str, bool, bool, str, str]:
+    """Resolves normalized ``(status, complete, parked, parking_reason, cancel_reason)``."""
     return _resolve_lifecycle(
         self.status,
         self.complete,
         self.parked,
         self.parking_reason,
+        self.cancel_reason,
     )
 
   def has_explicit_status(self) -> bool:
     """Returns True when ``status`` holds a canonical explicit status token.
 
     Returns:
-      True for ``"ACTIVE"``, ``"PARKED"``, or ``"COMPLETE"``; False for legacy
-      pre-GH-281 files lacking explicit lifecycle metadata.
+      True for ``"ACTIVE"``, ``"PARKED"``, ``"COMPLETE"``, or ``"CANCELED"``;
+      False for legacy pre-GH-281 files lacking explicit lifecycle metadata.
     """
     return self.status in VALID_ACTIVE_STATUSES
 
@@ -352,13 +373,29 @@ class ActiveTargetState:
     """
     return self._resolved_lifecycle()[1]
 
+  def is_canceled(self) -> bool:
+    """Returns True when the ticket lifecycle ended via ``make cancel``.
+
+    Returns:
+      True when resolved ``status == "CANCELED"``.
+    """
+    return self._resolved_lifecycle()[0] == "CANCELED"
+
+  def is_terminal(self) -> bool:
+    """Returns True when the ticket lifecycle is closed (COMPLETE or CANCELED).
+
+    Returns:
+      True when ``is_complete()`` or ``is_canceled()`` is True.
+    """
+    return self.is_complete() or self.is_canceled()
+
   def is_active(self) -> bool:
     """Returns True when an in-progress (active or parked) ticket is running.
 
     Returns:
-      True when the state is not complete and targets a post-T00 workflow step.
+      True when the state is not terminal and targets a post-T00 workflow step.
     """
-    if self.is_complete():
+    if self.is_terminal():
       return False
     return bool(self.target) and self.target != "T00"
 
@@ -366,17 +403,19 @@ class ActiveTargetState:
     """Returns True when the workflow is actively in Target 90 before finish.
 
     Returns:
-      True when ``target == "T90"`` and ``is_complete()`` is False.
+      True when ``target == "T90"`` and ``is_terminal()`` is False.
     """
-    return self.target == "T90" and not self.is_complete()
+    return self.target == "T90" and not self.is_terminal()
 
   def is_post_landing(self) -> bool:
     """Returns True when the workflow is in T80 (land), T90, or COMPLETE state.
 
     Returns:
-      True for ``T80``, ``T90``, or completed lifecycles so post-landing
-      commits bypass Target 50 feature commit validation.
+      True for non-canceled ``T80``, ``T90``, or completed lifecycles so
+      post-landing commits bypass Target 50 feature commit validation.
     """
+    if self.is_canceled():
+      return False
     return self.target in POST_LANDING_TARGETS or self.is_complete()
 
   def to_dict(self) -> Dict[str, Any]:
@@ -390,6 +429,7 @@ class ActiveTargetState:
         effective_complete,
         effective_parked,
         effective_reason,
+        effective_cancel_reason,
     ) = self._resolved_lifecycle()
 
     payload: Dict[str, Any] = {
@@ -406,6 +446,8 @@ class ActiveTargetState:
       payload["parked"] = True
       if effective_reason:
         payload["parkingReason"] = effective_reason
+    if effective_status == "CANCELED" and effective_cancel_reason:
+      payload["cancelReason"] = effective_cancel_reason
     min_round = _clean_non_neg_int(self.min_review_round)
     if min_round >= 1:
       payload["minReviewRound"] = min_round

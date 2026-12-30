@@ -469,6 +469,8 @@ class RenderCardSpec:
     workspace_dir: Optional Git repository root directory.
     complete: True when rendering final Target 90 completion state.
     skipped_targets: Tuple of skipped target IDs (such as T60 in Pure Git Mode).
+    canceled: True when rendering terminal CANCELED state from ``make cancel``.
+    cancel_reason: Optional human-readable cancellation reason.
   """
 
   state_dir: str
@@ -477,6 +479,8 @@ class RenderCardSpec:
   workspace_dir: str = ""
   complete: bool = False
   skipped_targets: Tuple[str, ...] = ()
+  canceled: bool = False
+  cancel_reason: str = ""
 
 
 def _sanitize_active_text(value: str) -> str:
@@ -633,7 +637,7 @@ def infer_current_target(state_dir: str, next_target: str = "") -> str:
     return "T00"
   active_state = ActiveStateStore(state_dir).load()
   if active_state is not None:
-    if active_state.is_complete():
+    if active_state.is_terminal():
       return "T00"
     if active_state.target in ALL_TARGETS:
       return active_state.target
@@ -743,13 +747,14 @@ def _parse_metadata_from_files(
 
 
 def _format_ticket_bullet(
-    meta: Dict[str, str], complete: bool
+    meta: Dict[str, str], complete: bool, canceled: bool = False
 ) -> str:
   """Formats the ticket metadata bullet for 99_next_action.md.
 
   Args:
     meta: Ticket metadata dictionary.
     complete: True when ticket execution has finished.
+    canceled: True when ticket execution ended via ``make cancel``.
 
   Returns:
     Formatted markdown bullet string without repeating ticket_id as title.
@@ -770,6 +775,13 @@ def _format_ticket_bullet(
     if url:
       return f"- Completed Ticket: [{label}]({url}) (Completed)"
     return f"- Completed Ticket: [{label}] (Completed)"
+  if canceled:
+    if not ticket_id:
+      return "- Canceled Ticket: Unassigned (Canceled)"
+    label = f"{ticket_id}: {title}" if has_distinct_title else ticket_id
+    if url:
+      return f"- Canceled Ticket: [{label}]({url}) (Canceled)"
+    return f"- Canceled Ticket: [{label}] (Canceled)"
   if not ticket_id:
     return "- Ticket: Unassigned (Ready for Intake)"
   label = f"{ticket_id}: {title}" if has_distinct_title else ticket_id
@@ -803,7 +815,7 @@ def _resolve_skipped_targets(
   existing_state = ActiveStateStore(state_dir).load() if state_dir else None
   if (
       existing_state is not None
-      and not existing_state.is_complete()
+      and not existing_state.is_terminal()
       and existing_state.skipped_targets
   ):
     seen: List[str] = []
@@ -811,7 +823,7 @@ def _resolve_skipped_targets(
       if item in ALL_TARGETS and item not in seen:
         seen.append(item)
     return tuple(seen)
-  if existing_state is not None and existing_state.is_complete():
+  if existing_state is not None and existing_state.is_terminal():
     return ()
 
   na_path = (
@@ -1157,6 +1169,23 @@ def render_next_action_card(
             skipped_targets=spec.skipped_targets,
         ),
     ]
+  elif spec.canceled:
+    prev_id = (
+        spec.previous_target if spec.previous_target in ALL_TARGETS else "T10"
+    )
+    prev_label = TARGET_ID_TO_NAME.get(prev_id, prev_id)
+    lines = [
+        "# Ticket Canceled: CANCELED",
+        "",
+        "- Status: CANCELED (make cancel satisfied)",
+        _format_ticket_bullet(meta, complete=False, canceled=True),
+        f"- Branch: `{branch}`",
+        f"- Canceled From: Target {prev_id[1:]} (`{prev_label}`)",
+    ]
+    clean_reason = _sanitize_active_text(spec.cancel_reason)
+    if clean_reason:
+      lines.append(f"- Cancel Reason: {clean_reason}")
+    lines.append("- Active Target: None (Ready for Target 10 intake)")
   else:
     lines = _render_active_lines(spec, meta, branch, t_label)
 
@@ -1559,12 +1588,12 @@ def _resolve_review_binding(
     return 0, ""
   prev_min = (
       existing_state.min_review_round
-      if (existing_state is not None and not existing_state.is_complete())
+      if (existing_state is not None and not existing_state.is_terminal())
       else 0
   )
   prev_tree = (
       existing_state.review_tree_sha
-      if (existing_state is not None and not existing_state.is_complete())
+      if (existing_state is not None and not existing_state.is_terminal())
       else ""
   )
   if active_target == "T40" and previous_target in (
@@ -1591,7 +1620,7 @@ def _validate_active_review_binding(
   if not state_dir or not os.path.isdir(state_dir):
     return None
   active_state = ActiveStateStore(state_dir).load()
-  if active_state is None or active_state.is_complete():
+  if active_state is None or active_state.is_terminal():
     return None
   if active_state.min_review_round >= 1:
     actual_round = review_data.get("round")
@@ -1753,7 +1782,7 @@ def _find_unpromoted_current_pass_critic_round(state_dir: str) -> Optional[int]:
   active_state = ActiveStateStore(state_dir).load()
   min_round = (
       max(active_state.min_review_round, 1)
-      if active_state is not None and not active_state.is_complete()
+      if active_state is not None and not active_state.is_terminal()
       else 1
   )
   highest: Optional[int] = None
@@ -2902,27 +2931,27 @@ def _restore_active_session_state(
   existing_active = ActiveStateStore(state_dir).load()
   restored_min_round = (
       existing_active.min_review_round
-      if (existing_active is not None and not existing_active.is_complete())
+      if (existing_active is not None and not existing_active.is_terminal())
       else 0
   )
   restored_review_tree = (
       existing_active.review_tree_sha
-      if (existing_active is not None and not existing_active.is_complete())
+      if (existing_active is not None and not existing_active.is_terminal())
       else ""
   )
   restored_bounces = (
       existing_active.retracted_premise_bounces
-      if (existing_active is not None and not existing_active.is_complete())
+      if (existing_active is not None and not existing_active.is_terminal())
       else 0
   )
   restored_supervisor_cid = (
       existing_active.supervisor_conversation_id
-      if (existing_active is not None and not existing_active.is_complete())
+      if (existing_active is not None and not existing_active.is_terminal())
       else ""
   )
   restored_t70_bounces = (
       existing_active.t70_remediation_bounces
-      if (existing_active is not None and not existing_active.is_complete())
+      if (existing_active is not None and not existing_active.is_terminal())
       else 0
   )
   write_active_target(
@@ -2977,7 +3006,7 @@ def restore_session_state(
       store = ActiveStateStore(state_dir)
       existing_state = store.load()
       if store.exists() and (
-          existing_state is None or not existing_state.is_complete()
+          existing_state is None or not existing_state.is_terminal()
       ):
         try:
           store.clear()

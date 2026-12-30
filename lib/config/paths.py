@@ -370,10 +370,10 @@ def is_ticket_active(state_dir):
   """Checks whether an active in-progress ticket exists in state_dir.
 
   Reads canonical ``active_target.json`` via ``ActiveStateStore`` first
-  (SCAR-ARCH-0010). Explicit ``ACTIVE``/``PARKED``/``COMPLETE`` lifecycle states
-  are authoritative over ``99_next_action.md``. Falls back to minimal legacy
-  Markdown checks only when ``active_target.json`` is absent or lacks explicit
-  status fields (SCAR-ARCH-0007).
+  (SCAR-ARCH-0010). Explicit ``ACTIVE``/``PARKED``/``COMPLETE``/``CANCELED``
+  lifecycle states are authoritative over ``99_next_action.md``. Falls back to
+  minimal legacy Markdown checks only when ``active_target.json`` is absent or
+  lacks explicit status fields (SCAR-ARCH-0007).
 
   Args:
     state_dir: Path to the ``.workflow/state`` directory.
@@ -386,7 +386,7 @@ def is_ticket_active(state_dir):
 
   active_state = ActiveStateStore(state_dir).load()
   if active_state is not None:
-    if active_state.is_complete():
+    if active_state.is_terminal():
       return False
     if active_state.has_explicit_status():
       return active_state.is_active()
@@ -404,6 +404,9 @@ def is_ticket_active(state_dir):
           "# Target 90 Finished: COMPLETE" in content
           or "Status: COMPLETE" in content
           or "make finish satisfied" in content
+          or "# Ticket Canceled: CANCELED" in content
+          or "Status: CANCELED" in content
+          or "make cancel satisfied" in content
       ):
         return False
       if state_files == ["99_next_action.md"] and (

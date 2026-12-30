@@ -1243,7 +1243,7 @@ def run_relock_nbo_remediation_gate(
     )
 
   active_state = ActiveStateStore(state_dir).load()
-  if active_state is None or active_state.is_complete() or active_state.target != "T30":
+  if active_state is None or active_state.is_terminal() or active_state.target != "T30":
     curr = active_state.target if active_state is not None else "UNKNOWN"
     return _fail_nbo_relock(
         "PROC-0102",

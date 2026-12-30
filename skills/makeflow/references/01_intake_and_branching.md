@@ -10,8 +10,9 @@ At the start of every turn, inspect `<workspace>/.workflow/state/`:
 2. If `.workflow/state/` exists, call MCP `workflow_get_state` first to restore compact structured JSON state (`status`, `active`, `ticket`, `approvals`, `reports`, `parking`, `mainSync`, and `stateFiles`). Read `20_plan.md` or rendered `.md` views only when full narrative context is needed.
 3. Restore the active ticket ID, branch name, approval status, and active target from the JSON state.
 4. If `.workflow/state/70_parking_state.json` marks the session `PARKED` at Target 70, run `make -f .workflow/state/Makefile resume-parked` to check the PR once. If ready, Makeflow clears parking and advances directly to Target 75 (`ready-to-land`) for human landing approval (`SCAR-PROC-0102`).
-5. If an active ticket is restored, update the terminal tab title to `{dir_name}/: {ticket_number} {issue_tag}`.
-6. If the user only asks for status, print the readerboard in chat and stop.
+5. If `.workflow/state/active_target.json` records `status: "CANCELED"` from `make -f .workflow/state/Makefile cancel`, treat the workspace as idle and ready for Target 10 intake.
+6. If an active ticket is restored, update the terminal tab title to `{dir_name}/: {ticket_number} {issue_tag}`.
+7. If the user only asks for status, print the readerboard in chat and stop.
 
 ## 2. Target 10: Ticket Intake and Git Branching
 

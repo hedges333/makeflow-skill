@@ -54,6 +54,63 @@ Args:
 Returns:
   List of dicts with ``workspaceDir`` and ``stateDir`` for each matching call.
 
+### `extract_cancel_calls(tool_calls, default_state_dir = '')`
+
+Extracts shell invocations targeting Makeflow ``cancel`` from ``tool_calls``.
+
+Matches ``make -f .workflow/state/Makefile cancel``,
+``make -C .workflow/state cancel``, and ``workflow_gates.py ... cancel`` while
+ignoring unrelated project-root ``make cancel`` invocations.
+
+Args:
+  tool_calls: Sequence of serialized tool-call dictionaries.
+  default_state_dir: Optional fallback ``.workflow/state`` directory path.
+
+Returns:
+  List of dicts with ``workspaceDir`` and ``stateDir`` for each matching call.
+
+### `human_message_declines_cancel(text)`
+
+Returns True when human chat text explicitly refuses ticket cancellation.
+
+Args:
+  text: Raw content string from a verified human ``USER_INPUT`` step.
+
+Returns:
+  True when the message declines or prohibits canceling the ticket, else False.
+
+### `human_message_authorizes_cancel(text)`
+
+Returns True when human chat text explicitly requests or confirms cancellation.
+
+Rejects refusals, interrogative questions, and feature-topic mentions such as
+implementing ``make cancel`` itself.
+
+Args:
+  text: Raw content string from a verified human ``USER_INPUT`` step.
+
+Returns:
+  True when the message explicitly authorizes ticket cancellation, else False.
+
+### `verify_human_cancel_authorization(state_dir, transcript_path = '')`
+
+Verifies whether a ``PreToolUse`` ``make cancel`` call has human authorization.
+
+Enforces ``SCAR-PROC-0102`` fail-closed:
+- Returns ``("deny", reason)`` when a readable transcript proves the latest
+  human ``USER_INPUT`` step did not request cancellation or explicitly
+  declined it.
+- Returns ``("force_ask", reason)`` when the latest human turn explicitly
+  requested or confirmed cancellation, or when no readable transcript exists.
+
+Args:
+  state_dir: Path to ``.workflow/state``.
+  transcript_path: Optional active session transcript JSONL path.
+
+Returns:
+  Tuple ``(decision, reason)`` where ``decision`` is ``"deny"`` or
+  ``"force_ask"``.
+
 ### `human_message_authorizes_autopilot(text)`
 
 Returns True when human chat text explicitly authorizes post-commit autopilot.

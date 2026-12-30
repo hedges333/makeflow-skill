@@ -58,6 +58,7 @@ Start a task or query status with direct chat prompts:
 - Start from an issue: `"Resolve GitHub issue #123."`
 - View progress: `"Show the active target and readerboard."`
 - View backlog: `"List the top open issues by priority."`
+- Cancel an active or parked ticket: `"Cancel this ticket because it became an Epic."` After explicit human approval (`SCAR-PROC-0102`), the agent runs `make -f .workflow/state/Makefile cancel REASON="<reason>"`. That cleans state artifacts, releases locks, resets the terminal title, preserves dirty Git work, and leaves `CHANGELOG.md` and `.workflow/history.*` untouched.
 
 When the agent stops at a human pause gate, reply in chat to continue. After you reply, the agent runs `make -f .workflow/state/Makefile <target> APPROVED=1` or calls `workflow_advance_target` with the matching boolean `evidence` key (`BLOCKERS` and `blockersCount` route `T40` to `T42` or `T45`):
 

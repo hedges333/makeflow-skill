@@ -137,6 +137,7 @@ from lib.guards.turn_boundary import (
     evaluate_t90_release_prompt_boundary,
     extract_advance_target_calls,
     extract_arm_autopilot_calls,
+    extract_cancel_calls,
     format_missing_from_recovery_message,
     is_autonomous_review_remediation_context,
     is_from_omitted_recovery_transition,
@@ -147,6 +148,7 @@ from lib.guards.turn_boundary import (
     record_gate_entry,
     record_t90_entry,
     verify_human_autopilot_authorization,
+    verify_human_cancel_authorization,
 )
 
 
@@ -1168,6 +1170,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "lib/gates/artifact_relock.py",
     "lib/gates/auto_remediate.py",
     "lib/gates/autopilot_gates.py",
+    "lib/gates/cancel_gates.py",
     "lib/gates/commit_gates.py",
     "lib/gates/incremental_review.py",
     "lib/gates/intake_gates.py",
@@ -1920,9 +1923,13 @@ def evaluate_tool_call(payload):
   read_only = bool(payload.get("readOnly") or payload.get("checkOnly"))
   state_dir = resolve_state_dir(payload)
 
-  airlock_ok, airlock_reason = evaluate_subagent_airlock(payload, state_dir)
-  if not airlock_ok:
-    return {"decision": "deny", "reason": airlock_reason}
+  is_cancel_shell = tool_name in ("run_command", "Bash", "bash", "shell") and bool(
+      extract_cancel_calls([tool_call], default_state_dir=state_dir)
+  )
+  if not is_cancel_shell:
+    airlock_ok, airlock_reason = evaluate_subagent_airlock(payload, state_dir)
+    if not airlock_ok:
+      return {"decision": "deny", "reason": airlock_reason}
 
   if tool_name not in ("run_command", "Bash", "bash", "shell"):
     if tool_name in FANOUT_TOOL_NAMES:
@@ -2006,6 +2013,30 @@ def evaluate_tool_call(payload):
   arm_auto_calls = extract_arm_autopilot_calls(
       [tool_call], default_state_dir=state_dir
   )
+  cancel_calls = extract_cancel_calls(
+      [tool_call], default_state_dir=state_dir
+  )
+  cancel_force_ask_reason = ""
+  if cancel_calls:
+    if arm_auto_calls or shell_adv_calls:
+      return {
+          "decision": "deny",
+          "reason": (
+              "BLOCKED: [SCAR-PROC-0102] Cannot bundle cancel with"
+              " arm-autopilot or a workflow target transition in one shell"
+              " command. Run 'make -f .workflow/state/Makefile cancel' in its"
+              " own shell call."
+          ),
+      }
+    for cancel_call in cancel_calls:
+      cancel_state_dir = _resolve_adv_state_dir(cancel_call, state_dir)
+      cancel_dec, cancel_reason = verify_human_cancel_authorization(
+          cancel_state_dir, transcript_path=transcript_path
+      )
+      if cancel_dec == "deny":
+        return {"decision": "deny", "reason": cancel_reason}
+      if not cancel_force_ask_reason:
+        cancel_force_ask_reason = cancel_reason
   if arm_auto_calls:
     if shell_adv_calls and any(
         a["nextTarget"] in PAUSE_GATE_TARGETS for a in shell_adv_calls
@@ -2078,6 +2109,17 @@ def evaluate_tool_call(payload):
             " own shell call before running git commit."
         ),
     }
+  if cancel_calls and (
+      git_res.get("decision") in ("force_ask", "deny") or is_commit_msg_deny
+  ):
+    return {
+        "decision": "deny",
+        "reason": (
+            "BLOCKED: [SCAR-PROC-0102] Cannot bundle cancel with a gated Git"
+            " command in one shell command. Run"
+            " 'make -f .workflow/state/Makefile cancel' in its own shell call."
+        ),
+    }
   if git_res.get("decision") == "deny":
     return git_res
 
@@ -2113,6 +2155,16 @@ def evaluate_tool_call(payload):
             " target transition in separate shell calls."
         ),
     }
+  if cancel_calls and limit_dec == "force_ask":
+    return {
+        "decision": "deny",
+        "reason": (
+            "BLOCKED: [SCAR-PROC-0102] Cannot bundle cancel with a gated"
+            " SCAR-TOOL-0016 output-limit override in one shell command."
+            " Run 'make -f .workflow/state/Makefile cancel' in its own"
+            " shell call."
+        ),
+    }
   if limit_dec == "force_ask" and git_res.get("decision") == "allow":
     return {
         "decision": "force_ask",
@@ -2128,6 +2180,11 @@ def evaluate_tool_call(payload):
         )
   if shell_adv_calls and not read_only:
     _commit_advance_calls_state(shell_adv_calls, state_dir, transcript_path)
+  if cancel_force_ask_reason and git_res.get("decision") == "allow":
+    return {
+        "decision": "force_ask",
+        "reason": cancel_force_ask_reason,
+    }
   if inline_dec == "warn" and git_res.get("decision") == "allow":
     return {
         "decision": "allow",
