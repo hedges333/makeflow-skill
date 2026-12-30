@@ -5,7 +5,7 @@ import os
 import subprocess
 import tempfile
 import unittest
-from typing import Dict, Iterable, List, Tuple
+from typing import Dict, Iterable, List, Optional, Tuple
 
 import mcp.server as mcp_server
 from lib.repo_tree import RepoTreeCollector
@@ -74,6 +74,9 @@ def _react_scar_spec(
     category: str,
     mf_targets: Tuple[int, ...],
     trigger_queries: Tuple[str, ...],
+    *,
+    expected_lifecycle: str = "active",
+    expected_enforced_by: Optional[str] = None,
 ) -> ScarContractSpec:
   """Builds a canonical ``ScarContractSpec`` for a bundled React framework scar."""
   return ScarContractSpec(
@@ -87,6 +90,8 @@ def _react_scar_spec(
       trigger_queries=trigger_queries,
       source="makeflow",
       expected_license="MIT",
+      expected_lifecycle=expected_lifecycle,
+      expected_enforced_by=expected_enforced_by,
       require_reference=True,
       exclude_categories=(),
       forbidden_tokens=("react.dev",),
@@ -159,6 +164,8 @@ REACT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         "ASYNC",
         (20, 30, 40),
         ("async await inside useEffect", "promise returned from useEffect"),
+        expected_lifecycle="automated",
+        expected_enforced_by="semgrep:skills/makeflow/data/rules/frameworks/react/SCAR-FW-REACT-ASYNC-0003.yaml",
     ),
     _react_scar_spec(
         "SCAR-FW-REACT-ASYNC-0004",
@@ -261,6 +268,8 @@ REACT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         "SEC",
         (15, 20, 30, 40),
         ("dangerouslySetInnerHTML DOMPurify react", "react render markdown html safely"),
+        expected_lifecycle="hybrid",
+        expected_enforced_by="semgrep:skills/makeflow/data/rules/frameworks/react/SCAR-FW-REACT-SEC-0001.yaml",
     ),
     _react_scar_spec(
         "SCAR-FW-REACT-SEC-0002",

@@ -52,8 +52,8 @@
   "license": "MIT",
   "reference_source": "Next.js Repository (packages/next Navigation Control-Flow Signals and unstable_rethrow)",
   "reference_url": "https://github.com/vercel/next.js/tree/canary/packages/next",
-  "lifecycle": "active",
-  "enforced_by": null,
+  "lifecycle": "automated",
+  "enforced_by": "semgrep:skills/makeflow/data/rules/frameworks/nextjs/SCAR-FW-NEXTJS-ERR-0001.yaml",
   "active": 1,
   "vetted": 1
 }

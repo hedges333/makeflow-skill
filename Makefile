@@ -22,7 +22,7 @@ TICKET ?=
 PLUGIN_RUNTIME_PATHS := plugin.json hooks.json mcp_config.json default_config.json LICENSE README.md assets agents lib mcp packs rules skills scripts
 PLUGIN_STAGE_EXCLUDES := --exclude=__pycache__ --exclude='*.py[cod]' --exclude='*$$py.class' --exclude=.DS_Store
 HOOKS_TEST_MODULES := test_hooks.py test_hooks_pre_tool_guard.py test_hooks_git_guards.py test_hooks_session_and_cli.py
-SEMGREP_TEST_MODULES := test_semgrep_graduated_scars.py test_semgrep_rules_and_fallback.py test_semgrep_makefile_and_runtime.py test_semgrep_user_rules.py
+SEMGREP_TEST_MODULES := test_semgrep_graduated_scars.py test_semgrep_rules_and_fallback.py test_semgrep_makefile_and_runtime.py test_semgrep_user_rules.py test_semgrep_framework_rules.py
 
 define STAGE_TO_DIR
 ( \

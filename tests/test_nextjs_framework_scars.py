@@ -5,7 +5,7 @@ import os
 import subprocess
 import tempfile
 import unittest
-from typing import Dict, Iterable, List, Tuple
+from typing import Dict, Iterable, List, Optional, Tuple
 
 from lib.repo_tree import RepoTreeCollector
 from lib.stack_detect import StackDetector
@@ -78,6 +78,8 @@ def _nextjs_scar_spec(
     trigger_queries: Tuple[str, ...],
     *,
     expected_license: str = "MIT",
+    expected_lifecycle: str = "active",
+    expected_enforced_by: Optional[str] = None,
 ) -> ScarContractSpec:
   """Builds a canonical ``ScarContractSpec`` for a bundled Next.js framework scar."""
   return ScarContractSpec(
@@ -91,6 +93,8 @@ def _nextjs_scar_spec(
       trigger_queries=trigger_queries,
       source="makeflow",
       expected_license=expected_license,
+      expected_lifecycle=expected_lifecycle,
+      expected_enforced_by=expected_enforced_by,
       require_reference=True,
       exclude_categories=(),
       forbidden_tokens=("vercel.com",),
@@ -169,6 +173,8 @@ NEXTJS_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "nextjs config images remotePatterns external domain",
             "nextjs restrict remotePatterns protocol pathname",
         ),
+        expected_lifecycle="automated",
+        expected_enforced_by="semgrep:skills/makeflow/data/rules/frameworks/nextjs/SCAR-FW-NEXTJS-SEC-0006.yaml",
     ),
     _nextjs_scar_spec(
         "SCAR-FW-NEXTJS-NAV-0001",
@@ -187,6 +193,8 @@ NEXTJS_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "nextjs unstable_rethrow navigation control flow",
             "nextjs redirect inside server action",
         ),
+        expected_lifecycle="automated",
+        expected_enforced_by="semgrep:skills/makeflow/data/rules/frameworks/nextjs/SCAR-FW-NEXTJS-ERR-0001.yaml",
     ),
     _nextjs_scar_spec(
         "SCAR-FW-NEXTJS-ASYNC-0001",

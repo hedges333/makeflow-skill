@@ -84,7 +84,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/guards/schedule_poll_guard.py`](lib/guards/schedule_poll_guard.md) | Deterministic PreToolUse schedule-polling guard for SCAR-TOOL-0024 (GH-593). |
 | [`lib/guards/semgrep_discovery.py`](lib/guards/semgrep_discovery.md) | Bounded system Semgrep rule library discovery and atomic config persistence (GH-528, SCAR-ARCH-0005). |
 | [`lib/guards/semgrep_guard.py`](lib/guards/semgrep_guard.md) | Offline Semgrep automated-scar static check runner (GH-525, SCAR-ARCH-0005). |
-| [`lib/guards/semgrep_rules.py`](lib/guards/semgrep_rules.md) | Canonical Makeflow Semgrep rule discovery, YAML loading, and validation (GH-525). |
+| [`lib/guards/semgrep_rules.py`](lib/guards/semgrep_rules.md) | Canonical Makeflow Semgrep rule discovery, YAML loading, and validation (GH-525, GH-883). |
 | [`lib/guards/shell_safety.py`](lib/guards/shell_safety.md) | Shared shell command tokenization, database isolation, and Git flag parsing helpers (GH-169, SCAR-ARCH-0005). |
 | [`lib/guards/static_check.py`](lib/guards/static_check.md) | Pre-flight structural static analysis runner (SCAR-TEST-0010). |
 | [`lib/guards/static_receipt.py`](lib/guards/static_receipt.md) | Unified static-check runner and cryptographically sealed receipt cache (GH-873). |

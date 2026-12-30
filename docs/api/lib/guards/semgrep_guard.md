@@ -57,15 +57,17 @@ Attributes:
     records (advisory packs or non-ERROR findings in strict packs).
   active_packs: Tuple of active Scar Pack IDs whose rules mounted for this scan.
   skipped_packs: Tuple of skipped or disabled Scar Pack IDs.
+  frameworks: Sorted tuple of active Layer 2 framework keys whose bundled
+    rules were scoped for this scan.
 
 #### `SemgrepRunResult.to_dict(self) -> Dict[str, Any]`
 
 Serializes this scan result to a JSON-ready dictionary.
 
 Returns:
-  Dictionary with status, detected languages, rule packs, blocking and
-  advisory findings, pack summaries, errors, executable path, install
-  instructions, extra configs, and Pro toggle.
+  Dictionary with status, detected languages, active frameworks, rule packs,
+  blocking and advisory findings, pack summaries, errors, executable path,
+  install instructions, extra configs, and Pro toggle.
 
 ### `class SemgrepCheckScript(BaseScript)`
 
@@ -234,7 +236,39 @@ Returns:
   Sorted tuple of absolute language pack directory paths containing at least
   one ``*.yaml`` or ``*.yml`` rule file.
 
-### `run_semgrep_scan(targets: Union[str, os.PathLike, Iterable[Union[str, os.PathLike]]], *, repo_root: Optional[str] = None, rules_dir: str = DEFAULT_RULES_DIR, languages: Optional[Sequence[str]] = None, semgrep_path: Optional[str] = None, env: Optional[Mapping[str, str]] = None, timeout: float = DEFAULT_SEMGREP_TIMEOUT_SECONDS, extra_rule_dirs: Sequence[str] = (), extra_configs: Sequence[str] = (), enable_pro: bool = False, include_default_tiers: bool = True, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, jobs: Optional[Union[str, int]] = None, max_concurrent_runs: Optional[Union[str, int]] = None, rule_timeout_seconds: Optional[float] = None, lock_wait_seconds: Optional[float] = None, lock_dir: Optional[str] = None, use_host_pool: bool = True, config: Optional[Mapping[str, Any]] = None, include_packs: bool = True, ticket_files: Optional[Iterable[str]] = None, state_dir: Optional[str] = None) -> SemgrepRunResult`
+### `detect_repo_frameworks(repo_root: str, *, plugin_root: Optional[str] = None) -> Tuple[str, ...]`
+
+Detects active Layer 2 repository frameworks deterministically via ``detect_stack()``.
+
+Composes ``lib.stack_detect.detect_stack`` directly so framework manifest
+parsing stays single-sourced (`SCAR-ARCH-0009`). When ``repo_root`` is not a
+Git repository, falls back cleanly to an ``os.walk`` ``RepoTreeCollector``
+while skipping ``SKIP_SCAN_DIRS``.
+
+Args:
+  repo_root: Repository root directory to inspect for framework manifests.
+  plugin_root: Optional Makeflow plugin root override.
+
+Returns:
+  Sorted tuple of unique canonical lowercase framework keys detected from
+  repository manifests.
+
+### `select_framework_rule_packs(frameworks: Sequence[str], *, rules_dir: str = DEFAULT_RULES_DIR) -> Tuple[str, ...]`
+
+Selects bundled or tier Semgrep YAML rule files for active ``frameworks``.
+
+Looks up ``<rules_dir>/frameworks/<fw>/`` for each normalized framework key
+and collects ``*.yaml`` / ``*.yml`` rule files while excluding non-rule
+fixture directories (``PACK_NON_RULE_DIRS``).
+
+Args:
+  frameworks: Detected or explicitly requested framework keys.
+  rules_dir: Root directory containing ``frameworks/<fw>/<SCAR-FW-...>.yaml``.
+
+Returns:
+  Sorted deduplicated tuple of absolute framework rule YAML file paths.
+
+### `run_semgrep_scan(targets: Union[str, os.PathLike, Iterable[Union[str, os.PathLike]]], *, repo_root: Optional[str] = None, rules_dir: str = DEFAULT_RULES_DIR, languages: Optional[Sequence[str]] = None, frameworks: Optional[Sequence[str]] = None, semgrep_path: Optional[str] = None, env: Optional[Mapping[str, str]] = None, timeout: float = DEFAULT_SEMGREP_TIMEOUT_SECONDS, extra_rule_dirs: Sequence[str] = (), extra_configs: Sequence[str] = (), enable_pro: bool = False, include_default_tiers: bool = True, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, jobs: Optional[Union[str, int]] = None, max_concurrent_runs: Optional[Union[str, int]] = None, rule_timeout_seconds: Optional[float] = None, lock_wait_seconds: Optional[float] = None, lock_dir: Optional[str] = None, use_host_pool: bool = True, config: Optional[Mapping[str, Any]] = None, include_packs: bool = True, ticket_files: Optional[Iterable[str]] = None, state_dir: Optional[str] = None) -> SemgrepRunResult`
 
 Executes Makeflow Semgrep automated-scar, Scar Pack, and user-configured rules against ``targets``.
 
@@ -257,8 +291,11 @@ Args:
   targets: Single path or iterable of target files or directories to scan.
   repo_root: Repository root directory used for ``.venv/bin`` discovery,
     relative target resolution, and subprocess working directory.
-  rules_dir: Bundled Tier 1 root directory containing ``<lang>/<SCAR-ID>.yaml``.
+  rules_dir: Bundled Tier 1 root directory containing ``<lang>/<SCAR-ID>.yaml``
+    and ``frameworks/<fw>/<SCAR-FW-...>.yaml``.
   languages: Optional explicit language filter overriding auto-detection.
+  frameworks: Optional explicit framework override bypassing automatic
+    ``detect_stack()`` manifest detection.
   semgrep_path: Optional explicit path to the ``semgrep`` executable.
   env: Optional environment mapping overriding ``os.environ``.
   timeout: Subprocess timeout in seconds (default 120).
@@ -293,7 +330,7 @@ Returns:
   Immutable ``SemgrepRunResult`` capturing scan status, blocking and advisory
   findings, active/skipped packs, or safe missing-tool fallback guidance.
 
-### `validate_rules_with_semgrep(rules_dir: str = DEFAULT_RULES_DIR, *, repo_root: Optional[str] = None, semgrep_path: Optional[str] = None, env: Optional[Mapping[str, str]] = None, timeout: float = DEFAULT_SEMGREP_TIMEOUT_SECONDS, max_concurrent_runs: Optional[Union[str, int]] = None, rule_timeout_seconds: Optional[float] = None, lock_wait_seconds: Optional[float] = None, lock_dir: Optional[str] = None, use_host_pool: bool = True, exclude_non_rule_dirs: bool = False) -> Tuple[str, Tuple[str, ...]]`
+### `validate_rules_with_semgrep(rules_dir: str = DEFAULT_RULES_DIR, *, repo_root: Optional[str] = None, semgrep_path: Optional[str] = None, env: Optional[Mapping[str, str]] = None, timeout: float = DEFAULT_SEMGREP_TIMEOUT_SECONDS, max_concurrent_runs: Optional[Union[str, int]] = None, rule_timeout_seconds: Optional[float] = None, lock_wait_seconds: Optional[float] = None, lock_dir: Optional[str] = None, use_host_pool: bool = True, exclude_non_rule_dirs: bool = True) -> Tuple[str, Tuple[str, ...]]`
 
 Compiles and validates local Semgrep rule packs or a single rule file offline via ``semgrep scan``.
 

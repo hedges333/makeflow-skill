@@ -53,8 +53,8 @@
   "license": "MIT",
   "reference_source": "eslint-plugin-react (no-danger Rule Documentation)",
   "reference_url": "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/no-danger.md",
-  "lifecycle": "active",
-  "enforced_by": null,
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:skills/makeflow/data/rules/frameworks/react/SCAR-FW-REACT-SEC-0001.yaml",
   "active": 1,
   "vetted": 1
 }

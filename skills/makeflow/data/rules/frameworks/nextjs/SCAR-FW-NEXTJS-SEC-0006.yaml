@@ -1,0 +1,24 @@
+rules:
+  - id: SCAR-FW-NEXTJS-SEC-0006
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "SCAR-FW-NEXTJS-SEC-0006: Avoid unbounded wildcard hostnames ('**' or '*') in images.remotePatterns. Allowlist exact trusted hostnames, https protocol, and narrow pathname prefixes."
+    pattern-either:
+      - pattern: |
+          {
+            ...,
+            remotePatterns: [..., { ..., hostname: "**", ... }, ...],
+            ...
+          }
+      - pattern: |
+          {
+            ...,
+            remotePatterns: [..., { ..., hostname: "*", ... }, ...],
+            ...
+          }
+    metadata:
+      scar_id: SCAR-FW-NEXTJS-SEC-0006
+      license: MIT
+      author: makeflow
+      category: SEC
+      framework: nextjs

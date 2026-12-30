@@ -49,6 +49,7 @@ from lib.guards.semgrep_rules import (
     DEFAULT_RULES_DIR,
     EXTERNAL_LANGUAGE_DIR_ALIASES,
     EXTERNAL_NON_RULE_DIRS,
+    FRAMEWORKS_RULES_SUBDIR,
     GENERIC_SEMGREP_LANGUAGES,
     PACK_NON_RULE_DIRS,
     SEMGREP_LANGUAGE_ALIASES,
@@ -67,8 +68,13 @@ from lib.python_files import (
     is_ignored_dir_target,
     normalize_targets,
 )
+from lib.reference_manuals import (
+    FRAMEWORK_PARENT_LANGUAGES,
+    normalize_framework_key,
+)
 from lib.reflex import REFLEX_EXIT_CODE, emit_reflex
-from lib.scars.ontology import expand_query_languages
+from lib.repo_tree import RepoTreeCollector, RepoTreeError
+from lib.scars.ontology import VALID_SCAR_FRAMEWORKS, expand_query_languages
 from lib.signal_trap import SignalTrap
 
 DEFAULT_SEMGREP_TIMEOUT_SECONDS = 120.0
@@ -415,6 +421,8 @@ class SemgrepRunResult:
       records (advisory packs or non-ERROR findings in strict packs).
     active_packs: Tuple of active Scar Pack IDs whose rules mounted for this scan.
     skipped_packs: Tuple of skipped or disabled Scar Pack IDs.
+    frameworks: Sorted tuple of active Layer 2 framework keys whose bundled
+      rules were scoped for this scan.
   """
 
   status: str
@@ -429,18 +437,20 @@ class SemgrepRunResult:
   advisory_findings: Tuple[SemgrepFinding, ...] = ()
   active_packs: Tuple[str, ...] = ()
   skipped_packs: Tuple[str, ...] = ()
+  frameworks: Tuple[str, ...] = ()
 
   def to_dict(self) -> Dict[str, Any]:
     """Serializes this scan result to a JSON-ready dictionary.
 
     Returns:
-      Dictionary with status, detected languages, rule packs, blocking and
-      advisory findings, pack summaries, errors, executable path, install
-      instructions, extra configs, and Pro toggle.
+      Dictionary with status, detected languages, active frameworks, rule packs,
+      blocking and advisory findings, pack summaries, errors, executable path,
+      install instructions, extra configs, and Pro toggle.
     """
     return {
         "status": self.status,
         "languages": list(self.languages),
+        "frameworks": list(self.frameworks),
         "rule_packs": list(self.rule_packs),
         "findings": [f.to_dict() for f in self.findings],
         "advisory_findings": [f.to_dict() for f in self.advisory_findings],
@@ -906,6 +916,158 @@ def select_rule_packs(
   return tuple(selected)
 
 
+def _make_walk_collector(
+    repo_root: str,
+    *,
+    ignore_dirs: Sequence[str] = tuple(sorted(SKIP_SCAN_DIRS)),
+) -> RepoTreeCollector:
+  """Builds a fallback ``RepoTreeCollector`` backed by ``os.walk`` for non-Git directories."""
+  ignored_set = frozenset(ignore_dirs)
+  abs_root = os.path.abspath(repo_root)
+
+  def _walk_runner(cmd: List[str], cwd: str) -> subprocess.CompletedProcess:
+    rel_files: List[str] = []
+    for current_root, dirs, filenames in os.walk(abs_root, followlinks=False):
+      dirs[:] = sorted(d for d in dirs if d not in ignored_set)
+      filenames.sort()
+      for fname in filenames:
+        full = os.path.join(current_root, fname)
+        rel = os.path.relpath(full, abs_root).replace(os.sep, "/")
+        if rel and rel != ".":
+          rel_files.append(rel)
+    rel_files.sort()
+    payload = "\x00".join(rel_files) + ("\x00" if rel_files else "")
+    return subprocess.CompletedProcess(
+        args=cmd, returncode=0, stdout=payload, stderr=""
+    )
+
+  return RepoTreeCollector(abs_root, runner=_walk_runner)
+
+
+def detect_repo_frameworks(
+    repo_root: str,
+    *,
+    plugin_root: Optional[str] = None,
+) -> Tuple[str, ...]:
+  """Detects active Layer 2 repository frameworks deterministically via ``detect_stack()``.
+
+  Composes ``lib.stack_detect.detect_stack`` directly so framework manifest
+  parsing stays single-sourced (`SCAR-ARCH-0009`). When ``repo_root`` is not a
+  Git repository, falls back cleanly to an ``os.walk`` ``RepoTreeCollector``
+  while skipping ``SKIP_SCAN_DIRS``.
+
+  Args:
+    repo_root: Repository root directory to inspect for framework manifests.
+    plugin_root: Optional Makeflow plugin root override.
+
+  Returns:
+    Sorted tuple of unique canonical lowercase framework keys detected from
+    repository manifests.
+  """
+  if not repo_root or not os.path.isdir(repo_root):
+    return ()
+  from lib.stack_detect import detect_stack
+
+  abs_root = os.path.abspath(repo_root)
+  if not os.path.exists(os.path.join(abs_root, ".git")):
+    result = detect_stack(
+        abs_root,
+        collector=_make_walk_collector(abs_root),
+        plugin_root=plugin_root,
+        pack_discoverer=lambda **_: (),
+    )
+  else:
+    try:
+      result = detect_stack(
+          abs_root,
+          plugin_root=plugin_root,
+          pack_discoverer=lambda **_: (),
+      )
+    except RepoTreeError:
+      result = detect_stack(
+          abs_root,
+          collector=_make_walk_collector(abs_root),
+          plugin_root=plugin_root,
+          pack_discoverer=lambda **_: (),
+      )
+  normalized_fws: Set[str] = set()
+  for raw_fw in result.frameworks.keys():
+    canon = normalize_framework_key(raw_fw)
+    if canon in VALID_SCAR_FRAMEWORKS:
+      normalized_fws.add(canon)
+  return tuple(sorted(normalized_fws))
+
+
+def _normalize_requested_frameworks(
+    frameworks: Sequence[str],
+) -> Tuple[Tuple[str, ...], Tuple[str, ...]]:
+  """Normalizes explicit framework tokens and validates membership in ``VALID_SCAR_FRAMEWORKS``."""
+  normalized: Set[str] = set()
+  errors: List[str] = []
+  for raw_item in frameworks:
+    for part in str(raw_item or "").split(","):
+      cleaned = part.strip()
+      if not cleaned:
+        continue
+      fw_key = normalize_framework_key(cleaned)
+      if not fw_key or fw_key not in VALID_SCAR_FRAMEWORKS:
+        errors.append(
+            f"Unsupported framework '{cleaned}' in --frameworks "
+            f"(expected a canonical key from VALID_SCAR_FRAMEWORKS)."
+        )
+      else:
+        normalized.add(fw_key)
+  return tuple(sorted(normalized)), tuple(errors)
+
+
+def select_framework_rule_packs(
+    frameworks: Sequence[str],
+    *,
+    rules_dir: str = DEFAULT_RULES_DIR,
+) -> Tuple[str, ...]:
+  """Selects bundled or tier Semgrep YAML rule files for active ``frameworks``.
+
+  Looks up ``<rules_dir>/frameworks/<fw>/`` for each normalized framework key
+  and collects ``*.yaml`` / ``*.yml`` rule files while excluding non-rule
+  fixture directories (``PACK_NON_RULE_DIRS``).
+
+  Args:
+    frameworks: Detected or explicitly requested framework keys.
+    rules_dir: Root directory containing ``frameworks/<fw>/<SCAR-FW-...>.yaml``.
+
+  Returns:
+    Sorted deduplicated tuple of absolute framework rule YAML file paths.
+  """
+  if not rules_dir or not frameworks:
+    return ()
+  frameworks_root = os.path.abspath(
+      os.path.join(rules_dir, FRAMEWORKS_RULES_SUBDIR)
+  )
+  if not os.path.isdir(frameworks_root):
+    return ()
+
+  selected: List[str] = []
+  seen_real: Set[str] = set()
+  norm_fws = sorted({
+      canon
+      for fw in frameworks
+      for canon in (normalize_framework_key(str(fw)),)
+      if canon and canon in VALID_SCAR_FRAMEWORKS
+  })
+  for fw in norm_fws:
+    fw_dir = os.path.abspath(os.path.join(frameworks_root, fw))
+    if not os.path.isdir(fw_dir):
+      continue
+    for rule_file in discover_semgrep_rule_files(
+        fw_dir, exclude_dirs=PACK_NON_RULE_DIRS
+    ):
+      real_key = os.path.realpath(rule_file)
+      if real_key not in seen_real:
+        seen_real.add(real_key)
+        selected.append(rule_file)
+  return tuple(selected)
+
+
 def _build_semgrep_env(
     env: Optional[Mapping[str, str]] = None,
     *,
@@ -1163,6 +1325,7 @@ def run_semgrep_scan(
     repo_root: Optional[str] = None,
     rules_dir: str = DEFAULT_RULES_DIR,
     languages: Optional[Sequence[str]] = None,
+    frameworks: Optional[Sequence[str]] = None,
     semgrep_path: Optional[str] = None,
     env: Optional[Mapping[str, str]] = None,
     timeout: float = DEFAULT_SEMGREP_TIMEOUT_SECONDS,
@@ -1205,8 +1368,11 @@ def run_semgrep_scan(
     targets: Single path or iterable of target files or directories to scan.
     repo_root: Repository root directory used for ``.venv/bin`` discovery,
       relative target resolution, and subprocess working directory.
-    rules_dir: Bundled Tier 1 root directory containing ``<lang>/<SCAR-ID>.yaml``.
+    rules_dir: Bundled Tier 1 root directory containing ``<lang>/<SCAR-ID>.yaml``
+      and ``frameworks/<fw>/<SCAR-FW-...>.yaml``.
     languages: Optional explicit language filter overriding auto-detection.
+    frameworks: Optional explicit framework override bypassing automatic
+      ``detect_stack()`` manifest detection.
     semgrep_path: Optional explicit path to the ``semgrep`` executable.
     env: Optional environment mapping overriding ``os.environ``.
     timeout: Subprocess timeout in seconds (default 120).
@@ -1268,6 +1434,35 @@ def run_semgrep_scan(
         target_list, repo_root=active_root
     )
 
+  if frameworks is not None:
+    active_frameworks, fw_errors = _normalize_requested_frameworks(frameworks)
+    if fw_errors:
+      return SemgrepRunResult(
+          status="ERROR",
+          languages=detected_langs,
+          errors=fw_errors,
+          pro_enabled=bool(enable_pro),
+      )
+  else:
+    repo_frameworks = detect_repo_frameworks(
+        active_root, plugin_root=plugin_root
+    )
+    if repo_frameworks and detected_langs:
+      expanded_target_langs: Set[str] = set()
+      for lang in detected_langs:
+        expanded_target_langs.update(expand_query_languages(lang))
+      active_frameworks = tuple(
+          fw
+          for fw in repo_frameworks
+          if expanded_target_langs.intersection(
+              FRAMEWORK_PARENT_LANGUAGES.get(fw, ())
+          )
+      )
+    elif repo_frameworks and not detected_langs:
+      active_frameworks = ()
+    else:
+      active_frameworks = ()
+
   extra_local_packs, remote_configs, config_errors = select_extra_rule_configs(
       extra_rule_dirs=extra_rule_dirs,
       extra_configs=extra_configs,
@@ -1283,6 +1478,7 @@ def run_semgrep_scan(
     return SemgrepRunResult(
         status="ERROR",
         languages=detected_langs,
+        frameworks=active_frameworks,
         errors=config_errors,
         extra_configs=remote_configs,
         pro_enabled=bool(enable_pro),
@@ -1308,6 +1504,13 @@ def run_semgrep_scan(
       if real_key not in seen_real:
         seen_real.add(real_key)
         combined_packs.append(pack)
+    for fw_pack in select_framework_rule_packs(
+        active_frameworks, rules_dir=tier_dir
+    ):
+      real_key = os.path.realpath(fw_pack)
+      if real_key not in seen_real:
+        seen_real.add(real_key)
+        combined_packs.append(fw_pack)
   for extra_pack in extra_local_packs:
     real_key = os.path.realpath(extra_pack)
     if real_key not in seen_real:
@@ -1370,6 +1573,7 @@ def run_semgrep_scan(
             return SemgrepRunResult(
                 status="ERROR",
                 languages=detected_langs,
+                frameworks=active_frameworks,
                 errors=w_errs,
                 extra_configs=remote_configs,
                 pro_enabled=bool(enable_pro),
@@ -1379,6 +1583,7 @@ def run_semgrep_scan(
       return SemgrepRunResult(
           status="ERROR",
           languages=detected_langs,
+          frameworks=active_frameworks,
           errors=(str(exc),),
           extra_configs=remote_configs,
           pro_enabled=bool(enable_pro),
@@ -1399,6 +1604,7 @@ def run_semgrep_scan(
     return SemgrepRunResult(
         status="NO_MATCHING_RULES",
         languages=detected_langs,
+        frameworks=active_frameworks,
         rule_packs=(),
         extra_configs=(),
         pro_enabled=bool(enable_pro),
@@ -1417,6 +1623,7 @@ def run_semgrep_scan(
     return SemgrepRunResult(
         status="SKIPPED_MISSING_SEMGREP",
         languages=detected_langs,
+        frameworks=active_frameworks,
         rule_packs=packs,
         install_instructions=instructions,
         extra_configs=remote_configs,
@@ -1439,6 +1646,7 @@ def run_semgrep_scan(
     return SemgrepRunResult(
         status="ERROR",
         languages=detected_langs,
+        frameworks=active_frameworks,
         rule_packs=packs,
         errors=(str(exc),),
         semgrep_path=resolved_semgrep,
@@ -1539,6 +1747,7 @@ def run_semgrep_scan(
       return SemgrepRunResult(
           status="ERROR",
           languages=detected_langs,
+          frameworks=active_frameworks,
           rule_packs=packs,
           errors=core_eng_errs if core_eng_errs else (core_fatal,),
           semgrep_path=resolved_semgrep,
@@ -1579,6 +1788,7 @@ def run_semgrep_scan(
         return SemgrepRunResult(
             status="ERROR",
             languages=detected_langs,
+            frameworks=active_frameworks,
             rule_packs=packs,
             findings=tuple(blocking_findings),
             advisory_findings=tuple(advisory_findings),
@@ -1621,6 +1831,7 @@ def run_semgrep_scan(
     return SemgrepRunResult(
         status="VIOLATIONS",
         languages=detected_langs,
+        frameworks=active_frameworks,
         rule_packs=packs,
         findings=tuple(blocking_findings),
         advisory_findings=tuple(advisory_findings),
@@ -1636,6 +1847,7 @@ def run_semgrep_scan(
     return SemgrepRunResult(
         status="ERROR",
         languages=detected_langs,
+        frameworks=active_frameworks,
         rule_packs=packs,
         findings=(),
         advisory_findings=tuple(advisory_findings),
@@ -1650,6 +1862,7 @@ def run_semgrep_scan(
   return SemgrepRunResult(
       status="PASSED",
       languages=detected_langs,
+      frameworks=active_frameworks,
       rule_packs=packs,
       findings=(),
       advisory_findings=tuple(advisory_findings),
@@ -1660,6 +1873,20 @@ def run_semgrep_scan(
       active_packs=active_pack_ids,
       skipped_packs=skipped_pack_ids,
   )
+
+
+def _dir_contains_any_subdir(
+    root_dir: str, target_names: Iterable[str]
+) -> bool:
+  """Returns True when any nested directory under ``root_dir`` matches ``target_names``."""
+  lowered_targets = {str(name).strip().lower() for name in target_names if str(name).strip()}
+  if not lowered_targets or not os.path.isdir(root_dir):
+    return False
+  for _cur, dirs, _files in os.walk(root_dir, followlinks=False):
+    for dname in dirs:
+      if dname.lower() in lowered_targets:
+        return True
+  return False
 
 
 def validate_rules_with_semgrep(
@@ -1674,7 +1901,7 @@ def validate_rules_with_semgrep(
     lock_wait_seconds: Optional[float] = None,
     lock_dir: Optional[str] = None,
     use_host_pool: bool = True,
-    exclude_non_rule_dirs: bool = False,
+    exclude_non_rule_dirs: bool = True,
 ) -> Tuple[str, Tuple[str, ...]]:
   """Compiles and validates local Semgrep rule packs or a single rule file offline via ``semgrep scan``.
 
@@ -1732,7 +1959,12 @@ def validate_rules_with_semgrep(
           "ERROR",
           (f"No Semgrep *.yaml rule files found in '{abs_rules_dir}'.",),
       )
-    config_args = discovered if exclude_non_rule_dirs else [abs_rules_dir]
+    if exclude_non_rule_dirs and _dir_contains_any_subdir(
+        abs_rules_dir, PACK_NON_RULE_DIRS
+    ):
+      config_args = discovered
+    else:
+      config_args = [abs_rules_dir]
 
   resolved_semgrep = semgrep_path or find_optional_tool(
       "semgrep", repo_root=active_root, env=env
@@ -1834,6 +2066,7 @@ class SemgrepCheckScript(BaseScript):
     self.require_semgrep: bool = False
     self.extra_rule_dirs: List[str] = []
     self.extra_configs: List[str] = []
+    self.frameworks: Optional[List[str]] = None
     self.enable_pro: bool = False
     self.no_config: bool = False
 
@@ -1910,6 +2143,13 @@ class SemgrepCheckScript(BaseScript):
         help="Additional Semgrep Registry pack (for example p/security-audit) or local config path.",
     )
     parser.add_argument(
+        "--frameworks",
+        action="append",
+        dest="frameworks",
+        default=None,
+        help="Explicit comma-separated or repeatable framework override (for example react,nextjs).",
+    )
+    parser.add_argument(
         "--pro",
         action="store_true",
         dest="enable_pro",
@@ -1936,6 +2176,9 @@ class SemgrepCheckScript(BaseScript):
     self.require_semgrep = bool(parsed.require_semgrep)
     self.extra_rule_dirs = list(parsed.extra_rule_dirs or [])
     self.extra_configs = list(parsed.extra_configs or [])
+    self.frameworks = (
+        list(parsed.frameworks) if parsed.frameworks is not None else None
+    )
     self.enable_pro = bool(parsed.enable_pro)
     self.no_config = bool(parsed.no_config)
     self.targets = list(parsed.targets or [])
@@ -2094,6 +2337,7 @@ class SemgrepCheckScript(BaseScript):
         scan_targets,
         repo_root=self.repo_root,
         rules_dir=self.rules_dir,
+        frameworks=self.frameworks,
         extra_rule_dirs=merged_extra_dirs,
         extra_configs=merged_extra_configs,
         enable_pro=merged_enable_pro,
@@ -2140,6 +2384,11 @@ class SemgrepCheckScript(BaseScript):
         for err in result.errors:
           self.stderr.write(f"  - {err}\n")
       lang_str = ", ".join(result.languages) if result.languages else "generic/config"
+      fw_suffix = (
+          f", frameworks: {', '.join(result.frameworks)}"
+          if result.frameworks
+          else ""
+      )
       if result.pro_enabled:
         mode_str = "pro/online"
       elif result.extra_configs:
@@ -2147,7 +2396,7 @@ class SemgrepCheckScript(BaseScript):
       else:
         mode_str = "offline"
       self.stdout.write(
-          f"✔ Semgrep automated-scar check PASSED ({mode_str}, languages: {lang_str}).\n"
+          f"✔ Semgrep automated-scar check PASSED ({mode_str}, languages: {lang_str}{fw_suffix}).\n"
       )
       return 0
 
