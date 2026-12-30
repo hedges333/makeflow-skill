@@ -658,20 +658,18 @@ def _check_state_makefile_integrity(repo_root: str) -> Tuple[bool, str, str]:
 
 
 def _terminate_process_tree(proc: subprocess.Popen) -> None:
-  """Terminates a spawned shell process group on POSIX (or process on Windows).
+  """Terminates a spawned shell process group and waits for all members to exit.
+
+  Delegates to ``terminate_child_process_group`` so shell-forked grandchildren
+  receive ``SIGTERM``, escalate to ``SIGKILL`` if needed, and fully exit
+  (``ESRCH``) before callers release ``slot-0.lock``.
 
   Args:
     proc: Running subprocess.Popen instance.
   """
-  if os.name != "nt":
-    try:
-      os.killpg(proc.pid, signal.SIGKILL)
-    except (ProcessLookupError, PermissionError, OSError):
-      pass
-  try:
-    proc.kill()
-  except (ProcessLookupError, OSError):
-    pass
+  from lib.host_lock import terminate_child_process_group
+
+  terminate_child_process_group(proc)
 
 
 def _run_regression_shell(
@@ -700,15 +698,12 @@ def _run_regression_shell(
       env[str(key)] = str(val)
   env.setdefault("PYTHONDONTWRITEBYTECODE", "1")
   proc: Optional[subprocess.Popen] = None
+  completed_normally = False
   prev_handlers: Dict[int, Any] = {}
 
   def _handle_termination_signal(signum: int, _frame: Any) -> None:
-    if proc is not None and proc.poll() is None:
+    if proc is not None:
       _terminate_process_tree(proc)
-      try:
-        proc.wait(timeout=2)
-      except (subprocess.SubprocessError, OSError):
-        pass
     raise SystemExit(128 + signum)
 
   try:
@@ -737,6 +732,7 @@ def _run_regression_shell(
       except (subprocess.SubprocessError, OSError):
         pass
       return None, f"Regression command timed out after {timeout_seconds}s: {cmd}"
+    completed_normally = True
     return (
         subprocess.CompletedProcess(
             args=["/bin/sh", "-c", cmd],
@@ -750,12 +746,8 @@ def _run_regression_shell(
     return None, f"Failed to execute regression command ({cmd}): {exc}"
   finally:
     if proc is not None:
-      if proc.poll() is None:
+      if not completed_normally:
         _terminate_process_tree(proc)
-        try:
-          proc.wait(timeout=5)
-        except (subprocess.SubprocessError, OSError):
-          pass
       for stream in (proc.stdout, proc.stderr):
         if stream is not None:
           try:

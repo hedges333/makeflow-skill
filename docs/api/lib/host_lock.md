@@ -47,3 +47,34 @@ Acquires the host lock when enabled, runs the wrapped command, and releases on e
 Returns:
   Wrapped command exit code, ``124`` on lock wait timeout, or ``1`` on
   host lock directory security failure.
+
+## Functions
+
+### `is_process_group_alive(pgid: int) -> bool`
+
+Checks whether any process remains in a POSIX process group.
+
+Args:
+  pgid: POSIX process group ID.
+
+Returns:
+  True when at least one process exists in ``pgid`` (or ``EPERM`` is raised);
+  False on Windows, for invalid or non-positive ``pgid``, or when
+  ``os.killpg(pgid, 0)`` raises ``ProcessLookupError`` (``ESRCH``).
+
+### `terminate_child_process_group(proc: subprocess.Popen, *, grace_seconds: float = _DEFAULT_CHILD_TERMINATE_GRACE_SECONDS, post_kill_wait_seconds: float = _DEFAULT_CHILD_KILL_WAIT_SECONDS, poll_interval_seconds: float = _DEFAULT_CHILD_POLL_INTERVAL_SECONDS) -> None`
+
+Terminates a child process group with SIGTERM then SIGKILL escalation.
+
+Reaps the direct child ``proc`` via ``proc.poll()`` and waits until the
+entire POSIX process group ``pgid == proc.pid`` has exited
+(``os.killpg(pgid, 0)`` raising ``ProcessLookupError`` / ``ESRCH``). Escalates
+to ``SIGKILL`` if any member survives past ``grace_seconds`` and waits up to
+``post_kill_wait_seconds`` for full process-group teardown before returning.
+
+Args:
+  proc: Running ``subprocess.Popen`` handle started with ``start_new_session=True`` on POSIX.
+  grace_seconds: Maximum seconds to wait after ``SIGTERM`` before sending ``SIGKILL``.
+  post_kill_wait_seconds: Maximum seconds to wait after ``SIGKILL`` for the
+    entire process group to exit.
+  poll_interval_seconds: Sleep interval in seconds between liveness polls.

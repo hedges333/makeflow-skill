@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Hermetic unit and boundary tests for host-wide make test and verify-regression serialization (GH-705)."""
 
+import errno
 import io
 import json
 import os
@@ -975,6 +976,312 @@ class TestWithHostLockWrapperAndMakefile(unittest.TestCase):
       self.assertIn("non-executable wrapped binary", err_perm.getvalue())
       self.assertFalse(os.path.exists(slot_path))
 
+  def test_is_process_group_alive_handles_esrch_eperm_invalid_and_windows(
+      self,
+  ) -> None:
+    """is_process_group_alive handles signal-0 success, ESRCH, EPERM, invalid pgids, and Windows (GH-846)."""
+    from lib.host_lock import is_process_group_alive
+
+    self.assertFalse(is_process_group_alive(0))
+    self.assertFalse(is_process_group_alive(-5))
+    self.assertFalse(is_process_group_alive(True))  # type: ignore[arg-type]
+
+    with mock.patch("lib.host_lock.os.name", "nt"):
+      self.assertFalse(is_process_group_alive(12345))
+
+    with mock.patch("lib.host_lock.os.name", "posix"):
+      with mock.patch("lib.host_lock.os.killpg", create=True, return_value=None):
+        self.assertTrue(is_process_group_alive(12345))
+      with mock.patch(
+          "lib.host_lock.os.killpg", create=True, side_effect=ProcessLookupError()
+      ):
+        self.assertFalse(is_process_group_alive(12345))
+      with mock.patch(
+          "lib.host_lock.os.killpg", create=True, side_effect=PermissionError()
+      ):
+        self.assertTrue(is_process_group_alive(12345))
+      with mock.patch(
+          "lib.host_lock.os.killpg",
+          create=True,
+          side_effect=OSError(errno.ESRCH, "No such process"),
+      ):
+        self.assertFalse(is_process_group_alive(12345))
+      with mock.patch(
+          "lib.host_lock.os.killpg",
+          create=True,
+          side_effect=OSError(errno.EPERM, "Operation not permitted"),
+      ):
+        self.assertTrue(is_process_group_alive(12345))
+
+  def test_terminate_child_process_group_waits_for_grandchildren_and_escalates_sigkill(
+      self,
+  ) -> None:
+    """terminate_child_process_group waits for PGID ESRCH after leader exits and escalates to SIGKILL (GH-846)."""
+    from lib.host_lock import terminate_child_process_group
+
+    class _FakeProc:
+      def __init__(self, pid: int, leader_exits_after_term: bool = True) -> None:
+        self.pid = pid
+        self.returncode: Any = None
+        self.terminated = False
+        self.killed = False
+        self._leader_exits_after_term = leader_exits_after_term
+
+      def poll(self) -> Any:
+        return self.returncode
+
+      def terminate(self) -> None:
+        self.terminated = True
+        if self._leader_exits_after_term:
+          self.returncode = -signal.SIGTERM
+
+      def kill(self) -> None:
+        self.killed = True
+        self.returncode = -signal.SIGKILL
+
+      def wait(self, timeout: float = 0.0) -> Any:
+        return self.returncode
+
+    # Case 1: Leader exits immediately on SIGTERM, grandchild lingers 2 polls then exits cleanly.
+    signals_sent: list = []
+    zero_polls = {"count": 0}
+    fake_proc = _FakeProc(pid=4242)
+
+    def _fake_killpg_delayed(pgid: int, sig: int) -> None:
+      signals_sent.append((pgid, sig))
+      if sig == signal.SIGTERM:
+        fake_proc.returncode = -signal.SIGTERM
+      elif sig == 0:
+        zero_polls["count"] += 1
+        if zero_polls["count"] >= 3:
+          raise ProcessLookupError()
+
+    with mock.patch("lib.host_lock.os.name", "posix"), mock.patch(
+        "lib.host_lock.os.killpg", create=True, side_effect=_fake_killpg_delayed
+    ), mock.patch("lib.host_lock.time.sleep"):
+      terminate_child_process_group(
+          fake_proc,  # type: ignore[arg-type]
+          grace_seconds=0.5,
+          post_kill_wait_seconds=0.5,
+          poll_interval_seconds=0.005,
+      )
+    self.assertIn((4242, signal.SIGTERM), signals_sent)
+    self.assertNotIn((4242, signal.SIGKILL), signals_sent)
+    self.assertGreaterEqual(zero_polls["count"], 3)
+
+    # Case 2: Leader exits on SIGTERM, grandchild ignores SIGTERM -> escalates to SIGKILL and waits for ESRCH.
+    signals_sent_esc: list = []
+    sigkill_seen = {"flag": False}
+    post_kill_polls = {"count": 0}
+    fake_proc_esc = _FakeProc(pid=5353)
+    clock = {"now": 0.0}
+
+    def _fake_monotonic() -> float:
+      return clock["now"]
+
+    def _fake_sleep(secs: float) -> None:
+      clock["now"] += secs
+
+    def _fake_killpg_escalate(pgid: int, sig: int) -> None:
+      signals_sent_esc.append((pgid, sig))
+      if sig == signal.SIGTERM:
+        fake_proc_esc.returncode = -signal.SIGTERM
+      elif sig == signal.SIGKILL:
+        sigkill_seen["flag"] = True
+      elif sig == 0:
+        if sigkill_seen["flag"]:
+          post_kill_polls["count"] += 1
+          if post_kill_polls["count"] >= 2:
+            raise ProcessLookupError()
+
+    with mock.patch("lib.host_lock.os.name", "posix"), mock.patch(
+        "lib.host_lock.os.killpg", create=True, side_effect=_fake_killpg_escalate
+    ), mock.patch("lib.host_lock.time.monotonic", side_effect=_fake_monotonic), mock.patch(
+        "lib.host_lock.time.sleep", side_effect=_fake_sleep
+    ):
+      terminate_child_process_group(
+          fake_proc_esc,  # type: ignore[arg-type]
+          grace_seconds=0.05,
+          post_kill_wait_seconds=0.5,
+          poll_interval_seconds=0.01,
+      )
+    self.assertIn((5353, signal.SIGTERM), signals_sent_esc)
+    self.assertIn((5353, signal.SIGKILL), signals_sent_esc)
+    self.assertGreaterEqual(post_kill_polls["count"], 2)
+
+    # Case 3 (NBO-1): Windows fallback runs terminate() -> grace wait -> kill() without calling os.killpg.
+    fake_proc_nt = _FakeProc(pid=6464, leader_exits_after_term=False)
+    nt_clock = {"now": 0.0}
+
+    def _nt_monotonic() -> float:
+      return nt_clock["now"]
+
+    def _nt_sleep(secs: float) -> None:
+      nt_clock["now"] += secs
+
+    with mock.patch("lib.host_lock.os.name", "nt"), mock.patch(
+        "lib.host_lock.os.killpg",
+        create=True,
+        side_effect=AssertionError("os.killpg must not be called on Windows"),
+    ), mock.patch("lib.host_lock.time.monotonic", side_effect=_nt_monotonic), mock.patch(
+        "lib.host_lock.time.sleep", side_effect=_nt_sleep
+    ):
+      terminate_child_process_group(
+          fake_proc_nt,  # type: ignore[arg-type]
+          grace_seconds=0.05,
+          post_kill_wait_seconds=0.5,
+          poll_interval_seconds=0.01,
+      )
+    self.assertTrue(fake_proc_nt.terminated)
+    self.assertTrue(fake_proc_nt.killed)
+    self.assertGreaterEqual(nt_clock["now"], 0.05)
+
+    # Case 4 (NBO-1): POSIX os.killpg(SIGTERM) OSError falls back to proc.terminate().
+    fake_proc_fb = _FakeProc(pid=7575, leader_exits_after_term=True)
+
+    def _fake_killpg_fallback(pgid: int, sig: int) -> None:
+      if sig == signal.SIGTERM:
+        raise PermissionError("killpg denied")
+      if sig == 0:
+        raise ProcessLookupError()
+
+    with mock.patch("lib.host_lock.os.name", "posix"), mock.patch(
+        "lib.host_lock.os.killpg", create=True, side_effect=_fake_killpg_fallback
+    ), mock.patch("lib.host_lock.time.sleep"):
+      terminate_child_process_group(
+          fake_proc_fb,  # type: ignore[arg-type]
+          grace_seconds=0.1,
+          post_kill_wait_seconds=0.1,
+          poll_interval_seconds=0.01,
+      )
+    self.assertTrue(fake_proc_fb.terminated)
+    self.assertFalse(fake_proc_fb.killed)
+
+  def test_with_host_lock_holds_slot_until_shell_grandchild_exits_and_escalates_on_ignore(
+      self,
+  ) -> None:
+    """WithHostLockScript holds slot-0.lock until a shell-forked grandchild exits on delayed SIGTERM or SIGKILL (GH-846)."""
+    if os.name == "nt":
+      self.skipTest("POSIX process-group test")
+
+    from lib.concurrency_gate import is_pid_alive
+    from lib.host_lock import terminate_child_process_group
+
+    script_path = os.path.join(_REPO_ROOT, "scripts", "with_host_lock.py")
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      host_dir = os.path.join(tmp_dir, "host-locks")
+      ws = os.path.join(tmp_dir, "ws")
+      os.makedirs(ws)
+      slot_path = os.path.join(host_dir, "pools", "make-test", "slot-0.lock")
+
+      # Part A: /bin/sh forks a Python grandchild that delays exit by 0.25s on SIGTERM.
+      pid_file = os.path.join(tmp_dir, "grandchild.pid")
+      ready_file = os.path.join(tmp_dir, "grandchild.ready")
+      done_file = os.path.join(tmp_dir, "grandchild.done")
+      delayed_script = os.path.join(tmp_dir, "delayed_grandchild.py")
+      with open(delayed_script, "w", encoding="utf-8") as fh:
+        fh.write(
+            "import os, signal, sys, time\n"
+            "def _on_term(_signum, _frame):\n"
+            "    time.sleep(0.25)\n"
+            f"    with open({done_file!r}, 'w', encoding='utf-8') as f: f.write('done')\n"
+            "    sys.exit(0)\n"
+            "signal.signal(signal.SIGTERM, _on_term)\n"
+            f"with open({pid_file!r}, 'w', encoding='utf-8') as f: f.write(str(os.getpid()))\n"
+            f"with open({ready_file!r}, 'w', encoding='utf-8') as f: f.write('ready')\n"
+            "time.sleep(30)\n"
+        )
+      env = self._clean_env(host_dir)
+      # Trailing '; :' guarantees /bin/sh forks Python as a grandchild instead of exec'ing in place.
+      shell_cmd = f"{sys.executable} {delayed_script}; :"
+      hl_proc = subprocess.Popen(
+          [
+              sys.executable,
+              script_path,
+              "--repo-root",
+              ws,
+              "--wait-seconds",
+              "5",
+              "--",
+              "/bin/sh",
+              "-c",
+              shell_cmd,
+          ],
+          env=env,
+          stdout=subprocess.PIPE,
+          stderr=subprocess.PIPE,
+          text=True,
+      )
+      try:
+        deadline = time.monotonic() + 5.0
+        while not os.path.isfile(ready_file) and time.monotonic() < deadline:
+          time.sleep(0.02)
+        self.assertTrue(os.path.isfile(ready_file), "Delayed grandchild never started")
+        self.assertTrue(os.path.isdir(slot_path), "slot-0.lock should be held")
+        with open(pid_file, "r", encoding="utf-8") as fh:
+          grandchild_pid = int(fh.read().strip())
+
+        hl_proc.send_signal(signal.SIGTERM)
+        lock_deadline = time.monotonic() + 5.0
+        while os.path.exists(slot_path) and time.monotonic() < lock_deadline:
+          time.sleep(0.01)
+        self.assertFalse(os.path.exists(slot_path), "slot-0.lock leaked on SIGTERM")
+        self.assertTrue(
+            os.path.isfile(done_file),
+            "slot-0.lock was released before delayed-SIGTERM grandchild finished exiting",
+        )
+        self.assertFalse(
+            is_pid_alive(grandchild_pid),
+            "Shell-forked grandchild was still alive when slot-0.lock was released",
+        )
+      finally:
+        if hl_proc.poll() is None:
+          hl_proc.kill()
+        hl_proc.communicate(timeout=5)
+
+      # Part B: /bin/sh forks a Python grandchild that ignores SIGTERM -> SIGKILL escalation kills it before return.
+      ign_pid_file = os.path.join(tmp_dir, "ign_grandchild.pid")
+      ign_ready_file = os.path.join(tmp_dir, "ign_grandchild.ready")
+      ign_script = os.path.join(tmp_dir, "ignore_sigterm.py")
+      with open(ign_script, "w", encoding="utf-8") as fh:
+        fh.write(
+            "import os, signal, time\n"
+            "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+            f"with open({ign_pid_file!r}, 'w', encoding='utf-8') as f: f.write(str(os.getpid()))\n"
+            f"with open({ign_ready_file!r}, 'w', encoding='utf-8') as f: f.write('ready')\n"
+            "time.sleep(30)\n"
+        )
+      sh_proc = subprocess.Popen(
+          ["/bin/sh", "-c", f"{sys.executable} {ign_script}; :"],
+          stdout=subprocess.PIPE,
+          stderr=subprocess.PIPE,
+          start_new_session=True,
+      )
+      try:
+        deadline = time.monotonic() + 5.0
+        while not os.path.isfile(ign_ready_file) and time.monotonic() < deadline:
+          time.sleep(0.02)
+        self.assertTrue(os.path.isfile(ign_ready_file), "Ignore-SIGTERM grandchild never started")
+        with open(ign_pid_file, "r", encoding="utf-8") as fh:
+          ign_grandchild_pid = int(fh.read().strip())
+        self.assertNotEqual(ign_grandchild_pid, sh_proc.pid)
+
+        terminate_child_process_group(
+            sh_proc, grace_seconds=0.15, post_kill_wait_seconds=2.0
+        )
+        self.assertFalse(
+            is_pid_alive(ign_grandchild_pid),
+            "SIGTERM-ignoring grandchild survived SIGKILL escalation",
+        )
+      finally:
+        if sh_proc.poll() is None:
+          try:
+            os.killpg(sh_proc.pid, signal.SIGKILL)
+          except OSError:
+            pass
+          sh_proc.kill()
+        sh_proc.communicate(timeout=5)
+
 
 class TestVerifyRegressionHostLockSeparation(unittest.TestCase):
   """Slice 4 tests for run_verify_regression host lock acquisition outside execution timeout (GH-705)."""
@@ -1300,6 +1607,8 @@ class TestVerifyRegressionHostLockSeparation(unittest.TestCase):
         env = dict(os.environ)
         env.pop("MAKEFLOW_TEST_LOCK_HELD", None)
         env.pop("MAKEFLOW_DISABLE_TEST_LOCK", None)
+        env.pop("MAKEFILE_WORKFLOW_TESTING_SERIALIZE_HOST_TESTS", None)
+        env.pop("MAKEFILE_WORKFLOW_TESTING_TEST_LOCK_WAIT_SECONDS", None)
         env["WORKFLOW_HOST_LOCK_DIR"] = host_dir
         vr_proc = subprocess.Popen(
             [sys.executable, driver],
@@ -1308,24 +1617,156 @@ class TestVerifyRegressionHostLockSeparation(unittest.TestCase):
             stderr=subprocess.PIPE,
             text=True,
         )
+        try:
+          deadline = time.monotonic() + 5.0
+          while not os.path.isfile(ready_file) and time.monotonic() < deadline:
+            time.sleep(0.02)
+          self.assertTrue(os.path.isfile(ready_file), "Regression child never started")
+          self.assertTrue(os.path.isdir(slot_path), "slot-0.lock should be held")
+          with open(child_pid_file, "r", encoding="utf-8") as fh:
+            child_pid = int(fh.read().strip())
+
+          vr_proc.send_signal(signal.SIGINT)
+          # Wait until slot-0.lock disappears, then IMMEDIATELY verify child is already dead.
+          lock_deadline = time.monotonic() + 5.0
+          while os.path.exists(slot_path) and time.monotonic() < lock_deadline:
+            time.sleep(0.01)
+          self.assertFalse(os.path.exists(slot_path), "slot-0.lock leaked on SIGINT")
+          self.assertFalse(
+              is_pid_alive(child_pid),
+              "Child process was still alive when slot-0.lock was released on SIGINT",
+          )
+        finally:
+          if vr_proc.poll() is None:
+            vr_proc.kill()
+          vr_proc.communicate(timeout=5)
+
+  def test_verify_regression_sigint_holds_slot_until_delayed_shell_grandchild_exits(
+      self,
+  ) -> None:
+    """run_verify_regression holds slot-0.lock until a shell-forked grandchild delaying SIGTERM exits (GH-846)."""
+    if os.name == "nt":
+      self.skipTest("POSIX process-group test")
+
+    from lib.concurrency_gate import is_pid_alive
+    from lib.guards.regression_gate import _terminate_process_tree
+
+    # Unit check: _terminate_process_tree delegates to full process-group teardown with SIGTERM -> SIGKILL -> ESRCH.
+    class _FakeProc:
+      def __init__(self, pid: int) -> None:
+        self.pid = pid
+        self.returncode: Any = None
+
+      def poll(self) -> Any:
+        return self.returncode
+
+      def terminate(self) -> None:
+        self.returncode = -signal.SIGTERM
+
+      def kill(self) -> None:
+        self.returncode = -signal.SIGKILL
+
+      def wait(self, timeout: float = 0.0) -> Any:
+        return self.returncode
+
+    seen_sigs: list = []
+    esrch_polls = {"count": 0}
+    fake_proc = _FakeProc(pid=6161)
+
+    def _fake_killpg(pgid: int, sig: int) -> None:
+      seen_sigs.append((pgid, sig))
+      if sig == signal.SIGTERM:
+        fake_proc.returncode = -signal.SIGTERM
+      elif sig == 0:
+        esrch_polls["count"] += 1
+        if esrch_polls["count"] >= 2:
+          raise ProcessLookupError()
+
+    with mock.patch("lib.host_lock.os.name", "posix"), mock.patch(
+        "lib.host_lock.os.killpg", create=True, side_effect=_fake_killpg
+    ), mock.patch("lib.host_lock.time.sleep"):
+      _terminate_process_tree(fake_proc)  # type: ignore[arg-type]
+    self.assertIn((6161, signal.SIGTERM), seen_sigs)
+    self.assertNotIn((6161, signal.SIGKILL), seen_sigs)
+    self.assertGreaterEqual(esrch_polls["count"], 2)
+
+    # Real POSIX integration check: /bin/sh forks Python grandchild that delays exit 0.25s on SIGTERM.
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      repo = os.path.join(tmp_dir, "repo")
+      host_dir = os.path.join(tmp_dir, "host-locks")
+      ext_dir = os.path.join(tmp_dir, "ext")
+      os.makedirs(repo)
+      os.makedirs(ext_dir)
+      self._init_repo_with_state_makefile(
+          repo, {"serializeHostTests": True, "testLockWaitSeconds": 5.0}
+      )
+      slot_path = os.path.join(host_dir, "pools", "make-test", "slot-0.lock")
+
+      child_pid_file = os.path.join(ext_dir, "delayed_reg.pid")
+      ready_file = os.path.join(ext_dir, "delayed_reg.ready")
+      done_file = os.path.join(ext_dir, "delayed_reg.done")
+      child_script = os.path.join(ext_dir, "delayed_reg_child.py")
+      with open(child_script, "w", encoding="utf-8") as fh:
+        fh.write(
+            "import os, signal, sys, time\n"
+            "signal.signal(signal.SIGINT, signal.SIG_IGN)\n"
+            "def _on_term(_signum, _frame):\n"
+            "    time.sleep(0.25)\n"
+            f"    with open({done_file!r}, 'w', encoding='utf-8') as f: f.write('done')\n"
+            "    sys.exit(0)\n"
+            "signal.signal(signal.SIGTERM, _on_term)\n"
+            f"with open({child_pid_file!r}, 'w', encoding='utf-8') as f: f.write(str(os.getpid()))\n"
+            f"with open({ready_file!r}, 'w', encoding='utf-8') as f: f.write('ready')\n"
+            "time.sleep(30)\n"
+        )
+      # Trailing '; :' forces /bin/sh to fork Python as a grandchild rather than exec'ing in place.
+      explicit_cmd = f"{sys.executable} {child_script}; :"
+      driver = os.path.join(ext_dir, "run_vr_delayed.py")
+      with open(driver, "w", encoding="utf-8") as fh:
+        fh.write(
+            "import sys\n"
+            f"sys.path.insert(0, {_REPO_ROOT!r})\n"
+            "from lib.guards.regression_gate import run_verify_regression\n"
+            f"run_verify_regression({repo!r}, explicit_cmd={explicit_cmd!r}, no_fetch=True)\n"
+        )
+      env = dict(os.environ)
+      env.pop("MAKEFLOW_TEST_LOCK_HELD", None)
+      env.pop("MAKEFLOW_DISABLE_TEST_LOCK", None)
+      env.pop("MAKEFILE_WORKFLOW_TESTING_SERIALIZE_HOST_TESTS", None)
+      env.pop("MAKEFILE_WORKFLOW_TESTING_TEST_LOCK_WAIT_SECONDS", None)
+      env["WORKFLOW_HOST_LOCK_DIR"] = host_dir
+      vr_proc = subprocess.Popen(
+          [sys.executable, driver],
+          env=env,
+          stdout=subprocess.PIPE,
+          stderr=subprocess.PIPE,
+          text=True,
+      )
+      try:
         deadline = time.monotonic() + 5.0
         while not os.path.isfile(ready_file) and time.monotonic() < deadline:
           time.sleep(0.02)
-        self.assertTrue(os.path.isfile(ready_file), "Regression child never started")
+        self.assertTrue(os.path.isfile(ready_file), "Delayed regression grandchild never started")
         self.assertTrue(os.path.isdir(slot_path), "slot-0.lock should be held")
         with open(child_pid_file, "r", encoding="utf-8") as fh:
-          child_pid = int(fh.read().strip())
+          grandchild_pid = int(fh.read().strip())
 
         vr_proc.send_signal(signal.SIGINT)
-        # Wait until slot-0.lock disappears, then IMMEDIATELY verify child is already dead.
         lock_deadline = time.monotonic() + 5.0
         while os.path.exists(slot_path) and time.monotonic() < lock_deadline:
           time.sleep(0.01)
         self.assertFalse(os.path.exists(slot_path), "slot-0.lock leaked on SIGINT")
-        self.assertFalse(
-            is_pid_alive(child_pid),
-            "Child process was still alive when slot-0.lock was released on SIGINT",
+        self.assertTrue(
+            os.path.isfile(done_file),
+            "slot-0.lock was released before delayed-SIGTERM regression grandchild exited",
         )
+        self.assertFalse(
+            is_pid_alive(grandchild_pid),
+            "Regression grandchild was still alive when slot-0.lock was released on SIGINT",
+        )
+      finally:
+        if vr_proc.poll() is None:
+          vr_proc.kill()
         vr_proc.communicate(timeout=5)
 
 
@@ -1752,6 +2193,96 @@ class TestTrialMergeHostLock(unittest.TestCase):
           if tm_proc.poll() is None:
             tm_proc.kill()
             tm_proc.communicate(timeout=5)
+
+  def test_trial_merge_sigint_holds_slot_until_delayed_shell_grandchild_exits(
+      self,
+  ) -> None:
+    """run_trial_merge_verification holds slot-0.lock until a shell-forked grandchild delaying SIGTERM exits (GH-846)."""
+    if os.name == "nt":
+      self.skipTest("POSIX process-group test")
+
+    from lib.concurrency_gate import is_pid_alive
+    from lib.gates.trial_merge import (
+        load_trial_merge_receipt,
+        run_trial_merge_verification,
+    )
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      host_dir = os.path.join(tmp_dir, "host-locks")
+      ext_dir = os.path.join(tmp_dir, "ext")
+      os.makedirs(ext_dir)
+      work = self._init_behind_clean_repo(
+          tmp_dir,
+          {"serializeHostTests": True, "testLockWaitSeconds": 5.0},
+      )
+      slot_path = os.path.join(host_dir, "pools", "make-test", "slot-0.lock")
+
+      child_pid_file = os.path.join(ext_dir, "delayed_tm.pid")
+      ready_file = os.path.join(ext_dir, "delayed_tm.ready")
+      done_file = os.path.join(ext_dir, "delayed_tm.done")
+      child_script = os.path.join(ext_dir, "delayed_tm_child.py")
+      with open(child_script, "w", encoding="utf-8") as fh:
+        fh.write(
+            "import os, signal, sys, time\n"
+            "signal.signal(signal.SIGINT, signal.SIG_IGN)\n"
+            "def _on_term(_signum, _frame):\n"
+            "    time.sleep(0.25)\n"
+            f"    with open({done_file!r}, 'w', encoding='utf-8') as f: f.write('done')\n"
+            "    sys.exit(0)\n"
+            "signal.signal(signal.SIGTERM, _on_term)\n"
+            f"with open({child_pid_file!r}, 'w', encoding='utf-8') as f: f.write(str(os.getpid()))\n"
+            f"with open({ready_file!r}, 'w', encoding='utf-8') as f: f.write('ready')\n"
+            "time.sleep(30)\n"
+        )
+      explicit_cmd = f"{sys.executable} {child_script}; :"
+      driver = os.path.join(ext_dir, "run_tm_delayed.py")
+      with open(driver, "w", encoding="utf-8") as fh:
+        fh.write(
+            "import sys\n"
+            f"sys.path.insert(0, {_REPO_ROOT!r})\n"
+            "from lib.gates.trial_merge import run_trial_merge_verification\n"
+            f"run_trial_merge_verification({work!r}, explicit_cmd={explicit_cmd!r}, no_fetch=True)\n"
+        )
+      env = dict(os.environ)
+      env.pop("MAKEFLOW_TEST_LOCK_HELD", None)
+      env.pop("MAKEFLOW_DISABLE_TEST_LOCK", None)
+      env.pop("MAKEFILE_WORKFLOW_TESTING_SERIALIZE_HOST_TESTS", None)
+      env.pop("MAKEFILE_WORKFLOW_TESTING_TEST_LOCK_WAIT_SECONDS", None)
+      env["WORKFLOW_HOST_LOCK_DIR"] = host_dir
+      tm_proc = subprocess.Popen(
+          [sys.executable, driver],
+          env=env,
+          stdout=subprocess.PIPE,
+          stderr=subprocess.PIPE,
+          text=True,
+      )
+      try:
+        deadline = time.monotonic() + 5.0
+        while not os.path.isfile(ready_file) and time.monotonic() < deadline:
+          time.sleep(0.02)
+        self.assertTrue(os.path.isfile(ready_file), "Delayed trial-merge grandchild never started")
+        self.assertTrue(os.path.isdir(slot_path), "slot-0.lock should be held")
+        with open(child_pid_file, "r", encoding="utf-8") as fh:
+          grandchild_pid = int(fh.read().strip())
+
+        tm_proc.send_signal(signal.SIGINT)
+        lock_deadline = time.monotonic() + 5.0
+        while os.path.exists(slot_path) and time.monotonic() < lock_deadline:
+          time.sleep(0.01)
+        self.assertFalse(os.path.exists(slot_path), "slot-0.lock leaked on SIGINT")
+        self.assertTrue(
+            os.path.isfile(done_file),
+            "slot-0.lock was released before delayed-SIGTERM trial-merge grandchild exited",
+        )
+        self.assertFalse(
+            is_pid_alive(grandchild_pid),
+            "Trial-merge grandchild was still alive when slot-0.lock was released on SIGINT",
+        )
+        self.assertIsNone(load_trial_merge_receipt(work))
+      finally:
+        if tm_proc.poll() is None:
+          tm_proc.kill()
+        tm_proc.communicate(timeout=5)
 
 
 if __name__ == "__main__":
