@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-DOCKER-0003",
+  "original_id": null,
+  "title": "Run Application Containers as Non-Root Users With Read-Only Root Filesystems",
+  "category": "SEC",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "buildkit",
+    "compose"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring runtime Dockerfiles and Compose service specifications",
+  "wound": "Running services as default UID 0 with writable root filesystems let compromised processes overwrite binaries and persist payloads across requests.",
+  "trap": "Authors omit the `USER` instruction in final build stages and leave container root filesystems writable by default.",
+  "circuit_breaker": "Stop before shipping a runtime Dockerfile stage without an explicit non-root `USER`.",
+  "reflex": "Create and switch to a dedicated non-root `USER` in the final stage. Enable `read_only: true` with explicit `tmpfs` mounts for required scratch paths.",
+  "socratic_probe": "Does the final runtime stage declare a non-root `USER` and enable a read-only root filesystem where practical?",
+  "keywords": [
+    "dockerfile non-root USER",
+    "read_only root filesystem",
+    "tmpfs writable scratch",
+    "uid 0 root container",
+    "container hardening user",
+    "distroless nonroot"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Docker MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "docker"
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-PACK-DOCKER-0002",
+  "original_id": null,
+  "title": "Never Enable Privileged Mode or Broad Capabilities as a Debugging Shortcut",
+  "category": "SEC",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "docker-mcp",
+    "compose",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running containers or authoring Compose service security options",
+  "wound": "Adding `--privileged` or `privileged: true` disabled kernel isolation and exposed host devices and namespaces to container workloads.",
+  "trap": "Engineers flip on `--privileged` or `cap_add: [ALL]` to bypass a permission error instead of diagnosing the exact missing capability.",
+  "circuit_breaker": "Stop before adding `--privileged`, `privileged: true`, or `SYS_ADMIN` to fix a runtime error.",
+  "reflex": "Drop all Linux capabilities by default with `--cap-drop=ALL` or `cap_drop: [ALL]`. Grant only the single minimal capability required and add `no-new-privileges:true`.",
+  "socratic_probe": "Does this container drop all Linux capabilities and avoid `--privileged` and `SYS_ADMIN`?",
+  "keywords": [
+    "docker privileged true",
+    "cap_drop ALL",
+    "linux capabilities least privilege",
+    "no-new-privileges",
+    "container sandbox bypass",
+    "compose security_opt"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Docker MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:rules/yaml/no-privileged-container.yaml",
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "docker"
+  ]
+}

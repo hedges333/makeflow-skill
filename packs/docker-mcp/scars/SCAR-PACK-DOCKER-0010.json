@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-DOCKER-0010",
+  "original_id": null,
+  "title": "Scope Docker Log Inspection With Explicit Time Windows or Operator-Approved Bounds",
+  "category": "TOOL",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "docker-mcp",
+    "compose",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading container logs via `docker logs`, `docker compose logs`, or Docker MCP log tools",
+  "wound": "Running unbounded `docker logs <container>` on long-lived services dumped megabytes of stdout into context. That flood triggered truncation and compaction loss.",
+  "trap": "Agents fetch full container history without time windows or silently add arbitrary `--tail` caps without reporting omitted volume (`SCAR-TOOL-0016`).",
+  "circuit_breaker": "Stop before running unbounded `docker logs` on a long-running container or silently applying an unapproved `--tail` limit.",
+  "reflex": "Scope log reads with explicit `--since` and `--until` time windows for the active event. Ask the operator to approve any bounded window and report exact coverage.",
+  "socratic_probe": "Are container log queries scoped with `--since`/`--until` windows or operator-approved bounds with clear coverage disclosure?",
+  "keywords": [
+    "docker logs since until",
+    "bounded container log inspection",
+    "docker compose logs context flood",
+    "unbounded container stdout",
+    "log volume triage"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Docker MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "docker"
+  ]
+}

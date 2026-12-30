@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PACK-DOCKER-0006",
+  "original_id": null,
+  "title": "Pin Container Base Images to Explicit Versions and Immutable SHA256 Digests",
+  "category": "DEP",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "buildkit",
+    "compose"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing Dockerfile `FROM` lines or Compose `image:` references",
+  "wound": "Floating `:latest` and untagged base images silently pulled breaking OS and runtime updates between builds.",
+  "trap": "Authors write `FROM python:latest` or `FROM node:22` assuming tags remain immutable over time.",
+  "circuit_breaker": "Stop before adding an untagged image or `:latest` tag to a Dockerfile or Compose file.",
+  "reflex": "Pin every external base image to an explicit version tag plus an immutable `@sha256:` digest for reproducible builds.",
+  "socratic_probe": "Is every external `FROM` base image pinned to an explicit version tag and `@sha256:` digest instead of `:latest`?",
+  "keywords": [
+    "dockerfile pin base image digest",
+    "floating latest tag",
+    "FROM sha256 immutable",
+    "deterministic container image",
+    "supply chain base image pin"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Docker MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:rules/dockerfile/no-floating-base-image-tag.yaml",
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "docker"
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-DOCKER-0011",
+  "original_id": null,
+  "title": "Inspect Exit Codes, OOMKilled Status, Healthchecks, and Limits Before Retrying Starts",
+  "category": "DIAG",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "docker-mcp",
+    "compose",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Troubleshooting failing, crashing, or restarting containers",
+  "wound": "Blindly restarting containers hid kernel OOM kills (exit 137), failing healthchecks, and tight memory limits behind endless crash loops.",
+  "trap": "Agents run `docker restart` or re-run `docker compose up` without inspecting container state metadata first.",
+  "circuit_breaker": "Stop before restarting a failed container without checking its exit code, `OOMKilled` flag, and healthcheck log.",
+  "reflex": "Run `docker inspect` for `State.ExitCode`, `State.OOMKilled`, and `State.Health` first. Check configured memory and CPU limits before changing code or retrying starts.",
+  "socratic_probe": "Did you inspect `State.ExitCode`, `State.OOMKilled`, `State.Health`, and resource limits before retrying a failed container?",
+  "keywords": [
+    "docker inspect OOMKilled exit 137",
+    "container healthcheck diagnostics",
+    "crash loop restart triage",
+    "docker resource limits memory cpu",
+    "container exit code inspection"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Docker MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "docker"
+  ]
+}

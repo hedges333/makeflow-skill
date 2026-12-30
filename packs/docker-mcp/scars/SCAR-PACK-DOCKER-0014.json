@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PACK-DOCKER-0014",
+  "original_id": null,
+  "title": "Scope Docker MCP Gateway Tool Catalogs, Daemon Contexts, and Resource Ceilings",
+  "category": "SEC",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "docker-mcp",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Operating `docker/mcp-gateway` or Docker MCP servers across local and remote daemon contexts",
+  "wound": "Running an unscoped MCP gateway against an active remote Docker context exposed broad tools and ran unbounded containers on a shared host.",
+  "trap": "Operators launch `docker/mcp-gateway` with all catalog servers enabled, plaintext env secrets, or an unverified active `docker context`.",
+  "circuit_breaker": "Stop before running mutating Docker MCP actions without verifying `docker context show` and explicit server allowlists.",
+  "reflex": "Verify the active `docker context` first. Enable only required MCP servers in `docker/mcp-gateway`, store credentials in Docker secrets, and set CPU, memory, and timeout limits.",
+  "socratic_probe": "Did you verify the active `docker context`, restrict `docker/mcp-gateway` to least-privilege servers, and bound container resources?",
+  "keywords": [
+    "docker mcp gateway catalog scope",
+    "docker context show remote daemon",
+    "mcp gateway secrets resource limits",
+    "least privilege docker mcp servers",
+    "container timeout ceiling"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Docker MCP Gateway (docker/mcp-gateway, Apache-2.0)",
+  "reference_url": "https://github.com/docker/mcp-gateway/blob/main/README.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "docker"
+  ]
+}

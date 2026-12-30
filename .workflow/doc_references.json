@@ -2844,6 +2844,81 @@
       "lifecycle_detail": null,
       "status": "UNCHECKED"
     },
+    "https://docs.docker.com/build/building/best-practices/": {
+      "url": "https://docs.docker.com/build/building/best-practices/",
+      "scope_types": [
+        "app_mcp"
+      ],
+      "scope_keys": [
+        "docker-mcp"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://docs.docker.com/compose/compose-file/": {
+      "url": "https://docs.docker.com/compose/compose-file/",
+      "scope_types": [
+        "app_mcp"
+      ],
+      "scope_keys": [
+        "docker-mcp"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://docs.docker.com/engine/security/": {
+      "url": "https://docs.docker.com/engine/security/",
+      "scope_types": [
+        "app_mcp"
+      ],
+      "scope_keys": [
+        "docker-mcp"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
     "https://docs.godotengine.org/en/stable/classes/class_%40globalscope.html#class-globalscope-method-is-instance-valid": {
       "url": "https://docs.godotengine.org/en/stable/classes/class_%40globalscope.html#class-globalscope-method-is-instance-valid",
       "scope_types": [
@@ -7257,6 +7332,81 @@
       "lifecycle_detail": null,
       "status": "UNCHECKED"
     },
+    "https://github.com/docker/compose": {
+      "url": "https://github.com/docker/compose",
+      "scope_types": [
+        "app_mcp"
+      ],
+      "scope_keys": [
+        "docker-mcp"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/docker/mcp-gateway": {
+      "url": "https://github.com/docker/mcp-gateway",
+      "scope_types": [
+        "app_mcp"
+      ],
+      "scope_keys": [
+        "docker-mcp"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/docker/mcp-gateway/blob/main/README.md": {
+      "url": "https://github.com/docker/mcp-gateway/blob/main/README.md",
+      "scope_types": [
+        "app_mcp"
+      ],
+      "scope_keys": [
+        "docker-mcp"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
     "https://github.com/eriksjolund/writing-more-secure-perl-cgi-scripts": {
       "url": "https://github.com/eriksjolund/writing-more-secure-perl-cgi-scripts",
       "scope_types": [
@@ -7810,13 +7960,16 @@
     "https://github.com/microsoft/playwright": {
       "url": "https://github.com/microsoft/playwright",
       "scope_types": [
-        "app_mcp"
+        "app_mcp",
+        "framework",
+        "language"
       ],
       "scope_keys": [
+        "nextjs",
         "playwright-mcp"
       ],
       "link_role": "reference",
-      "license": "MIT",
+      "license": "Apache-2.0",
       "http_status": null,
       "final_url": null,
       "redirected": false,
@@ -7839,6 +7992,31 @@
       ],
       "scope_keys": [
         "playwright-mcp"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/moby/buildkit": {
+      "url": "https://github.com/moby/buildkit",
+      "scope_types": [
+        "app_mcp"
+      ],
+      "scope_keys": [
+        "docker-mcp"
       ],
       "link_role": "reference",
       "license": "MIT",
@@ -8778,6 +8956,212 @@
       ],
       "link_role": "reference",
       "license": "Apache-2.0",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/vercel/next.js": {
+      "url": "https://github.com/vercel/next.js",
+      "scope_types": [
+        "framework"
+      ],
+      "scope_keys": [
+        "nextjs"
+      ],
+      "link_role": "reference",
+      "license": null,
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/vercel/next.js/tree/canary/docs/01-app": {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nextjs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/vercel/next.js/tree/canary/docs/02-pages": {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/02-pages",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nextjs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/vercel/next.js/tree/canary/examples/with-docker": {
+      "url": "https://github.com/vercel/next.js/tree/canary/examples/with-docker",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nextjs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/vercel/next.js/tree/canary/examples/with-playwright": {
+      "url": "https://github.com/vercel/next.js/tree/canary/examples/with-playwright",
+      "scope_types": [
+        "framework"
+      ],
+      "scope_keys": [
+        "nextjs"
+      ],
+      "link_role": "reference",
+      "license": null,
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/vercel/next.js/tree/canary/examples/with-vitest": {
+      "url": "https://github.com/vercel/next.js/tree/canary/examples/with-vitest",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nextjs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/vercel/next.js/tree/canary/packages/eslint-plugin-next": {
+      "url": "https://github.com/vercel/next.js/tree/canary/packages/eslint-plugin-next",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nextjs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/vercel/next.js/tree/canary/packages/next": {
+      "url": "https://github.com/vercel/next.js/tree/canary/packages/next",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nextjs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
       "http_status": null,
       "final_url": null,
       "redirected": false,
@@ -17447,6 +17831,31 @@
       ],
       "scope_keys": [
         "python"
+      ],
+      "link_role": "reference",
+      "license": null,
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://nextjs.org/docs": {
+      "url": "https://nextjs.org/docs",
+      "scope_types": [
+        "framework"
+      ],
+      "scope_keys": [
+        "nextjs"
       ],
       "link_role": "reference",
       "license": null,
@@ -33263,6 +33672,33 @@
       "reference_source": null
     },
     {
+      "url": "https://docs.docker.com/build/building/best-practices/",
+      "rel_path": "packs/docker-mcp/pack.json",
+      "file_kind": "pack",
+      "scope_type": "app_mcp",
+      "scope_key": "docker-mcp",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://docs.docker.com/compose/compose-file/",
+      "rel_path": "packs/docker-mcp/pack.json",
+      "file_kind": "pack",
+      "scope_type": "app_mcp",
+      "scope_key": "docker-mcp",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://docs.docker.com/engine/security/",
+      "rel_path": "packs/docker-mcp/pack.json",
+      "file_kind": "pack",
+      "scope_type": "app_mcp",
+      "scope_key": "docker-mcp",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
       "url": "https://docs.godotengine.org/en/stable/classes/class_%40globalscope.html#class-globalscope-method-is-instance-valid",
       "rel_path": "skills/makeflow/data/scars/gdscript/SCAR-LANG-GDSCRIPT-ASYNC-0001.json",
       "file_kind": "json",
@@ -35441,6 +35877,42 @@
       "reference_source": null
     },
     {
+      "url": "https://github.com/docker/compose",
+      "rel_path": "packs/docker-mcp/pack.json",
+      "file_kind": "pack",
+      "scope_type": "app_mcp",
+      "scope_key": "docker-mcp",
+      "link_role": "reference",
+      "reference_source": "docker/compose"
+    },
+    {
+      "url": "https://github.com/docker/mcp-gateway",
+      "rel_path": "packs/docker-mcp/pack.json",
+      "file_kind": "pack",
+      "scope_type": "app_mcp",
+      "scope_key": "docker-mcp",
+      "link_role": "reference",
+      "reference_source": "docker/mcp-gateway"
+    },
+    {
+      "url": "https://github.com/docker/mcp-gateway/blob/main/README.md",
+      "rel_path": "packs/docker-mcp/pack.json",
+      "file_kind": "pack",
+      "scope_type": "app_mcp",
+      "scope_key": "docker-mcp",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://github.com/docker/mcp-gateway/blob/main/README.md",
+      "rel_path": "packs/docker-mcp/scars/SCAR-PACK-DOCKER-0014.json",
+      "file_kind": "json",
+      "scope_type": "app_mcp",
+      "scope_key": "docker-mcp",
+      "link_role": "reference",
+      "reference_source": "Docker MCP Gateway (docker/mcp-gateway, Apache-2.0)"
+    },
+    {
       "url": "https://github.com/eriksjolund/writing-more-secure-perl-cgi-scripts",
       "rel_path": "skills/makeflow/references/polyglot/perl.md",
       "file_kind": "md",
@@ -35828,6 +36300,24 @@
       "reference_source": "microsoft/playwright"
     },
     {
+      "url": "https://github.com/microsoft/playwright",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-TEST-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Playwright Repository (Cross-Browser End-to-End Testing for Next.js App Router)"
+    },
+    {
+      "url": "https://github.com/microsoft/playwright",
+      "rel_path": "skills/makeflow/references/frameworks/nextjs.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
       "url": "https://github.com/microsoft/playwright-mcp",
       "rel_path": "packs/playwright-mcp/pack.json",
       "file_kind": "pack",
@@ -35862,6 +36352,15 @@
       "scope_key": "playwright-mcp",
       "link_role": "reference",
       "reference_source": "Microsoft Playwright MCP Server Documentation (Apache-2.0)"
+    },
+    {
+      "url": "https://github.com/moby/buildkit",
+      "rel_path": "packs/docker-mcp/pack.json",
+      "file_kind": "pack",
+      "scope_type": "app_mcp",
+      "scope_key": "docker-mcp",
+      "link_role": "reference",
+      "reference_source": "moby/buildkit"
     },
     {
       "url": "https://github.com/mvdan/sh",
@@ -36492,6 +36991,384 @@
       "scope_key": "go",
       "link_role": "reference",
       "reference_source": "Uber Go Style Guide (uber-go/guide)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js",
+      "rel_path": "skills/makeflow/references/frameworks/nextjs.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-API-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (App Router Route Handlers File Conventions)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-API-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (App Router Data Fetching and Route Handlers Guide)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-ARCH-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (App Router Server and Client Composition Docs)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-ARCH-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (App Router Server and Client Props Serialization)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-ASYNC-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (Next.js 15 Async Request APIs Upgrade Guide)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-ASYNC-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (next/server after Post-Response API Docs)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-BUILD-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (next.config serverExternalPackages Reference)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-BUILD-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (optimizePackageImports and Bundle Optimization Docs)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-ENV-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (Edge Runtime APIs and Middleware Constraints Docs)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-ERR-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (App Router File Conventions Recovery Boundaries)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-NAV-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (App Router Migration and next/navigation Reference)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-NAV-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (App Router useSearchParams and Static Rendering Docs)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-NAV-0003.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (App Router Layouts and Templates File Conventions)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-NAV-0004.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (App Router Parallel Routes default.js Convention)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-NET-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (Next.js 15 Caching Semantics Upgrade Guide)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-NET-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (Middleware Matcher Configuration Docs)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-NET-0003.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (Middleware NextResponse.next Request Header Forwarding Docs)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-PERF-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (App Router Parallel Data Fetching and Streaming Docs)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-PERF-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (next/image Component API Reference)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-SEC-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (App Router Data Security and server-only Package)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-SEC-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (Authentication Guide and Data Access Layer Pattern)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-SEC-0003.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (App Router Server Actions and Mutations Security Docs)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-SEC-0004.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (Environment Variables Configuration Docs)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-SEC-0005.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (App Router Data Security DTO Projection Guide)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-SEC-0006.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (next/image Remote Patterns Configuration Docs)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-SSR-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (App Router Static and Dynamic Rendering Docs)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-STATE-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (App Router Caching and Revalidating Docs)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-STATE-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (next/cache revalidatePath and revalidateTag Reference)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-STATE-0003.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (next/cache unstable_cache and Data Cache Isolation Docs)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-STATE-0004.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (App Router Per-Request Memoization and Stateless Runtime Docs)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+      "rel_path": "skills/makeflow/references/frameworks/nextjs.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/02-pages",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-SSR-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (Pages Router Data Fetching and ISR Docs)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/docs/02-pages",
+      "rel_path": "skills/makeflow/references/frameworks/nextjs.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/examples/with-docker",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-BUILD-0003.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (examples/with-docker Standalone Output Guide)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/examples/with-docker",
+      "rel_path": "skills/makeflow/references/frameworks/nextjs.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/examples/with-playwright",
+      "rel_path": "skills/makeflow/references/frameworks/nextjs.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/examples/with-vitest",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-TEST-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (examples/with-vitest Testing Patterns)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/examples/with-vitest",
+      "rel_path": "skills/makeflow/references/frameworks/nextjs.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/packages/eslint-plugin-next",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-UI-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (next/script Component API and packages/eslint-plugin-next)"
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/packages/eslint-plugin-next",
+      "rel_path": "skills/makeflow/references/frameworks/nextjs.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://github.com/vercel/next.js/tree/canary/packages/next",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nextjs/SCAR-FW-NEXTJS-ERR-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nextjs",
+      "link_role": "reference",
+      "reference_source": "Next.js Repository (packages/next Navigation Control-Flow Signals and unstable_rethrow)"
     },
     {
       "url": "https://go.dev/blog/defer-panic-and-recover",
@@ -40090,6 +40967,15 @@
       "file_kind": "md",
       "scope_type": "language",
       "scope_key": "python",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://nextjs.org/docs",
+      "rel_path": "skills/makeflow/references/frameworks/nextjs.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "nextjs",
       "link_role": "reference",
       "reference_source": null
     },

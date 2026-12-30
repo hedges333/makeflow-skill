@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-PACK-DOCKER-0001",
+  "original_id": null,
+  "title": "Never Mount the Docker Daemon Socket Into Untrusted Containers",
+  "category": "SEC",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "docker-mcp",
+    "compose",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring Docker run commands, Compose volumes, or MCP container wrappers",
+  "wound": "Mounting `/var/run/docker.sock` into an application container granted host root access and enabled full container escape onto the host machine.",
+  "trap": "Agents bind-mount `/var/run/docker.sock` inside a container for convenience instead of isolating daemon access behind a scoped host gateway.",
+  "circuit_breaker": "Stop before adding `/var/run/docker.sock` or `docker.sock` to any container volume mount.",
+  "reflex": "Never mount `/var/run/docker.sock` into untrusted containers. Isolate daemon operations behind `docker/mcp-gateway` or a least-privilege API boundary on the host.",
+  "socratic_probe": "Does this container mount `/var/run/docker.sock` or another host daemon socket that grants root equivalence?",
+  "keywords": [
+    "docker sock mount",
+    "/var/run/docker.sock",
+    "container escape root",
+    "daemon socket boundary",
+    "compose volumes docker.sock",
+    "docker mcp gateway socket"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Docker MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:rules/yaml/no-docker-socket-mount.yaml",
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "docker"
+  ]
+}

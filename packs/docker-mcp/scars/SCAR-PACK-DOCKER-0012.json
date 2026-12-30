@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-DOCKER-0012",
+  "original_id": null,
+  "title": "Bind Local Development Container Ports to Loopback Instead of Wildcard Interfaces",
+  "category": "NET",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "docker-mcp",
+    "compose",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Publishing host ports in `docker run -p` or Compose `ports:` sections",
+  "wound": "Publishing `0.0.0.0:5432:5432` or bare `5432:5432` exposed local dev databases on all host network interfaces and bypassed host UFW rules.",
+  "trap": "Developers publish container ports without a host bind address, forgetting that Docker defaults to `0.0.0.0` across all interfaces.",
+  "circuit_breaker": "Stop before binding a local dev service port to `0.0.0.0` or `[::]` unless LAN exposure is explicitly required.",
+  "reflex": "Bind local development ports explicitly to `127.0.0.1:<host>:<container>` in `docker run` and Compose `ports:`. Require explicit approval for `0.0.0.0` binds.",
+  "socratic_probe": "Are local development container ports bound explicitly to `127.0.0.1` instead of `0.0.0.0` or `[::]`?",
+  "keywords": [
+    "docker port bind 127.0.0.1",
+    "compose ports 0.0.0.0 wildcard",
+    "docker bypass ufw firewall",
+    "loopback local dev container port",
+    "ipv6 wildcard port exposure"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Docker MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:rules/yaml/no-wildcard-port-bind.yaml",
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "docker"
+  ]
+}

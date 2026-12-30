@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-DOCKER-0005",
+  "original_id": null,
+  "title": "Verify Target Container and Volume Names Before Stopping or Removing Services",
+  "category": "SYS",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "docker-mcp",
+    "compose",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Stopping, restarting, or removing containers, networks, or volumes on a shared Docker daemon",
+  "wound": "Broad container removal filters and guessed names stopped unrelated live services sharing the same local Docker daemon.",
+  "trap": "Agents run `docker rm -f` or bulk `$(docker ps -aq)` commands without first listing exact names, Compose project labels, and status.",
+  "circuit_breaker": "Stop before running bulk container stop or remove commands across unnamed or unverified resources.",
+  "reflex": "Inspect `docker ps`, `docker volume ls`, and Compose project labels first. Target exact verified resource names or scoped project labels only.",
+  "socratic_probe": "Have you verified the exact container names, volume names, and Compose project labels before stopping or removing live resources?",
+  "keywords": [
+    "docker ps verify container name",
+    "docker rm -f live service",
+    "compose project label scope",
+    "shared docker daemon safety",
+    "docker volume ls before remove"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Docker MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "docker"
+  ]
+}

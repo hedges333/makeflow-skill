@@ -1,0 +1,77 @@
+{
+  "id": "docker-mcp",
+  "name": "Docker MCP Scar Pack",
+  "kind": "application_mcp",
+  "version": "1.0.0",
+  "languages": [
+    "dockerfile",
+    "yaml"
+  ],
+  "applications": [
+    "docker"
+  ],
+  "license": "MIT",
+  "description": "Clean-room MIT and attributed Apache-2.0 Application and MCP Scar Pack for Docker Engine, BuildKit, Compose v2, and docker/mcp-gateway covering socket boundaries, privilege isolation, volume protection, deterministic builds, bounded logs, and Compose networking.",
+  "rulesDir": "rules",
+  "criticRubric": "critic_rubric.md",
+  "waiverPolicy": {
+    "allowed": true,
+    "requireRationale": true,
+    "requireApprover": true,
+    "maxDurationDays": 90,
+    "nonWaivableRules": []
+  },
+  "watchlist": {
+    "upstream_repos": [
+      {
+        "repo": "docker/mcp-gateway",
+        "last_reviewed_tag": "v0.44.3"
+      },
+      {
+        "repo": "docker/compose",
+        "last_reviewed_tag": "v5.8.1"
+      },
+      {
+        "repo": "moby/buildkit",
+        "last_reviewed_tag": "v0.35.2"
+      }
+    ],
+    "upstream_docs": [
+      {
+        "url": "https://github.com/docker/mcp-gateway/blob/main/README.md",
+        "role": "reference"
+      },
+      {
+        "url": "https://docs.docker.com/build/building/best-practices/",
+        "role": "reference"
+      },
+      {
+        "url": "https://docs.docker.com/engine/security/",
+        "role": "reference"
+      },
+      {
+        "url": "https://docs.docker.com/compose/compose-file/",
+        "role": "reference"
+      }
+    ],
+    "tested_versions": {
+      "docker-engine": ">=27.0",
+      "buildkit": ">=0.20",
+      "compose": ">=2.24",
+      "mcp-gateway": ">=0.44"
+    },
+    "last_verified_at": "2026-12-30",
+    "review_cadence_days": 90,
+    "smoke_probes": [
+      {
+        "id": "docker-version-check",
+        "binary": "docker",
+        "args": [
+          "--version"
+        ],
+        "expect_exit_code": 0,
+        "expect_stdout_regex": "Docker version \\d+\\.\\d+"
+      }
+    ]
+  }
+}
