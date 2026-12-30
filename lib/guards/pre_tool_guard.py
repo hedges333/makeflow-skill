@@ -1918,6 +1918,57 @@ def _commit_advance_calls_state(adv_calls, default_state_dir, transcript_path):
       clear_gate_entry(eff_state_dir, curr_t)
 
 
+def _evaluate_pack_tool_guards_for_hook(
+    tool_name, args, workspace_paths, state_dir
+):
+  """Evaluates declarative toolGuards from enabled, scope-matched Scar Packs.
+
+  Executes strictly as passive data matching without importing or executing any
+  pack Python files. Fails open on unreadable or invalid pack manifests so core
+  Makeflow guard decisions are preserved without bricking the shell.
+
+  Args:
+    tool_name: Tool name from ``toolCall.name``.
+    args: Tool call arguments mapping from ``toolCall.args``.
+    workspace_paths: List of workspace root paths from the hook payload.
+    state_dir: Optional resolved ``.workflow/state`` directory path.
+
+  Returns:
+    Tuple ``(decision, reason)`` where ``decision`` is ``"allow"``,
+    ``"force_ask"``, or ``"deny"``.
+  """
+  ws_dir = ""
+  if isinstance(workspace_paths, list):
+    for item in workspace_paths:
+      if isinstance(item, str) and item.strip():
+        ws_dir = item.strip()
+        break
+  if not ws_dir and state_dir:
+    ws_dir = _derive_workspace_root(state_dir)
+  if not ws_dir:
+    ws_dir = safe_getcwd()
+
+  from lib.packs.manifest import PackValidationError
+  from lib.packs.mounting import resolve_active_pack_tool_guards
+  from lib.packs.tool_guards import evaluate_pack_tool_guards
+
+  try:
+    compiled_guards = resolve_active_pack_tool_guards(
+        workspace_dir=ws_dir,
+        state_dir=state_dir or None,
+    )
+  except (PackValidationError, OSError, ValueError):
+    return "allow", ""
+
+  if not compiled_guards:
+    return "allow", ""
+
+  decision, reason, _match = evaluate_pack_tool_guards(
+      tool_name, args, compiled_guards
+  )
+  return decision, reason
+
+
 def evaluate_tool_call(payload):
   """Evaluates a PreToolUse hook payload and returns a decision dictionary.
 
@@ -2006,8 +2057,16 @@ def evaluate_tool_call(payload):
       deny = _validate_advance_calls_guard(adv_calls, state_dir, transcript_path)
       if deny is not None:
         return deny
-      if not read_only:
-        _commit_advance_calls_state(adv_calls, state_dir, transcript_path)
+    if tool_name == "call_mcp_tool" or (
+        isinstance(tool_name, str) and tool_name.startswith("mcp__")
+    ):
+      pack_dec, pack_reason = _evaluate_pack_tool_guards_for_hook(
+          tool_name, args, workspace_paths, state_dir
+      )
+      if pack_dec in ("deny", "force_ask"):
+        return {"decision": pack_dec, "reason": pack_reason}
+    if adv_calls and not read_only:
+      _commit_advance_calls_state(adv_calls, state_dir, transcript_path)
     return {"decision": "allow"}
 
   cmd = str(
@@ -2180,6 +2239,35 @@ def evaluate_tool_call(payload):
         "decision": "deny",
         "reason": inline_reason,
     }
+
+  # 7. Declarative Scar Pack toolGuards (data-only, strictly non-weakening)
+  pack_dec, pack_reason = _evaluate_pack_tool_guards_for_hook(
+      tool_name, args, workspace_paths, state_dir
+  )
+  if pack_dec == "deny":
+    return {
+        "decision": "deny",
+        "reason": pack_reason,
+    }
+  if pack_dec == "force_ask":
+    if enters_pause_gate or cancel_calls:
+      return {
+          "decision": "deny",
+          "reason": (
+              "BLOCKED: [SCAR-PROC-0102] Cannot bundle a gated Scar Pack"
+              " toolGuard confirmation with a pause-gate target transition or"
+              " cancel in one shell command. Run them in separate shell calls."
+          ),
+      }
+    if (
+        git_res.get("decision") == "allow"
+        and limit_dec != "force_ask"
+        and not cancel_force_ask_reason
+    ):
+      return {
+          "decision": "force_ask",
+          "reason": pack_reason,
+      }
 
   if enters_pause_gate and limit_dec == "force_ask":
     return {

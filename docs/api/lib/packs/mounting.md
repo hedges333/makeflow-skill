@@ -200,3 +200,28 @@ Args:
 Raises:
   PackValidationError: If any pack Semgrep YAML rule is invalid or fails
     offline compilation.
+
+### `resolve_active_pack_tool_guards(*, ticket_files: Optional[Iterable[str]] = None, scope_phase: str = 'auto', config: Optional[Mapping[str, Any]] = None, state_dir: Optional[Union[str, os.PathLike]] = None, workspace_dir: Optional[str] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, context: Optional[PathContext] = None, env: Optional[Mapping[str, str]] = None) -> Tuple[CompiledToolGuard, ...]`
+
+Resolves compiled declarative ``toolGuards`` from enabled, scope-matched packs.
+
+Short-circuits immediately without inspecting Git diffs or ticket scope when
+zero packs are configured or when zero enabled packs declare ``toolGuards``.
+Disabled packs are excluded by ``resolve_stacked_packs()`` and out-of-scope
+language or ``includePaths`` packs never mount.
+
+Args:
+  ticket_files: Optional explicit ticket-scoped file paths.
+  scope_phase: Automatic file collection strategy (``"auto"``, ``"plan"``,
+    or ``"diff"``) when ``ticket_files`` is None.
+  config: Optional pre-resolved workflow configuration dictionary.
+  state_dir: Optional ``.workflow/state`` directory path.
+  workspace_dir: Optional project repository root directory.
+  agent: Optional active agent override.
+  home_dir: Optional home directory override for hermetic testing.
+  plugin_root: Optional Makeflow plugin root override.
+  context: Optional bundled ``PathContext`` overriding legacy path kwargs.
+  env: Optional environment mapping for config resolution.
+
+Returns:
+  Tuple of ``CompiledToolGuard`` records in active pack precedence order.

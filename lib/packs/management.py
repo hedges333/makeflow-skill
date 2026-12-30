@@ -62,6 +62,7 @@ from lib.packs.mounting import (
     resolve_pack_scars_db_path,
     validate_pack_scars_parity,
 )
+from lib.packs.tool_guards import validate_pack_tool_guard_scar_linkage
 from lib.reference_manuals import POLYGLOT_GUIDE_BY_LANGUAGE
 from lib.scars.builder import (
     ScarBuildResult,
@@ -1041,8 +1042,10 @@ def validate_pack_directory(
         if fname.endswith(".json")
     ]
     has_scar_json = bool(json_files)
+  loaded_scars: List[Tuple[str, Dict[str, Any]]] = []
+  scar_errors: List[str] = []
   if has_scar_json:
-    _loaded, scar_errors = load_scar_json_files(scars_dir, pack_mode=True)
+    loaded_scars, scar_errors = load_scar_json_files(scars_dir, pack_mode=True)
     if scar_errors:
       errors.extend(scar_errors)
       checks.append(("scars_json", "FAILED"))
@@ -1050,6 +1053,21 @@ def validate_pack_directory(
       checks.append(("scars_json", "PASSED"))
   else:
     checks.append(("scars_json", "ABSENT"))
+
+  # Validate declarative toolGuards <-> scar JSON bidirectional linkage
+  if scar_errors:
+    checks.append(
+        ("tool_guards", "FAILED" if manifest.tool_guards else "ABSENT")
+    )
+  else:
+    tg_status, tg_errors = validate_pack_tool_guard_scar_linkage(
+        manifest.id,
+        manifest.tool_guards,
+        [rec for _scar_path, rec in loaded_scars],
+    )
+    if tg_errors:
+      errors.extend(tg_errors)
+    checks.append(("tool_guards", tg_status))
 
   # Validate JSON-to-SQLite parity
   try:

@@ -581,4 +581,68 @@ Enable optional standard linter checks by adding `.workflow/google_style_gates.j
 }
 ```
 
+---
+
+## 12. Declarative Runtime `toolGuards` in `pack.json`
+
+Static Semgrep rules and pack gates inspect files on disk.
+They cannot intercept live shell commands or Model Context Protocol (MCP) tool calls during execution.
+Scar Packs can declare an optional, data-only `toolGuards` array inside `pack.json` for `PreToolUse` enforcement.
+
+### Schema and Supported Target Types
+
+Every `toolGuards` entry requires `id`, `target`, `scarId`, `action`, `message`, and `reflex`.
+Supported `target` values are `run_command` and `call_mcp_tool`:
+
+- **`run_command`**: Matches shell command text with `commandPattern` and optional `excludePattern`.
+- **`call_mcp_tool`**: Matches `serverPattern`, `toolPattern`, and optional `argPattern` against canonical sorted JSON arguments. Also matches double-underscore `mcp__<server>__<tool>` tool names.
+- **`action`**: Accepts only `ask` or `deny`. Any `allow` or bypass action fails validation.
+
+```json
+{
+  "toolGuards": [
+    {
+      "id": "no-docker-volume-prune",
+      "target": "run_command",
+      "scarId": "SCAR-PACK-DOCKER-0004",
+      "action": "deny",
+      "commandPattern": "\\bdocker\\s+system\\s+prune\\b.*(?:--volumes|-v)\\b",
+      "excludePattern": "--dry-run\\b",
+      "message": "Deleting Docker volumes causes irreversible data loss.",
+      "reflex": "Remove --volumes and prune only explicit stopped containers."
+    },
+    {
+      "id": "confirm-mcp-delete",
+      "target": "call_mcp_tool",
+      "scarId": "SCAR-PACK-DOCKER-0010",
+      "action": "ask",
+      "serverPattern": "\\Adocker(?:_mcp)?\\Z",
+      "toolPattern": "\\A(?:delete|remove|prune)_[a-z0-9_]+\\Z",
+      "argPattern": "\"force\"\\s*:\\s*true",
+      "message": "Destructive MCP delete call requires confirmation.",
+      "reflex": "Inspect target resources before approving force deletion."
+    }
+  ]
+}
+```
+
+### Static Validation Limits and Scar Linkage
+
+`load_pack_manifest` and `scripts/scar_pack.py validate` enforce strict static bounds before runtime:
+
+1. **Rule count cap**: At most `50` `toolGuards` rules per pack.
+2. **Regex length cap**: At most `512` single-line characters per pattern without control characters.
+3. **ReDoS rejection**: Blocks Regular Expression Denial of Service (ReDoS, slow exponential backtracking) patterns. Rejects nested quantifiers (`(a+)+`), backreferences (`\1`, `(?P=name)`), inline verbose `(?x)`, and overlapping repeated alternations (`(a|ab)+`). Also rejects adjacent unbounded overlapping quantifiers (`.*.*`), quantifier bounds above `100`, and group nesting deeper than `16`.
+4. **Action restriction**: Rejects every action other than `ask` or `deny`.
+5. **Bidirectional scar linkage**: `scripts/scar_pack.py validate` verifies that every `toolGuard.scarId` exists in `<pack>/scars/*.json`. Pack scars may record `"enforced_by": "tool-guard:<pack-id>:<rule-id>"`. Validation verifies that `<pack-id>`, `<rule-id>`, and `scarId` match.
+
+### Runtime Scoping and Security Boundaries
+
+`lib/guards/pre_tool_guard.py` evaluates `toolGuards` with four strict guarantees:
+
+1. **Zero arbitrary pack code execution**: `PreToolUse` reads only validated JSON regex data. It never imports or runs pack Python files.
+2. **Non-weakening precedence**: Core Makeflow guards always run first with `deny > force_ask > allow` precedence. A pack `deny` can tighten a core `force_ask`. No pack can downgrade a core `deny` or `force_ask`.
+3. **Strict opt-in and scope isolation**: Only explicitly enabled, scope-matched packs trigger `toolGuards`. Disabled packs, unmatched `includePaths`, and unmatched language packs never fire. When zero enabled packs declare `toolGuards`, evaluation skips immediately.
+4. **Vector 4 Reflex output**: Matching `deny` and `ask` (`force_ask`) rules emit standard `SCAR-ID`, `TRIGGER`, `REJECTED`, and `REFLEX` lines.
+
 Read [Configuration and Custom Models](configuration.md) and [Semgrep Rules and User Rulesets](semgrep.md) for related settings.

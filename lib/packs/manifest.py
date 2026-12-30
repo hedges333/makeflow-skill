@@ -18,6 +18,17 @@ from typing import Any, Dict, FrozenSet, List, Mapping, Optional, Sequence, Tupl
 from urllib.parse import urlparse
 
 from lib.guards.semgrep_guard import CONFIG_EXTENSION_TO_LANGUAGE
+from lib.packs.tool_guards import (
+    MAX_PACK_TOOL_GUARDS,
+    MAX_TOOL_GUARD_NESTING_DEPTH,
+    MAX_TOOL_GUARD_PATTERN_LEN,
+    MAX_TOOL_GUARD_QUANTIFIER_BOUND,
+    TOOL_GUARD_ENFORCED_BY_PREFIX,
+    VALID_TOOL_GUARD_ACTIONS,
+    VALID_TOOL_GUARD_TARGETS,
+    PackToolGuardSpec,
+    validate_tool_guards_list,
+)
 from lib.scars.ontology import VALID_SCAR_LANGUAGES
 
 PACK_MANIFEST_FILENAME = "pack.json"
@@ -345,6 +356,7 @@ class PackManifest:
     critic_rubric: Optional pack-relative POSIX path to Target 40 critic rubric file.
     waiver_policy: Optional validated ``PackWaiverPolicy`` specification.
     watchlist: Optional validated ``PackWatchlist`` specification.
+    tool_guards: Tuple of validated declarative ``PreToolUse`` toolGuard specs.
   """
 
   id: str
@@ -361,6 +373,7 @@ class PackManifest:
   critic_rubric: Optional[str] = None
   waiver_policy: Optional[PackWaiverPolicy] = None
   watchlist: Optional[PackWatchlist] = None
+  tool_guards: Tuple[PackToolGuardSpec, ...] = ()
 
   def to_dict(self) -> Dict[str, Any]:
     """Serializes the validated manifest to a JSON-compatible dictionary.
@@ -391,6 +404,8 @@ class PackManifest:
       payload["waiverPolicy"] = self.waiver_policy.to_dict()
     if self.watchlist is not None:
       payload["watchlist"] = self.watchlist.to_dict()
+    if self.tool_guards:
+      payload["toolGuards"] = [guard.to_dict() for guard in self.tool_guards]
     return payload
 
 
@@ -1140,6 +1155,7 @@ def validate_pack_manifest_dict(
   gates = _validate_gates(raw_data.get("gates"), pack_root, errors)
   waiver_policy = _validate_waiver_policy(raw_data.get("waiverPolicy"), errors)
   watchlist = _validate_watchlist(raw_data.get("watchlist"), errors)
+  tool_guards = validate_tool_guards_list(raw_data.get("toolGuards"), errors)
 
   if errors:
     label = str(pack_root) if pack_root is not None else (pack_id or "<manifest>")
@@ -1171,6 +1187,7 @@ def validate_pack_manifest_dict(
       critic_rubric=critic_rubric,
       waiver_policy=waiver_policy,
       watchlist=watchlist,
+      tool_guards=tool_guards,
   )
 
 
