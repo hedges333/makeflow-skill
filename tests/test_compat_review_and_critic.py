@@ -1070,9 +1070,13 @@ def check_review_promotion_and_nbo_gate_contract(
   if not sec62:
     errs.append(f"{r04_rel} missing '### 6.2 Canonical Prose Presentation'")
   else:
-    for tok in ("1 to 2", ".workflow/state/40_critic_review.md", "file://"):
+    for tok in ("Simple English", ".workflow/state/40_critic_review.md", "file://"):
       if tok not in sec62:
         errs.append(f"{r04_rel} Section 6.2 must document '{tok}'")
+    if "1 to 2 concise sentences" in sec62:
+      errs.append(
+          f"{r04_rel} Section 6.2 must not contain '1 to 2 concise sentences' cap"
+      )
     if "summary table" not in sec62.lower():
       errs.append(f"{r04_rel} Section 6.2 must keep prohibition on summary tables")
     errs.extend(_check_section_simple_english(f"{r04_rel} [Section 6.2]", sec62))
@@ -1112,12 +1116,16 @@ def check_review_promotion_and_nbo_gate_contract(
         "Target 42",
         "Target 45",
         "Non-Blocking Observation",
-        "1 to 2",
+        "Simple English",
         ".workflow/state/40_critic_review.md",
         "tool_calls: []",
     ):
       if tok not in sec12:
         errs.append(f"{agents_rel} Section 1.2 must document '{tok}'")
+    if "1 to 2 concise sentences" in sec12:
+      errs.append(
+          f"{agents_rel} Section 1.2 must not contain '1 to 2 concise sentences' cap"
+      )
     errs.extend(_check_section_simple_english(f"{agents_rel} [Section 1.2]", sec12))
   if not sec18:
     errs.append(f"{agents_rel} missing '### 1.8 Critic Observation Triage'")
@@ -1144,13 +1152,17 @@ def check_review_promotion_and_nbo_gate_contract(
   else:
     for tok in (
         "make -f .workflow/state/Makefile promote-review ROUND=<N>",
-        "1 to 2",
+        "Simple English",
         ".workflow/state/40_critic_review.md",
         "ask_question",
         "tool_calls: []",
     ):
       if tok not in t40_sec:
         errs.append(f"{skill_rel} Target 40/42/45 must document '{tok}'")
+    if "1 to 2 concise sentences" in t40_sec:
+      errs.append(
+          f"{skill_rel} Target 40/42/45 must not contain '1 to 2 concise sentences' cap"
+      )
     errs.extend(_check_section_simple_english(f"{skill_rel} [Target 40/42/45]", t40_sec))
 
   # 5. All cross-agent adapters
@@ -1158,12 +1170,16 @@ def check_review_promotion_and_nbo_gate_contract(
     ad_text = files_map[adapter_rel]
     for tok in (
         "promote-review ROUND=<N>",
-        "1 to 2",
+        "Simple English",
         "40_critic_review.md",
         "ask_question",
     ):
       if tok not in ad_text:
         errs.append(f"{adapter_rel} must document '{tok}'")
+    if "1 to 2 concise sentences" in ad_text:
+      errs.append(
+          f"{adapter_rel} must not contain '1 to 2 concise sentences' cap"
+      )
     if "plain chat" not in ad_text.lower():
       errs.append(
           f"{adapter_rel} must specify plain chat pause gates at Target 42 and Target 45"
@@ -1201,8 +1217,8 @@ class TestReviewPromotionAndNboGateContract(unittest.TestCase):
         ),
         (
             "skills/makeflow/references/04_six_pillars_adversarial_review.md",
-            "1 to 2",
-            "verbatim full",
+            "Simple English",
+            "REMOVED_LANGUAGE_RULE",
         ),
         (
             "skills/makeflow/references/04_six_pillars_adversarial_review.md",

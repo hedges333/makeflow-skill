@@ -48,6 +48,8 @@ Determine whether active code paths intersect the upstream blocker:
 
 ### 1.2 Canonical Target 15 Archaeology Report Schema (`15_archaeology_receipt.json`, `SCAR-PROC-0162`)
 
+Write every prose field in `15_archaeology_receipt.json` in Simple English: Be brief. Start directly with core meaning. Express one concept or thought per sentence. Use active voice. Avoid multi-clause sentences. Keep sentences under 25 words. Rewrite longer sentences into multiple sentences. Do not use contractions, semicolons, or em-dashes. Omit conversational filler, idioms, slang, emotional appeals, and figurative expressions. Get to the point. Define unfamiliar technical terms plainly at first use. Both `workflow_submit_report` and `check-report REPORT_TYPE=archaeology` enforce these prose rules deterministically outside protected spans.
+
 Transition `T15 -> T20` (`approved-plan`) strictly requires a valid `.workflow/state/15_archaeology_receipt.json` with zero Markdown-only fallback.
 Submit the required fields (plus optional `historical_precedents` and `notes`) via `workflow_submit_report(reportType="archaeology", payload=...)`:
 
@@ -98,6 +100,8 @@ Keep Target 30 entry tombstone demotion of `<brain>/plan.md` unchanged (`SCAR-PR
 Run `make -f .workflow/state/Makefile approved-plan` (which enforces `check-plan`) before pausing for approval.
 
 ### 2.0 Canonical Eight-Section `20_plan.md` Schema (`SCAR-PROC-0160`)
+
+Write every prose section of `.workflow/state/20_plan.md` in Simple English: Be brief. Start directly with core meaning. Express one concept or thought per sentence. Use active voice. Avoid multi-clause sentences. Keep sentences under 25 words. Rewrite longer sentences into multiple sentences. Do not use contractions, semicolons, or em-dashes. Omit conversational filler, idioms, slang, emotional appeals, and figurative expressions. Get to the point. Define unfamiliar technical terms plainly at first use. Both `sync-plan` and `check-plan` enforce these prose rules deterministically outside protected spans. Protected spans include code fences, inline code, URLs, links, paths, math, headings, table separators, and Gherkin clauses.
 
 Every `.workflow/state/20_plan.md` file must include these eight top-level `## ` headings in exact order, with non-empty body prose under each heading:
 

@@ -677,10 +677,12 @@ class WorkflowGatesScript(BaseScript):
     if not outcome.promoted:
       return self._fail(
           "PROC-0089", "INVALID_CRITIC_REVIEW", "; ".join(outcome.validation.errors),
-          "Promoting a critic review missing canonical Six-Pillar headings, prose bodies, or a valid binary VERDICT.",
+          "Promoting a critic review missing canonical Six-Pillar headings, Simple English prose, or a valid binary VERDICT.",
           (
               "Ensure the critic review payload includes all six canonical "
-              "pillars and a valid binary verdict, resubmit via workflow_submit_report "
+              "pillars, Simple English prose (under 25 words per sentence, no "
+              "contractions, semicolons, or em-dashes), and a valid binary "
+              "verdict, resubmit via workflow_submit_report "
               "(reportType='critic_review'), then re-run promote-review ROUND=<N>."
           ),
           target="T40",

@@ -14,11 +14,12 @@ import re
 from typing import Dict, List, NoReturn, Optional, Tuple
 
 from lib.base_script import BaseScript, SilentArgumentParser
-from lib.scars.candidate import (
-    _CONTRACTION_RE,
+from lib.simple_english import (
+    CONTRACTION_RE as _CONTRACTION_RE,
+    DEFAULT_MAX_SENTENCE_WORDS,
     count_words_in_sentence,
-    mask_code_and_math_spans,
-    split_into_sentences,
+    mask_protected_spans,
+    split_prose_sentences,
 )
 
 CANONICAL_SECTIONS: Tuple[str, ...] = (
@@ -130,10 +131,10 @@ def validate_simple_english_line(
     )
 
   body = _LIST_MARKER_PREFIX_RE.sub("", stripped)
-  masked = mask_code_and_math_spans(body)
-  for sent in split_into_sentences(masked):
+  masked = mask_protected_spans(body)
+  for sent in split_prose_sentences(masked):
     wcount = count_words_in_sentence(sent)
-    if wcount > 25:
+    if wcount > DEFAULT_MAX_SENTENCE_WORDS:
       raise ValueError(
           f"{sentence_prefix}{loc} exceeds 25-word limit ({wcount} > 25 words): {sent!r}."
       )

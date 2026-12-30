@@ -10,8 +10,8 @@ The chat stream is the main presentation surface. The `ask_question` tool is an 
 
 1. In Antigravity, write the eight-section plan (`SCAR-PROC-0160`) once to `<brain>/plan.md` via `write_file` (`Overwrite: true`, `UserFacing: true`, `RequestFeedback: true`).
 2. Run `make -f .workflow/state/Makefile sync-plan SRC=<brain>/plan.md` to copy `.workflow/state/20_plan.md` and run `check-plan`. Patch schema errors with `edit_file` and re-run `sync-plan`. Other runtimes write `.workflow/state/20_plan.md` directly.
-3. Summarize in chat with a `file://` link to `.workflow/state/20_plan.md`, then stop tool calls.
-4. Accept `/artifact` or verbal approval. On Target 30 entry, demote `<brain>/plan.md` via built-in `write_file` (`Overwrite: true`, `UserFacing: false`, `RequestFeedback: false`) with a tombstone. Never use shell `rm` on artifacts.
+3. Summarize in chat linking `.workflow/state/20_plan.md` (`file://`), then stop.
+4. Accept `/artifact` or verbal approval. On Target 30 entry, demote `<brain>/plan.md` via built-in `write_file` (`Overwrite: true`, `UserFacing: false`, `RequestFeedback: false`) with a tombstone. Never shell `rm` artifacts.
 5. When `review.mirrorArtifact` is `true` (default), mirror `.workflow/state/40_critic_review.md` to `<brain>/critic_review.md` at Target 42 and Target 45 (`UserFacing: true`, `RequestFeedback: true`). Skip when `false`. Demote on Target 30 or 50 entry (`UserFacing: false`, `RequestFeedback: false`) with a tombstone.
 6. Check `.workflow/state/approvals.json` via `workflow_get_state` before Target 30.
 7. Include Burden-Balance Analysis (`SCAR-TEST-0011`), Socratic Invariant Audit table (`SCAR-ARCH-0008`), and file layer roles. Include OO patterns and cohesion (`14_design_patterns_and_architecture.md`) plus Red-Green TDD (`skills/makeflow/references/resources/tdd/00_index_and_tdd_synthesis.md`). Carry forward two-query `workflow_query_scars` (`query` keywords, active stack plus `language: "universal"`, `excludeCategories: ["WORKFLOW"]`).
@@ -24,7 +24,7 @@ The chat stream is the main presentation surface. The `ask_question` tool is an 
 1. Stop for explicit human approval at all six pause gates. Gates are Target 20, Target 42, Target 45, Target 50, Target 60, and Target 75. Prohibit agent self-approval (`PreToolUse` enforces `SCAR-PROC-0102`).
 2. At Target 50, print the proposal in `content` and call `ask_question`: standard gates, Post-Commit Autopilot (`T50 -> T90`), or pause in chat (`/compact`, `/model`). On Option 3, stop (`tool_calls: []`) and print `"Commit approved with autopilot to make finish"` (or `"Commit approved"`). Run `arm-autopilot` after approval and before `git commit`. Self-arming fails closed, and errors, conflicts, or blockers disarm autopilot.
 3. Outside pause gates, separate questions into two classes (`SCAR-HCI-0008`). For complex decisions or long drafts, print facts and `file://` links in plain chat and stop (`tool_calls: []`). For structured pickers ($N \ge 2$), print option descriptions and `file://` links in chat `content` on the same step calling `ask_question`, or an uninterrupted prior turn.
-4. At `T20`, `T42`, `T45`, `T60`, and `T75` ($N = 1$), never call `ask_question` (`SCAR-PROC-0161`). Print proposals, `file://` links, and Non-Blocking Observation (NBO) options in plain chat, then stop (`tool_calls: []`). At Target 45, write 1 to 2 concise sentences per pillar heading and link `.workflow/state/40_critic_review.md`. Format Target 42 and Target 45 using `04_six_pillars_adversarial_review.md` and `review.nboDisplayFormat`. Separate each observation from its recommended action.
+4. At `T20`, `T42`, `T45`, `T60`, and `T75` ($N = 1$), never call `ask_question` (`SCAR-PROC-0161`). Print proposals, `file://` links, and Non-Blocking Observation (NBO) options in plain chat, then stop (`tool_calls: []`). At Target 45, write complete Simple English findings per pillar heading (no sentence cap) linking `.workflow/state/40_critic_review.md`. Format Target 42 and Target 45 using `04_six_pillars_adversarial_review.md` and `review.nboDisplayFormat`. Separate each observation from its recommended action.
 
 ### 1.3 Ticket Disambiguation and Commit Protocol
 
@@ -55,8 +55,8 @@ At Target 10, fetch full issue threads with `gh issue view <number> --comments` 
 
 ### 1.8 Critic Observation Triage and Anti-Proliferation Protocol (SCAR-PROC-0108)
 
-1. Search open issues with `gh issue list` to deduplicate before proposing tickets.
-2. Treat very related items as blockers. Offer a plain chat rollup or ticket choice without `ask_question` for somewhat related items. Propose deduplicated tickets for unrelated items, or document conscious dismissal.
+1. Run `gh issue list` to deduplicate before proposing tickets.
+2. Treat very related items as blockers. Offer plain chat rollup or ticket choice without `ask_question` for somewhat related items. Propose deduplicated tickets for unrelated items or document conscious dismissal.
 3. Require explicit human confirmation before creating any issue.
 
 ### 1.9 Target 40 Model Picker Configuration Bypass and Turn Pause Invariant (GH-81)
@@ -67,14 +67,14 @@ Bypass the model picker when `.workflow/config.json` sets `workers` or `"inherit
 
 `PreToolUse` gates `git rebase` (`SCAR-GIT-0025`). Apply one sequence at any workflow target (Target 30 through Target 80) on conflicts (`SCAR-GIT-0020`):
 
-1. Stop without altering Git state (`SCAR-GIT-0025`). Inspect upstream commits (`git log --oneline --stat HEAD..origin/main`) and conflicting hunks before dispatching `tdd-worker`.
-2. Classify conflicts as trivial/mechanical or complex/semantic, and report affected hunks and trade-offs. For complex conflicts, prompt for a conflict-resolution plan or a Target 20 `20_plan.md` revision.
+1. Stop without altering Git state (`SCAR-GIT-0025`). Inspect upstream commits (`git log --oneline --stat HEAD..origin/main`) and conflicting hunks before `tdd-worker`.
+2. Classify conflicts (trivial/mechanical vs complex/semantic) and report hunks and trade-offs. For complex conflicts, prompt for a conflict-resolution plan or `20_plan.md` revision.
 3. Obtain explicit operator approval for `git rebase origin/main` (pre-PR targets including Target 60) or forward `git merge origin/main` (open PRs per `SCAR-GIT-0018`).
 4. After resolution, run `verify-regression`, re-lock `approved_tree.txt` (`SCAR-GIT-0023`), and run `make test-static` unless `static_checks_included`. Re-run Target 40 `adversarial-critic` (`T60 -> T40` at Target 60) with `skills/makeflow/references/04_six_pillars_adversarial_review.md` (`SCAR-PROC-0105`).
 
 ### 1.11 Prohibit Arbitrary Output Limits and Require Volume Triage Interview (SCAR-TOOL-0016)
 
-Never unilaterally append arbitrary `--limit`, `-n`, `head -n`, or SQL `LIMIT` (`PreToolUse` enforces `SCAR-TOOL-0016`, `lib/guards/output_limit_guard.py`, `guards.outputLimitMode`). Report exact `M of N` coverage if justified. If volume threatens context, halt and interview the user: revise filters, set user-approved limits, count rows first, or proceed without limits.
+Never append arbitrary `--limit`, `-n`, `head -n`, or SQL `LIMIT` (`PreToolUse` enforces `SCAR-TOOL-0016`, `lib/guards/output_limit_guard.py`, `guards.outputLimitMode`). Report `M of N` coverage if justified. If volume threatens context, halt and interview: revise filters, set user-approved limits, count first, or proceed without limits.
 
 ### 1.12 Canonical Plugin and Repository Path Map
 
@@ -92,7 +92,7 @@ Never unilaterally append arbitrary `--limit`, `-n`, `head -n`, or SQL `LIMIT` (
 
 ### 1.14 Black-Box Harness Boundary (SCAR-PROC-0124)
 
-During Target 30 through Target 90, treat Makeflow as a black box (`PreToolUse` enforces `SCAR-PROC-0124`). Do not read out-of-scope internals or runtime locks. Run `make -f .workflow/state/Makefile` targets directly and follow exit-2 Vector 4 Reflex output. Read only `.workflow/state/20_plan.md`, active diff, or `skills/makeflow/`. If blocked, stop and ask the user.
+During Target 30 through Target 90, treat Makeflow as a black box (`PreToolUse` enforces `SCAR-PROC-0124`). Do not read out-of-scope internals or locks. Run `make -f .workflow/state/Makefile` targets and follow exit-2 Vector 4 Reflex output. Read only `.workflow/state/20_plan.md`, active diff, or `skills/makeflow/`. If blocked, ask the user.
 
 ### 1.15 Prohibit Unapproved Multi-Agent Fan-Out (SCAR-TOOL-0025)
 
@@ -122,9 +122,9 @@ Never connect tests or commands to live production databases or mutable producti
 
 ### 3.1 Temporary Script and Automation Rules (`SCAR-SH-0001`, `SCAR-ARCH-0005`)
 
-1. Write complex or multiline scripts to `<brain>/scratch/` or a temporary directory (`SCAR-SH-0001`). Pass the file path to the runtime interpreter (`python3 /path/to/script.py`). `PreToolUse` enforces this via `lib/guards/inline_script_guard.py`.
-2. Encapsulate CLI script logic in `BaseScript` subclasses (`SCAR-ARCH-0005`). Place shared modules in `lib/` without shebangs. Keep thin wrappers in `scripts/` without cross-script imports. Put unit tests in `tests/`.
+1. Write multiline scripts to `<brain>/scratch/` or a temporary directory (`SCAR-SH-0001`). Pass the path to the runtime interpreter (`python3 /path/to/script.py`). `PreToolUse` enforces `lib/guards/inline_script_guard.py`.
+2. Put CLI logic in `BaseScript` subclasses (`SCAR-ARCH-0005`). Put shared modules in `lib/` without shebangs, thin wrappers in `scripts/` without cross-script imports, and tests in `tests/`.
 
 ## 4. Simple English Documentation Rules
 
-Apply these rules to docs, plans, changelogs, and PR bodies: Be brief. Start directly with core meaning. Express one concept or thought per sentence. Use active voice. Avoid multi-clause sentences. Keep sentences under 25 words. Rewrite longer sentences into multiple sentences. Do not use contractions, semicolons, or em-dashes. Omit conversational filler, idioms, slang, emotional appeals, and figurative expressions. Get to the point.
+Apply these rules to archaeology reports, plans, critic reviews, review chat summaries, docs, changelogs, and PR bodies: Be brief. Start directly with core meaning. Express one concept or thought per sentence. Use active voice. Avoid multi-clause sentences. Keep sentences under 25 words. Rewrite longer sentences into multiple sentences. Do not use contractions, semicolons, or em-dashes. Omit conversational filler, idioms, slang, emotional appeals, and figurative expressions. Get to the point. Define unfamiliar technical terms plainly at first use.

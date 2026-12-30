@@ -57,7 +57,7 @@ Full review report: [40_critic_review.md](file:///repo/.workflow/state/40_critic
 
 1. **`NBO-1`** (`Reviewer Defense`, `lib/foo.py:10`)
    - **Observation**: Module docstring omits error conditions.
-   - **Impact & Rationale**: Low risk; clarifies caller contract.
+   - **Impact & Rationale**: Low risk and clarifies caller contract.
    - **Scope Relationship**: `Somewhat related`
    - **Proposed Disposition**: `Apply` - Add Raises section to docstring.
 """

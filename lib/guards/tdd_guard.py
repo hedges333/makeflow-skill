@@ -264,6 +264,7 @@ CORE_GOVERNANCE_FILES = (
     "lib/repo_tree.py",
     "lib/report_renderers.py",
     "lib/signal_trap.py",
+    "lib/simple_english.py",
     "lib/state_reports.py",
     "lib/sync_state.py",
     "lib/ticket_state.py",

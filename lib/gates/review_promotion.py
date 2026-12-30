@@ -25,6 +25,7 @@ from lib.report_renderers import (
     render_critic_review_markdown,
 )
 from lib.safe_copy import safe_copy_file
+from lib.simple_english import validate_simple_english_prose
 from lib.state_reports import (
     CRITIC_REVIEW_JSON_FILENAME,
     CRITIC_REVIEW_MD_FILENAME,
@@ -380,6 +381,7 @@ def validate_critic_review_text(text: str) -> ReviewValidationResult:
           + "."
       )
 
+  all_lines = text.splitlines()
   checked_empty = set()
   for heading, pos, line_idx in found_headings:
     if heading in checked_empty:
@@ -397,6 +399,28 @@ def validate_critic_review_text(text: str) -> ReviewValidationResult:
       errors.append(
           f"Canonical pillar heading '{heading}' must contain non-empty prose."
       )
+      continue
+    end_line_idx = stop_line if stop_line is not None else len(all_lines)
+    for next_line_idx, next_raw in unfenced[pos + 1 :]:
+      if stop_line is not None and next_line_idx >= stop_line:
+        break
+      next_stripped = next_raw.strip()
+      if (
+          _SECTION_BOUNDARY_HEADING_RE.match(next_stripped)
+          or _VERDICT_PREFIX_RE.match(next_stripped)
+          or _BLOCKERS_SECTION_RE.match(next_stripped)
+          or _STANDALONE_SOFT_LINE_RE.match(next_stripped)
+      ):
+        end_line_idx = next_line_idx
+        break
+    raw_pillar_text = "\n".join(all_lines[line_idx + 1 : end_line_idx])
+    errors.extend(
+        validate_simple_english_prose(
+            raw_pillar_text,
+            context_label=f"Critic review '{heading}'",
+            base_line=line_idx + 2,
+        )
+    )
 
   for soft_line in standalone_soft_lines:
     errors.append(

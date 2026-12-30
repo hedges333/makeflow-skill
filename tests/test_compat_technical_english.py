@@ -1564,6 +1564,74 @@ class TestTechnicalEnglishContracts(unittest.TestCase):
     errors = validate_open_technical_english_specs()
     self.assertEqual(errors, [], "\n".join(errors))
 
+  def test_frontloaded_simple_english_and_removed_sentence_cap(self) -> None:
+    """Verifies GH-878 Simple English frontloading and removal of the 1 to 2 sentence cap."""
+    frontload_files = (
+        "agents/archaeology-worker.md",
+        "adapters/grok/agents/archaeology-worker.md",
+        "adapters/opencode/agents/archaeology-worker.md",
+        "agents/adversarial-critic.md",
+        "adapters/grok/agents/adversarial-critic.md",
+        "adapters/opencode/agents/adversarial-critic.md",
+        "skills/makeflow/references/02_archaeology_and_planning.md",
+        "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+        "rules/AGENTS.md",
+        "skills/makeflow/SKILL.md",
+    )
+    first_use_files = (
+        "agents/archaeology-worker.md",
+        "adapters/grok/agents/archaeology-worker.md",
+        "adapters/opencode/agents/archaeology-worker.md",
+        "agents/adversarial-critic.md",
+        "adapters/grok/agents/adversarial-critic.md",
+        "adapters/opencode/agents/adversarial-critic.md",
+        "skills/makeflow/references/02_archaeology_and_planning.md",
+        "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+        "rules/AGENTS.md",
+    )
+    cap_removed_files = (
+        "rules/AGENTS.md",
+        "skills/makeflow/SKILL.md",
+        "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+        "lib/review_chat_template.py",
+        "adapters/chatgpt/instructions.md",
+        "adapters/grok/AGENTS.md",
+        "adapters/opencode/AGENTS.md",
+        "CLAUDE.md",
+        ".cursorrules",
+        ".cursor/rules/makeflow.mdc",
+        ".github/copilot-instructions.md",
+    )
+    errors = []
+    for rel in frontload_files:
+      with open(repo_path(rel), "r", encoding="utf-8") as fh:
+        text = fh.read()
+      if INLINE_LANGUAGE_RULE not in text:
+        errors.append(f"{rel} must frontload canonical Simple English rule verbatim")
+    for rel in first_use_files:
+      with open(repo_path(rel), "r", encoding="utf-8") as fh:
+        text = fh.read()
+      if "Define unfamiliar technical terms plainly at first use." not in text:
+        errors.append(f"{rel} must include first-use technical term definition rule")
+    for rel in cap_removed_files:
+      with open(repo_path(rel), "r", encoding="utf-8") as fh:
+        text = fh.read()
+      if "1 to 2 concise sentences" in text:
+        errors.append(f"{rel} must not contain '1 to 2 concise sentences' cap")
+    for rel in (
+        "agents/adversarial-critic.md",
+        "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+    ):
+      with open(repo_path(rel), "r", encoding="utf-8") as fh:
+        text = fh.read()
+      for banned in (
+          "multi-sentence architectural prose",
+          "thorough architectural prose",
+      ):
+        if banned in text:
+          errors.append(f"{rel} must replace '{banned}' with Simple English guidance")
+    self.assertEqual(errors, [], "\n".join(errors))
+
 
 if __name__ == "__main__":
   unittest.main()

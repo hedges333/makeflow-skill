@@ -29,6 +29,7 @@ from lib.report_renderers import (
     render_critic_review_markdown,
     render_tdd_report_markdown,
 )
+from lib.simple_english import validate_simple_english_prose
 
 ARCHAEOLOGY_JSON_FILENAME = "15_archaeology_receipt.json"
 ARCHAEOLOGY_MD_FILENAME = "15_archaeology_receipt.md"
@@ -316,6 +317,13 @@ def _validate_historical_precedents(
       errors.append(
           f"Field 'historical_precedents[{idx}].purpose_contract' must be a non-empty string."
       )
+    else:
+      errors.extend(
+          validate_simple_english_prose(
+              p_contract,
+              context_label=f"Field 'historical_precedents[{idx}].purpose_contract'",
+          )
+      )
     if (
         not isinstance(p_disp, str)
         or p_disp.strip() not in VALID_PRECEDENT_DISPOSITIONS
@@ -392,6 +400,12 @@ def validate_archaeology_payload(
         errors.append(
             f"Field 'belnap_facts[{idx}].claim' must be a non-empty string."
         )
+      else:
+        errors.extend(
+            validate_simple_english_prose(
+                claim, context_label=f"Field 'belnap_facts[{idx}].claim'"
+            )
+        )
       if (
           not isinstance(truth_state, str)
           or truth_state.strip() not in VALID_BELNAP_STATES
@@ -403,6 +417,12 @@ def validate_archaeology_payload(
       if not _is_non_empty_str(evidence):
         errors.append(
             f"Field 'belnap_facts[{idx}].evidence' must be a non-empty string."
+        )
+      else:
+        errors.extend(
+            validate_simple_english_prose(
+                evidence, context_label=f"Field 'belnap_facts[{idx}].evidence'"
+            )
         )
       if (
           _is_non_empty_str(claim)
@@ -427,13 +447,32 @@ def validate_archaeology_payload(
       errors.append(
           "Field 'testing_strategy.failure_mechanism' must be a non-empty string."
       )
+    else:
+      errors.extend(
+          validate_simple_english_prose(
+              fm, context_label="Field 'testing_strategy.failure_mechanism'"
+          )
+      )
     if not _is_non_empty_str(bb):
       errors.append(
           "Field 'testing_strategy.burden_balance' must be a non-empty string."
       )
+    else:
+      errors.extend(
+          validate_simple_english_prose(
+              bb, context_label="Field 'testing_strategy.burden_balance'"
+          )
+      )
     scenarios = _validate_str_list(
         raw_strategy.get("scenarios"), "testing_strategy.scenarios", errors
     )
+    for s_idx, scenario in enumerate(scenarios):
+      errors.extend(
+          validate_simple_english_prose(
+              scenario,
+              context_label=f"Field 'testing_strategy.scenarios[{s_idx}]'",
+          )
+      )
     if isinstance(raw_strategy.get("scenarios"), list) and len(
         raw_strategy.get("scenarios")
     ) == 0:
@@ -475,6 +514,12 @@ def validate_archaeology_payload(
         errors.append(
             f"Field 'applicable_scars[{idx}].probe' must be a non-empty string."
         )
+      else:
+        errors.extend(
+            validate_simple_english_prose(
+                probe, context_label=f"Field 'applicable_scars[{idx}].probe'"
+            )
+        )
       if _is_non_empty_str(scar_id) and _is_non_empty_str(probe):
         applicable_scars.append({
             "id": scar_id.strip(),
@@ -484,6 +529,10 @@ def validate_archaeology_payload(
   raw_notes = payload.get("notes", "")
   if not isinstance(raw_notes, str):
     errors.append("Field 'notes' must be a string when provided.")
+  elif raw_notes.strip():
+    errors.extend(
+        validate_simple_english_prose(raw_notes, context_label="Field 'notes'")
+    )
 
   norm_precedents = _validate_historical_precedents(
       payload.get("historical_precedents"), errors
@@ -678,6 +727,11 @@ def validate_critic_review_payload(
             f"Field 'pillars.{key}' ({heading}) must contain non-empty unfenced prose."
         )
       else:
+        errors.extend(
+            validate_simple_english_prose(
+                val, context_label=f"Field 'pillars.{key}' ({heading})"
+            )
+        )
         norm_pillars[key] = val.strip()
 
   raw_summaries = payload.get("pillar_summaries")
@@ -692,7 +746,13 @@ def validate_critic_review_payload(
               "Entries in 'pillar_summaries' must map non-empty strings to non-empty strings."
           )
         else:
-          norm_summaries[k.strip()] = v.strip()
+          clean_k = k.strip()
+          errors.extend(
+              validate_simple_english_prose(
+                  v, context_label=f"Field 'pillar_summaries.{clean_k}'"
+              )
+          )
+          norm_summaries[clean_k] = v.strip()
 
   raw_blockers = payload.get("blockers")
   norm_blockers: List[Dict[str, str]] = []
@@ -721,6 +781,12 @@ def validate_critic_review_payload(
           )
           entry_ok = False
         else:
+          if fname in ("wound", "trap", "diagnostic_invariant"):
+            errors.extend(
+                validate_simple_english_prose(
+                    fval, context_label=f"Field 'blockers[{idx}].{fname}'"
+                )
+            )
           entry[fname] = fval.strip()
       if entry_ok:
         norm_blockers.append(entry)
@@ -757,6 +823,15 @@ def validate_critic_review_payload(
           )
           entry_ok = False
         else:
+          if fname in ("summary", "recommended_action"):
+            errors.extend(
+                validate_simple_english_prose(
+                    fval,
+                    context_label=(
+                        f"Field 'non_blocking_observations[{idx}].{fname}'"
+                    ),
+                )
+            )
           entry[fname] = fval.strip()
       if entry_ok:
         norm_nbos.append(entry)

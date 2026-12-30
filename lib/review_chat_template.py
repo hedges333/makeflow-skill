@@ -15,6 +15,7 @@ import re
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from lib.report_renderers import CANONICAL_SIX_PILLAR_HEADINGS
+from lib.simple_english import validate_simple_english_prose
 
 VALID_NBO_DISPLAY_FORMATS: Tuple[str, ...] = ("list", "table")
 
@@ -305,7 +306,7 @@ def _render_auto_remediate_applied_block(
       "",
       "### Auto-Remediation Applied",
       "",
-      f"- **Applied Passes**: {'; '.join(parts)}",
+      f"- **Applied Passes**: {', '.join(parts)}",
       "- **Verification**: `verify-regression` and `make test-static` passed.",
       f"- **Updated Tree Hash (`approved_tree.txt`)**: `{tree_tok}`",
   ]
@@ -371,7 +372,9 @@ def _render_t45_body_lines(
   lines = [report_line, ""]
   for heading in CANONICAL_SIX_PILLAR_HEADINGS:
     lines.append(heading)
-    lines.append("<1 to 2 concise sentences summarizing key findings.>")
+    lines.append(
+        "<Complete findings in Simple English using short active sentences under 25 words.>"
+    )
     lines.append("")
 
   if has_nbos is False:
@@ -491,7 +494,8 @@ def render_t42_chat_template(
   )
   lines = [
       f"Required Target 42 Chat Display Template (Section 5.2, review.nboDisplayFormat={fmt}):",
-      f"Present all four sections below in plain chat, {mirror_clause}, never call ask_question, and stop tool calls.",
+      f"Present all four sections below in Simple English in plain chat and {mirror_clause}.",
+      "Never call ask_question and stop tool calls.",
       "",
       *_render_t42_body_lines(
           fmt,
@@ -552,13 +556,15 @@ def render_t45_chat_template(
       else "skip <brain>/critic_review.md mirroring (review.mirrorArtifact=false)"
   )
   remediate_clause = (
-      "append the Auto-Remediation Applied summary below, "
+      "Append the Auto-Remediation Applied summary below. "
       if records
       else ""
   )
   lines = [
       f"Required Target 45 Chat Display Template (Sections 6.2-6.3, review.nboDisplayFormat={fmt}):",
-      f"Write 1 to 2 concise sentences under all six canonical headings (never a summary table), link .workflow/state/40_critic_review.md, {mirror_clause}, {remediate_clause}never call ask_question, and stop tool calls.",
+      "Write complete findings in Simple English under all six canonical headings without a summary table.",
+      f"Link .workflow/state/40_critic_review.md and {mirror_clause}.",
+      f"{remediate_clause}Never call ask_question and stop tool calls.",
       "",
       *_render_t45_body_lines(
           fmt,
@@ -952,12 +958,27 @@ def validate_t42_chat_response(
           errors.append(
               f"Target 42 'Blocker Manifest' is missing required field '{label}'."
           )
+      errors.extend(
+          validate_simple_english_prose(
+              manifest_body,
+              context_label="Target 42 'Blocker Manifest'",
+              include_line_numbers=False,
+          )
+      )
 
   for prose_sec in ("Proposed Remediation Strategy", "Documentation Impact"):
     if prose_sec in matched_indices:
       sec_body = _extract_section_body(lines, matched_indices[prose_sec])
       if not sec_body:
         errors.append(f"Target 42 '{prose_sec}' section body is empty.")
+      else:
+        errors.extend(
+            validate_simple_english_prose(
+                sec_body,
+                context_label=f"Target 42 '{prose_sec}'",
+                include_line_numbers=False,
+            )
+        )
 
   nbo_sec_name = "Non-Blocking Observations (NBO) Summary"
   if nbo_sec_name in matched_indices:
@@ -969,6 +990,14 @@ def validate_t42_chat_response(
         errors=errors,
         missing_fields=missing_fields,
     )
+    if nbo_body:
+      errors.extend(
+          validate_simple_english_prose(
+              nbo_body,
+              context_label=f"Target 42 '{nbo_sec_name}'",
+              include_line_numbers=False,
+          )
+      )
 
   return ReviewChatValidationResult(
       valid=not errors,
@@ -1038,7 +1067,15 @@ def validate_t45_chat_response(
       body = _extract_section_body(lines, pillar_positions[heading])
       if not body:
         errors.append(
-            f"Target 45 canonical heading '{heading}' must contain 1 to 2 concise sentences."
+            f"Target 45 canonical heading '{heading}' must contain non-empty Simple English prose."
+        )
+      else:
+        errors.extend(
+            validate_simple_english_prose(
+                body,
+                context_label=f"Target 45 '{heading}'",
+                include_line_numbers=False,
+            )
         )
 
   if "40_critic_review.md" not in outside_text:
@@ -1061,6 +1098,14 @@ def validate_t45_chat_response(
         errors=errors,
         missing_fields=missing_fields,
     )
+    if nbo_body:
+      errors.extend(
+          validate_simple_english_prose(
+              nbo_body,
+              context_label="Target 45 'Non-Blocking Observations'",
+              include_line_numbers=False,
+          )
+      )
   elif has_nbos is True:
     missing_sections.append("Non-Blocking Observations")
     errors.append(
