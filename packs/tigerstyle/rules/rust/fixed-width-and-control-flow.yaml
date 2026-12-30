@@ -1,0 +1,54 @@
+rules:
+  - id: tigerstyle-rust-usize-in-struct
+    languages: [rust]
+    severity: WARNING
+    message: >-
+      TigerStyle Safety: Use explicit fixed-width integer types (u32, u64, i32,
+      i64) instead of architecture-dependent usize or isize inside wire and
+      storage structs.
+    pattern-either:
+      - pattern: |
+          struct $S {
+            ...,
+            $F: usize,
+            ...
+          }
+      - pattern: |
+          struct $S {
+            ...,
+            $F: isize,
+            ...
+          }
+    metadata:
+      license: Apache-2.0
+      standard: TigerBeetle TigerStyle
+      source_url: https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md
+      scar_id: SCAR-PACK-TIGERSTYLE-0006
+
+  - id: tigerstyle-rust-compound-negated-condition
+    languages: [rust]
+    severity: WARNING
+    message: >-
+      TigerStyle Safety: Split negated compound boolean conditions into explicit
+      nested if/else branches so positive and negative spaces stay explicit.
+    pattern-either:
+      - pattern: if !($A && $B) { ... }
+      - pattern: if !($A || $B) { ... }
+    metadata:
+      license: Apache-2.0
+      standard: TigerBeetle TigerStyle
+      source_url: https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md
+      scar_id: SCAR-PACK-TIGERSTYLE-0003
+
+  - id: tigerstyle-rust-ignored-result
+    languages: [rust]
+    severity: ERROR
+    message: >-
+      TigerStyle Safety: Do not discard fallible call results with `let _ = ...`.
+      Handle or propagate every error return explicitly.
+    pattern: let _ = $FN(...);
+    metadata:
+      license: Apache-2.0
+      standard: TigerBeetle TigerStyle
+      source_url: https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md
+      scar_id: SCAR-PACK-TIGERSTYLE-0007

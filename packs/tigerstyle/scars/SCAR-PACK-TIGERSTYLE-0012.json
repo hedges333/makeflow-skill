@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PACK-TIGERSTYLE-0012",
+  "original_id": null,
+  "title": "Document Why in Comments, Minimize Dependencies, and Enforce Strict Compiler Warnings",
+  "category": "DOC",
+  "languages": [
+    "zig",
+    "c",
+    "cpp",
+    "rust",
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing inline comments, evaluating third-party crates or libraries, and configuring build flags",
+  "wound": "Comments that restate syntax go stale, unnecessary dependencies widen attack surfaces, and ignored compiler warnings hide real defects.",
+  "trap": "Developers add external packages for small helpers, omit invariant rationale in comments, and silence compiler warnings locally.",
+  "circuit_breaker": "Stop before adding an avoidable dependency or leaving compiler warnings unaddressed.",
+  "reflex": "Explain design rationale and invariants in comments. Prefer standard library code over extra dependencies and treat compiler warnings as errors.",
+  "socratic_probe": "Do comments explain why this invariant holds instead of restating code? Are compiler warnings treated as errors with minimal external dependencies?",
+  "keywords": [
+    "explain why comments",
+    "invariant rationale documentation",
+    "zero dependency discipline",
+    "strict compiler warnings",
+    "warnings as errors",
+    "zig build warning flags",
+    "cargo clippy deny warnings",
+    "tigerstyle developer experience"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)",
+  "reference_url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

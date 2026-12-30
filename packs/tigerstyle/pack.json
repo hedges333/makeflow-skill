@@ -1,0 +1,117 @@
+{
+  "id": "tigerstyle",
+  "name": "TigerBeetle TigerStyle Compliance Pack",
+  "kind": "compliance",
+  "version": "1.0.0",
+  "languages": [
+    "zig",
+    "c",
+    "cpp",
+    "rust",
+    "go"
+  ],
+  "license": "Apache-2.0",
+  "description": "Optional systems engineering compliance pack encoding TigerBeetle TigerStyle safety, performance, and developer-experience principles via C/C++/Rust/Go Semgrep AST rules, cross-language structural and optional native toolchain gates covering Zig, 12 compiled scars, and a Target 40 critic rubric.",
+  "provenance": {
+    "standard": "TigerBeetle TigerStyle",
+    "version": "main",
+    "citation": "TigerBeetle Systems, Inc. TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0).",
+    "licenseNotice": "Original Makeflow Semgrep rules, structural and optional toolchain gates, Target 40 critic rubric, and concise Simple English scars licensed under Apache-2.0 with attribution to TigerBeetle Systems, Inc. and upstream tigerbeetle/tigerbeetle docs/TIGER_STYLE.md (Apache-2.0).",
+    "url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+    "principles": [
+      "safety",
+      "performance",
+      "developer_experience"
+    ]
+  },
+  "rulesDir": "rules",
+  "criticRubric": "critic_rubric.md",
+  "gates": [
+    {
+      "id": "tigerstyle-structural-metrics",
+      "command": [
+        "python3",
+        "{script}"
+      ],
+      "script": "gates/check_tigerstyle_metrics.py",
+      "languages": [
+        "zig",
+        "c",
+        "cpp",
+        "rust",
+        "go"
+      ],
+      "description": "Deterministic cross-language structural checker enforcing TigerStyle 70-line function limits, assertion density on non-trivial functions, and Zig lexical safety checks (unbounded loops, direct recursion, and compound negated conditions).",
+      "timeoutSeconds": 30
+    },
+    {
+      "id": "tigerstyle-native-toolchain",
+      "command": [
+        "python3",
+        "{script}"
+      ],
+      "script": "gates/check_tigerstyle_toolchain.py",
+      "languages": [
+        "zig",
+        "c",
+        "cpp",
+        "rust",
+        "go"
+      ],
+      "description": "Optional native compiler and build warning gate hook for zig build, zig test, cargo clippy, go vet, C/C++ strict warning flags, or compiler-warning receipts when enabled via .workflow/tigerstyle_gates.json.",
+      "timeoutSeconds": 60
+    }
+  ],
+  "waiverPolicy": {
+    "allowed": true,
+    "requireRationale": true,
+    "requireApprover": true,
+    "maxDurationDays": 30,
+    "nonWaivableRules": [
+      "tigerstyle-c-unbounded-loop",
+      "tigerstyle-cpp-unbounded-loop",
+      "tigerstyle-rust-unbounded-loop",
+      "tigerstyle-go-unbounded-loop"
+    ]
+  },
+  "watchlist": {
+    "upstream_repos": [
+      {
+        "repo": "tigerbeetle/tigerbeetle",
+        "branch": "main"
+      }
+    ],
+    "upstream_docs": [
+      {
+        "url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+        "role": "normative"
+      }
+    ],
+    "tested_versions": {
+      "python": ">=3.9",
+      "semgrep": ">=1.90.0"
+    },
+    "last_verified_at": "2026-12-29",
+    "review_cadence_days": 90,
+    "smoke_probes": [
+      {
+        "id": "python3-runtime-check",
+        "binary": "python3",
+        "args": [
+          "--version"
+        ],
+        "expect_exit_code": 0,
+        "expect_stdout_regex": "Python 3\\."
+      },
+      {
+        "id": "zig-version-check",
+        "binary": "zig",
+        "args": [
+          "version"
+        ],
+        "expect_exit_code": 0,
+        "expect_stdout_regex": "\\d+\\.\\d+"
+      }
+    ]
+  }
+}

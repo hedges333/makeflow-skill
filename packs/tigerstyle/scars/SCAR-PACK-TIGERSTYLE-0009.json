@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PACK-TIGERSTYLE-0009",
+  "original_id": null,
+  "title": "Batch Work Across System Boundaries and Separate Control Plane from Data Plane",
+  "category": "PERF",
+  "languages": [
+    "zig",
+    "c",
+    "cpp",
+    "rust",
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing network I/O, disk fsync paths, database writes, and event processing loops",
+  "wound": "Per-item syscalls and mixed control logic inside hot loops waste orders of magnitude in throughput and increase tail latency.",
+  "trap": "Developers issue one syscall or write per item and interleave configuration or logging logic inside tight data-processing loops.",
+  "circuit_breaker": "Stop before issuing unbatched per-item I/O inside a hot processing loop.",
+  "reflex": "Group operations into bounded batches across I/O boundaries. Isolate cold control-plane logic from the hot data plane.",
+  "socratic_probe": "Can this I/O boundary process a bounded batch instead of single items? Is cold control-plane logic separated from the hot data loop?",
+  "keywords": [
+    "batch io processing",
+    "amortize syscall cost",
+    "control plane data plane",
+    "bounded batch buffer",
+    "group commit fsync",
+    "hot loop separation",
+    "high throughput pipeline",
+    "tigerstyle batching"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)",
+  "reference_url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

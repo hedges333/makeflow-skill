@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PACK-TIGERSTYLE-0007",
+  "original_id": null,
+  "title": "Handle Every Error Return Explicitly and Forbid Implicit Switch Fallthrough",
+  "category": "ERR",
+  "languages": [
+    "zig",
+    "c",
+    "cpp",
+    "rust",
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Calling fallible I/O, parsing, state updates, or multi-way switch statements in systems code",
+  "wound": "Ignored return values and implicit switch fallthrough let partial state updates continue silently under fault conditions.",
+  "trap": "Developers assign return values to blank identifiers or omit default switch branches assuming unreachable inputs never arrive.",
+  "circuit_breaker": "Stop before discarding a returned error or omitting an explicit switch default branch.",
+  "reflex": "Handle or propagate every error return explicitly. Require explicit termination and a default branch in every switch statement.",
+  "socratic_probe": "Is every fallible call result checked or propagated explicitly? Does every switch statement define explicit case handling and a default branch?",
+  "keywords": [
+    "explicit return handling",
+    "check return status",
+    "exhaustive switch default",
+    "no switch fallthrough",
+    "propagate system status",
+    "fallible io handling",
+    "deterministic status path",
+    "tigerstyle explicitness"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)",
+  "reference_url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

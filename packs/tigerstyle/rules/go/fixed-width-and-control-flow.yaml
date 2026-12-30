@@ -1,0 +1,57 @@
+rules:
+  - id: tigerstyle-go-bare-int-in-struct
+    languages: [go]
+    severity: WARNING
+    message: >-
+      TigerStyle Safety: Use explicit fixed-width integer types (int32, uint32,
+      uint64) instead of architecture-dependent bare `int` or `uint` inside wire
+      and storage structs.
+    pattern-either:
+      - pattern: |
+          type $S struct {
+            ...
+            $F int
+            ...
+          }
+      - pattern: |
+          type $S struct {
+            ...
+            $F uint
+            ...
+          }
+    metadata:
+      license: Apache-2.0
+      standard: TigerBeetle TigerStyle
+      source_url: https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md
+      scar_id: SCAR-PACK-TIGERSTYLE-0006
+
+  - id: tigerstyle-go-compound-negated-condition
+    languages: [go]
+    severity: WARNING
+    message: >-
+      TigerStyle Safety: Split negated compound boolean conditions into explicit
+      nested if/else branches so positive and negative spaces stay explicit.
+    pattern-either:
+      - pattern: if !($A && $B) { ... }
+      - pattern: if !($A || $B) { ... }
+    metadata:
+      license: Apache-2.0
+      standard: TigerBeetle TigerStyle
+      source_url: https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md
+      scar_id: SCAR-PACK-TIGERSTYLE-0003
+
+  - id: tigerstyle-go-ignored-error-or-fallthrough
+    languages: [go]
+    severity: ERROR
+    message: >-
+      TigerStyle Safety: Handle every error return explicitly instead of
+      discarding into `_`, and avoid implicit switch `fallthrough`.
+    pattern-either:
+      - pattern: _ = $FN(...)
+      - pattern: $V, _ := $FN(...)
+      - pattern: fallthrough
+    metadata:
+      license: Apache-2.0
+      standard: TigerBeetle TigerStyle
+      source_url: https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md
+      scar_id: SCAR-PACK-TIGERSTYLE-0007

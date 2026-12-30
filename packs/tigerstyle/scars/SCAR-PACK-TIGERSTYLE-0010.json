@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PACK-TIGERSTYLE-0010",
+  "original_id": null,
+  "title": "Align Data Structures Explicitly and Keep Memory Layouts Cache-Friendly",
+  "category": "DATA",
+  "languages": [
+    "zig",
+    "c",
+    "cpp",
+    "rust",
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing hot-path structs, binary protocol headers, on-disk pages, and collection layouts",
+  "wound": "Unaligned struct fields waste cache lines on implicit padding and pointer-chasing graphs stall CPU caches.",
+  "trap": "Developers order struct fields arbitrarily without checking sizeof invariants or scatter related records across heap pointers.",
+  "circuit_breaker": "Stop before defining wire or hot-path structs without explicit field alignment and size assertions.",
+  "reflex": "Order fields for explicit alignment, assert struct byte sizes at compile time, and store hot items in contiguous arrays.",
+  "socratic_probe": "Are struct fields ordered for explicit alignment with compile-time size assertions? Do hot traversals read contiguous arrays instead of scattered pointers?",
+  "keywords": [
+    "struct alignment padding",
+    "compile time sizeof assert",
+    "cache line locality",
+    "contiguous array layout",
+    "extern struct layout",
+    "data oriented design",
+    "binary record size",
+    "tigerstyle layout"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)",
+  "reference_url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

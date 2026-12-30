@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-TIGERSTYLE-0002",
+  "original_id": null,
+  "title": "Assert Positive and Negative Spaces in Pairs Across Boundaries",
+  "category": "INV",
+  "languages": [
+    "zig",
+    "c",
+    "cpp",
+    "rust",
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Enforcing state-machine invariants, preconditions, postconditions, and data serialization across read and write paths",
+  "wound": "Unchecked invariants allow corrupt state to travel far from its origin before surfacing in production storage or protocol frames.",
+  "trap": "Engineers rely on single-sided checks or assume upstream callers already validated every struct invariant before writing to disk or network.",
+  "circuit_breaker": "Stop before omitting assertions on non-trivial state transitions or read and write boundaries.",
+  "reflex": "Pair assertions across write and read boundaries. Assert preconditions, postconditions, and valid and invalid spaces with at least two assertions per function.",
+  "socratic_probe": "Which paired assertions guard this invariant on both write and read paths? Do non-trivial functions assert both preconditions and postconditions?",
+  "keywords": [
+    "paired assertions",
+    "precondition postcondition check",
+    "state machine invariant",
+    "read write boundary assertion",
+    "assertion density",
+    "compile time assert",
+    "positive negative space",
+    "storage invariant validation",
+    "tigerstyle assertions"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)",
+  "reference_url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

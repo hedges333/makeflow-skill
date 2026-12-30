@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-PACK-TIGERSTYLE-0001",
+  "original_id": null,
+  "title": "Put Explicit Upper Bounds on All Loops, Queues, and Batches",
+  "category": "INV",
+  "languages": [
+    "zig",
+    "c",
+    "cpp",
+    "rust",
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing loops, retry handlers, queues, buffers, or paginated batch loops in systems software",
+  "wound": "Unbounded loops and queues stall services or exhaust memory under load. Silently truncating data at a cap causes data loss and violates SCAR-TOOL-0016.",
+  "trap": "Engineers write infinite loops assuming termination arrives externally, or they add arbitrary caps that drop remaining records and claim full completion.",
+  "circuit_breaker": "Stop before shipping any unbounded loop, unbounded queue, or silently truncating batch limit.",
+  "reflex": "Bound every loop, queue, and batch with an explicit constant limit. Paginate sequentially to full completion or return an explicit continuation or error.",
+  "socratic_probe": "What explicit upper bound terminates this loop or queue? When a batch bound triggers, does the caller paginate to completion or receive an explicit error?",
+  "keywords": [
+    "bounded loop iteration",
+    "fixed queue capacity",
+    "batch size limit",
+    "paginated sequential query",
+    "explicit continuation token",
+    "upper bound constant",
+    "retry loop ceiling",
+    "queue depth budget",
+    "systems loop invariant",
+    "tigerstyle bounds"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)",
+  "reference_url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

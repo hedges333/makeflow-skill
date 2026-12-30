@@ -1,0 +1,61 @@
+rules:
+  - id: tigerstyle-go-unbounded-loop
+    languages: [go]
+    severity: ERROR
+    message: >-
+      TigerStyle Safety: Put an explicit constant upper bound on every loop.
+      Replace unbounded `for { ... }` loops with bounded iteration that paginates
+      to completion or returns an explicit fail-fast error.
+    pattern: for { ... }
+    metadata:
+      license: Apache-2.0
+      standard: TigerBeetle TigerStyle
+      source_url: https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md
+      scar_id: SCAR-PACK-TIGERSTYLE-0001
+
+  - id: tigerstyle-go-dynamic-alloc-in-loop
+    languages: [go]
+    severity: WARNING
+    message: >-
+      TigerStyle Safety: Avoid dynamic heap allocations (`make` or `new`) inside
+      hot loops. Preallocate bounded slices or buffers before entering the loop.
+    patterns:
+      - pattern-inside: |
+          for ... {
+            ...
+          }
+      - pattern-either:
+          - pattern: make(...)
+          - pattern: new(...)
+    metadata:
+      license: Apache-2.0
+      standard: TigerBeetle TigerStyle
+      source_url: https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md
+      scar_id: SCAR-PACK-TIGERSTYLE-0005
+
+  - id: tigerstyle-go-direct-recursion
+    languages: [go]
+    severity: ERROR
+    message: >-
+      TigerStyle Safety: Avoid recursion to guarantee bounded stack depth.
+      Replace direct self-recursive functions with bounded iterative loops.
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              func $FN(...) {
+                ...
+              }
+          - pattern-inside: |
+              func $FN(...) $RET {
+                ...
+              }
+          - pattern-inside: |
+              func $FN(...) ($R1, $R2) {
+                ...
+              }
+      - pattern: $FN(...)
+    metadata:
+      license: Apache-2.0
+      standard: TigerBeetle TigerStyle
+      source_url: https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md
+      scar_id: SCAR-PACK-TIGERSTYLE-0004

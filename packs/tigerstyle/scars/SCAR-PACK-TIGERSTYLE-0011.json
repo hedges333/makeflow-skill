@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PACK-TIGERSTYLE-0011",
+  "original_id": null,
+  "title": "Suffix Identifiers with Units and Use Big-Endian Naming Order",
+  "category": "API",
+  "languages": [
+    "zig",
+    "c",
+    "cpp",
+    "rust",
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Naming variables, struct fields, configuration constants, durations, sizes, and helper functions",
+  "wound": "Unitless names like timeout or size cause millisecond-versus-second mismatches and unclear sorting across related identifiers.",
+  "trap": "Engineers use short ambiguous abbreviations or place qualifiers in mixed order across related constants and fields.",
+  "circuit_breaker": "Stop before naming a physical quantity, buffer size, or duration without a unit suffix.",
+  "reflex": "Append explicit units and qualifiers in big-endian order such as latency_ms_max and buffer_size_bytes. Avoid cryptic abbreviations.",
+  "socratic_probe": "Does every duration, size, and limit identifier carry an explicit unit suffix? Do related identifiers align cleanly using big-endian qualifier order?",
+  "keywords": [
+    "unit suffix naming",
+    "big endian identifier order",
+    "latency_ms_max naming",
+    "buffer_size_bytes convention",
+    "explicit variable units",
+    "consistent identifier qualifiers",
+    "naming precision",
+    "tigerstyle naming"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)",
+  "reference_url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
