@@ -38,6 +38,8 @@ Attributes:
     pause-gate approval.
   polyglot_manuals: Ordered tuple of resolved ``polyglot/<lang>.md`` paths
     matched from detected subproject languages.
+  framework_manuals: Ordered tuple of resolved ``frameworks/<guide>.md`` paths
+    matched from detected subproject frameworks.
   domain_manuals: Ordered tuple of resolved cross-cutting domain manual paths
     (such as ``database_migrations.md`` and
     ``15_ci_and_test_harness_engineering.md``) matched from manifest markers.
@@ -55,7 +57,8 @@ Args:
 Returns:
   Dictionary containing ``phaseManual``, ``companionManuals``, optional
   ``nextAfterApprovalManual``, optional ``polyglotManuals``, optional
-  ``domainManuals``, and optional ``packCriticRubrics``.
+  ``frameworkManuals``, optional ``domainManuals``, and optional
+  ``packCriticRubrics``.
 
 #### `ManualBreadcrumbs.format_inline(self) -> str`
 
@@ -129,6 +132,49 @@ Returns:
   Ordered deduplicated tuple of canonical language keys present in
   ``POLYGLOT_GUIDE_BY_LANGUAGE``.
 
+### `normalize_framework_key(raw_key: str) -> str`
+
+Normalizes a framework identifier or stack-detector alias to a canonical key.
+
+Args:
+  raw_key: Raw framework token (for example ``"node"``, ``"Next.js"``,
+    ``"actix"``, or ``"react"``).
+
+Returns:
+  Lowercase canonical framework key with known aliases resolved, or an empty
+  string when ``raw_key`` is blank.
+
+### `extract_framework_keys(entries: Union[str, Sequence[str]], *, guide_map: Optional[Mapping[str, str]] = None) -> Tuple[str, ...]`
+
+Extracts canonical registered framework keys from stack detector entries.
+
+Resolves aliases via ``normalize_framework_key`` and preserves first-seen
+order without duplicates.
+
+Args:
+  entries: Single framework string or sequence of detected framework tokens.
+  guide_map: Optional mapping overriding ``FRAMEWORK_GUIDE_BY_KEY`` for
+    hermetic testing.
+
+Returns:
+  Ordered deduplicated tuple of canonical keys present in ``guide_map``.
+
+### `resolve_framework_manuals(entries: Union[str, Sequence[str]], *, plugin_root: Optional[str] = None, guide_map: Optional[Mapping[str, str]] = None) -> Tuple[str, ...]`
+
+Resolves matching ``frameworks/<guide>.md`` paths for detected frameworks.
+
+Args:
+  entries: Single framework key or sequence of detected framework keys or
+    aliases.
+  plugin_root: Optional plugin installation root override. Defaults to
+    ``PLUGIN_ROOT``.
+  guide_map: Optional mapping overriding ``FRAMEWORK_GUIDE_BY_KEY`` for
+    hermetic testing.
+
+Returns:
+  Ordered deduplicated tuple of absolute ``PLUGIN_ROOT``-resolved framework
+  guide paths.
+
 ### `resolve_polyglot_manuals(entries: Union[str, Sequence[str]], *, plugin_root: Optional[str] = None) -> Tuple[str, ...]`
 
 Resolves matching ``polyglot/<lang>.md`` paths for detected languages.
@@ -179,7 +225,7 @@ Returns:
   Ordered deduplicated tuple of absolute ``PLUGIN_ROOT``-resolved domain
   manual paths.
 
-### `resolve_target_breadcrumbs(target: str, *, plugin_root: Optional[str] = None, critic_mode: Optional[str] = None, detected_languages: Sequence[str] = (), pack_critic_rubrics: Sequence[str] = ()) -> ManualBreadcrumbs`
+### `resolve_target_breadcrumbs(target: str, *, plugin_root: Optional[str] = None, critic_mode: Optional[str] = None, detected_languages: Sequence[str] = (), detected_frameworks: Sequence[str] = (), pack_critic_rubrics: Sequence[str] = ()) -> ManualBreadcrumbs`
 
 Resolves ``PLUGIN_ROOT``-anchored reference breadcrumbs for a target.
 
@@ -194,6 +240,8 @@ Args:
   detected_languages: Optional detected subproject descriptions, language
     names, or cross-cutting manifest markers used to append
     ``polyglot/<lang>.md`` and domain manuals at ``T15``.
+  detected_frameworks: Optional detected framework keys or aliases used to
+    append ``frameworks/<guide>.md`` manuals at ``T15``.
   pack_critic_rubrics: Optional active matching Scar Pack ``critic_rubric.md``
     paths anchored verbatim at ``T40`` alongside
     ``04_six_pillars_adversarial_review.md`` (SCAR-PROC-0105).
@@ -201,7 +249,7 @@ Args:
 Returns:
   Immutable ``ManualBreadcrumbs`` instance with ``PLUGIN_ROOT``-resolved paths.
 
-### `resolve_gate_breadcrumbs(gate_name: str, *, plugin_root: Optional[str] = None, critic_mode: Optional[str] = None, detected_languages: Sequence[str] = (), pack_critic_rubrics: Sequence[str] = ()) -> ManualBreadcrumbs`
+### `resolve_gate_breadcrumbs(gate_name: str, *, plugin_root: Optional[str] = None, critic_mode: Optional[str] = None, detected_languages: Sequence[str] = (), detected_frameworks: Sequence[str] = (), pack_critic_rubrics: Sequence[str] = ()) -> ManualBreadcrumbs`
 
 Resolves reference breadcrumbs for an auxiliary Make gate or target name.
 
@@ -211,6 +259,7 @@ Args:
   plugin_root: Optional plugin installation root override.
   critic_mode: Optional critic worker mode for ``verify-regression`` / ``T40``.
   detected_languages: Optional detected subproject languages for ``T15``.
+  detected_frameworks: Optional detected subproject frameworks for ``T15``.
   pack_critic_rubrics: Optional active matching Scar Pack ``critic_rubric.md``
     paths anchored verbatim at ``T40``.
 
@@ -222,8 +271,9 @@ Returns:
 Resolves the matching ``skills/makeflow/references/scars/<spoke>.md`` path.
 
 Supports short IDs (``GIT-0025``), full IDs (``SCAR-PROC-0160``), tier-scoped
-IDs (``SCAR-LOCAL-DATA-0001``), and language-scoped IDs
-(``SCAR-LANG-PYTHON-SYS-0005``).
+IDs (``SCAR-LOCAL-DATA-0001``), language-scoped IDs
+(``SCAR-LANG-PYTHON-SYS-0005``), and framework-scoped IDs
+(``SCAR-FW-REACT-ARCH-0001``).
 
 Args:
   scar_id: Raw or normalized synthetic scar identifier.
@@ -241,5 +291,6 @@ Returns every unique plugin-relative manual path registered in this module.
 Returns:
   Sorted tuple of unique relative paths covering ``FALLBACK_PHASE_MANUAL``,
   all ``TARGET_MANUAL_SPECS`` entries, all ``POLYGLOT_GUIDE_BY_LANGUAGE``
-  values, all ``CROSS_CUTTING_MANUAL_BY_KEY`` values, and all
+  values, all ``FRAMEWORK_GUIDE_BY_KEY`` values, all
+  ``CROSS_CUTTING_MANUAL_BY_KEY`` values, and all
   ``SCAR_SPOKE_BY_CATEGORY`` values.

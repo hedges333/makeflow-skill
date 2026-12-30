@@ -18,6 +18,7 @@ from lib.config.defaults import (
     DEFAULT_SCAR_QUERY_LIMIT,
 )
 from lib.config.normalizers import parse_scar_query_limit
+from lib.reference_manuals import normalize_framework_key
 from lib.scars.metadata import _normalize_workflow_phases, parse_json_list
 from lib.scars.ontology import (
     TARGET_INT_TO_PHASE_LABEL,
@@ -1387,24 +1388,25 @@ def _append_filter_clauses(
 
   if qfilter.framework and qfilter.framework.strip():
     fw_clean = qfilter.framework.strip().lower()
-    fw_substr = f"%{fw_clean}%"
     if caps["has_frameworks"]:
-      fw_json_tok = f'%"{fw_clean}"%'
-      sql_out += (
-          "AND (LOWER(COALESCE(s.frameworks, '')) LIKE ? "
-          "OR ((s.frameworks IS NULL OR s.frameworks = '' OR s.frameworks = '[]') "
-          "AND (LOWER(s.applies_when) LIKE ? OR LOWER(s.title) LIKE ? "
-          "OR LOWER(s.wound) LIKE ? OR LOWER(s.reflex) LIKE ?))) "
-      )
-      params_list.extend(
-          [fw_json_tok, fw_substr, fw_substr, fw_substr, fw_substr]
-      )
+      fw_candidates = [fw_clean]
+      canonical_fw = normalize_framework_key(fw_clean)
+      if canonical_fw and canonical_fw not in fw_candidates:
+        fw_candidates.append(canonical_fw)
+      fw_clauses: List[str] = []
+      for cand in fw_candidates:
+        escaped_fw = (
+            cand.replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
+        )
+        fw_clauses.append("LOWER(COALESCE(s.frameworks, '')) LIKE ? ESCAPE '\\'")
+        params_list.append(f'%"{escaped_fw}"%')
+      sql_out += f"AND ({' OR '.join(fw_clauses)}) "
     else:
-      sql_out += (
-          "AND (LOWER(s.applies_when) LIKE ? OR LOWER(s.title) LIKE ? "
-          "OR LOWER(s.wound) LIKE ? OR LOWER(s.reflex) LIKE ?) "
-      )
-      params_list.extend([fw_substr, fw_substr, fw_substr, fw_substr])
+      return None
+  else:
+    sql_out += "AND UPPER(s.id) NOT LIKE 'SCAR-FW-%' "
 
   if qfilter.application and qfilter.application.strip():
     app_clean = qfilter.application.strip().lower()

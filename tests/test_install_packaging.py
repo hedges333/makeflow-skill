@@ -74,6 +74,7 @@ SEEDED_RUNTIME_FILES: Tuple[str, ...] = (
     "packs/blender-mcp/pack.json",
     "rules/AGENTS.md",
     "skills/makeflow/SKILL.md",
+    "skills/makeflow/references/frameworks/README.md",
     "scripts/session_start.py",
 )
 
@@ -372,6 +373,7 @@ def _create_packaging_fixture(
       "packs/blender-mcp/pack.json": '{"id": "blender-mcp"}\n',
       "rules/AGENTS.md": "# Rules\n",
       "skills/makeflow/SKILL.md": "# Makeflow Skill\n",
+      "skills/makeflow/references/frameworks/README.md": "# Frameworks Guides\n",
       "scripts/session_start.py": "#!/usr/bin/env python3\n",
   }
   for rel_path, content in runtime_contents.items():
@@ -1084,6 +1086,19 @@ class TestInstallPackagingAllowlist(unittest.TestCase):
           os.path.isdir(os.path.join(_REPO_ROOT, rel_dir)),
           f"Missing runtime directory in repo root: {rel_dir}",
       )
+    self.assertTrue(
+        os.path.isfile(
+            os.path.join(
+                _REPO_ROOT,
+                "skills",
+                "makeflow",
+                "references",
+                "frameworks",
+                "README.md",
+            )
+        ),
+        "Missing skills/makeflow/references/frameworks/README.md in repo root",
+    )
 
     with open(_REPO_MAKEFILE, "r", encoding="utf-8") as handle:
       makefile_text = handle.read()

@@ -44,6 +44,7 @@ Attributes:
   frameworks: Sorted mapping of canonical framework key to highest-level subdirectories.
   applications: Sorted mapping of canonical application key to highest-level subdirectories.
   polyglot_manuals: Ordered tuple of resolved ``polyglot/*.md`` manual paths.
+  framework_manuals: Ordered tuple of resolved ``frameworks/*.md`` manual paths.
   suggested_packs: Ordered tuple of advisory ``SuggestedPack`` recommendations.
 
 #### `StackDetectionResult.__post_init__(self) -> None`
@@ -56,8 +57,8 @@ Serializes the stack detection result to a JSON-ready dictionary.
 
 Returns:
   Dictionary containing ``repo_root``, ``total_files``, ``languages``,
-  ``frameworks``, ``applications``, ``polyglot_manuals``, and
-  ``suggested_packs``.
+  ``frameworks``, ``applications``, ``polyglot_manuals``,
+  ``framework_manuals``, and ``suggested_packs``.
 
 #### `StackDetectionResult.format_text(self) -> str`
 
@@ -65,7 +66,7 @@ Formats a concise Simple English summary for Target 15 terminal display.
 
 Returns:
   Multiline string listing detected languages, frameworks, applications,
-  polyglot manuals, and advisory pack suggestions.
+  polyglot manuals, framework manuals, and advisory pack suggestions.
 
 ### `class StackDetector`
 
@@ -90,7 +91,8 @@ Scans the repository once and returns an immutable ``StackDetectionResult``.
 
 Returns:
   ``StackDetectionResult`` containing collapsed directory maps, resolved
-  polyglot manuals (including companions), and advisory pack suggestions.
+  polyglot manuals (including companions), resolved framework manuals, and
+  advisory pack suggestions.
 
 Raises:
   RepoTreeError: If repository file collection fails.

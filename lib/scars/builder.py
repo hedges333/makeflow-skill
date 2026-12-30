@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from lib.base_script import BaseScript, ScriptArgumentParser
 from lib.config.defaults import PLUGIN_ROOT
+from lib.reference_manuals import FRAMEWORK_PARENT_LANGUAGES
 from lib.scars.candidate import (
     ScarCandidateValidator,
     validate_keywords,
@@ -29,7 +30,9 @@ from lib.scars.ontology import (
     TARGET_INT_TO_PHASE_LABEL,
     compute_makeflow_targets,
     extract_id_namespace_prefix,
-    parse_canonical_namespace,
+    is_framework_scar_id,
+    parse_canonical_framework_namespace,
+    parse_canonical_scar_namespace,
     select_primary_language,
 )
 from lib.scars.paths import resolve_scars_db_path
@@ -106,10 +109,10 @@ _ALLOWED_SCAR_JSON_KEYS = frozenset(CANONICAL_SCAR_JSON_FIELDS) | frozenset(
     OPTIONAL_SCAR_JSON_FIELDS
 )
 _CANONICAL_SCAR_ID_RE = re.compile(
-    r"^SCAR-(?:LANG-[A-Z0-9]+-)?[A-Z0-9]+-\d{4}$"
+    r"\ASCAR-(?:(?:LANG|FW)-[A-Z0-9]+-)?[A-Z0-9]+-\d{4}\Z"
 )
 _PACK_SCAR_ID_RE = re.compile(
-    r"^SCAR-(?:[A-Z0-9]+-)+\d{4}$"
+    r"\ASCAR-(?:[A-Z0-9]+-)+\d{4}\Z"
 )
 _SQLITE_IN_CHUNK_SIZE = 500
 
@@ -260,22 +263,24 @@ def validate_scar_json_record(
     errors.append(f"Scar '{scar_id}' contains unknown key '{bad_key}'.")
 
   ns_lang: Optional[str] = None
+  ns_framework: Optional[str] = None
   ns_domain: Optional[str] = None
   if scar_id != "<unknown>":
     if pack_mode:
-      if not _PACK_SCAR_ID_RE.match(scar_id):
+      if not _PACK_SCAR_ID_RE.fullmatch(scar_id):
         errors.append(
             f"Scar '{scar_id}' has invalid pack scar ID format. Expected "
             "'SCAR-<NAMESPACE>-<NNNN>'."
         )
-    elif not _CANONICAL_SCAR_ID_RE.match(scar_id):
+    elif not _CANONICAL_SCAR_ID_RE.fullmatch(scar_id):
       errors.append(
           f"Scar '{scar_id}' has invalid canonical ID format. Expected "
-          "'SCAR-{DOMAIN}-{NNNN}' or 'SCAR-LANG-{LANG}-{DOMAIN}-{NNNN}'."
+          "'SCAR-{DOMAIN}-{NNNN}', 'SCAR-LANG-{LANG}-{DOMAIN}-{NNNN}', or "
+          "'SCAR-FW-{FRAMEWORK}-{DOMAIN}-{NNNN}'."
       )
     else:
       try:
-        ns_lang, ns_domain = parse_canonical_namespace(
+        ns_lang, ns_framework, ns_domain = parse_canonical_scar_namespace(
             extract_id_namespace_prefix(scar_id)
         )
       except ValueError as exc:
@@ -328,12 +333,30 @@ def validate_scar_json_record(
   errors.extend(lang_errs)
   primary_lang: Optional[str] = None
   if norm_langs is not None and norm_category is not None:
-    primary_lang = select_primary_language(norm_langs, domain=norm_category)
-    if ns_domain is not None and primary_lang != ns_lang:
-      errors.append(
-          f"Scar '{scar_id}' ID language namespace ({ns_lang!r}) conflicts "
-          f"with primary language ({primary_lang!r}) for languages {norm_langs!r}."
-      )
+    if ns_framework is not None:
+      allowed_parents = FRAMEWORK_PARENT_LANGUAGES.get(ns_framework)
+      if not allowed_parents:
+        errors.append(
+            f"Scar '{scar_id}' framework '{ns_framework}' has no declared "
+            "parent languages in FRAMEWORK_PARENT_LANGUAGES."
+        )
+      else:
+        invalid_parents = [
+            lang for lang in norm_langs if lang not in allowed_parents
+        ]
+        if invalid_parents:
+          errors.append(
+              f"Scar '{scar_id}' field 'languages' contains non-parent "
+              f"language(s) {invalid_parents!r} for framework '{ns_framework}' "
+              f"(allowed parent languages: {list(allowed_parents)!r})."
+          )
+    else:
+      primary_lang = select_primary_language(norm_langs, domain=norm_category)
+      if ns_domain is not None and primary_lang != ns_lang:
+        errors.append(
+            f"Scar '{scar_id}' ID language namespace ({ns_lang!r}) conflicts "
+            f"with primary language ({primary_lang!r}) for languages {norm_langs!r}."
+        )
 
   if file_path is not None and scar_id != "<unknown>":
     actual_name = os.path.basename(file_path)
@@ -349,21 +372,31 @@ def validate_scar_json_record(
         and norm_langs is not None
         and norm_category is not None
     ):
-      expected_dir = primary_lang or "universal"
+      if ns_framework is not None:
+        expected_rel = f"frameworks/{ns_framework}/{expected_name}"
+      else:
+        expected_dir = primary_lang or "universal"
+        expected_rel = f"{expected_dir}/{expected_name}"
       rel_path = os.path.relpath(
           os.path.abspath(file_path), os.path.abspath(scars_dir)
       ).replace(os.sep, "/")
-      expected_rel = f"{expected_dir}/{expected_name}"
       if rel_path != expected_rel:
         errors.append(
             f"Scar '{scar_id}' directory mismatch: expected '{expected_rel}', "
             f"got '{rel_path}'."
         )
 
-  _, fw_errs = validate_scar_string_list(
+  fw_list, fw_errs = validate_scar_string_list(
       record.get("frameworks"), "frameworks", scar_id
   )
   errors.extend(fw_errs)
+  if ns_framework is not None and not fw_errs:
+    norm_fws = [fw.strip().lower() for fw in (fw_list or []) if fw.strip()]
+    if norm_fws != [ns_framework]:
+      errors.append(
+          f"Scar '{scar_id}' field 'frameworks' must equal {[ns_framework]!r} "
+          f"for framework scar IDs, got {norm_fws!r}."
+      )
   _, diag_errs = validate_scar_string_list(
       record.get("diagnostic_codes"), "diagnostic_codes", scar_id
   )
@@ -619,7 +652,12 @@ def compile_scar_record(
       "languages": languages,
   })
 
-  frameworks = merge_ordered_unique(meta["frameworks"], explicit_frameworks)
+  if is_framework_scar_id(scar_id):
+    frameworks = [
+        fw.lower() for fw in merge_ordered_unique([], explicit_frameworks)
+    ]
+  else:
+    frameworks = merge_ordered_unique(meta["frameworks"], explicit_frameworks)
   diagnostic_codes = merge_ordered_unique(
       meta["diagnostic_codes"], explicit_diag
   )
@@ -1629,16 +1667,28 @@ def write_makeflow_scar_json(scars_dir: str, row: Dict[str, Any]) -> str:
     Relative POSIX path written under ``scars_dir``.
   """
   payload = format_canonical_scar_json(row)
-  primary_lang = (
-      select_primary_language(payload["languages"], domain=payload["category"])
-      or "universal"
-  )
-  rel_path = f"{primary_lang}/{payload['id']}.json"
-  abs_target = os.path.join(
-      os.path.abspath(os.path.expanduser(scars_dir)),
-      primary_lang,
-      f"{payload['id']}.json",
-  )
+  if is_framework_scar_id(payload["id"]):
+    fw_key, _ = parse_canonical_framework_namespace(
+        extract_id_namespace_prefix(payload["id"])
+    )
+    rel_path = f"frameworks/{fw_key}/{payload['id']}.json"
+    abs_target = os.path.join(
+        os.path.abspath(os.path.expanduser(scars_dir)),
+        "frameworks",
+        fw_key,
+        f"{payload['id']}.json",
+    )
+  else:
+    primary_lang = (
+        select_primary_language(payload["languages"], domain=payload["category"])
+        or "universal"
+    )
+    rel_path = f"{primary_lang}/{payload['id']}.json"
+    abs_target = os.path.join(
+        os.path.abspath(os.path.expanduser(scars_dir)),
+        primary_lang,
+        f"{payload['id']}.json",
+    )
   atomic_write_json(abs_target, payload)
   return rel_path
 

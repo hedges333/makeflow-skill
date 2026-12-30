@@ -26,6 +26,7 @@ from lib.packs.manifest import PackValidationError
 from lib.packs.scoping import PACK_EXTENSION_TO_LANGUAGE
 from lib.reference_manuals import (
     _MANIFEST_TO_LANGUAGE,
+    resolve_framework_manuals,
     resolve_polyglot_manuals,
 )
 from lib.repo_tree import RepoTreeCollector
@@ -363,6 +364,7 @@ class StackDetectionResult:
     frameworks: Sorted mapping of canonical framework key to highest-level subdirectories.
     applications: Sorted mapping of canonical application key to highest-level subdirectories.
     polyglot_manuals: Ordered tuple of resolved ``polyglot/*.md`` manual paths.
+    framework_manuals: Ordered tuple of resolved ``frameworks/*.md`` manual paths.
     suggested_packs: Ordered tuple of advisory ``SuggestedPack`` recommendations.
   """
 
@@ -372,6 +374,7 @@ class StackDetectionResult:
   frameworks: Mapping[str, Tuple[str, ...]]
   applications: Mapping[str, Tuple[str, ...]]
   polyglot_manuals: Tuple[str, ...] = ()
+  framework_manuals: Tuple[str, ...] = ()
   suggested_packs: Tuple[SuggestedPack, ...] = ()
 
   def __post_init__(self) -> None:
@@ -388,8 +391,8 @@ class StackDetectionResult:
 
     Returns:
       Dictionary containing ``repo_root``, ``total_files``, ``languages``,
-      ``frameworks``, ``applications``, ``polyglot_manuals``, and
-      ``suggested_packs``.
+      ``frameworks``, ``applications``, ``polyglot_manuals``,
+      ``framework_manuals``, and ``suggested_packs``.
     """
     return {
         "repo_root": self.repo_root,
@@ -404,6 +407,7 @@ class StackDetectionResult:
             key: list(dirs) for key, dirs in sorted(self.applications.items())
         },
         "polyglot_manuals": list(self.polyglot_manuals),
+        "framework_manuals": list(self.framework_manuals),
         "suggested_packs": [pack.to_dict() for pack in self.suggested_packs],
     }
 
@@ -412,7 +416,7 @@ class StackDetectionResult:
 
     Returns:
       Multiline string listing detected languages, frameworks, applications,
-      polyglot manuals, and advisory pack suggestions.
+      polyglot manuals, framework manuals, and advisory pack suggestions.
     """
     lines = [
         f"Stack detection ({self.total_files} files in {self.repo_root}):"
@@ -435,6 +439,13 @@ class StackDetectionResult:
         lines.append(f"  - {manual}")
     else:
       lines.append("Polyglot manuals: (none)")
+
+    if self.framework_manuals:
+      lines.append("Framework manuals:")
+      for manual in self.framework_manuals:
+        lines.append(f"  - {manual}")
+    else:
+      lines.append("Framework manuals: (none)")
 
     if self.suggested_packs:
       lines.append("Suggested opt-in Scar Packs (advisory, not activated):")
@@ -1140,7 +1151,8 @@ class StackDetector:
 
     Returns:
       ``StackDetectionResult`` containing collapsed directory maps, resolved
-      polyglot manuals (including companions), and advisory pack suggestions.
+      polyglot manuals (including companions), resolved framework manuals, and
+      advisory pack suggestions.
 
     Raises:
       RepoTreeError: If repository file collection fails.
@@ -1198,6 +1210,10 @@ class StackDetector:
         tuple(collapsed_langs.keys()),
         plugin_root=self._plugin_root,
     )
+    framework_manuals = resolve_framework_manuals(
+        tuple(collapsed_frameworks.keys()),
+        plugin_root=self._plugin_root,
+    )
     suggested_packs = self._suggest_matching_packs(
         detected_languages=set(collapsed_langs.keys()),
         detected_applications=set(collapsed_apps.keys()),
@@ -1210,6 +1226,7 @@ class StackDetector:
         frameworks=collapsed_frameworks,
         applications=collapsed_apps,
         polyglot_manuals=polyglot_manuals,
+        framework_manuals=framework_manuals,
         suggested_packs=suggested_packs,
     )
 

@@ -14,7 +14,10 @@ from typing import Any, Dict, List, Optional, Sequence
 from lib.scars.metadata import extract_scar_metadata
 from lib.scars.ontology import (
     TARGET_INT_TO_PHASE_LABEL,
+    extract_id_namespace_prefix,
+    is_framework_scar_id,
     normalize_domain_category,
+    parse_canonical_framework_namespace,
 )
 from lib.scars.paths import resolve_scars_db_path
 from lib.scars.schema import (
@@ -40,6 +43,46 @@ from lib.scars.schema import (
 _UNSET = object()
 
 
+def _resolve_framework_scar_frameworks(
+    scar_id: str,
+    raw_frameworks: Any,
+) -> List[str]:
+  """Resolves exact lowercase deduplicated frameworks for a ``SCAR-FW-*`` row.
+
+  Never falls back to prose-extracted metadata. Uses explicit entries when
+  present, or derives ``[fw_key]`` from the canonical ``SCAR-FW-*`` ID
+  namespace, returning ``[]`` if the namespace is unrecognized.
+  """
+  candidates: Sequence[Any] = ()
+  if isinstance(raw_frameworks, str) and raw_frameworks.strip():
+    try:
+      parsed = json.loads(raw_frameworks)
+      if isinstance(parsed, list):
+        candidates = parsed
+    except (TypeError, ValueError):
+      candidates = ()
+  elif isinstance(raw_frameworks, (list, tuple)):
+    candidates = raw_frameworks
+
+  resolved: List[str] = []
+  seen = set()
+  for item in candidates:
+    norm = str(item).strip().lower()
+    if norm and norm not in seen:
+      seen.add(norm)
+      resolved.append(norm)
+  if resolved:
+    return resolved
+
+  try:
+    fw_key, _ = parse_canonical_framework_namespace(
+        extract_id_namespace_prefix(scar_id)
+    )
+    return [fw_key]
+  except ValueError:
+    return []
+
+
 def enrich_scars_cursor(
     cur: sqlite3.Cursor,
     scar_ids: Optional[Sequence[str]] = None,
@@ -60,7 +103,7 @@ def enrich_scars_cursor(
       "id, title, category, category_slug, workflow_phases,"
       " ss_targets, applies_when, raw_wound, raw_trap, raw_circuit_breaker,"
       " raw_reflex, wound, trap, circuit_breaker, reflex, socratic_probe,"
-      " original_id, keywords, languages"
+      " original_id, keywords, languages, frameworks"
   )
   if scar_ids is not None:
     if not scar_ids:
@@ -100,6 +143,10 @@ def enrich_scars_cursor(
         "languages": r[18],
     }
     meta = extract_scar_metadata(scar_row)
+    if is_framework_scar_id(r[0]):
+      frameworks_out = _resolve_framework_scar_frameworks(r[0], r[19])
+    else:
+      frameworks_out = meta["frameworks"]
     cur.execute(
         """
         UPDATE scars
@@ -115,7 +162,7 @@ def enrich_scars_cursor(
         (
             json.dumps(meta["keywords"]),
             json.dumps(meta["languages"]),
-            json.dumps(meta["frameworks"]),
+            json.dumps(frameworks_out),
             json.dumps(meta["diagnostic_codes"]),
             json.dumps(meta["workflow_phases"]),
             raw_ss_targets,
@@ -591,14 +638,19 @@ def upsert_scar(
         ),
     )
     enrich_scars_cursor(cur, scar_ids=[scar_id])
-    if explicit_frameworks or explicit_diag:
+    if is_framework_scar_id(scar_id) or explicit_frameworks or explicit_diag:
       cur.execute(
           "SELECT frameworks, diagnostic_codes FROM scars WHERE id = ?",
           (scar_id,),
       )
       fw_row = cur.fetchone()
       if fw_row is not None:
-        merged_fw = _merge_curated_list(fw_row[0], explicit_frameworks)
+        if is_framework_scar_id(scar_id):
+          merged_fw = _resolve_framework_scar_frameworks(
+              scar_id, explicit_frameworks
+          )
+        else:
+          merged_fw = _merge_curated_list(fw_row[0], explicit_frameworks)
         merged_diag = _merge_curated_list(fw_row[1], explicit_diag)
         cur.execute(
             "UPDATE scars SET frameworks = ?, diagnostic_codes = ? WHERE id = ?",

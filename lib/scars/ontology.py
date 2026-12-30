@@ -218,6 +218,63 @@ VALID_SCAR_LANGUAGES: FrozenSet[str] = frozenset({
     "zig",
 })
 
+VALID_SCAR_FRAMEWORKS: FrozenSet[str] = frozenset({
+    # JavaScript & TypeScript
+    "react",
+    "nextjs",
+    "vue",
+    "angular",
+    "svelte",
+    "nodejs",
+    "d3",
+    "three",
+    # Python
+    "django",
+    "fastapi",
+    "sqlalchemy",
+    "pytorch",
+    "pandas",
+    "amaranth",
+    # Rust
+    "tokio",
+    "axum",
+    "actixweb",
+    "seaorm",
+    "rocket",
+    "tauri",
+    "ratatui",
+    "leptos",
+    "dioxus",
+    "loco",
+    "yew",
+    # Perl
+    "moose",
+    "mojolicious",
+    "dancer2",
+    "catalyst",
+    "modperl2",
+    # Java & Kotlin
+    "spring",
+    "android",
+    # C# & .NET
+    "aspnetcore",
+    # Ruby
+    "rails",
+    # PHP
+    "laravel",
+    # Elixir
+    "phoenix",
+    # Swift
+    "swiftui",
+    # C++
+    "qt",
+    # Scala
+    "chisel",
+    "spinalhdl",
+    # Julia
+    "makie",
+})
+
 HELPER_LANGUAGES: FrozenSet[str] = frozenset({
     "bash",
     "postgresql",
@@ -382,8 +439,9 @@ _DESIGN_UI_TEST_BUILD_DOMAINS = frozenset({
 })
 
 _HELPER_LANGUAGES = HELPER_LANGUAGES
-_RE_CANONICAL_NS_UNIVERSAL = re.compile(r"^SCAR-([A-Z0-9]+)$")
-_RE_CANONICAL_NS_LANG = re.compile(r"^SCAR-LANG-([A-Z0-9]+)-([A-Z0-9]+)$")
+_RE_CANONICAL_NS_UNIVERSAL = re.compile(r"\ASCAR-([A-Z0-9]+)\Z")
+_RE_CANONICAL_NS_LANG = re.compile(r"\ASCAR-LANG-([A-Z0-9]+)-([A-Z0-9]+)\Z")
+_RE_CANONICAL_NS_FRAMEWORK = re.compile(r"\ASCAR-FW-([A-Z0-9]+)-([A-Z0-9]+)\Z")
 
 _RE_CANONICAL_TARGET = re.compile(
     r"\b(?:target|t)\s*[-]?\s*(10|15|20|30|35|40|42|45|50|60|70|75|80|90)\b",
@@ -401,7 +459,7 @@ _RE_HAS_EXPLICIT_DESIGNATOR = re.compile(
     r"\b(?:target|t)\s*[-]?\s*\d+[a-z]?\b|\bsteps?\s*\d+\b", re.IGNORECASE
 )
 _RE_SCAR_PREFIX_CATEGORY = re.compile(
-    r"^SCAR-(?:LANG-[A-Z0-9]+-|(?:LOCAL|USER|CUSTOM)-)?([A-Z0-9]+)-\d+$"
+    r"\ASCAR-(?:LANG-[A-Z0-9]+-|FW-[A-Z0-9]+-|(?:LOCAL|USER|CUSTOM)-)?([A-Z0-9]+)-\d+\Z"
 )
 _RE_TRAILING_DIGITS = re.compile(r"-(\d+)$")
 
@@ -542,6 +600,94 @@ def resolve_excluded_category_tokens(
   return tuple(resolved)
 
 
+def is_framework_scar_id(scar_id: str) -> bool:
+  """Return True when ``scar_id`` uses the canonical ``SCAR-FW-*`` prefix.
+
+  Args:
+    scar_id: Candidate scar identifier string.
+
+  Returns:
+    True when the stripped uppercase identifier starts with ``SCAR-FW-``.
+  """
+  if not isinstance(scar_id, str):
+    return False
+  return scar_id.strip().upper().startswith("SCAR-FW-")
+
+
+def parse_canonical_framework_namespace(namespace: str) -> Tuple[str, str]:
+  """Parse and validate a canonical ``SCAR-FW-{FRAMEWORK}-{DOMAIN}`` prefix.
+
+  Args:
+    namespace: Candidate canonical framework scar namespace prefix without
+      numeric suffix.
+
+  Returns:
+    Tuple of ``(canonical_framework, canonical_domain)``.
+
+  Raises:
+    ValueError: If ``namespace`` is malformed or names an unknown framework or
+      domain category.
+  """
+  if not isinstance(namespace, str) or not namespace.strip():
+    raise ValueError("Namespace must be a non-empty string.")
+  if "\n" in namespace or "\r" in namespace or "\x00" in namespace:
+    raise ValueError(
+        f"Namespace '{namespace.strip()}' must not contain control characters."
+    )
+  norm = namespace.strip().upper()
+  fw_match = _RE_CANONICAL_NS_FRAMEWORK.fullmatch(norm)
+  if not fw_match:
+    raise ValueError(
+        f"Invalid framework canonical namespace '{namespace}'. Expected "
+        "'SCAR-FW-{FRAMEWORK}-{DOMAIN}'."
+    )
+  fw_tok = fw_match.group(1).lower()
+  domain_tok = fw_match.group(2)
+  if fw_tok not in VALID_SCAR_FRAMEWORKS:
+    raise ValueError(
+        f"Namespace '{namespace}' contains unknown framework '{fw_tok}'."
+    )
+  if domain_tok not in DOMAIN_CATEGORY_ONTOLOGY:
+    raise ValueError(
+        f"Namespace '{namespace}' contains unknown domain '{domain_tok}'."
+    )
+  return fw_tok, domain_tok
+
+
+def parse_canonical_scar_namespace(
+    namespace: str,
+) -> Tuple[Optional[str], Optional[str], str]:
+  """Parse universal, language, or framework canonical scar namespace prefixes.
+
+  Accepts ``SCAR-{DOMAIN}``, ``SCAR-LANG-{LANG}-{DOMAIN}``, and
+  ``SCAR-FW-{FRAMEWORK}-{DOMAIN}`` prefixes validated against
+  ``DOMAIN_CATEGORY_ONTOLOGY``, ``VALID_SCAR_LANGUAGES``, and
+  ``VALID_SCAR_FRAMEWORKS``.
+
+  Args:
+    namespace: Candidate canonical namespace prefix without numeric suffix.
+
+  Returns:
+    Three-tuple of ``(language_or_none, framework_or_none, canonical_domain)``.
+
+  Raises:
+    ValueError: If ``namespace`` is malformed or names an unknown language,
+      framework, or domain category.
+  """
+  if not isinstance(namespace, str) or not namespace.strip():
+    raise ValueError("Namespace must be a non-empty string.")
+  if "\n" in namespace or "\r" in namespace or "\x00" in namespace:
+    raise ValueError(
+        f"Namespace '{namespace.strip()}' must not contain control characters."
+    )
+  norm = namespace.strip().upper()
+  if norm.startswith("SCAR-FW-"):
+    fw_tok, domain_tok = parse_canonical_framework_namespace(norm)
+    return None, fw_tok, domain_tok
+  lang_tok, domain_tok = parse_canonical_namespace(norm)
+  return lang_tok, None, domain_tok
+
+
 def parse_canonical_namespace(namespace: str) -> Tuple[Optional[str], str]:
   """Parse and validate a canonical scar namespace prefix.
 
@@ -654,26 +800,43 @@ def compute_canonical_scar_id(
     domain: str,
     languages: Optional[Iterable[str]],
     reserved_ids: Set[str],
+    *,
+    framework: Optional[str] = None,
 ) -> str:
   """Compute a collision-free canonical 4-digit scar ID and reserve it.
 
-  Single-language scars use ``SCAR-LANG-{LANG}-{DOMAIN}-{NNNN}``. Universal and
-  multi-language scars use ``SCAR-{DOMAIN}-{NNNN}``.
+  Framework scars use ``SCAR-FW-{FRAMEWORK}-{DOMAIN}-{NNNN}``. Single-language
+  scars use ``SCAR-LANG-{LANG}-{DOMAIN}-{NNNN}``. Universal and multi-language
+  scars use ``SCAR-{DOMAIN}-{NNNN}``.
 
   Args:
     raw_id: Original scar identifier used to preserve numeric suffix when free.
     domain: Canonical uppercase domain code in DOMAIN_CATEGORY_ONTOLOGY.
     languages: Extracted language list for the scar.
     reserved_ids: Mutable set of already allocated canonical IDs in this namespace.
+    framework: Optional canonical lowercase framework key in
+      ``VALID_SCAR_FRAMEWORKS`` for Layer 2 ``SCAR-FW-*`` allocation.
 
   Returns:
     Allocated canonical scar ID added to ``reserved_ids``.
+
+  Raises:
+    ValueError: If ``framework`` is non-empty and not in
+      ``VALID_SCAR_FRAMEWORKS``.
   """
-  primary_lang = select_primary_language(languages, domain=domain)
-  if primary_lang:
-    prefix = f"SCAR-LANG-{primary_lang.upper()}-{domain}"
+  norm_fw = str(framework or "").strip().lower()
+  if norm_fw:
+    if norm_fw not in VALID_SCAR_FRAMEWORKS:
+      raise ValueError(
+          f"Unknown framework '{framework}' for canonical scar ID allocation."
+      )
+    prefix = f"SCAR-FW-{norm_fw.upper()}-{domain}"
   else:
-    prefix = f"SCAR-{domain}"
+    primary_lang = select_primary_language(languages, domain=domain)
+    if primary_lang:
+      prefix = f"SCAR-LANG-{primary_lang.upper()}-{domain}"
+    else:
+      prefix = f"SCAR-{domain}"
 
   match = _RE_TRAILING_DIGITS.search(str(raw_id or "").strip())
   if match:
