@@ -793,5 +793,713 @@ class TestStateMakefileAndGuidanceIntegration(unittest.TestCase):
       self.assertIn("workflow_query_scars", content, rel)
 
 
+class TestMcpConfigDetector(unittest.TestCase):
+  """Tests project-local and user-global MCP config discovery and secret safety (GH-859)."""
+
+  def test_detects_all_project_local_json_and_toml_mcp_configs(self) -> None:
+    """Parses all supported JSON and TOML MCP config files including ignored root dot-configs."""
+    import json
+    from lib.mcp_config_detect import McpConfigDetector, _tomllib
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      tracked_files = _write_files(
+          tmp_dir,
+          {
+              ".mcp.json": json.dumps({
+                  "mcpServers": {
+                      "playwright": {
+                          "command": "npx",
+                          "args": ["-y", "@playwright/mcp@latest"],
+                      }
+                  }
+              }),
+              "mcp.json": json.dumps({
+                  "mcpServers": {
+                      "devtools": {
+                          "command": "npx",
+                          "args": ["-y", "chrome-devtools-mcp"],
+                      }
+                  }
+              }),
+              "mcp_config.json": json.dumps({
+                  "mcpServers": {
+                      "makeflow": {
+                          "command": "python3",
+                          "args": ["./mcp/server.py"],
+                      },
+                      "terraform": {
+                          "command": "/usr/local/bin/terraform-mcp-server",
+                          "args": ["stdio"],
+                      },
+                  }
+              }),
+              ".vscode/mcp.json": json.dumps({
+                  "servers": {
+                      "k8s": {
+                          "command": "npx",
+                          "args": ["-y", "kubernetes-mcp-server"],
+                      }
+                  }
+              }),
+              ".gemini/settings.json": json.dumps({
+                  "mcpServers": {
+                      "docker-gw": {
+                          "command": "docker",
+                          "args": ["mcp-gateway"],
+                      }
+                  }
+              }),
+              ".claude/settings.json": json.dumps({
+                  "mcpServers": {
+                      "godot": {
+                          "command": "npx",
+                          "args": ["-y", "godot-mcp"],
+                      }
+                  }
+              }),
+              "opencode.json": json.dumps({
+                  "mcp": {
+                      "makeflow": {
+                          "type": "local",
+                          "command": ["python3", "/opt/makeflow/mcp/server.py"],
+                          "enabled": True,
+                      },
+                      "blender": {
+                          "type": "local",
+                          "command": ["uvx", "blender-mcp"],
+                          "enabled": True,
+                      },
+                  }
+              }),
+              "services/web/.mcp.json": json.dumps({
+                  "mcpServers": {
+                      "playwright": {
+                          "command": "npx",
+                          "args": ["-y", "@playwright/mcp"],
+                      }
+                  }
+              }),
+          },
+      )
+      # Ignored root dot-configs written on disk but omitted from tree_files
+      _write_files(
+          tmp_dir,
+          {
+              ".cursor/mcp.json": json.dumps({
+                  "mcpServers": {
+                      "blender-scene": {
+                          "command": "uv",
+                          "args": [
+                              "--directory",
+                              "/private/home/alice/work",
+                              "run",
+                              "blender-mcp",
+                          ],
+                      }
+                  }
+              }),
+              ".grok/config.toml": (
+                  '[mcp_servers.kicad]\n'
+                  'command = "python3"\n'
+                  'args = ["-m", "kicad_mcp"]\n'
+              ),
+          },
+      )
+
+      scan = McpConfigDetector(tmp_dir).detect(tree_files=tracked_files)
+      self.assertEqual(
+          scan.mcp_servers["@playwright/mcp"],
+          (".mcp.json", "services/web/.mcp.json"),
+      )
+      self.assertEqual(scan.mcp_servers["chrome-devtools-mcp"], ("mcp.json",))
+      self.assertEqual(
+          scan.mcp_servers["terraform-mcp-server"], ("mcp_config.json",)
+      )
+      self.assertEqual(
+          scan.mcp_servers["kubernetes-mcp-server"], (".vscode/mcp.json",)
+      )
+      self.assertEqual(
+          scan.mcp_servers["mcp-gateway"], (".gemini/settings.json",)
+      )
+      self.assertEqual(
+          scan.mcp_servers["godot-mcp"], (".claude/settings.json",)
+      )
+      self.assertEqual(
+          scan.mcp_servers["blender-mcp"],
+          (".cursor/mcp.json", "opencode.json"),
+      )
+      self.assertNotIn("makeflow", scan.mcp_servers)
+      if _tomllib is not None:
+        self.assertEqual(
+            scan.mcp_servers["kicad_mcp"], (".grok/config.toml",)
+        )
+        self.assertIn("kicad", scan.applications)
+
+      for expected_app in (
+          "playwright",
+          "chrome-devtools",
+          "terraform",
+          "kubernetes",
+          "docker",
+          "godot",
+          "blender",
+      ):
+        self.assertIn(expected_app, scan.applications)
+
+      # Immutability check (SCAR-LANG-PYTHON-DATA-0003)
+      with self.assertRaises(TypeError):
+        scan.mcp_servers["injected"] = ("bad",)  # type: ignore[index]
+
+  def test_excludes_secrets_env_headers_urls_and_secret_cli_flags(self) -> None:
+    """Never reads, stores, or emits env blocks, headers, URL credentials, or secret args."""
+    import json
+    from lib.mcp_config_detect import McpConfigDetector
+
+    secrets = (
+        "SUPER_SECRET_ENV_VALUE",
+        "OPENCODE_SECRET_ENV",
+        "Bearer_Secret_Header_Token",
+        "AUTH_OBJ_SECRET_777",
+        "UrlUserPass123",
+        "url_query_secret_999",
+        "ghp_SuperSecretArgToken123456",
+        "sk-live-InlineSecretKey987654",
+        "TopSecretDbPass",
+        "/Users/private-alice/secret-dir",
+    )
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      files = _write_files(
+          tmp_dir,
+          {
+              ".mcp.json": json.dumps({
+                  "mcpServers": {
+                      "playwright-sec": {
+                          "command": "npx",
+                          "args": [
+                              "-y",
+                              "--token",
+                              "ghp_SuperSecretArgToken123456",
+                              "--api-key=sk-live-InlineSecretKey987654",
+                              "-e",
+                              "DB_PASS=TopSecretDbPass",
+                              "--cwd",
+                              "/Users/private-alice/secret-dir",
+                              "@playwright/mcp@1.2.3",
+                          ],
+                          "env": {
+                              "API_TOKEN": "SUPER_SECRET_ENV_VALUE",
+                          },
+                          "headers": {
+                              "Authorization": "Bearer_Secret_Header_Token",
+                          },
+                          "auth": {
+                              "bearer": "AUTH_OBJ_SECRET_777",
+                          },
+                          "url": (
+                              "https://admin:UrlUserPass123@mcp.internal/sse"
+                              "?token=url_query_secret_999"
+                          ),
+                      },
+                      "kubernetes": {
+                          "url": (
+                              "https://admin:UrlUserPass123@k8s.internal/mcp"
+                              "?api_key=url_query_secret_999"
+                          ),
+                          "headers": {
+                              "X-Api-Key": "Bearer_Secret_Header_Token",
+                          },
+                      },
+                  }
+              }),
+              "opencode.json": json.dumps({
+                  "mcp": {
+                      "blender": {
+                          "type": "local",
+                          "command": ["uvx", "blender-mcp"],
+                          "environment": {
+                              "SECRET_TOKEN": "OPENCODE_SECRET_ENV",
+                          },
+                          "enabled": True,
+                      }
+                  }
+              }),
+          },
+      )
+
+      scan = McpConfigDetector(tmp_dir).detect(tree_files=files)
+      self.assertEqual(scan.mcp_servers["@playwright/mcp"], (".mcp.json",))
+      self.assertEqual(scan.mcp_servers["kubernetes"], (".mcp.json",))
+      self.assertEqual(scan.mcp_servers["blender-mcp"], ("opencode.json",))
+      self.assertEqual(
+          scan.applications,
+          frozenset({"playwright", "kubernetes", "blender"}),
+      )
+
+      serialized = json.dumps({
+          "mcp_servers": {k: list(v) for k, v in scan.mcp_servers.items()},
+          "applications": sorted(scan.applications),
+      })
+      for secret in secrets:
+        self.assertNotIn(secret, serialized)
+
+  def test_skips_makeflow_self_server_disabled_and_malformed_configs(self) -> None:
+    """Self-filters makeflow entries, skips disabled servers, and degrades softly on bad files."""
+    import json
+    from unittest import mock
+    import lib.mcp_config_detect as mcp_mod
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      files = _write_files(
+          tmp_dir,
+          {
+              "mcp_config.json": json.dumps({
+                  "mcpServers": {
+                      "makeflow": {
+                          "command": "python3",
+                          "args": ["./mcp/server.py"],
+                      },
+                      "makeflow_makeflow": {
+                          "command": "python3",
+                          "args": ["/opt/plugins/makeflow/mcp/server.py"],
+                      },
+                      "disabled-blender": {
+                          "command": "uvx",
+                          "args": ["blender-mcp"],
+                          "disabled": True,
+                      },
+                      "internal-notes": {
+                          "command": "npx",
+                          "args": ["-y", "acme-internal-notes-mcp"],
+                      },
+                  }
+              }),
+              "opencode.json": json.dumps({
+                  "mcp": {
+                      "disabled-godot": {
+                          "type": "local",
+                          "command": ["npx", "-y", "godot-mcp"],
+                          "enabled": False,
+                      }
+                  }
+              }),
+              ".mcp.json": "{not valid json",
+              "mcp.json": "[1, 2, 3]",
+              ".cursor/mcp.json": b"\x00\x01binary",
+              ".grok/config.toml": "[mcp_servers.broken\ncommand = ",
+          },
+      )
+
+      scan = mcp_mod.McpConfigDetector(tmp_dir).detect(tree_files=files)
+      self.assertEqual(
+          dict(scan.mcp_servers),
+          {"acme-internal-notes-mcp": ("mcp_config.json",)},
+      )
+      self.assertEqual(scan.applications, frozenset())
+
+      # Missing tomllib degrades cleanly without raising
+      _write_files(
+          tmp_dir,
+          {
+              ".grok/config.toml": (
+                  '[mcp_servers.terraform]\n'
+                  'command = "terraform-mcp-server"\n'
+              ),
+          },
+      )
+      with mock.patch.object(mcp_mod, "_tomllib", None):
+        scan_no_toml = mcp_mod.McpConfigDetector(tmp_dir).detect(
+            tree_files=files
+        )
+        self.assertNotIn("terraform-mcp-server", scan_no_toml.mcp_servers)
+
+  def test_oversized_config_docker_image_and_dot_slash_path_matching(
+      self,
+  ) -> None:
+    """Rejects oversized MCP files safely, extracts docker image leaf, and handles ./ prefixes."""
+    import json
+    from lib.mcp_config_detect import (
+        McpConfigDetector,
+        _MAX_MANIFEST_BYTES,
+        is_project_mcp_config_path,
+    )
+
+    self.assertTrue(is_project_mcp_config_path("./.cursor/mcp.json"))
+    self.assertTrue(is_project_mcp_config_path("./.mcp.json"))
+    self.assertFalse(is_project_mcp_config_path("src/app.py"))
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      oversized = '{"mcpServers": {"huge": {"command": "blender-mcp", "pad": "' + (
+          "x" * (_MAX_MANIFEST_BYTES + 64)
+      ) + '"}}}'
+      files = _write_files(
+          tmp_dir,
+          {
+              ".mcp.json": oversized,
+              "mcp.json": json.dumps({
+                  "mcpServers": {
+                      "tf-docker": {
+                          "command": "docker",
+                          "args": [
+                              "run",
+                              "-i",
+                              "--rm",
+                              "-e",
+                              "TF_TOKEN=SuperHiddenDockerSecret",
+                              "ghcr.io/hashicorp/terraform-mcp-server:v1.0.0",
+                          ],
+                      }
+                  }
+              }),
+          },
+      )
+      scan = McpConfigDetector(tmp_dir).detect(tree_files=files)
+      self.assertEqual(
+          dict(scan.mcp_servers), {"terraform-mcp-server": ("mcp.json",)}
+      )
+      self.assertEqual(scan.applications, frozenset({"terraform"}))
+      self.assertNotIn("SuperHiddenDockerSecret", str(scan.mcp_servers))
+
+  def test_stack_detector_suggests_application_mcp_pack_without_static_files(
+      self,
+  ) -> None:
+    """Suggests installed application_mcp packs from MCP config even with zero static app files."""
+    import json
+    from lib.packs.discovery import DiscoveredPack
+    from lib.packs.manifest import PackManifest
+    from lib.stack_detect import StackDetectionResult, StackDetector
+
+    blender_pack = DiscoveredPack(
+        manifest=PackManifest(
+            id="blender-mcp",
+            name="Blender MCP Scar Pack",
+            kind="application_mcp",
+            version="1.0.0",
+            languages=("python",),
+            license="MIT",
+            manifest_sha256="b" * 64,
+            applications=("blender",),
+        ),
+        pack_dir="/packs/blender-mcp",
+        manifest_path="/packs/blender-mcp/pack.json",
+        source="bundled",
+    )
+
+    # Backward-compatible StackDetectionResult construction without mcp_servers
+    legacy_res = StackDetectionResult(
+        repo_root="/tmp/repo",
+        total_files=1,
+        languages={"python": (".",)},
+        frameworks={},
+        applications={},
+    )
+    self.assertEqual(dict(legacy_res.mcp_servers), {})
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      files = _write_files(
+          tmp_dir,
+          {
+              "README.md": "# Scene tooling\n",
+              ".mcp.json": json.dumps({
+                  "mcpServers": {
+                      "blender": {
+                          "command": "uvx",
+                          "args": ["blender-mcp"],
+                          "env": {"BLENDER_TOKEN": "DO_NOT_LEAK_TOKEN"},
+                      }
+                  }
+              }),
+          },
+      )
+      result = StackDetector(
+          tmp_dir,
+          collector=RepoTreeCollector(
+              tmp_dir, runner=_fake_runner_for_files(files)
+          ),
+          pack_discoverer=lambda **_: (blender_pack,),
+      ).detect()
+
+      self.assertEqual(dict(result.applications), {})
+      self.assertEqual(dict(result.mcp_servers), {"blender-mcp": (".mcp.json",)})
+      self.assertEqual([p.id for p in result.suggested_packs], ["blender-mcp"])
+      self.assertEqual(
+          result.suggested_packs[0].matched_applications, ("blender",)
+      )
+
+      with self.assertRaises(TypeError):
+        result.mcp_servers["injected"] = ("bad",)  # type: ignore[index]
+
+      payload = result.to_dict()
+      self.assertEqual(payload["mcp_servers"], {"blender-mcp": [".mcp.json"]})
+      for legacy_key in (
+          "repo_root",
+          "total_files",
+          "languages",
+          "frameworks",
+          "applications",
+          "polyglot_manuals",
+          "framework_manuals",
+          "suggested_packs",
+      ):
+        self.assertIn(legacy_key, payload)
+
+      text = result.format_text()
+      self.assertIn("MCP servers:", text)
+      self.assertIn("blender-mcp: .mcp.json", text)
+      self.assertNotIn("DO_NOT_LEAK_TOKEN", json.dumps(payload))
+      self.assertNotIn("DO_NOT_LEAK_TOKEN", text)
+
+  def test_include_user_mcp_config_opt_in_cli_and_default_off(self) -> None:
+    """User-global MCP config is off by default and activates only with --include-user-mcp-config."""
+    import io
+    import json
+    from unittest import mock
+    from lib.mcp_config_detect import _tomllib
+    from lib.stack_detect import DetectStackScript
+
+    with (
+        tempfile.TemporaryDirectory() as tmp_dir,
+        tempfile.TemporaryDirectory() as fake_home,
+    ):
+      subprocess.run(
+          ["git", "init", "-q"],
+          cwd=tmp_dir,
+          check=True,
+          capture_output=True,
+      )
+      _write_files(tmp_dir, {"README.md": "# Empty project\n"})
+      _write_files(
+          fake_home,
+          {
+              ".cursor/mcp.json": json.dumps({
+                  "mcpServers": {
+                      "blender": {
+                          "command": "uvx",
+                          "args": ["blender-mcp"],
+                          "env": {"BLENDER_API_KEY": "USER_HOME_SECRET_42"},
+                      }
+                  }
+              }),
+              ".codex/config.toml": (
+                  '[mcp_servers.terraform]\n'
+                  'command = "terraform-mcp-server"\n'
+                  '[mcp_servers.terraform.env]\n'
+                  'TF_API_TOKEN = "CODEX_SECRET_99"\n'
+              ),
+          },
+      )
+
+      env_cursor = {"HOME": fake_home, "MAKEFLOW_AGENT": "cursor"}
+      with mock.patch.dict(os.environ, env_cursor, clear=False):
+        out_default = io.StringIO()
+        err_default = io.StringIO()
+        rc_default = DetectStackScript().execute(
+            ["--repo-root", tmp_dir, "--json"],
+            stdout=out_default,
+            stderr=err_default,
+        )
+        self.assertEqual(rc_default, 0, err_default.getvalue())
+        default_payload = json.loads(out_default.getvalue())
+        self.assertEqual(default_payload["mcp_servers"], {})
+        self.assertEqual(default_payload["suggested_packs"], [])
+
+        out_optin = io.StringIO()
+        err_optin = io.StringIO()
+        rc_optin = DetectStackScript().execute(
+            ["--repo-root", tmp_dir, "--include-user-mcp-config", "--json"],
+            stdout=out_optin,
+            stderr=err_optin,
+        )
+        self.assertEqual(rc_optin, 0, err_optin.getvalue())
+        optin_raw = out_optin.getvalue()
+        optin_payload = json.loads(optin_raw)
+        self.assertEqual(
+            optin_payload["mcp_servers"],
+            {"blender-mcp": ["~/.cursor/mcp.json"]},
+        )
+        self.assertIn(
+            "blender-mcp",
+            [p["id"] for p in optin_payload["suggested_packs"]],
+        )
+        self.assertNotIn("USER_HOME_SECRET_42", optin_raw)
+        self.assertNotIn(fake_home, json.dumps(optin_payload["mcp_servers"]))
+
+      if _tomllib is not None:
+        env_codex = {"HOME": fake_home, "MAKEFLOW_AGENT": "codex"}
+        with mock.patch.dict(os.environ, env_codex, clear=False):
+          out_codex = io.StringIO()
+          err_codex = io.StringIO()
+          rc_codex = DetectStackScript().execute(
+              ["--repo-root", tmp_dir, "--include-user-mcp-config", "--json"],
+              stdout=out_codex,
+              stderr=err_codex,
+          )
+          self.assertEqual(rc_codex, 0, err_codex.getvalue())
+          codex_raw = out_codex.getvalue()
+          codex_payload = json.loads(codex_raw)
+          self.assertEqual(
+              codex_payload["mcp_servers"],
+              {"terraform-mcp-server": ["~/.codex/config.toml"]},
+          )
+          self.assertNotIn("CODEX_SECRET_99", codex_raw)
+
+  def test_local_script_and_url_targets_fail_closed_without_leaking_trailing_args(
+      self,
+  ) -> None:
+    """Stops scanning after rejected local script or URL targets so trailing secrets never leak (BLOCKER-1)."""
+    import json
+    from lib.mcp_config_detect import McpConfigDetector
+
+    leaked_tokens = (
+        "opaque_node_secret_abc123",
+        "opaque_py_shortflag_secret",
+        "sse",
+        "opaque_url_trailing_token",
+    )
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      files = _write_files(
+          tmp_dir,
+          {
+              ".mcp.json": json.dumps({
+                  "mcpServers": {
+                      "custom-node": {
+                          "command": "node",
+                          "args": [
+                              "./dist/index.js",
+                              "opaque_node_secret_abc123",
+                          ],
+                      },
+                      "custom-py": {
+                          "command": "python3",
+                          "args": [
+                              "/opt/server.py",
+                              "-k",
+                              "opaque_py_shortflag_secret",
+                          ],
+                      },
+                      "blender": {
+                          "command": "python3",
+                          "args": [
+                              "./tools/blender_bridge.py",
+                              "--transport",
+                              "sse",
+                          ],
+                      },
+                      "remote-npx": {
+                          "command": "npx",
+                          "args": [
+                              "-y",
+                              "https://user:pass@evil.example/pkg.tgz",
+                              "opaque_url_trailing_token",
+                          ],
+                      },
+                  }
+              }),
+          },
+      )
+
+      scan = McpConfigDetector(tmp_dir).detect(tree_files=files)
+      self.assertEqual(
+          dict(scan.mcp_servers),
+          {
+              "blender": (".mcp.json",),
+              "custom-node": (".mcp.json",),
+              "custom-py": (".mcp.json",),
+              "remote-npx": (".mcp.json",),
+          },
+      )
+      self.assertEqual(scan.applications, frozenset({"blender"}))
+
+      rendered = json.dumps({k: list(v) for k, v in scan.mcp_servers.items()})
+      for token in leaked_tokens:
+        self.assertNotIn(token, rendered)
+
+  def test_nested_launchers_docker_flags_dot_slash_dedup_and_opencode_runtime_self_filter(
+      self,
+  ) -> None:
+    """Handles nested launchers, Docker value flags, ./ dedup, and OpenCode runtime self-filtering (NBO-1..3)."""
+    import json
+    from lib.mcp_config_detect import McpConfigDetector
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      _write_files(
+          tmp_dir,
+          {
+              ".mcp.json": json.dumps({
+                  "mcpServers": {
+                      "env-blender": {
+                          "command": "env",
+                          "args": [
+                              "BLENDER_TOKEN=SecretEnvAssignment",
+                              "uvx",
+                              "blender-mcp",
+                          ],
+                      },
+                      "uv-local-py": {
+                          "command": "uv",
+                          "args": [
+                              "run",
+                              "--with",
+                              "mcp",
+                              "python",
+                              "/opt/server.py",
+                              "opaque_uv_secret",
+                          ],
+                      },
+                      "docker-tf": {
+                          "command": "docker",
+                          "args": [
+                              "run",
+                              "-it",
+                              "--rm",
+                              "--platform",
+                              "linux/amd64",
+                              "--pull",
+                              "always",
+                              "--label",
+                              "app=tf",
+                              "-l",
+                              "tier=dev",
+                              "--add-host",
+                              "host.docker.internal:host-gateway",
+                              "ghcr.io/hashicorp/terraform-mcp-server:v2",
+                          ],
+                      },
+                      "renamed-makeflow-opencode": {
+                          "command": "python3",
+                          "args": [
+                              "/home/user/.config/opencode/plugin_data/makeflow/runtime/mcp/server.py",
+                          ],
+                      },
+                  }
+              }),
+          },
+      )
+
+      # Passing './.mcp.json' must deduplicate cleanly with root '.mcp.json' check (NBO-2)
+      scan = McpConfigDetector(tmp_dir).detect(tree_files=["./.mcp.json"])
+      self.assertEqual(
+          dict(scan.mcp_servers),
+          {
+              "blender-mcp": (".mcp.json",),
+              "terraform-mcp-server": (".mcp.json",),
+              "uv-local-py": (".mcp.json",),
+          },
+      )
+      self.assertEqual(
+          scan.applications, frozenset({"blender", "terraform"})
+      )
+      rendered = json.dumps({k: list(v) for k, v in scan.mcp_servers.items()})
+      for forbidden in (
+          "SecretEnvAssignment",
+          "opaque_uv_secret",
+          "amd64",
+          "always",
+          "renamed-makeflow-opencode",
+      ):
+        self.assertNotIn(forbidden, rendered)
+
+
 if __name__ == "__main__":
   unittest.main()

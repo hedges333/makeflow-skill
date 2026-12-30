@@ -179,6 +179,47 @@ class TestAgentPathRegistry(unittest.TestCase):
       ):
         self.assertEqual(registry.resolve_active_agent(), "gemini")
 
+  def test_agent_user_mcp_config_paths_and_backward_compat(self):
+    """Verifies canonical user-global MCP config paths for all seven agents (GH-859)."""
+    with tempfile.TemporaryDirectory() as fake_home:
+      registry = AgentPathRegistry(home_dir=fake_home)
+      expected_mcp_paths = {
+          "gemini": os.path.join(fake_home, ".gemini", "settings.json"),
+          "claude": os.path.join(fake_home, ".claude", "settings.json"),
+          "cursor": os.path.join(fake_home, ".cursor", "mcp.json"),
+          "copilot": os.path.join(fake_home, ".copilot", "mcp-config.json"),
+          "codex": os.path.join(fake_home, ".codex", "config.toml"),
+          "chatgpt": os.path.join(fake_home, ".chatgpt", "mcp.json"),
+          "opencode": os.path.join(
+              fake_home, ".config", "opencode", "opencode.json"
+          ),
+      }
+      for agent_name, expected_path in expected_mcp_paths.items():
+        with self.subTest(agent=agent_name):
+          profile = registry.get_profile(agent_name)
+          self.assertEqual(profile.mcp_config_path, expected_path)
+
+      ordered_paths = registry.mcp_config_paths(active_agent="cursor")
+      self.assertEqual(len(ordered_paths), 7)
+      self.assertEqual(ordered_paths[0], expected_mcp_paths["cursor"])
+
+      summary = registry.to_dict(agent="opencode", workspace_dir="/tmp/ws")
+      self.assertEqual(
+          summary["userMcpConfigPath"], expected_mcp_paths["opencode"]
+      )
+      for agent_name, expected_path in expected_mcp_paths.items():
+        self.assertEqual(
+            summary["allAgents"][agent_name]["mcpConfigPath"], expected_path
+        )
+
+      # Additive positional compatibility for 4-arg and 5-arg callers
+      legacy_4 = AgentPathProfile("gemini", "/a", "/a/c.json", "/a/s.db")
+      self.assertEqual(legacy_4.mcp_config_path, "")
+      legacy_5 = AgentPathProfile(
+          "gemini", "/a", "/a/c.json", "/a/s.db", "/a/t.db"
+      )
+      self.assertEqual(legacy_5.mcp_config_path, "")
+
 
 class TestScarLocationsAndConfigCascade(unittest.TestCase):
   """Tests ScarLocations single source of truth and single-list scars.databases cascade (GH-304)."""

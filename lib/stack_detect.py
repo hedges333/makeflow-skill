@@ -7,7 +7,7 @@ manuals, and advisory opt-in Scar Pack suggestions.
 """
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 import os
 import re
@@ -21,6 +21,7 @@ except ImportError:  # pragma: no cover - Python 3.9/3.10 fallback
   _tomllib = None
 
 from lib.base_script import BaseScript, ScriptArgumentError, ScriptArgumentParser
+from lib.mcp_config_detect import McpConfigDetector, McpConfigScanResult
 from lib.packs.discovery import DiscoveredPack, discover_installed_packs
 from lib.packs.manifest import PackValidationError
 from lib.packs.scoping import PACK_EXTENSION_TO_LANGUAGE
@@ -367,6 +368,7 @@ class StackDetectionResult:
     polyglot_manuals: Ordered tuple of resolved ``polyglot/*.md`` manual paths.
     framework_manuals: Ordered tuple of resolved ``frameworks/*.md`` manual paths.
     suggested_packs: Ordered tuple of advisory ``SuggestedPack`` recommendations.
+    mcp_servers: Sorted mapping of canonical MCP server identifier to config source paths.
   """
 
   repo_root: str
@@ -377,10 +379,13 @@ class StackDetectionResult:
   polyglot_manuals: Tuple[str, ...] = ()
   framework_manuals: Tuple[str, ...] = ()
   suggested_packs: Tuple[SuggestedPack, ...] = ()
+  mcp_servers: Mapping[str, Tuple[str, ...]] = field(
+      default_factory=lambda: MappingProxyType({})
+  )
 
   def __post_init__(self) -> None:
-    """Enforces immutable MappingProxyType snapshots for stack directory maps."""
-    for field_name in ("languages", "frameworks", "applications"):
+    """Enforces immutable MappingProxyType snapshots for stack and MCP maps."""
+    for field_name in ("languages", "frameworks", "applications", "mcp_servers"):
       raw_map = getattr(self, field_name)
       frozen_map = MappingProxyType({
           str(key): tuple(dirs) for key, dirs in sorted(raw_map.items())
@@ -392,7 +397,7 @@ class StackDetectionResult:
 
     Returns:
       Dictionary containing ``repo_root``, ``total_files``, ``languages``,
-      ``frameworks``, ``applications``, ``polyglot_manuals``,
+      ``frameworks``, ``applications``, ``mcp_servers``, ``polyglot_manuals``,
       ``framework_manuals``, and ``suggested_packs``.
     """
     return {
@@ -407,6 +412,10 @@ class StackDetectionResult:
         "applications": {
             key: list(dirs) for key, dirs in sorted(self.applications.items())
         },
+        "mcp_servers": {
+            key: list(sources)
+            for key, sources in sorted(self.mcp_servers.items())
+        },
         "polyglot_manuals": list(self.polyglot_manuals),
         "framework_manuals": list(self.framework_manuals),
         "suggested_packs": [pack.to_dict() for pack in self.suggested_packs],
@@ -417,7 +426,8 @@ class StackDetectionResult:
 
     Returns:
       Multiline string listing detected languages, frameworks, applications,
-      polyglot manuals, framework manuals, and advisory pack suggestions.
+      MCP servers, polyglot manuals, framework manuals, and advisory pack
+      suggestions.
     """
     lines = [
         f"Stack detection ({self.total_files} files in {self.repo_root}):"
@@ -426,6 +436,7 @@ class StackDetectionResult:
         ("Languages", self.languages),
         ("Frameworks", self.frameworks),
         ("Applications", self.applications),
+        ("MCP servers", self.mcp_servers),
     ):
       if mapping:
         lines.append(f"{heading}:")
@@ -1120,6 +1131,8 @@ class StackDetector:
       home_dir: Optional[str] = None,
       agent: Optional[str] = None,
       pack_discoverer: Optional[PackDiscovererFn] = None,
+      include_user_mcp_config: bool = False,
+      mcp_detector: Optional[McpConfigDetector] = None,
   ) -> None:
     """Initializes the stack detector with optional injected collaborators.
 
@@ -1127,10 +1140,13 @@ class StackDetector:
       repo_root: Path to the target Git repository root.
       collector: Optional preconfigured ``RepoTreeCollector`` for testing.
       plugin_root: Optional Makeflow plugin root override.
-      home_dir: Optional home directory override for pack discovery.
-      agent: Optional active agent override for pack discovery.
+      home_dir: Optional home directory override for pack and MCP discovery.
+      agent: Optional active agent override for pack and MCP discovery.
       pack_discoverer: Optional callable returning installed ``DiscoveredPack``
         entries for hermetic testing.
+      include_user_mcp_config: When True, also inspects the active agent's
+        user-global MCP configuration file.
+      mcp_detector: Optional preconfigured ``McpConfigDetector`` collaborator.
     """
     self.repo_root = os.path.abspath(repo_root)
     self._collector = (
@@ -1145,6 +1161,16 @@ class StackDetector:
         pack_discoverer
         if pack_discoverer is not None
         else discover_installed_packs
+    )
+    self._mcp_detector = (
+        mcp_detector
+        if mcp_detector is not None
+        else McpConfigDetector(
+            self.repo_root,
+            include_user_mcp_config=include_user_mcp_config,
+            home_dir=home_dir,
+            agent=agent,
+        )
     )
 
   def detect(self) -> StackDetectionResult:
@@ -1207,6 +1233,8 @@ class StackDetector:
         for key, dirs in sorted(app_dirs.items())
     })
 
+    mcp_scan = self._mcp_detector.detect(tree_files=tree.files)
+
     polyglot_manuals = resolve_polyglot_manuals(
         tuple(collapsed_langs.keys()),
         plugin_root=self._plugin_root,
@@ -1217,7 +1245,9 @@ class StackDetector:
     )
     suggested_packs = self._suggest_matching_packs(
         detected_languages=set(collapsed_langs.keys()),
-        detected_applications=set(collapsed_apps.keys()),
+        detected_applications=(
+            set(collapsed_apps.keys()) | set(mcp_scan.applications)
+        ),
     )
 
     return StackDetectionResult(
@@ -1229,6 +1259,7 @@ class StackDetector:
         polyglot_manuals=polyglot_manuals,
         framework_manuals=framework_manuals,
         suggested_packs=suggested_packs,
+        mcp_servers=mcp_scan.mcp_servers,
     )
 
   def _suggest_matching_packs(
@@ -1290,6 +1321,8 @@ def detect_stack(
     home_dir: Optional[str] = None,
     agent: Optional[str] = None,
     pack_discoverer: Optional[PackDiscovererFn] = None,
+    include_user_mcp_config: bool = False,
+    mcp_detector: Optional[McpConfigDetector] = None,
 ) -> StackDetectionResult:
   """Convenience facade running ``StackDetector(repo_root, ...).detect()``.
 
@@ -1297,9 +1330,12 @@ def detect_stack(
     repo_root: Path to the target Git repository root.
     collector: Optional preconfigured ``RepoTreeCollector`` for testing.
     plugin_root: Optional Makeflow plugin root override.
-    home_dir: Optional home directory override for pack discovery.
-    agent: Optional active agent override for pack discovery.
+    home_dir: Optional home directory override for pack and MCP discovery.
+    agent: Optional active agent override for pack and MCP discovery.
     pack_discoverer: Optional callable returning installed packs for testing.
+    include_user_mcp_config: When True, also inspects the active agent's
+      user-global MCP configuration file.
+    mcp_detector: Optional preconfigured ``McpConfigDetector`` collaborator.
 
   Returns:
     Populated ``StackDetectionResult``.
@@ -1311,6 +1347,8 @@ def detect_stack(
       home_dir=home_dir,
       agent=agent,
       pack_discoverer=pack_discoverer,
+      include_user_mcp_config=include_user_mcp_config,
+      mcp_detector=mcp_detector,
   ).detect()
 
 
@@ -1323,6 +1361,7 @@ class DetectStackScript(BaseScript):
     self.repo_root: str = "."
     self.plugin_root: Optional[str] = None
     self.as_json: bool = False
+    self.include_user_mcp_config: bool = False
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
     """Parses CLI flags and rejects explicit blank path strings (SCAR-API-0011).
@@ -1337,7 +1376,7 @@ class DetectStackScript(BaseScript):
     parser = ScriptArgumentParser(
         prog="detect_stack.py",
         description=(
-            "Detect repository languages, frameworks, applications, "
+            "Detect repository languages, frameworks, applications, MCP servers, "
             "highest-level subdirectories, polyglot manuals, and opt-in packs."
         ),
     )
@@ -1356,6 +1395,15 @@ class DetectStackScript(BaseScript):
         dest="as_json",
         action="store_true",
         help="Emit structured JSON output instead of concise text.",
+    )
+    parser.add_argument(
+        "--include-user-mcp-config",
+        dest="include_user_mcp_config",
+        action="store_true",
+        help=(
+            "Opt in to inspecting the active agent's user-global MCP "
+            "configuration file (off by default for deterministic runs)."
+        ),
     )
     ns = parser.parse_args(args)
 
@@ -1380,6 +1428,7 @@ class DetectStackScript(BaseScript):
       self.plugin_root = cleaned_plugin
 
     self.as_json = bool(ns.as_json)
+    self.include_user_mcp_config = bool(ns.include_user_mcp_config)
 
   def run(self) -> int:
     """Executes stack detection and writes JSON or text output to ``self.stdout``.
@@ -1387,9 +1436,15 @@ class DetectStackScript(BaseScript):
     Returns:
       Zero exit code on success.
     """
-    result = detect_stack(self.repo_root, plugin_root=self.plugin_root)
+    result = detect_stack(
+        self.repo_root,
+        plugin_root=self.plugin_root,
+        include_user_mcp_config=self.include_user_mcp_config,
+    )
     if self.as_json:
-      self.stdout.write(json.dumps(result.to_dict(), indent=2) + "\n")
+      self.stdout.write(
+          json.dumps(result.to_dict(), indent=2, allow_nan=False) + "\n"
+      )
     else:
       self.stdout.write(result.format_text() + "\n")
     return 0

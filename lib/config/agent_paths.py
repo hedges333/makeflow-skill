@@ -110,6 +110,16 @@ _AGENT_PLUGIN_DATA_SEGMENTS: Dict[str, Tuple[str, ...]] = {
     "opencode": (".config", "opencode", "plugin_data", "makeflow"),
 }
 
+_AGENT_MCP_CONFIG_SEGMENTS: Dict[str, Tuple[str, ...]] = {
+    "gemini": (".gemini", "settings.json"),
+    "claude": (".claude", "settings.json"),
+    "cursor": (".cursor", "mcp.json"),
+    "copilot": (".copilot", "mcp-config.json"),
+    "codex": (".codex", "config.toml"),
+    "chatgpt": (".chatgpt", "mcp.json"),
+    "opencode": (".config", "opencode", "opencode.json"),
+}
+
 
 def normalize_agent_name(agent: Optional[str]) -> str:
   """Normalize an agent name or alias to a canonical SUPPORTED_AGENTS key.
@@ -235,6 +245,7 @@ class AgentPathProfile:
     global_config_path: Absolute path to user-global JSON configuration file.
     scars_db_path: Absolute path to user-wide SQLite synthetic scars registry.
     telemetry_db_path: Absolute path to user-local SQLite scar telemetry store.
+    mcp_config_path: Absolute path to the agent's user-global MCP config file.
   """
 
   name: str
@@ -242,6 +253,7 @@ class AgentPathProfile:
   global_config_path: str
   scars_db_path: str
   telemetry_db_path: str = ""
+  mcp_config_path: str = ""
 
 
 class AgentPathRegistry:
@@ -259,12 +271,15 @@ class AgentPathRegistry:
     for agent_name in SUPPORTED_AGENTS:
       segments = _AGENT_PLUGIN_DATA_SEGMENTS[agent_name]
       plugin_data_dir = os.path.join(self.home_dir, *segments)
+      mcp_segments = _AGENT_MCP_CONFIG_SEGMENTS[agent_name]
+      mcp_config_path = os.path.join(self.home_dir, *mcp_segments)
       self._profiles[agent_name] = AgentPathProfile(
           name=agent_name,
           plugin_data_dir=plugin_data_dir,
           global_config_path=os.path.join(plugin_data_dir, "config.json"),
           scars_db_path=os.path.join(plugin_data_dir, "scars_registry.db"),
           telemetry_db_path=os.path.join(plugin_data_dir, "scar_telemetry.db"),
+          mcp_config_path=mcp_config_path,
       )
 
   def resolve_active_agent(self, agent: Optional[str] = None) -> str:
@@ -347,6 +362,17 @@ class AgentPathRegistry:
     """
     return [p.telemetry_db_path for p in self.all_profiles(active_agent)]
 
+  def mcp_config_paths(self, active_agent: Optional[str] = None) -> List[str]:
+    """Return all seven user-global MCP config paths, active agent first.
+
+    Args:
+      active_agent: Optional active agent override.
+
+    Returns:
+      Ordered list of absolute user-global MCP configuration file paths.
+    """
+    return [p.mcp_config_path for p in self.all_profiles(active_agent)]
+
   def to_dict(
       self,
       agent: Optional[str] = None,
@@ -373,6 +399,7 @@ class AgentPathRegistry:
         "userConfigPath": profile.global_config_path,
         "userScarsDbPath": profile.scars_db_path,
         "userTelemetryDbPath": profile.telemetry_db_path,
+        "userMcpConfigPath": profile.mcp_config_path,
         "projectConfigPath": (
             os.path.join(ws_abs, ".workflow", "config.json") if ws_abs else None
         ),
@@ -387,6 +414,7 @@ class AgentPathRegistry:
                 "globalConfigPath": p.global_config_path,
                 "scarsDbPath": p.scars_db_path,
                 "telemetryDbPath": p.telemetry_db_path,
+                "mcpConfigPath": p.mcp_config_path,
             }
             for p in self.all_profiles(profile.name)
         },

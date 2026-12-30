@@ -37,6 +37,7 @@ Attributes:
   global_config_path: Absolute path to user-global JSON configuration file.
   scars_db_path: Absolute path to user-wide SQLite synthetic scars registry.
   telemetry_db_path: Absolute path to user-local SQLite scar telemetry store.
+  mcp_config_path: Absolute path to the agent's user-global MCP config file.
 
 ### `class AgentPathRegistry`
 
@@ -107,6 +108,16 @@ Args:
 
 Returns:
   Ordered list of absolute ``scar_telemetry.db`` file paths.
+
+#### `AgentPathRegistry.mcp_config_paths(self, active_agent: Optional[str] = None) -> List[str]`
+
+Return all seven user-global MCP config paths, active agent first.
+
+Args:
+  active_agent: Optional active agent override.
+
+Returns:
+  Ordered list of absolute user-global MCP configuration file paths.
 
 #### `AgentPathRegistry.to_dict(self, agent: Optional[str] = None, workspace_dir: Optional[str] = None) -> Dict[str, Any]`
 
