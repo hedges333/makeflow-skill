@@ -36,6 +36,7 @@ INTERNAL_STATE_JSON_FILES: FrozenSet[str] = frozenset({
     "loaded_scars.json",
     "pending_review_actions.json",
     "30_tdd_receipt.json",
+    "30_static_receipt.json",
     "30_regression_receipt.json",
     "40_auto_remediate_state.json",
     "40_review_rounds.json",

@@ -1035,55 +1035,32 @@ def _default_static_check_runner(
     repo_root: str,
     timeout_seconds: Optional[float] = None,
 ) -> Tuple[bool, str]:
-  """Runs ast_scrub and semgrep_check static verification against ``repo_root``."""
+  """Runs unified static verification (ast-lint + semgrep-check) with receipt reuse."""
   timeout_ok, validated_timeout, timeout_err = _validate_timeout_seconds(
       timeout_seconds
   )
   if not timeout_ok:
     return False, timeout_err
-  env = sanitize_make_subprocess_env(os.environ)
-  scripts_dir = os.path.join(PLUGIN_ROOT, "scripts")
-  timeout = 300.0 if validated_timeout is None else validated_timeout
-  checks = (
-      (
-          "ast-lint",
-          [
-              sys.executable,
-              os.path.join(scripts_dir, "ast_scrub.py"),
-              "--repo-root",
-              repo_root,
-              "--strict",
-          ],
-      ),
-      (
-          "semgrep-check",
-          [
-              sys.executable,
-              os.path.join(scripts_dir, "semgrep_check.py"),
-              "--repo-root",
-              repo_root,
-              "--strict",
-          ],
-      ),
+  from lib.guards.static_receipt import (
+      StaticCheckRunRequest,
+      run_static_checks,
   )
-  for label, argv in checks:
-    try:
-      proc = subprocess.run(
-          argv,
-          cwd=repo_root,
-          env=env,
-          capture_output=True,
-          text=True,
-          errors="replace",
-          check=False,
-          timeout=timeout,
+
+  timeout = 300.0 if validated_timeout is None else validated_timeout
+  result = run_static_checks(
+      StaticCheckRunRequest(
+          repo_root=repo_root,
+          profile="auto_remediate",
+          timeout_seconds=timeout,
       )
-    except (subprocess.SubprocessError, OSError) as exc:
-      return False, f"{label} execution failed: {exc}"
-    if proc.returncode != 0:
-      detail = (proc.stderr or proc.stdout or "").strip()
-      return False, f"{label} failed (exit {proc.returncode}): {detail[:300]}"
-  return True, "ast-lint and semgrep-check passed"
+  )
+  if result.ok:
+    return True, result.message
+  detail = (result.stderr or result.stdout or result.message).strip()
+  return (
+      False,
+      f"{result.failed_check or 'static-check'} failed (exit {result.exit_code}): {detail[:300]}",
+  )
 
 
 def _fail_nbo_relock(

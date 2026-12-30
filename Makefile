@@ -13,7 +13,7 @@ SHARD ?=
 TIMINGS ?=
 TIMINGS_FILE ?= $(TESTS_DIR)/test_timings.json
 SKIP_SEMGREP_RULE_VALIDATE ?= 0
-TEST_ENV := env -u MAKEFLAGS -u MFLAGS -u GNUMAKEFLAGS -u MAKEOVERRIDES -u SHARD -u TIMINGS -u TIMINGS_FILE MAKEFLOW_DISABLE_TERMINAL_TITLE=1 MAKEFLOW_DISABLE_ALERTS=1 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+TEST_ENV := env -u MAKEFLAGS -u MFLAGS -u GNUMAKEFLAGS -u MAKEOVERRIDES -u SHARD -u TIMINGS -u TIMINGS_FILE MAKEFLOW_DISABLE_TERMINAL_TITLE=1 MAKEFLOW_DISABLE_ALERTS=1 MAKEFLOW_FORCE_TEST_STATIC=1 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 VENV_DIR ?= $(MKFILE_DIR)/.venv
 VENV_REQUIREMENTS ?= $(MKFILE_DIR)/requirements-dev.txt
 VENV_PYTHON := $(if $(and $(wildcard $(VENV_DIR)/bin/semgrep),$(wildcard $(VENV_DIR)/bin/python)),$(VENV_DIR)/bin/python,$(PYTHON))
@@ -136,20 +136,8 @@ semgrep-check:
 	@$(VENV_PYTHON) "$(SCRIPTS_DIR)/semgrep_check.py" --validate-rules --strict --repo-root "$(MKFILE_DIR)" || (rc=$$?; $(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" disarm-autopilot --reason "semgrep-check failed (exit $$rc)" >/dev/null 2>&1 || true; exit $$rc)
 	@$(VENV_PYTHON) "$(SCRIPTS_DIR)/semgrep_check.py" --repo-root "$(REPO_ROOT)" --strict || (rc=$$?; $(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" disarm-autopilot --reason "semgrep-check failed (exit $$rc)" >/dev/null 2>&1 || true; exit $$rc)
 
-test-static: ast-lint semgrep-check
-	@echo "Running pre-flight structural static analysis..."
-	@$(PYTHON) "$(SCRIPTS_DIR)/static_check.py" || ($(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" disarm-autopilot --reason "static_check.py failed" >/dev/null 2>&1 || true; $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id TEST-0010 \
-		--code STATIC_CHECK_FAILED \
-		--trigger "scripts/static_check.py reported Python syntax or undefined-symbol errors." \
-		--rejected "Running functional suites before structural static checks pass." \
-		--reflex "Fix reported syntax or symbol errors and re-run make test-static.")
-	@$(TEST_ENV) $(PYTHON) "$(MKFILE_DIR)/tests/test_static_analysis.py" || ($(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" disarm-autopilot --reason "test_static_analysis.py failed" >/dev/null 2>&1 || true; $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id TEST-0010 \
-		--code STATIC_ANALYSIS_SUITE_FAILED \
-		--trigger "tests/test_static_analysis.py failed." \
-		--rejected "Proceeding when pre-flight static analysis tests fail." \
-		--reflex "Run $(PYTHON) tests/test_static_analysis.py directly, fix the regression, and re-run make test-static.")
+test-static:
+	@$(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" run-test-static --profile repo --venv-python "$(VENV_PYTHON)" --plugin-root "$(MKFILE_DIR)" --tests-dir "$(TESTS_DIR)"
 
 test-safe-copy:
 	@echo "Testing safe cross-user file promotion..."

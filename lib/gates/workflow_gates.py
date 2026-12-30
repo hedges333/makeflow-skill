@@ -68,6 +68,7 @@ from lib.gates.state_makefile import (
 )
 from lib.state_reports import build_report_spec_failure, run_check_report_gate
 from lib.gates.trial_merge import verify_trial_merge_gate
+from lib.guards.static_receipt import dispatch_run_test_static_gate
 from lib.gates.workflow_gates_cli import (
     _env_truthy as _env_truthy, hydrate_from_make_env, parse_workflow_gates_args,
 )
@@ -786,6 +787,7 @@ class WorkflowGatesScript(BaseScript):
         "park-session": self._park_session, "resume-parked": self._resume_parked,
         "sync-plan": lambda: dispatch_sync_plan_gate(self), "check-plan": self._check_plan,
         "check-report": self._check_report, "pack-gates": self._pack_gates,
+        "run-test-static": lambda: dispatch_run_test_static_gate(self),
         "terminal-title": self._gate_terminal_title, "release-intake": self._release_intake,
         "release-lock": self._release_intake, "read-init-d": self._read_init_d, "advance": self._advance,
     }

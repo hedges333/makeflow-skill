@@ -797,6 +797,72 @@ def _register_pack_gates_subparser(subparsers: Any) -> None:
   )
 
 
+def _register_run_test_static_subparser(subparsers: Any) -> None:
+  """Registers the run-test-static subparser for unified static-check execution."""
+  p_ts = subparsers.add_parser(
+      "run-test-static",
+      help="Run static analysis checks with cryptographically sealed 30_static_receipt.json reuse.",
+      description="Execute requested static check profile and seal .workflow/state/30_static_receipt.json on unchanged trees.",
+      epilog="Example:\n  python3 scripts/workflow_gates.py --repo-root . run-test-static --profile state",
+      formatter_class=argparse.RawDescriptionHelpFormatter,
+  )
+  p_ts.add_argument(
+      "--profile",
+      dest="static_profile",
+      default="state",
+      help="Declarative static check profile (state, repo, or auto_remediate).",
+  )
+  p_ts.add_argument(
+      "--checks",
+      dest="static_checks",
+      default="",
+      help="Optional comma-separated explicit check names overriding --profile.",
+  )
+  p_ts.add_argument(
+      "--src-dir",
+      dest="src_dir",
+      default="",
+      help="Optional partial-scan directory; bypasses receipt reads and writes when non-empty.",
+  )
+  p_ts.add_argument(
+      "--venv-python",
+      dest="venv_python",
+      default="",
+      help="Optional Python executable path for Semgrep checks.",
+  )
+  p_ts.add_argument(
+      "--plugin-root",
+      dest="plugin_root",
+      default="",
+      help="Optional Makeflow plugin root directory.",
+  )
+  p_ts.add_argument(
+      "--tests-dir",
+      dest="tests_dir",
+      default="",
+      help="Optional tests directory for the repo profile.",
+  )
+  p_ts.add_argument(
+      "--timeout",
+      dest="static_timeout",
+      type=float,
+      default=None,
+      help="Per-check subprocess timeout in seconds.",
+  )
+  p_ts.add_argument(
+      "--json",
+      action="store_true",
+      dest="sub_json",
+      help="Emit output as JSON.",
+  )
+  p_ts.add_argument(
+      "--make-env",
+      action="store_true",
+      dest="sub_make_env",
+      help="Hydrate SRC_DIR from Make environment when invoked via .workflow/state/Makefile.",
+  )
+
+
 def _register_check_report_subparser(subparsers: Any) -> None:
   """Registers the check-report subparser for canonical stage report JSON validation."""
   p_rep = subparsers.add_parser(
@@ -1199,6 +1265,7 @@ def build_workflow_gates_parser(
   _register_check_plan_subparser(subparsers)
   _register_check_report_subparser(subparsers)
   _register_pack_gates_subparser(subparsers)
+  _register_run_test_static_subparser(subparsers)
   return parser
 
 
@@ -1275,6 +1342,8 @@ def hydrate_from_make_env(
     target.report_type = env["REPORT_TYPE"].strip()
   if not getattr(target, "plan_src", "") and env.get("SRC", "").strip():
     target.plan_src = env["SRC"].strip()
+  if not getattr(target, "src_dir", "") and env.get("SRC_DIR", "").strip():
+    target.src_dir = env["SRC_DIR"].strip()
   if not getattr(target, "sync_return_to", "") and env.get("RETURN_TO", "").strip():
     target.sync_return_to = env["RETURN_TO"].strip()
   if not getattr(target, "sync_actions_json", "") and env.get("ACTIONS_JSON", "").strip():
@@ -1384,7 +1453,7 @@ def parse_workflow_gates_args(
         "agents-budget, intake, sync-plan, check-plan, check-report, approved-tree, commit-msg, post-commit, main-sync, "
         "prepare-sync, complete-sync, rebuild-artifacts, relock-artifacts, "
         "relock-nbo-remediation, arm-autopilot, disarm-autopilot, cancel, "
-        "verify-regression, check-regression, verify-trial-merge, pack-gates, repo-tree, git-ancestry, promote-review, "
+        "verify-regression, check-regression, verify-trial-merge, pack-gates, run-test-static, repo-tree, git-ancestry, promote-review, "
         "park-session, resume-parked, terminal-title, release-intake, "
         "release-lock, read-init-d, or advance."
     )
@@ -1460,6 +1529,19 @@ def parse_workflow_gates_args(
     target.plan_src = str(getattr(ns, "plan_src", "") or "").strip()
   elif ns.gate == "check-report":
     target.report_type = str(getattr(ns, "report_type", "") or "").strip()
+  elif ns.gate == "run-test-static":
+    target.static_profile = str(
+        getattr(ns, "static_profile", "state") or "state"
+    ).strip()
+    raw_checks = str(getattr(ns, "static_checks", "") or "").strip()
+    target.static_checks = tuple(
+        c.strip() for c in raw_checks.split(",") if c.strip()
+    )
+    target.src_dir = str(getattr(ns, "src_dir", "") or "").strip()
+    target.venv_python = str(getattr(ns, "venv_python", "") or "").strip()
+    target.plugin_root = str(getattr(ns, "plugin_root", "") or "").strip()
+    target.tests_dir = str(getattr(ns, "tests_dir", "") or "").strip()
+    target.static_timeout = getattr(ns, "static_timeout", None)
   elif ns.gate in ("park-session", "resume-parked"):
     from_env = bool(getattr(ns, "park_from_env", False))
     pr = int(getattr(ns, "park_pr", 0) or 0)

@@ -87,6 +87,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/guards/semgrep_rules.py`](lib/guards/semgrep_rules.md) | Canonical Makeflow Semgrep rule discovery, YAML loading, and validation (GH-525). |
 | [`lib/guards/shell_safety.py`](lib/guards/shell_safety.md) | Shared shell command tokenization, database isolation, and Git flag parsing helpers (GH-169, SCAR-ARCH-0005). |
 | [`lib/guards/static_check.py`](lib/guards/static_check.md) | Pre-flight structural static analysis runner (SCAR-TEST-0010). |
+| [`lib/guards/static_receipt.py`](lib/guards/static_receipt.md) | Unified static-check runner and cryptographically sealed receipt cache (GH-873). |
 | [`lib/guards/stop_guard.py`](lib/guards/stop_guard.md) | Antigravity Stop hook guard for Target 50 commit and Target 90 release prompts (GH-479, GH-857). |
 | [`lib/guards/t50_commit_prompt.py`](lib/guards/t50_commit_prompt.md) | Cohesive Target 50 commit/autopilot ask_question prompt guard helpers (GH-857). |
 | [`lib/guards/target90_guard.py`](lib/guards/target90_guard.md) | Shared Target 90 commit and workspace state detection helpers. |

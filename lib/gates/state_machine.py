@@ -1003,6 +1003,29 @@ def _resolve_review_chat_template_block(
   return rendered.replace("COMPLETE", "Complete") if rendered else ""
 
 
+def _resolve_t30_static_check_note(workspace_dir: str) -> str:
+  """Returns a brief note when the default regression command includes test-static."""
+  if not workspace_dir or not os.path.isdir(workspace_dir):
+    return ""
+  try:
+    from lib.guards.regression_gate import (
+        _command_includes_static_checks,
+        resolve_regression_command,
+    )
+
+    abs_sub, _rel_sub, resolved_cmd = resolve_regression_command(workspace_dir)
+    if not resolved_cmd:
+      return ""
+    if _command_includes_static_checks(abs_sub, resolved_cmd):
+      return (
+          "verify-regression already runs test-static on this repository. "
+          "Skip duplicate standalone make test-static runs before verify-regression."
+      )
+  except (ImportError, OSError, ValueError):
+    return ""
+  return ""
+
+
 def _render_active_lines(
     spec: RenderCardSpec,
     meta: Dict[str, str],
@@ -1103,6 +1126,12 @@ def _render_active_lines(
   )
   lines.extend([
       f"- Next Action: {_sanitize_active_text(next_summary)}",
+  ])
+  if spec.active_target == "T30" and spec.workspace_dir:
+    static_note = _resolve_t30_static_check_note(spec.workspace_dir)
+    if static_note:
+      lines.append(f"- Static Checks: {_sanitize_active_text(static_note)}")
+  lines.extend([
       *breadcrumbs.format_markdown_lines(),
       "",
       "## Milestone Progress",
@@ -2290,6 +2319,7 @@ def _finalize_completed_ticket(
       or fname
       in (
           "30_tdd_receipt.json",
+          "30_static_receipt.json",
           "30_regression_receipt.json",
           "30_advisory_pack_report.md",
           "90_pack_feedback.json",

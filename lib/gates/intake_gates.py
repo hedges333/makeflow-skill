@@ -518,6 +518,7 @@ def cleanup_tdd_receipt(
 
   json_artifacts = [
       "30_tdd_receipt.json",
+      "30_static_receipt.json",
       "30_regression_receipt.json",
       "30_advisory_pack_report.md",
       "75_trial_merge_receipt.json",
