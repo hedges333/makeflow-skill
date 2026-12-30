@@ -5,7 +5,7 @@ and emits a JSON system message payload for Antigravity SessionStart hooks.
 """
 
 import json
-from typing import Any, Dict, List, Optional, Sequence, TextIO, Tuple
+from typing import Any, Dict, List, Optional, Sequence, TextIO
 
 from lib.active_state import list_state_card_files
 from lib.config.agent_paths import safe_getcwd
@@ -136,10 +136,18 @@ class SessionStartScript(BaseScript):
         detected_languages=detected_languages,
     )
 
-  def _build_notes_and_breadcrumbs(
+  def _build_notes(
       self, workspace_paths: List[str], artifact_dir: str
-  ) -> Tuple[List[str], ManualBreadcrumbs]:
-    """Refreshes ignored state Makefiles and builds SessionStart notes and breadcrumbs."""
+  ) -> List[str]:
+    """Refreshes ignored state Makefiles and builds SessionStart system notes.
+
+    Args:
+      workspace_paths: Non-empty workspace root directories from the payload.
+      artifact_dir: Optional artifact directory path from the payload.
+
+    Returns:
+      List of human-readable status note strings to inject into the session.
+    """
     if workspace_paths:
       candidate_roots = workspace_paths
     else:
@@ -235,21 +243,6 @@ class SessionStartScript(BaseScript):
     if optional_tools_note:
       notes.append(optional_tools_note)
 
-    return notes, breadcrumbs
-
-  def _build_notes(
-      self, workspace_paths: List[str], artifact_dir: str
-  ) -> List[str]:
-    """Refreshes ignored state Makefiles and builds SessionStart system notes.
-
-    Args:
-      workspace_paths: Non-empty workspace root directories from the payload.
-      artifact_dir: Optional artifact directory path from the payload.
-
-    Returns:
-      List of human-readable status note strings to inject into the session.
-    """
-    notes, _ = self._build_notes_and_breadcrumbs(workspace_paths, artifact_dir)
     return notes
 
   def run(self) -> int:
@@ -262,19 +255,16 @@ class SessionStartScript(BaseScript):
       payload = self._read_payload()
       workspace_paths, artifact_dir = extract_hook_workspace_context(payload)
 
-      notes, breadcrumbs = self._build_notes_and_breadcrumbs(
-          workspace_paths, artifact_dir
-      )
+      notes = self._build_notes(workspace_paths, artifact_dir)
       if notes:
         output = format_system_message_payload(" ".join(notes))
-        output.update(breadcrumbs.to_dict())
-        self.stdout.write(json.dumps(output) + "\n")
+        self.stdout.write(json.dumps(output, allow_nan=False) + "\n")
         return 0
 
-      self.stdout.write(json.dumps({}) + "\n")
+      self.stdout.write(json.dumps({}, allow_nan=False) + "\n")
       return 0
     except Exception:
-      self.stdout.write(json.dumps({}) + "\n")
+      self.stdout.write(json.dumps({}, allow_nan=False) + "\n")
       return 0
 
 

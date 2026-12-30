@@ -390,8 +390,8 @@ class TestInitMakefileAndSessionStartGnuMakeChecks(unittest.TestCase):
       self.assertIn("xcode-select --install", msg)
       self.assertIn("pkg install gmake", msg)
       self.assertIn("Reference manual:", msg)
-      self.assertTrue(resp.get("phaseManual"))
-      self.assertIsInstance(resp.get("companionManuals"), list)
+      self.assertIn("Companion manuals:", msg)
+      self.assertEqual(set(resp.keys()), {"injectSteps"})
 
   def test_session_start_omits_warning_when_gnu_make_present(self) -> None:
     """Omits GNU Make warning when a verified GNU Make binary is available."""

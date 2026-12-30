@@ -1080,7 +1080,7 @@ class TestReflexAndSessionStartBreadcrumbs(unittest.TestCase):
   def test_session_start_emits_additive_phase_manual_and_companions_for_clean_and_active_workspaces(
       self,
   ):
-    """Verifies SessionStartScript emits phaseManual and companionManuals in JSON and systemMessage."""
+    """Verifies SessionStartScript emits inline phase and companion manuals with strict protojson keys (GH-889)."""
     import io
     import json
     from unittest import mock
@@ -1095,7 +1095,7 @@ class TestReflexAndSessionStartBreadcrumbs(unittest.TestCase):
         mock.patch.dict(os.environ, {"HOME": fake_home}, clear=True),
         mock.patch("lib.terminal_title.set_terminal_title"),
     ):
-      # Clean workspace -> T00 intake + configuration manuals
+      # Clean workspace -> T00 intake + configuration manuals inline only
       out_clean = io.StringIO()
       rc_clean = SessionStartScript().execute(
           args=[],
@@ -1112,13 +1112,14 @@ class TestReflexAndSessionStartBreadcrumbs(unittest.TestCase):
           PLUGIN_ROOT,
           "skills/makeflow/references/13_configuration_and_user_preferences.md",
       )
-      self.assertEqual(clean_data["phaseManual"], expected_t00)
-      self.assertEqual(clean_data["companionManuals"], [expected_cfg])
+      self.assertEqual(set(clean_data.keys()), {"injectSteps"})
+      self.assertNotIn("phaseManual", clean_data)
+      self.assertNotIn("companionManuals", clean_data)
       clean_msg = clean_data["injectSteps"][0]["systemMessage"]["systemMessage"]
       self.assertIn(expected_t00, clean_msg)
       self.assertIn(expected_cfg, clean_msg)
 
-      # Active workspace at T60 -> 06_clean_commit_and_pr.md
+      # Active workspace at T60 -> 06_clean_commit_and_pr.md inline only
       state_dir = os.path.join(ws_active, ".workflow", "state")
       os.makedirs(state_dir, exist_ok=True)
       ActiveStateStore(state_dir).save(
@@ -1142,8 +1143,9 @@ class TestReflexAndSessionStartBreadcrumbs(unittest.TestCase):
       expected_t60 = os.path.join(
           PLUGIN_ROOT, "skills/makeflow/references/06_clean_commit_and_pr.md"
       )
-      self.assertEqual(active_data["phaseManual"], expected_t60)
-      self.assertEqual(active_data["companionManuals"], [])
+      self.assertEqual(set(active_data.keys()), {"injectSteps"})
+      self.assertNotIn("phaseManual", active_data)
+      self.assertNotIn("companionManuals", active_data)
       active_msg = active_data["injectSteps"][0]["systemMessage"]["systemMessage"]
       self.assertIn(expected_t60, active_msg)
 
@@ -1592,7 +1594,8 @@ class TestRound1RemediationBoundaries(unittest.TestCase):
       expected_t70 = os.path.join(
           PLUGIN_ROOT, "skills/makeflow/references/07_ci_and_bot_triage.md"
       )
-      self.assertEqual(parked_data["phaseManual"], expected_t70)
+      self.assertEqual(set(parked_data.keys()), {"injectSteps"})
+      self.assertNotIn("phaseManual", parked_data)
       self.assertIn(
           expected_t70,
           parked_data["injectSteps"][0]["systemMessage"]["systemMessage"],
@@ -1614,17 +1617,22 @@ class TestRound1RemediationBoundaries(unittest.TestCase):
       )
       self.assertEqual(rc_plan, 0)
       plan_data = json.loads(out_plan.getvalue())
-      self.assertEqual(
-          plan_data["phaseManual"],
+      self.assertEqual(set(plan_data.keys()), {"injectSteps"})
+      self.assertNotIn("phaseManual", plan_data)
+      self.assertNotIn("nextAfterApprovalManual", plan_data)
+      plan_msg = plan_data["injectSteps"][0]["systemMessage"]["systemMessage"]
+      self.assertIn(
           os.path.join(
-              PLUGIN_ROOT, "skills/makeflow/references/02_archaeology_and_planning.md"
+              PLUGIN_ROOT,
+              "skills/makeflow/references/02_archaeology_and_planning.md",
           ),
+          plan_msg,
       )
-      self.assertEqual(
-          plan_data["nextAfterApprovalManual"],
+      self.assertIn(
           os.path.join(
               PLUGIN_ROOT, "skills/makeflow/references/03_tdd_and_code_quality.md"
           ),
+          plan_msg,
       )
 
   def test_nbo1_and_nbo3_polyglot_bare_str_punctuation_unknown_target_and_override(
