@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-PLAYWRIGHT-0013",
+  "original_id": null,
+  "title": "Pair Visual Screenshots With Console Errors and Failed Network Checks",
+  "category": "DIAG",
+  "languages": [
+    "typescript",
+    "javascript",
+    "python"
+  ],
+  "frameworks": [
+    "playwright",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Diagnosing broken UI rendering, blank views, or failing frontend flows over Playwright MCP",
+  "wound": "Inspecting only a screenshot hid uncaught JavaScript exceptions and HTTP 500 responses that caused a blank component state.",
+  "trap": "Agents rely solely on pixel screenshots or accessibility text without reading browser console errors and failed network requests.",
+  "circuit_breaker": "",
+  "reflex": "Check `browser_console_messages` and `browser_network_requests` alongside `browser_take_screenshot` read via `read_file` when diagnosing UI states.",
+  "socratic_probe": "Did you check `browser_console_messages` and `browser_network_requests` alongside the visual screenshot read via `read_file`?",
+  "keywords": [
+    "playwright mcp console messages errors",
+    "browser network requests failed status",
+    "visual screenshot read file verification",
+    "blank ui diagnosis frontend error",
+    "uncaught exception network failure"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Microsoft Playwright MCP Server Documentation (Apache-2.0)",
+  "reference_url": "https://github.com/microsoft/playwright-mcp",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "playwright"
+  ]
+}

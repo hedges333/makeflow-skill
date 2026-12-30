@@ -1,0 +1,9 @@
+rules:
+  - id: playwright-python-no-wait-for-timeout
+    languages: [python]
+    severity: WARNING
+    message: "Avoid fixed wait_for_timeout sleeps in Playwright Python. Use auto-waiting locators, expect() assertions, or expect_response() instead."
+    pattern: $TARGET.wait_for_timeout(...)
+    metadata:
+      license: MIT
+      scar_id: SCAR-PACK-PLAYWRIGHT-0004

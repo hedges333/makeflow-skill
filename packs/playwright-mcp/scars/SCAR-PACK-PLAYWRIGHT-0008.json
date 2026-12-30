@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-PLAYWRIGHT-0008",
+  "original_id": null,
+  "title": "Rely on Built-In Shadow-Piercing Locators Instead of Brittle Deep CSS or XPath",
+  "category": "WEB",
+  "languages": [
+    "typescript",
+    "javascript",
+    "python"
+  ],
+  "frameworks": [
+    "playwright",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Automating web components or design systems that render inside Shadow DOM roots",
+  "wound": "XPath selectors failed to locate buttons inside custom web components because XPath does not traverse Shadow DOM boundaries.",
+  "trap": "Agents write XPath or legacy `/deep/` combinators when standard Playwright role and text locators pierce open shadow roots automatically.",
+  "circuit_breaker": "",
+  "reflex": "Use Playwright built-in role, text, or CSS locators to pierce open shadow roots. Note closed shadow roots explicitly.",
+  "socratic_probe": "Are you using Playwright built-in shadow-piercing locators rather than XPath or legacy deep CSS combinators?",
+  "keywords": [
+    "playwright shadow dom piercing",
+    "web component custom element locator",
+    "xpath shadow root failure",
+    "open shadow root button",
+    "shadow dom accessibility snapshot"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Playwright Shadow DOM Locator Documentation (Apache-2.0)",
+  "reference_url": "https://playwright.dev/docs/locators#locate-in-shadow-dom",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "playwright"
+  ]
+}

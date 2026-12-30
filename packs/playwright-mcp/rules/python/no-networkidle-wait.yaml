@@ -1,0 +1,12 @@
+rules:
+  - id: playwright-python-no-networkidle-wait
+    languages: [python]
+    severity: WARNING
+    message: "Avoid flaky networkidle waits in Playwright Python. Wait for a visible semantic locator or targeted expect_response() instead."
+    pattern-either:
+      - pattern: $TARGET.wait_for_load_state("networkidle", ...)
+      - pattern: $TARGET.wait_for_load_state(..., state="networkidle", ...)
+      - pattern: $TARGET.$METHOD(..., wait_until="networkidle", ...)
+    metadata:
+      license: MIT
+      scar_id: SCAR-PACK-PLAYWRIGHT-0005

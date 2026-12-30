@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-PLAYWRIGHT-0012",
+  "original_id": null,
+  "title": "Keep Storage State Files Out of Git and Redact Secrets From Artifacts",
+  "category": "AUTH",
+  "languages": [
+    "typescript",
+    "javascript",
+    "python"
+  ],
+  "frameworks": [
+    "playwright",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Saving --storage-state authentication JSON files, Playwright traces, HAR logs, or verification screenshots",
+  "wound": "Committing `playwright/.auth/user.json` or sharing raw trace screenshots exposed active session cookies and bearer tokens in version control.",
+  "trap": "Developers generate storage-state files in the repository tree without ignoring them or scrubbing sensitive headers and cookies.",
+  "circuit_breaker": "Stop before staging any `storageState` JSON file, HAR archive, or unredacted auth screenshot in Git.",
+  "reflex": "Ignore auth storage-state files in `.gitignore`, store ephemeral states in temporary directories, and redact tokens from logs and screenshots.",
+  "socratic_probe": "Are all `storageState` JSON files gitignored, and are cookies and tokens redacted from traces, logs, and screenshots?",
+  "keywords": [
+    "playwright storagestate gitignore secret",
+    "auth session cookie leak",
+    "redact token screenshot trace",
+    "playwright mcp storage state file",
+    "credential hygiene browser automation"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Playwright Authentication Documentation (Apache-2.0)",
+  "reference_url": "https://playwright.dev/docs/auth",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "playwright"
+  ]
+}

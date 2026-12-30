@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-PLAYWRIGHT-0003",
+  "original_id": null,
+  "title": "Scope Snapshots and Locator Queries to Active Landmarks on Large SPAs",
+  "category": "PERF",
+  "languages": [
+    "typescript",
+    "javascript",
+    "python"
+  ],
+  "frameworks": [
+    "playwright",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Navigating complex single-page applications with repeated tables, modals, or navigation menus",
+  "wound": "Unscoped global queries matched hidden background buttons or flooded context with hundreds of unrelated table rows on large SPAs.",
+  "trap": "Agents search the entire document root instead of scoping actions to the active dialog, form, or landmark region.",
+  "circuit_breaker": "",
+  "reflex": "Chain locators from the active landmark, dialog, or row container using `.filter()` so interactions stay unique and bounded.",
+  "socratic_probe": "Is this query scoped to the active dialog, landmark, or table row rather than the full SPA document?",
+  "keywords": [
+    "playwright scoped locator landmark",
+    "spa modal dialog container",
+    "chained locator filter row",
+    "context window hygiene large spa",
+    "strict mode duplicate match"
+  ],
+  "license": "MIT",
+  "reference_source": "Makeflow MIT Playwright MCP Scar Pack",
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "playwright"
+  ]
+}

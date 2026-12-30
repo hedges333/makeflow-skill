@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-PLAYWRIGHT-0014",
+  "original_id": null,
+  "title": "Close Browser Contexts and Sessions Cleanly on Exit",
+  "category": "SYS",
+  "languages": [
+    "typescript",
+    "javascript",
+    "python"
+  ],
+  "frameworks": [
+    "playwright",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Ending Playwright MCP sessions or writing standalone TypeScript, JavaScript, and Python Playwright scripts",
+  "wound": "Unclosed browser contexts after test errors left orphaned headless Chromium processes and temporary profile directories consuming host RAM.",
+  "trap": "Scripts call `browser.close()` only on the happy path instead of inside `finally` blocks, context managers, or `browser_close`.",
+  "circuit_breaker": "",
+  "reflex": "Close browser contexts in `try/finally` blocks or `with` context managers. Call `browser_close` when an MCP session ends.",
+  "socratic_probe": "Does every error path close browser contexts and MCP sessions cleanly so orphaned Chromium processes never accumulate?",
+  "keywords": [
+    "playwright close browser context cleanup",
+    "orphaned chromium process leak",
+    "browser close mcp session exit",
+    "try finally context manager playwright",
+    "headless browser resource cleanup"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Official Playwright BrowserContext API Documentation (Apache-2.0)",
+  "reference_url": "https://playwright.dev/docs/api/class-browsercontext",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "playwright"
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-PLAYWRIGHT-0009",
+  "original_id": null,
+  "title": "Re-Snapshot Element References After Client Navigation or Hydration",
+  "category": "STATE",
+  "languages": [
+    "typescript",
+    "javascript",
+    "python"
+  ],
+  "frameworks": [
+    "playwright",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reusing Playwright MCP snapshot ref IDs or ElementHandle values across clicks, route transitions, or hydration",
+  "wound": "Clicking a cached snapshot `ref` after client-side routing or framework hydration failed with detached-element errors or clicked the wrong recycled node.",
+  "trap": "Agents reuse element refs captured before a navigation, modal swap, or list rerender.",
+  "circuit_breaker": "Stop before reusing a prior `browser_snapshot` ref after navigation, modal change, or dynamic rerender.",
+  "reflex": "Take a fresh `browser_snapshot` after navigation or DOM mutation. Prefer lazy Playwright locators over cached `ElementHandle` objects.",
+  "socratic_probe": "Did a client navigation, hydration pass, or rerender invalidate your cached snapshot refs since the last `browser_snapshot`?",
+  "keywords": [
+    "playwright mcp stale ref",
+    "re snapshot after navigation",
+    "client side hydration rerender",
+    "detached element handle error",
+    "fresh browser snapshot ref"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Microsoft Playwright MCP Server Documentation (Apache-2.0)",
+  "reference_url": "https://github.com/microsoft/playwright-mcp",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applications": [
+    "playwright"
+  ]
+}

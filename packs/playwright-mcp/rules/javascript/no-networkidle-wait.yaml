@@ -1,0 +1,11 @@
+rules:
+  - id: playwright-no-networkidle-wait
+    languages: [typescript, javascript]
+    severity: WARNING
+    message: "Avoid flaky networkidle waits on modern web apps. Wait for a visible semantic locator or targeted waitForResponse instead."
+    pattern-either:
+      - pattern: '$TARGET.waitForLoadState("networkidle", ...)'
+      - pattern: '$TARGET.$METHOD(..., { waitUntil: "networkidle", ... }, ...)'
+    metadata:
+      license: MIT
+      scar_id: SCAR-PACK-PLAYWRIGHT-0005

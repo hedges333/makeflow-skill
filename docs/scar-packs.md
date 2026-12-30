@@ -291,6 +291,27 @@ The Blender pack provides:
 3. **Semgrep Python Rules (`rules/python/`)**: Flags removed `use_auto_smooth` attributes and `bpy.ops` loops offline.
 4. **Watchlist Freshness**: Tracks `blender/blender`, official Blender API docs, and `tested_versions`. Includes an optional `blender --version` probe that reports `SKIPPED_MISSING_BINARY` when Blender is absent.
 
+### Playwright MCP Pack (`packs/playwright-mcp/`)
+
+Makeflow bundles the optional [`packs/playwright-mcp/`](../packs/playwright-mcp/pack.json) pack for `microsoft/playwright-mcp` and Playwright inside `{plugin_root}/packs/`.
+Enable it explicitly in repositories that run Playwright tests or drive browsers over MCP:
+
+```bash
+python3 scripts/scar_pack.py enable playwright-mcp --scope project
+python3 scripts/scar_pack.py build packs/playwright-mcp
+python3 scripts/scar_pack.py validate packs/playwright-mcp --workspace .
+```
+
+Use `--scope project`, `--scope ticket`, or `includePaths` when you work on unrelated repositories.
+Because `playwright-mcp` declares `"languages": ["typescript", "javascript", "python"]`, unscoped `--scope global` activates it on those tickets.
+
+The Playwright MCP pack provides:
+
+1. **14 Compiled Scars (`SCAR-PACK-PLAYWRIGHT-0001` through `0014`)**: Original MIT and attributed Apache-2.0 scars cover snapshots, role locators, landmark scoping, waits, iframes, and Shadow DOM. They also cover stale refs, `--isolated` contexts, production safety, `storageState` hygiene, console diagnostics, and clean browser exit.
+2. **Offline Semgrep Rules (`rules/javascript/`, `rules/python/`)**: Flags `waitForTimeout`, `wait_for_timeout`, and `networkidle` waits across TypeScript, JavaScript, and Python with positive and negative fixtures under `rules/fixtures/`.
+3. **Target 40 Critic Rubric (`critic_rubric.md`)**: Anchors Playwright MCP verification checks automatically when `packs.enabled` includes `"playwright-mcp"`.
+4. **Watchlist Freshness**: Tracks `microsoft/playwright-mcp`, `microsoft/playwright`, official Playwright docs, `tested_versions`, and an optional `playwright --version` probe.
+
 ### Standalone Interactive MCP Query Ergonomics
 
 You can query mounted `application_mcp` packs during live MCP sessions without starting a Git branch, `20_plan.md`, or pull request:
