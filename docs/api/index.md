@@ -6,7 +6,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 
 ## Sections
 
-- [CLI Entrypoints (`scripts/`)](scripts/index.md) (36 scripts)
+- [CLI Entrypoints (`scripts/`)](scripts/index.md) (37 scripts)
 - [MCP Server (`mcp/__init__.py`)](mcp/__init__.md): Makeflow Model Context Protocol (MCP) server package.
 - [MCP Server (`mcp/server.py`)](mcp/server.md): Makefile Workflow MCP Server.
 
@@ -24,7 +24,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/commit_msg.py`](lib/commit_msg.md) | Conventional Commits formatter, parser, and validator (GH-112, SCAR-ARCH-0005). |
 | [`lib/concurrency_gate.py`](lib/concurrency_gate.md) | Host-wide atomic directory resource pools and CPU affinity detection (GH-633). |
 | [`lib/config/__init__.py`](lib/config/__init__.md) | Shared configuration, plugin root detection, and Memento state resolution package (GH-169, GH-317). |
-| [`lib/config/agent_paths.py`](lib/config/agent_paths.md) | Canonical cross-agent plugin data, configuration, and scar path registry (GH-117, GH-304, GH-480). |
+| [`lib/config/agent_paths.py`](lib/config/agent_paths.md) | Canonical cross-agent plugin data, configuration, and scar path registry (GH-117, GH-304, GH-480, GH-850). |
 | [`lib/config/defaults.py`](lib/config/defaults.md) | Default workflow configuration constants and Make env sanitizer (GH-169, GH-317). |
 | [`lib/config/loader.py`](lib/config/loader.md) | Cascaded workflow configuration loader with injectable PathContext and env (GH-317). |
 | [`lib/config/normalizers.py`](lib/config/normalizers.md) | Pure workflow configuration normalizers, parsers, and env override helpers (GH-317). |
@@ -69,6 +69,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/git_ancestry.py`](lib/git_ancestry.md) | Bounded read-only Git commit and patch ancestry collector (GH-393). |
 | [`lib/git_index.py`](lib/git_index.md) | Native Git plumbing helper for ephemeral GIT_INDEX_FILE seeding (GH-249). |
 | [`lib/gnu_make.py`](lib/gnu_make.md) | Shared GNU Make 3.81+ detection, gmake fallback, and install guidance (GH-401). |
+| [`lib/grok_hook_bridge.py`](lib/grok_hook_bridge.md) | Pure-Python Grok Build hook bridge and transcript normalizer (GH-850). |
 | [`lib/guards/__init__.py`](lib/guards/__init__.md) | Runtime safety, PreToolUse and Stop hooks, TDD anchoring, and static analysis guard subpackage (GH-317, GH-479). |
 | [`lib/guards/alert_policy.py`](lib/guards/alert_policy.md) | Hook alert notification policy and supervisor session ownership (GH-783). |
 | [`lib/guards/ast_scrub.py`](lib/guards/ast_scrub.md) | Structural AST scrubber gate (SCAR-AST-0001, SCAR-TEST-0045, SCAR-LANG-PYTHON-ARCH-0003, GH-56, GH-215, GH-693). |

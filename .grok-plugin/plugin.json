@@ -1,0 +1,23 @@
+{
+  "name": "makeflow",
+  "version": "0.0.1",
+  "description": "Compaction-immune, DAG-based ticket resolution workflow with hardware hooks, cross-agent MCP server, human pause gates, polyglot TDD, design pattern guides, and adversarial review.",
+  "author": {
+    "name": "Mark Hedges",
+    "url": "https://github.com/hedges333/makeflow-skill"
+  },
+  "homepage": "https://github.com/hedges333/makeflow-skill",
+  "repository": "https://github.com/hedges333/makeflow-skill",
+  "license": "MIT",
+  "skills": [
+    "./skills/makeflow"
+  ],
+  "agents": [
+    "./adapters/grok/agents/archaeology-worker.md",
+    "./adapters/grok/agents/tdd-worker.md",
+    "./adapters/grok/agents/adversarial-critic.md",
+    "./adapters/grok/agents/triage-worker.md"
+  ],
+  "hooks": "./adapters/grok/hooks/hooks.json",
+  "mcpServers": "./adapters/grok/.mcp.json"
+}

@@ -1420,7 +1420,7 @@ class TestOpenCodeCrossAgentParity(unittest.TestCase):
         self.assertIn(tok, content, f"{rel} missing expected token '{tok}'")
 
   def test_canonical_cross_agent_adapter_files_constant_and_aliases(self) -> None:
-    """CROSS_AGENT_ADAPTER_FILES includes all six adapters and anchors all parity constants (GH-484)."""
+    """CROSS_AGENT_ADAPTER_FILES includes all seven adapters and anchors all parity constants (GH-484, GH-850)."""
     expected_adapters = (
         "CLAUDE.md",
         ".cursorrules",
@@ -1428,6 +1428,7 @@ class TestOpenCodeCrossAgentParity(unittest.TestCase):
         ".github/copilot-instructions.md",
         "adapters/chatgpt/instructions.md",
         "adapters/opencode/AGENTS.md",
+        "adapters/grok/AGENTS.md",
     )
     self.assertEqual(CROSS_AGENT_ADAPTER_FILES, expected_adapters)
     self.assertEqual(
@@ -1436,6 +1437,7 @@ class TestOpenCodeCrossAgentParity(unittest.TestCase):
             "CLAUDE.md",
             "adapters/chatgpt/instructions.md",
             "adapters/opencode/AGENTS.md",
+            "adapters/grok/AGENTS.md",
         ),
     )
 
@@ -1469,7 +1471,10 @@ class TestOpenCodeCrossAgentParity(unittest.TestCase):
 
   def test_no_legacy_five_adapter_literal_sequences_remain(self) -> None:
     """AST guard verifies zero legacy five-adapter literal sequences remain across all compat files (GH-484, GH-502)."""
-    legacy_five = set(CROSS_AGENT_ADAPTER_FILES) - {"adapters/opencode/AGENTS.md"}
+    legacy_five = set(CROSS_AGENT_ADAPTER_FILES) - {
+        "adapters/opencode/AGENTS.md",
+        "adapters/grok/AGENTS.md",
+    }
 
     def _find_legacy_five_sequences(source_text: str) -> list[int]:
       tree = ast.parse(source_text)
@@ -1538,7 +1543,7 @@ class TestOpenCodeCrossAgentParity(unittest.TestCase):
   def test_single_canonical_global_config_path_across_docs_templates_and_adapters(
       self,
   ) -> None:
-    """Verifies templates, docs, API docs, and all six adapters omit legacy ~/.gemini/config/makeflow.json (GH-536)."""
+    """Verifies templates, docs, API docs, and all seven adapters omit legacy ~/.gemini/config/makeflow.json (GH-536, GH-850)."""
     canonical_adapter_paths = {
         "CLAUDE.md": "~/.claude/plugin_data/makeflow/config.json",
         ".cursorrules": "~/.cursor/plugin_data/makeflow/config.json",
@@ -1546,6 +1551,7 @@ class TestOpenCodeCrossAgentParity(unittest.TestCase):
         ".github/copilot-instructions.md": "~/.copilot/plugin_data/makeflow/config.json",
         "adapters/chatgpt/instructions.md": "~/.chatgpt/plugin_data/makeflow/config.json",
         "adapters/opencode/AGENTS.md": "~/.config/opencode/plugin_data/makeflow/config.json",
+        "adapters/grok/AGENTS.md": "~/.grok/plugin_data/makeflow/config.json",
     }
     self.assertEqual(
         tuple(canonical_adapter_paths.keys()), CROSS_AGENT_ADAPTER_FILES
@@ -1580,6 +1586,54 @@ class TestOpenCodeCrossAgentParity(unittest.TestCase):
               content,
               f"{rel_path} missing canonical user-global config path",
           )
+
+  def test_grok_adapter_and_marketplace_parity(self) -> None:
+    """SKILL.md lists grok and adapters/grok/ + .grok-plugin/ satisfy cross-agent parity (GH-850)."""
+    with open(repo_path("skills/makeflow/SKILL.md"), "r", encoding="utf-8") as fh:
+      skill_text = fh.read()
+    compat_line = next(
+        (ln for ln in skill_text.splitlines() if ln.startswith("compatibility:")),
+        "",
+    )
+    self.assertIn("grok", compat_line.split())
+
+    with open(repo_path("adapters/grok/AGENTS.md"), "r", encoding="utf-8") as fh:
+      grok_agents = fh.read()
+    for required_token in (
+        "SCAR-PROC-0102",
+        "SCAR-SH-0001",
+        "SCAR-ARCH-0005",
+        "SCAR-ARCH-0008",
+        "SCAR-TOOL-0016",
+        "SCAR-PROC-0095",
+        "SCAR-PROC-0124",
+        "SCAR-PROC-0160",
+        "SCAR-PROC-0161",
+        "SCAR-PROC-0162",
+        "SCAR-GIT-0020",
+        "Target 20",
+        "Target 42",
+        "Target 45",
+        "Target 50",
+        "Target 60",
+        "Target 75",
+    ):
+      self.assertIn(required_token, grok_agents)
+    self.assertNotIn("<brain>", grok_agents)
+    self.assertNotIn("SCAR-TOOL-0007", grok_agents)
+
+    for rel in (
+        ".grok-plugin/plugin.json",
+        ".grok-plugin/marketplace.json",
+        "adapters/grok/AGENTS.md",
+        "adapters/grok/.mcp.json",
+        "adapters/grok/hooks/hooks.json",
+        "adapters/grok/agents/archaeology-worker.md",
+        "adapters/grok/agents/tdd-worker.md",
+        "adapters/grok/agents/adversarial-critic.md",
+        "adapters/grok/agents/triage-worker.md",
+    ):
+      self.assertTrue(os.path.isfile(repo_path(rel)), f"Missing {rel}")
 
 
 if __name__ == "__main__":

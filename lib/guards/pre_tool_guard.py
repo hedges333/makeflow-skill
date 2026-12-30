@@ -1155,6 +1155,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "scripts/pre_invocation.py",
     "scripts/post_tool_use.py",
     "scripts/stop_guard.py",
+    "scripts/grok_hook.py",
     "lib/active_state.py",
     "lib/alert_sound.py",
     "lib/guards/alert_policy.py",
@@ -1198,6 +1199,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "lib/git_ancestry.py",
     "lib/git_index.py",
     "lib/gnu_make.py",
+    "lib/grok_hook_bridge.py",
     "lib/guards/__init__.py",
     "lib/guards/db_safety.py",
     "lib/guards/fanout_guard.py",
@@ -1709,6 +1711,7 @@ def _check_direct_file_governance(tool_name, args, workspace_paths, state_dir):
       "Write",
       "edit",
       "Edit",
+      "StrReplace",
       "patch",
       "ReplaceFileContent",
       "MultiReplaceFileContent",
@@ -1934,7 +1937,13 @@ def evaluate_tool_call(payload):
   read_only = bool(payload.get("readOnly") or payload.get("checkOnly"))
   state_dir = resolve_state_dir(payload)
 
-  is_cancel_shell = tool_name in ("run_command", "Bash", "bash", "shell") and bool(
+  is_cancel_shell = tool_name in (
+      "run_command",
+      "Bash",
+      "bash",
+      "shell",
+      "run_terminal_cmd",
+  ) and bool(
       extract_cancel_calls([tool_call], default_state_dir=state_dir)
   )
   if not is_cancel_shell:
@@ -1942,7 +1951,13 @@ def evaluate_tool_call(payload):
     if not airlock_ok:
       return {"decision": "deny", "reason": airlock_reason}
 
-  if tool_name not in ("run_command", "Bash", "bash", "shell"):
+  if tool_name not in (
+      "run_command",
+      "Bash",
+      "bash",
+      "shell",
+      "run_terminal_cmd",
+  ):
     if tool_name in FANOUT_TOOL_NAMES:
       fanout_dec, fanout_reason = evaluate_fanout_safety(
           tool_name, args, transcript_path=transcript_path
@@ -1962,7 +1977,7 @@ def evaluate_tool_call(payload):
       if sched_dec == "force_ask":
         return {"decision": "force_ask", "reason": sched_reason}
       return {"decision": "allow"}
-    if tool_name in ("ask_question", "question"):
+    if tool_name in ("ask_question", "question", "AskUserQuestion"):
       ok, reason = evaluate_ask_question_turn_boundary(
           transcript_path, state_dir=state_dir, tool_call=tool_call
       )

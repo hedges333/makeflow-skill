@@ -37,6 +37,8 @@ TARGET_90_STATE_FILE_MARKERS = (
     "plugin.json",
     ".claude-plugin/plugin.json",
     ".codex-plugin/plugin.json",
+    ".grok-plugin/plugin.json",
+    ".grok-plugin/marketplace.json",
     "package.json",
     "pubspec.yaml",
     "pyproject.toml",

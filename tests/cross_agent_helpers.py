@@ -22,7 +22,7 @@ def repo_path(*parts):
   return os.path.normpath(os.path.join(REPO_ROOT, *parts))
 
 
-# Canonical cross-agent adapter files (GH-484).
+# Canonical cross-agent adapter files (GH-484, GH-850).
 CROSS_AGENT_ADAPTER_FILES: tuple[str, ...] = (
     "CLAUDE.md",
     ".cursorrules",
@@ -30,6 +30,7 @@ CROSS_AGENT_ADAPTER_FILES: tuple[str, ...] = (
     ".github/copilot-instructions.md",
     "adapters/chatgpt/instructions.md",
     "adapters/opencode/AGENTS.md",
+    "adapters/grok/AGENTS.md",
 )
 
 
@@ -38,6 +39,7 @@ TARGET_90_SUMMARY_ADAPTER_FILES: tuple[str, ...] = (
     "CLAUDE.md",
     "adapters/chatgpt/instructions.md",
     "adapters/opencode/AGENTS.md",
+    "adapters/grok/AGENTS.md",
 )
 
 

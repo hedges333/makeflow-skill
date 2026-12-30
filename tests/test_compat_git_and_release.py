@@ -825,6 +825,8 @@ TARGET_90_CHANGELOG_FILES = (
     "plugin.json",
     ".claude-plugin/plugin.json",
     ".codex-plugin/plugin.json",
+    ".grok-plugin/plugin.json",
+    ".grok-plugin/marketplace.json",
     "skills/makeflow/SKILL.md",
     "skills/makeflow/references/12_request_history_ledger.md",
     "skills/makeflow/references/03_tdd_and_code_quality.md",
@@ -897,6 +899,7 @@ def check_target_90_changelog_and_release_invariants(
       "plugin.json",
       ".claude-plugin/plugin.json",
       ".codex-plugin/plugin.json",
+      ".grok-plugin/plugin.json",
   ):
     try:
       m_data = json.loads(files_map[m_rel])
@@ -912,6 +915,25 @@ def check_target_90_changelog_and_release_invariants(
       author_obj = m_data.get("author")
       if not isinstance(author_obj, dict) or author_obj.get("name") != "Mark Hedges":
         errs.append("plugin.json author.name must be 'Mark Hedges'")
+  grok_mp_rel = ".grok-plugin/marketplace.json"
+  try:
+    grok_mp = json.loads(files_map[grok_mp_rel])
+    mp_plugins = grok_mp.get("plugins") if isinstance(grok_mp, dict) else None
+    mp_ver = (
+        mp_plugins[0].get("version")
+        if isinstance(mp_plugins, list)
+        and mp_plugins
+        and isinstance(mp_plugins[0], dict)
+        else None
+    )
+    if not isinstance(mp_ver, str) or not re.match(r"^\d+\.\d+\.\d+$", mp_ver):
+      errs.append(
+          f"{grok_mp_rel} plugins[0] must declare a valid SemVer X.Y.Z version"
+      )
+    else:
+      manifest_versions[grok_mp_rel] = mp_ver
+  except json.JSONDecodeError as exc:
+    errs.append(f"{grok_mp_rel} is invalid JSON: {exc}")
   if len(set(manifest_versions.values())) > 1:
     errs.append(
         f"Manifest versions diverge across manifests: {manifest_versions}"
@@ -1531,10 +1553,14 @@ class TestTarget90ChangelogAndReleaseInvariants(unittest.TestCase):
         "plugin.json",
         ".claude-plugin/plugin.json",
         ".codex-plugin/plugin.json",
+        ".grok-plugin/plugin.json",
     ):
       m_data = json.loads(cut_files[m_rel])
       m_data["version"] = "1.4.2"
       cut_files[m_rel] = json.dumps(m_data)
+    mp_data = json.loads(cut_files[".grok-plugin/marketplace.json"])
+    mp_data["plugins"][0]["version"] = "1.4.2"
+    cut_files[".grok-plugin/marketplace.json"] = json.dumps(mp_data)
     cut_files["CHANGELOG.md"] = (
         "# Changelog\n\n## [Unreleased]\n\n"
         "## [1.4.2] - 2026-11-15\n\n### Added\n- Release cut test.\n"
@@ -1552,10 +1578,14 @@ class TestTarget90ChangelogAndReleaseInvariants(unittest.TestCase):
         "plugin.json",
         ".claude-plugin/plugin.json",
         ".codex-plugin/plugin.json",
+        ".grok-plugin/plugin.json",
     ):
       m_data = json.loads(next_cut[m_rel])
       m_data["version"] = "1.5.0"
       next_cut[m_rel] = json.dumps(m_data)
+    mp_next = json.loads(next_cut[".grok-plugin/marketplace.json"])
+    mp_next["plugins"][0]["version"] = "1.5.0"
+    next_cut[".grok-plugin/marketplace.json"] = json.dumps(mp_next)
     next_cut["CHANGELOG.md"] = (
         "# Changelog\n\n## [Unreleased]\n\n"
         "## [1.5.0] - 2026-12-01\n\n### Added\n- Minor release.\n\n"
