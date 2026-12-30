@@ -167,6 +167,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-788: Add Layer 2 React guide, react-dom detection, docs/frameworks.md entry, 35 MIT-sourced SCAR-FW-REACT-* scars, rebuilt SQLite registry, and contract tests.
 - GH-859: Add secret-safe MCP server detection to detect-stack across nine project config paths and opt-in --include-user-mcp-config for application_mcp Scar Pack matching.
 - GH-627: Add optional Playwright MCP Scar Pack with 14 compiled scars, offline Semgrep rules, critic rubric, docs, and hermetic tests.
+- GH-651: Add opt-in OpenSSF and MITRE CWE Top 25 compliance pack at packs/openssf-cwe/ with CWE Semgrep rules, fixtures, optional gates, 12 scars, and docs.
 
 ### Changed
 
