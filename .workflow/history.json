@@ -27192,5 +27192,111 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-650",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/650",
+    "title": "Add optional Google Style Guides compliance pack",
+    "request": "Add bundled opt-in CC-BY-3.0 Google Style Guides compliance Scar Pack with Semgrep rules, language scars, rubric, and optional linter gate",
+    "branch": "feat/650-google-style-guides-pack",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-30T20:48:29Z",
+    "completed_at": "2026-12-30T22:00:40Z",
+    "commit_sha": "c093da6f7381960ac7c7d7a10a2c4d45b23c4bfc",
+    "pr_number": 887,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/887",
+    "closes_issue": true,
+    "tests_added": 22,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 7,
+      "hit_calls": 7,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-DOC-0015",
+          "SCAR-DOC-0016",
+          "SCAR-LANG-PYTHON-ARCH-0003",
+          "SCAR-LANG-PYTHON-SYS-0003",
+          "SCAR-TEST-0012",
+          "SCAR-TEST-0045",
+          "SCAR-TEST-0050"
+        ],
+        "returned_not_cited": [
+          "SCAR-API-0002",
+          "SCAR-ARCH-0013",
+          "SCAR-ARCH-0022",
+          "SCAR-BUILD-0003",
+          "SCAR-DATA-0001",
+          "SCAR-DATA-0010",
+          "SCAR-DB-0004",
+          "SCAR-DEP-0001",
+          "SCAR-DIR-0001",
+          "SCAR-DOC-0018",
+          "SCAR-DOC-0020",
+          "SCAR-GENUI-0011",
+          "SCAR-GEOM-0001",
+          "SCAR-GEOM-0004",
+          "SCAR-LANG-PYTHON-ARCH-0001",
+          "SCAR-LANG-PYTHON-ARCH-0002",
+          "SCAR-LANG-PYTHON-STORAGE-0002",
+          "SCAR-PROC-0123",
+          "SCAR-PROC-0141",
+          "SCAR-PROC-0157",
+          "SCAR-PROC-0162",
+          "SCAR-PROC-0168",
+          "SCAR-PUB-0001",
+          "SCAR-PUB-0004",
+          "SCAR-PUB-0006",
+          "SCAR-REGEX-0002",
+          "SCAR-REGEX-0004",
+          "SCAR-SCHEMA-0007",
+          "SCAR-TEST-0016",
+          "SCAR-TEST-0027",
+          "SCAR-TEST-0049",
+          "SCAR-TEST-0051"
+        ],
+        "cited_not_returned": [
+          "SCAR-ARCH-0005",
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-DATA-0012",
+          "SCAR-INV-0003",
+          "SCAR-PACK-GOOGLE-STYLE-0001",
+          "SCAR-PACK-GOOGLE-STYLE-0002",
+          "SCAR-PACK-GOOGLE-STYLE-0003",
+          "SCAR-PACK-GOOGLE-STYLE-0004",
+          "SCAR-PACK-GOOGLE-STYLE-0005",
+          "SCAR-PACK-GOOGLE-STYLE-0006",
+          "SCAR-PACK-GOOGLE-STYLE-0007",
+          "SCAR-PACK-GOOGLE-STYLE-0008",
+          "SCAR-PACK-GOOGLE-STYLE-0009",
+          "SCAR-PACK-GOOGLE-STYLE-0010",
+          "SCAR-PACK-GOOGLE-STYLE-0011",
+          "SCAR-PACK-GOOGLE-STYLE-0012",
+          "SCAR-PACK-GOOGLE-STYLE-0013",
+          "SCAR-PACK-GOOGLE-STYLE-0014",
+          "SCAR-PROC-0108",
+          "SCAR-PROC-0159",
+          "SCAR-TEST-0006",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 4
+      },
+      "review_chat_templates": {
+        "total_checked": 2,
+        "conforming": 2,
+        "violations": 0
+      }
+    }
   }
 ]
