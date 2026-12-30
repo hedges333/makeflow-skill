@@ -163,6 +163,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-785: Add deterministic Target 15 stack detector (lib/stack_detect.py, scripts/detect_stack.py, detect-stack) with directory collapsing and advisory Scar Pack suggestions.
 - GH-830: Add centralized zero-LLM documentation reference freshness tracker (lib/doc_refs, scripts/doc_refs.py, .workflow/doc_references.json, SQLite store, standards revision tracking, and docs).
 - GH-787: Add Layer 2 frameworks guide registry, SCAR-FW ontology and query isolation, Target 15 framework_manuals wiring, docs/frameworks.md, and reusable contract test helpers.
+- GH-784: Add make cancel workflow target, terminal CANCELED ticket status, PreToolUse human confirmation guard, governance registry parity, docs, and 19 hermetic tests.
 
 ### Changed
 

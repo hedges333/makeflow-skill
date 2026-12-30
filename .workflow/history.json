@@ -25039,5 +25039,85 @@
         "violations": 1
       }
     }
+  },
+  {
+    "id": "GH-784",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/784",
+    "title": "Add make cancel target and CANCELED lifecycle",
+    "request": "Add make cancel target to cleanly close abandoned or Epic-converted tickets with human confirmation and non-destructive Git handling",
+    "branch": "feat/784-make-cancel-target",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-30T01:00:00Z",
+    "completed_at": "2026-12-30T02:35:51Z",
+    "commit_sha": "5095bb457b7040889cc2db25153213ac082d5299",
+    "pr_number": 852,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/852",
+    "closes_issue": true,
+    "tests_added": 19,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 6,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0023",
+          "SCAR-DOC-0021",
+          "SCAR-INV-0003",
+          "SCAR-LANG-PYTHON-SYS-0006"
+        ],
+        "returned_not_cited": [
+          "SCAR-ARCH-0006",
+          "SCAR-ARCH-0012",
+          "SCAR-ARCH-0022",
+          "SCAR-ASYNC-0013",
+          "SCAR-ASYNC-0019",
+          "SCAR-DB-0005",
+          "SCAR-GENUI-0003",
+          "SCAR-SCHEMA-0005",
+          "SCAR-SEC-0002",
+          "SCAR-STORAGE-0002",
+          "SCAR-STORAGE-0006"
+        ],
+        "cited_not_returned": [
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-ASYNC-0001",
+          "SCAR-ASYNC-0010",
+          "SCAR-DOC-0016",
+          "SCAR-GIT-0025",
+          "SCAR-GIT-0031",
+          "SCAR-LANG-PYTHON-ASYNC-0003",
+          "SCAR-LANG-PYTHON-REGEX-0001",
+          "SCAR-PROC-0102",
+          "SCAR-PROC-0106",
+          "SCAR-PROC-0108",
+          "SCAR-PROC-0159",
+          "SCAR-STATE-0012",
+          "SCAR-STATE-0021",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0012",
+          "SCAR-TEST-0045",
+          "SCAR-TOOL-0013",
+          "SCAR-TOOL-0016"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 1,
+        "conforming": 1,
+        "violations": 0
+      }
+    }
   }
 ]
