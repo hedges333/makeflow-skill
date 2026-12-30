@@ -25,7 +25,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/concurrency_gate.py`](lib/concurrency_gate.md) | Host-wide atomic directory resource pools and CPU affinity detection (GH-633). |
 | [`lib/config/__init__.py`](lib/config/__init__.md) | Shared configuration, plugin root detection, and Memento state resolution package (GH-169, GH-317). |
 | [`lib/config/agent_paths.py`](lib/config/agent_paths.md) | Canonical cross-agent plugin data, configuration, and scar path registry (GH-117, GH-304, GH-480). |
-| [`lib/config/defaults.py`](lib/config/defaults.md) | Default workflow configuration constants, Make env sanitizer, and model tier mapping (GH-169, GH-317). |
+| [`lib/config/defaults.py`](lib/config/defaults.md) | Default workflow configuration constants and Make env sanitizer (GH-169, GH-317). |
 | [`lib/config/loader.py`](lib/config/loader.md) | Cascaded workflow configuration loader with injectable PathContext and env (GH-317). |
 | [`lib/config/normalizers.py`](lib/config/normalizers.md) | Pure workflow configuration normalizers, parsers, and env override helpers (GH-317). |
 | [`lib/config/paths.py`](lib/config/paths.md) | Plugin root, workspace, Memento state directory, and scar path resolvers (GH-317). |

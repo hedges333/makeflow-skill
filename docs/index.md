@@ -5,7 +5,7 @@ This directory organizes Makeflow documentation as a progressive disclosure tree
 ## User Guides
 
 - [Usage Guide](usage.md): Start local or GitHub tickets, run the 14-target DAG, and use Pure Git Mode. Also covers pause gates, built-in checks, and history ledgers.
-- [Configuration and Custom Models](configuration.md): Configure cascaded JSON files, four worker roles, Antigravity model tiers, and `/effort` inheritance. Also covers environment overrides, peer reviews, and session parking.
+- [Configuration and Custom Models](configuration.md): Configure cascaded JSON files, four worker roles, subagent models, and `/effort` inheritance. Also covers environment overrides, peer reviews, and session parking.
 - [Multi-Agent Setup and Enforcement](multi-agent.md): Setup instructions for Google Antigravity, Claude Code, OpenAI Codex, Cursor, GitHub Copilot, ChatGPT, and OpenCode.
 - [OpenCode Setup and Operations Guide](opencode.md): Dedicated OpenCode guide for global or project-local installation, ESM plugin hooks, MCP configuration, subagents, and clean uninstallation.
 - [Polyglot Support](polyglot.md): Detection markers, test runners, smoke test templates, and linters for all supported polyglot stacks.

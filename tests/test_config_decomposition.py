@@ -44,7 +44,6 @@ class TestConfigSubpackageStructure(unittest.TestCase):
         "SCARS_QUERY_LIMIT_ENV_VAR": defaults.SCARS_QUERY_LIMIT_ENV_VAR,
         "SCARS_INCLUDE_DORMANT_ENV_VAR": defaults.SCARS_INCLUDE_DORMANT_ENV_VAR,
         "sanitize_make_subprocess_env": defaults.sanitize_make_subprocess_env,
-        "map_to_agy_tier": defaults.map_to_agy_tier,
         "deep_merge": normalizers.deep_merge,
         "_normalize_workers_config": normalizers._normalize_workers_config,
         "_normalize_ci_config": normalizers._normalize_ci_config,
@@ -72,6 +71,12 @@ class TestConfigSubpackageStructure(unittest.TestCase):
     for name, expected_obj in expected_identity.items():
       with self.subTest(symbol=name):
         self.assertIs(getattr(cfg, name), expected_obj)
+    self.assertFalse(hasattr(cfg, "map_to_agy_tier"))
+    self.assertFalse(hasattr(defaults, "map_to_agy_tier"))
+    self.assertNotIn("map_to_agy_tier", cfg.__all__)
+    import mcp.server as mcp_server
+
+    self.assertFalse(hasattr(mcp_server, "map_to_agy_tier"))
 
   def test_relocated_agent_paths_and_scar_locations_under_lib_config(self) -> None:
     """agent_paths and scar_locations live directly inside lib/config/."""

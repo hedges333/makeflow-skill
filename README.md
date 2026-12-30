@@ -116,7 +116,7 @@ Browse the full documentation tree in [`docs/`](docs/index.md):
 | :--- | :--- |
 | [Documentation Index](docs/index.md) | Reading map across user guides, maintainer guides, and generated API docs. |
 | [Usage Guide](docs/usage.md) | Starting tickets (Chat/Local, GitHub, Backlog), 14-target DAG, Pure Git Mode, six pause gates, test isolation, and Target 90 history ledger. |
-| [Configuration and Models](docs/configuration.md) | Config cascade, full JSON schema, all four worker roles, Antigravity model tiers and `/effort` inheritance, environment variables, peer reviews, and session parking. |
+| [Configuration and Models](docs/configuration.md) | Config cascade, full JSON schema, all four worker roles, subagent models and `/effort` inheritance, environment variables, peer reviews, and session parking. |
 | [Multi-Agent Setup](docs/multi-agent.md) | Native enforcement and installation for Antigravity ([`./hooks.json`](./hooks.json)), Claude Code, OpenAI Codex, Cursor, Copilot, ChatGPT, and OpenCode. |
 | [OpenCode Setup Guide](docs/opencode.md) | Native OpenCode installer, ESM plugin bridge, MCP config, four subagents, troubleshooting, and clean uninstall. |
 | [Polyglot Support](docs/polyglot.md) | Language detection, test runners, smoke test templates, and linters across all supported stacks. |

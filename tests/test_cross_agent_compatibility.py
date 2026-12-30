@@ -395,8 +395,10 @@ def _collect_compatibility_errors():
         ), f"{cfg_template_rel} role '{role}' must default to {expected_spec}, got '{role_values}'"
       with open(cfg_template, encoding="utf-8") as f:
         cfg_raw = f.read()
-      if "inherit" not in cfg_raw or "flash_lite" not in cfg_raw or "pro" not in cfg_raw:
-        errors.append(f"{cfg_template_rel} must document valid Antigravity model tiers (inherit, flash_lite, flash, pro)")
+      if "inherit" not in cfg_raw or "verbatim" not in cfg_raw.lower():
+        errors.append(f"{cfg_template_rel} must document 'inherit' default and verbatim model pass-through")
+      if "agyModelTiers" in cfg_raw or "flash_lite" in cfg_raw:
+        errors.append(f"{cfg_template_rel} must not reference deprecated agyModelTiers or flash_lite tier mapping")
       print(f"✔ Workflow configuration template ({cfg_template_rel}) valid.")
     except Exception as e:
       errors.append(f"Invalid {cfg_template_rel}: {e}")
@@ -441,8 +443,10 @@ def _collect_compatibility_errors():
     for removed_role in ("synthetic-scar-importer", "socratic-probe-writer"):
       if removed_role in r13_text:
         errors.append(f"{ref_13_rel} must not document removed worker role '{removed_role}'")
-    if "inherit" not in r13_text or "flash_lite" not in r13_text or "flash" not in r13_text or "pro" not in r13_text:
-      errors.append(f"{ref_13_rel} must document all four Antigravity tier enums")
+    if "inherit" not in r13_text or "verbatim" not in r13_text.lower():
+      errors.append(f"{ref_13_rel} must document 'inherit' default and verbatim workers.<role>.model pass-through")
+    if "agyModelTiers" in r13_text or "map_to_agy_tier" in r13_text:
+      errors.append(f"{ref_13_rel} must not reference deprecated agyModelTiers or map_to_agy_tier")
     if "reasoning effort" not in r13_text.lower() and "/effort" not in r13_text:
       errors.append(f"{ref_13_rel} must document reasoning effort (/effort) inheritance")
     if not any("references/13_" in e for e in errors):
@@ -457,6 +461,10 @@ def _collect_compatibility_errors():
       r08_text = f.read()
     if "Default tier: flash" in r08_text or "Default tier: pro" in r08_text:
       errors.append(f"{ref_08_rel} must default all subagents to inherit")
+    if "subagent tier default" in r08_text.lower():
+      errors.append(f"{ref_08_rel} must not reference legacy 'subagent tier default' phrasing")
+    if "model tiers" in r08_text.lower():
+      errors.append(f"{ref_08_rel} must not reference legacy 'model tiers' phrasing")
     if "socratic" not in r08_text.lower() or "delegation protocol" not in r08_text.lower():
       errors.append(f"{ref_08_rel} must document Socratic Subagent Delegation Protocol")
     for role_name in ("archaeology-worker", "tdd-worker", "adversarial-critic", "triage-worker"):
@@ -844,6 +852,10 @@ def _collect_compatibility_errors():
       errors.append(f"{ref_07_rel} must document reactive wakeup protocol for Target 70")
     if "maxwaitseconds" not in r07_text.lower() and "single-probe" not in r07_text.lower():
       errors.append(f"{ref_07_rel} must document single-probe non-blocking query option")
+    if "`workers[\"triage-worker\"].model` (default `\"inherit\"`)" not in r07_text:
+      errors.append(f"{ref_07_rel} must document workers[\"triage-worker\"].model default inherit")
+    if "agyModelTiers" in r07_text:
+      errors.append(f"{ref_07_rel} must not reference deprecated agyModelTiers")
 
   ref_04_review_rel = "skills/makeflow/references/04_six_pillars_adversarial_review.md"
   ref_04_review = repo_path(ref_04_review_rel)
@@ -859,6 +871,12 @@ def _collect_compatibility_errors():
       errors.append(f"{ref_04_review_rel} must document the Progressive Three-Tier Critic Hierarchy")
     if "tier 3" not in r04_rev_text.lower() or "tier 2" not in r04_rev_text.lower() or "tier 1" not in r04_rev_text.lower():
       errors.append(f"{ref_04_review_rel} must document Tier 1, Tier 2, and Tier 3 execution mechanisms")
+    if 'Model: "pro"' in r04_rev_text:
+      errors.append(f"{ref_04_review_rel} must not hardcode Model: \"pro\" for critic dispatch")
+    if '`workers["adversarial-critic"].model`' not in r04_rev_text:
+      errors.append(f"{ref_04_review_rel} must reference workers[\"adversarial-critic\"].model for critic dispatch")
+    if "model tiers" in r04_rev_text.lower():
+      errors.append(f"{ref_04_review_rel} must not reference legacy 'model tiers' phrasing")
     if "scar-proc-0051" not in r04_rev_text.lower() and "degradation" not in r04_rev_text.lower():
       errors.append(f"{ref_04_review_rel} must document Dynamic Degradation Fallback (SCAR-PROC-0051)")
     if "scar-proc-0114" not in r04_rev_text.lower() and "read-before-define" not in r04_rev_text.lower():
@@ -942,14 +960,16 @@ def _collect_compatibility_errors():
       )
     else:
       print(f"✔ {skill_rel} is platform-neutral (no <brain> references).")
-    if "`agyModelTiers[\"archaeology-worker\"]` (default `inherit`)" not in s_text:
-      errors.append(f"{skill_rel} Target 15 must document 'archaeology-worker' default inherit")
-    if "`agyModelTiers[\"tdd-worker\"]` (default `inherit`)" not in s_text:
-      errors.append(f"{skill_rel} Target 30 must document 'tdd-worker' default inherit")
-    if "`agyModelTiers[\"adversarial-critic\"]` (default `inherit`)" not in s_text:
-      errors.append(f"{skill_rel} Target 40 must document 'adversarial-critic' default inherit")
-    if "`agyModelTiers[\"triage-worker\"]` (default `inherit`)" not in s_text:
-      errors.append(f"{skill_rel} Target 70 must document 'triage-worker' default inherit")
+    if "`workers[\"archaeology-worker\"].model` (default `\"inherit\"`)" not in s_text:
+      errors.append(f"{skill_rel} Target 15 must document workers[\"archaeology-worker\"].model default inherit")
+    if "`workers[\"tdd-worker\"].model` (default `\"inherit\"`)" not in s_text:
+      errors.append(f"{skill_rel} Target 30 must document workers[\"tdd-worker\"].model default inherit")
+    if "`workers[\"adversarial-critic\"].model` (default `\"inherit\"`)" not in s_text:
+      errors.append(f"{skill_rel} Target 40 must document workers[\"adversarial-critic\"].model default inherit")
+    if "`workers[\"triage-worker\"].model` (default `\"inherit\"`)" not in s_text:
+      errors.append(f"{skill_rel} Target 70 must document workers[\"triage-worker\"].model default inherit")
+    if "agyModelTiers" in s_text:
+      errors.append(f"{skill_rel} must not reference deprecated agyModelTiers")
     if "workers" not in s_text or "supervisor" not in s_text or "/compact" not in s_text:
       errors.append(
           f"{skill_rel} must document configurable 'workers' modes ('supervisor'/'subagent') and '/compact' guidance before Target 40"
@@ -1057,8 +1077,10 @@ def _collect_compatibility_errors():
       errors.append(f"{cfg_doc_rel} must explain tdd-worker purpose (TDD, red-green-refactor)")
     if "reasoning effort" not in cfg_text.lower() and "/effort" not in cfg_text:
       errors.append(f"{cfg_doc_rel} must document reasoning effort inheritance for 'inherit'")
-    if "flash_lite" not in cfg_text or "flash" not in cfg_text or "pro" not in cfg_text:
-      errors.append(f"{cfg_doc_rel} must document Antigravity valid enum tiers (inherit, flash_lite, flash, pro)")
+    if "verbatim" not in cfg_text.lower() or "inherit" not in cfg_text:
+      errors.append(f"{cfg_doc_rel} must document verbatim workers.<role>.model pass-through and 'inherit' default")
+    if "agyModelTiers" in cfg_text or "map_to_agy_tier" in cfg_text:
+      errors.append(f"{cfg_doc_rel} must not reference deprecated agyModelTiers or map_to_agy_tier")
 
   # 15. Pre-flight Static Check Integration in Makefile and scripts (SCAR-TEST-0010)
   makefile_rel = "Makefile"

@@ -1657,10 +1657,7 @@ class TestPathContextBoundary(unittest.TestCase):
         )
         self.assertEqual(resolved_defaults["workers"], expected_defaults)
         self.assertNotIn("models", resolved_defaults)
-        self.assertEqual(
-            resolved_defaults["agyModelTiers"],
-            {role: "inherit" for role in expected_defaults},
-        )
+        self.assertNotIn("agyModelTiers", resolved_defaults)
 
       # Malformed workers config falls back deterministically without mutating defaults
       before_snapshot = copy.deepcopy(DEFAULT_WORKFLOW_CONFIG["workers"])
@@ -1670,7 +1667,7 @@ class TestPathContextBoundary(unittest.TestCase):
           "adversarial-critic": {"mode": "bogus", "model": "   "},
           "tdd-worker": {"mode": "invalid_mode", "model": ""},
           "archaeology-worker": "not-a-dict",
-          "triage-worker": {"mode": "SUBAGENT", "model": " pro "},
+          "triage-worker": {"mode": "SUBAGENT", "model": " Gemini Hydrogen (High) "},
       })
       self.assertEqual(
           malformed["adversarial-critic"],
@@ -1682,16 +1679,32 @@ class TestPathContextBoundary(unittest.TestCase):
       )
       self.assertEqual(malformed["archaeology-worker"], {"mode": "supervisor"})
       self.assertEqual(
-          malformed["triage-worker"], {"mode": "subagent", "model": "pro"}
+          malformed["triage-worker"],
+          {"mode": "subagent", "model": "Gemini Hydrogen (High)"},
       )
       self.assertEqual(DEFAULT_WORKFLOW_CONFIG["workers"], before_snapshot)
 
-      # Partial workspace override preserves unspecified roles and computes agyModelTiers
+      # Partial workspace override preserves unspecified roles and passes models verbatim without agyModelTiers
       local_cfg_path = os.path.join(fs["workspace"], ".workflow", "config.json")
       os.makedirs(os.path.dirname(local_cfg_path), exist_ok=True)
       with open(local_cfg_path, "w", encoding="utf-8") as fh:
         json.dump(
-            {"workers": {"tdd-worker": {"mode": "subagent", "model": "pro"}}},
+            {
+                "workers": {
+                    "tdd-worker": {
+                        "mode": "subagent",
+                        "model": "Gemini Hydrogen (High)",
+                    },
+                    "archaeology-worker": {
+                        "mode": "subagent",
+                        "model": "Gemini Neon (Low)",
+                    },
+                    "triage-worker": {
+                        "mode": "subagent",
+                        "model": "Gemini Carbon (Medium)",
+                    },
+                }
+            },
             fh,
         )
       with mock.patch.dict(os.environ, _isolated_env(fs["home"]), clear=True):
@@ -1703,38 +1716,44 @@ class TestPathContextBoundary(unittest.TestCase):
         )
       for cfg in (merged_mcp, merged_hook):
         self.assertEqual(
-            cfg["workers"]["tdd-worker"], {"mode": "subagent", "model": "pro"}
+            cfg["workers"]["tdd-worker"],
+            {"mode": "subagent", "model": "Gemini Hydrogen (High)"},
         )
         self.assertEqual(
             cfg["workers"]["adversarial-critic"],
             {"mode": "subagent", "model": "inherit"},
         )
         self.assertEqual(
-            cfg["workers"]["archaeology-worker"], {"mode": "supervisor"}
+            cfg["workers"]["archaeology-worker"],
+            {"mode": "subagent", "model": "Gemini Neon (Low)"},
         )
-      self.assertEqual(merged_mcp["agyModelTiers"]["tdd-worker"], "pro")
-      self.assertEqual(merged_mcp["agyModelTiers"]["adversarial-critic"], "inherit")
+        self.assertEqual(
+            cfg["workers"]["triage-worker"],
+            {"mode": "subagent", "model": "Gemini Carbon (Medium)"},
+        )
+        self.assertNotIn("agyModelTiers", cfg)
 
       # Legacy removed internal scar roles in user configs are ignored cleanly
       legacy_cfg = _normalize_workers_config({
-          "synthetic-scar-importer": {"mode": "subagent", "model": "flash"},
-          "socratic-probe-writer": {"mode": "subagent", "model": "pro"},
-          "tdd-worker": {"mode": "subagent", "model": "flash"},
+          "synthetic-scar-importer": {"mode": "subagent", "model": "Gemini Neon (Low)"},
+          "socratic-probe-writer": {"mode": "subagent", "model": "Gemini Hydrogen (High)"},
+          "tdd-worker": {"mode": "subagent", "model": "Orchestrator (Neon)"},
       })
       self.assertNotIn("synthetic-scar-importer", legacy_cfg)
       self.assertNotIn("socratic-probe-writer", legacy_cfg)
       self.assertEqual(
-          legacy_cfg["tdd-worker"], {"mode": "subagent", "model": "flash"}
+          legacy_cfg["tdd-worker"],
+          {"mode": "subagent", "model": "Orchestrator (Neon)"},
       )
 
-      # Environment variable overrides for *_MODE and *_MODEL
+      # Environment variable overrides for *_MODE and *_MODEL pass verbatim
       env_with_overrides = _isolated_env(
           fs["home"],
           {
               "MAKEFILE_WORKFLOW_CRITIC_MODE": "supervisor",
-              "MAKEFILE_WORKFLOW_CRITIC_MODEL": "pro",
+              "MAKEFILE_WORKFLOW_CRITIC_MODEL": "Gemini Hydrogen (High)",
               "MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODE": "subagent",
-              "MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODEL": "flash",
+              "MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODEL": "Orchestrator (Neon)",
               "MAKEFILE_WORKFLOW_TRIAGE_MODE": "invalid_ignored",
           },
       )
@@ -1748,26 +1767,32 @@ class TestPathContextBoundary(unittest.TestCase):
       for cfg in (env_mcp, env_hook):
         self.assertEqual(
             cfg["workers"]["adversarial-critic"],
-            {"mode": "supervisor", "model": "pro"},
+            {"mode": "supervisor", "model": "Gemini Hydrogen (High)"},
         )
         self.assertEqual(
             cfg["workers"]["archaeology-worker"],
-            {"mode": "subagent", "model": "flash"},
+            {"mode": "subagent", "model": "Orchestrator (Neon)"},
         )
-        self.assertEqual(cfg["workers"]["triage-worker"], {"mode": "supervisor"})
+        self.assertEqual(
+            cfg["workers"]["triage-worker"],
+            {"mode": "subagent", "model": "Gemini Carbon (Medium)"},
+        )
+        self.assertNotIn("agyModelTiers", cfg)
       self.assertIn("MAKEFILE_WORKFLOW_CRITIC_MODE=supervisor", env_mcp["envOverrides"])
-      self.assertIn("MAKEFILE_WORKFLOW_CRITIC_MODEL=pro", env_mcp["envOverrides"])
+      self.assertIn(
+          "MAKEFILE_WORKFLOW_CRITIC_MODEL=Gemini Hydrogen (High)",
+          env_mcp["envOverrides"],
+      )
       self.assertIn(
           "MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODE=subagent", env_mcp["envOverrides"]
       )
       self.assertIn(
-          "MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODEL=flash", env_mcp["envOverrides"]
+          "MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODEL=Orchestrator (Neon)",
+          env_mcp["envOverrides"],
       )
       self.assertFalse(
           any(item.startswith("MAKEFILE_WORKFLOW_TRIAGE_MODE=") for item in env_mcp["envOverrides"])
       )
-      self.assertEqual(env_mcp["agyModelTiers"]["adversarial-critic"], "pro")
-      self.assertEqual(env_mcp["agyModelTiers"]["archaeology-worker"], "flash")
       self.assertIn("MAKEFILE_WORKFLOW_CRITIC_MODE", env_src)
       self.assertIn("MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODEL", env_src)
 

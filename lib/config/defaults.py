@@ -1,12 +1,11 @@
-"""Default workflow configuration constants, Make env sanitizer, and model tier mapping (GH-169, GH-317).
+"""Default workflow configuration constants and Make env sanitizer (GH-169, GH-317).
 
 Provides the anchored ``PLUGIN_ROOT`` constant, canonical workflow defaults,
-environment override tables, ``MAKEFLAGS`` sanitization, and Antigravity model
-tier classification with zero filesystem or environment mutation.
+environment override tables, and ``MAKEFLAGS`` sanitization with zero
+filesystem or environment mutation.
 """
 
 import os
-import re
 from typing import Dict, Mapping, Optional
 
 PLUGIN_ROOT = os.path.dirname(
@@ -420,34 +419,3 @@ def sanitize_make_subprocess_env(
   for key in _SANITIZED_MAKE_ENV_VARS:
     env.pop(key, None)
   return env
-
-
-def map_to_agy_tier(model_value):
-  """Maps a concrete model identifier to an Antigravity subagent tier.
-
-  Args:
-    model_value: Model tier or concrete model ID string.
-
-  Returns:
-    One of ``"inherit"``, ``"flash_lite"``, ``"flash"``, or ``"pro"``.
-  """
-  if not model_value:
-    return "inherit"
-  val = str(model_value).strip().lower()
-  if val in {"inherit", "flash_lite", "flash", "pro"}:
-    return val
-  tokens = set(re.split(r"[-_./\s]+", val))
-  if (
-      "flash-lite" in val
-      or "flash_lite" in val
-      or any(tok in tokens for tok in ("lite", "haiku", "mini", "nano"))
-  ):
-    return "flash_lite"
-  if any(
-      tok in tokens or tok in val
-      for tok in ("pro", "argon", "opus", "high", "o1", "o3")
-  ):
-    return "pro"
-  if any(tok in tokens or tok in val for tok in ("flash", "fast", "low")):
-    return "flash"
-  return "inherit"

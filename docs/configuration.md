@@ -2,7 +2,7 @@
 
 [Back to Documentation Index](index.md)
 
-Makeflow separates user preferences from plugin code. `./agents/*.md` files omit hardcoded model names so each team controls its own worker modes, model tiers, CI waits, and database guards.
+Makeflow separates user preferences from plugin code. `./agents/*.md` files omit hardcoded model names so each team controls its own worker modes, worker models, CI waits, and database guards.
 
 ## Configuration Cascade Order
 
@@ -167,13 +167,11 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
 }
 ```
 
-### Antigravity Model Tiers and Reasoning Effort
+### Subagent Models and Reasoning Effort
 
-Subagent model tiers apply to Google Antigravity (`agy`). Other platforms run in a single chat session using the active model.
+Subagent model overrides apply to platforms that support `invoke_subagent` model selection, such as Google Antigravity (`agy`). Other platforms run in a single chat session using the active model.
 
-Antigravity `invoke_subagent` accepts four valid enum tiers: `inherit`, `flash_lite`, `flash`, and `pro`. When set to `inherit` (default for subagent dispatch), child subagents inherit both the active model and session reasoning effort (`/effort`) from the parent session. When set to `pro`, `flash`, or `flash_lite`, Antigravity uses fixed backend presets with standard effort.
-
-If you write concrete model names such as `gemini-4-argon-high` under `workers.<role>.model`, `workflow_get_config` maps them to Antigravity tiers under `agyModelTiers`.
+Makeflow passes each configured `workers.<role>.model` string through verbatim without rewriting or tier mapping. When unset, subagent dispatch defaults to `inherit`. When set to `inherit`, child subagents inherit both the active model and session reasoning effort (`/effort`) from the parent session. When set to an explicit model string such as `Gemini Hydrogen (High)`, Makeflow passes that exact string to the subagent runtime.
 
 ---
 

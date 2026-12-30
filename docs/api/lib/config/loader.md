@@ -130,11 +130,11 @@ Returns:
 
 #### `WorkflowConfigLoader.resolve_workflow_config(self) -> Dict[str, Any]`
 
-Resolves full cascaded workflow configuration including ``agyModelTiers``.
+Resolves full cascaded workflow configuration.
 
 Returns:
   Normalized workflow configuration dictionary including ``configSource``,
-  ``configSources``, ``envOverrides``, ``scars``, and ``agyModelTiers``.
+  ``configSources``, ``envOverrides``, and ``scars``.
 
 ## Functions
 
@@ -264,7 +264,7 @@ Args:
 
 Returns:
   Normalized workflow configuration dictionary including ``configSource``,
-  ``configSources``, ``envOverrides``, ``scars``, and ``agyModelTiers``.
+  ``configSources``, ``envOverrides``, and ``scars``.
 
 Raises:
   TypeError: If ``context`` is not ``None`` and not a ``PathContext``.

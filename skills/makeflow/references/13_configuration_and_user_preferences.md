@@ -301,20 +301,13 @@ Both `scripts/pre_tool_guard.py` and `workflow_safety_check` read the `database`
 3. If no custom list matches, the built-in `prod` and `production` guard remains active.
 4. When a repository uses databases whose live or test names are not clear from manifests or `.workflow/config.json`, the agent asks the user at Target 15 or Target 20.
 
-### Model Tiers in Antigravity (`agy`)
+### Subagent Models and Reasoning Effort
 
-Subagent model tiers are specific to Google Antigravity (`agy`). Other platforms run as single chat sessions using the active session model.
+Subagent model overrides apply to platforms that support `invoke_subagent` model selection, such as Google Antigravity (`agy`). Other platforms run as single chat sessions using the active session model.
 
-Antigravity `invoke_subagent` accepts four model tier names:
+Makeflow passes each configured `workers.<role>.model` string through verbatim without rewriting or tier mapping. When unset or blank, subagent dispatch defaults to `"inherit"`.
 
-- `inherit`: Uses the active model of the parent session and inherits the session reasoning effort (`/effort`).
-- `pro`: High-capacity reasoning models such as Gemini 4 Argon or Claude Opus.
-- `flash`: Fast workhorse models such as Gemini 3.8 Flash.
-- `flash_lite`: Lightweight low-cost models.
-
-When set to `inherit`, subagents inherit both the model and the chat session reasoning effort (`/effort`). When set to an abstract tier (`pro`, `flash`, `flash_lite`), Antigravity uses backend tier presets with standard effort.
-
-If you put a concrete model ID such as `gemini-4-argon-high` in `workers.<role>.model`, `workflow_get_config` normalizes it under `agyModelTiers`. Each role maps to `pro`, `flash`, `flash_lite`, or `inherit`.
+When set to `"inherit"`, child subagents inherit both the active model and the chat session reasoning effort (`/effort`) from the parent session. When set to an explicit model name (such as `Gemini Hydrogen (High)` or `Orchestrator (Neon)`), the runtime receives that exact string verbatim.
 
 ## 4. Agent File Shadowing in Antigravity
 
@@ -330,7 +323,7 @@ If you want custom prompt rules for `adversarial-critic`, create `~/.gemini/conf
 
 Interactive chat IDEs cannot switch models through subagent API calls.
 
-If `.workflow/config.json` specifies `workers` or 'inherit', bypass the model picker prompt. The workflow respects your pre-configured worker modes and model tiers without user interruption.
+If `.workflow/config.json` specifies `workers` or 'inherit', bypass the model picker prompt. The workflow respects your pre-configured worker modes and model settings without user interruption.
 
 When model selection is unconfigured, the agent prints reminders in chat at review boundaries:
 

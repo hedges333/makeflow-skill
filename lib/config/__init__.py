@@ -112,7 +112,6 @@ from lib.config.defaults import (
     _CI_FIELD_SPECS,
     _CI_STR_DEFAULTS,
     _SANITIZED_MAKE_ENV_VARS,
-    map_to_agy_tier,
     sanitize_make_subprocess_env,
 )
 from lib.config.loader import (
@@ -306,7 +305,6 @@ __all__ = [
     "load_notifications_config",
     "load_output_limit_mode",
     "load_schedule_poll_mode",
-    "map_to_agy_tier",
     "resolve_path_context",
     "resolve_state_dir",
     "resolve_workflow_config",

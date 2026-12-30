@@ -4,11 +4,11 @@
 
 [Back to API Reference](../../index.md)
 
-Default workflow configuration constants, Make env sanitizer, and model tier mapping (GH-169, GH-317).
+Default workflow configuration constants and Make env sanitizer (GH-169, GH-317).
 
 Provides the anchored ``PLUGIN_ROOT`` constant, canonical workflow defaults,
-environment override tables, ``MAKEFLAGS`` sanitization, and Antigravity model
-tier classification with zero filesystem or environment mutation.
+environment override tables, and ``MAKEFLAGS`` sanitization with zero
+filesystem or environment mutation.
 
 ## Functions
 
@@ -26,13 +26,3 @@ Args:
 
 Returns:
   Fresh dictionary containing all other environment entries unchanged.
-
-### `map_to_agy_tier(model_value)`
-
-Maps a concrete model identifier to an Antigravity subagent tier.
-
-Args:
-  model_value: Model tier or concrete model ID string.
-
-Returns:
-  One of ``"inherit"``, ``"flash_lite"``, ``"flash"``, or ``"pro"``.

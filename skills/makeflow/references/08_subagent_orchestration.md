@@ -29,12 +29,12 @@ It never lowers the rigor or artifact standard required by the corresponding wor
 
 Four worker roles handle workflow phases:
 
-- `archaeology-worker` (Target 15): Scans languages, subprojects, sibling APIs, and existing tests with read-only tools. Default mode: `supervisor` (subagent tier default: `inherit`).
-- `tdd-worker` (Target 30): Writes failing tests first, writes minimal feature code, runs targeted loops, and verifies full active subproject regressions via `verify-regression`. Default mode: `supervisor` (subagent tier default: `inherit`).
+- `archaeology-worker` (Target 15): Scans languages, subprojects, sibling APIs, and existing tests with read-only tools. Default mode: `supervisor` (subagent model default: `inherit`).
+- `tdd-worker` (Target 30): Writes failing tests first, writes minimal feature code, runs targeted loops, and verifies full active subproject regressions via `verify-regression`. Default mode: `supervisor` (subagent model default: `inherit`).
 - `adversarial-critic` (Target 40): Audits the Git tree diff in an isolated read-only context without authoring bias (optional read-only hermetic tests only when `review.allowCriticHermeticTests: true`). Default mode: `subagent`, default model: `inherit`.
-- `triage-worker` (Target 70): Polls remote CI checks and review bot comments through 180 seconds of quiet time. Default mode: `supervisor` (subagent tier default: `inherit`).
+- `triage-worker` (Target 70): Polls remote CI checks and review bot comments through 180 seconds of quiet time. Default mode: `supervisor` (subagent model default: `inherit`).
 
-Read [13. Configuration and User Preferences](13_configuration_and_user_preferences.md) to override worker modes or model tiers per role.
+Read [13. Configuration and User Preferences](13_configuration_and_user_preferences.md) to override worker modes or models per role.
 
 When dispatching `adversarial-critic` at Target 40:
 1. If `.workflow/config.json` specifies `workers` or `"inherit"`, bypass the model picker prompt.

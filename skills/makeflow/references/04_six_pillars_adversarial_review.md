@@ -31,10 +31,10 @@ Handing an incumbent patch or speculative snippet to a review causes local polis
 The review invariant is universal across all agent runtimes. The execution mechanism adapts dynamically to the capabilities of the host environment:
 
 ### Tier 3: Dedicated Subagent (Antigravity Orchestrator)
-When running in an orchestrator that supports subagents, launch `adversarial-critic` with `Model: "pro"` (Asymmetric Cognitive Tiering).
+When running in an orchestrator that supports subagents, launch `adversarial-critic` with `workers["adversarial-critic"].model` (default `"inherit"`).
 - **Tool Permissions**: `agents/adversarial-critic.md` mounts `run_command` via `tools:` (prompt-restricted strictly to read-only Git commands: `git diff`, `git log`, `git status`). Mutating commands and file edits are strictly prohibited. If `.workflow/config.json` sets `review.allowCriticHermeticTests: true` without an automated `T30 -> T40` gate, the critic may run read-only hermetic unit tests.
 - **Tool Restrictions**: `write_file`, `edit_file`, and subagent creation tools remain unmounted.
-- **Cognitive Tiering**: Always assign high-capacity reasoning compute (`Model: "pro"`) so the critic catches subtle concurrency and logic defects.
+- **Model Selection**: Pass `workers["adversarial-critic"].model` verbatim (default `"inherit"`). The critic inherits the active model and `/effort`, or uses your configured review model.
 
 #### The Six Subagent Invariants:
 1. **Sequential Read-Before-Define Barrier (`SCAR-PROC-0114`)**:
@@ -58,7 +58,7 @@ When running in an orchestrator that supports subagents, launch `adversarial-cri
    When launching `adversarial-critic`, the supervisor must explicitly pass `skills/makeflow/references/04_six_pillars_adversarial_review.md` in the dispatch prompt. Omitting this explicit path leads to shallow prompts and superficial reviews. When active matching Scar Packs provide `critic_rubric.md`, pass each active pack's resolved `critic_rubric.md` path verbatim alongside `04_six_pillars_adversarial_review.md`. Never pass `critic_rubric.md` for skipped or inactive packs. When `30_regression_receipt.json` carries `packCompliance`, `40_critic_review.md` renders a `## Pack Compliance Audit` section disclosing active packs, skipped packs with reasons, per-language coverage levels, advisory pack diagnostics, and validated waivers. When advisory packs emit warnings or crashes, `verify-regression` writes `.workflow/state/30_advisory_pack_report.md` and seals `advisoryReportSha256` inside `30_regression_receipt.json`. Copy `.workflow/state/30_advisory_pack_report.md` verbatim to `<brain>/advisory_pack_report.md` when `review.mirrorArtifact` is `true` and summarize every item in chat. Demote `<brain>/advisory_pack_report.md` with a tombstone when entering Target 50 or finishing the ticket.
 
 ### Tier 2: Ephemeral Generic Subagent (Baseline Multi-Agent Runtimes)
-If the runtime supports subagents but lacks specialized agent definitions, launch a generic read-only worker (`Role: "Adversarial Code Reviewer"`, `TypeName: "research"`, `Model: "pro"`). Package the full Six Pillars rubric and the `$APPROVED_TREE` hash directly inside the task prompt.
+If the runtime supports subagents without specialized agent definitions, launch a generic read-only worker (`Role: "Adversarial Code Reviewer"`, `TypeName: "research"`). Set `Model` to `workers["adversarial-critic"].model` (default `"inherit"`). Package the full Six Pillars rubric and the `$APPROVED_TREE` hash inside the task prompt.
 
 ### Tier 1: In-Session Role Switch (Single-Agent CLI Runtimes)
 In single-agent environments without subagent tools (such as Claude Code or basic CLIs), execute an In-Session Role Switch:
@@ -91,7 +91,7 @@ Verify that `.workflow/state/30_regression_receipt.json` matches `.workflow/stat
 If upstream `origin/main` introduces merge conflicts at Target 40 or Target 45 (`SCAR-GIT-0020`), stop without altering Git state (`SCAR-GIT-0025`) and apply `06_clean_commit_and_pr.md` Section 1. Inspect the upstream commit summary and conflicting hunks, classify trivial/mechanical versus complex/semantic complexity, and report trade-offs. For complex conflicts, prompt the operator whether to approve a conflict-resolution plan or revise `.workflow/state/20_plan.md` at Target 20 before dispatching `tdd-worker`. After operator-approved conflict resolution, run `verify-regression`, re-lock `.workflow/state/approved_tree.txt` (`SCAR-GIT-0023`), run `make test-static`, and run a fresh Target 40 `adversarial-critic` re-audit (`SCAR-PROC-0105`).
 
 ### 3.2 Model Picker Configuration Bypass and Interactive Turn Pause (GH-81)
-If `.workflow/config.json` specifies `workers` or `"inherit"`, bypass the model picker prompt. The workflow honors configured worker modes and model tiers automatically.
+If `.workflow/config.json` specifies `workers` or `"inherit"`, bypass the model picker prompt. The workflow honors configured worker modes and model settings automatically.
 Before dispatching `adversarial-critic` in `"subagent"` mode on long sessions, recommend running `/compact` or opening a fresh session at Target 00 (`read-init-d`) so prompt cache expiry stays cheap.
 When model selection is unconfigured in interactive IDE environments, prompt the human user to switch to a deep-reasoning model.
 Stop tool calls (`tool_calls: []`) to pause the turn before critic dispatch. Never dispatch `adversarial-critic` in the same turn as the model picker prompt.
