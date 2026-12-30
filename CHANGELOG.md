@@ -164,6 +164,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-830: Add centralized zero-LLM documentation reference freshness tracker (lib/doc_refs, scripts/doc_refs.py, .workflow/doc_references.json, SQLite store, standards revision tracking, and docs).
 - GH-787: Add Layer 2 frameworks guide registry, SCAR-FW ontology and query isolation, Target 15 framework_manuals wiring, docs/frameworks.md, and reusable contract test helpers.
 - GH-784: Add make cancel workflow target, terminal CANCELED ticket status, PreToolUse human confirmation guard, governance registry parity, docs, and 19 hermetic tests.
+- GH-788: Add Layer 2 React guide, react-dom detection, docs/frameworks.md entry, 35 MIT-sourced SCAR-FW-REACT-* scars, rebuilt SQLite registry, and contract tests.
 
 ### Changed
 
