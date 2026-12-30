@@ -165,6 +165,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-787: Add Layer 2 frameworks guide registry, SCAR-FW ontology and query isolation, Target 15 framework_manuals wiring, docs/frameworks.md, and reusable contract test helpers.
 - GH-784: Add make cancel workflow target, terminal CANCELED ticket status, PreToolUse human confirmation guard, governance registry parity, docs, and 19 hermetic tests.
 - GH-788: Add Layer 2 React guide, react-dom detection, docs/frameworks.md entry, 35 MIT-sourced SCAR-FW-REACT-* scars, rebuilt SQLite registry, and contract tests.
+- GH-859: Add secret-safe MCP server detection to detect-stack across nine project config paths and opt-in --include-user-mcp-config for application_mcp Scar Pack matching.
 
 ### Changed
 
