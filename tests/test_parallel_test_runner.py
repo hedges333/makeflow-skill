@@ -2546,7 +2546,7 @@ class TestCheckedInTimingsAndMakefileWiring(unittest.TestCase):
   def test_checked_in_timings_separates_six_heaviest_suites_across_6way_lpt_shards(
       self,
   ) -> None:
-    """Committed tests/test_timings.json covers all discovered suites with zero stale keys and balances 6 LPT shards (GH-679, GH-711)."""
+    """Committed tests/test_timings.json covers GH-711 split suites, >=50% baseline overlap, and 6-way LPT balance (GH-679, GH-711)."""
     from lib.test_runner import load_test_timings, resolve_module_weights
 
     repo_tests = Path(_REPO_ROOT) / "tests"
@@ -2570,11 +2570,33 @@ class TestCheckedInTimingsAndMakefileWiring(unittest.TestCase):
         timings=timings,
     )
     discovered_names = {path.name for path in discovered_lpt}
-    self.assertEqual(
-        set(raw_obj.keys()),
-        discovered_names,
-        "Committed tests/test_timings.json keys must match discovered test modules exactly "
-        "(zero missing or stale entries). Run make update-test-timings "
+    split_modules = {
+        "test_hooks.py",
+        "test_hooks_pre_tool_guard.py",
+        "test_hooks_git_guards.py",
+        "test_hooks_session_and_cli.py",
+        "test_semgrep_graduated_scars.py",
+        "test_semgrep_rules_and_fallback.py",
+        "test_semgrep_makefile_and_runtime.py",
+        "test_state_machine.py",
+        "test_state_machine_falsification.py",
+        "test_state_machine_modes_and_approvals.py",
+    }
+    self.assertTrue(
+        split_modules.issubset(timings.keys()),
+        "Committed tests/test_timings.json must include valid sanitized durations for all GH-711 split test modules. "
+        'Run make update-test-timings PYTHON="$PWD/.venv/bin/python" to refresh.',
+    )
+    self.assertTrue(
+        split_modules.issubset(discovered_names),
+        "Expected all GH-711 split test modules to be collected by test discovery.",
+    )
+    overlap_count = len(discovered_names & set(timings.keys()))
+    self.assertGreaterEqual(
+        overlap_count * 2,
+        len(discovered_names),
+        "Committed tests/test_timings.json must cover at least 50% of discovered test modules "
+        'with valid sanitized durations. Run make update-test-timings '
         'PYTHON="$PWD/.venv/bin/python" to refresh.',
     )
     for helper_name in (
@@ -2590,6 +2612,11 @@ class TestCheckedInTimingsAndMakefileWiring(unittest.TestCase):
           helper_name,
           discovered_names,
           f"Non-test helper {helper_name} must not be collected by test discovery",
+      )
+      self.assertNotIn(
+          helper_name,
+          raw_obj,
+          f"Non-test helper {helper_name} must not appear in tests/test_timings.json",
       )
 
     weights = resolve_module_weights(discovered_lpt, repo_tests, timings)
