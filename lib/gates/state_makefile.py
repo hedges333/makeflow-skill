@@ -149,6 +149,9 @@ def generate_state_makefile(repo_root: str) -> str:
   semgrep_script = shlex.quote(
       os.path.abspath(os.path.join(_SCRIPTS_DIR, "semgrep_check.py"))
   ).replace("$", "$$")
+  detect_stack_script = shlex.quote(
+      os.path.abspath(os.path.join(_SCRIPTS_DIR, "detect_stack.py"))
+  ).replace("$", "$$")
   quoted_root = shlex.quote(abs_root).replace("$", "$$")
   phony = (
       "read-init-d ticket-assigned archaeology-verified approved-plan "
@@ -158,7 +161,7 @@ def generate_state_makefile(repo_root: str) -> str:
       "check-intake release-intake sync-plan check-plan check-report check-approved-tree check-commit-msg "
       "check-post-commit check-main-sync prepare-sync complete-sync rebuild-artifacts relock-artifacts relock-nbo-remediation "
       "arm-autopilot disarm-autopilot verify-regression check-regression verify-trial-merge "
-      "repo-tree git-ancestry promote-review park-session resume-parked "
+      "repo-tree detect-stack git-ancestry promote-review park-session resume-parked "
       "witness-red verify-green verify-citation ast-lint semgrep-check pack-gates test-static"
   )
   recipes = _workflow_target_recipes(gates_script, quoted_root)
@@ -184,6 +187,7 @@ def generate_state_makefile(repo_root: str) -> str:
       "PATH_PREFIX ?=\n"
       "TREE_LIMIT ?=\n"
       "COUNT_ONLY ?=\n"
+      "JSON ?=\n"
       "ANCESTRY_PATHS ?=\n"
       "ANCESTRY_MODE ?=\n"
       "ANCESTRY_LIMIT ?=\n"
@@ -253,6 +257,8 @@ def generate_state_makefile(repo_root: str) -> str:
       f"\t@$(PYTHON) {gates_script} --repo-root {quoted_root} verify-trial-merge --make-env\n\n"
       "repo-tree:\n"
       f"\t@$(PYTHON) {gates_script} --repo-root {quoted_root} repo-tree --make-env\n\n"
+      "detect-stack:\n"
+      f"\t@$(PYTHON) {detect_stack_script} --repo-root {quoted_root}$(if $(filter 1 true TRUE yes YES,$(JSON)), --json,)\n\n"
       "git-ancestry:\n"
       "\t@ANCESTRY_PATHS='$(subst $(_SQ),$(_SQ)\\$(_SQ)$(_SQ),$(value ANCESTRY_PATHS))' "
       "ANCESTRY_MODE='$(subst $(_SQ),$(_SQ)\\$(_SQ)$(_SQ),$(value ANCESTRY_MODE))' "

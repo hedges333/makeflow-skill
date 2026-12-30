@@ -2,7 +2,7 @@
 
 [Back to Documentation Index](index.md)
 
-At Target 15, `archaeology-worker` detects every language and subproject in the repository. If a subproject has no test suite, Makeflow creates a smoke test before editing production code. See [`11_polyglot_monorepos.md`](../skills/makeflow/references/11_polyglot_monorepos.md) for monorepo orchestration rules.
+At Target 15, `archaeology-worker` runs `make -f .workflow/state/Makefile detect-stack` (or `python3 scripts/detect_stack.py --repo-root . --json`). The detector maps languages, frameworks, applications, and top subproject directories deterministically. If a subproject has no test suite, Makeflow creates a smoke test before editing production code. See [`11_polyglot_monorepos.md`](../skills/makeflow/references/11_polyglot_monorepos.md) for monorepo orchestration rules.
 
 | Language | Test Runner | Smoke Test File | Lint and Format | Guide |
 | :--- | :--- | :--- | :--- | :--- |
