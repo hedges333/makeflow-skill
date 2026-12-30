@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PACK-TIGERSTYLE-0006",
+  "original_id": null,
+  "title": "Use Explicit Fixed-Width Integer Types Across Wire, Storage, and Domain Boundaries",
+  "category": "TYPE",
+  "languages": [
+    "zig",
+    "c",
+    "cpp",
+    "rust",
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining protocol headers, storage records, counters, indexes, and arithmetic in cross-platform systems code",
+  "wound": "Architecture-dependent integer widths like usize or bare int change struct layouts across targets and cause silent truncation or overflow.",
+  "trap": "Engineers use default platform integers in structs and serialization records without checking overflow or width portability.",
+  "circuit_breaker": "Stop before placing architecture-dependent integers inside wire, storage, or shared struct layouts.",
+  "reflex": "Use explicit fixed-width types like u32, u64, int32_t, or uint64_t. Guard integer arithmetic with checked or saturating operations.",
+  "socratic_probe": "Do all wire and storage structs use fixed-width integer types? Where could arithmetic overflow or narrow silently on 32-bit targets?",
+  "keywords": [
+    "fixed width integer",
+    "explicit integer width",
+    "u32 u64 struct field",
+    "int32_t uint64_t wire format",
+    "checked integer arithmetic",
+    "portable binary layout",
+    "serialization integer type",
+    "tigerstyle integer types"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)",
+  "reference_url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,52 @@
+rules:
+  - id: tigerstyle-c-unbounded-loop
+    languages: [c]
+    severity: ERROR
+    message: >-
+      TigerStyle Safety: Put an explicit constant upper bound on every loop.
+      Replace unbounded while(1), while(true), or for(;;) loops with bounded iteration
+      that paginates to completion or returns an explicit fail-fast error.
+    pattern-either:
+      - pattern: while (1) { ... }
+      - pattern: while (true) { ... }
+      - pattern: for (;;) { ... }
+    metadata:
+      license: Apache-2.0
+      standard: TigerBeetle TigerStyle
+      source_url: https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md
+      scar_id: SCAR-PACK-TIGERSTYLE-0001
+
+  - id: tigerstyle-c-dynamic-heap-alloc
+    languages: [c]
+    severity: ERROR
+    message: >-
+      TigerStyle Safety: Allocate all memory statically at startup instead of
+      calling malloc, calloc, realloc, or free in runtime paths.
+    pattern-either:
+      - pattern: malloc(...)
+      - pattern: calloc(...)
+      - pattern: realloc(...)
+      - pattern: free(...)
+    metadata:
+      license: Apache-2.0
+      standard: TigerBeetle TigerStyle
+      source_url: https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md
+      scar_id: SCAR-PACK-TIGERSTYLE-0005
+
+  - id: tigerstyle-c-direct-recursion
+    languages: [c]
+    severity: ERROR
+    message: >-
+      TigerStyle Safety: Avoid recursion to guarantee bounded stack usage.
+      Rewrite direct self-recursive functions as bounded iterative loops.
+    patterns:
+      - pattern-inside: |
+          $RET $FN(...) {
+            ...
+          }
+      - pattern: $FN(...)
+    metadata:
+      license: Apache-2.0
+      standard: TigerBeetle TigerStyle
+      source_url: https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md
+      scar_id: SCAR-PACK-TIGERSTYLE-0004

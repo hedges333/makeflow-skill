@@ -8542,6 +8542,56 @@
       "lifecycle_detail": null,
       "status": "UNCHECKED"
     },
+    "https://github.com/tigerbeetle/tigerbeetle": {
+      "url": "https://github.com/tigerbeetle/tigerbeetle",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "tigerstyle"
+      ],
+      "link_role": "normative",
+      "license": "Apache-2.0",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md": {
+      "url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "tigerstyle"
+      ],
+      "link_role": "normative",
+      "license": "Apache-2.0",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
     "https://github.com/typescript-cheatsheets/react": {
       "url": "https://github.com/typescript-cheatsheets/react",
       "scope_types": [
@@ -36235,6 +36285,132 @@
       "scope_key": "javascript",
       "link_role": "reference",
       "reference_source": "TC39 Temporal Proposal Documentation (Overview and Motivation)"
+    },
+    {
+      "url": "https://github.com/tigerbeetle/tigerbeetle",
+      "rel_path": "packs/tigerstyle/pack.json",
+      "file_kind": "pack",
+      "scope_type": "compliance",
+      "scope_key": "tigerstyle",
+      "link_role": "normative",
+      "reference_source": "tigerbeetle/tigerbeetle"
+    },
+    {
+      "url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+      "rel_path": "packs/tigerstyle/pack.json",
+      "file_kind": "pack",
+      "scope_type": "compliance",
+      "scope_key": "tigerstyle",
+      "link_role": "normative",
+      "reference_source": "TigerBeetle TigerStyle"
+    },
+    {
+      "url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+      "rel_path": "packs/tigerstyle/scars/SCAR-PACK-TIGERSTYLE-0001.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "tigerstyle",
+      "link_role": "normative",
+      "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)"
+    },
+    {
+      "url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+      "rel_path": "packs/tigerstyle/scars/SCAR-PACK-TIGERSTYLE-0002.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "tigerstyle",
+      "link_role": "normative",
+      "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)"
+    },
+    {
+      "url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+      "rel_path": "packs/tigerstyle/scars/SCAR-PACK-TIGERSTYLE-0003.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "tigerstyle",
+      "link_role": "normative",
+      "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)"
+    },
+    {
+      "url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+      "rel_path": "packs/tigerstyle/scars/SCAR-PACK-TIGERSTYLE-0004.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "tigerstyle",
+      "link_role": "normative",
+      "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)"
+    },
+    {
+      "url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+      "rel_path": "packs/tigerstyle/scars/SCAR-PACK-TIGERSTYLE-0005.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "tigerstyle",
+      "link_role": "normative",
+      "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)"
+    },
+    {
+      "url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+      "rel_path": "packs/tigerstyle/scars/SCAR-PACK-TIGERSTYLE-0006.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "tigerstyle",
+      "link_role": "normative",
+      "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)"
+    },
+    {
+      "url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+      "rel_path": "packs/tigerstyle/scars/SCAR-PACK-TIGERSTYLE-0007.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "tigerstyle",
+      "link_role": "normative",
+      "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)"
+    },
+    {
+      "url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+      "rel_path": "packs/tigerstyle/scars/SCAR-PACK-TIGERSTYLE-0008.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "tigerstyle",
+      "link_role": "normative",
+      "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)"
+    },
+    {
+      "url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+      "rel_path": "packs/tigerstyle/scars/SCAR-PACK-TIGERSTYLE-0009.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "tigerstyle",
+      "link_role": "normative",
+      "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)"
+    },
+    {
+      "url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+      "rel_path": "packs/tigerstyle/scars/SCAR-PACK-TIGERSTYLE-0010.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "tigerstyle",
+      "link_role": "normative",
+      "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)"
+    },
+    {
+      "url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+      "rel_path": "packs/tigerstyle/scars/SCAR-PACK-TIGERSTYLE-0011.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "tigerstyle",
+      "link_role": "normative",
+      "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)"
+    },
+    {
+      "url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+      "rel_path": "packs/tigerstyle/scars/SCAR-PACK-TIGERSTYLE-0012.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "tigerstyle",
+      "link_role": "normative",
+      "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)"
     },
     {
       "url": "https://github.com/typescript-cheatsheets/react",

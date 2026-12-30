@@ -1,0 +1,13 @@
+# Target 40 Critic Rubric: TigerBeetle TigerStyle Compliance Pack
+
+Apply this systems engineering checklist alongside Makeflow's Six Pillars Adversarial Review whenever `tigerstyle` is active.
+This original rubric uses the Apache-2.0 license with attribution to TigerBeetle Systems, Inc. (`tigerbeetle/tigerbeetle` `docs/TIGER_STYLE.md`, Apache-2.0).
+
+## TigerStyle Verification Checklist
+
+1. **Paired Assertions and State-Machine Invariants (`SCAR-PACK-TIGERSTYLE-0002`, `0003`)**: Verify invariants are asserted in pairs across write and read boundaries. Confirm preconditions, postconditions, and state-machine transitions check both positive and negative spaces. Reject compound negated boolean conditions that hide unhandled branches.
+2. **Explicit Resource Limits and `SCAR-TOOL-0016` Boundary (`SCAR-PACK-TIGERSTYLE-0001`)**: Confirm every loop, queue, retry handler, buffer, and batch declares a fixed upper bound constant. Verify bounded loops and batches either paginate sequentially to full completion or return an explicit continuation or fail-fast error. Distinguish these runtime bounds from `SCAR-TOOL-0016`: never silently truncate records at a bound and report full completion.
+3. **Simple Control Flow, Zero Recursion, and Static Allocation (`SCAR-PACK-TIGERSTYLE-0004`, `0005`, `0007`)**: Reject direct or mutual recursion and functions exceeding 70 lines. Confirm buffers, pools, and queues allocate statically at startup without post-init heap churn on hot paths. Verify every error return is handled explicitly and every switch statement defines explicit case termination plus a `default` branch.
+4. **Fixed-Width Types, Resource Budgets, Batching, and Cache Layout (`SCAR-PACK-TIGERSTYLE-0006`, `0008`, `0009`, `0010`)**: Confirm wire and storage structs use explicit fixed-width integer types (`u32`, `u64`, `int32_t`, `uint64_t`) rather than `usize` or bare `int`. Verify design-time network, disk, memory, and CPU budgets, bounded I/O batching, control-plane separation, explicit field alignment, and compile-time size assertions.
+5. **Naming Precision, Comments, Dependencies, and Zig Coverage (`SCAR-PACK-TIGERSTYLE-0011`, `0012`)**: Verify durations, sizes, and limits use unit suffixes in big-endian qualifier order (`latency_ms_max`, `buffer_size_bytes`). Confirm comments explain why invariants hold, dependencies stay minimal, and compiler warnings stay fatal. On Zig tickets, remember Semgrep has no native Zig AST parser and audit structural gate output alongside manual code inspection.
+6. **Waiver Governance**: Verify any strict-mode waiver records a human approver, rationale, and expiry within 30 days. Reject any waiver targeting `nonWaivableRules`.

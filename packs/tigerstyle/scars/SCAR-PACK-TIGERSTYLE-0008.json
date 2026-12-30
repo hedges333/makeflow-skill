@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PACK-TIGERSTYLE-0008",
+  "original_id": null,
+  "title": "Budget Network, Disk, Memory, and CPU Resources Before Implementation",
+  "category": "PERF",
+  "languages": [
+    "zig",
+    "c",
+    "cpp",
+    "rust",
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing storage engines, network protocols, replication loops, and high-throughput pipelines",
+  "wound": "Designing without resource budgets causes unanticipated disk IOPS, network bandwidth, or memory ceilings after implementation finishes.",
+  "trap": "Engineers defer performance reasoning until profiling late in the cycle and optimize CPU micro-details while ignoring disk and network costs.",
+  "circuit_breaker": "Stop before implementing a data-intensive subsystem without back-of-the-envelope resource budgets.",
+  "reflex": "Estimate bandwidth and latency for network, disk, memory, and CPU from slowest to fastest during design.",
+  "socratic_probe": "What are the estimated network, disk, memory, and CPU budgets for this workload? Which slowest resource dominates end-to-end throughput?",
+  "keywords": [
+    "back of the envelope calculation",
+    "hardware resource budget",
+    "network disk memory cpu",
+    "iops throughput estimate",
+    "bandwidth latency planning",
+    "design time performance",
+    "systems capacity planning",
+    "tigerstyle performance"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)",
+  "reference_url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

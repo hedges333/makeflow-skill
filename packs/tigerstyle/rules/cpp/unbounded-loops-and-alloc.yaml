@@ -1,0 +1,56 @@
+rules:
+  - id: tigerstyle-cpp-unbounded-loop
+    languages: [cpp]
+    severity: ERROR
+    message: >-
+      TigerStyle Safety: Put an explicit constant upper bound on every loop.
+      Replace unbounded while(true), while(1), or for(;;) loops with bounded
+      iteration that paginates to completion or returns an explicit error.
+    pattern-either:
+      - pattern: while (true) { ... }
+      - pattern: while (1) { ... }
+      - pattern: for (;;) { ... }
+    metadata:
+      license: Apache-2.0
+      standard: TigerBeetle TigerStyle
+      source_url: https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md
+      scar_id: SCAR-PACK-TIGERSTYLE-0001
+
+  - id: tigerstyle-cpp-dynamic-heap-alloc
+    languages: [cpp]
+    severity: ERROR
+    message: >-
+      TigerStyle Safety: Allocate memory statically at startup instead of
+      invoking new, delete, malloc, calloc, realloc, or free on runtime paths.
+    pattern-either:
+      - pattern: new $T(...)
+      - pattern: new $T[...]
+      - pattern: delete $X
+      - pattern: delete[] $X
+      - pattern: malloc(...)
+      - pattern: calloc(...)
+      - pattern: realloc(...)
+      - pattern: free(...)
+    metadata:
+      license: Apache-2.0
+      standard: TigerBeetle TigerStyle
+      source_url: https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md
+      scar_id: SCAR-PACK-TIGERSTYLE-0005
+
+  - id: tigerstyle-cpp-direct-recursion
+    languages: [cpp]
+    severity: ERROR
+    message: >-
+      TigerStyle Safety: Avoid recursion to guarantee bounded stack depth.
+      Replace direct self-recursive functions with bounded iterative loops.
+    patterns:
+      - pattern-inside: |
+          $RET $FN(...) {
+            ...
+          }
+      - pattern: $FN(...)
+    metadata:
+      license: Apache-2.0
+      standard: TigerBeetle TigerStyle
+      source_url: https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md
+      scar_id: SCAR-PACK-TIGERSTYLE-0004

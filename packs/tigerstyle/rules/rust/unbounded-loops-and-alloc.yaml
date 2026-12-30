@@ -1,0 +1,71 @@
+rules:
+  - id: tigerstyle-rust-unbounded-loop
+    languages: [rust]
+    severity: ERROR
+    message: >-
+      TigerStyle Safety: Put an explicit constant upper bound on every loop.
+      Replace unbounded loop or while true blocks with bounded iteration that
+      paginates to completion or returns an explicit error.
+    pattern-either:
+      - pattern: loop { ... }
+      - pattern: while true { ... }
+    metadata:
+      license: Apache-2.0
+      standard: TigerBeetle TigerStyle
+      source_url: https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md
+      scar_id: SCAR-PACK-TIGERSTYLE-0001
+
+  - id: tigerstyle-rust-dynamic-alloc-in-loop
+    languages: [rust]
+    severity: WARNING
+    message: >-
+      TigerStyle Safety: Avoid dynamic heap allocations inside hot loops.
+      Preallocate reusable buffers or pools before entering the loop.
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              for $I in $ITER {
+                ...
+              }
+          - pattern-inside: |
+              while $COND {
+                ...
+              }
+          - pattern-inside: |
+              loop {
+                ...
+              }
+      - pattern-either:
+          - pattern: Vec::new()
+          - pattern: Vec::with_capacity(...)
+          - pattern: String::new()
+          - pattern: Box::new(...)
+          - pattern: vec![...]
+    metadata:
+      license: Apache-2.0
+      standard: TigerBeetle TigerStyle
+      source_url: https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md
+      scar_id: SCAR-PACK-TIGERSTYLE-0005
+
+  - id: tigerstyle-rust-direct-recursion
+    languages: [rust]
+    severity: ERROR
+    message: >-
+      TigerStyle Safety: Avoid recursion to guarantee bounded stack depth.
+      Replace direct self-recursive functions with bounded iterative loops.
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              fn $FN(...) {
+                ...
+              }
+          - pattern-inside: |
+              fn $FN(...) -> $RET {
+                ...
+              }
+      - pattern: $FN(...)
+    metadata:
+      license: Apache-2.0
+      standard: TigerBeetle TigerStyle
+      source_url: https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md
+      scar_id: SCAR-PACK-TIGERSTYLE-0004

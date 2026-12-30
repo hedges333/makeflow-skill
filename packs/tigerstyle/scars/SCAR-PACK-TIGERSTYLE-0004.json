@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-TIGERSTYLE-0004",
+  "original_id": null,
+  "title": "Keep Control Flow Simple with Zero Recursion and Bounded Function Length",
+  "category": "ARCH",
+  "languages": [
+    "zig",
+    "c",
+    "cpp",
+    "rust",
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Structuring functions, call graphs, and module boundaries in deterministic systems code",
+  "wound": "Recursive calls risk unbounded stack growth, and long functions obscure invariants across deeply nested control flow.",
+  "trap": "Developers write recursive traversals or grow monolithic functions past 70 lines while introducing premature abstraction layers.",
+  "circuit_breaker": "Stop before adding recursive calls or extending a function beyond 70 lines.",
+  "reflex": "Replace recursion with bounded iterative loops. Keep functions at 70 lines or fewer, centralize control flow, and keep helpers pure.",
+  "socratic_probe": "Does this function avoid recursion and stay within 70 lines? Are branching decisions centralized in callers while leaf helpers stay pure?",
+  "keywords": [
+    "iterative traversal",
+    "zero recursion",
+    "function length limit",
+    "70 line function",
+    "centralize control flow",
+    "pure helper function",
+    "stack depth bound",
+    "simple control flow",
+    "tigerstyle simplicity"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)",
+  "reference_url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

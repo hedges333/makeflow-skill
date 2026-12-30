@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PACK-TIGERSTYLE-0003",
+  "original_id": null,
+  "title": "Split Compound Boolean Conditions and Handle All Branches Explicitly",
+  "category": "ARCH",
+  "languages": [
+    "zig",
+    "c",
+    "cpp",
+    "rust",
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing conditional guards, state transitions, and branching logic in systems code",
+  "wound": "Negated compound boolean expressions hide subtle edge cases and leave negative branches unhandled during state transitions.",
+  "trap": "Developers compress multiple checks into one negated condition or omit explicit else branches to save vertical lines.",
+  "circuit_breaker": "Stop before writing negated compound conditions with logical operators inside one branch.",
+  "reflex": "Split compound conditions into nested explicit if and else branches so positive and negative cases remain clear.",
+  "socratic_probe": "Can this negated compound condition split into clear positive and negative branches? Does every conditional path handle its explicit else state?",
+  "keywords": [
+    "split compound condition",
+    "explicit else branch",
+    "boolean guard clarity",
+    "branching control flow",
+    "state transition guard",
+    "nested conditional invariant",
+    "tigerstyle conditionals"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)",
+  "reference_url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,74 @@
+rules:
+  - id: tigerstyle-c-arch-dependent-int-in-struct
+    languages: [c]
+    severity: WARNING
+    message: >-
+      TigerStyle Safety: Use explicit fixed-width integer types (int32_t, uint32_t,
+      uint64_t) instead of architecture-dependent int, long, or size_t inside wire
+      and storage structs.
+    pattern-either:
+      - pattern: |
+          struct $S {
+            int $F;
+          };
+      - pattern: |
+          struct $S {
+            unsigned int $F;
+          };
+      - pattern: |
+          struct $S {
+            long $F;
+          };
+      - pattern: |
+          struct $S {
+            unsigned long $F;
+          };
+      - pattern: |
+          struct $S {
+            size_t $F;
+          };
+    metadata:
+      license: Apache-2.0
+      standard: TigerBeetle TigerStyle
+      source_url: https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md
+      scar_id: SCAR-PACK-TIGERSTYLE-0006
+
+  - id: tigerstyle-c-compound-negated-condition
+    languages: [c]
+    severity: WARNING
+    message: >-
+      TigerStyle Safety: Split negated compound boolean conditions into explicit
+      nested if/else branches so positive and negative spaces stay explicit.
+    pattern-either:
+      - pattern: if (!($A && $B)) { ... }
+      - pattern: if (!($A || $B)) { ... }
+    metadata:
+      license: Apache-2.0
+      standard: TigerBeetle TigerStyle
+      source_url: https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md
+      scar_id: SCAR-PACK-TIGERSTYLE-0003
+
+  - id: tigerstyle-c-switch-missing-default
+    languages: [c]
+    severity: WARNING
+    message: >-
+      TigerStyle Safety: Every switch statement must include an explicit default
+      branch to handle unexpected states fail-closed.
+    patterns:
+      - pattern: |
+          switch ($X) {
+            case $C:
+              ...
+          }
+      - pattern-not: |
+          switch ($X) {
+            case $C:
+              ...
+            default:
+              ...
+          }
+    metadata:
+      license: Apache-2.0
+      standard: TigerBeetle TigerStyle
+      source_url: https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md
+      scar_id: SCAR-PACK-TIGERSTYLE-0007

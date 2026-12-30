@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PACK-TIGERSTYLE-0005",
+  "original_id": null,
+  "title": "Allocate All Memory Statically at Startup with Zero Post-Init Heap Churn",
+  "category": "SYS",
+  "languages": [
+    "zig",
+    "c",
+    "cpp",
+    "rust",
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Managing memory pools, ring buffers, connections, and request structures in long-running systems services",
+  "wound": "Dynamic allocation on hot paths triggers fragmentation, tail-latency spikes, and unexpected out-of-memory conditions during peak traffic.",
+  "trap": "Engineers allocate per-request buffers or collections inside hot loops assuming the system allocator keeps latency predictable.",
+  "circuit_breaker": "Stop before adding dynamic heap allocations inside hot loops or post-initialization request paths.",
+  "reflex": "Preallocate fixed buffers, object pools, and bounded queues during startup and reuse slots across requests.",
+  "socratic_probe": "Can these buffers and pools allocate statically at startup? Does any hot loop invoke dynamic heap allocation or deallocation?",
+  "keywords": [
+    "static memory allocation",
+    "startup preallocation",
+    "fixed size buffer pool",
+    "object pool reuse",
+    "ring buffer memory",
+    "zero allocation hot path",
+    "arena allocator startup",
+    "deterministic memory budget",
+    "tigerstyle memory"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "TigerBeetle TigerStyle Engineering Guide (tigerbeetle/tigerbeetle docs/TIGER_STYLE.md, Apache-2.0)",
+  "reference_url": "https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

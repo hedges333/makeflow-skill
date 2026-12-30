@@ -61,7 +61,7 @@ Keep licensed institutional prose inside private packs hosted under `packs.paths
 | `ISO 26262` | Road vehicle functional safety lifecycle | Use strict enforcement, mandatory waiver rationale, and archived `packCompliance` receipts. |
 | `EN 50128` | Railway control and protection software | Require non-waivable safety rules in `waiverPolicy.nonWaivableRules`. |
 | `IEC 61508` | Functional safety of electrical and programmable systems | Stack domain safety packs with language-specific static analysis gates. |
-| `TigerStyle` | Deterministic systems engineering (Apache-2.0) | Package assertion density, explicit bounds, and zero-allocation checks as open packs. |
+| `TigerStyle` | Deterministic systems engineering (`Apache-2.0`) | Bundled `Apache-2.0` opt-in compliance pack at [`packs/tigerstyle/`](../packs/tigerstyle/pack.json). |
 | SEI `CERT` | Secure coding rules for C, C++, Java, and Python | Map syntactic checks to `rules/` and dataflow or build checks to `gates/`. |
 
 ### Medical and Regulated Domains
@@ -487,6 +487,43 @@ Enable required provenance, evaluation, and red-team receipt verification by add
   "requireRedTeamReceipt": true,
   "redTeamReceiptPath": "ai-redteam-receipt.json",
   "failOnHighRisk": true
+}
+```
+
+---
+
+## 10. Bundled TigerBeetle TigerStyle Compliance Pack (`packs/tigerstyle/`)
+
+Makeflow bundles the optional `Apache-2.0` systems engineering compliance pack [`packs/tigerstyle/`](../packs/tigerstyle/pack.json) inside `{plugin_root}/packs/`.
+The pack encodes safety, performance, and developer-experience principles from TigerBeetle's [`docs/TIGER_STYLE.md`](https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md) (`Apache-2.0`).
+Like every Scar Pack, `tigerstyle` stays strictly opt-in until you enable it:
+
+```bash
+python3 scripts/scar_pack.py enable tigerstyle --scope project --enforcement strict
+python3 scripts/scar_pack.py build packs/tigerstyle
+python3 scripts/scar_pack.py validate packs/tigerstyle --workspace .
+```
+
+The `tigerstyle` pack includes five components:
+
+1. **Systems Language Semgrep YAML Rules (`rules/{c,cpp,rust,go}/` + `rules/tests/`)**: Flags unbounded loops, direct recursion, and hot-path dynamic heap allocation. Also flags architecture-dependent integer fields (`usize`, bare `int`) in structs, compound negated conditions, missing switch defaults, implicit `fallthrough`, and discarded error returns.
+2. **Cross-Language Structural Metrics Gate (`tigerstyle-structural-metrics`)**: Covers Zig, C, C++, Rust, and Go with comment- and string-aware scanning. Enforces the 70-line function limit, minimum assertion density on non-trivial functions, and Zig lexical checks (unbounded `while (true)`, direct recursion, and negated compound conditions). Semgrep lacks a native Zig AST parser. Zig tickets therefore report `No Semgrep AST rules ran for zig` alongside active `gates` and `scars + critic_rubric`.
+3. **Optional Native Toolchain Gate (`tigerstyle-native-toolchain`)**: Disabled by default. Enable allowlisted compiler or build warning hooks (`zig-build`, `zig-test`, `cargo-clippy`, `go-vet`, `c-warnings`, `cpp-warnings`) or JSON/SARIF warning receipt checks via `.workflow/tigerstyle_gates.json`.
+4. **12 Compiled `Apache-2.0` Scars (`SCAR-PACK-TIGERSTYLE-0001` through `0012`)**: Covers explicit bounds, paired assertions, split conditions, zero recursion, static allocation, and fixed-width integers. Also covers explicit error handling, resource budgets, batching, cache layout, unit-suffixed naming, and comments. `SCAR-PACK-TIGERSTYLE-0001` and `critic_rubric.md` distinguish explicit runtime upper bounds and full paginated loops from `SCAR-TOOL-0016` silent dataset truncation.
+5. **Target 40 Critic Rubric and Watchlist**: Anchors TigerStyle review checks and waiver governance automatically when `tigerstyle` is active. The watchlist tracks `tigerbeetle/tigerbeetle` (`docs/TIGER_STYLE.md`) for `scripts/scar_pack.py check-freshness` and `scripts/doc_refs.py`.
+
+Configure optional structural overrides or native compiler checks by adding `.workflow/tigerstyle_gates.json`:
+
+```json
+{
+  "maxFunctionLines": 70,
+  "minAssertionsPerFunction": 2,
+  "assertionCheckMinLines": 10,
+  "toolchainGate": {
+    "enabled": true,
+    "tool": "zig-build",
+    "requireTool": false
+  }
 }
 ```
 
