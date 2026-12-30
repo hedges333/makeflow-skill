@@ -2541,12 +2541,12 @@ class TestTimingsCliAndRunnerIntegration(unittest.TestCase):
 
 
 class TestCheckedInTimingsAndMakefileWiring(unittest.TestCase):
-  """Tests checked-in tests/test_timings.json 4-way balance and Makefile wiring (GH-679)."""
+  """Tests checked-in tests/test_timings.json 6-way balance and Makefile wiring (GH-679, GH-711)."""
 
-  def test_checked_in_timings_separates_four_heaviest_suites_across_4way_lpt_shards(
+  def test_checked_in_timings_separates_six_heaviest_suites_across_6way_lpt_shards(
       self,
   ) -> None:
-    """Committed tests/test_timings.json separates the 4 heaviest suites across 4 LPT shards (GH-679)."""
+    """Committed tests/test_timings.json covers all discovered suites with zero stale keys and balances 6 LPT shards (GH-679, GH-711)."""
     from lib.test_runner import load_test_timings, resolve_module_weights
 
     repo_tests = Path(_REPO_ROOT) / "tests"
@@ -2569,40 +2569,65 @@ class TestCheckedInTimingsAndMakefileWiring(unittest.TestCase):
         excludes=("test_static_analysis.py",),
         timings=timings,
     )
+    discovered_names = {path.name for path in discovered_lpt}
+    self.assertEqual(
+        set(raw_obj.keys()),
+        discovered_names,
+        "Committed tests/test_timings.json keys must match discovered test modules exactly "
+        "(zero missing or stale entries). Run make update-test-timings "
+        'PYTHON="$PWD/.venv/bin/python" to refresh.',
+    )
+    for helper_name in (
+        "hooks_test_helpers.py",
+        "semgrep_test_helpers.py",
+        "state_machine_test_helpers.py",
+    ):
+      self.assertTrue(
+          (repo_tests / helper_name).is_file(),
+          f"Expected non-test helper module {helper_name} to exist",
+      )
+      self.assertNotIn(
+          helper_name,
+          discovered_names,
+          f"Non-test helper {helper_name} must not be collected by test discovery",
+      )
+
     weights = resolve_module_weights(discovered_lpt, repo_tests, timings)
     self.assertEqual(len(weights), len(discovered_lpt))
 
+    shard_total = 6
     lpt_shards = [
         select_shard_modules(
             discovered_lpt,
-            ShardSpec(index=idx, total=4),
+            ShardSpec(index=idx, total=shard_total),
             weights=weights,
             tests_dir=repo_tests,
         )
-        for idx in range(1, 5)
+        for idx in range(1, shard_total + 1)
     ]
     union = [path for shard in lpt_shards for path in shard]
     self.assertEqual(len(union), len(discovered_lpt))
     self.assertEqual(len(set(union)), len(discovered_lpt))
     self.assertEqual(set(union), set(discovered_lpt))
 
-    heaviest_four = {
-        "test_state_machine.py",
-        "test_hooks.py",
-        "test_semgrep_graduated_scars.py",
-        "test_upstream_scars_json.py",
+    heaviest_six = {
+        path.name
+        for path in sorted(
+            discovered_lpt,
+            key=lambda p: (-weights[p], p.name),
+        )[:shard_total]
     }
     heavy_shard_map = {
         path.name: shard_idx
         for shard_idx, shard in enumerate(lpt_shards, start=1)
         for path in shard
-        if path.name in heaviest_four
+        if path.name in heaviest_six
     }
-    self.assertEqual(set(heavy_shard_map.keys()), heaviest_four)
+    self.assertEqual(set(heavy_shard_map.keys()), heaviest_six)
     self.assertEqual(
         set(heavy_shard_map.values()),
-        {1, 2, 3, 4},
-        f"Expected the 4 heaviest suites in 4 distinct shards, got {heavy_shard_map}",
+        set(range(1, shard_total + 1)),
+        f"Expected the {shard_total} heaviest suites in {shard_total} distinct shards, got {heavy_shard_map}",
     )
 
     # LPT shard load spread must beat byte-size serpentine spread under measured durations.
@@ -2611,8 +2636,10 @@ class TestCheckedInTimingsAndMakefileWiring(unittest.TestCase):
         repo_tests, excludes=("test_static_analysis.py",)
     )
     serpentine_shards = [
-        select_shard_modules(discovered_size, ShardSpec(index=idx, total=4))
-        for idx in range(1, 5)
+        select_shard_modules(
+            discovered_size, ShardSpec(index=idx, total=shard_total)
+        )
+        for idx in range(1, shard_total + 1)
     ]
     serpentine_loads = [
         sum(weights[p] for p in shard) for shard in serpentine_shards

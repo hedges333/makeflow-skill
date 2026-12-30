@@ -398,7 +398,7 @@ class TestCiRuffWorkflow(unittest.TestCase):
   def test_ci_shards_tests_with_cached_venv_static_gates_and_validate_aggregator(
       self,
   ):
-    """ci.yml defines static-and-validate, 4-way test-shard matrix with zero gaps, and validate aggregator (GH-640)."""
+    """ci.yml defines static-and-validate, 6-way test-shard matrix with zero gaps, and validate aggregator (GH-640, GH-711)."""
     from lib.guards.semgrep_rules import (
         YamlParserUnavailableError,
         load_yaml_document,
@@ -548,8 +548,8 @@ class TestCiRuffWorkflow(unittest.TestCase):
       shard_values = strategy.get("matrix", {}).get("shard", [])
       self.assertEqual(
           shard_values,
-          [1, 2, 3, 4],
-          "test-shard matrix must cover exact contiguous shards [1, 2, 3, 4]",
+          [1, 2, 3, 4, 5, 6],
+          "test-shard matrix must cover exact contiguous shards [1, 2, 3, 4, 5, 6]",
       )
       shard_steps = shard_job["steps"]
       shard_venv_idx = _assert_venv_setup_steps(shard_steps)
@@ -558,13 +558,13 @@ class TestCiRuffWorkflow(unittest.TestCase):
               i
               for i, step in enumerate(shard_steps)
               if (step.get("run") or "").strip()
-              == 'make test-shard PYTHON="$PWD/.venv/bin/python" SHARD="${{ matrix.shard }}/4" TIMINGS=10'
+              == 'make test-shard PYTHON="$PWD/.venv/bin/python" SHARD="${{ matrix.shard }}/6" TIMINGS=10'
           ),
           None,
       )
       self.assertIsNotNone(
           shard_run_idx,
-          "test-shard must run make test-shard with venv PYTHON, SHARD=matrix.shard/4, and TIMINGS=10",
+          "test-shard must run make test-shard with venv PYTHON, SHARD=matrix.shard/6, and TIMINGS=10",
       )
       self.assertLess(shard_venv_idx, shard_run_idx)
       shard_step_env = shard_steps[shard_run_idx].get("env") or {}
@@ -830,6 +830,9 @@ class TestCiRuffWorkflow(unittest.TestCase):
         "tests/test_compat_cwd.py",
         "tests/test_mcp_server.py",
         "tests/test_hooks.py",
+        "tests/test_hooks_pre_tool_guard.py",
+        "tests/test_hooks_git_guards.py",
+        "tests/test_hooks_session_and_cli.py",
     ):
       self.assertNotIn(
           redundant_suite,
@@ -839,6 +842,66 @@ class TestCiRuffWorkflow(unittest.TestCase):
       self.assertTrue(
           os.path.isfile(os.path.join(REPO_ROOT, redundant_suite)),
           f"Expected {redundant_suite} to exist for make test discovery",
+      )
+
+  def test_makefile_test_hooks_covers_all_split_hook_modules(self):
+    """Makefile defines HOOKS_TEST_MODULES, pre-checks all split hook files, and fails closed on missing files (GH-711)."""
+    mk_path = os.path.join(REPO_ROOT, "Makefile")
+    with open(mk_path, "r", encoding="utf-8") as handle:
+      mk_text = handle.read()
+
+    hook_modules = (
+        "test_hooks.py",
+        "test_hooks_pre_tool_guard.py",
+        "test_hooks_git_guards.py",
+        "test_hooks_session_and_cli.py",
+    )
+    self.assertIn("HOOKS_TEST_MODULES :=", mk_text)
+    for mod in hook_modules:
+      self.assertIn(mod, mk_text)
+    self.assertIn("$(HOOKS_TEST_MODULES)", mk_text)
+    self.assertIn("$(addprefix tests/,$(HOOKS_TEST_MODULES))", mk_text)
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      tmp_tests = os.path.join(tmp_dir, "tests")
+      os.makedirs(tmp_tests, exist_ok=True)
+      ran_marker = os.path.join(tmp_dir, "ran_first.marker")
+      for idx, mod in enumerate(hook_modules):
+        if mod == "test_hooks_session_and_cli.py":
+          continue
+        with open(os.path.join(tmp_tests, mod), "w", encoding="utf-8") as fh:
+          fh.write(
+              "import unittest\n"
+              f"class TestStubHook{idx}(unittest.TestCase):\n"
+              "  def test_ok(self):\n"
+              f"    with open({ran_marker!r}, 'w', encoding='utf-8') as out:\n"
+              "      out.write('ran')\n"
+          )
+      proc = subprocess.run(
+          [
+              "make",
+              "-s",
+              "-f",
+              mk_path,
+              "test-hooks",
+              f"TESTS_DIR={tmp_tests}",
+              f"PYTHON={sys.executable}",
+          ],
+          cwd=REPO_ROOT,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(
+          proc.returncode,
+          2,
+          f"Expected make test-hooks exit 2 when split hook file is missing, got {proc.returncode}\n"
+          f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
+      )
+      self.assertIn("HOOK_GUARD_SUITE_FAILED", proc.stderr)
+      self.assertFalse(
+          os.path.exists(ran_marker),
+          "test-hooks must pre-check all HOOKS_TEST_MODULES before running any hook suite",
       )
 
   def test_repo_mcp_package_beats_colliding_site_packages_mcp_package(self):

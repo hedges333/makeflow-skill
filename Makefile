@@ -21,6 +21,8 @@ REPO_ROOT ?= $(MKFILE_DIR)
 TICKET ?=
 PLUGIN_RUNTIME_PATHS := plugin.json hooks.json mcp_config.json default_config.json LICENSE README.md assets agents lib mcp packs rules skills scripts
 PLUGIN_STAGE_EXCLUDES := --exclude=__pycache__ --exclude='*.py[cod]' --exclude='*$$py.class' --exclude=.DS_Store
+HOOKS_TEST_MODULES := test_hooks.py test_hooks_pre_tool_guard.py test_hooks_git_guards.py test_hooks_session_and_cli.py
+SEMGREP_TEST_MODULES := test_semgrep_graduated_scars.py test_semgrep_rules_and_fallback.py test_semgrep_makefile_and_runtime.py test_semgrep_user_rules.py
 
 define STAGE_TO_DIR
 ( \
@@ -295,12 +297,16 @@ test-terminal-title:
 
 test-hooks:
 	@echo "Testing SessionStart and PreToolUse hooks..."
-	@$(TEST_ENV) $(PYTHON) "$(TESTS_DIR)/test_hooks.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@(for mod in $(HOOKS_TEST_MODULES); do \
+		test -f "$(TESTS_DIR)/$$mod" || exit 1; \
+	done && for mod in $(HOOKS_TEST_MODULES); do \
+		$(TEST_ENV) $(PYTHON) -m unittest -v -f "$(TESTS_DIR)/$$mod" || exit $$?; \
+	done) || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id GIT-0025 \
 		--code HOOK_GUARD_SUITE_FAILED \
-		--trigger "tests/test_hooks.py failed." \
+		--trigger "One or more split hook test modules ($(HOOKS_TEST_MODULES)) failed or are missing." \
 		--rejected "Weakening PreToolUse command guards or SessionStart state restoration." \
-		--reflex "Run $(PYTHON) tests/test_hooks.py directly, inspect the failing hook assertion, and re-run make test-hooks."
+		--reflex "Run $(PYTHON) -m unittest -v -f $(addprefix tests/,$(HOOKS_TEST_MODULES)) directly, inspect the failing hook assertion, and re-run make test-hooks."
 	@$(TEST_ENV) $(PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_pre_tool_guard.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id PROC-0102 \
 		--code PRE_TOOL_TURN_BOUNDARY_SUITE_FAILED \
@@ -337,12 +343,16 @@ test-ast-scrub:
 
 test-semgrep:
 	@echo "Testing Semgrep automated-scar infrastructure and optional-tool UX..."
-	@(test -f "$(TESTS_DIR)/test_semgrep_graduated_scars.py" && test -f "$(TESTS_DIR)/test_semgrep_user_rules.py" && $(TEST_ENV) $(VENV_PYTHON) -m unittest discover -s "$(TESTS_DIR)" -p "test_semgrep_graduated_scars.py" -v -f && $(TEST_ENV) $(VENV_PYTHON) -m unittest discover -s "$(TESTS_DIR)" -p "test_semgrep_user_rules.py" -v -f) || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@(for mod in $(SEMGREP_TEST_MODULES); do \
+		test -f "$(TESTS_DIR)/$$mod" || exit 1; \
+	done && for mod in $(SEMGREP_TEST_MODULES); do \
+		$(TEST_ENV) $(VENV_PYTHON) -m unittest discover -s "$(TESTS_DIR)" -p "$$mod" -v -f || exit $$?; \
+	done) || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id TEST-0010 \
 		--code SEMGREP_GUARD_SUITE_FAILED \
-		--trigger "tests/test_semgrep_graduated_scars.py or tests/test_semgrep_user_rules.py failed." \
+		--trigger "One or more Semgrep test modules ($(SEMGREP_TEST_MODULES)) failed or are missing." \
 		--rejected "Breaking Semgrep automated-scar rules, user ruleset scoping, offline runner, MCP fallback, or optional-tool UX." \
-		--reflex "Run $(PYTHON) -m unittest -v -f tests/test_semgrep_graduated_scars.py tests/test_semgrep_user_rules.py directly, fix the regression, and re-run make test-semgrep."
+		--reflex "Run $(VENV_PYTHON) -m unittest -v -f $(addprefix tests/,$(SEMGREP_TEST_MODULES)) directly, fix the regression, and re-run make test-semgrep."
 
 test-workspace-mutex:
 	@echo "Testing multi-workspace ticket mutual exclusion and collision detection..."
@@ -423,12 +433,21 @@ test-docs:
 _test-body: test-static
 	@echo "Running parallel test discovery across $(TESTS_DIR) (JOBS=$(JOBS))..."
 	@run_semgrep_sep=0; \
-	if [ "$(abspath $(VENV_PYTHON))" != "$(abspath $(PYTHON))" ] && [ -f "$(TESTS_DIR)/test_semgrep_graduated_scars.py" ]; then \
-		run_semgrep_sep=1; \
+	if [ "$(abspath $(VENV_PYTHON))" != "$(abspath $(PYTHON))" ]; then \
+		for mod in $(SEMGREP_TEST_MODULES); do \
+			if [ -f "$(TESTS_DIR)/$$mod" ]; then \
+				run_semgrep_sep=1; \
+				break; \
+			fi; \
+		done; \
 	fi; \
 	has_other=1; \
 	if [ "$$run_semgrep_sep" = "1" ]; then \
-		other_match=$$(find "$(TESTS_DIR)" -type f -name 'test_*.py' ! -name 'test_static_analysis.py' ! -name 'test_semgrep_graduated_scars.py' ! -name 'test_semgrep_user_rules.py' 2>/dev/null); \
+		set -- "$(TESTS_DIR)" -type f -name 'test_*.py' ! -name 'test_static_analysis.py'; \
+		for mod in $(SEMGREP_TEST_MODULES); do \
+			set -- "$$@" ! -name "$$mod"; \
+		done; \
+		other_match=$$(find "$$@" 2>/dev/null); \
 		if [ -z "$$other_match" ]; then \
 			has_other=0; \
 		fi; \
@@ -436,7 +455,9 @@ _test-body: test-static
 	if [ "$$has_other" = "1" ]; then \
 		set --; \
 		if [ "$$run_semgrep_sep" = "1" ]; then \
-			set -- --exclude test_semgrep_graduated_scars.py --exclude test_semgrep_user_rules.py; \
+			for mod in $(SEMGREP_TEST_MODULES); do \
+				set -- "$$@" --exclude "$$mod"; \
+			done; \
 		fi; \
 		$(TEST_ENV) $(PYTHON) "$(SCRIPTS_DIR)/run_tests.py" --tests-dir "$(TESTS_DIR)" --jobs "$(JOBS)" --failfast --exclude test_static_analysis.py "$$@" $(if $(SHARD),--shard "$(SHARD)",) $(if $(TIMINGS),--timings "$(TIMINGS)",) $(if $(and $(TIMINGS_FILE),$(wildcard $(TIMINGS_FILE))),--timings-file "$(TIMINGS_FILE)",) || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 			--scar-id TEST-0009 \
@@ -445,8 +466,17 @@ _test-body: test-static
 			--rejected "Proceeding when any discovered test fails." \
 			--reflex "Run $(PYTHON) scripts/run_tests.py --tests-dir tests --jobs 1 --failfast directly, fix the failing test, and re-run make test."; \
 	fi
-	@if [ "$(abspath $(VENV_PYTHON))" != "$(abspath $(PYTHON))" ] && [ -f "$(TESTS_DIR)/test_semgrep_graduated_scars.py" ]; then \
-		$(MAKE) -f "$(firstword $(MAKEFILE_LIST))" test-semgrep; \
+	@if [ "$(abspath $(VENV_PYTHON))" != "$(abspath $(PYTHON))" ]; then \
+		has_semgrep_suite=0; \
+		for mod in $(SEMGREP_TEST_MODULES); do \
+			if [ -f "$(TESTS_DIR)/$$mod" ]; then \
+				has_semgrep_suite=1; \
+				break; \
+			fi; \
+		done; \
+		if [ "$$has_semgrep_suite" = "1" ]; then \
+			$(MAKE) -f "$(firstword $(MAKEFILE_LIST))" test-semgrep; \
+		fi; \
 	fi
 	@echo "Testing file structure and skill context budget..."
 	@$(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" plugin-files
