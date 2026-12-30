@@ -110,14 +110,21 @@ _AGENT_PLUGIN_DATA_SEGMENTS: Dict[str, Tuple[str, ...]] = {
     "opencode": (".config", "opencode", "plugin_data", "makeflow"),
 }
 
-_AGENT_MCP_CONFIG_SEGMENTS: Dict[str, Tuple[str, ...]] = {
-    "gemini": (".gemini", "settings.json"),
-    "claude": (".claude", "settings.json"),
-    "cursor": (".cursor", "mcp.json"),
-    "copilot": (".copilot", "mcp-config.json"),
-    "codex": (".codex", "config.toml"),
-    "chatgpt": (".chatgpt", "mcp.json"),
-    "opencode": (".config", "opencode", "opencode.json"),
+_AGENT_MCP_CONFIG_SEGMENTS: Dict[str, Tuple[Tuple[str, ...], ...]] = {
+    "gemini": (
+        (".gemini", "settings.json"),
+        (".gemini", "antigravity", "mcp_config.json"),
+        (".gemini", "antigravity-cli", "mcp_config.json"),
+    ),
+    "claude": (
+        (".claude", "settings.json"),
+        (".claude.json",),
+    ),
+    "cursor": ((".cursor", "mcp.json"),),
+    "copilot": ((".copilot", "mcp-config.json"),),
+    "codex": ((".codex", "config.toml"),),
+    "chatgpt": ((".chatgpt", "mcp.json"),),
+    "opencode": ((".config", "opencode", "opencode.json"),),
 }
 
 
@@ -245,7 +252,9 @@ class AgentPathProfile:
     global_config_path: Absolute path to user-global JSON configuration file.
     scars_db_path: Absolute path to user-wide SQLite synthetic scars registry.
     telemetry_db_path: Absolute path to user-local SQLite scar telemetry store.
-    mcp_config_path: Absolute path to the agent's user-global MCP config file.
+    mcp_config_path: Absolute path to the agent's primary user-global MCP config file.
+    mcp_config_paths: Ordered immutable tuple of all user-global MCP config files
+      for the agent, starting with ``mcp_config_path``.
   """
 
   name: str
@@ -254,6 +263,29 @@ class AgentPathProfile:
   scars_db_path: str
   telemetry_db_path: str = ""
   mcp_config_path: str = ""
+  mcp_config_paths: Tuple[str, ...] = ()
+
+  def __post_init__(self) -> None:
+    """Normalize mcp_config_paths into a deduplicated immutable tuple.
+
+    Raises:
+      TypeError: If ``mcp_config_paths`` is a bare ``str`` or ``bytes``.
+    """
+    if isinstance(self.mcp_config_paths, (str, bytes)):
+      raise TypeError(
+          "mcp_config_paths must be an iterable of path strings, not "
+          f"{type(self.mcp_config_paths).__name__}."
+      )
+    raw_paths: List[str] = []
+    if self.mcp_config_path:
+      raw_paths.append(self.mcp_config_path)
+    for path in self.mcp_config_paths:
+      if path:
+        raw_paths.append(path)
+    deduped = tuple(dict.fromkeys(raw_paths))
+    object.__setattr__(self, "mcp_config_paths", deduped)
+    if not self.mcp_config_path and deduped:
+      object.__setattr__(self, "mcp_config_path", deduped[0])
 
 
 class AgentPathRegistry:
@@ -271,15 +303,19 @@ class AgentPathRegistry:
     for agent_name in SUPPORTED_AGENTS:
       segments = _AGENT_PLUGIN_DATA_SEGMENTS[agent_name]
       plugin_data_dir = os.path.join(self.home_dir, *segments)
-      mcp_segments = _AGENT_MCP_CONFIG_SEGMENTS[agent_name]
-      mcp_config_path = os.path.join(self.home_dir, *mcp_segments)
+      mcp_segment_list = _AGENT_MCP_CONFIG_SEGMENTS[agent_name]
+      mcp_paths = tuple(
+          os.path.join(self.home_dir, *mcp_segments)
+          for mcp_segments in mcp_segment_list
+      )
       self._profiles[agent_name] = AgentPathProfile(
           name=agent_name,
           plugin_data_dir=plugin_data_dir,
           global_config_path=os.path.join(plugin_data_dir, "config.json"),
           scars_db_path=os.path.join(plugin_data_dir, "scars_registry.db"),
           telemetry_db_path=os.path.join(plugin_data_dir, "scar_telemetry.db"),
-          mcp_config_path=mcp_config_path,
+          mcp_config_path=mcp_paths[0],
+          mcp_config_paths=mcp_paths,
       )
 
   def resolve_active_agent(self, agent: Optional[str] = None) -> str:
@@ -363,15 +399,19 @@ class AgentPathRegistry:
     return [p.telemetry_db_path for p in self.all_profiles(active_agent)]
 
   def mcp_config_paths(self, active_agent: Optional[str] = None) -> List[str]:
-    """Return all seven user-global MCP config paths, active agent first.
+    """Return all user-global MCP config paths across all seven agents, active agent first.
 
     Args:
       active_agent: Optional active agent override.
 
     Returns:
-      Ordered list of absolute user-global MCP configuration file paths.
+      Ordered deduplicated list of absolute user-global MCP configuration file
+      paths across all supported agents, with the active agent's paths first.
     """
-    return [p.mcp_config_path for p in self.all_profiles(active_agent)]
+    ordered: List[str] = []
+    for profile in self.all_profiles(active_agent):
+      ordered.extend(profile.mcp_config_paths)
+    return list(dict.fromkeys(ordered))
 
   def to_dict(
       self,
@@ -400,6 +440,7 @@ class AgentPathRegistry:
         "userScarsDbPath": profile.scars_db_path,
         "userTelemetryDbPath": profile.telemetry_db_path,
         "userMcpConfigPath": profile.mcp_config_path,
+        "userMcpConfigPaths": list(profile.mcp_config_paths),
         "projectConfigPath": (
             os.path.join(ws_abs, ".workflow", "config.json") if ws_abs else None
         ),
@@ -415,6 +456,7 @@ class AgentPathRegistry:
                 "scarsDbPath": p.scars_db_path,
                 "telemetryDbPath": p.telemetry_db_path,
                 "mcpConfigPath": p.mcp_config_path,
+                "mcpConfigPaths": list(p.mcp_config_paths),
             }
             for p in self.all_profiles(profile.name)
         },

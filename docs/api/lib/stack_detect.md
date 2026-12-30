@@ -87,7 +87,7 @@ Args:
   pack_discoverer: Optional callable returning installed ``DiscoveredPack``
     entries for hermetic testing.
   include_user_mcp_config: When True, also inspects the active agent's
-    user-global MCP configuration file.
+    user-global MCP configuration files.
   mcp_detector: Optional preconfigured ``McpConfigDetector`` collaborator.
 
 #### `StackDetector.detect(self) -> StackDetectionResult`
@@ -156,7 +156,7 @@ Args:
   agent: Optional active agent override for pack and MCP discovery.
   pack_discoverer: Optional callable returning installed packs for testing.
   include_user_mcp_config: When True, also inspects the active agent's
-    user-global MCP configuration file.
+    user-global MCP configuration files.
   mcp_detector: Optional preconfigured ``McpConfigDetector`` collaborator.
 
 Returns:

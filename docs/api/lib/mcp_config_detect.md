@@ -39,7 +39,7 @@ Initializes the MCP config detector for one repository root.
 Args:
   repo_root: Path to the target Git repository root.
   include_user_mcp_config: When True, also inspects the active agent's
-    user-global MCP config path resolved from ``lib/config/agent_paths.py``.
+    user-global MCP config paths resolved from ``lib/config/agent_paths.py``.
   home_dir: Optional home directory override for hermetic testing.
   agent: Optional active agent override for user-global config lookup.
 
