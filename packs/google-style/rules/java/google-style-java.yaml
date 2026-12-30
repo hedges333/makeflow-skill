@@ -1,0 +1,43 @@
+rules:
+  - id: google-style-java-unsafe-deserialization
+    languages: [java]
+    severity: ERROR
+    message: >-
+      Google Java Style and Safety: Avoid native ObjectInputStream deserialization.
+      Use explicit schema formats such as JSON or Protocol Buffers instead.
+    pattern-either:
+      - pattern: new ObjectInputStream(...)
+      - pattern: (ObjectInputStream $STREAM).readObject()
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/javaguide.html
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0011
+
+  - id: google-style-java-unsafe-reflection
+    languages: [java]
+    severity: WARNING
+    message: >-
+      Google Java Style and Safety: Avoid bypassing encapsulation with
+      setAccessible(true) or dynamic Class.forName() loading. Prefer public interfaces.
+    pattern-either:
+      - pattern: $MEMBER.setAccessible(true)
+      - pattern: Class.forName($NAME)
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/javaguide.html
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0012
+
+  - id: google-style-java-mutable-public-static
+    languages: [java]
+    severity: WARNING
+    message: >-
+      Google Java Style Guide (5.2.4): Public static fields must be immutable constants
+      declared 'public static final'.
+    pattern-regex: '^\s*public\s+static\s+(?!final\b)(?:[A-Za-z_][A-Za-z0-9_<>,\s\[\]?]*)\s+[A-Za-z_][A-Za-z0-9_]*\s*(?:=|;)'
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/javaguide.html#s5.2.4-constant-names
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0011

@@ -7432,6 +7432,109 @@
       "lifecycle_detail": null,
       "status": "UNCHECKED"
     },
+    "https://github.com/eslint-community/eslint-plugin-n": {
+      "url": "https://github.com/eslint-community/eslint-plugin-n",
+      "scope_types": [
+        "framework"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": null,
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/expressjs/express": {
+      "url": "https://github.com/expressjs/express",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/expressjs/serve-static": {
+      "url": "https://github.com/expressjs/serve-static",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/expressjs/session": {
+      "url": "https://github.com/expressjs/session",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
     "https://github.com/facebook/react": {
       "url": "https://github.com/facebook/react",
       "scope_types": [
@@ -7561,6 +7664,83 @@
       "lifecycle_detail": null,
       "status": "UNCHECKED"
     },
+    "https://github.com/fastify/fastify": {
+      "url": "https://github.com/fastify/fastify",
+      "scope_types": [
+        "framework"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": null,
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/fastify/fastify/blob/main/docs/Reference/Routes.md": {
+      "url": "https://github.com/fastify/fastify/blob/main/docs/Reference/Routes.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/fastify/fastify/blob/main/docs/Reference/Server.md": {
+      "url": "https://github.com/fastify/fastify/blob/main/docs/Reference/Server.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
     "https://github.com/flyway/flyway": {
       "url": "https://github.com/flyway/flyway",
       "scope_types": [
@@ -7602,6 +7782,82 @@
       ],
       "link_role": "reference",
       "license": null,
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/goldbergyoni/nodebestpractices": {
+      "url": "https://github.com/goldbergyoni/nodebestpractices",
+      "scope_types": [
+        "framework"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": null,
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/google/styleguide": {
+      "url": "https://github.com/google/styleguide",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "google-style"
+      ],
+      "link_role": "normative",
+      "license": "CC-BY-3.0",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/helmetjs/helmet": {
+      "url": "https://github.com/helmetjs/helmet",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
       "http_status": null,
       "final_url": null,
       "redirected": false,
@@ -7926,6 +8182,57 @@
       "lifecycle_detail": null,
       "status": "UNCHECKED"
     },
+    "https://github.com/koajs/koa": {
+      "url": "https://github.com/koajs/koa",
+      "scope_types": [
+        "framework"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": null,
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/koajs/koa/blob/master/docs/guide.md": {
+      "url": "https://github.com/koajs/koa/blob/master/docs/guide.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
     "https://github.com/liquibase/liquibase": {
       "url": "https://github.com/liquibase/liquibase",
       "scope_types": [
@@ -8114,6 +8421,473 @@
       "lifecycle_detail": null,
       "status": "UNCHECKED"
     },
+    "https://github.com/nodejs/node": {
+      "url": "https://github.com/nodejs/node",
+      "scope_types": [
+        "framework"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": null,
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/nodejs/node/blob/main/doc/api/async_context.md": {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/async_context.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/nodejs/node/blob/main/doc/api/buffer.md": {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/buffer.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/nodejs/node/blob/main/doc/api/cli.md": {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/cli.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/nodejs/node/blob/main/doc/api/cluster.md": {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/cluster.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/nodejs/node/blob/main/doc/api/dns.md": {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/dns.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/nodejs/node/blob/main/doc/api/esm.md": {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/esm.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/nodejs/node/blob/main/doc/api/http.md": {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/http.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/nodejs/node/blob/main/doc/api/modules.md": {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/modules.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/nodejs/node/blob/main/doc/api/packages.md": {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/packages.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/nodejs/node/blob/main/doc/api/permissions.md": {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/permissions.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/nodejs/node/blob/main/doc/api/process.md": {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/process.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/nodejs/node/blob/main/doc/api/stream.md": {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/stream.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/nodejs/node/blob/main/doc/api/string_decoder.md": {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/string_decoder.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/nodejs/node/blob/main/doc/api/test.md": {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/test.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/nodejs/node/blob/main/doc/api/vm.md": {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/vm.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/nodejs/node/blob/main/doc/api/worker_threads.md": {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/worker_threads.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/nodejs/undici": {
+      "url": "https://github.com/nodejs/undici",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
     "https://github.com/odin-lang/Odin": {
       "url": "https://github.com/odin-lang/Odin",
       "scope_types": [
@@ -8221,6 +8995,32 @@
       ],
       "scope_keys": [
         "php"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/pinojs/pino": {
+      "url": "https://github.com/pinojs/pino",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "nodejs"
       ],
       "link_role": "reference",
       "license": "MIT",
@@ -9177,6 +9977,31 @@
       "lifecycle_detail": null,
       "status": "UNCHECKED"
     },
+    "https://github.com/vitest-dev/vitest": {
+      "url": "https://github.com/vitest-dev/vitest",
+      "scope_types": [
+        "framework"
+      ],
+      "scope_keys": [
+        "nodejs"
+      ],
+      "link_role": "reference",
+      "license": null,
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
     "https://go.dev/blog/defer-panic-and-recover": {
       "url": "https://go.dev/blog/defer-panic-and-recover",
       "scope_types": [
@@ -9602,16 +10427,43 @@
       "lifecycle_detail": null,
       "status": "UNCHECKED"
     },
+    "https://google.github.io/styleguide/Rguide.html": {
+      "url": "https://google.github.io/styleguide/Rguide.html",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "google-style"
+      ],
+      "link_role": "normative",
+      "license": "CC-BY-3.0",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
     "https://google.github.io/styleguide/cppguide.html": {
       "url": "https://google.github.io/styleguide/cppguide.html",
       "scope_types": [
+        "compliance",
         "language"
       ],
       "scope_keys": [
-        "cpp"
+        "cpp",
+        "google-style"
       ],
-      "link_role": "reference",
-      "license": null,
+      "link_role": "normative",
+      "license": "CC-BY-3.0",
       "http_status": null,
       "final_url": null,
       "redirected": false,
@@ -9630,12 +10482,14 @@
     "https://google.github.io/styleguide/cppguide.html#Namespaces": {
       "url": "https://google.github.io/styleguide/cppguide.html#Namespaces",
       "scope_types": [
+        "compliance",
         "language"
       ],
       "scope_keys": [
-        "cpp"
+        "cpp",
+        "google-style"
       ],
-      "link_role": "reference",
+      "link_role": "normative",
       "license": "CC-BY-3.0",
       "http_status": null,
       "final_url": null,
@@ -9655,12 +10509,14 @@
     "https://google.github.io/styleguide/cppguide.html#Static_and_Global_Variables": {
       "url": "https://google.github.io/styleguide/cppguide.html#Static_and_Global_Variables",
       "scope_types": [
+        "compliance",
         "language"
       ],
       "scope_keys": [
-        "cpp"
+        "cpp",
+        "google-style"
       ],
-      "link_role": "reference",
+      "link_role": "normative",
       "license": "CC-BY-3.0",
       "http_status": null,
       "final_url": null,
@@ -9680,12 +10536,39 @@
     "https://google.github.io/styleguide/go/decisions#contexts": {
       "url": "https://google.github.io/styleguide/go/decisions#contexts",
       "scope_types": [
+        "compliance",
         "language"
       ],
       "scope_keys": [
-        "go"
+        "go",
+        "google-style"
       ],
-      "link_role": "reference",
+      "link_role": "normative",
+      "license": "CC-BY-3.0",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://google.github.io/styleguide/go/decisions#error-handling": {
+      "url": "https://google.github.io/styleguide/go/decisions#error-handling",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "google-style"
+      ],
+      "link_role": "normative",
       "license": "CC-BY-3.0",
       "http_status": null,
       "final_url": null,
@@ -9730,13 +10613,15 @@
     "https://google.github.io/styleguide/go/guide": {
       "url": "https://google.github.io/styleguide/go/guide",
       "scope_types": [
+        "compliance",
         "language"
       ],
       "scope_keys": [
-        "go"
+        "go",
+        "google-style"
       ],
-      "link_role": "reference",
-      "license": null,
+      "link_role": "normative",
+      "license": "CC-BY-3.0",
       "http_status": null,
       "final_url": null,
       "redirected": false,
@@ -9755,13 +10640,40 @@
     "https://google.github.io/styleguide/javaguide.html": {
       "url": "https://google.github.io/styleguide/javaguide.html",
       "scope_types": [
+        "compliance",
         "language"
       ],
       "scope_keys": [
+        "google-style",
         "java"
       ],
-      "link_role": "reference",
-      "license": null,
+      "link_role": "normative",
+      "license": "CC-BY-3.0",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://google.github.io/styleguide/javaguide.html#s5.2.4-constant-names": {
+      "url": "https://google.github.io/styleguide/javaguide.html#s5.2.4-constant-names",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "google-style"
+      ],
+      "link_role": "normative",
+      "license": "CC-BY-3.0",
       "http_status": null,
       "final_url": null,
       "redirected": false,
@@ -9780,12 +10692,14 @@
     "https://google.github.io/styleguide/javaguide.html#s6.2-caught-exceptions": {
       "url": "https://google.github.io/styleguide/javaguide.html#s6.2-caught-exceptions",
       "scope_types": [
+        "compliance",
         "language"
       ],
       "scope_keys": [
+        "google-style",
         "java"
       ],
-      "link_role": "reference",
+      "link_role": "normative",
       "license": "CC-BY-3.0",
       "http_status": null,
       "final_url": null,
@@ -9880,13 +10794,15 @@
     "https://google.github.io/styleguide/pyguide.html": {
       "url": "https://google.github.io/styleguide/pyguide.html",
       "scope_types": [
+        "compliance",
         "language"
       ],
       "scope_keys": [
+        "google-style",
         "python"
       ],
-      "link_role": "reference",
-      "license": null,
+      "link_role": "normative",
+      "license": "CC-BY-3.0",
       "http_status": null,
       "final_url": null,
       "redirected": false,
@@ -9905,12 +10821,39 @@
     "https://google.github.io/styleguide/pyguide.html#24-exceptions": {
       "url": "https://google.github.io/styleguide/pyguide.html#24-exceptions",
       "scope_types": [
+        "compliance",
         "language"
       ],
       "scope_keys": [
+        "google-style",
         "python"
       ],
-      "link_role": "reference",
+      "link_role": "normative",
+      "license": "CC-BY-3.0",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://google.github.io/styleguide/pyguide.html#26-default-argument-values": {
+      "url": "https://google.github.io/styleguide/pyguide.html#26-default-argument-values",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "google-style"
+      ],
+      "link_role": "normative",
       "license": "CC-BY-3.0",
       "http_status": null,
       "final_url": null,
@@ -9930,13 +10873,15 @@
     "https://google.github.io/styleguide/shellguide.html": {
       "url": "https://google.github.io/styleguide/shellguide.html",
       "scope_types": [
+        "compliance",
         "language"
       ],
       "scope_keys": [
-        "bash_shell"
+        "bash_shell",
+        "google-style"
       ],
-      "link_role": "reference",
-      "license": null,
+      "link_role": "normative",
+      "license": "CC-BY-3.0",
       "http_status": null,
       "final_url": null,
       "redirected": false,
@@ -9980,12 +10925,14 @@
     "https://google.github.io/styleguide/shellguide.html#eval": {
       "url": "https://google.github.io/styleguide/shellguide.html#eval",
       "scope_types": [
+        "compliance",
         "language"
       ],
       "scope_keys": [
-        "bash"
+        "bash",
+        "google-style"
       ],
-      "link_role": "reference",
+      "link_role": "normative",
       "license": "CC-BY-3.0",
       "http_status": null,
       "final_url": null,
@@ -10005,12 +10952,14 @@
     "https://google.github.io/styleguide/shellguide.html#local-variables": {
       "url": "https://google.github.io/styleguide/shellguide.html#local-variables",
       "scope_types": [
+        "compliance",
         "language"
       ],
       "scope_keys": [
-        "bash"
+        "bash",
+        "google-style"
       ],
-      "link_role": "reference",
+      "link_role": "normative",
       "license": "CC-BY-3.0",
       "http_status": null,
       "final_url": null,
@@ -10130,13 +11079,65 @@
     "https://google.github.io/styleguide/tsguide.html": {
       "url": "https://google.github.io/styleguide/tsguide.html",
       "scope_types": [
+        "compliance",
         "language"
       ],
       "scope_keys": [
+        "google-style",
         "typescript"
       ],
-      "link_role": "reference",
-      "license": null,
+      "link_role": "normative",
+      "license": "CC-BY-3.0",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://google.github.io/styleguide/tsguide.html#any": {
+      "url": "https://google.github.io/styleguide/tsguide.html#any",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "google-style"
+      ],
+      "link_role": "normative",
+      "license": "CC-BY-3.0",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://google.github.io/styleguide/tsguide.html#local-variable-declarations": {
+      "url": "https://google.github.io/styleguide/tsguide.html#local-variable-declarations",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "google-style"
+      ],
+      "link_role": "normative",
+      "license": "CC-BY-3.0",
       "http_status": null,
       "final_url": null,
       "redirected": false,
@@ -18432,10 +19433,12 @@
     "https://nodejs.org/api/": {
       "url": "https://nodejs.org/api/",
       "scope_types": [
+        "framework",
         "language"
       ],
       "scope_keys": [
-        "javascript"
+        "javascript",
+        "nodejs"
       ],
       "link_role": "reference",
       "license": null,
@@ -35922,6 +36925,78 @@
       "reference_source": null
     },
     {
+      "url": "https://github.com/eslint-community/eslint-plugin-n",
+      "rel_path": "skills/makeflow/references/frameworks/nodejs.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://github.com/expressjs/express",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-API-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Express Core Repository (expressjs/express Router Layer)"
+    },
+    {
+      "url": "https://github.com/expressjs/express",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-ENV-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Express Core Repository (expressjs/express Production Settings)"
+    },
+    {
+      "url": "https://github.com/expressjs/express",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-NET-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Express Core Repository (expressjs/express)"
+    },
+    {
+      "url": "https://github.com/expressjs/express",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-NET-0003.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Express Core Repository (expressjs/express Proxy Trust)"
+    },
+    {
+      "url": "https://github.com/expressjs/express",
+      "rel_path": "skills/makeflow/references/frameworks/nodejs.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://github.com/expressjs/serve-static",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-SEC-0003.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Express Core Repository (expressjs/serve-static)"
+    },
+    {
+      "url": "https://github.com/expressjs/session",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-STATE-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Express Core Repository (expressjs/session Store Architecture)"
+    },
+    {
       "url": "https://github.com/facebook/react",
       "rel_path": "skills/makeflow/references/frameworks/react.md",
       "file_kind": "md",
@@ -36147,6 +37222,33 @@
       "reference_source": "React Repository (packages/use-sync-external-store)"
     },
     {
+      "url": "https://github.com/fastify/fastify",
+      "rel_path": "skills/makeflow/references/frameworks/nodejs.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://github.com/fastify/fastify/blob/main/docs/Reference/Routes.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-API-0003.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Fastify Core Repository (fastify/fastify Routes Documentation)"
+    },
+    {
+      "url": "https://github.com/fastify/fastify/blob/main/docs/Reference/Server.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-NET-0004.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Fastify Core Repository (fastify/fastify Server Listen Docs)"
+    },
+    {
       "url": "https://github.com/flyway/flyway",
       "rel_path": "skills/makeflow/data/scars/universal/SCAR-DB-0006.json",
       "file_kind": "json",
@@ -36170,6 +37272,42 @@
       "file_kind": "md",
       "scope_type": "language",
       "scope_key": "gdscript_godot",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://github.com/goldbergyoni/nodebestpractices",
+      "rel_path": "skills/makeflow/references/frameworks/nodejs.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://github.com/google/styleguide",
+      "rel_path": "packs/google-style/pack.json",
+      "file_kind": "pack",
+      "scope_type": "compliance",
+      "scope_key": "google-style",
+      "link_role": "normative",
+      "reference_source": "Google Style Guides"
+    },
+    {
+      "url": "https://github.com/helmetjs/helmet",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-SEC-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Helmet Repository (helmetjs/helmet)"
+    },
+    {
+      "url": "https://github.com/helmetjs/helmet",
+      "rel_path": "skills/makeflow/references/frameworks/nodejs.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "nodejs",
       "link_role": "reference",
       "reference_source": null
     },
@@ -36280,6 +37418,24 @@
       "scope_key": "react",
       "link_role": "reference",
       "reference_source": "eslint-plugin-react (no-unstable-nested-components Rule Documentation)"
+    },
+    {
+      "url": "https://github.com/koajs/koa",
+      "rel_path": "skills/makeflow/references/frameworks/nodejs.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://github.com/koajs/koa/blob/master/docs/guide.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-API-0004.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Koa Core Repository (koajs/koa Guide)"
     },
     {
       "url": "https://github.com/liquibase/liquibase",
@@ -36408,6 +37564,249 @@
       "reference_source": null
     },
     {
+      "url": "https://github.com/nodejs/node",
+      "rel_path": "skills/makeflow/references/frameworks/nodejs.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/async_context.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-ASYNC-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Core Documentation (async_context and AsyncLocalStorage)"
+    },
+    {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/buffer.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-PERF-0003.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Core Documentation (Buffer and Buffer.poolSize)"
+    },
+    {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/cli.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-PERF-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Core Documentation (CLI UV_THREADPOOL_SIZE)"
+    },
+    {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/cli.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-PERF-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Core Documentation (CLI --max-old-space-size)"
+    },
+    {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/cli.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-SEC-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Core Documentation (TLS and NODE_EXTRA_CA_CERTS)"
+    },
+    {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/cluster.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-SYS-0004.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Core Documentation (cluster)"
+    },
+    {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/dns.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-NET-0006.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Core Documentation (dns Implementation Considerations)"
+    },
+    {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/esm.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-ARCH-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Core Documentation (ECMAScript Modules)"
+    },
+    {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/esm.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-ARCH-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Core Documentation (ECMAScript Modules)"
+    },
+    {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/http.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-API-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Core Documentation (http.ServerResponse)"
+    },
+    {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/http.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-NET-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Core Documentation (http.Server.keepAliveTimeout and headersTimeout)"
+    },
+    {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/http.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-SYS-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Core Documentation (http.Server.closeIdleConnections)"
+    },
+    {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/modules.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-BUILD-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Core Documentation (Modules: CommonJS and require(esm))"
+    },
+    {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/packages.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-DEP-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Core Documentation (Packages Conditional Exports)"
+    },
+    {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/permissions.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-SEC-0005.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Core Documentation (Permissions Model)"
+    },
+    {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/process.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-SYS-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Core Documentation (Process Signal Events)"
+    },
+    {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/process.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-SYS-0003.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Core Documentation (Warning: Using uncaughtException Correctly)"
+    },
+    {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/stream.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-DATA-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Core Documentation (stream Readable Modes)"
+    },
+    {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/stream.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-WIRE-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Core Documentation (stream Buffering and objectMode)"
+    },
+    {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/string_decoder.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-DATA-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Core Documentation (string_decoder)"
+    },
+    {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/test.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-TEST-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Core Documentation (node:test and net.Server.listen)"
+    },
+    {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/vm.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-SEC-0004.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Core Documentation (vm Security Warning)"
+    },
+    {
+      "url": "https://github.com/nodejs/node/blob/main/doc/api/worker_threads.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-CONC-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Core Documentation (worker_threads)"
+    },
+    {
+      "url": "https://github.com/nodejs/undici",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-NET-0005.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Undici Repository (nodejs/undici Agent Docs)"
+    },
+    {
+      "url": "https://github.com/nodejs/undici",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-TEST-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Node.js Undici Repository (nodejs/undici MockAgent)"
+    },
+    {
+      "url": "https://github.com/nodejs/undici",
+      "rel_path": "skills/makeflow/references/frameworks/nodejs.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
       "url": "https://github.com/odin-lang/Odin",
       "rel_path": "skills/makeflow/references/polyglot/odin.md",
       "file_kind": "md",
@@ -36523,6 +37922,24 @@
       "scope_key": "php",
       "link_role": "reference",
       "reference_source": "PHPStan Strict Rules Documentation (strictFunctionCalls)"
+    },
+    {
+      "url": "https://github.com/pinojs/pino",
+      "rel_path": "skills/makeflow/data/scars/frameworks/nodejs/SCAR-FW-NODEJS-OBS-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": "Pino Logger Repository (pinojs/pino)"
+    },
+    {
+      "url": "https://github.com/pinojs/pino",
+      "rel_path": "skills/makeflow/references/frameworks/nodejs.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": null
     },
     {
       "url": "https://github.com/pressly/goose",
@@ -37371,6 +38788,15 @@
       "reference_source": "Next.js Repository (packages/next Navigation Control-Flow Signals and unstable_rethrow)"
     },
     {
+      "url": "https://github.com/vitest-dev/vitest",
+      "rel_path": "skills/makeflow/references/frameworks/nodejs.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
       "url": "https://go.dev/blog/defer-panic-and-recover",
       "rel_path": "skills/makeflow/data/scars/go/SCAR-LANG-GO-ERR-0002.json",
       "file_kind": "json",
@@ -37551,6 +38977,42 @@
       "reference_source": "Go Wiki CommonMistakes (golang/go)"
     },
     {
+      "url": "https://google.github.io/styleguide/Rguide.html",
+      "rel_path": "packs/google-style/pack.json",
+      "file_kind": "pack",
+      "scope_type": "compliance",
+      "scope_key": "google-style",
+      "link_role": "normative",
+      "reference_source": null
+    },
+    {
+      "url": "https://google.github.io/styleguide/Rguide.html",
+      "rel_path": "packs/google-style/scars/SCAR-PACK-GOOGLE-STYLE-0013.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "google-style",
+      "link_role": "normative",
+      "reference_source": "Google R Style Guide (google/styleguide Rguide.md, CC-BY 3.0)"
+    },
+    {
+      "url": "https://google.github.io/styleguide/Rguide.html",
+      "rel_path": "packs/google-style/scars/SCAR-PACK-GOOGLE-STYLE-0014.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "google-style",
+      "link_role": "normative",
+      "reference_source": "Google R Style Guide (google/styleguide Rguide.md, CC-BY 3.0)"
+    },
+    {
+      "url": "https://google.github.io/styleguide/cppguide.html",
+      "rel_path": "packs/google-style/pack.json",
+      "file_kind": "pack",
+      "scope_type": "compliance",
+      "scope_key": "google-style",
+      "link_role": "normative",
+      "reference_source": null
+    },
+    {
       "url": "https://google.github.io/styleguide/cppguide.html",
       "rel_path": "skills/makeflow/references/polyglot/cpp.md",
       "file_kind": "md",
@@ -37558,6 +39020,15 @@
       "scope_key": "cpp",
       "link_role": "reference",
       "reference_source": null
+    },
+    {
+      "url": "https://google.github.io/styleguide/cppguide.html#Namespaces",
+      "rel_path": "packs/google-style/scars/SCAR-PACK-GOOGLE-STYLE-0005.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "google-style",
+      "link_role": "normative",
+      "reference_source": "Google C++ Style Guide (google/styleguide cppguide.html, CC-BY 3.0)"
     },
     {
       "url": "https://google.github.io/styleguide/cppguide.html#Namespaces",
@@ -37570,6 +39041,15 @@
     },
     {
       "url": "https://google.github.io/styleguide/cppguide.html#Static_and_Global_Variables",
+      "rel_path": "packs/google-style/scars/SCAR-PACK-GOOGLE-STYLE-0006.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "google-style",
+      "link_role": "normative",
+      "reference_source": "Google C++ Style Guide (google/styleguide cppguide.html, CC-BY 3.0)"
+    },
+    {
+      "url": "https://google.github.io/styleguide/cppguide.html#Static_and_Global_Variables",
       "rel_path": "skills/makeflow/data/scars/cpp/SCAR-LANG-CPP-ARCH-0002.json",
       "file_kind": "json",
       "scope_type": "language",
@@ -37579,12 +39059,30 @@
     },
     {
       "url": "https://google.github.io/styleguide/go/decisions#contexts",
+      "rel_path": "packs/google-style/scars/SCAR-PACK-GOOGLE-STYLE-0008.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "google-style",
+      "link_role": "normative",
+      "reference_source": "Google Go Style Guide (google/styleguide go/decisions.md, CC-BY 3.0)"
+    },
+    {
+      "url": "https://google.github.io/styleguide/go/decisions#contexts",
       "rel_path": "skills/makeflow/data/scars/go/SCAR-LANG-GO-CONC-0007.json",
       "file_kind": "json",
       "scope_type": "language",
       "scope_key": "go",
       "link_role": "reference",
       "reference_source": "Google Go Style Guide Decisions (google/styleguide)"
+    },
+    {
+      "url": "https://google.github.io/styleguide/go/decisions#error-handling",
+      "rel_path": "packs/google-style/scars/SCAR-PACK-GOOGLE-STYLE-0007.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "google-style",
+      "link_role": "normative",
+      "reference_source": "Google Go Style Guide (google/styleguide go/decisions.md, CC-BY 3.0)"
     },
     {
       "url": "https://google.github.io/styleguide/go/decisions#table-driven-tests",
@@ -37597,11 +39095,29 @@
     },
     {
       "url": "https://google.github.io/styleguide/go/guide",
+      "rel_path": "packs/google-style/pack.json",
+      "file_kind": "pack",
+      "scope_type": "compliance",
+      "scope_key": "google-style",
+      "link_role": "normative",
+      "reference_source": null
+    },
+    {
+      "url": "https://google.github.io/styleguide/go/guide",
       "rel_path": "skills/makeflow/references/polyglot/go.md",
       "file_kind": "md",
       "scope_type": "language",
       "scope_key": "go",
       "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://google.github.io/styleguide/javaguide.html",
+      "rel_path": "packs/google-style/pack.json",
+      "file_kind": "pack",
+      "scope_type": "compliance",
+      "scope_key": "google-style",
+      "link_role": "normative",
       "reference_source": null
     },
     {
@@ -37612,6 +39128,24 @@
       "scope_key": "java",
       "link_role": "reference",
       "reference_source": null
+    },
+    {
+      "url": "https://google.github.io/styleguide/javaguide.html#s5.2.4-constant-names",
+      "rel_path": "packs/google-style/scars/SCAR-PACK-GOOGLE-STYLE-0011.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "google-style",
+      "link_role": "normative",
+      "reference_source": "Google Java Style Guide (google/styleguide javaguide.html, CC-BY 3.0)"
+    },
+    {
+      "url": "https://google.github.io/styleguide/javaguide.html#s6.2-caught-exceptions",
+      "rel_path": "packs/google-style/scars/SCAR-PACK-GOOGLE-STYLE-0012.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "google-style",
+      "link_role": "normative",
+      "reference_source": "Google Java Style Guide (google/styleguide javaguide.html, CC-BY 3.0)"
     },
     {
       "url": "https://google.github.io/styleguide/javaguide.html#s6.2-caught-exceptions",
@@ -37651,6 +39185,15 @@
     },
     {
       "url": "https://google.github.io/styleguide/pyguide.html",
+      "rel_path": "packs/google-style/pack.json",
+      "file_kind": "pack",
+      "scope_type": "compliance",
+      "scope_key": "google-style",
+      "link_role": "normative",
+      "reference_source": null
+    },
+    {
+      "url": "https://google.github.io/styleguide/pyguide.html",
       "rel_path": "skills/makeflow/references/polyglot/python.md",
       "file_kind": "md",
       "scope_type": "language",
@@ -37660,12 +39203,39 @@
     },
     {
       "url": "https://google.github.io/styleguide/pyguide.html#24-exceptions",
+      "rel_path": "packs/google-style/scars/SCAR-PACK-GOOGLE-STYLE-0002.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "google-style",
+      "link_role": "normative",
+      "reference_source": "Google Python Style Guide (google/styleguide pyguide.md, CC-BY 3.0)"
+    },
+    {
+      "url": "https://google.github.io/styleguide/pyguide.html#24-exceptions",
       "rel_path": "skills/makeflow/data/scars/python/SCAR-LANG-PYTHON-ERR-0001.json",
       "file_kind": "json",
       "scope_type": "language",
       "scope_key": "python",
       "link_role": "reference",
       "reference_source": "Google Python Style Guide (Exceptions)"
+    },
+    {
+      "url": "https://google.github.io/styleguide/pyguide.html#26-default-argument-values",
+      "rel_path": "packs/google-style/scars/SCAR-PACK-GOOGLE-STYLE-0001.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "google-style",
+      "link_role": "normative",
+      "reference_source": "Google Python Style Guide (google/styleguide pyguide.md, CC-BY 3.0)"
+    },
+    {
+      "url": "https://google.github.io/styleguide/shellguide.html",
+      "rel_path": "packs/google-style/pack.json",
+      "file_kind": "pack",
+      "scope_type": "compliance",
+      "scope_key": "google-style",
+      "link_role": "normative",
+      "reference_source": null
     },
     {
       "url": "https://google.github.io/styleguide/shellguide.html",
@@ -37687,12 +39257,30 @@
     },
     {
       "url": "https://google.github.io/styleguide/shellguide.html#eval",
+      "rel_path": "packs/google-style/scars/SCAR-PACK-GOOGLE-STYLE-0010.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "google-style",
+      "link_role": "normative",
+      "reference_source": "Google Shell Style Guide (google/styleguide shellguide.md, CC-BY 3.0)"
+    },
+    {
+      "url": "https://google.github.io/styleguide/shellguide.html#eval",
       "rel_path": "skills/makeflow/data/scars/bash/SCAR-LANG-BASH-SEC-0001.json",
       "file_kind": "json",
       "scope_type": "language",
       "scope_key": "bash",
       "link_role": "reference",
       "reference_source": "Google Shell Style Guide (google/styleguide)"
+    },
+    {
+      "url": "https://google.github.io/styleguide/shellguide.html#local-variables",
+      "rel_path": "packs/google-style/scars/SCAR-PACK-GOOGLE-STYLE-0009.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "google-style",
+      "link_role": "normative",
+      "reference_source": "Google Shell Style Guide (google/styleguide shellguide.md, CC-BY 3.0)"
     },
     {
       "url": "https://google.github.io/styleguide/shellguide.html#local-variables",
@@ -37741,12 +39329,39 @@
     },
     {
       "url": "https://google.github.io/styleguide/tsguide.html",
+      "rel_path": "packs/google-style/pack.json",
+      "file_kind": "pack",
+      "scope_type": "compliance",
+      "scope_key": "google-style",
+      "link_role": "normative",
+      "reference_source": null
+    },
+    {
+      "url": "https://google.github.io/styleguide/tsguide.html",
       "rel_path": "skills/makeflow/references/polyglot/typescript.md",
       "file_kind": "md",
       "scope_type": "language",
       "scope_key": "typescript",
       "link_role": "reference",
       "reference_source": null
+    },
+    {
+      "url": "https://google.github.io/styleguide/tsguide.html#any",
+      "rel_path": "packs/google-style/scars/SCAR-PACK-GOOGLE-STYLE-0003.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "google-style",
+      "link_role": "normative",
+      "reference_source": "Google TypeScript Style Guide (google/styleguide tsguide.html, CC-BY 3.0)"
+    },
+    {
+      "url": "https://google.github.io/styleguide/tsguide.html#local-variable-declarations",
+      "rel_path": "packs/google-style/scars/SCAR-PACK-GOOGLE-STYLE-0004.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "google-style",
+      "link_role": "normative",
+      "reference_source": "Google TypeScript Style Guide (google/styleguide tsguide.html, CC-BY 3.0)"
     },
     {
       "url": "https://google.github.io/styleguide/tsguide.html#type-assertions-and-type-annotations",
@@ -41554,6 +43169,15 @@
       "scope_key": "nim",
       "link_role": "reference",
       "reference_source": "Official Nim Standard Library Documentation (std/unittest and std/tempfiles)"
+    },
+    {
+      "url": "https://nodejs.org/api/",
+      "rel_path": "skills/makeflow/references/frameworks/nodejs.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "nodejs",
+      "link_role": "reference",
+      "reference_source": null
     },
     {
       "url": "https://nodejs.org/api/",

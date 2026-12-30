@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-GOOGLE-STYLE-0005",
+  "original_id": null,
+  "title": "Keep C++ Headers Clean of Using Directives and Implicit Conversions",
+  "category": "API",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring C++ header files, namespace interfaces, and class constructors",
+  "wound": "Writing using namespace inside a header injects symbols into every translation unit that includes it. Non-explicit single-argument constructors allow silent unintended type conversions.",
+  "trap": "Authors omit explicit on constructors or add using namespace in headers for brevity, causing ambiguous overloads across downstream callers.",
+  "circuit_breaker": "Stop before adding using namespace to a C++ header or omitting explicit on a single-argument constructor.",
+  "reflex": "Qualify namespace symbols in headers and place using declarations only inside implementation files. Mark single-argument constructors explicit by default.",
+  "socratic_probe": "Does this C++ header keep every namespace qualified? Are all single-argument constructors marked explicit unless implicit conversion is intentionally documented?",
+  "keywords": [
+    "cpp header namespace",
+    "cpp explicit constructor",
+    "cpp api boundary",
+    "single argument constructor",
+    "translation unit hygiene",
+    "google cpp style"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google C++ Style Guide (google/styleguide cppguide.html, CC-BY 3.0)",
+  "reference_url": "https://google.github.io/styleguide/cppguide.html#Namespaces",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

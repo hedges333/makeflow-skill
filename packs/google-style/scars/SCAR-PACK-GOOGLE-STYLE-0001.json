@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-PACK-GOOGLE-STYLE-0001",
+  "original_id": null,
+  "title": "Avoid Mutable Default Arguments and Unmanaged Resources in Python",
+  "category": "STATE",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining Python function parameters with default values or opening files and sockets",
+  "wound": "Mutable default arguments share one object across calls and corrupt state. Unmanaged file handles leak descriptors when an early return or exception skips close.",
+  "trap": "Developers write list or dict defaults in function signatures or call open outside a context manager assuming garbage collection closes handles promptly.",
+  "circuit_breaker": "Stop before using a mutable default value or an unmanaged open call in Python.",
+  "reflex": "Default mutable parameters to None and allocate inside the function body. Wrap files and locks in with statements.",
+  "socratic_probe": "Does any Python parameter default to a mutable collection? Does every opened file or resource use a with context manager?",
+  "keywords": [
+    "python default parameter",
+    "optional list parameter",
+    "python function signature",
+    "python file open",
+    "context manager resource",
+    "with statement cleanup",
+    "google python style"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google Python Style Guide (google/styleguide pyguide.md, CC-BY 3.0)",
+  "reference_url": "https://google.github.io/styleguide/pyguide.html#26-default-argument-values",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

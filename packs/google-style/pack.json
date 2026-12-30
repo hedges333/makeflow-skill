@@ -1,0 +1,144 @@
+{
+  "id": "google-style",
+  "name": "Google Style Guides Compliance Pack",
+  "kind": "compliance",
+  "version": "1.0.0",
+  "languages": [
+    "cpp",
+    "python",
+    "go",
+    "java",
+    "typescript",
+    "bash",
+    "r"
+  ],
+  "license": "CC-BY-3.0",
+  "description": "Optional multi-language compliance pack encoding enforceable Google Style Guides semantic, safety, and maintainability rules across C++, Python, Go, Java, TypeScript, Bash, and R via Semgrep rules, optional linter hooks, 14 compiled scars, and a Target 40 critic rubric.",
+  "provenance": {
+    "standard": "Google Style Guides",
+    "version": "gh-pages",
+    "citation": "Google LLC, Google Style Guides (google/styleguide, CC-BY 3.0).",
+    "licenseNotice": "Original Makeflow Semgrep rules, optional linter adapter gate, Target 40 critic rubric, and concise Simple English scars licensed under CC-BY-3.0 with attribution to Google LLC and upstream google/styleguide (https://github.com/google/styleguide, CC-BY 3.0).",
+    "url": "https://github.com/google/styleguide",
+    "urls": [
+      "https://google.github.io/styleguide/cppguide.html",
+      "https://google.github.io/styleguide/pyguide.html",
+      "https://google.github.io/styleguide/go/guide",
+      "https://google.github.io/styleguide/javaguide.html",
+      "https://google.github.io/styleguide/tsguide.html",
+      "https://google.github.io/styleguide/shellguide.html",
+      "https://google.github.io/styleguide/Rguide.html"
+    ]
+  },
+  "rulesDir": "rules",
+  "criticRubric": "critic_rubric.md",
+  "gates": [
+    {
+      "id": "google-style-linters",
+      "command": [
+        "python3",
+        "{script}"
+      ],
+      "script": "gates/check_google_style_linters.py",
+      "languages": [
+        "python",
+        "bash",
+        "go"
+      ],
+      "description": "Optional adapter hook for standard linters (ruff, shellcheck, golangci-lint, or auto dispatch) and JSON/SARIF receipts aligned with Google Style rules when enabled via .workflow/google_style_gates.json.",
+      "timeoutSeconds": 60
+    }
+  ],
+  "waiverPolicy": {
+    "allowed": true,
+    "requireRationale": true,
+    "requireApprover": true,
+    "maxDurationDays": 30,
+    "nonWaivableRules": [
+      "google-style-bash-no-eval",
+      "google-style-java-unsafe-deserialization"
+    ]
+  },
+  "watchlist": {
+    "upstream_repos": [
+      {
+        "repo": "google/styleguide",
+        "branch": "gh-pages"
+      }
+    ],
+    "upstream_docs": [
+      {
+        "url": "https://google.github.io/styleguide/cppguide.html",
+        "role": "normative"
+      },
+      {
+        "url": "https://google.github.io/styleguide/pyguide.html",
+        "role": "normative"
+      },
+      {
+        "url": "https://google.github.io/styleguide/go/guide",
+        "role": "normative"
+      },
+      {
+        "url": "https://google.github.io/styleguide/javaguide.html",
+        "role": "normative"
+      },
+      {
+        "url": "https://google.github.io/styleguide/tsguide.html",
+        "role": "normative"
+      },
+      {
+        "url": "https://google.github.io/styleguide/shellguide.html",
+        "role": "normative"
+      },
+      {
+        "url": "https://google.github.io/styleguide/Rguide.html",
+        "role": "normative"
+      }
+    ],
+    "tested_versions": {
+      "python": ">=3.9",
+      "semgrep": ">=1.90.0"
+    },
+    "last_verified_at": "2026-12-30",
+    "review_cadence_days": 90,
+    "smoke_probes": [
+      {
+        "id": "python3-runtime-check",
+        "binary": "python3",
+        "args": [
+          "--version"
+        ],
+        "expect_exit_code": 0,
+        "expect_stdout_regex": "Python 3\\."
+      },
+      {
+        "id": "ruff-version-check",
+        "binary": "ruff",
+        "args": [
+          "--version"
+        ],
+        "expect_exit_code": 0,
+        "expect_stdout_regex": "ruff\\s+\\d+\\.\\d+"
+      },
+      {
+        "id": "shellcheck-version-check",
+        "binary": "shellcheck",
+        "args": [
+          "--version"
+        ],
+        "expect_exit_code": 0,
+        "expect_stdout_regex": "version:"
+      },
+      {
+        "id": "golangci-lint-version-check",
+        "binary": "golangci-lint",
+        "args": [
+          "--version"
+        ],
+        "expect_exit_code": 0,
+        "expect_stdout_regex": "golangci-lint"
+      }
+    ]
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-PACK-GOOGLE-STYLE-0002",
+  "original_id": null,
+  "title": "Keep Python Imports Explicit, Exceptions Narrow, and Docstrings Accurate",
+  "category": "API",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Importing modules, catching exceptions, managing module state, or writing Python docstrings",
+  "wound": "Bare except clauses swallow interrupts and typos. Wildcard imports and mutable globals hide symbol origins and create hidden coupling across callers.",
+  "trap": "Engineers use bare except blocks, import star statements, or module-level mutable globals to save lines while omitting Google docstring sections for public functions.",
+  "circuit_breaker": "Stop before writing a bare except clause, wildcard import, or mutable global variable in Python.",
+  "reflex": "Catch specific exception classes and import explicit module names. Pass state explicitly and document public Args, Returns, and Raises contracts.",
+  "socratic_probe": "Which exact exception classes should this handler catch? Do public Python functions declare accurate Google-style Args, Returns, and Raises docstrings?",
+  "keywords": [
+    "python exception handling",
+    "python module import",
+    "google style docstring",
+    "python args returns raises",
+    "python module state",
+    "explicit python namespace",
+    "google python style"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google Python Style Guide (google/styleguide pyguide.md, CC-BY 3.0)",
+  "reference_url": "https://google.github.io/styleguide/pyguide.html#24-exceptions",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

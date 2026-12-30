@@ -1,0 +1,83 @@
+rules:
+  - id: google-style-ts-no-any
+    languages: [typescript]
+    severity: WARNING
+    message: >-
+      Google TypeScript Style Guide: Avoid 'any' annotations and casts.
+      Use a concrete type, a generic type parameter, or 'unknown' with runtime narrowing.
+    pattern-either:
+      - pattern: 'const $X: any = ...;'
+      - pattern: 'let $X: any = ...;'
+      - pattern: 'function $F(..., $X: any, ...) { ... }'
+      - pattern: '$X as any'
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/tsguide.html#any
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0003
+
+  - id: google-style-ts-no-var
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Google TypeScript Style Guide: Always declare variables with 'const' or 'let'.
+      Never use function-scoped 'var'.
+    patterns:
+      - pattern-either:
+          - pattern: 'var $X = ...;'
+          - pattern: 'var $X;'
+      - pattern-regex: '\bvar\b'
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/tsguide.html#local-variable-declarations
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0004
+
+  - id: google-style-ts-no-namespace
+    languages: [typescript]
+    severity: WARNING
+    message: >-
+      Google TypeScript Style Guide: Do not use TypeScript 'namespace' blocks.
+      Use standard ES module imports and exports instead.
+    pattern: |
+      namespace $NAME {
+        ...
+      }
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/tsguide.html#namespaces-vs-modules
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0003
+
+  - id: google-style-ts-unsafe-type-assertion
+    languages: [typescript]
+    severity: WARNING
+    message: >-
+      Google TypeScript Style Guide: Avoid double type assertions ('as unknown as T').
+      Validate runtime shapes with type guard predicates before narrowing.
+    pattern: '$EXPR as unknown as $TARGET'
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/tsguide.html#type-assertions
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0004
+
+  - id: google-style-ts-implicit-coercion
+    languages: [typescript]
+    severity: WARNING
+    message: >-
+      Google TypeScript Style Guide: Use strict equality ('===' / '!==') instead of
+      coercing equality ('==' / '!='), except when explicitly comparing against null.
+    patterns:
+      - pattern-either:
+          - pattern: '$A == $B'
+          - pattern: '$A != $B'
+      - pattern-not: '$A == null'
+      - pattern-not: '$A != null'
+      - pattern-not: 'null == $B'
+      - pattern-not: 'null != $B'
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/tsguide.html#equality-checks
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0004

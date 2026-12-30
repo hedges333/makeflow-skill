@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-PACK-GOOGLE-STYLE-0014",
+  "original_id": null,
+  "title": "Avoid Global Super-Assignment and Qualify Package Namespaces in R",
+  "category": "ARCH",
+  "languages": [
+    "r"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Organizing R packages, reusable analysis functions, and external package calls",
+  "wound": "Using super-assignment mutates enclosing or global environments silently and breaks reproducible analysis. Unqualified package functions shadow each other when libraries load in different orders.",
+  "trap": "Authors mutate outer state with super-assignment or rely on implicit search-path resolution instead of returning values and qualifying external calls with pkg::fn.",
+  "circuit_breaker": "Stop before using global super-assignment inside an R function.",
+  "reflex": "Return updated objects explicitly from pure R functions using standard arrow assignment. Qualify external package functions with explicit pkg::fn namespace prefixes.",
+  "socratic_probe": "Does this R function return its result explicitly instead of mutating enclosing scope? Are external package calls qualified with explicit namespace prefixes?",
+  "keywords": [
+    "r pure function return",
+    "r package namespace qualification",
+    "r reproducible analysis",
+    "r arrow assignment",
+    "google r style"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google R Style Guide (google/styleguide Rguide.md, CC-BY 3.0)",
+  "reference_url": "https://google.github.io/styleguide/Rguide.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

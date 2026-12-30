@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-GOOGLE-STYLE-0010",
+  "original_id": null,
+  "title": "Avoid Eval and Graduate Complex Automation Out of Shell",
+  "category": "SH",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing shell wrappers, dynamic command dispatch, or growing automation scripts",
+  "wound": "Calling eval turns data strings into executable shell syntax, opening command injection and quoting bugs. Large shell scripts over 100 lines become brittle and hard to test.",
+  "trap": "Engineers assemble command strings for eval or grow Bash scripts into complex data processors instead of using Bash arrays or Python.",
+  "circuit_breaker": "Stop before invoking eval or adding complex control flow and data parsing to a shell script.",
+  "reflex": "Execute dynamic arguments with Bash arrays instead of eval. Rewrite scripts exceeding roughly 100 lines or needing structured data in Python or Go.",
+  "socratic_probe": "Can a Bash array replace this eval call? Has this shell script grown complex enough to belong in Python or Go?",
+  "keywords": [
+    "bash command array",
+    "shell script automation",
+    "shell wrapper migration",
+    "when to use shell",
+    "bash argument list",
+    "google shell style"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google Shell Style Guide (google/styleguide shellguide.md, CC-BY 3.0)",
+  "reference_url": "https://google.github.io/styleguide/shellguide.html#eval",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

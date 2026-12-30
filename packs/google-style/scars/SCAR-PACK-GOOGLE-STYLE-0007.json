@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-GOOGLE-STYLE-0007",
+  "original_id": null,
+  "title": "Propagate Go Errors Explicitly and Avoid Panicking in Libraries",
+  "category": "ERR",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing Go functions, package APIs, and error return paths",
+  "wound": "Discarding error values hides silent partial writes and corrupted state. Calling panic inside reusable packages crashes host services instead of letting callers handle faults.",
+  "trap": "Engineers assign errors to the blank identifier or call panic inside library helpers to avoid threading error returns through function signatures.",
+  "circuit_breaker": "Stop before discarding a Go error return or calling panic in a library package.",
+  "reflex": "Inspect, wrap, or propagate every Go error return with context. Return explicit errors from libraries and reserve panic for truly impossible invariants.",
+  "socratic_probe": "Is every Go error return handled or wrapped with context? Can callers recover gracefully instead of hitting a library panic?",
+  "keywords": [
+    "go error return",
+    "go wrap error context",
+    "go package api",
+    "go library function",
+    "go error propagation",
+    "google go style"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google Go Style Guide (google/styleguide go/decisions.md, CC-BY 3.0)",
+  "reference_url": "https://google.github.io/styleguide/go/decisions#error-handling",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

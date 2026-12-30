@@ -1,0 +1,22 @@
+# License and Attribution Notice: Google Style Guides Compliance Pack
+
+SPDX-License-Identifier: CC-BY-3.0
+
+This Scar Pack (`packs/google-style/`) is licensed under the Creative Commons Attribution 3.0 Unported License (`CC-BY-3.0`).
+See the full license text at https://creativecommons.org/licenses/by/3.0/.
+
+## Upstream Attribution
+
+This pack encodes original Makeflow Semgrep rules, an optional linter adapter gate, concise Simple English synthetic scars, and a Target 40 critic rubric informed by the public Google Style Guides published by Google LLC:
+
+- Upstream Repository: https://github.com/google/styleguide (CC-BY 3.0)
+- Google C++ Style Guide: https://google.github.io/styleguide/cppguide.html
+- Google Python Style Guide: https://google.github.io/styleguide/pyguide.html
+- Google Go Style Guide: https://google.github.io/styleguide/go/guide
+- Google Java Style Guide: https://google.github.io/styleguide/javaguide.html
+- Google TypeScript Style Guide: https://google.github.io/styleguide/tsguide.html
+- Google Shell Style Guide: https://google.github.io/styleguide/shellguide.html
+- Google R Style Guide: https://google.github.io/styleguide/Rguide.html
+
+No endorsement by Google LLC is implied.
+All prose, Semgrep rule definitions, fixtures, and gate code in this pack are original adaptations authored for Makeflow.

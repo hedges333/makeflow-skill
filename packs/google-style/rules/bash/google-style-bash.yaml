@@ -1,0 +1,73 @@
+rules:
+  - id: google-style-bash-unquoted-expansion
+    languages: [bash]
+    severity: WARNING
+    message: >-
+      Google Shell Style Guide: Always double-quote variable expansions ("$var") to
+      prevent word splitting and unintended glob expansion.
+    pattern-regex: '(?m)(?:^|[;&|])\s*(?:rm|cp|mv|cat|mkdir|chmod|chown|ls)\s+(?:-[A-Za-z]+\s+)*\$\{?[A-Za-z_][A-Za-z0-9_]*\}?(?=\s|$|[;&|])'
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/shellguide.html#quoting
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0009
+
+  - id: google-style-bash-no-eval
+    languages: [bash]
+    severity: ERROR
+    message: >-
+      Google Shell Style Guide: Avoid 'eval'. Use Bash arrays for dynamic command
+      arguments to prevent command injection and quoting bugs.
+    pattern: eval ...
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/shellguide.html#eval
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0010
+
+  - id: google-style-bash-missing-local
+    languages: [bash]
+    severity: WARNING
+    message: >-
+      Google Shell Style Guide: Declare function-specific variables with 'local' to
+      prevent polluting the caller namespace.
+    patterns:
+      - pattern-inside: |
+          function $FUNC {
+            ...
+          }
+      - pattern: $VAR=$VAL
+      - pattern-regex: '(?m)^[ \t]*(?!local\b|readonly\b|declare\b|export\b|typeset\b)[a-z][a-z0-9_]*=[^\n]*'
+      - pattern-not-inside: |
+          local $VAR
+          ...
+          $VAR=$VAL
+      - pattern-not-inside: |
+          local -$FLAG $VAR
+          ...
+          $VAR=$VAL
+      - pattern-not-inside: |
+          $VAR=$INIT
+          ...
+          $VAR=$VAL
+      - metavariable-regex:
+          metavariable: $VAR
+          regex: '^[a-z][a-z0-9_]*$'
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/shellguide.html#local-variables
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0009
+
+  - id: google-style-bash-unchecked-cd
+    languages: [bash]
+    severity: ERROR
+    message: >-
+      Google Shell Style Guide: Always check the return status of 'cd' (for example
+      'cd "$dir" || return 1') so later commands never run in the wrong directory.
+    pattern-regex: '(?m)^[ \t]*cd\s+(?![^\n#]*(?:\|\||&&))[^#\n]+'
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/shellguide.html#checking-return-values
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0009

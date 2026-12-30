@@ -1,0 +1,72 @@
+rules:
+  - id: google-style-cpp-using-namespace-header
+    languages: [cpp]
+    severity: ERROR
+    paths:
+      include:
+        - "*.h"
+        - "*.hh"
+        - "*.hpp"
+        - "*.hxx"
+    message: >-
+      Google C++ Style Guide: Never use 'using namespace' directives in header files.
+      Qualify symbols explicitly to avoid polluting downstream translation units.
+    pattern: using namespace $NS;
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/cppguide.html#Namespaces
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0005
+
+  - id: google-style-cpp-nonconst-static-destructor
+    languages: [cpp]
+    severity: WARNING
+    message: >-
+      Google C++ Style Guide: Avoid static or global objects with non-trivial
+      destructors (such as std::string, std::vector, or std::map). Use constexpr
+      trivially destructible types or function-local NoDestructor storage.
+    pattern-either:
+      - pattern: static std::string $VAR = ...;
+      - pattern: static std::string $VAR(...);
+      - pattern: static std::vector<$T> $VAR = ...;
+      - pattern: static std::vector<$T> $VAR;
+      - pattern: static std::map<$K, $V> $VAR;
+      - pattern: static std::unordered_map<$K, $V> $VAR;
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/cppguide.html#Static_and_Global_Variables
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0006
+
+  - id: google-style-cpp-implicit-single-arg-ctor
+    languages: [cpp]
+    severity: WARNING
+    message: >-
+      Google C++ Style Guide: Mark single-argument constructors 'explicit' to prevent
+      unintended implicit type conversions.
+    pattern-regex: '(?m)\b(?:class|struct)\s+([A-Z][A-Za-z0-9_]*)(?:\s+final)?\s*(?::[^{;]+)?\{(?:(?!\n\};)[\s\S])*?\n[ \t]+\1\s*\(\s*(?!void\s*\))(?!const\s+\1\s*&)(?!\1\s*&&)(?:const\s+)?[A-Za-z_:][A-Za-z0-9_:<>*& \t]*[ \t*&]+[A-Za-z_][A-Za-z0-9_]*\s*\)\s*(?::|\{|;)'
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/cppguide.html#Implicit_Conversions
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0005
+
+  - id: google-style-cpp-c-style-cast
+    languages: [cpp]
+    severity: WARNING
+    message: >-
+      Google C++ Style Guide: Use C++ named casts (static_cast, const_cast,
+      reinterpret_cast) instead of C-style casts.
+    pattern-either:
+      - pattern: (int)$X
+      - pattern: (unsigned int)$X
+      - pattern: (long)$X
+      - pattern: (double)$X
+      - pattern: (float)$X
+      - pattern: (void*)$X
+      - pattern: (char*)$X
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/cppguide.html#Casting
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0006

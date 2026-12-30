@@ -1,0 +1,43 @@
+rules:
+  - id: google-style-r-no-attach
+    languages: [r]
+    severity: ERROR
+    message: >-
+      Google R Style Guide: Avoid attach(), which mutates the search path and causes
+      silent variable masking. Reference data frame columns explicitly instead.
+    pattern: attach(...)
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/Rguide.html
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0013
+
+  - id: google-style-r-no-t-f-shortcuts
+    languages: [r]
+    severity: WARNING
+    message: >-
+      Google R Style Guide: Always spell boolean literals as TRUE and FALSE instead
+      of mutable T and F shortcuts.
+    pattern-either:
+      - pattern: $VAR <- T
+      - pattern: $VAR <- F
+      - pattern: $FN(..., $ARG = T, ...)
+      - pattern: $FN(..., $ARG = F, ...)
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/Rguide.html
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0013
+
+  - id: google-style-r-no-global-superassign
+    languages: [r]
+    severity: WARNING
+    message: >-
+      Google R Style Guide: Avoid global super-assignment ('<<-'). Return updated
+      objects explicitly from pure functions instead.
+    pattern: $VAR <<- $VAL
+    metadata:
+      license: CC-BY-3.0
+      standard: Google Style Guides
+      source_url: https://google.github.io/styleguide/Rguide.html
+      scar_id: SCAR-PACK-GOOGLE-STYLE-0014
