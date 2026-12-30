@@ -47,10 +47,15 @@ Attributes:
   framework_manuals: Ordered tuple of resolved ``frameworks/*.md`` manual paths.
   suggested_packs: Ordered tuple of advisory ``SuggestedPack`` recommendations.
   mcp_servers: Sorted mapping of canonical MCP server identifier to config source paths.
+  is_greenfield: True only when no languages, frameworks, applications, or
+    non-bootstrap files exist in the repository.
+  unrecognized_extensions: Sorted tuple of lowercase non-bootstrap file
+    extensions that did not map to any known language, framework, or
+    application.
 
 #### `StackDetectionResult.__post_init__(self) -> None`
 
-Enforces immutable MappingProxyType snapshots for stack and MCP maps.
+Enforces immutable MappingProxyType snapshots and normalized greenfield fields.
 
 #### `StackDetectionResult.to_dict(self) -> Dict[str, Any]`
 
@@ -59,16 +64,17 @@ Serializes the stack detection result to a JSON-ready dictionary.
 Returns:
   Dictionary containing ``repo_root``, ``total_files``, ``languages``,
   ``frameworks``, ``applications``, ``mcp_servers``, ``polyglot_manuals``,
-  ``framework_manuals``, and ``suggested_packs``.
+  ``framework_manuals``, ``suggested_packs``, ``is_greenfield``, and
+  ``unrecognized_extensions``.
 
 #### `StackDetectionResult.format_text(self) -> str`
 
 Formats a concise Simple English summary for Target 15 terminal display.
 
 Returns:
-  Multiline string listing detected languages, frameworks, applications,
-  MCP servers, polyglot manuals, framework manuals, and advisory pack
-  suggestions.
+  Multiline string listing greenfield status, unrecognized extensions,
+  detected languages, frameworks, applications, MCP servers, polyglot
+  manuals, framework manuals, and advisory pack suggestions.
 
 ### `class StackDetector`
 
@@ -123,10 +129,14 @@ Raises:
 
 #### `DetectStackScript.run(self) -> int`
 
-Executes stack detection and writes JSON or text output to ``self.stdout``.
+Executes stack detection or live catalog queries and writes output to ``self.stdout``.
 
 Returns:
   Zero exit code on success.
+
+Raises:
+  ScriptArgumentError: When an explicit ``--repo-root`` directory does not
+    exist in catalog mode.
 
 ## Functions
 
