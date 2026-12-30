@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-FW-NEXTJS-TEST-0002",
+  "original_id": null,
+  "title": "Global `next/navigation` and `next/headers` Module Mocks Leaking State Between Tests",
+  "category": "TEST",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Mocking `next/navigation` hooks or `next/headers` request stores in Vitest or Jest tests",
+  "wound": "Shared mutable mocks for `useRouter`, `useSearchParams`, `cookies()`, or `headers()` carry query strings and cookies across tests. Sibling tests then produce order-dependent results.",
+  "trap": "Developers define one top-level `vi.mock('next/navigation', ...)` returning shared mutable objects without resetting spies or search parameters in `afterEach`.",
+  "circuit_breaker": "If a test suite shares mutable `next/navigation` or `next/headers` mock instances across tests without `afterEach` resets, halt immediately.",
+  "reflex": "Build per-test factory helpers returning fresh `URLSearchParams`, router spy objects, and cookie maps. Reset every mock implementation and call history in `afterEach`.",
+  "socratic_probe": "Does every test get fresh `next/navigation` and `next/headers` mock state reset in `afterEach`? Did you halt to remove shared mutable mock singletons?",
+  "keywords": [
+    "nextjs vitest mock next navigation useRouter",
+    "nextjs jest mock useSearchParams fresh instance",
+    "nextjs mock cookies headers unit test",
+    "nextjs reset navigation mocks afterEach",
+    "nextjs test client component router push",
+    "nextjs isolated request store mock factory",
+    "nextjs unit test searchParams query updates",
+    "nextjs testing library next navigation setup",
+    "nextjs mock usePathname per test case",
+    "nextjs isolate vitest router spy calls",
+    "nextjs clean mock state between component tests",
+    "nextjs stub next headers cookies vitest"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (examples/with-vitest Testing Patterns)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/examples/with-vitest",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-FW-NEXTJS-SSR-0002",
+  "original_id": null,
+  "title": "Pages Router `getStaticProps` Non-JSON Returns and Missing `fallback: 'blocking'`",
+  "category": "SSR",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Maintaining or building Pages Router routes using `getStaticProps`, `getStaticPaths`, or `getServerSideProps`",
+  "wound": "Returning `undefined`, `Date`, `Map`, or class instances in Pages Router `props` throws serialization exceptions. Prebuilding thousands of dynamic paths or querying unreachable build-time databases breaks `next build`.",
+  "trap": "Developers return raw ORM objects from `getStaticProps` or enumerate every production record inside `getStaticPaths` with `fallback: false`.",
+  "circuit_breaker": "If Pages Router `props` contain `undefined`, `Date`, or ORM objects, or `getStaticPaths` prebuilds unbounded dynamic slugs, halt immediately.",
+  "reflex": "Serialize props into JSON primitives (`null` instead of `undefined`, ISO date strings). Return top hot paths from `getStaticPaths` with `fallback: 'blocking'` and explicit `revalidate`.",
+  "socratic_probe": "Do all Pages Router `props` serialize cleanly as JSON without `undefined` or `Date`? Did you halt to bound `getStaticPaths` with `fallback: 'blocking'`?",
+  "keywords": [
+    "nextjs pages router getStaticProps serialization",
+    "nextjs getStaticPaths fallback blocking isr",
+    "nextjs getServerSideProps serialize date null",
+    "nextjs incremental static regeneration pages router",
+    "nextjs pages directory dynamic route prebuild",
+    "nextjs getStaticProps revalidate interval",
+    "nextjs json props pages router orm",
+    "nextjs large catalog getStaticPaths strategy",
+    "nextjs pages router next build static generation",
+    "nextjs convert undefined to null getServerSideProps",
+    "nextjs on demand isr res revalidate pages",
+    "nextjs dynamic slug pages router fallback"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (Pages Router Data Fetching and ISR Docs)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/02-pages",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NEXTJS-PERF-0001",
+  "original_id": null,
+  "title": "Sequential `await` Data Waterfalls Blocking Server Component Streaming",
+  "category": "PERF",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Loading multiple independent datasets inside async App Router Server Components",
+  "wound": "Awaiting unrelated queries sequentially in an async Server Component sums round-trip latencies. It blocks initial HTML streaming until the slowest query completes.",
+  "trap": "Developers write sequential `const a = await fetchA(); const b = await fetchB();` lines inside `page.tsx` even when queries are independent.",
+  "circuit_breaker": "If an async Server Component awaits two or more independent queries sequentially, halt and parallelize or stream them.",
+  "reflex": "Start independent fetches concurrently with `Promise.all` or `Promise.allSettled`. Move slow secondary panels into separate async child Server Components wrapped in `<Suspense>` boundaries.",
+  "socratic_probe": "Are independent queries running sequentially and blocking Server Component streaming? Did you halt to parallelize with `Promise.all` or isolate slow panels in `<Suspense>`?",
+  "keywords": [
+    "nextjs parallel data fetching server component",
+    "nextjs streaming suspense async server component",
+    "nextjs app router loading tsx skeleton",
+    "nextjs promise all server component queries",
+    "nextjs optimize ttfb server component streaming",
+    "nextjs avoid sequential await app router",
+    "nextjs split slow panel suspense boundary",
+    "nextjs concurrent database queries page tsx",
+    "nextjs preload pattern server component fetch",
+    "nextjs stream dashboard widgets independently",
+    "nextjs progressive html rendering app router",
+    "nextjs reduce server render latency promise all"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (App Router Parallel Data Fetching and Streaming Docs)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

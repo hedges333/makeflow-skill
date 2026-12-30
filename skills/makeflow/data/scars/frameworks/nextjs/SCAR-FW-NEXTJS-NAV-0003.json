@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NEXTJS-NAV-0003",
+  "original_id": null,
+  "title": "Expecting `layout.tsx` to Re-Mount or Reset State Across Sibling Route Navigations",
+  "category": "NAV",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Managing per-route client state, entry animations, or query-dependent UI across App Router layouts",
+  "wound": "App Router `layout.tsx` preserves mounted state and never re-runs effects when users navigate between child pages. Layouts also cannot receive `searchParams` directly.",
+  "trap": "Developers place per-page form state, analytics `useEffect` hooks, or route transition animations inside `layout.tsx` expecting fresh mounts on every navigation.",
+  "circuit_breaker": "If per-navigation state reset or route-entry effects live in `layout.tsx`, halt and switch to `template.tsx` or `usePathname()`.",
+  "reflex": "Keep persistent chrome in `layout.tsx`. Use `template.tsx` when child navigations require fresh component instances, or key Client Components by `usePathname()`.",
+  "socratic_probe": "Does this UI expect state or effects to reset across sibling route navigations? Did you halt to use `template.tsx` or `usePathname()` instead of `layout.tsx`?",
+  "keywords": [
+    "nextjs layout vs template remount navigation",
+    "nextjs app router persistent layout state",
+    "nextjs reset state between child routes",
+    "nextjs layout searchParams current pathname",
+    "nextjs page transition animation app router",
+    "nextjs track page views navigation layout",
+    "nextjs shared navigation shell app directory",
+    "nextjs remount component on route change",
+    "nextjs active nav link usePathname layout",
+    "nextjs preserve sidebar scroll across routes",
+    "nextjs template tsx fresh instance per route",
+    "nextjs clear form state on route navigation"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (App Router Layouts and Templates File Conventions)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

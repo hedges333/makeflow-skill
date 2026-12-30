@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NEXTJS-API-0002",
+  "original_id": null,
+  "title": "Fetching Own App Route Handlers Over Local HTTP From Server Components",
+  "category": "API",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Loading application data inside Next.js App Router Server Components",
+  "wound": "Calling `fetch('http://localhost:3000/api/...')` from a Server Component adds a network hop and drops incoming session cookies. It also breaks `next build` prerendering when no local server listens.",
+  "trap": "Developers reuse client-facing `/api/*` endpoints from Server Components instead of calling shared server functions directly.",
+  "circuit_breaker": "If a Server Component calls `fetch()` against its own `/api/*` Route Handler, halt immediately.",
+  "reflex": "Extract query logic into a `server-only` Data Access Layer function. Call it directly from both Server Components and Route Handlers.",
+  "socratic_probe": "Does any Server Component call `fetch()` against its own `/api/*` route? Did you halt to invoke a shared Data Access Layer function directly?",
+  "keywords": [
+    "nextjs server component fetch own api route",
+    "nextjs call database directly server component",
+    "nextjs shared data access layer route handler",
+    "nextjs app router server data loading",
+    "nextjs localhost api fetch next build",
+    "nextjs forward cookies server component fetch",
+    "nextjs server component vs route handler",
+    "nextjs query backend service server component",
+    "nextjs avoid self loopback http request ssr",
+    "nextjs reuse service function page and api",
+    "nextjs direct prisma query inside server component",
+    "nextjs server component data fetching architecture"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (App Router Data Fetching and Route Handlers Guide)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

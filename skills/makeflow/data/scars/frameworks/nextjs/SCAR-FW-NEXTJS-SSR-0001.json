@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NEXTJS-SSR-0001",
+  "original_id": null,
+  "title": "Reading `cookies()` or `headers()` in Root Layout Disabling Static Prerendering App-Wide",
+  "category": "SSR",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Structuring root `app/layout.tsx` and shared navigation shells alongside static marketing or content routes",
+  "wound": "Calling `cookies()`, `headers()`, or `connection()` in root `app/layout.tsx` forces every child route in the application into per-request dynamic rendering, destroying Full Route Cache performance.",
+  "trap": "Developers read the current user session cookie directly in `app/layout.tsx` to show a login avatar in the top navbar.",
+  "circuit_breaker": "If root `app/layout.tsx` calls `cookies()`, `headers()`, or `connection()` above static marketing routes, halt and isolate the boundary.",
+  "reflex": "Move dynamic session reads into a leaf Server Component wrapped in `<Suspense>` or a route-group layout. Keep root `app/layout.tsx` free of request reads so public routes prerender statically.",
+  "socratic_probe": "Does root `app/layout.tsx` call `cookies()` or `headers()` above routes meant to be static? Did you halt to isolate dynamic reads in a `<Suspense>` leaf?",
+  "keywords": [
+    "nextjs root layout cookies static rendering",
+    "nextjs app layout headers dynamic opt out",
+    "nextjs keep marketing pages static with navbar",
+    "nextjs route groups authenticated public layout",
+    "nextjs suspense boundary dynamic header component",
+    "nextjs full route cache static shell",
+    "nextjs partial prerendering dynamic leaf component",
+    "nextjs app router static vs dynamic routes",
+    "nextjs next build static route indicator",
+    "nextjs user avatar navbar suspense static page",
+    "nextjs isolate dynamic request apis leaf component",
+    "nextjs optimize cdn caching root layout"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (App Router Static and Dynamic Rendering Docs)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

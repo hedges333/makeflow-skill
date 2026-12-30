@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-FW-NEXTJS-TEST-0001",
+  "original_id": null,
+  "title": "Rendering Async Server Components Inside Synchronous JSDOM Unit Test Harnesses",
+  "category": "TEST",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing unit, component, and end-to-end test suites for Next.js App Router applications",
+  "wound": "Passing an `async` Server Component directly to synchronous React Testing Library `render()` breaks JSDOM tests. JSDOM lacks the Next.js RSC Flight runtime, headers, and caching layer.",
+  "trap": "Developers try to unit-test async `page.tsx` Server Components directly in Vitest or Jest by mocking internal Next.js runtime modules.",
+  "circuit_breaker": "If a JSDOM unit test tries to render an `async` Server Component directly, halt and split the test boundary.",
+  "reflex": "Test pure Data Access Layer functions and synchronous Client Components in Vitest or Jest. Test async Server Component routes, Middleware, and Server Actions end-to-end with Playwright.",
+  "socratic_probe": "Are async Server Components tested end-to-end with Playwright while pure data helpers and Client Components run in Vitest? Did you halt instead of forcing async RSCs into JSDOM?",
+  "keywords": [
+    "nextjs testing async server components playwright",
+    "nextjs vitest unit test client components",
+    "nextjs app router testing strategy split",
+    "nextjs playwright e2e server actions routes",
+    "nextjs test data access layer vitest",
+    "nextjs component test jsdom boundary",
+    "nextjs integration testing app router",
+    "nextjs examples with-vitest with-playwright",
+    "nextjs end to end test middleware redirects",
+    "nextjs test streaming suspense routes playwright",
+    "nextjs jest vitest pure helper extraction",
+    "nextjs test server action form flow playwright"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Playwright Repository (Cross-Browser End-to-End Testing for Next.js App Router)",
+  "reference_url": "https://github.com/microsoft/playwright",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

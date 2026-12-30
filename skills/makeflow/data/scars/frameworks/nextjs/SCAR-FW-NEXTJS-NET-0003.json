@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-FW-NEXTJS-NET-0003",
+  "original_id": null,
+  "title": "Confusing Downstream Request Headers With Outgoing Response Headers in Middleware",
+  "category": "NET",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing request metadata such as CSP nonces, tenant IDs, or pathnames from `middleware.ts` to Server Components",
+  "wound": "Setting a header on `NextResponse.next()` attaches it to the browser response instead of downstream Server Components. Mutating `request.headers` directly can be dropped or expose internal headers to clients.",
+  "trap": "Developers call `const res = NextResponse.next(); res.headers.set('x-nonce', nonce)` expecting `await headers()` inside a Server Component to read `x-nonce`.",
+  "circuit_breaker": "If Middleware passes downstream context via `response.headers.set()` instead of `NextResponse.next({ request: { headers } })`, halt immediately.",
+  "reflex": "Clone `const requestHeaders = new Headers(request.headers)`, set the downstream header on `requestHeaders`, and pass `NextResponse.next({ request: { headers: requestHeaders } })`. Set browser security headers separately on `response.headers`.",
+  "socratic_probe": "Does Middleware forward Server Component headers via `NextResponse.next({ request: { headers } })`? Did you halt instead of setting downstream headers on `response.headers`?",
+  "keywords": [
+    "nextjs middleware forward headers server component",
+    "nextjs csp nonce middleware headers",
+    "nextjs NextResponse next request headers clone",
+    "nextjs pass pathname header from middleware",
+    "nextjs middleware set security response headers",
+    "nextjs read custom header in layout",
+    "nextjs tenant header propagation middleware",
+    "nextjs middleware request vs response headers",
+    "nextjs content security policy nonce app router",
+    "nextjs forward correlation id from middleware",
+    "nextjs middleware rewrite custom request headers",
+    "nextjs hsts csp headers NextResponse"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (Middleware NextResponse.next Request Header Forwarding Docs)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

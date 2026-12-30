@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NEXTJS-SEC-0006",
+  "original_id": null,
+  "title": "Unbounded Wildcards in `images.remotePatterns` Enabling Image Proxy Abuse",
+  "category": "SEC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring external image optimization domains in `next.config.*`",
+  "wound": "Setting `hostname: '**'` in `images.remotePatterns` turns `/_next/image` into an open remote image proxy. Attackers proxy arbitrary external hosts and inflate server CPU and bandwidth costs.",
+  "trap": "Developers add a double-wildcard hostname in `next.config.*` to bypass remote image host configuration during development and ship it to production.",
+  "circuit_breaker": "If `images.remotePatterns` allows `hostname: '**'` or omits protocol and path restrictions, halt immediately.",
+  "reflex": "Allowlist exact trusted hostnames, `https` protocol, and narrow `pathname` prefixes in `images.remotePatterns`. Set `unoptimized: true` when arbitrary user URLs are required.",
+  "socratic_probe": "Does `images.remotePatterns` allow wildcard hostnames that let `/_next/image` proxy untrusted domains? Did you halt to restrict exact hosts, protocol, and path prefixes?",
+  "keywords": [
+    "nextjs config images remotePatterns external domain",
+    "nextjs image optimizer allowed hosts config",
+    "nextjs configure cdn hostname next image",
+    "nextjs image loader external url settings",
+    "nextjs next config mjs remote images",
+    "nextjs unoptimized external user avatar image",
+    "nextjs restrict remotePatterns protocol pathname",
+    "nextjs image optimization host allowlist",
+    "nextjs s3 cloudfront bucket images remotePatterns",
+    "nextjs next config ts images security config",
+    "nextjs custom image loader cdn integration",
+    "nextjs configure external media domain nextjs"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (next/image Remote Patterns Configuration Docs)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

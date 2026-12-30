@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-NEXTJS-ASYNC-0001",
+  "original_id": null,
+  "title": "Synchronous Access to Async `params`, `searchParams`, `cookies()`, `headers()`, and `draftMode()`",
+  "category": "ASYNC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading route `params`, `searchParams`, `cookies()`, `headers()`, or `draftMode()` in Next.js 15 and newer",
+  "wound": "Next.js 15 converted `params`, `searchParams`, `cookies()`, `headers()`, and `draftMode()` into Promises. Synchronous property access yields undefined values or breaks builds in strict async mode.",
+  "trap": "Developers write `const { id } = params` or `cookies().get('session')` synchronously using Next.js 13 and 14 signatures.",
+  "circuit_breaker": "If Next.js 15+ code reads `params`, `searchParams`, `cookies()`, `headers()`, or `draftMode()` without `await` or `React.use()`, halt immediately.",
+  "reflex": "Type `params` and `searchParams` as Promises and `await` them in async routes. Await `cookies()`, `headers()`, and `draftMode()` before reading values.",
+  "socratic_probe": "Are `params`, `searchParams`, `cookies()`, `headers()`, and `draftMode()` awaited as Promises in Next.js 15+? Did you halt to update synchronous signatures?",
+  "keywords": [
+    "nextjs 15 async params searchParams promise",
+    "nextjs 15 await cookies headers draftMode",
+    "nextjs dynamic route page params typescript",
+    "nextjs route handler context params promise",
+    "nextjs generateMetadata await params",
+    "nextjs read request headers server component",
+    "nextjs upgrade next 15 request apis",
+    "nextjs app router searchParams pagination filter",
+    "nextjs react use unwrap params client component",
+    "nextjs dynamic segment slug route handler next 15",
+    "nextjs set cookie server action next 15",
+    "nextjs draftMode preview cms next 15"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (Next.js 15 Async Request APIs Upgrade Guide)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applies_versions": ">=15.0.0"
+}

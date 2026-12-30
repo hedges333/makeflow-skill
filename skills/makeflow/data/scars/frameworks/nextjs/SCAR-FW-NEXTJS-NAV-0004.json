@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-FW-NEXTJS-NAV-0004",
+  "original_id": null,
+  "title": "Parallel Route Slots Missing `default.tsx` Serving 404 on Hard Page Reload",
+  "category": "NAV",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing App Router Parallel Routes (`@modal`, `@sidebar`) or Intercepting Routes",
+  "wound": "Soft client navigation preserves unmatched parallel route slots, but a hard browser refresh cannot recover active slot state. Next.js serves a 404 page whenever a slot lacks `default.tsx`.",
+  "trap": "Developers verify parallel routes and intercepting modals only via `<Link>` clicks and omit `default.tsx` files in `@slot` folders.",
+  "circuit_breaker": "If any parallel route `@slot` folder or root slot lacks a `default.tsx` fallback, halt and add one.",
+  "reflex": "Create a `default.tsx` file returning `null` or fallback UI for every `@slot` directory and unmatched parent slot. Test parallel and intercepting routes with full browser reloads.",
+  "socratic_probe": "Does every `@slot` directory in parallel routes define a `default.tsx` fallback? Did you halt to verify hard browser reloads on nested URLs?",
+  "keywords": [
+    "nextjs parallel routes default tsx slot",
+    "nextjs intercepting routes modal hard refresh",
+    "nextjs app router named slot fallback",
+    "nextjs at modal slot default export null",
+    "nextjs split view dashboard parallel routes",
+    "nextjs soft navigation vs hard reload parallel route",
+    "nextjs app directory slot routing convention",
+    "nextjs intercepting route drawer modal",
+    "nextjs photo feed modal parallel route",
+    "nextjs unmatched slot fallback default export",
+    "nextjs nested parallel routes default tsx",
+    "nextjs close intercepting modal router back"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (App Router Parallel Routes default.js Convention)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

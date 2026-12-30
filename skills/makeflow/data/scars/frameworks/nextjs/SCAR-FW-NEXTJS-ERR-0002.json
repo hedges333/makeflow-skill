@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-FW-NEXTJS-ERR-0002",
+  "original_id": null,
+  "title": "Missing `'use client'` on Segment Boundary or Missing `global-error.tsx` for Root Layout",
+  "category": "ERR",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating App Router segment recovery boundaries and root layout fallback handlers",
+  "wound": "Segment recovery boundaries throw build exceptions without `'use client'` and never catch faults inside their sibling `layout.tsx`. Root layout faults escape `app/error.tsx` completely.",
+  "trap": "Developers omit `'use client'` from segment fallback files or assume `app/error.tsx` catches exceptions thrown inside `app/layout.tsx`.",
+  "circuit_breaker": "If a segment recovery file omits `'use client'` or the root layout lacks `app/global-error.tsx` with `<html>` and `<body>`, halt immediately.",
+  "reflex": "Start every segment recovery file with `'use client'`. Add `app/global-error.tsx` marked `'use client'` rendering its own `<html>` and `<body>` elements to recover root layout faults.",
+  "socratic_probe": "Does every route recovery boundary declare `'use client'` and does `app/global-error.tsx` render `<html>` and `<body>`? Did you halt before assuming `app/error.tsx` covers `app/layout.tsx`?",
+  "keywords": [
+    "nextjs app router route boundary reset",
+    "nextjs root layout fallback recovery boundary",
+    "nextjs segment fallback component use client",
+    "nextjs app router layout boundary hierarchy",
+    "nextjs production root fallback html body",
+    "nextjs route segment recovery ui button",
+    "nextjs nested layout fallback coverage",
+    "nextjs app directory global boundary setup",
+    "nextjs retry button segment recovery component",
+    "nextjs root shell fallback document structure",
+    "nextjs app router graceful fallback ui",
+    "nextjs segment boundary reset transition"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (App Router File Conventions Recovery Boundaries)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

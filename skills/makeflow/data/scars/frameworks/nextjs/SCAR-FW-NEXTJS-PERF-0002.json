@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-FW-NEXTJS-PERF-0002",
+  "original_id": null,
+  "title": "Missing `sizes`, Positioned Parent, or `priority` on `next/image` Causing CLS and Slow LCP",
+  "category": "PERF",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Rendering responsive images and above-the-fold hero banners with `next/image`",
+  "wound": "Rendering `<Image fill />` without a `relative` parent and accurate `sizes` causes oversized `100vw` downloads and layout shifts. Omitting `priority` on the hero image delays LCP preload.",
+  "trap": "Developers set `fill` on `<Image>` without `sizes` or add `priority` to every card image in a grid.",
+  "circuit_breaker": "If `<Image fill />` omits `sizes` or a positioned parent, or an above-the-fold hero omits `priority`, halt immediately.",
+  "reflex": "Give `<Image>` explicit `width` and `height`, or pair `fill` with a positioned container and responsive `sizes`. Add `priority` only to the primary above-the-fold LCP image.",
+  "socratic_probe": "Does every `<Image fill />` have a positioned parent and `sizes`, with `priority` on the hero LCP image? Did you halt to fix responsive sizing?",
+  "keywords": [
+    "nextjs next image fill sizes responsive",
+    "nextjs hero image priority lcp preload",
+    "nextjs image component layout shift dimensions",
+    "nextjs responsive grid image sizes attribute",
+    "nextjs optimize core web vitals next image",
+    "nextjs image container position relative fill",
+    "nextjs static image import width height",
+    "nextjs above the fold hero image optimization",
+    "nextjs product card grid image srcset sizes",
+    "nextjs aspect ratio wrapper next image fill",
+    "nextjs blur placeholder static image import",
+    "nextjs improve lcp cls score next image"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (next/image Component API Reference)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

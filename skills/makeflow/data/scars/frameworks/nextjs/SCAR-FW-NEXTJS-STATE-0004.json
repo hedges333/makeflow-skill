@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NEXTJS-STATE-0004",
+  "original_id": null,
+  "title": "Storing Request or Session State in Module-Level Variables Across Serverless Instances",
+  "category": "STATE",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Sharing memoized lookups, rate limits, or session state across Server Components, Route Handlers, or Server Actions",
+  "wound": "Storing user state in module-level variables exposes data across concurrent requests in Node servers. It also vanishes randomly across serverless instances.",
+  "trap": "Developers cache the current user or request context in a module-scoped variable to avoid prop drilling across Server Components.",
+  "circuit_breaker": "If server code stores per-request or cross-instance mutable state in module-level variables, halt immediately.",
+  "reflex": "Use `React.cache()` for per-request server deduplication across the component tree. Store cross-request sessions, rate limits, and shared caches in Redis or a database.",
+  "socratic_probe": "Does any server module store user or request state in module-level variables? Did you halt to use `React.cache()` per request or external storage across requests?",
+  "keywords": [
+    "nextjs react cache per request memoization",
+    "nextjs share current user across server components",
+    "nextjs stateless serverless route handler cache",
+    "nextjs deduplicate database query server render",
+    "nextjs rate limiting redis route handler",
+    "nextjs module level variable server component",
+    "nextjs request scoped context app router",
+    "nextjs multi instance deployment shared state",
+    "nextjs getCurrentUser react cache pattern",
+    "nextjs avoid global mutable map route handler",
+    "nextjs distributed session store nextjs",
+    "nextjs request memoization server tree"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (App Router Per-Request Memoization and Stateless Runtime Docs)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

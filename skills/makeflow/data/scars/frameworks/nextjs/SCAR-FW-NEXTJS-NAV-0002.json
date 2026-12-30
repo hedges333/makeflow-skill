@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-FW-NEXTJS-NAV-0002",
+  "original_id": null,
+  "title": "Calling `useSearchParams()` Without a `<Suspense>` Boundary Breaking Static Prerendering",
+  "category": "NAV",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [
+    "missing-suspense-with-csr-bailout"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading URL query parameters in Client Components on statically prerendered App Router pages",
+  "wound": "Calling `useSearchParams()` inside a Client Component without a parent `<Suspense>` boundary forces client-side rendering bailout for the entire page and aborts `next build` on static routes.",
+  "trap": "Developers drop a Client Component calling `useSearchParams()` directly into a static page without wrapping it in `<Suspense>`.",
+  "circuit_breaker": "If a component calls `useSearchParams()` without a surrounding `<Suspense>` boundary on a static route, halt immediately.",
+  "reflex": "Wrap every Client Component calling `useSearchParams()` inside a narrow `<Suspense fallback={...}>` boundary so surrounding static HTML prerenders cleanly.",
+  "socratic_probe": "Is every Client Component calling `useSearchParams()` wrapped in a `<Suspense>` boundary? Did you halt to verify `next build` prerenders the static route?",
+  "keywords": [
+    "nextjs useSearchParams suspense boundary static build",
+    "nextjs read query string client component",
+    "nextjs app router search bar url params",
+    "nextjs csr bailout suspense wrapper",
+    "nextjs filter pagination query params client",
+    "nextjs prerender static page with query params",
+    "nextjs next navigation useSearchParams fallback",
+    "nextjs client component url search parameters",
+    "nextjs static page search input suspense skeleton",
+    "nextjs sync filter tabs url query string",
+    "nextjs app router next build static export query",
+    "nextjs isolate useSearchParams leaf component"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (App Router useSearchParams and Static Rendering Docs)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

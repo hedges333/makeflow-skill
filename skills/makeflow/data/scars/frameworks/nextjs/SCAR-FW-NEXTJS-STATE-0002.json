@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-FW-NEXTJS-STATE-0002",
+  "original_id": null,
+  "title": "Calling `revalidatePath()` or `revalidateTag()` During Server Component Render",
+  "category": "STATE",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Refreshing cached routes or tags in the Next.js App Router",
+  "wound": "Calling `revalidatePath()` or `revalidateTag()` inside a Server Component render body throws a runtime exception because rendering must remain pure and side-effect-free.",
+  "trap": "Developers invoke `revalidatePath()` inside `page.tsx` or `layout.tsx` to force fresh reads when visiting a page.",
+  "circuit_breaker": "If `revalidatePath()` or `revalidateTag()` appears inside a Server Component render path, halt immediately.",
+  "reflex": "Call `revalidatePath()` and `revalidateTag()` strictly inside Server Actions or Route Handlers. Use `cache: 'no-store'` or `export const dynamic = 'force-dynamic'` for fresh render reads.",
+  "socratic_probe": "Does any Server Component call `revalidatePath()` or `revalidateTag()` during render? Did you halt to move revalidation into a Server Action or Route Handler?",
+  "keywords": [
+    "nextjs next cache revalidatePath usage",
+    "nextjs revalidateTag route handler server action",
+    "nextjs force fresh data server component render",
+    "nextjs dynamic force-dynamic page segment config",
+    "nextjs app router cache invalidation lifecycle",
+    "nextjs pure server component render phase",
+    "nextjs refresh route cache on demand",
+    "nextjs revalidate after webhook post",
+    "nextjs disable static cache dynamic route",
+    "nextjs cms webhook trigger revalidateTag",
+    "nextjs where to call revalidatePath nextjs",
+    "nextjs opt out route caching server component"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (next/cache revalidatePath and revalidateTag Reference)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

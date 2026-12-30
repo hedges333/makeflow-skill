@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NEXTJS-ERR-0001",
+  "original_id": null,
+  "title": "Swallowing `redirect()` or `notFound()` Control Signals Inside `try/catch`",
+  "category": "ERR",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [
+    "NEXT_REDIRECT",
+    "NEXT_HTTP_ERROR_FALLBACK"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Calling `redirect()`, `permanentRedirect()`, or `notFound()` in Server Components, Server Actions, or Route Handlers",
+  "wound": "Next.js `redirect()`, `permanentRedirect()`, and `notFound()` throw internal control-flow signals to halt rendering. Catching them inside `try/catch` cancels navigation and renders a fallback state instead.",
+  "trap": "Developers call `redirect('/dashboard')` or `notFound()` inside a broad `try/catch` block wrapping database writes or fetches.",
+  "circuit_breaker": "If `redirect()`, `permanentRedirect()`, or `notFound()` runs inside a `try/catch` without `unstable_rethrow()`, halt immediately.",
+  "reflex": "Invoke `redirect()`, `permanentRedirect()`, and `notFound()` after `try/catch` blocks complete. When catching around deeper helpers, call `unstable_rethrow(err)` at the start of `catch`.",
+  "socratic_probe": "Can any `try/catch` block intercept `redirect()`, `permanentRedirect()`, or `notFound()` signals? Did you halt to move navigation calls outside or call `unstable_rethrow()`?",
+  "keywords": [
+    "nextjs redirect inside server action",
+    "nextjs permanentRedirect app router navigation",
+    "nextjs notFound dynamic page server component",
+    "nextjs unstable_rethrow navigation control flow",
+    "nextjs redirect after form mutation submit",
+    "nextjs handle missing record 404 app router",
+    "nextjs server action redirect after database write",
+    "nextjs navigation helper try catch block",
+    "nextjs server component conditional redirect login",
+    "nextjs custom not-found tsx trigger",
+    "nextjs permanentRedirect seo 308 app router",
+    "nextjs rethrow framework control signals catch"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (packages/next Navigation Control-Flow Signals and unstable_rethrow)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/packages/next",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

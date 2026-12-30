@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NEXTJS-ENV-0001",
+  "original_id": null,
+  "title": "Importing Node.js Built-In APIs or Native Drivers Inside Edge Middleware",
+  "category": "ENV",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing `middleware.ts` or Route Handlers configured with `runtime = 'edge'`",
+  "wound": "Next.js Middleware runs in the restricted Edge Runtime without full Node.js built-ins (`fs`, `net`, `tls`) or TCP database drivers, breaking compilation or runtime execution.",
+  "trap": "Developers import Prisma, `pg`, `fs`, or Node `crypto` helpers directly inside `middleware.ts` to verify sessions against the database.",
+  "circuit_breaker": "If Edge Middleware or an `edge` route imports Node-only built-ins or TCP database drivers, halt immediately.",
+  "reflex": "Restrict Edge Middleware to Web Standard APIs (`fetch`, `crypto.subtle`, `URL`, `Headers`) and stateless JWT or cookie checks. Perform database session lookups in Node.js Server Components or Route Handlers.",
+  "socratic_probe": "Does Edge Middleware import Node-only built-ins or TCP database drivers? Did you halt to restrict Middleware to Web Standard APIs or move DB lookups to Node.js?",
+  "keywords": [
+    "nextjs middleware edge runtime web crypto",
+    "nextjs verify jwt cookie in middleware",
+    "nextjs edge runtime supported apis fetch",
+    "nextjs middleware database session lookup",
+    "nextjs route segment runtime nodejs vs edge",
+    "nextjs lightweight auth check middleware ts",
+    "nextjs web standard apis next middleware",
+    "nextjs edge compatible jose jwt verification",
+    "nextjs middleware stateless session token check",
+    "nextjs route handler export runtime nodejs",
+    "nextjs edge runtime bundle compatibility",
+    "nextjs middleware subtle crypto hmac signature"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (Edge Runtime APIs and Middleware Constraints Docs)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

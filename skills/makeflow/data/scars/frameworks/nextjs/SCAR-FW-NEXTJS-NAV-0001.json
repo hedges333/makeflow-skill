@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-NEXTJS-NAV-0001",
+  "original_id": null,
+  "title": "Mixing Pages Router (`next/router`) and App Router (`next/navigation`) APIs",
+  "category": "NAV",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "nextjs"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Navigating programmatically or fetching page data in Next.js projects using `app/` or hybrid `app/` and `pages/`",
+  "wound": "Importing `useRouter` from `next/router` inside `app/` throws `NextRouter was not mounted`. Exporting `getServerSideProps` or `getStaticProps` inside `app/` is silently ignored.",
+  "trap": "Developers follow Pages Router snippets inside App Router components or mix both routers' navigation hooks in shared components.",
+  "circuit_breaker": "If a component under `app/` imports `next/router` or exports `getServerSideProps`, halt immediately.",
+  "reflex": "Use `next/navigation` (`useRouter`, `usePathname`, `useSearchParams`) and async Server Components exclusively under `app/`. Keep `next/router` strictly inside `pages/` modules.",
+  "socratic_probe": "Does any `app/` module import `next/router` or export Pages Router data loaders? Did you halt to align imports with `next/navigation`?",
+  "keywords": [
+    "nextjs useRouter app router navigation hook",
+    "nextjs migrate pages router to app router",
+    "nextjs usePathname useSearchParams client navigation",
+    "nextjs programmatic router push replace refresh",
+    "nextjs hybrid app and pages directory routing",
+    "nextjs data fetching server component vs getServerSideProps",
+    "nextjs client navigation hook import path",
+    "nextjs app directory routing hooks",
+    "nextjs incremental migration pages to app",
+    "nextjs useParams dynamic route client component",
+    "nextjs router refresh after mutation app router",
+    "nextjs next navigation vs next router imports"
+  ],
+  "license": "MIT",
+  "reference_source": "Next.js Repository (App Router Migration and next/navigation Reference)",
+  "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
