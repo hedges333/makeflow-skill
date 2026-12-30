@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-NIST-SSDF-AI-0010",
+  "original_id": null,
+  "title": "Gate AI Model Releases on Reproducible Evaluation Benchmarks and Red-Team Receipts",
+  "category": "TEST",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Promoting fine-tuned weights, prompt templates, or guardrail updates to production under NIST SP 800-218A PW.8 and PW.3",
+  "wound": "Silent prompt and weight updates degraded refusal accuracy and reopened jailbreak paths because release pipelines skipped evaluation receipts.",
+  "trap": "Teams spot-check a few manual prompts instead of enforcing automated benchmark thresholds and red-team regression gates.",
+  "circuit_breaker": "Stop before releasing a model or prompt change if required evaluation thresholds fail or high-risk red-team findings remain open.",
+  "reflex": "Record machine-readable evaluation and red-team receipts and gate promotion on passing thresholds and zero unmitigated high-risk findings.",
+  "socratic_probe": "Do reproducible evaluation benchmarks and red-team receipts cover this model or prompt change? Are any high-risk safety findings unmitigated?",
+  "keywords": [
+    "ai evaluation benchmark receipt",
+    "model red team testing",
+    "llm safety regression gate",
+    "adversarial prompt evaluation",
+    "jailbreak regression test",
+    "ssdf ai verification evidence"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices PW.8, PW.3 (U.S. Government Public Domain, 17 U.S.C. 105)",
+  "reference_url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+  "lifecycle": "hybrid",
+  "enforced_by": "gate:ssdf-ai-eval-and-redteam-receipt",
+  "active": 1,
+  "vetted": 1
+}

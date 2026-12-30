@@ -1297,7 +1297,8 @@
         "compliance"
       ],
       "scope_keys": [
-        "nist-ssdf"
+        "nist-ssdf",
+        "nist-ssdf-ai"
       ],
       "link_role": "normative",
       "license": "Public-Domain",
@@ -1326,6 +1327,81 @@
       ],
       "link_role": "revision_watch",
       "license": "Public-Domain",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://csrc.nist.gov/pubs/sp/800/218a/final": {
+      "url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "nist-ssdf-ai"
+      ],
+      "link_role": "normative",
+      "license": "Public-Domain",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://cwe.mitre.org/top25/": {
+      "url": "https://cwe.mitre.org/top25/",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "openssf-cwe"
+      ],
+      "link_role": "normative",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://cwe.mitre.org/top25/archive/2024/2024_cwe_top25.html": {
+      "url": "https://cwe.mitre.org/top25/archive/2024/2024_cwe_top25.html",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "openssf-cwe"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
       "http_status": null,
       "final_url": null,
       "redirected": false,
@@ -6655,6 +6731,31 @@
       "lifecycle_detail": null,
       "status": "UNCHECKED"
     },
+    "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react": {
+      "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react",
+      "scope_types": [
+        "framework"
+      ],
+      "scope_keys": [
+        "react"
+      ],
+      "link_role": "reference",
+      "license": null,
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
     "https://github.com/HaxeCheckstyle/haxe-checkstyle": {
       "url": "https://github.com/HaxeCheckstyle/haxe-checkstyle",
       "scope_types": [
@@ -7081,6 +7182,135 @@
       "lifecycle_detail": null,
       "status": "UNCHECKED"
     },
+    "https://github.com/facebook/react": {
+      "url": "https://github.com/facebook/react",
+      "scope_types": [
+        "framework"
+      ],
+      "scope_keys": [
+        "react"
+      ],
+      "link_role": "reference",
+      "license": null,
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/facebook/react/tree/main/packages/eslint-plugin-react-hooks": {
+      "url": "https://github.com/facebook/react/tree/main/packages/eslint-plugin-react-hooks",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "react"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/facebook/react/tree/main/packages/react-dom": {
+      "url": "https://github.com/facebook/react/tree/main/packages/react-dom",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "react"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/facebook/react/tree/main/packages/react-reconciler": {
+      "url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "react"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/facebook/react/tree/main/packages/use-sync-external-store": {
+      "url": "https://github.com/facebook/react/tree/main/packages/use-sync-external-store",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "react"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
     "https://github.com/flyway/flyway": {
       "url": "https://github.com/flyway/flyway",
       "scope_types": [
@@ -7162,6 +7392,290 @@
       "lifecycle_detail": null,
       "status": "UNCHECKED"
     },
+    "https://github.com/jsx-eslint/eslint-plugin-jsx-a11y": {
+      "url": "https://github.com/jsx-eslint/eslint-plugin-jsx-a11y",
+      "scope_types": [
+        "framework"
+      ],
+      "scope_keys": [
+        "react"
+      ],
+      "link_role": "reference",
+      "license": null,
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/main/docs/rules/label-has-associated-control.md": {
+      "url": "https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/main/docs/rules/label-has-associated-control.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "react"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/main/docs/rules/no-static-element-interactions.md": {
+      "url": "https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/main/docs/rules/no-static-element-interactions.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "react"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/jsx-eslint/eslint-plugin-react": {
+      "url": "https://github.com/jsx-eslint/eslint-plugin-react",
+      "scope_types": [
+        "framework"
+      ],
+      "scope_keys": [
+        "react"
+      ],
+      "link_role": "reference",
+      "license": null,
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/jsx-no-constructed-context-values.md": {
+      "url": "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/jsx-no-constructed-context-values.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "react"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/jsx-no-leaked-render.md": {
+      "url": "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/jsx-no-leaked-render.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "react"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/jsx-no-script-url.md": {
+      "url": "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/jsx-no-script-url.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "react"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/jsx-props-no-spreading.md": {
+      "url": "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/jsx-props-no-spreading.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "react"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/no-array-index-key.md": {
+      "url": "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/no-array-index-key.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "react"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/no-danger.md": {
+      "url": "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/no-danger.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "react"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/no-unstable-nested-components.md": {
+      "url": "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/no-unstable-nested-components.md",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "react"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
     "https://github.com/liquibase/liquibase": {
       "url": "https://github.com/liquibase/liquibase",
       "scope_types": [
@@ -7178,6 +7692,56 @@
       ],
       "link_role": "reference",
       "license": "Apache-2.0",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/microsoft/playwright": {
+      "url": "https://github.com/microsoft/playwright",
+      "scope_types": [
+        "app_mcp"
+      ],
+      "scope_keys": [
+        "playwright-mcp"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/microsoft/playwright-mcp": {
+      "url": "https://github.com/microsoft/playwright-mcp",
+      "scope_types": [
+        "app_mcp"
+      ],
+      "scope_keys": [
+        "playwright-mcp"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
       "http_status": null,
       "final_url": null,
       "redirected": false,
@@ -7282,6 +7846,56 @@
       ],
       "link_role": "reference",
       "license": null,
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/ossf/wg-best-practices-os-developers": {
+      "url": "https://github.com/ossf/wg-best-practices-os-developers",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "openssf-cwe"
+      ],
+      "link_role": "normative",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/ossf/wg-best-practices-os-developers/blob/main/docs/Concise-Guide-for-Developing-More-Secure-Software.md": {
+      "url": "https://github.com/ossf/wg-best-practices-os-developers/blob/main/docs/Concise-Guide-for-Developing-More-Secure-Software.md",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "openssf-cwe"
+      ],
+      "link_role": "normative",
+      "license": "MIT",
       "http_status": null,
       "final_url": null,
       "redirected": false,
@@ -7810,6 +8424,32 @@
       ],
       "scope_keys": [
         "javascript"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/typescript-cheatsheets/react": {
+      "url": "https://github.com/typescript-cheatsheets/react",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "react"
       ],
       "link_role": "reference",
       "license": "MIT",
@@ -20780,6 +21420,206 @@
       "lifecycle_detail": null,
       "status": "UNCHECKED"
     },
+    "https://playwright.dev/docs/api/class-browsercontext": {
+      "url": "https://playwright.dev/docs/api/class-browsercontext",
+      "scope_types": [
+        "app_mcp"
+      ],
+      "scope_keys": [
+        "playwright-mcp"
+      ],
+      "link_role": "reference",
+      "license": "Apache-2.0",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://playwright.dev/docs/api/class-page#page-wait-for-load-state": {
+      "url": "https://playwright.dev/docs/api/class-page#page-wait-for-load-state",
+      "scope_types": [
+        "app_mcp"
+      ],
+      "scope_keys": [
+        "playwright-mcp"
+      ],
+      "link_role": "reference",
+      "license": "Apache-2.0",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://playwright.dev/docs/auth": {
+      "url": "https://playwright.dev/docs/auth",
+      "scope_types": [
+        "app_mcp"
+      ],
+      "scope_keys": [
+        "playwright-mcp"
+      ],
+      "link_role": "reference",
+      "license": "Apache-2.0",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://playwright.dev/docs/best-practices": {
+      "url": "https://playwright.dev/docs/best-practices",
+      "scope_types": [
+        "app_mcp"
+      ],
+      "scope_keys": [
+        "playwright-mcp"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://playwright.dev/docs/frames": {
+      "url": "https://playwright.dev/docs/frames",
+      "scope_types": [
+        "app_mcp"
+      ],
+      "scope_keys": [
+        "playwright-mcp"
+      ],
+      "link_role": "reference",
+      "license": "Apache-2.0",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://playwright.dev/docs/locators": {
+      "url": "https://playwright.dev/docs/locators",
+      "scope_types": [
+        "app_mcp"
+      ],
+      "scope_keys": [
+        "playwright-mcp"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://playwright.dev/docs/locators#locate-in-shadow-dom": {
+      "url": "https://playwright.dev/docs/locators#locate-in-shadow-dom",
+      "scope_types": [
+        "app_mcp"
+      ],
+      "scope_keys": [
+        "playwright-mcp"
+      ],
+      "link_role": "reference",
+      "license": "Apache-2.0",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://playwright.dev/docs/navigations": {
+      "url": "https://playwright.dev/docs/navigations",
+      "scope_types": [
+        "app_mcp"
+      ],
+      "scope_keys": [
+        "playwright-mcp"
+      ],
+      "link_role": "reference",
+      "license": "Apache-2.0",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
     "https://prettier.io/docs/": {
       "url": "https://prettier.io/docs/",
       "scope_types": [
@@ -21147,6 +21987,31 @@
       ],
       "link_role": "reference",
       "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://react.dev/reference/react": {
+      "url": "https://react.dev/reference/react",
+      "scope_types": [
+        "framework"
+      ],
+      "scope_keys": [
+        "react"
+      ],
+      "link_role": "reference",
+      "license": null,
       "http_status": null,
       "final_url": null,
       "redirected": false,
@@ -21870,6 +22735,58 @@
       ],
       "link_role": "reference",
       "license": "CC-BY-4.0",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://testing-library.com/docs/react-testing-library/intro/": {
+      "url": "https://testing-library.com/docs/react-testing-library/intro/",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "react"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://testing-library.com/docs/user-event/options/#advancetimers": {
+      "url": "https://testing-library.com/docs/user-event/options/#advancetimers",
+      "scope_types": [
+        "framework",
+        "language"
+      ],
+      "scope_keys": [
+        "react"
+      ],
+      "link_role": "reference",
+      "license": "MIT",
       "http_status": null,
       "final_url": null,
       "redirected": false,
@@ -31189,6 +32106,15 @@
     },
     {
       "url": "https://csrc.nist.gov/pubs/sp/800/218/final",
+      "rel_path": "packs/nist-ssdf-ai/pack.json",
+      "file_kind": "pack",
+      "scope_type": "compliance",
+      "scope_key": "nist-ssdf-ai",
+      "link_role": "normative",
+      "reference_source": null
+    },
+    {
+      "url": "https://csrc.nist.gov/pubs/sp/800/218/final",
       "rel_path": "packs/nist-ssdf/pack.json",
       "file_kind": "pack",
       "scope_type": "compliance",
@@ -31311,6 +32237,195 @@
       "scope_type": "compliance",
       "scope_key": "nist-ssdf",
       "link_role": "revision_watch",
+      "reference_source": null
+    },
+    {
+      "url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+      "rel_path": "packs/nist-ssdf-ai/pack.json",
+      "file_kind": "pack",
+      "scope_type": "compliance",
+      "scope_key": "nist-ssdf-ai",
+      "link_role": "normative",
+      "reference_source": "NIST SP 800-218A"
+    },
+    {
+      "url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+      "rel_path": "packs/nist-ssdf-ai/scars/SCAR-PACK-NIST-SSDF-AI-0001.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "nist-ssdf-ai",
+      "link_role": "companion_profile",
+      "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices PO.1, PO.2 (U.S. Government Public Domain, 17 U.S.C. 105)"
+    },
+    {
+      "url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+      "rel_path": "packs/nist-ssdf-ai/scars/SCAR-PACK-NIST-SSDF-AI-0002.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "nist-ssdf-ai",
+      "link_role": "companion_profile",
+      "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices PO.3, PO.5 (U.S. Government Public Domain, 17 U.S.C. 105)"
+    },
+    {
+      "url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+      "rel_path": "packs/nist-ssdf-ai/scars/SCAR-PACK-NIST-SSDF-AI-0003.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "nist-ssdf-ai",
+      "link_role": "companion_profile",
+      "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices PW.3, PS.1 (U.S. Government Public Domain, 17 U.S.C. 105)"
+    },
+    {
+      "url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+      "rel_path": "packs/nist-ssdf-ai/scars/SCAR-PACK-NIST-SSDF-AI-0004.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "nist-ssdf-ai",
+      "link_role": "companion_profile",
+      "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices PS.1, PS.2, PW.4 (U.S. Government Public Domain, 17 U.S.C. 105)"
+    },
+    {
+      "url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+      "rel_path": "packs/nist-ssdf-ai/scars/SCAR-PACK-NIST-SSDF-AI-0005.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "nist-ssdf-ai",
+      "link_role": "companion_profile",
+      "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices PS.1, PS.2, PW.4 (U.S. Government Public Domain, 17 U.S.C. 105)"
+    },
+    {
+      "url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+      "rel_path": "packs/nist-ssdf-ai/scars/SCAR-PACK-NIST-SSDF-AI-0006.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "nist-ssdf-ai",
+      "link_role": "companion_profile",
+      "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices PS.1, PW.4, PW.6 (U.S. Government Public Domain, 17 U.S.C. 105)"
+    },
+    {
+      "url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+      "rel_path": "packs/nist-ssdf-ai/scars/SCAR-PACK-NIST-SSDF-AI-0007.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "nist-ssdf-ai",
+      "link_role": "companion_profile",
+      "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices PO.5, PS.1, PW.6 (U.S. Government Public Domain, 17 U.S.C. 105)"
+    },
+    {
+      "url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+      "rel_path": "packs/nist-ssdf-ai/scars/SCAR-PACK-NIST-SSDF-AI-0008.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "nist-ssdf-ai",
+      "link_role": "companion_profile",
+      "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices PW.1, PW.2, PW.6, PW.9 (U.S. Government Public Domain, 17 U.S.C. 105)"
+    },
+    {
+      "url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+      "rel_path": "packs/nist-ssdf-ai/scars/SCAR-PACK-NIST-SSDF-AI-0009.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "nist-ssdf-ai",
+      "link_role": "companion_profile",
+      "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices PW.1, PW.2, PW.6 (U.S. Government Public Domain, 17 U.S.C. 105)"
+    },
+    {
+      "url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+      "rel_path": "packs/nist-ssdf-ai/scars/SCAR-PACK-NIST-SSDF-AI-0010.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "nist-ssdf-ai",
+      "link_role": "companion_profile",
+      "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices PW.8, PW.3 (U.S. Government Public Domain, 17 U.S.C. 105)"
+    },
+    {
+      "url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+      "rel_path": "packs/nist-ssdf-ai/scars/SCAR-PACK-NIST-SSDF-AI-0011.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "nist-ssdf-ai",
+      "link_role": "companion_profile",
+      "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices PO.1, PS.3, PW.4 (U.S. Government Public Domain, 17 U.S.C. 105)"
+    },
+    {
+      "url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+      "rel_path": "packs/nist-ssdf-ai/scars/SCAR-PACK-NIST-SSDF-AI-0012.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "nist-ssdf-ai",
+      "link_role": "companion_profile",
+      "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices RV.1, RV.2, RV.3 (U.S. Government Public Domain, 17 U.S.C. 105)"
+    },
+    {
+      "url": "https://cwe.mitre.org/top25/",
+      "rel_path": "packs/openssf-cwe/pack.json",
+      "file_kind": "pack",
+      "scope_type": "compliance",
+      "scope_key": "openssf-cwe",
+      "link_role": "normative",
+      "reference_source": null
+    },
+    {
+      "url": "https://cwe.mitre.org/top25/",
+      "rel_path": "packs/openssf-cwe/scars/SCAR-PACK-OPENSSF-CWE-0002.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "openssf-cwe",
+      "link_role": "normative",
+      "reference_source": "OpenSSF Concise Guide (CC-BY-4.0 / Apache-2.0) and MITRE CWE Top 25 (CWE-89, Copyright The MITRE Corporation, CWE trademark)"
+    },
+    {
+      "url": "https://cwe.mitre.org/top25/",
+      "rel_path": "packs/openssf-cwe/scars/SCAR-PACK-OPENSSF-CWE-0003.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "openssf-cwe",
+      "link_role": "normative",
+      "reference_source": "OpenSSF Concise Guide (CC-BY-4.0 / Apache-2.0) and MITRE CWE Top 25 (CWE-79, Copyright The MITRE Corporation, CWE trademark)"
+    },
+    {
+      "url": "https://cwe.mitre.org/top25/",
+      "rel_path": "packs/openssf-cwe/scars/SCAR-PACK-OPENSSF-CWE-0004.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "openssf-cwe",
+      "link_role": "normative",
+      "reference_source": "OpenSSF Concise Guide (CC-BY-4.0 / Apache-2.0) and MITRE CWE Top 25 (CWE-22, CWE-73, Copyright The MITRE Corporation, CWE trademark)"
+    },
+    {
+      "url": "https://cwe.mitre.org/top25/",
+      "rel_path": "packs/openssf-cwe/scars/SCAR-PACK-OPENSSF-CWE-0005.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "openssf-cwe",
+      "link_role": "normative",
+      "reference_source": "OpenSSF Concise Guide (CC-BY-4.0 / Apache-2.0) and MITRE CWE Top 25 (CWE-502, Copyright The MITRE Corporation, CWE trademark)"
+    },
+    {
+      "url": "https://cwe.mitre.org/top25/",
+      "rel_path": "packs/openssf-cwe/scars/SCAR-PACK-OPENSSF-CWE-0006.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "openssf-cwe",
+      "link_role": "normative",
+      "reference_source": "OpenSSF Concise Guide (CC-BY-4.0 / Apache-2.0) and MITRE CWE Top 25 (CWE-798, CWE-259, Copyright The MITRE Corporation, CWE trademark)"
+    },
+    {
+      "url": "https://cwe.mitre.org/top25/",
+      "rel_path": "packs/openssf-cwe/scars/SCAR-PACK-OPENSSF-CWE-0007.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "openssf-cwe",
+      "link_role": "normative",
+      "reference_source": "OpenSSF Concise Guide (CC-BY-4.0 / Apache-2.0) and MITRE CWE Top 25 (CWE-918, Copyright The MITRE Corporation, CWE trademark)"
+    },
+    {
+      "url": "https://cwe.mitre.org/top25/archive/2024/2024_cwe_top25.html",
+      "rel_path": "packs/openssf-cwe/pack.json",
+      "file_kind": "pack",
+      "scope_type": "compliance",
+      "scope_key": "openssf-cwe",
+      "link_role": "reference",
       "reference_source": null
     },
     {
@@ -33870,6 +34985,15 @@
       "reference_source": null
     },
     {
+      "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react",
+      "rel_path": "skills/makeflow/references/frameworks/react.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
       "url": "https://github.com/HaxeCheckstyle/haxe-checkstyle",
       "rel_path": "skills/makeflow/references/polyglot/haxe.md",
       "file_kind": "md",
@@ -34050,6 +35174,231 @@
       "reference_source": null
     },
     {
+      "url": "https://github.com/facebook/react",
+      "rel_path": "skills/makeflow/references/frameworks/react.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/eslint-plugin-react-hooks",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-ARCH-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React Repository (packages/eslint-plugin-react-hooks RulesOfHooks)"
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/eslint-plugin-react-hooks",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-ARCH-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React Repository (packages/eslint-plugin-react-hooks ExhaustiveDeps)"
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/eslint-plugin-react-hooks",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-STATE-0003.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React Repository (packages/eslint-plugin-react-hooks Effect Guidance)"
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/eslint-plugin-react-hooks",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-STATE-0005.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React Repository (packages/eslint-plugin-react-hooks ExhaustiveDeps)"
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/eslint-plugin-react-hooks",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-STATE-0008.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React Repository (packages/eslint-plugin-react-hooks Rules of React)"
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/eslint-plugin-react-hooks",
+      "rel_path": "skills/makeflow/references/frameworks/react.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/react-dom",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-SSR-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React Repository (packages/react-dom Hydration Verification)"
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/react-dom",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-SSR-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React Repository (packages/react-dom ValidateDOMNesting)"
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/react-dom",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-STATE-0006.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React Repository (packages/react-dom Controlled Input Wrapper)"
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/react-dom",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-UI-0003.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React Repository (packages/react-dom Host Config DOM Ownership)"
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/react-dom",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-UI-0006.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React Repository (packages/react-dom Portal Event Dispatch)"
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-ASYNC-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React Repository (packages/react-reconciler Effect Cleanup Lifecycle)"
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-ASYNC-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React Repository (packages/react-reconciler StrictEffects Replay)"
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-ASYNC-0003.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React Repository (packages/react-reconciler Effect Destroy Validation)"
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-ASYNC-0004.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React Repository (packages/react-reconciler StrictMode Mount Replay)"
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-ASYNC-0005.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React Repository (packages/react-reconciler Async Actions and Transitions)"
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-ERR-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React Repository (packages/react-reconciler Boundary Unwinding Semantics)"
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-PERF-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React Repository (packages/react-reconciler MemoComponent ShallowEqual)"
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-PERF-0003.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React Repository (packages/react-reconciler Concurrent Deferred Value)"
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-STATE-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React Repository (packages/react-reconciler Hook Queue Semantics)"
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-STATE-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React Repository (packages/react-reconciler Fiber State Bailout)"
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-STATE-0004.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React Repository (packages/react-reconciler mountState Lazy Initializer)"
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-UI-0005.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React Repository (packages/react-reconciler ChildFiber Key Reconciliation)"
+    },
+    {
+      "url": "https://github.com/facebook/react/tree/main/packages/use-sync-external-store",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-STATE-0007.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React Repository (packages/use-sync-external-store)"
+    },
+    {
       "url": "https://github.com/flyway/flyway",
       "rel_path": "skills/makeflow/data/scars/universal/SCAR-DB-0006.json",
       "file_kind": "json",
@@ -34086,6 +35435,105 @@
       "reference_source": null
     },
     {
+      "url": "https://github.com/jsx-eslint/eslint-plugin-jsx-a11y",
+      "rel_path": "skills/makeflow/references/frameworks/react.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/main/docs/rules/label-has-associated-control.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-A11Y-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "eslint-plugin-jsx-a11y (label-has-associated-control) and React useId"
+    },
+    {
+      "url": "https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/main/docs/rules/no-static-element-interactions.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-A11Y-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "eslint-plugin-jsx-a11y (no-static-element-interactions Rule Documentation)"
+    },
+    {
+      "url": "https://github.com/jsx-eslint/eslint-plugin-react",
+      "rel_path": "skills/makeflow/references/frameworks/react.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/jsx-no-constructed-context-values.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-PERF-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "eslint-plugin-react (jsx-no-constructed-context-values Rule Documentation)"
+    },
+    {
+      "url": "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/jsx-no-leaked-render.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-UI-0004.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "eslint-plugin-react (jsx-no-leaked-render Rule Documentation)"
+    },
+    {
+      "url": "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/jsx-no-script-url.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-SEC-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "eslint-plugin-react (jsx-no-script-url Rule Documentation)"
+    },
+    {
+      "url": "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/jsx-props-no-spreading.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-SEC-0003.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "eslint-plugin-react (jsx-props-no-spreading Rule Documentation)"
+    },
+    {
+      "url": "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/no-array-index-key.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-UI-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "eslint-plugin-react (no-array-index-key Rule Documentation)"
+    },
+    {
+      "url": "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/no-danger.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-SEC-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "eslint-plugin-react (no-danger Rule Documentation)"
+    },
+    {
+      "url": "https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/no-unstable-nested-components.md",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-UI-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "eslint-plugin-react (no-unstable-nested-components Rule Documentation)"
+    },
+    {
       "url": "https://github.com/liquibase/liquibase",
       "rel_path": "skills/makeflow/data/scars/universal/SCAR-SCHEMA-0003.json",
       "file_kind": "json",
@@ -34093,6 +35541,51 @@
       "scope_key": "universal",
       "link_role": "reference",
       "reference_source": "Liquibase Official Repository: Rollback Workflows and Constraints"
+    },
+    {
+      "url": "https://github.com/microsoft/playwright",
+      "rel_path": "packs/playwright-mcp/pack.json",
+      "file_kind": "pack",
+      "scope_type": "app_mcp",
+      "scope_key": "playwright-mcp",
+      "link_role": "reference",
+      "reference_source": "microsoft/playwright"
+    },
+    {
+      "url": "https://github.com/microsoft/playwright-mcp",
+      "rel_path": "packs/playwright-mcp/pack.json",
+      "file_kind": "pack",
+      "scope_type": "app_mcp",
+      "scope_key": "playwright-mcp",
+      "link_role": "reference",
+      "reference_source": "microsoft/playwright-mcp"
+    },
+    {
+      "url": "https://github.com/microsoft/playwright-mcp",
+      "rel_path": "packs/playwright-mcp/scars/SCAR-PACK-PLAYWRIGHT-0009.json",
+      "file_kind": "json",
+      "scope_type": "app_mcp",
+      "scope_key": "playwright-mcp",
+      "link_role": "reference",
+      "reference_source": "Microsoft Playwright MCP Server Documentation (Apache-2.0)"
+    },
+    {
+      "url": "https://github.com/microsoft/playwright-mcp",
+      "rel_path": "packs/playwright-mcp/scars/SCAR-PACK-PLAYWRIGHT-0010.json",
+      "file_kind": "json",
+      "scope_type": "app_mcp",
+      "scope_key": "playwright-mcp",
+      "link_role": "reference",
+      "reference_source": "Microsoft Playwright MCP Server Documentation (Apache-2.0)"
+    },
+    {
+      "url": "https://github.com/microsoft/playwright-mcp",
+      "rel_path": "packs/playwright-mcp/scars/SCAR-PACK-PLAYWRIGHT-0013.json",
+      "file_kind": "json",
+      "scope_type": "app_mcp",
+      "scope_key": "playwright-mcp",
+      "link_role": "reference",
+      "reference_source": "Microsoft Playwright MCP Server Documentation (Apache-2.0)"
     },
     {
       "url": "https://github.com/mvdan/sh",
@@ -34147,6 +35640,78 @@
       "scope_key": "odin",
       "link_role": "reference",
       "reference_source": null
+    },
+    {
+      "url": "https://github.com/ossf/wg-best-practices-os-developers",
+      "rel_path": "packs/openssf-cwe/pack.json",
+      "file_kind": "pack",
+      "scope_type": "compliance",
+      "scope_key": "openssf-cwe",
+      "link_role": "normative",
+      "reference_source": "ossf/wg-best-practices-os-developers"
+    },
+    {
+      "url": "https://github.com/ossf/wg-best-practices-os-developers/blob/main/docs/Concise-Guide-for-Developing-More-Secure-Software.md",
+      "rel_path": "packs/openssf-cwe/pack.json",
+      "file_kind": "pack",
+      "scope_type": "compliance",
+      "scope_key": "openssf-cwe",
+      "link_role": "normative",
+      "reference_source": null
+    },
+    {
+      "url": "https://github.com/ossf/wg-best-practices-os-developers/blob/main/docs/Concise-Guide-for-Developing-More-Secure-Software.md",
+      "rel_path": "packs/openssf-cwe/scars/SCAR-PACK-OPENSSF-CWE-0001.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "openssf-cwe",
+      "link_role": "normative",
+      "reference_source": "OpenSSF Concise Guide (CC-BY-4.0 / Apache-2.0) and MITRE CWE Top 25 (CWE-78, CWE-77, Copyright The MITRE Corporation, CWE trademark)"
+    },
+    {
+      "url": "https://github.com/ossf/wg-best-practices-os-developers/blob/main/docs/Concise-Guide-for-Developing-More-Secure-Software.md",
+      "rel_path": "packs/openssf-cwe/scars/SCAR-PACK-OPENSSF-CWE-0008.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "openssf-cwe",
+      "link_role": "normative",
+      "reference_source": "OpenSSF Concise Guide (CC-BY-4.0 / Apache-2.0) and MITRE CWE Top 25 (CWE-306, CWE-862, CWE-863, Copyright The MITRE Corporation, CWE trademark)"
+    },
+    {
+      "url": "https://github.com/ossf/wg-best-practices-os-developers/blob/main/docs/Concise-Guide-for-Developing-More-Secure-Software.md",
+      "rel_path": "packs/openssf-cwe/scars/SCAR-PACK-OPENSSF-CWE-0009.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "openssf-cwe",
+      "link_role": "normative",
+      "reference_source": "OpenSSF Concise Guide (CC-BY-4.0 / Apache-2.0) and MITRE CWE Top 25 (CWE-327, CWE-330, Copyright The MITRE Corporation, CWE trademark)"
+    },
+    {
+      "url": "https://github.com/ossf/wg-best-practices-os-developers/blob/main/docs/Concise-Guide-for-Developing-More-Secure-Software.md",
+      "rel_path": "packs/openssf-cwe/scars/SCAR-PACK-OPENSSF-CWE-0010.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "openssf-cwe",
+      "link_role": "normative",
+      "reference_source": "OpenSSF Concise Guide (CC-BY-4.0 / Apache-2.0) and MITRE CWE (CWE-295, CWE-942, Copyright The MITRE Corporation, CWE trademark)"
+    },
+    {
+      "url": "https://github.com/ossf/wg-best-practices-os-developers/blob/main/docs/Concise-Guide-for-Developing-More-Secure-Software.md",
+      "rel_path": "packs/openssf-cwe/scars/SCAR-PACK-OPENSSF-CWE-0011.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "openssf-cwe",
+      "link_role": "normative",
+      "reference_source": "OpenSSF Concise Guide (CC-BY-4.0 / Apache-2.0) and MITRE CWE (CWE-377, CWE-755, Copyright The MITRE Corporation, CWE trademark)"
+    },
+    {
+      "url": "https://github.com/ossf/wg-best-practices-os-developers/blob/main/docs/Concise-Guide-for-Developing-More-Secure-Software.md",
+      "rel_path": "packs/openssf-cwe/scars/SCAR-PACK-OPENSSF-CWE-0012.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "openssf-cwe",
+      "link_role": "normative",
+      "reference_source": "OpenSSF Concise Guide (CC-BY-4.0 / Apache-2.0) and MITRE CWE (CWE-1104, CWE-829, CWE-250, Copyright The MITRE Corporation, CWE trademark)"
     },
     {
       "url": "https://github.com/phpstan/phpstan-strict-rules",
@@ -34444,6 +36009,24 @@
       "scope_key": "javascript",
       "link_role": "reference",
       "reference_source": "TC39 Temporal Proposal Documentation (Overview and Motivation)"
+    },
+    {
+      "url": "https://github.com/typescript-cheatsheets/react",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-TYPE-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "React TypeScript Cheatsheet and DefinitelyTyped @types/react"
+    },
+    {
+      "url": "https://github.com/typescript-cheatsheets/react",
+      "rel_path": "skills/makeflow/references/frameworks/react.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": null
     },
     {
       "url": "https://github.com/uber-go/guide/blob/master/style.md",
@@ -40134,6 +41717,96 @@
       "reference_source": null
     },
     {
+      "url": "https://playwright.dev/docs/api/class-browsercontext",
+      "rel_path": "packs/playwright-mcp/scars/SCAR-PACK-PLAYWRIGHT-0014.json",
+      "file_kind": "json",
+      "scope_type": "app_mcp",
+      "scope_key": "playwright-mcp",
+      "link_role": "reference",
+      "reference_source": "Official Playwright BrowserContext API Documentation (Apache-2.0)"
+    },
+    {
+      "url": "https://playwright.dev/docs/api/class-page#page-wait-for-load-state",
+      "rel_path": "packs/playwright-mcp/scars/SCAR-PACK-PLAYWRIGHT-0005.json",
+      "file_kind": "json",
+      "scope_type": "app_mcp",
+      "scope_key": "playwright-mcp",
+      "link_role": "reference",
+      "reference_source": "Official Playwright Page Navigation Documentation (Apache-2.0)"
+    },
+    {
+      "url": "https://playwright.dev/docs/auth",
+      "rel_path": "packs/playwright-mcp/scars/SCAR-PACK-PLAYWRIGHT-0012.json",
+      "file_kind": "json",
+      "scope_type": "app_mcp",
+      "scope_key": "playwright-mcp",
+      "link_role": "reference",
+      "reference_source": "Official Playwright Authentication Documentation (Apache-2.0)"
+    },
+    {
+      "url": "https://playwright.dev/docs/best-practices",
+      "rel_path": "packs/playwright-mcp/pack.json",
+      "file_kind": "pack",
+      "scope_type": "app_mcp",
+      "scope_key": "playwright-mcp",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://playwright.dev/docs/best-practices",
+      "rel_path": "packs/playwright-mcp/scars/SCAR-PACK-PLAYWRIGHT-0004.json",
+      "file_kind": "json",
+      "scope_type": "app_mcp",
+      "scope_key": "playwright-mcp",
+      "link_role": "reference",
+      "reference_source": "Official Playwright Best Practices Documentation (Apache-2.0)"
+    },
+    {
+      "url": "https://playwright.dev/docs/frames",
+      "rel_path": "packs/playwright-mcp/scars/SCAR-PACK-PLAYWRIGHT-0007.json",
+      "file_kind": "json",
+      "scope_type": "app_mcp",
+      "scope_key": "playwright-mcp",
+      "link_role": "reference",
+      "reference_source": "Official Playwright Frames Documentation (Apache-2.0)"
+    },
+    {
+      "url": "https://playwright.dev/docs/locators",
+      "rel_path": "packs/playwright-mcp/pack.json",
+      "file_kind": "pack",
+      "scope_type": "app_mcp",
+      "scope_key": "playwright-mcp",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://playwright.dev/docs/locators",
+      "rel_path": "packs/playwright-mcp/scars/SCAR-PACK-PLAYWRIGHT-0002.json",
+      "file_kind": "json",
+      "scope_type": "app_mcp",
+      "scope_key": "playwright-mcp",
+      "link_role": "reference",
+      "reference_source": "Official Playwright Locators Documentation (Apache-2.0)"
+    },
+    {
+      "url": "https://playwright.dev/docs/locators#locate-in-shadow-dom",
+      "rel_path": "packs/playwright-mcp/scars/SCAR-PACK-PLAYWRIGHT-0008.json",
+      "file_kind": "json",
+      "scope_type": "app_mcp",
+      "scope_key": "playwright-mcp",
+      "link_role": "reference",
+      "reference_source": "Official Playwright Shadow DOM Locator Documentation (Apache-2.0)"
+    },
+    {
+      "url": "https://playwright.dev/docs/navigations",
+      "rel_path": "packs/playwright-mcp/scars/SCAR-PACK-PLAYWRIGHT-0006.json",
+      "file_kind": "json",
+      "scope_type": "app_mcp",
+      "scope_key": "playwright-mcp",
+      "link_role": "reference",
+      "reference_source": "Official Playwright Navigations and Events Documentation (Apache-2.0)"
+    },
+    {
       "url": "https://prettier.io/docs/",
       "rel_path": "skills/makeflow/references/polyglot/javascript.md",
       "file_kind": "md",
@@ -40319,6 +41992,15 @@
       "file_kind": "md",
       "scope_type": "language",
       "scope_key": "r",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://react.dev/reference/react",
+      "rel_path": "skills/makeflow/references/frameworks/react.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "react",
       "link_role": "reference",
       "reference_source": null
     },
@@ -40645,6 +42327,33 @@
       "scope_key": "r",
       "link_role": "reference",
       "reference_source": "Tidyverse Style Guide Package Files"
+    },
+    {
+      "url": "https://testing-library.com/docs/react-testing-library/intro/",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-TEST-0001.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "Testing Library Documentation (React Testing Library Guiding Principles)"
+    },
+    {
+      "url": "https://testing-library.com/docs/react-testing-library/intro/",
+      "rel_path": "skills/makeflow/references/frameworks/react.md",
+      "file_kind": "md",
+      "scope_type": "framework",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": null
+    },
+    {
+      "url": "https://testing-library.com/docs/user-event/options/#advancetimers",
+      "rel_path": "skills/makeflow/data/scars/frameworks/react/SCAR-FW-REACT-TEST-0002.json",
+      "file_kind": "json",
+      "scope_type": "language",
+      "scope_key": "react",
+      "link_role": "reference",
+      "reference_source": "Testing Library Documentation (user-event advanceTimers Option)"
     },
     {
       "url": "https://testthat.r-lib.org/reference/equality-expectations.html",

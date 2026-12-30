@@ -1,0 +1,26 @@
+rules:
+  - id: nist-ssdf-ai-unsafe-model-deserialization
+    languages: [python]
+    severity: ERROR
+    message: "NIST SP 800-218A (PS.1, PS.2, PW.4): Avoid unsafe pickle or unrestricted torch.load deserialization for model artifacts. Use safetensors or torch.load(..., weights_only=True)."
+    pattern-either:
+      - patterns:
+          - pattern: torch.load(...)
+          - pattern-not: torch.load(..., weights_only=True, ...)
+      - pattern: pickle.load(...)
+      - pattern: pickle.loads(...)
+      - pattern: pickle.Unpickler(...)
+      - pattern: cloudpickle.load(...)
+      - pattern: cloudpickle.loads(...)
+      - pattern: dill.load(...)
+      - pattern: dill.loads(...)
+      - pattern: joblib.load(...)
+      - pattern: numpy.load(..., allow_pickle=True, ...)
+    metadata:
+      license: Public-Domain
+      standard: NIST SP 800-218A (2024)
+      practices:
+        - PS.1
+        - PS.2
+        - PW.4
+      scar_id: SCAR-PACK-NIST-SSDF-AI-0005

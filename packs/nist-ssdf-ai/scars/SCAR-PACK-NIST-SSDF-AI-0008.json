@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-NIST-SSDF-AI-0008",
+  "original_id": null,
+  "title": "Treat Model Outputs as Untrusted Input at Prompt and Tool-Call Boundaries",
+  "category": "SEC",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Wiring LLM completions, agent tool calls, or code-generation outputs to execution sinks under NIST SP 800-218A PW.1, PW.2, PW.6, and PW.9",
+  "wound": "Passing LLM completion text directly into eval, exec, or shell execution let prompt injection achieve remote code execution.",
+  "trap": "Engineers trust structured model outputs as safe internal commands without allowlist validation or sandboxing.",
+  "circuit_breaker": "Stop if model or tool output flows into eval, exec, os.system, or shell=True.",
+  "reflex": "Validate tool names and arguments against strict allowlisted schemas and execute actions with shell=False inside least-privilege sandboxes.",
+  "socratic_probe": "Are all model outputs validated against an explicit allowlist before invoking tools or processes? Can a crafted prompt reach eval or shell=True?",
+  "keywords": [
+    "unvalidated tool execution sink",
+    "llm output eval exec",
+    "agent tool call allowlist",
+    "prompt injection command execution",
+    "ai orchestration boundary",
+    "model output sanitization"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices PW.1, PW.2, PW.6, PW.9 (U.S. Government Public Domain, 17 U.S.C. 105)",
+  "reference_url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:rules/python/unvalidated-ai-tool-execution-sink.yaml",
+  "active": 1,
+  "vetted": 1
+}

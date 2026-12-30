@@ -1,0 +1,14 @@
+rules:
+  - id: nist-ssdf-ai-trust-remote-code
+    languages: [python]
+    severity: ERROR
+    message: "NIST SP 800-218A (PS.1, PW.4, PW.6): Do not set trust_remote_code=True when loading third-party models, tokenizers, or datasets."
+    pattern: $FUNC(..., trust_remote_code=True, ...)
+    metadata:
+      license: Public-Domain
+      standard: NIST SP 800-218A (2024)
+      practices:
+        - PS.1
+        - PW.4
+        - PW.6
+      scar_id: SCAR-PACK-NIST-SSDF-AI-0006

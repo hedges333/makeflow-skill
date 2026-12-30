@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-NIST-SSDF-AI-0005",
+  "original_id": null,
+  "title": "Reject Unsafe Pickle Model Deserialization and Prefer Safetensors or Restricted Loaders",
+  "category": "SEC",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Loading serialized neural network checkpoints or ML artifacts in Python under NIST SP 800-218A PS.1, PS.2, and PW.4",
+  "wound": "Loading untrusted .pt or .pkl checkpoints with torch.load or pickle.load executed arbitrary attacker code on load.",
+  "trap": "Developers call torch.load with default or weights_only=False settings on external model weights.",
+  "circuit_breaker": "Stop immediately if code calls pickle.load, joblib.load, or torch.load without weights_only=True.",
+  "reflex": "Store and load model weights in safetensors format, or require torch.load with weights_only=True on verified checkpoints.",
+  "socratic_probe": "Do all model loaders use safetensors or torch.load with weights_only=True? Could a malicious checkpoint trigger arbitrary pickle code execution?",
+  "keywords": [
+    "unsafe model deserialization",
+    "torch load weights_only",
+    "safetensors model loading",
+    "pickle load model weights",
+    "malicious checkpoint execution",
+    "restricted tensor loader"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices PS.1, PS.2, PW.4 (U.S. Government Public Domain, 17 U.S.C. 105)",
+  "reference_url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:rules/python/unsafe-model-deserialization.yaml",
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,6 @@
+# Positive YAML fixture: hardcoded AI provider API key literal
+providers:
+  anthropic:
+    ANTHROPIC_API_KEY: "sk-ant-test-dummy-000000000000"
+  openai:
+    model: "gpt-4o-mini"

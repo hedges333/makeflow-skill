@@ -1,0 +1,111 @@
+{
+  "id": "nist-ssdf-ai",
+  "name": "NIST SSDF GenAI Profile (SP 800-218A) Compliance Pack",
+  "kind": "compliance",
+  "version": "1.0.0",
+  "languages": [
+    "universal"
+  ],
+  "license": "Public-Domain",
+  "description": "Optional NIST Special Publication 800-218A (SSDF Community Profile for Generative AI and Dual-Use Foundation Models, Final, July 2024) compliance companion pack stacking cleanly on packs/nist-ssdf/.",
+  "provenance": {
+    "standard": "NIST SP 800-218A",
+    "version": "Final (July 2024)",
+    "citation": "Booth, H., Souppaya, M., Vassilev, A., Ogata, M., Stanley, M., and Scarfone, K. (2024). Secure Software Development Practices for Generative AI and Dual-Use Foundation Models: An SSDF Community Profile (NIST Special Publication 800-218A / NIST SP 800-218A, Final, July 26, 2024). National Institute of Standards and Technology.",
+    "licenseNotice": "U.S. Government Public Domain (17 U.S.C. 105). Original Makeflow rules, deterministic gates, critic rubric, and scar prose.",
+    "url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+    "practices": [
+      "PO.1",
+      "PO.2",
+      "PO.3",
+      "PO.4",
+      "PO.5",
+      "PS.1",
+      "PS.2",
+      "PS.3",
+      "PW.1",
+      "PW.2",
+      "PW.3",
+      "PW.4",
+      "PW.5",
+      "PW.6",
+      "PW.7",
+      "PW.8",
+      "PW.9",
+      "RV.1",
+      "RV.2",
+      "RV.3"
+    ]
+  },
+  "rulesDir": "rules",
+  "criticRubric": "critic_rubric.md",
+  "gates": [
+    {
+      "id": "ssdf-ai-model-provenance",
+      "command": [
+        "python3",
+        "{script}"
+      ],
+      "script": "gates/check_ai_provenance.py",
+      "languages": [
+        "universal"
+      ],
+      "description": "Verifies model and dataset pinning metadata, safe serialization formats, and provenance manifests (NIST SP 800-218A PS.1, PS.2, PW.3, PW.4).",
+      "timeoutSeconds": 30
+    },
+    {
+      "id": "ssdf-ai-eval-and-redteam-receipt",
+      "command": [
+        "python3",
+        "{script}"
+      ],
+      "script": "gates/check_ai_eval_receipts.py",
+      "languages": [
+        "universal"
+      ],
+      "description": "Optional NIST SP 800-218A PW.8, RV.1, and RV.2 gate validating AI evaluation benchmark receipts and red-team safety receipts when enabled.",
+      "timeoutSeconds": 30
+    }
+  ],
+  "waiverPolicy": {
+    "allowed": true,
+    "requireRationale": true,
+    "requireApprover": true,
+    "maxDurationDays": 30,
+    "nonWaivableRules": [
+      "nist-ssdf-ai-unsafe-model-deserialization",
+      "nist-ssdf-ai-trust-remote-code",
+      "nist-ssdf-ai-hardcoded-provider-api-key"
+    ]
+  },
+  "watchlist": {
+    "upstream_repos": [],
+    "upstream_docs": [
+      {
+        "url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+        "role": "normative"
+      },
+      {
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/final",
+        "role": "normative"
+      }
+    ],
+    "tested_versions": {
+      "python": ">=3.9",
+      "semgrep": ">=1.90.0"
+    },
+    "last_verified_at": "2026-12-29",
+    "review_cadence_days": 90,
+    "smoke_probes": [
+      {
+        "id": "python3-runtime-check",
+        "binary": "python3",
+        "args": [
+          "--version"
+        ],
+        "expect_exit_code": 0,
+        "expect_stdout_regex": "Python 3\\."
+      }
+    ]
+  }
+}

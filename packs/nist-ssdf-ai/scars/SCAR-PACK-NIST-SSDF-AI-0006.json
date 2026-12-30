@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-NIST-SSDF-AI-0006",
+  "original_id": null,
+  "title": "Disable Remote Code Execution Flags When Loading Third-Party Models or Datasets",
+  "category": "SEC",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Initializing Hugging Face models, tokenizers, or dataset builders under NIST SP 800-218A PS.1, PW.4, and PW.6",
+  "wound": "Passing trust_remote_code=True downloaded and executed unreviewed Python scripts from remote model repositories inside production hosts.",
+  "trap": "Engineers copy quickstart snippets containing trust_remote_code=True to bypass custom architecture loader errors.",
+  "circuit_breaker": "Stop immediately if any model, tokenizer, or dataset loader sets trust_remote_code=True.",
+  "reflex": "Keep trust_remote_code=False and rely on audited built-in model architectures or vendored, reviewed code.",
+  "socratic_probe": "Is trust_remote_code=True absent from every model and dataset loader? Have any custom model scripts been audited and vendored locally?",
+  "keywords": [
+    "trust_remote_code false",
+    "remote model code execution",
+    "huggingface custom architecture",
+    "untrusted model script",
+    "safe tokenizer loading",
+    "disable remote code execution"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices PS.1, PW.4, PW.6 (U.S. Government Public Domain, 17 U.S.C. 105)",
+  "reference_url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+  "lifecycle": "hybrid",
+  "enforced_by": "semgrep:rules/python/trust-remote-code-enabled.yaml",
+  "active": 1,
+  "vetted": 1
+}

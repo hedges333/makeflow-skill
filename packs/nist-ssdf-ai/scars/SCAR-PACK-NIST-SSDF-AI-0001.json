@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-NIST-SSDF-AI-0001",
+  "original_id": null,
+  "title": "Define AI Risk Boundaries, Role Accountability, and Acquirer Criteria Before Integration",
+  "category": "GOV",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Planning generative AI features, foundation model integration, or acquirer governance under NIST SP 800-218A PO.1 and PO.2",
+  "wound": "Teams ship foundation model integrations without defined safety boundaries, ownership, or acquirer vetting criteria.",
+  "trap": "Engineers treat model integration like a routine API client without documenting AI-specific abuse risks.",
+  "circuit_breaker": "Stop before integrating a new model if risk boundaries and owner roles stay undocumented.",
+  "reflex": "Document AI risk criteria, system roles, and model acquirer rules before building or shipping features.",
+  "socratic_probe": "Which NIST SP 800-218A risk criteria and owner roles govern this AI feature? Will you halt if acquirer vetting rules are missing?",
+  "keywords": [
+    "ai risk governance",
+    "foundation model planning",
+    "genai security requirements",
+    "model acquirer policy",
+    "ssdf ai prepare organization",
+    "dual use model roles"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices PO.1, PO.2 (U.S. Government Public Domain, 17 U.S.C. 105)",
+  "reference_url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

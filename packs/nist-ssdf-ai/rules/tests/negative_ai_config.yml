@@ -1,0 +1,7 @@
+# Negative YAML fixture: runtime environment variable placeholders only
+providers:
+  anthropic:
+    ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY}"
+  openai:
+    OPENAI_API_KEY: "${OPENAI_API_KEY}"
+    model: "gpt-4o-mini"

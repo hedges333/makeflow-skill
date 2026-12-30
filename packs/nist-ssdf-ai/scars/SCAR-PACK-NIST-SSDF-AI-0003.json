@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PACK-NIST-SSDF-AI-0003",
+  "original_id": null,
+  "title": "Verify Training and Fine-Tuning Data Provenance, Licensing, and Poisoning Controls",
+  "category": "DATA",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Ingesting training, fine-tuning, evaluation, or alignment datasets under NIST SP 800-218A PW.3 and PS.1",
+  "wound": "Unverified web scrapes and unpinned datasets injected backdoor triggers and unlicensed content into fine-tuned models.",
+  "trap": "Teams download remote datasets by floating branch names without checking hashes, licenses, or poisoning filters.",
+  "circuit_breaker": "Stop before training if dataset provenance, checksums, license rights, and poisoning checks are unrecorded.",
+  "reflex": "Record immutable dataset pins, checksums, license metadata, and poisoning verification in a provenance manifest before training.",
+  "socratic_probe": "Does every training and fine-tuning dataset record immutable lineage, license rights, and poisoning checks? Could tampered data enter this run?",
+  "keywords": [
+    "training data provenance",
+    "dataset poisoning detection",
+    "fine tuning data integrity",
+    "ai dataset lineage manifest",
+    "alignment dataset checksum",
+    "ssdf pw3 data verification"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "NIST SP 800-218A (SSDF GenAI Community Profile, Final, July 2024) - Practices PW.3, PS.1 (U.S. Government Public Domain, 17 U.S.C. 105)",
+  "reference_url": "https://csrc.nist.gov/pubs/sp/800/218a/final",
+  "lifecycle": "hybrid",
+  "enforced_by": "gate:ssdf-ai-model-provenance",
+  "active": 1,
+  "vetted": 1
+}
