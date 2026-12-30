@@ -27,14 +27,16 @@ Attributes:
   target_name: Human-readable target goal name (for example ``"finish"``).
   previous_target: Prior canonical Makeflow target ID before transition.
   status: Explicit lifecycle status (``"ACTIVE"``, ``"PARKED"``,
-    ``"COMPLETE"``), or ``""`` when loaded from a legacy pre-GH-281 file
-    omitting both ``status`` and ``complete``.
+    ``"COMPLETE"``, ``"CANCELED"``), or ``""`` when loaded from a legacy
+    pre-GH-281 file omitting both ``status`` and ``complete``.
   complete: True when ``make finish`` has completed the ticket lifecycle.
   ticket_id: Canonical ticket identifier (for example ``"GH-281"``).
   branch: Active Git branch associated with the ticket.
   skipped_targets: Tuple of skipped canonical target IDs (such as ``"T60"``).
   parked: True when a Target 70 session is actively parked (GH-47).
   parking_reason: Concise human-readable reason for Target 70 parking.
+  cancel_reason: Optional human-readable reason recorded by ``make cancel``
+    (GH-784).
   min_review_round: Minimum critic review round allowed in Target 40 (GH-396).
   review_tree_sha: Locked ``approved_tree.txt`` SHA bound to Target 40 (GH-396).
   retracted_premise_bounces: Count of recorded ``RETRACTED_PREMISE`` bounces
@@ -63,8 +65,8 @@ Raises:
 Returns True when ``status`` holds a canonical explicit status token.
 
 Returns:
-  True for ``"ACTIVE"``, ``"PARKED"``, or ``"COMPLETE"``; False for legacy
-  pre-GH-281 files lacking explicit lifecycle metadata.
+  True for ``"ACTIVE"``, ``"PARKED"``, ``"COMPLETE"``, or ``"CANCELED"``;
+  False for legacy pre-GH-281 files lacking explicit lifecycle metadata.
 
 #### `ActiveTargetState.is_complete(self) -> bool`
 
@@ -73,27 +75,41 @@ Returns True when the ticket lifecycle is completed (``finish`` ran).
 Returns:
   True when ``complete`` is True or ``status == "COMPLETE"``.
 
+#### `ActiveTargetState.is_canceled(self) -> bool`
+
+Returns True when the ticket lifecycle ended via ``make cancel``.
+
+Returns:
+  True when resolved ``status == "CANCELED"``.
+
+#### `ActiveTargetState.is_terminal(self) -> bool`
+
+Returns True when the ticket lifecycle is closed (COMPLETE or CANCELED).
+
+Returns:
+  True when ``is_complete()`` or ``is_canceled()`` is True.
+
 #### `ActiveTargetState.is_active(self) -> bool`
 
 Returns True when an in-progress (active or parked) ticket is running.
 
 Returns:
-  True when the state is not complete and targets a post-T00 workflow step.
+  True when the state is not terminal and targets a post-T00 workflow step.
 
 #### `ActiveTargetState.is_target_90(self) -> bool`
 
 Returns True when the workflow is actively in Target 90 before finish.
 
 Returns:
-  True when ``target == "T90"`` and ``is_complete()`` is False.
+  True when ``target == "T90"`` and ``is_terminal()`` is False.
 
 #### `ActiveTargetState.is_post_landing(self) -> bool`
 
 Returns True when the workflow is in T80 (land), T90, or COMPLETE state.
 
 Returns:
-  True for ``T80``, ``T90``, or completed lifecycles so post-landing
-  commits bypass Target 50 feature commit validation.
+  True for non-canceled ``T80``, ``T90``, or completed lifecycles so
+  post-landing commits bypass Target 50 feature commit validation.
 
 #### `ActiveTargetState.to_dict(self) -> Dict[str, Any]`
 

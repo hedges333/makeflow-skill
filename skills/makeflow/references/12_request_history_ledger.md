@@ -206,3 +206,16 @@ When verified human-armed Post-Commit Autopilot is active in `.workflow/state/ap
    - Rank non-enforced active SQLite scars read-only: `python3 scripts/maintain_scars.py automation-candidates`
    - Inspect unreviewed autopilot-deferred regret summaries read-only: `python3 scripts/maintain_scars.py deferred-regrets`
    - Preview opt-in sanitized bundled telemetry before any GitHub post: `python3 scripts/scar_miner.py upstream-feedback --mode stats`
+
+### 4.2 Canceling Abandoned or Epic-Converted Tickets (`make cancel`)
+
+Use `make -f .workflow/state/Makefile cancel [REASON="..."]` instead of `make finish` for abandoned, declined, or Epic-converted tickets.
+It works from any `ACTIVE` or `PARKED` target (`T10` through `T90`):
+
+1. Obtain explicit human confirmation first. `PreToolUse` enforces `SCAR-PROC-0102` and blocks unilateral agent cancellation.
+2. `make cancel` saves `status: "CANCELED"` and optional `cancelReason` in `.workflow/state/active_target.json`.
+3. It cleans intermediate state cards per `state.completedCardAction` and removes transient runtime files and `.finish_alert_pending`.
+4. It deletes review-round Git refs, releases `WorkspaceMutex` locks, renders `CANCELED` in `99_next_action.md`, and resets the terminal title.
+5. `make cancel` never runs destructive Git commands (`SCAR-GIT-0025`, `SCAR-GIT-0031`).
+6. It preserves dirty working trees and unmerged commits, and switches to the default branch only when clean with zero unique commits.
+7. It leaves `CHANGELOG.md` and `.workflow/history.*` untouched.

@@ -32,6 +32,8 @@ Attributes:
   workspace_dir: Optional Git repository root directory.
   complete: True when rendering final Target 90 completion state.
   skipped_targets: Tuple of skipped target IDs (such as T60 in Pure Git Mode).
+  canceled: True when rendering terminal CANCELED state from ``make cancel``.
+  cancel_reason: Optional human-readable cancellation reason.
 
 ## Functions
 

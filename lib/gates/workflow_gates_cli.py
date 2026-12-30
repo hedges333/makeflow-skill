@@ -12,6 +12,7 @@ from typing import Any, List, Mapping, Optional, Tuple
 
 from lib.base_script import ReflexArgumentError, SilentArgumentParser
 from lib.gates.autopilot_gates import ArmAutopilotRequest, DisarmAutopilotRequest
+from lib.gates.cancel_gates import CancelTicketRequest
 from lib.gates.parking_gates import ParkSessionRequest, ResumeParkedRequest
 from lib.gates.plugin_gates import DEFAULT_AGENTS_MAX_BYTES, DEFAULT_SKILL_MAX_BYTES
 from lib.gates.sync_gates import CompleteSyncRequest, PrepareSyncRequest
@@ -692,6 +693,41 @@ def _register_autopilot_subparsers(subparsers: Any) -> None:
   )
 
 
+def _register_cancel_subparser(subparsers: Any) -> None:
+  """Registers the cancel subparser for clean ticket cancellation (GH-784)."""
+  p_cancel = subparsers.add_parser(
+      "cancel",
+      help="Cleanly cancel an active or parked ticket without destructive Git actions.",
+      description="Transition any ACTIVE or PARKED ticket to CANCELED, clean workflow state artifacts and locks, reset terminal title, and preserve dirty Git state.",
+      epilog="Example:\n  python3 scripts/workflow_gates.py --repo-root . cancel --reason 'Converted to Epic'",
+      formatter_class=argparse.RawDescriptionHelpFormatter,
+  )
+  p_cancel.add_argument(
+      "--reason",
+      dest="cancel_reason",
+      default="",
+      help="Optional human-readable cancellation reason.",
+  )
+  p_cancel.add_argument(
+      "--lock-dir",
+      dest="sub_lock_dir",
+      default=None,
+      help="Optional override directory for WorkspaceMutex locks.",
+  )
+  p_cancel.add_argument(
+      "--json",
+      action="store_true",
+      dest="sub_json",
+      help="Emit output or Vector 4 Reflex errors as JSON.",
+  )
+  p_cancel.add_argument(
+      "--make-env",
+      action="store_true",
+      dest="sub_make_env",
+      help="Hydrate REASON from environment.",
+  )
+
+
 def _register_sync_plan_subparser(subparsers: Any) -> None:
   """Registers the sync-plan subparser for Target 20 plan copy and validation."""
   p_sync_plan = subparsers.add_parser(
@@ -1158,6 +1194,7 @@ def build_workflow_gates_parser(
   _register_sync_subparsers(subparsers)
   _register_artifact_subparsers(subparsers)
   _register_autopilot_subparsers(subparsers)
+  _register_cancel_subparser(subparsers)
   _register_sync_plan_subparser(subparsers)
   _register_check_plan_subparser(subparsers)
   _register_check_report_subparser(subparsers)
@@ -1212,6 +1249,8 @@ def hydrate_from_make_env(
     )
   if not getattr(target, "autopilot_reason", "") and env.get("REASON", "").strip():
     target.autopilot_reason = env["REASON"].strip()
+  if not getattr(target, "cancel_reason", "") and env.get("REASON", "").strip():
+    target.cancel_reason = env["REASON"].strip()
   if target.adv_blockers is None and env.get("BLOCKERS", "").strip():
     target.adv_blockers = env["BLOCKERS"].strip()
   if not target.adv_transcript and env.get("TRANSCRIPT", "").strip():
@@ -1344,7 +1383,7 @@ def parse_workflow_gates_args(
         "Specify a gate subcommand: init-makefile, plugin-files, skill-budget, "
         "agents-budget, intake, sync-plan, check-plan, check-report, approved-tree, commit-msg, post-commit, main-sync, "
         "prepare-sync, complete-sync, rebuild-artifacts, relock-artifacts, "
-        "relock-nbo-remediation, arm-autopilot, disarm-autopilot, "
+        "relock-nbo-remediation, arm-autopilot, disarm-autopilot, cancel, "
         "verify-regression, check-regression, verify-trial-merge, pack-gates, repo-tree, git-ancestry, promote-review, "
         "park-session, resume-parked, terminal-title, release-intake, "
         "release-lock, read-init-d, or advance."
@@ -1494,6 +1533,10 @@ def parse_workflow_gates_args(
     target.autopilot_reason = str(
         getattr(ns, "autopilot_reason", "") or ""
     ).strip()
+  elif ns.gate == "cancel":
+    target.cancel_reason = str(
+        getattr(ns, "cancel_reason", "") or ""
+    ).strip()
   elif ns.gate == "advance":
     target.adv_from = str(getattr(ns, "adv_from", "") or "").strip()
     target.adv_to = str(getattr(ns, "adv_to", "") or "").strip()
@@ -1532,6 +1575,12 @@ def parse_workflow_gates_args(
     target.disarm_autopilot_request = DisarmAutopilotRequest(
         repo_root=target.repo_root,
         reason=getattr(target, "autopilot_reason", ""),
+    )
+  elif target.gate == "cancel":
+    target.cancel_request = CancelTicketRequest(
+        repo_root=target.repo_root,
+        reason=getattr(target, "cancel_reason", ""),
+        lock_dir=target.lock_dir,
     )
   elif target.gate == "complete-sync":
     approved_str = str(getattr(target, "adv_approved", "") or "").strip().lower()

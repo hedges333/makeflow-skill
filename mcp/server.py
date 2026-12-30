@@ -1576,8 +1576,13 @@ def _build_workflow_state_payload(ws, state_dir):
 
   if not is_ticket_active(state_dir):
     bc_t00 = _resolve_mcp_breadcrumbs("T00", ws=ws, state_dir=state_dir)
+    terminal_status = (
+        "CANCELED"
+        if active_record is not None and active_record.is_canceled()
+        else "COMPLETE"
+    )
     return {
-        "status": "COMPLETE",
+        "status": terminal_status,
         "stateDir": state_dir,
         "readyForIntake": True,
         "forgeMode": forge_mode,

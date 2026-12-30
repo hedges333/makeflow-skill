@@ -905,6 +905,276 @@ def extract_arm_autopilot_calls(tool_calls, default_state_dir=""):
   return extracted
 
 
+def extract_cancel_calls(tool_calls, default_state_dir=""):
+  """Extracts shell invocations targeting Makeflow ``cancel`` from ``tool_calls``.
+
+  Matches ``make -f .workflow/state/Makefile cancel``,
+  ``make -C .workflow/state cancel``, and ``workflow_gates.py ... cancel`` while
+  ignoring unrelated project-root ``make cancel`` invocations.
+
+  Args:
+    tool_calls: Sequence of serialized tool-call dictionaries.
+    default_state_dir: Optional fallback ``.workflow/state`` directory path.
+
+  Returns:
+    List of dicts with ``workspaceDir`` and ``stateDir`` for each matching call.
+  """
+  if not isinstance(tool_calls, list):
+    return []
+  extracted = []
+  for tc in tool_calls:
+    cmd_str = _extract_shell_tool_command(tc)
+    if not cmd_str:
+      continue
+    cwd_override = ""
+    for subcmd in _expand_shell_subcommands(cmd_str):
+      for tokens in _tokenize_subcommand(subcmd):
+        exe, rem, _ = _unwrap_tokens_preserving_env(tokens)
+        if not exe:
+          continue
+        base_exe = os.path.basename(exe).lower()
+        if base_exe == "cd" and rem:
+          cwd_override = rem[0]
+          continue
+        if base_exe in ("make", "gmake"):
+          mf_arg, dir_arg, _, goals = _parse_make_tokens(rem)
+          ws_dir, st_dir = _resolve_shell_state_dirs(
+              mf_arg, dir_arg or cwd_override, default_state_dir
+          )
+          if (st_dir is not None or ws_dir is not None) and ("cancel" in goals):
+            extracted.append({
+                "workspaceDir": ws_dir or "",
+                "stateDir": st_dir or "",
+            })
+          continue
+        cli_args = list(rem)
+        if _consume_workflow_gates_entry(exe, cli_args):
+          repo_root = cwd_override or ""
+          subcommand = ""
+          idx = 0
+          while idx < len(cli_args):
+            tok = cli_args[idx]
+            if tok == "--repo-root" and idx + 1 < len(cli_args):
+              repo_root, idx = cli_args[idx + 1], idx + 2
+              continue
+            if tok.startswith("--repo-root="):
+              repo_root = tok.split("=", 1)[1]
+              idx += 1
+              continue
+            if tok == "--lock-dir" and idx + 1 < len(cli_args):
+              idx += 2
+              continue
+            if tok.startswith("--lock-dir=") or tok in ("--json", "--make-env"):
+              idx += 1
+              continue
+            if tok.startswith("-"):
+              idx += 1
+              continue
+            subcommand = tok
+            break
+          if subcommand == "cancel":
+            eff_root = "" if repo_root in ("", ".") else repo_root
+            st_dir = (
+                os.path.join(eff_root, ".workflow", "state")
+                if eff_root
+                else default_state_dir
+            )
+            extracted.append({
+                "workspaceDir": eff_root,
+                "stateDir": st_dir or "",
+            })
+  return extracted
+
+
+_CANCEL_VERB_RE = re.compile(
+    r"\b(?:cancel|cancellation|abort|abandon|drop|withdraw)\b",
+    re.IGNORECASE,
+)
+_CANCEL_DECLINE_RE = re.compile(
+    r"(?:\b(?:don'?t|do\s+not|never|not|avoid|refuse\s+to|hold\s+off\s+on)\s+"
+    r"(?:please\s+)?(?:cancel|abort|abandon|drop|withdraw)\b)"
+    r"|(?:\b(?:no\s+cancellation|keep\s+(?:working|going|this\s+ticket|the\s+ticket|it\s+open))\b)"
+    r"|(?:\b(?:cancellation|cancel)\s+(?:is\s+)?(?:denied|declined|refused|rejected|not\s+approved)\b)",
+    re.IGNORECASE,
+)
+_CANCEL_TOPIC_VERB_RE = re.compile(
+    r"\b(?:implement|add|build|create|fix|edit|change|update|test|document|"
+    r"explain|describe|review|design|plan|work\s+on|start\s+work\s+on)\b"
+    r"[^.!?\n]*\b(?:make\s+cancel|cancel\s+(?:target|gate|feature|command|"
+    r"guard|support|workflow|lifecycle|status))\b",
+    re.IGNORECASE,
+)
+_CANCEL_INTERROGATIVE_RE = re.compile(
+    r"(?:^|[.!?\n]\s*)(?:what|how|why|when|where|which|who|should|can|could|"
+    r"would|is|are|does|do|did|will)\b[^.!?\n]*"
+    r"\b(?:cancel|abort|abandon|drop|withdraw)\b",
+    re.IGNORECASE,
+)
+_CANCEL_AFFIRM_PATTERNS = (
+    re.compile(
+        r"^\s*(?:yes|no|ok|okay|sure|please|go\s+ahead|confirmed?)?"
+        r"[\s,!.:;-]*(?:please\s+)?(?:cancel|abort|abandon)"
+        r"(?:\s+(?:it|this|now|please))?[\s.!]*$",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(?:please\s+|go\s+ahead\s+and\s+|ok(?:ay)?,?\s+|yes,?\s+)?"
+        r"(?:run|execute|invoke|call)\s+(?:the\s+)?"
+        r"(?:make\s+(?:-f\s+\S+\s+)?cancel|workflow_gates\.py\b[^\n]*\bcancel)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(?:cancel|abort|abandon|drop|withdraw)\s+"
+        r"(?:this\s+|the\s+|active\s+|current\s+)?"
+        r"(?:ticket|issue|work|workflow|branch|pr|pull\s+request|task|"
+        r"(?:gh|gl|op|local)-\d+|#\d+)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"(?:^|[.!?\n]\s*)(?:yes|no|ok|okay|sure|please|go\s+ahead|confirmed?)?"
+        r"[\s,!.:;-]*(?:please\s+)?(?:cancel|abort|abandon)\s+"
+        r"(?:it|this)(?=$|[\s,!.:;])",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(?:confirm|approve|authorize)\s+(?:the\s+|this\s+)?"
+        r"(?:ticket\s+)?(?:cancel|cancellation|abort|abandonment)\b",
+        re.IGNORECASE,
+    ),
+)
+
+
+def human_message_declines_cancel(text):
+  """Returns True when human chat text explicitly refuses ticket cancellation.
+
+  Args:
+    text: Raw content string from a verified human ``USER_INPUT`` step.
+
+  Returns:
+    True when the message declines or prohibits canceling the ticket, else False.
+  """
+  if not isinstance(text, str) or not text.strip():
+    return False
+  return _CANCEL_DECLINE_RE.search(text) is not None
+
+
+def human_message_authorizes_cancel(text):
+  """Returns True when human chat text explicitly requests or confirms cancellation.
+
+  Rejects refusals, interrogative questions, and feature-topic mentions such as
+  implementing ``make cancel`` itself.
+
+  Args:
+    text: Raw content string from a verified human ``USER_INPUT`` step.
+
+  Returns:
+    True when the message explicitly authorizes ticket cancellation, else False.
+  """
+  if not isinstance(text, str) or not text.strip():
+    return False
+  stripped = text.strip()
+  if not _CANCEL_VERB_RE.search(stripped):
+    return False
+  if human_message_declines_cancel(stripped):
+    return False
+  if _CANCEL_TOPIC_VERB_RE.search(stripped):
+    return False
+  if _CANCEL_INTERROGATIVE_RE.search(stripped):
+    return False
+  for sentence in re.split(r"(?<=[.!?\n])\s+", stripped):
+    if _CANCEL_VERB_RE.search(sentence) and "?" in sentence:
+      return False
+  return any(pat.search(stripped) for pat in _CANCEL_AFFIRM_PATTERNS)
+
+
+def verify_human_cancel_authorization(state_dir, transcript_path=""):
+  """Verifies whether a ``PreToolUse`` ``make cancel`` call has human authorization.
+
+  Enforces ``SCAR-PROC-0102`` fail-closed:
+  - Returns ``("deny", reason)`` when a readable transcript proves the latest
+    human ``USER_INPUT`` step did not request cancellation or explicitly
+    declined it.
+  - Returns ``("force_ask", reason)`` when the latest human turn explicitly
+    requested or confirmed cancellation, or when no readable transcript exists.
+
+  Args:
+    state_dir: Path to ``.workflow/state``.
+    transcript_path: Optional active session transcript JSONL path.
+
+  Returns:
+    Tuple ``(decision, reason)`` where ``decision`` is ``"deny"`` or
+    ``"force_ask"``.
+  """
+  entry = read_gate_entry(state_dir) if state_dir else None
+  eff_transcript = str(transcript_path or "").strip() or (
+      str(entry.get("transcriptPath") or "").strip() if entry else ""
+  )
+  if not eff_transcript or not os.path.isfile(eff_transcript):
+    return (
+        "force_ask",
+        "SCAR-PROC-0102 Ticket Cancellation Gate: Running 'make cancel'"
+        " requires explicit operator confirmation (no readable session"
+        " transcript is available to verify prior chat approval).",
+    )
+
+  steps = load_transcript_steps(eff_transcript)
+  if not steps:
+    return (
+        "force_ask",
+        "SCAR-PROC-0102 Ticket Cancellation Gate: Running 'make cancel'"
+        " requires explicit operator confirmation (session transcript is"
+        " empty).",
+    )
+
+  last_user_step = None
+  for st in reversed(steps):
+    if is_human_user_input_step(st):
+      last_user_step = st
+      break
+
+  if last_user_step is None:
+    return (
+        "deny",
+        "BLOCKED: [SCAR-PROC-0102] UNAPPROVED_TICKET_CANCEL: Cannot run"
+        " 'make cancel' because no human USER_INPUT turn exists in the"
+        " session transcript. Stop tool calls and ask the operator in plain"
+        " chat to confirm cancellation.",
+    )
+
+  full_map = (
+      _load_full_step_content_map(eff_transcript)
+      if isinstance(last_user_step.get("truncated_fields"), list)
+      else None
+  )
+  user_text = _extract_step_text(
+      last_user_step,
+      transcript_path=eff_transcript,
+      full_content_map=full_map,
+  )
+  if human_message_declines_cancel(user_text):
+    return (
+        "deny",
+        "BLOCKED: [SCAR-PROC-0102] UNAPPROVED_TICKET_CANCEL: The latest human"
+        " USER_INPUT turn declined ticket cancellation. Keep the ticket"
+        " active.",
+    )
+  if not human_message_authorizes_cancel(user_text):
+    return (
+        "deny",
+        "BLOCKED: [SCAR-PROC-0102] UNAPPROVED_TICKET_CANCEL: Unilateral agent"
+        " ticket cancellation is prohibited. The latest human USER_INPUT turn"
+        " did not request or confirm canceling this ticket. Stop tool calls,"
+        " explain the reason in plain chat, and wait for explicit human"
+        " confirmation before running 'make -f .workflow/state/Makefile cancel'.",
+    )
+
+  return (
+      "force_ask",
+      "SCAR-PROC-0102 Ticket Cancellation Gate: Approve to run 'make cancel'"
+      " and transition the active ticket to CANCELED.",
+  )
+
+
 _AUTOPILOT_TOKEN_RE = re.compile(r"\b(?:autopilot|auto[- ]pilot)\b", re.IGNORECASE)
 _AUTOPILOT_TOPIC_AFTER_RE = (
     r"(?!\s+(?:wording|text|docs?|documentation|pr|pull\s+request|ticket|issue|"
@@ -1091,7 +1361,7 @@ def _active_ticket_id_for_state_dir(state_dir):
   if ticket is not None and ticket.ticket_id:
     return canonicalize_ticket_id(ticket.ticket_id)
   active = ActiveStateStore(state_dir).load()
-  if active is not None and not active.is_complete() and active.ticket_id:
+  if active is not None and not active.is_terminal() and active.ticket_id:
     return canonicalize_ticket_id(active.ticket_id)
   return ""
 
@@ -1128,6 +1398,8 @@ def verify_human_autopilot_authorization(state_dir, transcript_path=""):
   if active_state is not None:
     if active_state.is_complete():
       current_target = "COMPLETE"
+    elif active_state.is_canceled():
+      current_target = "CANCELED"
     elif active_state.target:
       current_target = active_state.target
   if not current_target:
@@ -1286,7 +1558,7 @@ def is_verified_autopilot_armed(state_dir, transcript_path=""):
     return False
   active_state = ActiveStateStore(state_dir).load()
   if active_state is not None:
-    if active_state.is_complete():
+    if active_state.is_terminal():
       return False
     if active_state.target in _AUTOPILOT_PRE_T50_TARGETS:
       return False
@@ -2011,7 +2283,7 @@ def detect_latest_target(steps, state_dir=None):
     if (
         active_state is not None
         and active_state.target
-        and not active_state.is_complete()
+        and not active_state.is_terminal()
     ):
       latest = active_state.target
   if not latest and state_dir:
@@ -2600,7 +2872,7 @@ def is_autonomous_review_remediation_context(state_dir, transcript_path=""):
   if not state_dir or not isinstance(state_dir, str) or not os.path.isdir(state_dir):
     return False
   active = ActiveStateStore(state_dir).load()
-  if active is None or active.is_complete():
+  if active is None or active.is_terminal():
     return False
   target = active.target
   in_review_phase = target in ("T40", "T42", "T45")
@@ -2767,18 +3039,16 @@ def _active_pause_gate_for_state_dir(state_dir):
   """
   if not state_dir or not isinstance(state_dir, str) or not os.path.isdir(state_dir):
     return ""
-  active = None
-  try:
-    from lib.gates.state_machine import read_active_target
-
-    active = read_active_target(state_dir)
-  except ImportError:
-    active = None
-  if isinstance(active, dict):
-    raw_target = active.get("target")
-    active_id = raw_target.strip() if isinstance(raw_target, str) else ""
-    if active_id and active_id in TARGETS_CONFIG:
-      return active_id if active_id in PAUSE_GATE_TARGETS else ""
+  active_state = ActiveStateStore(state_dir).load()
+  if active_state is not None:
+    if active_state.is_terminal():
+      return ""
+    if active_state.target and active_state.target in TARGETS_CONFIG:
+      return (
+          active_state.target
+          if active_state.target in PAUSE_GATE_TARGETS
+          else ""
+      )
   entry = read_gate_entry(state_dir)
   if entry:
     gate_id = str(entry.get("gate") or "").strip()
@@ -3504,7 +3774,7 @@ def evaluate_t90_release_prompt_boundary(
   is_t80_direct = (
       active_state is not None
       and active_state.target == "T80"
-      and not active_state.is_complete()
+      and not active_state.is_terminal()
   ) or str(from_target or "").strip() in ("T80", "T90")
   if not (is_t90 or is_t80_direct):
     return True, ""

@@ -212,7 +212,7 @@ class WorkspaceMutex:
 
     active_state = ActiveStateStore(state_dir).load()
     if active_state is not None:
-      if active_state.is_complete():
+      if active_state.is_terminal():
         return False
       if active_state.has_explicit_status():
         return active_state.is_active()
@@ -222,7 +222,12 @@ class WorkspaceMutex:
       if os.path.isfile(next_action):
         with open(next_action, "r", encoding="utf-8", errors="replace") as f:
           na_content = f.read()
-        if "COMPLETE" in na_content:
+        if (
+            "COMPLETE" in na_content
+            or "# Ticket Canceled: CANCELED" in na_content
+            or "Status: CANCELED" in na_content
+            or "make cancel satisfied" in na_content
+        ):
           return False
 
       return True

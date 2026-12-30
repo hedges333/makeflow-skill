@@ -33,7 +33,7 @@ CommitPhase   ::= !DeclareCommit ?AssertCommit !DeclarePush ?AssertPR ( ?AssertQ
 ```
 
 ```makefile
-.PHONY: finish codified-scars-consolidated land ready-to-land bot-quiescence push commit \
+.PHONY: finish cancel codified-scars-consolidated land ready-to-land bot-quiescence push commit \
         approved-review triaged-blockers adversarial-review implementation-diff \
         approved-plan archaeology-verified ticket-assigned read-init-d advance
 
@@ -60,13 +60,14 @@ Run `make -f .workflow/state/Makefile <target>` at each transition to enforce pr
 
 ## Session Frontier and Commitment Switch
 
-At turn start or after context compaction (automatic chat compression), evaluate:
+At turn start or after compaction, evaluate:
 
 1. `OPEN_REQUEST`: Ticket exists without an approved plan. Advance Target 15 to Target 20.
 2. `ACTIVE_PROMISE`: Plan approved and work active. Run worker steps until the next gate.
 3. `RETRACTED_PREMISE`: Facts disprove an assumption. Revise `.workflow/state/20_plan.md` at Target 20.
 4. `AWAITING_DECLARATION`: Pause gate reached. Print the proposal in chat and stop tool calls (`tool_calls: []`).
-5. `PARKED` (`T70` sub-state): Opt-in parking saved `.workflow/state/70_parking_state.json`. Run `make -f .workflow/state/Makefile resume-parked` at Target 00.
+5. `PARKED` (`T70`): Run `make -f .workflow/state/Makefile resume-parked` at Target 00.
+6. `CANCELED`: After human approval (`SCAR-PROC-0102`), run `make -f .workflow/state/Makefile cancel [REASON="..."]` (`references/12`).
 
 | ID | State Condition | Target Name | Immediate Action |
 | :--- | :--- | :--- | :--- |

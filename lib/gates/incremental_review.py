@@ -807,7 +807,7 @@ def _read_approved_tree_sha(state_dir: str) -> str:
   if not state_dir or not os.path.isdir(state_dir):
     return ""
   active = ActiveStateStore(state_dir).load()
-  if active is not None and not active.is_complete() and active.review_tree_sha:
+  if active is not None and not active.is_terminal() and active.review_tree_sha:
     sha = _clean_sha(active.review_tree_sha)
     if sha:
       return sha

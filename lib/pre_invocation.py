@@ -364,7 +364,7 @@ class PreInvocationScript(BaseScript):
         return self._emit_empty()
 
       active_state = ActiveStateStore(state_dir).load()
-      if active_state is not None and active_state.is_complete():
+      if active_state is not None and active_state.is_terminal():
         return self._emit_empty()
 
       approval_state = ApprovalStateStore(state_dir).load()

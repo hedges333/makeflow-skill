@@ -471,7 +471,7 @@ def _check_active_review_promotion_constraints(
     Tuple of deterministic error messages, or empty tuple when allowed.
   """
   active_state = ActiveStateStore(state_dir).load()
-  if active_state is None or active_state.is_complete():
+  if active_state is None or active_state.is_terminal():
     return ()
   errors: List[str] = []
   if active_state.min_review_round >= 1 and round_num < active_state.min_review_round:

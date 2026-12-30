@@ -91,7 +91,7 @@ def resolve_active_ticket_id(state_dir: str) -> str:
   if ticket is not None and ticket.ticket_id:
     return canonicalize_ticket_id(ticket.ticket_id)
   active = ActiveStateStore(state_dir).load()
-  if active is not None and not active.is_complete() and active.ticket_id:
+  if active is not None and not active.is_terminal() and active.ticket_id:
     return canonicalize_ticket_id(active.ticket_id)
   return ""
 
@@ -163,7 +163,7 @@ def _has_verified_t70_remediation(state_dir: str) -> bool:
   if not state_dir or not os.path.isdir(state_dir):
     return False
   active = ActiveStateStore(state_dir).load()
-  if active is None or active.is_complete():
+  if active is None or active.is_terminal():
     return False
   return active.t70_remediation_bounces >= 1
 
