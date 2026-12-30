@@ -14,7 +14,31 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
   sys.path.insert(0, REPO_ROOT)
 
+from lib.active_state import ActiveStateStore, ActiveTargetState
 from lib.gates.state_makefile import generate_state_makefile
+
+
+def _seed_active_ticket(
+    state_dir: str,
+    *,
+    target: str = "T30",
+    target_name: str = "implementation-diff",
+    status: str = "ACTIVE",
+    complete: bool = False,
+    ticket_id: str = "GH-873",
+    branch: str = "feat/873-static-receipt",
+) -> None:
+  """Persists an explicit ActiveTargetState inside state_dir for tests."""
+  ActiveStateStore(state_dir).save(
+      ActiveTargetState(
+          target=target,
+          target_name=target_name,
+          status=status,
+          complete=complete,
+          ticket_id=ticket_id,
+          branch=branch,
+      )
+  )
 
 
 def _read_file(path: str) -> str:
@@ -53,7 +77,12 @@ def _git(repo_root: str, *args: str) -> subprocess.CompletedProcess:
   return proc
 
 
-def _init_git_repo(repo_root: str, *, with_state_dir: bool = True) -> str:
+def _init_git_repo(
+    repo_root: str,
+    *,
+    with_state_dir: bool = True,
+    with_active_ticket: bool = True,
+) -> str:
   """Initializes a hermetic Git repo with one tracked Python file and optional .workflow/state."""
   _git(repo_root, "init", "-q")
   _write_file(os.path.join(repo_root, ".git", "info", "exclude"), ".workflow/state/\n")
@@ -61,10 +90,13 @@ def _init_git_repo(repo_root: str, *, with_state_dir: bool = True) -> str:
   _git(repo_root, "add", "-A")
   _git(repo_root, "commit", "-q", "-m", "chore: initial commit")
   if with_state_dir:
+    state_dir = os.path.join(repo_root, ".workflow", "state")
     _write_file(
-        os.path.join(repo_root, ".workflow", "state", "Makefile"),
+        os.path.join(state_dir, "Makefile"),
         generate_state_makefile(repo_root),
     )
+    if with_active_ticket:
+      _seed_active_ticket(state_dir)
   return repo_root
 
 
@@ -471,11 +503,12 @@ class TestStaticReceiptCore(unittest.TestCase):
       self.assertTrue(res_skip.ok)
       self.assertEqual(calls, ["ast-lint", "semgrep-check"])
 
-      # Create .workflow/state/Makefile for remaining checks
+      # Create .workflow/state/Makefile and active ticket state for remaining checks
       _write_file(
           os.path.join(state_dir, "Makefile"),
           generate_state_makefile(repo),
       )
+      _seed_active_ticket(state_dir)
 
       # 3. CI=true bypasses reads and writes
       calls.clear()
@@ -1225,6 +1258,7 @@ class TestStaticReceiptRemediationRegressions(unittest.TestCase):
           os.path.join(repo, ".workflow", "state", "Makefile"),
           f"# Synthesized by {installed}/scripts/workflow_gates.py\ntest-static:\n\t@true\n",
       )
+      _seed_active_ticket(os.path.join(repo, ".workflow", "state"))
       env = _isolated_env(home, {"MAKEFLOW_FORCE_NO_SEMGREP": "1"})
 
       calls: List[str] = []
@@ -1413,6 +1447,431 @@ class TestStaticReceiptRemediationRegressions(unittest.TestCase):
       self.assertEqual(rc_m, 0, err_m.getvalue())
       self.assertEqual(seen_src_dirs, ["pkg", "pkg", "pkg"])
       self.assertFalse(os.path.exists(receipt_path))
+
+
+class TestStaticReceiptActiveLifecycleGating(unittest.TestCase):
+  """GH-877: Idle workspaces bypass 30_static_receipt.json while active tickets retain reuse."""
+
+  def test_idle_workspace_states_bypass_receipt_read_and_write(self) -> None:
+    """GH-877: COMPLETE, CANCELED, and absent active_target.json bypass receipt reads, writes, and verification."""
+    from lib.guards.static_receipt import (
+        DEFAULT_STATIC_RECEIPT_REL,
+        StaticCheckRunRequest,
+        run_static_checks,
+        verify_static_receipt,
+    )
+
+    idle_cases = (
+        ("complete", "T90", "finish", "COMPLETE", True),
+        ("canceled", "T30", "cancel", "CANCELED", False),
+        ("absent_active_target", "", "", "", False),
+    )
+    for label, target, target_name, status, complete in idle_cases:
+      with self.subTest(idle_state=label):
+        with tempfile.TemporaryDirectory() as tmp:
+          repo = os.path.join(tmp, "repo")
+          home = os.path.join(tmp, "home")
+          os.makedirs(repo)
+          os.makedirs(home)
+          _init_git_repo(repo, with_state_dir=True, with_active_ticket=True)
+          state_dir = os.path.join(repo, ".workflow", "state")
+          receipt_path = os.path.join(repo, DEFAULT_STATIC_RECEIPT_REL)
+          env = _isolated_env(home, {"MAKEFLOW_FORCE_NO_SEMGREP": "1"})
+
+          calls: List[str] = []
+
+          def stub_exec(check_name: str, _req: StaticCheckRunRequest) -> Tuple[int, str, str]:
+            calls.append(check_name)
+            return 0, "", ""
+
+          # Seal a valid receipt while active, then transition to idle state to test both write & read bypass.
+          req = StaticCheckRunRequest(repo_root=repo, profile="auto_remediate", env=env)
+          active_res = run_static_checks(req, check_executor=stub_exec)
+          self.assertTrue(active_res.ok)
+          self.assertTrue(active_res.receipt_written)
+          self.assertTrue(os.path.isfile(receipt_path))
+
+          if status:
+            _seed_active_ticket(
+                state_dir,
+                target=target,
+                target_name=target_name,
+                status=status,
+                complete=complete,
+                ticket_id="GH-877",
+                branch="main",
+            )
+          else:
+            ActiveStateStore(state_dir).clear()
+
+          # 1. Existing receipt on an idle workspace must NOT be treated as a cache hit.
+          verify_ok, verify_payload, verify_reason = verify_static_receipt(
+              repo,
+              required_checks=("ast-lint", "semgrep-check"),
+              env=env,
+          )
+          self.assertFalse(verify_ok)
+          self.assertIsNone(verify_payload)
+          self.assertEqual(verify_reason, "no active ticket")
+
+          calls.clear()
+          idle_with_orphan = run_static_checks(req, check_executor=stub_exec)
+          self.assertTrue(idle_with_orphan.ok)
+          self.assertFalse(idle_with_orphan.cache_hit)
+          self.assertFalse(idle_with_orphan.receipt_written)
+          self.assertEqual(calls, ["ast-lint", "semgrep-check"])
+
+          # 2. Clean idle workspace must NOT create 30_static_receipt.json.
+          os.unlink(receipt_path)
+          calls.clear()
+          idle_clean = run_static_checks(req, check_executor=stub_exec)
+          self.assertTrue(idle_clean.ok)
+          self.assertFalse(idle_clean.cache_hit)
+          self.assertFalse(idle_clean.receipt_written)
+          self.assertEqual(calls, ["ast-lint", "semgrep-check"])
+          self.assertFalse(os.path.exists(receipt_path))
+
+  def test_active_ticket_targets_seal_upgrade_and_reuse_receipt(self) -> None:
+    """GH-877: Active T30 and T40 tickets continue sealing, upgrading, and reusing 30_static_receipt.json."""
+    from lib.guards.static_receipt import (
+        DEFAULT_STATIC_RECEIPT_REL,
+        StaticCheckRunRequest,
+        run_static_checks,
+        verify_static_receipt,
+    )
+
+    for target, target_name in (("T30", "implementation-diff"), ("T40", "adversarial-review")):
+      with self.subTest(target=target):
+        with tempfile.TemporaryDirectory() as tmp:
+          repo = os.path.join(tmp, "repo")
+          home = os.path.join(tmp, "home")
+          os.makedirs(repo)
+          os.makedirs(home)
+          _init_git_repo(repo, with_state_dir=True, with_active_ticket=False)
+          state_dir = os.path.join(repo, ".workflow", "state")
+          _seed_active_ticket(
+              state_dir,
+              target=target,
+              target_name=target_name,
+              status="ACTIVE",
+              ticket_id="GH-877",
+              branch="fix/877-idle-static-receipt-intake-block",
+          )
+          receipt_path = os.path.join(repo, DEFAULT_STATIC_RECEIPT_REL)
+          env = _isolated_env(home, {"MAKEFLOW_FORCE_NO_SEMGREP": "1"})
+
+          calls: List[str] = []
+
+          def stub_exec(check_name: str, _req: StaticCheckRunRequest) -> Tuple[int, str, str]:
+            calls.append(check_name)
+            return 0, "", ""
+
+          r1 = run_static_checks(
+              StaticCheckRunRequest(repo_root=repo, profile="auto_remediate", env=env),
+              check_executor=stub_exec,
+          )
+          self.assertTrue(r1.ok)
+          self.assertFalse(r1.cache_hit)
+          self.assertTrue(r1.receipt_written)
+          self.assertTrue(os.path.isfile(receipt_path))
+
+          ok_v, payload_v, reason_v = verify_static_receipt(
+              repo,
+              required_checks=("ast-lint", "semgrep-check"),
+              env=env,
+          )
+          self.assertTrue(ok_v, reason_v)
+          self.assertIsNotNone(payload_v)
+
+          calls.clear()
+          r2 = run_static_checks(
+              StaticCheckRunRequest(repo_root=repo, profile="state", env=env),
+              check_executor=stub_exec,
+          )
+          self.assertTrue(r2.ok)
+          self.assertFalse(r2.cache_hit)
+          self.assertTrue(r2.receipt_written)
+          self.assertEqual(calls, ["pack-gates"])
+
+          calls.clear()
+          r3 = run_static_checks(
+              StaticCheckRunRequest(repo_root=repo, profile="state", env=env),
+              check_executor=stub_exec,
+          )
+          self.assertTrue(r3.ok)
+          self.assertTrue(r3.cache_hit)
+          self.assertEqual(calls, [])
+
+  def test_finish_then_idle_static_checks_then_intake_succeeds(self) -> None:
+    """GH-877: Full sequence make finish -> run_static_checks -> run_intake_gate succeeds cleanly."""
+    from lib.gates.intake_gates import IntakeGateRequest, run_intake_gate
+    from lib.gates.state_machine import _finalize_completed_ticket
+    from lib.guards.static_receipt import (
+        DEFAULT_STATIC_RECEIPT_REL,
+        StaticCheckRunRequest,
+        run_static_checks,
+    )
+
+    with tempfile.TemporaryDirectory() as tmp:
+      repo = os.path.join(tmp, "repo")
+      home = os.path.join(tmp, "home")
+      lock_dir = os.path.join(tmp, "locks")
+      os.makedirs(repo)
+      os.makedirs(home)
+      os.makedirs(lock_dir)
+      _init_git_repo(repo, with_state_dir=True, with_active_ticket=True)
+      _write_file(
+          os.path.join(repo, ".git", "info", "exclude"),
+          ".workflow/state/\n.workflow/archive/\n",
+      )
+      state_dir = os.path.join(repo, ".workflow", "state")
+      receipt_path = os.path.join(repo, DEFAULT_STATIC_RECEIPT_REL)
+      env = _isolated_env(home, {"MAKEFLOW_FORCE_NO_SEMGREP": "1"})
+
+      def stub_exec(_check_name: str, _req: StaticCheckRunRequest) -> Tuple[int, str, str]:
+        return 0, "", ""
+
+      # Seal receipt during active ticket, then finish ticket.
+      active_res = run_static_checks(
+          StaticCheckRunRequest(repo_root=repo, profile="repo", env=env),
+          check_executor=stub_exec,
+      )
+      self.assertTrue(active_res.ok)
+      self.assertTrue(os.path.isfile(receipt_path))
+
+      _finalize_completed_ticket(state_dir, workspace_dir=repo, previous_target="T90")
+      self.assertFalse(os.path.exists(receipt_path))
+      loaded = ActiveStateStore(state_dir).load()
+      self.assertIsNotNone(loaded)
+      self.assertEqual(loaded.status, "COMPLETE")
+
+      # Simulate idle make test / make install / pre-push after make finish.
+      idle_res = run_static_checks(
+          StaticCheckRunRequest(repo_root=repo, profile="repo", env=env),
+          check_executor=stub_exec,
+      )
+      self.assertTrue(idle_res.ok)
+      self.assertFalse(idle_res.cache_hit)
+      self.assertFalse(idle_res.receipt_written)
+      self.assertFalse(os.path.exists(receipt_path))
+
+      # Next Target 10 intake must succeed without UNCLEAN_INTAKE_STATE.
+      intake_fail = run_intake_gate(
+          IntakeGateRequest(repo_root=repo, lock_dir=lock_dir)
+      )
+      self.assertIsNone(intake_fail)
+
+  def test_intake_unlinks_orphaned_static_receipt_when_idle_and_fails_closed_otherwise(self) -> None:
+    """GH-877: Idle regular-file 30_static_receipt.json is unlinked safely; symlinks, active tickets, and other cards fail closed with release-intake reflex."""
+    from lib.gates.intake_gates import IntakeGateRequest, run_intake_gate
+    from lib.guards.static_receipt import DEFAULT_STATIC_RECEIPT_REL
+
+    # Subcase A & B: Idle COMPLETE and absent active_target.json unlink regular-file orphan.
+    for label, seed_complete in (("idle_complete", True), ("idle_absent", False)):
+      with self.subTest(case=label):
+        with tempfile.TemporaryDirectory() as tmp:
+          repo = os.path.join(tmp, "repo")
+          lock_dir = os.path.join(tmp, "locks")
+          os.makedirs(repo)
+          os.makedirs(lock_dir)
+          _init_git_repo(repo, with_state_dir=True, with_active_ticket=False)
+          _write_file(
+              os.path.join(repo, ".git", "info", "exclude"),
+              ".workflow/state/\n.workflow/archive/\n",
+          )
+          state_dir = os.path.join(repo, ".workflow", "state")
+          if seed_complete:
+            _seed_active_ticket(
+                state_dir,
+                target="T90",
+                target_name="finish",
+                status="COMPLETE",
+                complete=True,
+                ticket_id="GH-877",
+                branch="main",
+            )
+          receipt_path = os.path.join(repo, DEFAULT_STATIC_RECEIPT_REL)
+          _write_file(receipt_path, '{"verified": true}\n')
+
+          fail = run_intake_gate(
+              IntakeGateRequest(repo_root=repo, lock_dir=lock_dir)
+          )
+          self.assertIsNone(fail)
+          self.assertFalse(os.path.exists(receipt_path))
+
+    # Subcase C: Symlink 30_static_receipt.json on idle workspace fails closed and is NOT unlinked.
+    with self.subTest(case="idle_symlink_refused"):
+      with tempfile.TemporaryDirectory() as tmp:
+        repo = os.path.join(tmp, "repo")
+        lock_dir = os.path.join(tmp, "locks")
+        os.makedirs(repo)
+        os.makedirs(lock_dir)
+        _init_git_repo(repo, with_state_dir=True, with_active_ticket=False)
+        _write_file(
+            os.path.join(repo, ".git", "info", "exclude"),
+            ".workflow/state/\n.workflow/archive/\n",
+        )
+        state_dir = os.path.join(repo, ".workflow", "state")
+        _seed_active_ticket(
+            state_dir,
+            target="T90",
+            target_name="finish",
+            status="COMPLETE",
+            complete=True,
+            ticket_id="GH-877",
+            branch="main",
+        )
+        decoy = _write_file(os.path.join(tmp, "decoy.json"), '{"keep": true}\n')
+        receipt_path = os.path.join(repo, DEFAULT_STATIC_RECEIPT_REL)
+        os.symlink(decoy, receipt_path)
+
+        fail = run_intake_gate(
+            IntakeGateRequest(repo_root=repo, lock_dir=lock_dir)
+        )
+        self.assertIsNotNone(fail)
+        self.assertEqual(fail.code, "UNCLEAN_INTAKE_STATE")
+        self.assertIn("30_static_receipt.json", fail.trigger)
+        self.assertIn("release-intake", fail.reflex)
+        self.assertTrue(os.path.islink(receipt_path))
+        self.assertTrue(os.path.isfile(decoy))
+
+    # Subcase D: Active ticket with 30_static_receipt.json fails closed and preserves receipt.
+    with self.subTest(case="active_ticket_fails_closed"):
+      with tempfile.TemporaryDirectory() as tmp:
+        repo = os.path.join(tmp, "repo")
+        lock_dir = os.path.join(tmp, "locks")
+        os.makedirs(repo)
+        os.makedirs(lock_dir)
+        _init_git_repo(repo, with_state_dir=True, with_active_ticket=True)
+        _write_file(
+            os.path.join(repo, ".git", "info", "exclude"),
+            ".workflow/state/\n.workflow/archive/\n",
+        )
+        receipt_path = os.path.join(repo, DEFAULT_STATIC_RECEIPT_REL)
+        _write_file(receipt_path, '{"verified": true}\n')
+
+        fail = run_intake_gate(
+            IntakeGateRequest(repo_root=repo, lock_dir=lock_dir)
+        )
+        self.assertIsNotNone(fail)
+        self.assertEqual(fail.code, "UNCLEAN_INTAKE_STATE")
+        self.assertIn("30_static_receipt.json", fail.trigger)
+        self.assertIn("release-intake", fail.reflex)
+        self.assertTrue(os.path.isfile(receipt_path))
+
+    # Subcase E: Idle workspace with orphan receipt AND leftover 20_plan.md unlinks receipt but fails closed on 20_plan.md.
+    with self.subTest(case="idle_mixed_leftovers_fails_closed"):
+      with tempfile.TemporaryDirectory() as tmp:
+        repo = os.path.join(tmp, "repo")
+        lock_dir = os.path.join(tmp, "locks")
+        os.makedirs(repo)
+        os.makedirs(lock_dir)
+        _init_git_repo(repo, with_state_dir=True, with_active_ticket=False)
+        _write_file(
+            os.path.join(repo, ".git", "info", "exclude"),
+            ".workflow/state/\n.workflow/archive/\n",
+        )
+        state_dir = os.path.join(repo, ".workflow", "state")
+        _seed_active_ticket(
+            state_dir,
+            target="T90",
+            target_name="finish",
+            status="COMPLETE",
+            complete=True,
+            ticket_id="GH-877",
+            branch="main",
+        )
+        receipt_path = os.path.join(repo, DEFAULT_STATIC_RECEIPT_REL)
+        plan_path = os.path.join(state_dir, "20_plan.md")
+        _write_file(receipt_path, '{"verified": true}\n')
+        _write_file(plan_path, "# stale plan\n")
+
+        fail = run_intake_gate(
+            IntakeGateRequest(repo_root=repo, lock_dir=lock_dir)
+        )
+        self.assertIsNotNone(fail)
+        self.assertEqual(fail.code, "UNCLEAN_INTAKE_STATE")
+        self.assertIn("20_plan.md", fail.trigger)
+        self.assertNotIn("30_static_receipt.json", fail.trigger)
+        self.assertIn("release-intake", fail.reflex)
+        self.assertFalse(os.path.exists(receipt_path))
+        self.assertTrue(os.path.isfile(plan_path))
+
+    # Subcase F: Broken symlink 30_static_receipt.json on idle workspace fails closed and stays untouched.
+    with self.subTest(case="idle_broken_symlink_refused"):
+      with tempfile.TemporaryDirectory() as tmp:
+        repo = os.path.join(tmp, "repo")
+        lock_dir = os.path.join(tmp, "locks")
+        os.makedirs(repo)
+        os.makedirs(lock_dir)
+        _init_git_repo(repo, with_state_dir=True, with_active_ticket=False)
+        _write_file(
+            os.path.join(repo, ".git", "info", "exclude"),
+            ".workflow/state/\n.workflow/archive/\n",
+        )
+        state_dir = os.path.join(repo, ".workflow", "state")
+        _seed_active_ticket(
+            state_dir,
+            target="T90",
+            target_name="finish",
+            status="COMPLETE",
+            complete=True,
+            ticket_id="GH-877",
+            branch="main",
+        )
+        missing_target = os.path.join(tmp, "missing_target.json")
+        receipt_path = os.path.join(repo, DEFAULT_STATIC_RECEIPT_REL)
+        os.symlink(missing_target, receipt_path)
+
+        fail = run_intake_gate(
+            IntakeGateRequest(repo_root=repo, lock_dir=lock_dir)
+        )
+        self.assertIsNotNone(fail)
+        self.assertEqual(fail.code, "UNCLEAN_INTAKE_STATE")
+        self.assertIn("30_static_receipt.json", fail.trigger)
+        self.assertIn("release-intake", fail.reflex)
+        self.assertTrue(os.path.islink(receipt_path))
+
+    # Subcase G: OSError while unlinking idle orphan fails closed and preserves leftover error.
+    with self.subTest(case="idle_unlink_oserror_fails_closed"):
+      from unittest import mock
+
+      with tempfile.TemporaryDirectory() as tmp:
+        repo = os.path.join(tmp, "repo")
+        lock_dir = os.path.join(tmp, "locks")
+        os.makedirs(repo)
+        os.makedirs(lock_dir)
+        _init_git_repo(repo, with_state_dir=True, with_active_ticket=False)
+        _write_file(
+            os.path.join(repo, ".git", "info", "exclude"),
+            ".workflow/state/\n.workflow/archive/\n",
+        )
+        state_dir = os.path.join(repo, ".workflow", "state")
+        _seed_active_ticket(
+            state_dir,
+            target="T90",
+            target_name="finish",
+            status="COMPLETE",
+            complete=True,
+            ticket_id="GH-877",
+            branch="main",
+        )
+        receipt_path = os.path.join(repo, DEFAULT_STATIC_RECEIPT_REL)
+        _write_file(receipt_path, '{"verified": true}\n')
+
+        with mock.patch(
+            "lib.gates.intake_gates.os.unlink",
+            side_effect=PermissionError("denied"),
+            autospec=True,
+        ):
+          fail = run_intake_gate(
+              IntakeGateRequest(repo_root=repo, lock_dir=lock_dir)
+          )
+        self.assertIsNotNone(fail)
+        self.assertEqual(fail.code, "UNCLEAN_INTAKE_STATE")
+        self.assertIn("30_static_receipt.json", fail.trigger)
+        self.assertIn("release-intake", fail.reflex)
+        self.assertTrue(os.path.isfile(receipt_path))
 
 
 if __name__ == "__main__":
