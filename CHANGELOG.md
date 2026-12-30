@@ -183,6 +183,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-650: Add opt-in Google Style Guides compliance pack under packs/google-style/ with 28 Semgrep rules, 14 CC-BY-3.0 scars, critic rubric, optional linter gate, and tests.
 - GH-878: Add lib/simple_english.py to enforce Simple English across archaeology receipts, plans, critic reviews, and review chat templates. Frontload Simple English rules and remove the Target 45 sentence cap.
 - GH-883: Add framework-scoped bundled MIT Semgrep rules, stack_detect scoping, React and Next.js starter rules with fixtures, rebuilt scar database, and updated docs.
+- GH-885: Add declarative data-only toolGuards to Scar Pack pack.json manifests with pure-Python ReDoS validation, bidirectional scar linkage, scoped mounting, and non-weakening PreToolUse hook evaluation.
 
 ### Changed
 
