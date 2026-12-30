@@ -1,11 +1,12 @@
-"""Canonical Makeflow Semgrep rule discovery, YAML loading, and validation (GH-525).
+"""Canonical Makeflow Semgrep rule discovery, YAML loading, and validation (GH-525, GH-883).
 
 Validates Makeflow-owned MIT-licensed Semgrep rules stored under
-``skills/makeflow/data/rules/<lang>/<SCAR-ID>.yaml``. Reads YAML rule metadata
-via ``ruamel.yaml`` (already installed by ``semgrep`` inside ``make setup-venv``)
-with ``PyYAML`` as a secondary library fallback, and skips gracefully when
-neither YAML library is installed so end-user ``make install`` works without
-``make setup-venv``.
+``skills/makeflow/data/rules/<lang>/<SCAR-ID>.yaml`` and
+``skills/makeflow/data/rules/frameworks/<fw>/<SCAR-FW-...>.yaml``. Reads YAML
+rule metadata via ``ruamel.yaml`` (already installed by ``semgrep`` inside
+``make setup-venv``) with ``PyYAML`` as a secondary library fallback, and skips
+gracefully when neither YAML library is installed so end-user ``make install``
+works without ``make setup-venv``.
 """
 
 from dataclasses import dataclass
@@ -17,11 +18,13 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Set, Tuple
 
 from lib.config.defaults import PLUGIN_ROOT
 from lib.python_files import SKIP_SCAN_DIRS
-from lib.scars.ontology import VALID_SCAR_LANGUAGES
+from lib.reference_manuals import FRAMEWORK_PARENT_LANGUAGES
+from lib.scars.ontology import VALID_SCAR_FRAMEWORKS, VALID_SCAR_LANGUAGES
 
 DEFAULT_RULES_DIR = os.path.join(
     PLUGIN_ROOT, "skills", "makeflow", "data", "rules"
 )
+FRAMEWORKS_RULES_SUBDIR = "frameworks"
 _DEFAULT_SCARS_DIR = os.path.join(
     PLUGIN_ROOT, "skills", "makeflow", "data", "scars"
 )
@@ -129,6 +132,12 @@ EXTERNAL_LANGUAGE_DIR_ALIASES: Dict[str, str] = {
 _CANONICAL_SCAR_ID_RE = re.compile(
     r"\ASCAR-(?:LANG-[A-Z0-9]+-)?[A-Z0-9]+-\d{4}\Z"
 )
+_CANONICAL_FRAMEWORK_SCAR_ID_RE = re.compile(
+    r"\ASCAR-FW-([A-Z0-9]+)-[A-Z0-9]+-\d{4}\Z"
+)
+_CANONICAL_ANY_SCAR_ID_RE = re.compile(
+    r"\ASCAR-(?:(?:LANG|FW)-[A-Z0-9]+-)?[A-Z0-9]+-\d{4}\Z"
+)
 _USER_OR_CANONICAL_SCAR_ID_RE = re.compile(
     r"\ASCAR-(?:[A-Z0-9]+-)+\d+\Z"
 )
@@ -149,11 +158,14 @@ class SemgrepRuleSummary:
   Attributes:
     rule_id: Semgrep rule ``id`` string.
     scar_id: Canonical Makeflow synthetic scar ID from ``metadata.scar_id``.
-    language_dir: Primary language directory under ``skills/makeflow/data/rules``.
+    language_dir: Primary rule directory under ``skills/makeflow/data/rules``
+      (for example ``"python"`` or ``"frameworks/react"``).
     languages: Tuple of Semgrep language tokens declared on the rule.
     severity: Rule severity (``ERROR``, ``WARNING``, or ``INFO``).
     license: SPDX license string from ``metadata.license`` (must be ``MIT``).
     rel_path: Repository-relative POSIX path to the YAML rule file.
+    framework: Canonical lowercase framework key when stored under
+      ``frameworks/<fw>/``, or empty string for language rules.
   """
 
   rule_id: str
@@ -163,6 +175,7 @@ class SemgrepRuleSummary:
   severity: str
   license: str
   rel_path: str
+  framework: str = ""
 
 
 @dataclass(frozen=True)
@@ -453,6 +466,36 @@ def _load_known_scars_from_json(repo_root: str) -> Dict[str, Dict[str, Any]]:
   return scars
 
 
+def allowed_semgrep_languages_for_framework(framework: str) -> Tuple[str, ...]:
+  """Returns allowed Semgrep language tokens for a canonical Layer 2 framework.
+
+  Expands each parent language in ``FRAMEWORK_PARENT_LANGUAGES[framework]``
+  using ``SEMGREP_LANGUAGE_ALIASES`` so framework rules can declare only
+  Semgrep parsers matching their parent languages.
+
+  Args:
+    framework: Canonical lowercase framework key from ``VALID_SCAR_FRAMEWORKS``.
+
+  Returns:
+    Sorted deduplicated tuple of allowed lowercase Semgrep language tokens.
+
+  Raises:
+    ValueError: When ``framework`` is not registered in both
+      ``VALID_SCAR_FRAMEWORKS`` and ``FRAMEWORK_PARENT_LANGUAGES``.
+  """
+  norm_fw = str(framework or "").strip().lower()
+  if norm_fw not in VALID_SCAR_FRAMEWORKS or norm_fw not in FRAMEWORK_PARENT_LANGUAGES:
+    raise ValueError(f"Unsupported framework '{norm_fw}'.")
+  allowed: Set[str] = set()
+  for parent_lang in FRAMEWORK_PARENT_LANGUAGES[norm_fw]:
+    norm_parent = str(parent_lang).strip().lower()
+    if not norm_parent:
+      continue
+    allowed.add(norm_parent)
+    allowed.update(SEMGREP_LANGUAGE_ALIASES.get(norm_parent, (norm_parent,)))
+  return tuple(sorted(allowed))
+
+
 def _validate_rule_entry(
     rule: Any,
     *,
@@ -469,6 +512,8 @@ def _validate_rule_entry(
     id_pattern: Optional[re.Pattern] = None,
     uppercase_meta_scar_id: bool = False,
     require_metadata: bool = True,
+    framework: str = "",
+    require_all_languages_allowed: bool = False,
 ) -> Tuple[Optional[SemgrepRuleSummary], List[str]]:
   """Validates one Semgrep rule mapping entry shared by directory and single-file checks."""
   errors: List[str] = []
@@ -506,15 +551,19 @@ def _validate_rule_entry(
         errors.append(f"{loc} contains empty language token.")
       else:
         norm_langs.append(tok)
-    if (
-        allowed_semgrep_langs is not None
-        and norm_langs
-        and not any(tok in allowed_semgrep_langs for tok in norm_langs)
-    ):
-      errors.append(
-          f"{loc} languages {norm_langs!r} do not match {lang_mismatch_label} "
-          f"(expected one of {allowed_semgrep_langs!r})."
-      )
+    if allowed_semgrep_langs is not None and norm_langs:
+      if require_all_languages_allowed:
+        disallowed = [tok for tok in norm_langs if tok not in allowed_semgrep_langs]
+        if disallowed:
+          errors.append(
+              f"{loc} languages {disallowed!r} are not permitted for {lang_mismatch_label} "
+              f"(allowed: {allowed_semgrep_langs!r})."
+          )
+      elif not any(tok in allowed_semgrep_langs for tok in norm_langs):
+        errors.append(
+            f"{loc} languages {norm_langs!r} do not match {lang_mismatch_label} "
+            f"(expected one of {allowed_semgrep_langs!r})."
+        )
 
   severity = str(rule.get("severity") or "").strip().upper()
   if severity not in VALID_SEMGREP_SEVERITIES:
@@ -570,6 +619,7 @@ def _validate_rule_entry(
       severity=severity,
       license=meta_license,
       rel_path=rel_path,
+      framework=framework,
   )
   return summary, errors
 
@@ -582,14 +632,17 @@ def validate_semgrep_rules(
 ) -> SemgrepValidationResult:
   """Validates canonical Semgrep rule YAML files, MIT licensing, and scar mapping.
 
-  Checks YAML syntax (via ``ruamel.yaml`` or ``PyYAML``), ``<lang>/<SCAR-ID>.yaml``
-  layout, required Semgrep rule fields, strict ``MIT`` license attribution in
-  ``metadata.license``, duplicate rule IDs, and bidirectional parity with
-  ``semgrep:`` automated or hybrid scars. Returns a skipped result when neither YAML
-  library is installed.
+  Checks YAML syntax (via ``ruamel.yaml`` or ``PyYAML``), both
+  ``<lang>/<SCAR-ID>.yaml`` and ``frameworks/<fw>/<SCAR-FW-...>.yaml`` layouts,
+  required Semgrep rule fields, strict ``MIT`` license attribution in
+  ``metadata.license``, duplicate rule IDs, framework parent languages, and
+  bidirectional parity with ``semgrep:`` automated or hybrid scars. Excludes
+  non-rule fixture directories (``PACK_NON_RULE_DIRS``) and returns a skipped
+  result when neither YAML library is installed.
 
   Args:
-    rules_dir: Root directory containing ``<lang>/<SCAR-ID>.yaml`` files.
+    rules_dir: Root directory containing ``<lang>/<SCAR-ID>.yaml`` and
+      ``frameworks/<fw>/<SCAR-FW-...>.yaml`` files.
     repo_root: Optional repository root directory used to resolve relative paths
       and load bundled scar JSON files when ``known_scars`` is omitted.
     known_scars: Optional mapping of ``scar_id -> scar_record`` overriding
@@ -610,7 +663,9 @@ def validate_semgrep_rules(
         errors=(f"Semgrep rules directory not found: '{abs_rules_dir}'.",),
     )
 
-  rule_files = discover_semgrep_rule_files(abs_rules_dir)
+  rule_files = discover_semgrep_rule_files(
+      abs_rules_dir, exclude_dirs=PACK_NON_RULE_DIRS
+  )
   if not rule_files:
     return SemgrepValidationResult(
         rules_dir=abs_rules_dir,
@@ -644,32 +699,80 @@ def validate_semgrep_rules(
       rel_to_repo = rel_to_rules
 
     parts = rel_to_rules.split("/")
-    if len(parts) != 2:
+    framework_key = ""
+    require_all_langs = False
+    allowed_semgrep_langs: Optional[Tuple[str, ...]] = None
+
+    if len(parts) == 3 and parts[0] == FRAMEWORKS_RULES_SUBDIR:
+      _, fw_dir, filename = parts
+      framework_key = fw_dir
+      lang_dir = f"{FRAMEWORKS_RULES_SUBDIR}/{fw_dir}"
+      require_all_langs = True
+      if fw_dir not in VALID_SCAR_FRAMEWORKS or fw_dir not in FRAMEWORK_PARENT_LANGUAGES:
+        errors.append(
+            f"Rule '{rel_to_rules}' uses unsupported framework directory '{fw_dir}'."
+        )
+        lang_mismatch_label = f"framework '{fw_dir}'"
+      else:
+        allowed_semgrep_langs = allowed_semgrep_languages_for_framework(fw_dir)
+        lang_mismatch_label = (
+            f"framework '{fw_dir}' parent languages "
+            f"{FRAMEWORK_PARENT_LANGUAGES[fw_dir]!r}"
+        )
+
+      stem = (
+          filename.removesuffix(".yaml")
+          if filename.endswith(".yaml")
+          else filename.removesuffix(".yml")
+      )
+      if not filename.endswith(".yaml"):
+        errors.append(
+            f"Rule '{rel_to_rules}' must use canonical '.yaml' file extension."
+        )
+      fw_match = _CANONICAL_FRAMEWORK_SCAR_ID_RE.fullmatch(stem)
+      if fw_match is None:
+        errors.append(
+            f"Rule '{rel_to_rules}' filename stem '{stem}' is not a canonical "
+            "framework scar ID ('SCAR-FW-<FRAMEWORK>-<DOMAIN>-<NNNN>')."
+        )
+      elif fw_match.group(1).lower() != fw_dir:
+        errors.append(
+            f"Rule '{rel_to_rules}' filename framework '{fw_match.group(1).lower()}' "
+            f"does not match directory '{fw_dir}'."
+        )
+    elif len(parts) == 2:
+      lang_dir, filename = parts
+      if lang_dir == FRAMEWORKS_RULES_SUBDIR:
+        errors.append(
+            f"Rule '{rel_to_rules}' must use canonical 'frameworks/<fw>/<SCAR-FW-...>.yaml' layout."
+        )
+        continue
+      if lang_dir not in VALID_SCAR_LANGUAGES:
+        errors.append(
+            f"Rule '{rel_to_rules}' uses unsupported language directory '{lang_dir}'."
+        )
+      allowed_semgrep_langs = SEMGREP_LANGUAGE_ALIASES.get(lang_dir, (lang_dir,))
+      lang_mismatch_label = f"directory '{lang_dir}'"
+
+      stem = (
+          filename.removesuffix(".yaml")
+          if filename.endswith(".yaml")
+          else filename.removesuffix(".yml")
+      )
+      if not filename.endswith(".yaml"):
+        errors.append(
+            f"Rule '{rel_to_rules}' must use canonical '.yaml' file extension."
+        )
+      if not _CANONICAL_SCAR_ID_RE.fullmatch(stem):
+        errors.append(
+            f"Rule '{rel_to_rules}' filename stem '{stem}' is not a canonical scar ID."
+        )
+    else:
       errors.append(
-          f"Rule '{rel_to_rules}' must use canonical '<lang>/<SCAR-ID>.yaml' layout."
+          f"Rule '{rel_to_rules}' must use canonical '<lang>/<SCAR-ID>.yaml' "
+          "or 'frameworks/<fw>/<SCAR-FW-...>.yaml' layout."
       )
       continue
-
-    lang_dir, filename = parts
-    if lang_dir not in VALID_SCAR_LANGUAGES:
-      errors.append(
-          f"Rule '{rel_to_rules}' uses unsupported language directory '{lang_dir}'."
-      )
-    allowed_semgrep_langs = SEMGREP_LANGUAGE_ALIASES.get(lang_dir, (lang_dir,))
-
-    stem = (
-        filename.removesuffix(".yaml")
-        if filename.endswith(".yaml")
-        else filename.removesuffix(".yml")
-    )
-    if not filename.endswith(".yaml"):
-      errors.append(
-          f"Rule '{rel_to_rules}' must use canonical '.yaml' file extension."
-      )
-    if not _CANONICAL_SCAR_ID_RE.fullmatch(stem):
-      errors.append(
-          f"Rule '{rel_to_rules}' filename stem '{stem}' is not a canonical scar ID."
-      )
 
     try:
       with open(abs_path, "r", encoding="utf-8") as handle:
@@ -703,19 +806,33 @@ def validate_semgrep_rules(
           file_label=rel_to_rules,
           expected_scar_id=stem,
           allowed_semgrep_langs=allowed_semgrep_langs,
-          lang_mismatch_label=f"directory '{lang_dir}'",
+          lang_mismatch_label=lang_mismatch_label,
           require_mit_license=True,
           mit_license_context="Makeflow-owned Semgrep rules",
+          framework=framework_key,
+          require_all_languages_allowed=require_all_langs,
       )
       errors.extend(entry_errors)
       if summary is None:
         continue
       if summary.scar_id == stem:
         file_scar_ids.add(summary.scar_id)
-      if scars_map is not None and summary.scar_id and summary.scar_id not in scars_map:
-        errors.append(
-            f"{loc} scar_id '{summary.scar_id}' not found in bundled scars registry."
-        )
+      if scars_map is not None and summary.scar_id:
+        if summary.scar_id not in scars_map:
+          errors.append(
+              f"{loc} scar_id '{summary.scar_id}' not found in bundled scars registry."
+          )
+        elif framework_key:
+          rec_fws = {
+              str(fw).strip().lower()
+              for fw in (scars_map[summary.scar_id].get("frameworks") or ())
+              if str(fw).strip()
+          }
+          if framework_key not in rec_fws:
+            errors.append(
+                f"{loc} scar '{summary.scar_id}' declares frameworks {sorted(rec_fws)!r}, "
+                f"which does not include directory framework '{framework_key}'."
+            )
       summaries.append(summary)
 
     if file_scar_ids:
@@ -877,7 +994,7 @@ def validate_single_semgrep_rule_file(
   id_pattern = (
       _USER_OR_CANONICAL_SCAR_ID_RE
       if allow_tier_scar_ids
-      else _CANONICAL_SCAR_ID_RE
+      else _CANONICAL_ANY_SCAR_ID_RE
   )
   seen_rule_ids: Dict[str, str] = {}
   base_name = os.path.basename(abs_path)

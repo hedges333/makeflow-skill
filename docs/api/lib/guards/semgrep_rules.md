@@ -4,14 +4,15 @@
 
 [Back to API Reference](../../index.md)
 
-Canonical Makeflow Semgrep rule discovery, YAML loading, and validation (GH-525).
+Canonical Makeflow Semgrep rule discovery, YAML loading, and validation (GH-525, GH-883).
 
 Validates Makeflow-owned MIT-licensed Semgrep rules stored under
-``skills/makeflow/data/rules/<lang>/<SCAR-ID>.yaml``. Reads YAML rule metadata
-via ``ruamel.yaml`` (already installed by ``semgrep`` inside ``make setup-venv``)
-with ``PyYAML`` as a secondary library fallback, and skips gracefully when
-neither YAML library is installed so end-user ``make install`` works without
-``make setup-venv``.
+``skills/makeflow/data/rules/<lang>/<SCAR-ID>.yaml`` and
+``skills/makeflow/data/rules/frameworks/<fw>/<SCAR-FW-...>.yaml``. Reads YAML
+rule metadata via ``ruamel.yaml`` (already installed by ``semgrep`` inside
+``make setup-venv``) with ``PyYAML`` as a secondary library fallback, and skips
+gracefully when neither YAML library is installed so end-user ``make install``
+works without ``make setup-venv``.
 
 ## Classes
 
@@ -30,11 +31,14 @@ Immutable summary of one validated Makeflow Semgrep rule entry.
 Attributes:
   rule_id: Semgrep rule ``id`` string.
   scar_id: Canonical Makeflow synthetic scar ID from ``metadata.scar_id``.
-  language_dir: Primary language directory under ``skills/makeflow/data/rules``.
+  language_dir: Primary rule directory under ``skills/makeflow/data/rules``
+    (for example ``"python"`` or ``"frameworks/react"``).
   languages: Tuple of Semgrep language tokens declared on the rule.
   severity: Rule severity (``ERROR``, ``WARNING``, or ``INFO``).
   license: SPDX license string from ``metadata.license`` (must be ``MIT``).
   rel_path: Repository-relative POSIX path to the YAML rule file.
+  framework: Canonical lowercase framework key when stored under
+    ``frameworks/<fw>/``, or empty string for language rules.
 
 ### `class SemgrepValidationResult`
 
@@ -125,18 +129,39 @@ Returns:
   Sorted deduplicated tuple of lowercase Semgrep language tokens declared in
   the file, or ``None`` if the file is not a valid Semgrep rule document.
 
+### `allowed_semgrep_languages_for_framework(framework: str) -> Tuple[str, ...]`
+
+Returns allowed Semgrep language tokens for a canonical Layer 2 framework.
+
+Expands each parent language in ``FRAMEWORK_PARENT_LANGUAGES[framework]``
+using ``SEMGREP_LANGUAGE_ALIASES`` so framework rules can declare only
+Semgrep parsers matching their parent languages.
+
+Args:
+  framework: Canonical lowercase framework key from ``VALID_SCAR_FRAMEWORKS``.
+
+Returns:
+  Sorted deduplicated tuple of allowed lowercase Semgrep language tokens.
+
+Raises:
+  ValueError: When ``framework`` is not registered in both
+    ``VALID_SCAR_FRAMEWORKS`` and ``FRAMEWORK_PARENT_LANGUAGES``.
+
 ### `validate_semgrep_rules(*, rules_dir: str = DEFAULT_RULES_DIR, repo_root: Optional[str] = None, known_scars: Optional[Mapping[str, Mapping[str, Any]]] = None) -> SemgrepValidationResult`
 
 Validates canonical Semgrep rule YAML files, MIT licensing, and scar mapping.
 
-Checks YAML syntax (via ``ruamel.yaml`` or ``PyYAML``), ``<lang>/<SCAR-ID>.yaml``
-layout, required Semgrep rule fields, strict ``MIT`` license attribution in
-``metadata.license``, duplicate rule IDs, and bidirectional parity with
-``semgrep:`` automated or hybrid scars. Returns a skipped result when neither YAML
-library is installed.
+Checks YAML syntax (via ``ruamel.yaml`` or ``PyYAML``), both
+``<lang>/<SCAR-ID>.yaml`` and ``frameworks/<fw>/<SCAR-FW-...>.yaml`` layouts,
+required Semgrep rule fields, strict ``MIT`` license attribution in
+``metadata.license``, duplicate rule IDs, framework parent languages, and
+bidirectional parity with ``semgrep:`` automated or hybrid scars. Excludes
+non-rule fixture directories (``PACK_NON_RULE_DIRS``) and returns a skipped
+result when neither YAML library is installed.
 
 Args:
-  rules_dir: Root directory containing ``<lang>/<SCAR-ID>.yaml`` files.
+  rules_dir: Root directory containing ``<lang>/<SCAR-ID>.yaml`` and
+    ``frameworks/<fw>/<SCAR-FW-...>.yaml`` files.
   repo_root: Optional repository root directory used to resolve relative paths
     and load bundled scar JSON files when ``known_scars`` is omitted.
   known_scars: Optional mapping of ``scar_id -> scar_record`` overriding

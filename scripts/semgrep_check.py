@@ -11,17 +11,20 @@ if _REPO_ROOT not in sys.path:
 from lib.guards.semgrep_guard import (  # noqa: E402
     SemgrepCheckScript,
     detect_config_languages,
+    detect_repo_frameworks,
     detect_repo_languages,
     is_remote_semgrep_config,
     main,
     resolve_default_rule_tiers,
     run_semgrep_scan,
     select_extra_rule_configs,
+    select_framework_rule_packs,
     select_rule_packs,
     validate_rules_with_semgrep,
 )
 from lib.guards.semgrep_rules import (  # noqa: E402
     DEFAULT_RULES_DIR,
+    allowed_semgrep_languages_for_framework,
     extract_rule_file_languages,
     validate_pack_semgrep_rules,
     validate_semgrep_rules,
@@ -30,7 +33,9 @@ from lib.guards.semgrep_rules import (  # noqa: E402
 __all__ = [
     "DEFAULT_RULES_DIR",
     "SemgrepCheckScript",
+    "allowed_semgrep_languages_for_framework",
     "detect_config_languages",
+    "detect_repo_frameworks",
     "detect_repo_languages",
     "extract_rule_file_languages",
     "is_remote_semgrep_config",
@@ -38,6 +43,7 @@ __all__ = [
     "resolve_default_rule_tiers",
     "run_semgrep_scan",
     "select_extra_rule_configs",
+    "select_framework_rule_packs",
     "select_rule_packs",
     "validate_pack_semgrep_rules",
     "validate_rules_with_semgrep",

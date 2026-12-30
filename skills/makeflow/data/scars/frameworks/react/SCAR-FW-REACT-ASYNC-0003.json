@@ -48,8 +48,8 @@
   "license": "MIT",
   "reference_source": "React Repository (packages/react-reconciler Effect Destroy Validation)",
   "reference_url": "https://github.com/facebook/react/tree/main/packages/react-reconciler",
-  "lifecycle": "active",
-  "enforced_by": null,
+  "lifecycle": "automated",
+  "enforced_by": "semgrep:skills/makeflow/data/rules/frameworks/react/SCAR-FW-REACT-ASYNC-0003.yaml",
   "active": 1,
   "vetted": 1
 }

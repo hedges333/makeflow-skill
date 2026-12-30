@@ -1,0 +1,69 @@
+rules:
+  - id: SCAR-FW-NEXTJS-ERR-0001
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "SCAR-FW-NEXTJS-ERR-0001: Calling redirect(), permanentRedirect(), or notFound() inside try/catch swallows Next.js navigation signals. Call navigation helpers outside try/catch or call unstable_rethrow(err) in catch."
+    patterns:
+      - pattern-either:
+          - pattern: |
+              try {
+                ...
+                redirect(...)
+                ...
+              } catch ($E) {
+                ...
+              }
+          - pattern: |
+              try {
+                ...
+                permanentRedirect(...)
+                ...
+              } catch ($E) {
+                ...
+              }
+          - pattern: |
+              try {
+                ...
+                notFound()
+                ...
+              } catch ($E) {
+                ...
+              }
+          - pattern: |
+              try {
+                ...
+                redirect(...)
+                ...
+              } catch {
+                ...
+              }
+          - pattern: |
+              try {
+                ...
+                permanentRedirect(...)
+                ...
+              } catch {
+                ...
+              }
+          - pattern: |
+              try {
+                ...
+                notFound()
+                ...
+              } catch {
+                ...
+              }
+      - pattern-not: |
+          try {
+            ...
+          } catch ($E) {
+            ...
+            unstable_rethrow($E)
+            ...
+          }
+    metadata:
+      scar_id: SCAR-FW-NEXTJS-ERR-0001
+      license: MIT
+      author: makeflow
+      category: ERR
+      framework: nextjs

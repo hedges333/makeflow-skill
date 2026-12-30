@@ -18,7 +18,7 @@ Makeflow resolves Semgrep rule packs across five tiers:
    Use this tier for personal rules shared across all your repositories.
 3. **Custom configured packs and opt-in Pro/Registry rules**: `semgrep.extraRuleDirs`, `semgrep.extraConfigs`, and `semgrep.enablePro`.
    Both `extraRuleDirs` and `extraConfigs` union across user-global config, project-local `.workflow/config.json`, and `MAKEFILE_WORKFLOW_SEMGREP_*` environment variables.
-4. **Bundled Tier 1 MIT rules**: `<plugin_root>/skills/makeflow/data/rules/<lang>/<SCAR-ID>.yaml`.
+4. **Bundled Tier 1 MIT rules**: `<plugin_root>/skills/makeflow/data/rules/<lang>/<SCAR-ID>.yaml` and framework-scoped `<plugin_root>/skills/makeflow/data/rules/frameworks/<fw>/<SCAR-FW-...>.yaml`.
 5. **Active Scar Pack rules (opt-in)**: `<pack-dir>/rules/` from active matching Scar Packs configured under `packs.*` or `.workflow/state/ticket_packs.json`.
 
 Auto-discovered tiers (`.workflow/rules/` and `<agent_plugin_data>/rules/`) load automatically when present and skip quietly when absent.
@@ -49,6 +49,15 @@ To keep polyglot scans fast and prevent cross-language misapplication, Makeflow 
    Rule files targeting only languages absent from the scan target are excluded so language-A rules never load for language-B targets.
 5. **Scope language-agnostic rules cleanly**: Place Makeflow language-agnostic rules under `universal/` with `languages: [generic]` or `languages: [regex]`.
    Add `paths.include` when targeting specific file types such as `*.env` or `Dockerfile*`.
+
+### Framework-Scoped Bundled Rules (`rules/frameworks/<fw>/`)
+
+Makeflow keeps framework rules isolated from plain language directories under `skills/makeflow/data/rules/frameworks/<fw>/<SCAR-FW-...>.yaml`:
+
+1. **Manifest-Driven Mounting**: `run_semgrep_scan()` calls `detect_stack()` from `lib/stack_detect.py` and mounts `rules/frameworks/<fw>/` strictly when matching framework manifests exist and target files match a parent language. Plain language repositories mount zero framework rules.
+2. **Explicit CLI Override**: Pass `--frameworks react,nextjs` (repeatable or comma-separated) to `scripts/semgrep_check.py` to force specific framework rule packs. `SemgrepRunResult.frameworks`, `--json` output, and `make test-static` diagnostics report active frameworks.
+3. **Strict Rule Validation and Fixture Isolation**: Run `scripts/semgrep_check.py --validate-rules --strict` to verify `metadata.license: MIT`, `VALID_SCAR_FRAMEWORKS`, `FRAMEWORK_PARENT_LANGUAGES`, and bidirectional `enforced_by` parity. Subdirectories matching `PACK_NON_RULE_DIRS` (`fixtures/`, `tests/`, `test/`) hold positive and negative test fixtures and stay excluded from live scans.
+4. **Authoring Rule (`D < N * C`)**: For `#786` framework tickets, ship a Semgrep rule only for deterministic, low-noise AST traps that pass `D < N * C`. Link each rule via `enforced_by: "semgrep:skills/makeflow/data/rules/frameworks/<fw>/<SCAR-FW-...>.yaml"` and rebuild `skills/makeflow/data/scars_registry.db` with `make build-scars`. See [Frameworks Support](frameworks.md).
 
 ---
 

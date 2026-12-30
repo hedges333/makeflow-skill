@@ -52,8 +52,8 @@
   "license": "MIT",
   "reference_source": "Next.js Repository (next/image Remote Patterns Configuration Docs)",
   "reference_url": "https://github.com/vercel/next.js/tree/canary/docs/01-app",
-  "lifecycle": "active",
-  "enforced_by": null,
+  "lifecycle": "automated",
+  "enforced_by": "semgrep:skills/makeflow/data/rules/frameworks/nextjs/SCAR-FW-NEXTJS-SEC-0006.yaml",
   "active": 1,
   "vetted": 1
 }

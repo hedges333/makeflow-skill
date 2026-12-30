@@ -29,6 +29,22 @@ Every bundled framework scar obeys five invariants:
 For each detected framework `<fw>`, agents run targeted `workflow_query_scars(framework="<fw>", query="...", workflowPhase="...")` queries alongside standard language and universal queries.
 See [`02_archaeology_and_planning.md`](../skills/makeflow/references/02_archaeology_and_planning.md) and [`11_polyglot_monorepos.md`](../skills/makeflow/references/11_polyglot_monorepos.md) for Target 15 and Target 20 instructions.
 
+## Framework-Scoped Bundled Semgrep Rules
+
+High-signal framework traps ship as MIT-licensed Semgrep rules under `skills/makeflow/data/rules/frameworks/<fw>/<SCAR-FW-...>.yaml`.
+Keep positive and negative verification fixtures under `skills/makeflow/data/rules/frameworks/<fw>/fixtures/` (or `tests/`).
+Makeflow excludes fixture directories (`PACK_NON_RULE_DIRS`) from rule validation and live scans.
+
+Framework Semgrep rules follow five strict invariants:
+
+1. **Deterministic Manifest Scoping**: `lib/guards/semgrep_guard.py` calls `detect_stack()` from `lib/stack_detect.py` and mounts `rules/frameworks/<fw>/` only when `<fw>` is detected in repository manifests or passed via `--frameworks`. Plain language repositories load zero framework rules.
+2. **Ontology and Parent-Language Validation**: `scripts/semgrep_check.py --validate-rules --strict` validates `<fw>` against `VALID_SCAR_FRAMEWORKS`, validates every declared rule language against `FRAMEWORK_PARENT_LANGUAGES[<fw>]`, and enforces `metadata.license: MIT`.
+3. **Bidirectional Scar Linking**: Each automated or hybrid framework scar records `enforced_by: "semgrep:skills/makeflow/data/rules/frameworks/<fw>/<SCAR-FW-...>.yaml"` in its JSON file and compiles into `skills/makeflow/data/scars_registry.db` via `make build-scars`.
+4. **Missing-Semgrep Prose Fallback**: When `semgrep` is unavailable locally, `workflow_query_scars` keeps `automated` `SCAR-FW-*` scars active as prose and emits an install warning while preserving bare-language isolation.
+5. **`D < N * C` Authoring Guidance for `#786` Tickets**: Add a framework Semgrep rule only when deterministic AST detection cost (`D`) stays lower than repeated incident frequency (`N`) times fix cost (`C`). Target concrete, zero-false-positive API or config traps. Set `lifecycle: "automated"` when the rule enforces the entire scar, or `lifecycle: "hybrid"` when design prose must remain visible.
+
+Read [Semgrep Rules and User Rulesets](semgrep.md) for full CLI flags, tier discovery, and offline runtime controls.
+
 ## Registered Framework Guides
 
 Individual framework guides register in `FRAMEWORK_GUIDE_BY_KEY` (`lib/reference_manuals.py`) and appear in the table below as each framework guide lands.

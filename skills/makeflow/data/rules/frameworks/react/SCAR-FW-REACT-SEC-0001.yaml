@@ -1,0 +1,21 @@
+rules:
+  - id: SCAR-FW-REACT-SEC-0001
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "SCAR-FW-REACT-SEC-0001: Avoid unsanitized HTML injection via dangerouslySetInnerHTML or ref.current.innerHTML. Render React elements or sanitize with DOMPurify.sanitize()."
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: "<$EL ... dangerouslySetInnerHTML={{ __html: $HTML }} ... />"
+              - pattern: "<$EL ... dangerouslySetInnerHTML={{ __html: $HTML }} ...>...</$EL>"
+          - pattern-not: "<$EL ... dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(...) }} ... />"
+          - pattern-not: "<$EL ... dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(...) }} ...>...</$EL>"
+      - patterns:
+          - pattern: $REF.current.innerHTML = $HTML
+          - pattern-not: $REF.current.innerHTML = DOMPurify.sanitize(...)
+    metadata:
+      scar_id: SCAR-FW-REACT-SEC-0001
+      license: MIT
+      author: makeflow
+      category: SEC
+      framework: react

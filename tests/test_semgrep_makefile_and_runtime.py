@@ -48,6 +48,7 @@ class TestMakefileAndStateMakefileWiring(unittest.TestCase):
         "test_semgrep_rules_and_fallback.py",
         "test_semgrep_makefile_and_runtime.py",
         "test_semgrep_user_rules.py",
+        "test_semgrep_framework_rules.py",
     ):
       self.assertIn(semgrep_mod, mk_text)
     self.assertIn("$(SEMGREP_TEST_MODULES)", mk_text)
@@ -117,6 +118,7 @@ class TestMakefileAndStateMakefileWiring(unittest.TestCase):
           "test_semgrep_rules_and_fallback.py",
           "test_semgrep_makefile_and_runtime.py",
           "test_semgrep_user_rules.py",
+          "test_semgrep_framework_rules.py",
       )
       semgrep_logs = {
           mod: os.path.join(tmp_dir, f"{mod}.log") for mod in semgrep_modules
@@ -245,6 +247,7 @@ class TestMakefileAndStateMakefileWiring(unittest.TestCase):
         "test_semgrep_rules_and_fallback.py",
         "test_semgrep_makefile_and_runtime.py",
         "test_semgrep_user_rules.py",
+        "test_semgrep_framework_rules.py",
     )
     with tempfile.TemporaryDirectory() as tmp_dir:
       tmp_tests = os.path.join(tmp_dir, "tests")

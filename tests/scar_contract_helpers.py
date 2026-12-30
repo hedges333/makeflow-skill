@@ -1055,6 +1055,67 @@ def assert_framework_scar_query_isolation(
         f"Bare query '{trigger}' with language='{first_lang}' leaked SCAR-FW-* rows",
     )
 
+    if scar_spec.expected_lifecycle == "automated" and str(
+        scar_spec.expected_enforced_by or ""
+    ).strip().lower().startswith("semgrep:"):
+      # When semgrep is present, MCP workflow_query_scars excludes automated semgrep: scars (NBO-4).
+      with tempfile.TemporaryDirectory() as ws_with_semgrep:
+        semgrep_stub = os.path.join(ws_with_semgrep, ".venv", "bin", "semgrep")
+        os.makedirs(os.path.dirname(semgrep_stub), exist_ok=True)
+        with open(semgrep_stub, "w", encoding="utf-8") as fh:
+          fh.write("#!/bin/sh\nexit 0\n")
+        os.chmod(semgrep_stub, 0o755)
+        present_env = dict(os.environ)
+        present_env.pop("MAKEFLOW_FORCE_NO_SEMGREP", None)
+        with mock.patch.dict(os.environ, present_env, clear=True):
+          present_payload = _call_mcp({
+              "dbPath": db_path,
+              "workspaceDir": ws_with_semgrep,
+              "query": scar_spec.scar_id,
+              "language": first_lang,
+              "framework": spec.framework_key,
+              "limit": limit,
+              "refreshLoaded": True,
+          })
+          test_case.assertEqual(
+              [row["id"] for row in present_payload["scars"]],
+              [],
+              f"MCP workflow_query_scars must exclude automated {scar_spec.scar_id} when semgrep is available",
+          )
+
+      with mock.patch.dict(
+          os.environ, {"MAKEFLOW_FORCE_NO_SEMGREP": "1"}, clear=False
+      ):
+        mcp_payload = _call_mcp({
+            "dbPath": db_path,
+            "query": trigger,
+            "language": first_lang,
+            "framework": spec.framework_key,
+            "limit": limit,
+            "refreshLoaded": True,
+        })
+        test_case.assertIn(
+            scar_spec.scar_id,
+            [row["id"] for row in mcp_payload["scars"]],
+            f"MCP workflow_query_scars(framework='{spec.framework_key}') missed automated fallback {scar_spec.scar_id}",
+        )
+        test_case.assertTrue(
+            mcp_payload.get("warnings"),
+            f"Expected missing-semgrep warning for automated {scar_spec.scar_id}",
+        )
+        mcp_bare_payload = _call_mcp({
+            "dbPath": db_path,
+            "query": trigger,
+            "language": first_lang,
+            "limit": limit,
+            "refreshLoaded": True,
+        })
+        test_case.assertFalse(
+            any(is_framework_scar_id(row["id"]) for row in mcp_bare_payload["scars"]),
+            f"MCP bare language='{first_lang}' query leaked SCAR-FW-* rows under prose fallback",
+        )
+      continue
+
     mcp_payload = _call_mcp({
         "dbPath": db_path,
         "query": trigger,

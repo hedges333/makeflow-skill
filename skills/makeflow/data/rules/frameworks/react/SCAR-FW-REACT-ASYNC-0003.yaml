@@ -1,0 +1,24 @@
+rules:
+  - id: SCAR-FW-REACT-ASYNC-0003
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "SCAR-FW-REACT-ASYNC-0003: Do not pass an async callback directly to useEffect or useLayoutEffect. Wrap await inside an inner async helper and return a synchronous cleanup function."
+    patterns:
+      - pattern-either:
+          - pattern: useEffect($CB, ...)
+          - pattern: useEffect($CB)
+          - pattern: useLayoutEffect($CB, ...)
+          - pattern: useLayoutEffect($CB)
+          - pattern: React.useEffect($CB, ...)
+          - pattern: React.useEffect($CB)
+          - pattern: React.useLayoutEffect($CB, ...)
+          - pattern: React.useLayoutEffect($CB)
+      - metavariable-regex:
+          metavariable: $CB
+          regex: "^async\\b"
+    metadata:
+      scar_id: SCAR-FW-REACT-ASYNC-0003
+      license: MIT
+      author: makeflow
+      category: ASYNC
+      framework: react
