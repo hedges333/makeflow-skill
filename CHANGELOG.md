@@ -279,6 +279,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-780: Unify Target 50 autopilot arming via arm-autopilot before git commit. Remove late AUTOPILOT=1 arming, block bundled arm-autopilot commits, and sync docs and tests.
 - GH-781: Allow Target 70 Post-Commit Autopilot to stay armed on resolved Accept findings after verified t70RemediationBounces and green CI. Keep Round 1 Accept findings fail-closed.
 - GH-839: Remove PreToolUse ask and force_ask audio alerts and terminal flashes so only allowed ask_question and question calls play alerts.
+- GH-843: Resolve concrete PTY device paths before detached terminal flashes and reject session-relative /dev/tty across start_new_session using POSIX path normalization.
 
 ### Removed
 
