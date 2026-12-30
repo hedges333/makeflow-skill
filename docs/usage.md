@@ -102,16 +102,20 @@ Makeflow stops tool calls at six checkpoints (`SCAR-PROC-0102`). Agents must nev
 | Plan Gate | `T20` | Archaeology and plan file complete | `"Plan approved. Proceed."` |
 | Blocker Gate | `T42` | Six-Pillar review reports blockers | `"Approved. Fix blockers 1 and 2."` |
 | Review Gate | `T45` | Six-Pillar review reports zero blockers | `"Review approved. Proceed to commit."` |
-| Commit Gate | `T50` | Full test suite and checks pass | `ask_question` choice (without autopilot or autopilot to `make finish`), or plain chat reply |
+| Commit Gate | `T50` | Full test suite and checks pass | `ask_question` choice (standard pause gates without autopilot, autopilot to `make finish`, or pause in chat for `/compact` or `/model`), or plain chat reply |
 | Push Gate | `T60` | Branch merges cleanly with `main` | `"Approved. Push branch and open PR."` |
 | Landing Gate | `T75` | Remote CI passes and review bots finish | `"All checks green. Squash and merge."` |
 
 ### Per-Ticket Post-Commit Autopilot (`T50 -> T90`)
 
-At Target 50, Makeflow prints the commit proposal and calls `ask_question`.
-Option 1 approves the commit and continues to the next stage without autopilot.
-Option 2 approves the commit and continues to `make finish` with Post-Commit Autopilot.
-Plain chat replies (such as `"Commit approved with autopilot to make finish"`) still work.
+At Target 50, Makeflow prints the commit proposal and calls `ask_question` with three options.
+Option 1 commits and continues with standard pause gates (`T60` / `T75`, without autopilot).
+Option 2 commits and continues to `make finish` with Post-Commit Autopilot (`T50 -> T90`).
+Option 3 pauses in chat first so you can run `/compact` or switch `/model`.
+On Option 3, the agent leaves Git unchanged, keeps autopilot disarmed, and stops.
+It prints `"Commit approved with autopilot to make finish"` in chat.
+It also prints `"Commit approved"` for standard pause gates without autopilot.
+Plain chat replies (such as `"Commit approved with autopilot to make finish"`) still work directly or after Option 3.
 Makeflow verifies your completed Target 50 `ask_question` choice or Target 50 `USER_INPUT` turn first.
 It then runs `make -f .workflow/state/Makefile arm-autopilot` before `git commit -F .workflow/state/50_commit_msg.txt`.
 
