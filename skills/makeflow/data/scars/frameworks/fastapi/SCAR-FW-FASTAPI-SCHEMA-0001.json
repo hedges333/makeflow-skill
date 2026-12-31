@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-FW-FASTAPI-SCHEMA-0001",
+  "original_id": null,
+  "title": "Mixing Pydantic v1 and Pydantic v2 Model APIs in FastAPI",
+  "category": "SCHEMA",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "PydanticDeprecatedSince20",
+    "TypeError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining Pydantic request/response schemas and validators in FastAPI 0.100+ applications",
+  "wound": "Mixing `class Config: orm_mode = True`, `.dict()`, `.parse_obj()`, or `@validator` with Pydantic v2 breaks OpenAPI schemas, ignores config options, or raises `TypeError`.",
+  "trap": "Developers copy Pydantic v1 syntax or import `pydantic.v1.BaseModel` into a FastAPI Pydantic v2 codebase.",
+  "circuit_breaker": "If a FastAPI Pydantic v2 model defines `orm_mode`, `.dict()`, `.parse_obj()`, or `pydantic.v1`, stop and use v2 APIs.",
+  "reflex": "Use `ConfigDict(from_attributes=True)`, `model_validate()`, `model_dump()`, `@field_validator`, and `@model_validator` consistently across all FastAPI schemas.",
+  "socratic_probe": "Does every FastAPI schema use Pydantic v2 `ConfigDict`, `model_validate`, `model_dump`, and `@field_validator`? If any v1 API appears, will you halt and migrate it?",
+  "keywords": [
+    "fastapi pydantic v2 model_config ConfigDict",
+    "fastapi pydantic v2 model_validate model_dump",
+    "fastapi pydantic from_attributes orm schema",
+    "fastapi field_validator model_validator v2",
+    "fastapi pydantic v2 schema migration",
+    "pydantic v2 BaseModel serialization fastapi",
+    "fastapi openapi schema pydantic v2",
+    "pydantic ConfigDict extra forbid",
+    "fastapi 0.100 pydantic v2 ConfigDict schema",
+    "fastapi replace orm_mode with from_attributes",
+    "fastapi migrate dict parse_obj to model_dump",
+    "fastapi pydantic v2 field_validator model_validator"
+  ],
+  "license": "MIT",
+  "reference_source": "Pydantic v2 Documentation (Models and Configuration)",
+  "reference_url": "https://github.com/pydantic/pydantic/blob/main/docs/concepts/models.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applies_versions": ">=0.100.0"
+}

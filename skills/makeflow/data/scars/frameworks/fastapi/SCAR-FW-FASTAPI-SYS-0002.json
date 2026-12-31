@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-FASTAPI-SYS-0002",
+  "original_id": null,
+  "title": "Omitting `root_path` Behind Path-Prefixed Reverse Proxies",
+  "category": "SYS",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "HTTP_404_NOT_FOUND"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Mounting FastAPI under a URL subpath such as `/api/v1` behind Nginx, Traefik, or an API Gateway",
+  "wound": "Without `root_path`, Swagger UI fetches `/openapi.json` at the domain root instead of `/api/v1/openapi.json`, and `request.url_for()` emits broken unprefixed URLs.",
+  "trap": "Developers strip the `/api/v1` prefix in Nginx or API Gateway without passing `--root-path /api/v1` to Uvicorn or `FastAPI(root_path=...)`.",
+  "circuit_breaker": "If FastAPI serves behind a path-stripping proxy without `root_path`, stop and configure `--root-path`.",
+  "reflex": "Pass `--root-path <prefix>` to Uvicorn or configure `FastAPI(root_path=...)`. OpenAPI servers and `request.url_for()` then include the external subpath.",
+  "socratic_probe": "Does this service run behind a path-stripping reverse proxy requiring `--root-path`? If Swagger UI or `url_for` lacks the external prefix, will you halt and configure `root_path`?",
+  "keywords": [
+    "fastapi behind reverse proxy root_path",
+    "fastapi uvicorn --root-path subpath",
+    "fastapi swagger ui openapi.json subpath",
+    "fastapi nginx path prefix strip",
+    "fastapi traefik api gateway root_path",
+    "fastapi request url_for proxy prefix",
+    "fastapi mounted subpath openapi servers",
+    "uvicorn root_path configuration",
+    "fastapi uvicorn root-path nginx subpath",
+    "fastapi FastAPI root_path openapi servers",
+    "fastapi mounted subpath docs openapi json",
+    "fastapi proxy path prefix url_for"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (Behind a Proxy)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/advanced/behind-a-proxy.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

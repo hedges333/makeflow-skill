@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-FW-FASTAPI-API-0001",
+  "original_id": null,
+  "title": "Using Deprecated `@app.on_event` Hooks Instead of `lifespan`",
+  "category": "API",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "DeprecationWarning",
+    "LifespanConflict"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Initializing or closing database pools, HTTP clients, or ML models on FastAPI startup and shutdown",
+  "wound": "`@app.on_event(\"startup\")` and `@app.on_event(\"shutdown\")` are deprecated since FastAPI 0.93.0. FastAPI silently ignores every `on_event` handler whenever a `lifespan` context manager is attached.",
+  "trap": "Developers split startup and shutdown across separate `@app.on_event` decorators using global variables copied from older tutorials.",
+  "circuit_breaker": "If FastAPI code registers `@app.on_event` or `@router.on_event`, stop and replace it with `lifespan`.",
+  "reflex": "Manage startup and shutdown resources inside one `@asynccontextmanager async def lifespan(app: FastAPI)`. Pass it to `FastAPI(lifespan=lifespan)`.",
+  "socratic_probe": "Does this FastAPI service register deprecated `@app.on_event` hooks that must halt? Are all startup and shutdown resources paired inside one `lifespan` async context manager?",
+  "keywords": [
+    "fastapi lifespan async context manager",
+    "fastapi startup shutdown database pool",
+    "fastapi on_event migration lifespan",
+    "fastapi app initialization cleanup hook",
+    "fastapi asynccontextmanager app state",
+    "fastapi startup resource setup teardown",
+    "starlette lifespan context manager",
+    "fastapi application lifecycle events",
+    "fastapi 0.93 lifespan startup shutdown event",
+    "fastapi replace on_event decorator lifespan",
+    "fastapi asynccontextmanager FastAPI lifespan parameter",
+    "fastapi initialize close db engine lifespan"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (Lifespan Events)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/advanced/lifespan.md",
+  "lifecycle": "automated",
+  "enforced_by": "semgrep:skills/makeflow/data/rules/frameworks/fastapi/SCAR-FW-FASTAPI-API-0001.yaml",
+  "active": 1,
+  "vetted": 1,
+  "applies_versions": ">=0.93.0"
+}

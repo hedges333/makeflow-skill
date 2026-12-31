@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-FASTAPI-DEP-0003",
+  "original_id": null,
+  "title": "Mutable Default Values in `Query`, `Header`, or Class-Based Dependencies",
+  "category": "DEP",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "SharedMutableDefault"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing FastAPI class dependencies (`__call__`) or `Query`/`Header` list parameters",
+  "wound": "Storing request data on `self` inside a singleton callable dependency instance (`Depends(MyChecker())`) mixes one user state into concurrent requests.",
+  "trap": "Developers instantiate a parameterized dependency class once at import time (`checker = RoleChecker(...)`) and mutate `self.current_user` inside `__call__`.",
+  "circuit_breaker": "If a singleton `Depends(obj)` callable mutates `self` attributes during requests, stop and return fresh request-scoped values.",
+  "reflex": "Keep instantiated callable dependencies immutable after `__init__` and return fresh values from `__call__`. Default list query parameters to `None`.",
+  "socratic_probe": "Does any instantiated callable dependency mutate `self` during request handling? If shared state lives on a dependency instance, will you halt and make it immutable?",
+  "keywords": [
+    "fastapi class dependency callable instance",
+    "fastapi parameterized dependency __call__",
+    "fastapi query list parameter default none",
+    "fastapi stateless callable dependency",
+    "fastapi role checker depends instance",
+    "fastapi annotated query default factory",
+    "fastapi reusable dependency class state",
+    "fastapi concurrent request dependency safety",
+    "fastapi immutable dependency class __init__ __call__",
+    "fastapi avoid mutating self in dependency",
+    "fastapi Annotated Query default None list",
+    "fastapi stateless callable dependency class"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (Classes as Dependencies)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/dependencies/classes-as-dependencies.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

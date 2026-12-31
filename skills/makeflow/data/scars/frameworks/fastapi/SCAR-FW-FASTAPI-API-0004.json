@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-FASTAPI-API-0004",
+  "original_id": null,
+  "title": "Trailing Slash `307` Redirects Breaking Reverse Proxies and Strict HTTP Clients",
+  "category": "API",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "HTTP_307_TEMPORARY_REDIRECT"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring `APIRouter` prefixes and `redirect_slashes` behind proxies or API gateways",
+  "wound": "Starlette enables `redirect_slashes=True` by default and emits `307 Temporary Redirect` responses using the internal HTTP scheme. Clients with redirects disabled or strict CORS preflights reject the redirect.",
+  "trap": "Developers mount `APIRouter(prefix=\"/items\")` with `@router.get(\"/\")` while clients call `/items` without a trailing slash.",
+  "circuit_breaker": "If an API endpoint relies on automatic trailing-slash `307` redirects behind a proxy, stop and standardize routes.",
+  "reflex": "Use consistent slash styles like `@router.get(\"\")` on prefixed routers. Disable `redirect_slashes=False` when strict matching is needed.",
+  "socratic_probe": "Do client requests hit your prefixed `APIRouter` routes without triggering automatic `307` redirects? If a route depends on `redirect_slashes`, will you halt and align the path?",
+  "keywords": [
+    "fastapi redirect_slashes 307 redirect",
+    "fastapi apirouter prefix empty path",
+    "fastapi trailing slash convention post",
+    "starlette routing redirect_slashes false",
+    "fastapi reverse proxy http redirect scheme",
+    "fastapi router get empty string path",
+    "fastapi cors preflight trailing slash",
+    "fastapi consistent url path design",
+    "fastapi apirouter empty string route prefix",
+    "fastapi disable redirect_slashes FastAPI app",
+    "fastapi avoid 307 trailing slash redirect",
+    "fastapi proxy https scheme redirect slashes"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Starlette Documentation (Routing)",
+  "reference_url": "https://github.com/Kludex/starlette/blob/main/docs/routing.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

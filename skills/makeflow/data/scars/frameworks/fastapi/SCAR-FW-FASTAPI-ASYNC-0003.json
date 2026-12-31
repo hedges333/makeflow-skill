@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-FASTAPI-ASYNC-0003",
+  "original_id": null,
+  "title": "Synchronous `def` Dependencies Adding Threadpool Hops to `async def` Routes",
+  "category": "ASYNC",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "ThreadpoolContention"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Attaching `Depends()` or `Security()` callables to FastAPI `async def` endpoints",
+  "wound": "FastAPI executes plain `def` dependencies in the AnyIO threadpool even when the endpoint itself is `async def`. Every request pays thread-handoff latency and competes for the 40-thread pool.",
+  "trap": "Developers write quick non-blocking helper dependencies such as header parsers or JWT decoders with `def` instead of `async def`.",
+  "circuit_breaker": "If an `async def` route depends on a fast non-blocking `def` helper, stop and convert it.",
+  "reflex": "Declare non-blocking and async-I/O dependencies as `async def` on async routes. FastAPI then resolves them directly on the event loop.",
+  "socratic_probe": "Are all non-blocking `Depends` callables on this `async def` route declared `async def`? If a helper uses `def`, will you halt and convert it to avoid threadpool hops?",
+  "keywords": [
+    "fastapi async def dependency injection",
+    "fastapi depends callable sync vs async",
+    "fastapi header parser dependency async",
+    "fastapi security dependency threadpool overhead",
+    "fastapi sub dependency async coroutine",
+    "fastapi get_current_user async depends",
+    "fastapi dependency resolution event loop",
+    "fastapi lightweight dependency callable",
+    "fastapi convert sync dependency to async def",
+    "fastapi depends function threadpool dispatch",
+    "fastapi async route dependency latency",
+    "fastapi auth header parsing async dependency"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (Dependencies)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/dependencies/index.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

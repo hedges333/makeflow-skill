@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-FW-FASTAPI-PERF-0001",
+  "original_id": null,
+  "title": "Creating a New `httpx.AsyncClient` Inside Every Request Handler",
+  "category": "PERF",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "PoolTimeout",
+    "TooManyOpenFiles"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Making outbound HTTP API calls from FastAPI endpoints or dependencies using `httpx.AsyncClient`",
+  "wound": "Opening `async with httpx.AsyncClient()` inside each endpoint performs a full TCP and TLS handshake per call and exhausts ephemeral sockets under traffic spikes.",
+  "trap": "Developers copy short single-request HTTPX snippets directly into FastAPI routes instead of sharing one persistent client pool.",
+  "circuit_breaker": "If a FastAPI route instantiates `httpx.AsyncClient()` per request, stop and move it to `lifespan`.",
+  "reflex": "Create one shared `httpx.AsyncClient` with explicit `Timeout` and `Limits` inside `lifespan`. Attach it to `app.state` and close it on shutdown.",
+  "socratic_probe": "Does this FastAPI route create a fresh `httpx.AsyncClient` on every request? If outbound clients lack connection reuse, will you halt and manage one client in `lifespan`?",
+  "keywords": [
+    "fastapi httpx AsyncClient lifespan reuse",
+    "fastapi outbound http client connection pool",
+    "fastapi app state httpx client dependency",
+    "fastapi http client timeout limits",
+    "fastapi external api call async client",
+    "fastapi share httpx client across routes",
+    "fastapi tls keepalive outbound requests",
+    "httpx AsyncClient startup shutdown",
+    "fastapi persistent httpx client app state",
+    "fastapi outbound api pooling lifespan context",
+    "fastapi configure httpx Limits max_connections",
+    "fastapi close httpx AsyncClient on shutdown"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "HTTPX Documentation (Async Support and Client Lifecycle)",
+  "reference_url": "https://github.com/encode/httpx/blob/master/docs/async.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

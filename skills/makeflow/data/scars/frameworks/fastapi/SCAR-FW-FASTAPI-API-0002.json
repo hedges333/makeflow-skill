@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-FASTAPI-API-0002",
+  "original_id": null,
+  "title": "Registering Static Routes After Parameterized Path Routes",
+  "category": "API",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "HTTP_422_UNPROCESSABLE_ENTITY"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining sibling static and dynamic path parameters on a FastAPI app or `APIRouter`",
+  "wound": "FastAPI matches routes strictly in registration order. Declaring `/users/{user_id:int}` before `/users/me` captures `\"me\"` as `user_id` and returns HTTP 422 instead of hitting `/users/me`.",
+  "trap": "Developers append new fixed routes such as `/me` or `/export` at the bottom of a router file below `{item_id}` routes.",
+  "circuit_breaker": "If a fixed path route appears after a parameterized route at the same prefix, stop and reorder it.",
+  "reflex": "Register every fixed static path route before parameterized path routes on the same `APIRouter`. Cover both paths in route tests.",
+  "socratic_probe": "Does any parameterized `{id}` route precede a static sibling path such as `/me`? If ordering shadows a fixed route, will you halt and move static routes first?",
+  "keywords": [
+    "fastapi path parameters route ordering",
+    "fastapi static route users me user_id",
+    "fastapi apirouter path matching precedence",
+    "fastapi route registration order conflict",
+    "fastapi fixed path before path parameter",
+    "starlette router route matching order",
+    "fastapi endpoint path parameter precedence",
+    "fastapi declare static path first",
+    "fastapi route order static before dynamic",
+    "fastapi apirouter get me before user_id",
+    "fastapi path parameter route matching priority",
+    "fastapi order fixed path endpoints first"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (Path Parameters)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/path-params.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

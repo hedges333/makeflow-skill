@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-FASTAPI-SEC-0004",
+  "original_id": null,
+  "title": "Exposing Interactive `/docs`, `/redoc`, and `/openapi.json` Publicly on Private APIs",
+  "category": "SEC",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "OpenAPIExposed"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring `FastAPI(...)` application options for private or internal production services",
+  "wound": "FastAPI enables `/docs`, `/redoc`, and `/openapi.json` automatically on every app, publishing internal route paths, parameter names, and auth schemes to unauthenticated callers.",
+  "trap": "Developers construct `FastAPI()` with default documentation URLs across both development and private production environments.",
+  "circuit_breaker": "If a private production FastAPI service leaves `/docs` and `/openapi.json` publicly open, stop and gate or disable them.",
+  "reflex": "Set `docs_url=None`, `redoc_url=None`, and `openapi_url=None` from environment config on private APIs. Otherwise serve docs strictly behind admin authentication.",
+  "socratic_probe": "Should `/docs`, `/redoc`, and `/openapi.json` be disabled or gated in production for this service? If internal endpoints expose OpenAPI publicly, will you halt and configure docs URLs?",
+  "keywords": [
+    "fastapi disable docs_url redoc_url openapi_url",
+    "fastapi production swagger ui configuration",
+    "fastapi protect openapi json admin auth",
+    "fastapi private api documentation settings",
+    "fastapi conditional docs url environment",
+    "fastapi hide swagger production deployment",
+    "fastapi metadata docs urls config",
+    "fastapi restrict api schema introspection",
+    "fastapi disable swagger docs_url redoc_url",
+    "fastapi turn off openapi_url production",
+    "fastapi protect swagger ui admin dependency",
+    "fastapi private service openapi docs settings"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (Metadata and Docs URLs)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/metadata.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

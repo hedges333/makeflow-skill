@@ -33,6 +33,7 @@ from lib.scars.candidate import (
     validate_socratic_probe,
 )
 from lib.scars.db import query_scars, validate_provenance_fields
+from lib.scars.ontology import is_framework_scar_id
 from lib.scars.spans import _strip_protected_and_inline_code
 import mcp.server as mcp_server
 from tests.scar_contract_helpers import (
@@ -759,7 +760,9 @@ class TestPythonDomainScarsContractAndDiscovery(unittest.TestCase):
     python_rows = [
         row
         for row in fetch_all_scar_rows_readonly(BUNDLED_SCARS_DB, source="makeflow")
-        if "python" in json.loads(row.get("languages") or "[]") and row["active"] == 1
+        if "python" in json.loads(row.get("languages") or "[]")
+        and row["active"] == 1
+        and not is_framework_scar_id(row["id"])
     ]
     self.assertEqual(len(python_rows), 50)
     self.assertIn("SCAR-LANG-PYTHON-SYS-0005", [row["id"] for row in python_rows])

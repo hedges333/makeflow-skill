@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-FW-FASTAPI-ERR-0002",
+  "original_id": null,
+  "title": "Custom Exception Handlers Exposing Internals or Dropping CORS Headers on 500s",
+  "category": "ERR",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "HTTP_500_INTERNAL_SERVER_ERROR",
+    "RequestValidationError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Registering `@app.exception_handler` callbacks for `RequestValidationError`, domain exceptions, or `Exception`",
+  "wound": "Returning `str(exc)` from custom exception handlers exposes SQL statements and file paths. Unhandled exceptions caught by Starlette `ServerErrorMiddleware` bypass `CORSMiddleware` and look like CORS blocks in browsers.",
+  "trap": "Developers return raw exception strings for quick debugging and forget that `CORSMiddleware` runs inside `ServerErrorMiddleware`.",
+  "circuit_breaker": "If an exception handler returns raw `str(exc)` or traceback details to clients, stop and sanitize the payload.",
+  "reflex": "Map domain exceptions to sanitized structured JSON payloads and log full tracebacks server-side. Keep `CORSMiddleware` outermost around app exception handling.",
+  "socratic_probe": "Does any exception handler return raw `str(exc)` or stack traces to API clients? If unhandled 500 responses bypass CORS headers, will you halt and register a sanitized handler?",
+  "keywords": [
+    "fastapi exception_handler validation custom",
+    "fastapi structured json response domain exception",
+    "fastapi cors headers 500 response middleware",
+    "starlette ExceptionMiddleware middleware order",
+    "fastapi sanitize client exception payload",
+    "fastapi override validation exception handler",
+    "fastapi global exception handler logging",
+    "fastapi rfc 7807 problem details",
+    "fastapi custom exception_handler json format",
+    "fastapi preserve cors headers exception handler",
+    "fastapi log traceback server side response",
+    "fastapi register global exception handler app"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (Handling Errors)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/handling-errors.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

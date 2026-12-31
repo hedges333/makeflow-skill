@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-FASTAPI-STATE-0001",
+  "original_id": null,
+  "title": "Uninitialized `request.app.state` Access Without Typed Dependency Accessors",
+  "category": "STATE",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "AttributeError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing and reading shared clients, pools, or caches on `app.state` across FastAPI routes",
+  "wound": "Reading raw `request.app.state.pool` directly inside routes hides missing initialization until runtime `AttributeError` occurs and makes `app.dependency_overrides` unusable in tests.",
+  "trap": "Developers scatter direct `request.app.state.<attr>` lookups across route handlers instead of wrapping them in typed `Depends` getters.",
+  "circuit_breaker": "If route handlers access raw `request.app.state` attributes directly instead of typed dependencies, stop and add an accessor.",
+  "reflex": "Initialize shared resources in `lifespan`. Wrap `request.app.state` access behind typed `Depends` getters and override those getters cleanly in tests.",
+  "socratic_probe": "Are all `request.app.state` resources initialized in `lifespan` and injected via typed `Depends` getters? If routes read raw `app.state` directly, will you halt and add an accessor?",
+  "keywords": [
+    "fastapi app state typed dependency getter",
+    "starlette lifespan state dictionary yield",
+    "fastapi request app state pool injection",
+    "fastapi dependency_overrides app state testing",
+    "fastapi store shared client app state",
+    "fastapi lifespan yield state dictionary",
+    "fastapi typed state accessor dependency",
+    "starlette application state management",
+    "fastapi wrap request app state dependency",
+    "fastapi typed Depends accessor app state",
+    "fastapi initialize app state in lifespan",
+    "fastapi override app state dependency tests"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Starlette Documentation (Lifespan and State)",
+  "reference_url": "https://github.com/Kludex/starlette/blob/main/docs/lifespan.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

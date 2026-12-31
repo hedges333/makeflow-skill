@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-FASTAPI-WIRE-0001",
+  "original_id": null,
+  "title": "Unhandled `WebSocketDisconnect` and Missing Connection Cleanup in `finally`",
+  "category": "WIRE",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "WebSocketDisconnect"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Managing live WebSocket connections and broadcast registries in FastAPI endpoints",
+  "wound": "Leaving `WebSocketDisconnect` uncaught or skipping registry removal in `finally` retains dead sockets in memory and aborts subsequent broadcasts to healthy clients.",
+  "trap": "Developers loop `while True: await websocket.receive_text()` and remove the socket only inside a narrow `except WebSocketDisconnect` branch.",
+  "circuit_breaker": "If a FastAPI WebSocket endpoint registers active connections without `finally` cleanup, stop and add deterministic teardown.",
+  "reflex": "Wrap WebSocket loops in `try`, `except WebSocketDisconnect`, and `finally`. Remove the socket from the connection manager and close cleanly on every exit.",
+  "socratic_probe": "Does this WebSocket handler remove the connection inside `finally` across both normal disconnects and exceptions? If dead sockets can remain registered, will you halt and add `finally` cleanup?",
+  "keywords": [
+    "fastapi websocket connection manager cleanup",
+    "fastapi WebSocketDisconnect receive_text loop",
+    "fastapi websocket broadcast active connections",
+    "starlette websocket disconnect lifecycle",
+    "fastapi websocket endpoint try finally",
+    "fastapi realtime websocket room teardown",
+    "fastapi websocket authentication accept close",
+    "fastapi handle client disconnect websocket",
+    "fastapi websocket try except finally disconnect",
+    "fastapi remove closed websocket manager list",
+    "fastapi clean websocket connection registry",
+    "starlette websocket receive loop teardown"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (WebSockets)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/advanced/websockets.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-FASTAPI-NET-0001",
+  "original_id": null,
+  "title": "Using In-Process `BackgroundTasks` for Durable or Retriable Workloads",
+  "category": "NET",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "TaskDroppedOnShutdown"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Scheduling asynchronous post-response work such as billing webhooks, emails, or heavy ETL in FastAPI",
+  "wound": "`BackgroundTasks` execute in the same ASGI worker process with zero persistence, retries, or dead-letter tracking. Container restarts or worker OOMs drop queued jobs silently.",
+  "trap": "Developers schedule billing, report generation, or multi-minute jobs with `BackgroundTasks` instead of a durable task queue.",
+  "circuit_breaker": "If a route uses `BackgroundTasks` for durable, retriable, or heavy CPU work, stop and move it to a queue.",
+  "reflex": "Reserve `BackgroundTasks` for fast, best-effort post-response notifications. Dispatch durable, retriable, or heavy jobs to Celery, Arq, or Dramatiq.",
+  "socratic_probe": "Can this post-response job tolerate silent loss during a pod restart? If durability or retries are required, will you halt and use a persistent worker queue?",
+  "keywords": [
+    "fastapi BackgroundTasks durable job queue",
+    "fastapi celery arq dramatiq vs BackgroundTasks",
+    "fastapi post response async notification",
+    "fastapi reliable background processing worker",
+    "fastapi webhook delivery retry queue",
+    "fastapi heavy computation task queue",
+    "starlette BackgroundTasks process restart",
+    "fastapi background job persistence",
+    "fastapi choose celery arq vs BackgroundTasks",
+    "fastapi durable background job queue architecture",
+    "fastapi persistent worker queue retry webhook",
+    "fastapi lightweight post response BackgroundTasks"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (Background Tasks)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/background-tasks.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

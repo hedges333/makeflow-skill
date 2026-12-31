@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-FW-FASTAPI-AUTH-0001",
+  "original_id": null,
+  "title": "Verifying JWT Tokens Without Pinning Allowed `algorithms` and Standard Claims",
+  "category": "AUTH",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "InvalidTokenError",
+    "ExpiredSignatureError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing OAuth2 bearer JWT verification inside FastAPI `Depends` or `Security` dependencies",
+  "wound": "Decoding JWTs without pinning explicit `algorithms` or verifying `exp`, `iss`, and `aud` enables algorithm-confusion forging and cross-service token replay.",
+  "trap": "Developers read the `alg` claim from the untrusted token header or omit `audience` and `issuer` verification during `jwt.decode()`.",
+  "circuit_breaker": "If a FastAPI auth dependency decodes JWTs without pinned `algorithms` and `exp`/`iss`/`aud` checks, stop and harden verification.",
+  "reflex": "Pass an explicit static `algorithms=[...]` allowlist plus required `exp`, `iss`, and `aud` options to `jwt.decode()`. Return HTTP 401 with `WWW-Authenticate: Bearer`.",
+  "socratic_probe": "Does JWT verification pin a static `algorithms` allowlist and enforce `exp`, `iss`, and `aud` claims? If any claim or algorithm pin is missing, will you halt and add it?",
+  "keywords": [
+    "fastapi oauth2 bearer jwt decode algorithms",
+    "fastapi security get_current_user token validation",
+    "fastapi jwt audience issuer expiration verification",
+    "fastapi pyjwt oauth2passwordbearer dependency",
+    "fastapi http 401 www-authenticate bearer",
+    "fastapi token authentication dependency",
+    "fastapi verify jwt signature claims",
+    "fastapi bearer auth security scheme",
+    "fastapi pyjwt decode pinned algorithms list",
+    "fastapi verify jwt exp iss aud claims",
+    "fastapi oauth2 bearer token dependency auth",
+    "fastapi return 401 WWW-Authenticate Bearer"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (OAuth2 with Password and Bearer JWT)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/security/oauth2-jwt.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

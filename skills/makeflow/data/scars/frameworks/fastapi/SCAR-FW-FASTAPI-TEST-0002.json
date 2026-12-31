@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-FW-FASTAPI-TEST-0002",
+  "original_id": null,
+  "title": "Mutating `app.dependency_overrides` Without Guaranteed Teardown Cleanup",
+  "category": "TEST",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "CrossTestStateLeak"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Overriding FastAPI auth, settings, or database dependencies via `app.dependency_overrides` in test suites",
+  "wound": "Mutating `app.dependency_overrides[dep] = fake` without clearing in `finally` leaves mocked auth or DB stubs active for later tests. That causes false passes or order-dependent test issues.",
+  "trap": "Developers assign `app.dependency_overrides[...]` at the start of a test function and clear it only at the end or not at all.",
+  "circuit_breaker": "If a test mutates `app.dependency_overrides` without `try`/`finally` or fixture teardown cleanup, stop and isolate it.",
+  "reflex": "Construct fresh apps via `create_app()` per test. Otherwise manage `app.dependency_overrides` in a `yield` fixture calling `clear()` inside `finally`.",
+  "socratic_probe": "Does every test modifying `app.dependency_overrides` restore overrides inside `finally` or use a fresh `create_app()`? If overrides can persist across tests, will you halt and isolate teardown?",
+  "keywords": [
+    "fastapi app dependency_overrides clear teardown",
+    "fastapi pytest fixture override auth dependency",
+    "fastapi test database dependency override",
+    "fastapi create_app isolated test fixture",
+    "fastapi dependency injection mock testing",
+    "fastapi restore dependency_overrides finally",
+    "fastapi testing dependencies override cleanup",
+    "fastapi parallel safe pytest overrides",
+    "fastapi clear app dependency_overrides finally",
+    "fastapi yield pytest fixture dependency override",
+    "fastapi isolated create_app test dependency mock",
+    "fastapi restore dependency_overrides test cleanup"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (Testing Dependencies with Overrides)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/advanced/testing-dependencies.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

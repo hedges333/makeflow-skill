@@ -1,0 +1,28 @@
+rules:
+  - id: SCAR-FW-FASTAPI-API-0001
+    languages: [python]
+    severity: ERROR
+    message: "SCAR-FW-FASTAPI-API-0001: Replace deprecated @app.on_event('startup'|'shutdown') hooks with a lifespan async context manager passed to FastAPI(lifespan=lifespan)."
+    pattern-either:
+      - pattern: |
+          @$APP.on_event("startup")
+          def $FN(...):
+            ...
+      - pattern: |
+          @$APP.on_event("shutdown")
+          def $FN(...):
+            ...
+      - pattern: |
+          @$APP.on_event("startup")
+          async def $FN(...):
+            ...
+      - pattern: |
+          @$APP.on_event("shutdown")
+          async def $FN(...):
+            ...
+    metadata:
+      scar_id: SCAR-FW-FASTAPI-API-0001
+      license: MIT
+      author: makeflow
+      category: API
+      framework: fastapi

@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-FASTAPI-DATA-0002",
+  "original_id": null,
+  "title": "Using `model_dump()` Without `exclude_unset=True` on `PATCH` Partial Updates",
+  "category": "DATA",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "PartialUpdateOverwrite"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing `PATCH` partial-update endpoints with optional Pydantic v2 fields in FastAPI",
+  "wound": "Calling `payload.model_dump()` on a `PATCH` model includes every omitted field with its default `None` value, silently wiping existing database columns on partial updates.",
+  "trap": "Developers iterate over `payload.model_dump().items()` when applying partial updates to a stored entity.",
+  "circuit_breaker": "If a `PATCH` endpoint applies `model_dump()` without `exclude_unset=True`, stop and add `exclude_unset=True`.",
+  "reflex": "Extract partial update payloads with `payload.model_dump(exclude_unset=True)`. Only fields explicitly sent by the client then update stored records.",
+  "socratic_probe": "Does this `PATCH` handler call `model_dump(exclude_unset=True)` before updating stored fields? If omitted defaults would overwrite columns, will you halt and pass `exclude_unset=True`?",
+  "keywords": [
+    "fastapi patch endpoint partial update",
+    "fastapi pydantic model_dump exclude_unset",
+    "fastapi update optional fields patch",
+    "pydantic v2 exclude_unset partial schema",
+    "fastapi body updates patch route",
+    "fastapi preserve omitted fields update",
+    "fastapi model_copy update partial",
+    "fastapi put vs patch pydantic",
+    "fastapi patch route model_dump exclude_unset",
+    "fastapi optional fields partial update schema",
+    "fastapi apply partial pydantic update sqlalchemy",
+    "fastapi preserve unset attributes patch endpoint"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (Body - Updates)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/body-updates.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

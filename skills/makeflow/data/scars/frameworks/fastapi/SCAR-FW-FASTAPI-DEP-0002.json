@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-FASTAPI-DEP-0002",
+  "original_id": null,
+  "title": "Unexpected Per-Request Caching With Default `Depends(use_cache=True)`",
+  "category": "DEP",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "StaleDependencyInstance"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Invoking the same dependency callable multiple times inside one request tree for distinct values or fresh transactions",
+  "wound": "FastAPI caches identical dependency callables once per request by default (`use_cache=True`). Two sub-dependencies expecting separate tokens, timestamps, or isolated unit-of-work objects silently share one instance.",
+  "trap": "Developers assume calling `Depends(get_fresh_token)` twice inside one request graph executes the provider twice.",
+  "circuit_breaker": "If a dependency must generate a fresh value per injection site in one request, stop and set `use_cache=False`.",
+  "reflex": "Keep default caching for shared request contexts like DB sessions. Pass `Depends(provider, use_cache=False)` whenever each call site requires a distinct instance.",
+  "socratic_probe": "Does this request graph expect fresh instances from the same dependency callable? If caching reuses one instance unexpectedly, will you halt and set `use_cache=False`?",
+  "keywords": [
+    "fastapi depends use_cache false",
+    "fastapi sub dependencies request caching",
+    "fastapi same dependency called twice request",
+    "fastapi per request dependency memoization",
+    "fastapi fresh dependency instance per call",
+    "fastapi dependency graph cache behavior",
+    "fastapi nested depends reuse instance",
+    "fastapi disable dependency cache",
+    "fastapi Depends use_cache False fresh instance",
+    "fastapi request scoped dependency caching control",
+    "fastapi disable per request dependency cache",
+    "fastapi multiple dependency invocations single request"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (Sub-dependencies)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/dependencies/sub-dependencies.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

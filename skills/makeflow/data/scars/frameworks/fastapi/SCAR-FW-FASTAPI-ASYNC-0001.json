@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-FW-FASTAPI-ASYNC-0001",
+  "original_id": null,
+  "title": "Blocking I/O or Sync Database Drivers Inside `async def` Endpoints",
+  "category": "ASYNC",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "EventLoopBlocked",
+    "TimeoutError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing FastAPI `async def` path operations, dependencies, or middleware performing network, disk, or database I/O",
+  "wound": "Calling synchronous `requests`, blocking ORM queries, or `time.sleep` inside an `async def` endpoint freezes the single ASGI event loop. Concurrent requests stall completely until the blocking call returns.",
+  "trap": "Developers mark every endpoint `async def` for consistency while calling synchronous libraries or database drivers inside the handler.",
+  "circuit_breaker": "If an `async def` FastAPI handler calls blocking I/O or a sync DB driver, stop and refactor.",
+  "reflex": "Use async clients and drivers inside `async def` routes. Offload rare blocking calls with `asyncio.to_thread()`, or declare sync routes using `def`.",
+  "socratic_probe": "Does this `async def` FastAPI handler call any blocking network, file, or database client? If blocking I/O runs on the event loop, will you halt and switch to async drivers or `def`?",
+  "keywords": [
+    "fastapi async def endpoint database query",
+    "fastapi httpx async client route handler",
+    "fastapi def vs async def concurrency",
+    "fastapi anyio event loop handler",
+    "fastapi asyncio to_thread blocking call",
+    "fastapi sqlalchemy async session route",
+    "fastapi asgi coroutine path operation",
+    "fastapi non blocking io endpoint",
+    "fastapi async route synchronous library call",
+    "fastapi starlette event loop responsiveness",
+    "fastapi migrate requests to httpx AsyncClient",
+    "fastapi python async def io best practice"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (Concurrency and async / await)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/async.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
