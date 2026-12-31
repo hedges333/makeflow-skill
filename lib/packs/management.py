@@ -39,6 +39,8 @@ from lib.guards.semgrep_rules import (
 from lib.packs.discovery import (
     TICKET_PACKS_FILENAME,
     DiscoveredPack,
+    _discovery_roots,
+    _resolve_pack_by_id,
     discover_installed_packs,
     load_ticket_packs,
 )
@@ -66,8 +68,17 @@ from lib.packs.tool_guards import validate_pack_tool_guard_scar_linkage
 from lib.reference_manuals import POLYGLOT_GUIDE_BY_LANGUAGE
 from lib.scars.builder import (
     ScarBuildResult,
+    atomic_write_json,
     build_scars_db,
+    format_canonical_scar_json,
     load_scar_json_files,
+    validate_scar_json_record,
+)
+from lib.scars.schema import (
+    LIFECYCLE_AUTOMATED,
+    normalize_enforced_by,
+    normalize_lifecycle,
+    validate_lifecycle_enforcement,
 )
 
 VALID_ACTIVATION_SCOPES: Tuple[str, ...] = ("project", "global", "ticket")
@@ -1394,5 +1405,380 @@ def format_coverage_matrix(coverage: Mapping[str, Any]) -> str:
     lines.append(
         "  ".join(row[idx].ljust(widths[idx]) for idx in range(len(headers)))
     )
+  return "\n".join(lines) + "\n"
+
+
+def resolve_pack_directory(
+    pack_ref: str,
+    *,
+    workspace_dir: Optional[str] = None,
+    agent: Optional[str] = None,
+    home_dir: Optional[str] = None,
+    plugin_root: Optional[str] = None,
+    context: Optional[PathContext] = None,
+) -> Tuple[PackManifest, str]:
+  """Resolves a Scar Pack ID or filesystem directory to a validated manifest and path.
+
+  Accepts either an explicit pack directory path containing ``pack.json`` or a
+  canonical lowercase pack ID discovered across ``.workflow/packs/``,
+  ``{agent_data}/packs/``, ``{plugin_root}/packs/``, and configured
+  ``packs.paths`` entries.
+
+  Args:
+    pack_ref: Canonical pack ID slug or path to a Scar Pack root directory.
+    workspace_dir: Optional project repository root directory.
+    agent: Optional active agent override.
+    home_dir: Optional home directory override for hermetic testing.
+    plugin_root: Optional Makeflow plugin root override.
+    context: Optional bundled ``PathContext`` overriding legacy path kwargs.
+
+  Returns:
+    Tuple of ``(PackManifest, resolved_pack_dir)``.
+
+  Raises:
+    PackValidationError: If ``pack_ref`` is blank, invalid, or cannot be found.
+  """
+  if not isinstance(pack_ref, str) or not pack_ref.strip():
+    raise PackValidationError(
+        "Scar Pack reference must be a non-empty pack ID or directory path."
+    )
+  if "\x00" in pack_ref or "\n" in pack_ref or "\r" in pack_ref:
+    raise PackValidationError(
+        "Scar Pack reference must be a single line without control characters."
+    )
+  cleaned = pack_ref.strip()
+  ctx = resolve_path_context(
+      context,
+      workspace_dir=workspace_dir,
+      agent=agent,
+      home_dir=home_dir,
+      plugin_root=plugin_root,
+  )
+
+  # Direct filesystem directory containing pack.json takes precedence when it exists.
+  expanded_direct = expand_pack_path(cleaned, context=ctx)
+  if expanded_direct:
+    direct_path = Path(expanded_direct)
+    if direct_path.is_dir() and (direct_path / PACK_MANIFEST_FILENAME).is_file():
+      manifest = load_pack_manifest(direct_path)
+      return manifest, str(direct_path.resolve())
+
+  if os.path.sep in cleaned or (os.path.altsep and os.path.altsep in cleaned):
+    raise PackValidationError(
+        f"Scar Pack directory '{cleaned}' does not exist or lacks '{PACK_MANIFEST_FILENAME}'."
+    )
+
+  roots = _discovery_roots(ctx)
+  try:
+    manifest, resolved_dir, _ = _resolve_pack_by_id(cleaned, roots)
+    return manifest, resolved_dir
+  except PackValidationError:
+    pass
+
+  # Fallback: search configured packs.paths across project/global configs.
+  cfg = WorkflowConfigLoader(context=ctx).resolve_workflow_config()
+  raw_paths = (cfg.get("packs") or {}).get("paths") or []
+  for raw_p in raw_paths:
+    if not isinstance(raw_p, str) or not raw_p.strip():
+      continue
+    expanded = expand_pack_path(raw_p, context=ctx)
+    if not expanded:
+      continue
+    cand = Path(expanded)
+    if not cand.is_dir() or not (cand / PACK_MANIFEST_FILENAME).is_file():
+      continue
+    try:
+      manifest = load_pack_manifest(cand)
+    except PackValidationError:
+      continue
+    if manifest.id == cleaned:
+      return manifest, str(cand.resolve())
+
+  searched = ", ".join(str(r) for _, r in roots)
+  raise PackValidationError(
+      f"Unknown Scar Pack '{cleaned}': not found in discovery roots ({searched}) "
+      "or configured packs.paths."
+  )
+
+
+def automate_pack_scar(
+    pack_dir: Union[str, os.PathLike],
+    scar_id: str,
+    enforced_by: str,
+    *,
+    lifecycle: str = LIFECYCLE_AUTOMATED,
+) -> Dict[str, Any]:
+  """Graduates one Scar Pack scar by editing source JSON and running ``build_pack_scars()``.
+
+  Updates ``<pack_dir>/scars/<SCAR-ID>.json`` atomically and recompiles
+  ``<pack_dir>/scars_registry.db`` without mutating SQLite directly. Rolls back
+  the source JSON file atomically if compilation fails.
+
+  Args:
+    pack_dir: Path to the Scar Pack root directory.
+    scar_id: Canonical pack scar identifier to graduate.
+    enforced_by: Deterministic enforcement reference (for example
+      ``semgrep:rules/<lang>/<id>.yaml``, ``gate:<gate-id>``, or
+      ``tool-guard:<pack-id>:<rule-id>``).
+    lifecycle: Target enforced lifecycle (``automated`` or ``hybrid``).
+
+  Returns:
+    Dictionary summarizing the updated JSON path, compiled database path,
+    pack ID, lifecycle, ``enforcedBy``, total scars, and ``dbSizeBytes``.
+
+  Raises:
+    PackValidationError: If the pack, scar ID, lifecycle, or rebuild fails.
+  """
+  raw_dir = os.fspath(pack_dir)
+  if not isinstance(raw_dir, str) or not raw_dir.strip():
+    raise PackValidationError("Pack directory must be a non-empty path.")
+  root = Path(os.path.abspath(os.path.expanduser(raw_dir.strip())))
+  manifest = load_pack_manifest(root)
+
+  if not isinstance(scar_id, str) or not scar_id.strip():
+    raise PackValidationError("Scar ID must be a non-empty string.")
+  norm_id = scar_id.strip().upper()
+  norm_lifecycle = normalize_lifecycle(lifecycle)
+  enf_errors = validate_lifecycle_enforcement(
+      norm_lifecycle, enforced_by, scar_id=norm_id
+  )
+  if enf_errors:
+    raise PackValidationError("; ".join(enf_errors))
+  norm_enforced = normalize_enforced_by(enforced_by)
+
+  scars_dir = root / PACK_SCARS_DIRNAME
+  if not scars_dir.is_dir():
+    raise PackValidationError(
+        f"Scar Pack '{manifest.id}' has no '{PACK_SCARS_DIRNAME}/' directory at '{scars_dir}'."
+    )
+  loaded, load_errs = load_scar_json_files(str(scars_dir), pack_mode=True)
+  if load_errs:
+    raise PackValidationError("; ".join(load_errs))
+
+  matched_rel: Optional[str] = None
+  matched_rec: Optional[Dict[str, Any]] = None
+  for rel_path, rec in loaded:
+    if str(rec.get("id") or "").strip().upper() == norm_id:
+      matched_rel = rel_path
+      matched_rec = dict(rec)
+      break
+  if matched_rel is None or matched_rec is None:
+    raise PackValidationError(
+        f"Scar '{norm_id}' not found in pack '{manifest.id}' under '{scars_dir}'."
+    )
+
+  scar_json_abs = os.path.abspath(os.path.join(str(scars_dir), matched_rel))
+  updated = dict(matched_rec)
+  updated["lifecycle"] = norm_lifecycle
+  updated["enforced_by"] = norm_enforced
+  updated["vetted"] = 1
+  canonical = format_canonical_scar_json(updated)
+  val_errs = validate_scar_json_record(
+      canonical, file_path=matched_rel, pack_mode=True
+  )
+  if val_errs:
+    raise PackValidationError("; ".join(val_errs))
+
+  with open(scar_json_abs, "rb") as orig_fh:
+    orig_bytes = orig_fh.read()
+
+  try:
+    atomic_write_json(scar_json_abs, canonical)
+    build_res = build_pack_scars(root)
+  except Exception:
+    try:
+      atomic_write_text(
+          scar_json_abs,
+          orig_bytes.decode("utf-8"),
+          prefix=".tmp_pack_scar_rb_",
+          suffix=".json",
+      )
+    except OSError:
+      pass
+    raise
+
+  return {
+      "id": canonical["id"],
+      "packId": manifest.id,
+      "packDir": str(root),
+      "scarJsonPath": scar_json_abs,
+      "dbPath": build_res["dbPath"],
+      "lifecycle": norm_lifecycle,
+      "enforcedBy": norm_enforced,
+      "totalScars": build_res["totalScars"],
+      "dbSizeBytes": build_res["dbSizeBytes"],
+  }
+
+
+def evaluate_pack_automation_candidates(
+    pack_dir: Union[str, os.PathLike],
+    *,
+    threshold: Optional[int] = None,
+    min_cited: int = 0,
+    sort_by: str = "exposed",
+    telemetry_db: Optional[str] = None,
+    workspace_dir: Optional[str] = None,
+    agent: Optional[str] = None,
+    home_dir: Optional[str] = None,
+    plugin_root: Optional[str] = None,
+    context: Optional[PathContext] = None,
+) -> Dict[str, Any]:
+  """Ranks non-enforced active scars inside one Scar Pack against ``scar_telemetry.db``.
+
+  Joins cumulative exposure, citation, trigger, and soak telemetry from
+  ``scar_telemetry.db`` strictly against the scar IDs compiled in
+  ``<pack_dir>/scars_registry.db`` read-only.
+
+  Args:
+    pack_dir: Path to the Scar Pack root directory.
+    threshold: Optional positive integer exposure threshold override.
+    min_cited: Non-negative minimum ``N_cited`` filter (default ``0``).
+    sort_by: Ranking sort key (``exposed``, ``cited``, or ``regressions``).
+    telemetry_db: Optional explicit ``scar_telemetry.db`` file path.
+    workspace_dir: Optional repository root directory for config defaults.
+    agent: Optional active agent override.
+    home_dir: Optional home directory override for hermetic testing.
+    plugin_root: Optional Makeflow plugin root override.
+    context: Optional bundled ``PathContext`` overriding legacy path kwargs.
+
+  Returns:
+    Dictionary containing pack metadata, telemetry path, and
+    ``AutomationEvaluationReport.to_dict()`` fields.
+
+  Raises:
+    PackValidationError: If ``pack_dir`` is invalid or lacks a compiled
+      ``scars_registry.db``.
+    ValueError: If ``threshold``, ``min_cited``, or ``sort_by`` is invalid.
+  """
+  from lib.scars.automation import (
+      SessionAutomationEvaluator,
+      resolve_automation_exposure_threshold,
+  )
+  from lib.scars.sanitizer import _read_pack_db_scar_ids_readonly
+  from lib.scars.telemetry import ScarTelemetryStore, resolve_telemetry_db_path
+
+  raw_dir = os.fspath(pack_dir)
+  if not isinstance(raw_dir, str) or not raw_dir.strip():
+    raise PackValidationError("Pack directory must be a non-empty path.")
+  root = Path(os.path.abspath(os.path.expanduser(raw_dir.strip())))
+  manifest = load_pack_manifest(root)
+
+  db_path = root / PACK_SCARS_DB_FILENAME
+  if not db_path.is_file():
+    raise PackValidationError(
+        f"Compiled pack database not found at '{db_path}'. "
+        f"Run 'python3 scripts/scar_pack.py build {root}' first."
+    )
+
+  ctx = resolve_path_context(
+      context,
+      workspace_dir=workspace_dir,
+      agent=agent,
+      home_dir=home_dir,
+      plugin_root=plugin_root,
+  )
+  cfg = WorkflowConfigLoader(context=ctx).resolve_workflow_config()
+  eff_threshold = resolve_automation_exposure_threshold(cfg, override=threshold)
+  telemetry_path = resolve_telemetry_db_path(
+      telemetry_db=telemetry_db,
+      agent=ctx.agent,
+      home_dir=ctx.home_dir,
+  )
+  pack_scar_ids = sorted(_read_pack_db_scar_ids_readonly(str(db_path)))
+  telemetry_metrics = (
+      ScarTelemetryStore(
+          telemetry_path, plugin_root=ctx.plugin_root
+      ).get_scar_exposure_metrics(scar_ids=pack_scar_ids, tier="all")
+      if pack_scar_ids
+      else {}
+  )
+  evaluator = SessionAutomationEvaluator(
+      threshold=eff_threshold,
+      db_paths=[str(db_path)],
+      pack_databases=[str(db_path)],
+      plugin_root=ctx.plugin_root,
+      telemetry_metrics=telemetry_metrics,
+  )
+  report = evaluator.evaluate_global(
+      tier="all",
+      min_cited=min_cited,
+      sort_by=sort_by,
+  )
+  payload = report.to_dict()
+  payload.update({
+      "packId": manifest.id,
+      "packName": manifest.name,
+      "packDir": str(root),
+      "packDbPath": str(db_path),
+      "telemetryDbPath": telemetry_path,
+      "totalPackScars": len(pack_scar_ids),
+      "minCited": min_cited,
+      "sortBy": sort_by,
+  })
+  return payload
+
+
+def format_pack_automation_candidates(result: Mapping[str, Any]) -> str:
+  """Formats an ``evaluate_pack_automation_candidates()`` payload as plain text.
+
+  Args:
+    result: Dictionary returned by ``evaluate_pack_automation_candidates()``.
+
+  Returns:
+    Human-readable multi-line plain-text summary of ranked pack candidates.
+  """
+  pack_id = str(result.get("packId") or "")
+  pack_dir = str(result.get("packDir") or "")
+  telemetry_db = str(result.get("telemetryDbPath") or "")
+  threshold = int(result.get("automationExposureThreshold") or 3)
+  min_cited = int(result.get("minCited") or 0)
+  sort_by = str(result.get("sortBy") or "exposed")
+  candidates = list(result.get("automationCandidates") or [])
+
+  lines: List[str] = [
+      (
+          f"Pack Automation Candidates for '{pack_id}' "
+          f"({len(candidates)} matched; threshold={threshold}, "
+          f"min_cited={min_cited}, sort={sort_by})"
+      ),
+      f"Pack Dir: {pack_dir}",
+  ]
+  if telemetry_db:
+    lines.append(f"Telemetry DB: {telemetry_db}")
+  lines.append(
+      f"Inspected={result.get('automationInspectedCount', 0)}, "
+      f"excluded_enforced={result.get('automationExcludedEnforcedCount', 0)}, "
+      f"excluded_unresolved={result.get('automationExcludedUnresolvedCount', 0)}, "
+      f"below_threshold={result.get('automationBelowThresholdCount', 0)}"
+  )
+  if not candidates:
+    lines.append(
+        f"No non-enforced scars in pack '{pack_id}' matched the current filters."
+    )
+    return "\n".join(lines) + "\n"
+
+  for idx, cand in enumerate(candidates, start=1):
+    mechs = ", ".join(
+        f"{opt['mechanism']} ({opt['label']}: {opt['targetHint']})"
+        for opt in (cand.get("candidateMechanisms") or [])
+    )
+    soak_str = (
+        f"healthy={cand.get('soakHealthy', 0)}, "
+        f"hotfix={cand.get('soakHotfix', 0)}, "
+        f"rollback={cand.get('soakRollback', 0)}, "
+        f"pending={cand.get('soakPending', 0)}"
+    )
+    lines.append(
+        f"{idx}. {cand['scarId']} [{cand['sourceTier']}] {cand['title']}"
+    )
+    lines.append(
+        f"   Metrics: N_exposed={cand.get('nExposed', 0)}, "
+        f"N_cited={cand.get('nCited', 0)}, "
+        f"N_triggered={cand.get('nTriggered', 0)}, "
+        f"soak=({soak_str}), "
+        f"axis1Regressions={cand.get('axis1Regressions', 0)}"
+    )
+    lines.append(f"   Mechanisms: {mechs}")
+    lines.append(f"   Next step: {cand.get('recommendedAction', '')}")
   return "\n".join(lines) + "\n"
 

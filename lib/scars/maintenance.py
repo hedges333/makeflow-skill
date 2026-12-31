@@ -399,6 +399,19 @@ def _parse_positive_limit(value: str) -> int:
   return parsed
 
 
+def _require_non_blank_optional_str(
+    value: Optional[str], flag_name: str
+) -> Optional[str]:
+  """Rejects explicit empty, whitespace-only, or null-byte CLI flag values (SCAR-API-0011)."""
+  if value is None:
+    return None
+  if not isinstance(value, str) or not value.strip() or "\x00" in value:
+    raise ValueError(
+        f"CLI option '{flag_name}' must not be blank when explicitly provided."
+    )
+  return value.strip()
+
+
 def _parse_non_negative_int(value: str) -> int:
   """Validate a non-negative integer CLI count argument."""
   try:
@@ -1109,6 +1122,15 @@ class MaintainScarsScript(BaseScript):
         help="Optional per-run prose cost C for D < N * C evaluation.",
     )
     auto_p.add_argument(
+        "--pack",
+        default=None,
+        help="Optional Scar Pack ID or directory path (edits pack scar JSON and rebuilds SQLite).",
+    )
+    auto_p.add_argument("--workspace", default=None, help="Optional repository root for pack resolution.")
+    auto_p.add_argument("--agent", default=None, help="Optional active agent override.")
+    auto_p.add_argument("--home", default=None, help="Optional home directory override.")
+    auto_p.add_argument("--plugin-root", default=None, help="Optional Makeflow plugin root override.")
+    auto_p.add_argument(
         "--no-vacuum",
         action="store_true",
         default=False,
@@ -1209,6 +1231,7 @@ class MaintainScarsScript(BaseScript):
         help="Output format: text (default) or json.",
     )
     ac_p.add_argument("--telemetry-db", default=None, help="Optional explicit scar_telemetry.db path.")
+    ac_p.add_argument("--pack", default=None, help="Optional Scar Pack ID or directory path filter.")
     ac_p.add_argument("--db-path", default=None, help="Optional explicit bundled scars_registry.db path.")
     ac_p.add_argument("--workspace", default=None, help="Optional repository root for project scar discovery.")
     ac_p.add_argument("--agent", default=None, help="Optional active agent override.")
@@ -1339,6 +1362,7 @@ class MaintainScarsScript(BaseScript):
     self.agent = getattr(parsed, "agent", None)
     self.home_dir = getattr(parsed, "home", None)
     self.plugin_root = getattr(parsed, "plugin_root", None)
+    self.pack_ref = getattr(parsed, "pack", None)
     if self.command == "deferred-regrets":
       self.deferred_ticket = getattr(parsed, "ticket", None)
       self.deferred_output_format = str(getattr(parsed, "output_format", "text"))
@@ -1637,6 +1661,80 @@ class MaintainScarsScript(BaseScript):
     self.stdout.write(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
     return 0
 
+  def _handle_pack_automate(self) -> int:
+    """Graduate one Scar Pack scar via source JSON edit and ``build_pack_scars()``."""
+    from lib.packs.management import (
+        automate_pack_scar,
+        resolve_pack_directory,
+    )
+    from lib.packs.manifest import PackValidationError
+
+    try:
+      clean_pack = _require_non_blank_optional_str(self.pack_ref, "--pack")
+      clean_ws = _require_non_blank_optional_str(self.workspace_dir, "--workspace")
+      clean_agent = _require_non_blank_optional_str(self.agent, "--agent")
+      clean_home = _require_non_blank_optional_str(self.home_dir, "--home")
+      clean_plugin = _require_non_blank_optional_str(self.plugin_root, "--plugin-root")
+    except ValueError as exc:
+      self.stderr.write(f"Error: {exc}\n")
+      return 1
+    if not clean_pack:
+      self.stderr.write("Error: --pack must be a non-empty pack ID or directory path.\n")
+      return 1
+    scar_id = str(self.automate_scar_id or "").strip()
+    metrics = (self.d_cost, self.n_runs, self.c_cost)
+    assessment = None
+    if any(m is not None for m in metrics):
+      if any(m is None for m in metrics):
+        self.stderr.write(
+            "Error: Provide all three --d-cost, --n-runs, and --c-cost flags together.\n"
+        )
+        return 1
+      try:
+        assessment = evaluate_automation_crossover(
+            self.d_cost, self.n_runs, self.c_cost
+        ).to_dict()
+      except ValueError as exc:
+        self.stderr.write(f"Error: {exc}\n")
+        return 1
+
+    try:
+      _, pack_dir = resolve_pack_directory(
+          clean_pack,
+          workspace_dir=clean_ws,
+          agent=clean_agent,
+          home_dir=clean_home,
+          plugin_root=clean_plugin,
+      )
+      result = automate_pack_scar(
+          pack_dir,
+          scar_id,
+          self.enforced_by or "",
+          lifecycle=self.automate_lifecycle,
+      )
+    except (PackValidationError, ValueError) as exc:
+      self.stderr.write(f"Error: {exc}\n")
+      return 1
+    except Exception as exc:  # pylint: disable=broad-except
+      self.stderr.write(f"Error: Failed to automate pack scar '{scar_id}': {exc}\n")
+      return 1
+
+    payload: Dict[str, Any] = {
+        "id": result["id"],
+        "packId": result["packId"],
+        "packDir": result["packDir"],
+        "scarJsonPath": result["scarJsonPath"],
+        "db_path": result["dbPath"],
+        "lifecycle": result["lifecycle"],
+        "enforced_by": result["enforcedBy"],
+        "automation_prompt": build_automation_prompt(result["id"]),
+        "db_size_bytes": result["dbSizeBytes"],
+    }
+    if assessment is not None:
+      payload["assessment"] = assessment
+    self.stdout.write(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
+    return 0
+
   def _handle_automate(
       self,
       conn: sqlite3.Connection,
@@ -1780,16 +1878,74 @@ class MaintainScarsScript(BaseScript):
 
   def _handle_automation_candidates(self) -> int:
     """Rank all non-enforced active SQLite scars across scar_telemetry.db read-only."""
+    try:
+      clean_tel_db = _require_non_blank_optional_str(self.telemetry_db, "--telemetry-db")
+      clean_ws = _require_non_blank_optional_str(self.workspace_dir, "--workspace")
+      clean_agent = _require_non_blank_optional_str(self.agent, "--agent")
+      clean_home = _require_non_blank_optional_str(self.home_dir, "--home")
+      clean_plugin = _require_non_blank_optional_str(self.plugin_root, "--plugin-root")
+      clean_db_path = _require_non_blank_optional_str(self.raw_db_path, "--db-path")
+      clean_pack = _require_non_blank_optional_str(self.pack_ref, "--pack")
+    except ValueError as exc:
+      self.stderr.write(f"Error: {exc}\n")
+      return 1
+
+    if clean_pack is not None:
+      from lib.packs.management import (
+          evaluate_pack_automation_candidates,
+          format_pack_automation_candidates,
+          resolve_pack_directory,
+      )
+      from lib.packs.manifest import PackValidationError
+
+      if self.ac_tier not in ("all", "pack-bundled", "pack-local"):
+        self.stderr.write(
+            f"Error: Incompatible --tier '{self.ac_tier}' with --pack '{clean_pack}'. "
+            "Omit --tier or use 'all', 'pack-bundled', or 'pack-local'.\n"
+        )
+        return 1
+      try:
+        _, pack_dir = resolve_pack_directory(
+            clean_pack,
+            workspace_dir=clean_ws,
+            agent=clean_agent,
+            home_dir=clean_home,
+            plugin_root=clean_plugin,
+        )
+        result = evaluate_pack_automation_candidates(
+            pack_dir,
+            threshold=self.ac_threshold,
+            min_cited=self.ac_min_cited,
+            sort_by=self.ac_sort,
+            telemetry_db=clean_tel_db,
+            workspace_dir=clean_ws,
+            agent=clean_agent,
+            home_dir=clean_home,
+            plugin_root=clean_plugin,
+        )
+      except (PackValidationError, ValueError) as exc:
+        self.stderr.write(f"Error: {exc}\n")
+        return 1
+
+      if self.ac_output_format == "json":
+        payload = dict(result)
+        payload["dbPath"] = result["telemetryDbPath"]
+        payload["tier"] = "pack" if self.ac_tier == "all" else self.ac_tier
+        self.stdout.write(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
+        return 0
+      self.stdout.write(format_pack_automation_candidates(result))
+      return 0
+
     telemetry_path = resolve_telemetry_db_path(
-        telemetry_db=self.telemetry_db,
-        agent=self.agent,
-        home_dir=self.home_dir,
+        telemetry_db=clean_tel_db,
+        agent=clean_agent,
+        home_dir=clean_home,
     )
     ctx = PathContext(
-        workspace_dir=self.workspace_dir if self.workspace_dir else "",
-        agent=self.agent,
-        home_dir=self.home_dir,
-        plugin_root=self.plugin_root,
+        workspace_dir=clean_ws if clean_ws else "",
+        agent=clean_agent,
+        home_dir=clean_home,
+        plugin_root=clean_plugin,
     )
     cfg = resolve_workflow_config(context=ctx)
     eff_threshold = resolve_automation_exposure_threshold(
@@ -1805,7 +1961,7 @@ class MaintainScarsScript(BaseScript):
     seen_real = {os.path.realpath(p) for p in db_paths if p}
 
     for pdb in collect_configured_and_bundled_pack_databases(
-        context=ctx, config=cfg, plugin_root=self.plugin_root
+        context=ctx, config=cfg, plugin_root=clean_plugin
     ):
       real_pdb = os.path.realpath(pdb)
       if real_pdb not in seen_real:
@@ -1814,8 +1970,8 @@ class MaintainScarsScript(BaseScript):
       if pdb not in pack_dbs:
         pack_dbs.append(pdb)
 
-    if self.raw_db_path and str(self.raw_db_path).strip():
-      override_bundled = os.path.abspath(os.path.expanduser(str(self.raw_db_path).strip()))
+    if clean_db_path:
+      override_bundled = os.path.abspath(os.path.expanduser(clean_db_path))
       orig_bundled_real = os.path.realpath(locations.bundled_db) if locations.bundled_db else ""
       db_paths = [
           p for p in db_paths if not orig_bundled_real or os.path.realpath(p) != orig_bundled_real
@@ -1825,7 +1981,7 @@ class MaintainScarsScript(BaseScript):
       bundled_db = override_bundled
 
     telemetry_metrics = ScarTelemetryStore(
-        telemetry_path, plugin_root=self.plugin_root
+        telemetry_path, plugin_root=clean_plugin
     ).get_scar_exposure_metrics(
         tier="all"
     )
@@ -1836,7 +1992,7 @@ class MaintainScarsScript(BaseScript):
         user_db=locations.user_db,
         bundled_db=bundled_db,
         pack_databases=pack_dbs,
-        plugin_root=self.plugin_root,
+        plugin_root=clean_plugin,
         telemetry_metrics=telemetry_metrics,
     )
     report = evaluator.evaluate_global(
@@ -2555,6 +2711,8 @@ class MaintainScarsScript(BaseScript):
       return self._handle_automation_candidates()
     if self.command == "keyword-feedback":
       return self._handle_keyword_feedback()
+    if self.command == "automate" and self.pack_ref is not None:
+      return self._handle_pack_automate()
 
     if self.upstream_dir is not None and self.command in (
         "pending",

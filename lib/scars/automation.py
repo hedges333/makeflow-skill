@@ -9,6 +9,7 @@ mechanisms, and formats non-intrusive ``D < N * C`` automation recommendations.
 """
 
 from dataclasses import dataclass
+import json
 import os
 import sqlite3
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
@@ -17,6 +18,11 @@ import urllib.parse
 from lib.config.defaults import DEFAULT_SCAR_AUTOMATION_EXPOSURE_THRESHOLD
 from lib.config.normalizers import _parse_positive_int
 from lib.scars.metadata import parse_json_list
+from lib.scars.ontology import (
+    extract_id_namespace_prefix,
+    is_framework_scar_id,
+    parse_canonical_framework_namespace,
+)
 from lib.scars.sanitizer import is_bundled_pack_db_path, is_pack_db_path
 from lib.scars.schema import (
     ENFORCED_SCAR_LIFECYCLES,
@@ -376,6 +382,49 @@ def _primary_rule_language(languages: Sequence[str], scar_id: str) -> str:
   return "universal"
 
 
+def _primary_framework_key(frameworks: Sequence[str], scar_id: str) -> str:
+  """Derive a clean lowercase framework key for ``SCAR-FW-*`` rule hints."""
+  norm_id = str(scar_id or "").strip().upper()
+  if is_framework_scar_id(norm_id):
+    try:
+      fw_key, _ = parse_canonical_framework_namespace(
+          extract_id_namespace_prefix(norm_id)
+      )
+      return fw_key
+    except ValueError:
+      parts = norm_id.split("-")
+      if len(parts) >= 4 and parts[2]:
+        return parts[2].lower()
+  for fw in frameworks:
+    cleaned = str(fw or "").strip().lower()
+    if cleaned:
+      return cleaned
+  return ""
+
+
+def _resolve_pack_id_from_db_path(
+    db_path: str,
+    *,
+    plugin_root: Optional[str] = None,
+) -> str:
+  """Resolve canonical Scar Pack ID from ``pack.json`` or parent directory name."""
+  if not db_path or not is_pack_db_path(db_path, plugin_root=plugin_root):
+    return ""
+  pack_dir = os.path.dirname(os.path.abspath(db_path))
+  manifest_path = os.path.join(pack_dir, "pack.json")
+  if os.path.isfile(manifest_path):
+    try:
+      with open(manifest_path, "r", encoding="utf-8") as fh:
+        raw = json.load(fh)
+      if isinstance(raw, Mapping):
+        raw_id = raw.get("id")
+        if isinstance(raw_id, str) and raw_id.strip():
+          return raw_id.strip().lower()
+    except (OSError, ValueError, TypeError):
+      pass
+  return os.path.basename(pack_dir).strip().lower()
+
+
 def classify_enforcement_mechanisms(
     *,
     scar_id: str,
@@ -388,12 +437,14 @@ def classify_enforcement_mechanisms(
     reflex: str = "",
     keywords: Sequence[str] = (),
     source_tier: str = "bundled",
+    frameworks: Sequence[str] = (),
+    pack_id: str = "",
 ) -> Tuple[EnforcementOption, ...]:
   """Classify candidate deterministic enforcement mechanisms for a scar.
 
-  Evaluates category, language tags, tier, and prose hints to recommend
-  concrete mechanisms from ``semgrep``, ``ast_check``, ``linter``, and
-  ``hook_script``.
+  Evaluates category, language tags, framework scope, Scar Pack identity, tier,
+  and prose hints to recommend concrete mechanisms from ``semgrep``,
+  ``ast_check``, ``linter``, ``hook_script``, ``pack_gate``, and ``tool_guard``.
 
   Args:
     scar_id: Canonical scar identifier.
@@ -405,8 +456,11 @@ def classify_enforcement_mechanisms(
     circuit_breaker: Optional circuit-breaker prose.
     reflex: Scar reflex prose.
     keywords: Optional happy-path keyword sequence.
-    source_tier: Effective scar tier (``bundled``, ``project``, ``user``, or
-      ``custom``) used to format tier-appropriate Semgrep rule paths.
+    source_tier: Effective scar tier (``bundled``, ``pack-bundled``,
+      ``pack-local``, ``project``, ``user``, or ``custom``) used to format
+      tier-appropriate rule paths.
+    frameworks: Optional sequence of framework slugs for ``SCAR-FW-*`` hints.
+    pack_id: Optional canonical Scar Pack ID slug for ``SCAR-PACK-*`` hints.
 
   Returns:
     Non-empty ordered tuple of unique ``EnforcementOption`` recommendations.
@@ -420,6 +474,14 @@ def classify_enforcement_mechanisms(
       if isinstance(lang, str) and str(lang).strip()
   )
   primary_lang = _primary_rule_language(norm_langs, norm_id)
+  clean_pack_id = str(pack_id or "").strip().lower()
+  is_framework_scar = is_framework_scar_id(norm_id)
+  fw_key = _primary_framework_key(frameworks, norm_id) if is_framework_scar else ""
+  is_pack_scar = (
+      norm_id.startswith("SCAR-PACK-")
+      or norm_tier in ("pack-bundled", "pack-local")
+      or bool(clean_pack_id)
+  )
   text_blob = " ".join(
       [
           str(title or ""),
@@ -448,19 +510,33 @@ def classify_enforcement_mechanisms(
   )
   has_semgrep_signal = (
       is_code_cat
+      or is_framework_scar
       or has_concrete_lang
       or primary_lang in ("python", "bash", "sh", "javascript", "typescript", "go", "rust", "java")
   )
 
-  semgrep_prefix = (
-      "skills/makeflow/data/rules"
-      if norm_tier == "bundled"
-      else ".workflow/rules"
-  )
+  if is_pack_scar:
+    pack_slug = clean_pack_id or "<id>"
+    semgrep_target_hint = f"packs/{pack_slug}/rules/{primary_lang}/{norm_id}.yaml"
+  elif is_framework_scar and fw_key:
+    semgrep_prefix = (
+        "skills/makeflow/data/rules"
+        if norm_tier == "bundled"
+        else ".workflow/rules"
+    )
+    semgrep_target_hint = f"{semgrep_prefix}/frameworks/{fw_key}/{norm_id}.yaml"
+  else:
+    semgrep_prefix = (
+        "skills/makeflow/data/rules"
+        if norm_tier == "bundled"
+        else ".workflow/rules"
+    )
+    semgrep_target_hint = f"{semgrep_prefix}/{primary_lang}/{norm_id}.yaml"
+
   semgrep_opt = EnforcementOption(
       mechanism="semgrep",
       label="Semgrep rule",
-      target_hint=f"{semgrep_prefix}/{primary_lang}/{norm_id}.yaml",
+      target_hint=semgrep_target_hint,
   )
   ast_opt = EnforcementOption(
       mechanism="ast_check",
@@ -490,6 +566,39 @@ def classify_enforcement_mechanisms(
     if option.mechanism not in seen:
       seen.add(option.mechanism)
       ordered.append(option)
+
+  if is_pack_scar:
+    pack_slug = clean_pack_id or "<id>"
+    pack_gate_opt = EnforcementOption(
+        mechanism="pack_gate",
+        label="Pack custom gate",
+        target_hint=f"packs/{pack_slug}/gates/ (gate:<gate-id>)",
+    )
+    tool_guard_opt = EnforcementOption(
+        mechanism="tool_guard",
+        label="Declarative pack toolGuards",
+        target_hint=(
+            f"packs/{pack_slug}/pack.json toolGuards "
+            f"(tool-guard:{pack_slug}:<rule-id>)"
+        ),
+    )
+    if is_hook_cat or has_hook_signal:
+      _add(tool_guard_opt)
+      _add(pack_gate_opt)
+      _add(semgrep_opt)
+      if has_linter_signal:
+        _add(linter_opt)
+      if has_ast_signal and primary_lang == "python":
+        _add(ast_opt)
+    else:
+      _add(semgrep_opt)
+      _add(pack_gate_opt)
+      _add(tool_guard_opt)
+      if has_ast_signal:
+        _add(ast_opt)
+      if has_linter_signal:
+        _add(linter_opt)
+    return tuple(ordered)
 
   if is_hook_cat:
     _add(hook_opt)
@@ -541,6 +650,7 @@ def _read_sqlite_scar_metadata_readonly(
         "title",
         "category",
         "languages",
+        "frameworks",
         "wound",
         "trap",
         "circuit_breaker",
@@ -586,6 +696,11 @@ def _read_sqlite_scar_metadata_readonly(
           "languages": tuple(
               str(x).strip().lower()
               for x in parse_json_list(record.get("languages") or "[]")
+              if str(x).strip()
+          ),
+          "frameworks": tuple(
+              str(x).strip().lower()
+              for x in parse_json_list(record.get("frameworks") or "[]")
               if str(x).strip()
           ),
           "wound": str(record.get("wound") or "").strip(),
@@ -903,6 +1018,11 @@ class SessionAutomationEvaluator:
     axis1_failure_rate = (
         round(axis1_regressions / n_exposed, 4) if n_exposed > 0 else 0.0
     )
+    resolved_pack_id = (
+        _resolve_pack_id_from_db_path(db_path, plugin_root=self.plugin_root)
+        if effective_tier in ("pack-bundled", "pack-local")
+        else ""
+    )
     mechanisms = classify_enforcement_mechanisms(
         scar_id=sid,
         category=category,
@@ -914,6 +1034,8 @@ class SessionAutomationEvaluator:
         reflex=meta["reflex"],
         keywords=meta["keywords"],
         source_tier=effective_tier,
+        frameworks=meta.get("frameworks", ()),
+        pack_id=resolved_pack_id,
     )
     action_kind, action_text = _build_recommended_action(
         sid, effective_tier, db_path, plugin_root=self.plugin_root

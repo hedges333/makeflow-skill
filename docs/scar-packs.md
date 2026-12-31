@@ -122,10 +122,20 @@ python3 scripts/scar_pack.py validate examples/packs/strict-embedded-c-template
 # List installed and configured packs
 python3 scripts/scar_pack.py list
 python3 scripts/scar_pack.py list --json
+
+# Rank non-enforced pack scars against scar_telemetry.db exposures
+python3 scripts/scar_pack.py automation-candidates examples/packs/strict-embedded-c-template --threshold 3
+python3 scripts/maintain_scars.py automation-candidates --pack strict-embedded-c-template
+
+# Graduate a pack scar via JSON edit plus build_pack_scars() rebuild
+python3 scripts/maintain_scars.py automate --pack strict-embedded-c-template --id SCAR-PACK-EMBEDDED-C-0001 --enforced-by gate:max-c-function-length
+python3 scripts/scar_miner.py author-rule --pack strict-embedded-c-template --id SCAR-PACK-EMBEDDED-C-0001 --language c --pattern "goto $LBL;"
 ```
 
 Always commit compiled `scars_registry.db` alongside `scars/*.json` in tracked packs (`SCAR-DOC-0015`).
 Re-run `python3 scripts/scar_pack.py build <dir>` and `python3 scripts/scar_pack.py validate <dir>` after every scar JSON edit.
+Graduation CLIs (`maintain_scars.py automate --pack` and `scar_miner.py automate` or `author-rule --pack`) update `scars/<SCAR-ID>.json` atomically and rebuild `scars_registry.db` via `build_pack_scars()`.
+Never mutate a pack `scars_registry.db` file directly.
 
 ### Step 4: Stack Packs, Enforce `strict`, and Inspect Compliance Receipts
 
@@ -372,6 +382,7 @@ You can query mounted `application_mcp` packs during live MCP sessions without s
 - **Explicit `application` filter**: Passing `application: "blender"` mounts configured packs declaring `"blender"` in `pack.json`. It filters SQLite rows to that application even when zero Git diff files exist and `language` is omitted.
 - **Standalone filterless queries**: Calling `workflow_query_scars(query="blender viewport")` outside an active diff mounts configured `application_mcp` packs without `includePaths`. Unrelated compliance packs stay skipped.
 - **Coding ticket isolation**: During normal code tickets (for example editing Rust files without `application: "blender"`), `blender-mcp` stays skipped. Language tickets incur zero noise.
+- **Standalone interactive exposure telemetry**: Outside an active Git ticket session, `workflow_query_scars` records mounted `application_mcp` pack exposures in `scar_telemetry.db` idempotently once per interactive session. Active Git ticket sessions skip standalone recording so Target 90 closeout never double counts exposures. Rank accumulated interactive exposures with `python3 scripts/scar_pack.py automation-candidates <pack-dir>`.
 
 ### Visual Verification Synergy (`#383`)
 

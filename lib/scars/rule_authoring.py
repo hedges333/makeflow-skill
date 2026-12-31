@@ -34,8 +34,15 @@ from lib.scars.db import (
     automate_scar_in_db,
     normalize_lifecycle,
 )
+from lib.reference_manuals import FRAMEWORK_PARENT_LANGUAGES
 from lib.scars.metadata import parse_json_list
-from lib.scars.ontology import VALID_SCAR_LANGUAGES
+from lib.scars.ontology import (
+    VALID_SCAR_FRAMEWORKS,
+    VALID_SCAR_LANGUAGES,
+    extract_id_namespace_prefix,
+    is_framework_scar_id,
+    parse_canonical_framework_namespace,
+)
 
 VALID_AUTOMATION_FORMATS: Tuple[str, ...] = (
     "semgrep",
@@ -43,7 +50,19 @@ VALID_AUTOMATION_FORMATS: Tuple[str, ...] = (
     "project_test_or_script",
     "keep_prose",
 )
-VALID_RULE_STORAGE_TIERS: Tuple[str, ...] = ("project", "user", "custom")
+VALID_PACK_AUTOMATION_FORMATS: Tuple[str, ...] = (
+    "semgrep",
+    "pack_gate",
+    "tool_guard",
+    "keep_prose",
+)
+VALID_RULE_STORAGE_TIERS: Tuple[str, ...] = (
+    "project",
+    "user",
+    "custom",
+    "framework",
+    "pack",
+)
 
 _SCAR_ID_RE = re.compile(r"\ASCAR-(?:[A-Z0-9]+-)+\d+\Z")
 _UPSTREAM_REPLACEABLE_SCAR_ID_RE = re.compile(
@@ -261,12 +280,65 @@ class SemgrepRuleAuthoringResult:
     }
 
 
+def _is_makeflow_checkout_workspace(
+    workspace_dir: Optional[str],
+    *,
+    home_dir: Optional[str] = None,
+) -> bool:
+  """Returns True when ``workspace_dir`` is a verified Makeflow repository checkout."""
+  if not isinstance(workspace_dir, str) or not workspace_dir.strip():
+    return False
+  ws_abs = safe_abspath(
+      expand_user_path(workspace_dir.strip(), home_dir=home_dir)
+  )
+  return (
+      os.path.isfile(os.path.join(ws_abs, "plugin.json"))
+      and os.path.isdir(os.path.join(ws_abs, "skills", "makeflow", "data", "rules"))
+      and os.path.isdir(os.path.join(ws_abs, "skills", "makeflow", "data", "scars"))
+  )
+
+
+def _resolve_framework_for_authoring(
+    scar_id: str,
+    framework: Optional[str] = None,
+) -> Optional[str]:
+  """Resolves and validates optional framework scope for ``SCAR-FW-*`` rule authoring."""
+  explicit_fw: Optional[str] = None
+  if framework is not None:
+    if not isinstance(framework, str) or not framework.strip():
+      raise ValueError("Framework name must not be blank when explicitly provided.")
+    if "\n" in framework or "\r" in framework or "\x00" in framework:
+      raise ValueError("Framework name must not contain control characters.")
+    clean_fw = framework.strip().lower()
+    if clean_fw not in VALID_SCAR_FRAMEWORKS:
+      raise ValueError(
+          f"Unsupported framework '{framework}'. Expected one of: "
+          f"{', '.join(sorted(VALID_SCAR_FRAMEWORKS))}."
+      )
+    explicit_fw = clean_fw
+
+  id_fw: Optional[str] = None
+  norm_id = str(scar_id or "").strip().upper()
+  if is_framework_scar_id(norm_id):
+    id_fw, _ = parse_canonical_framework_namespace(
+        extract_id_namespace_prefix(norm_id)
+    )
+
+  if explicit_fw and id_fw and explicit_fw != id_fw:
+    raise ValueError(
+        f"Explicit framework '{explicit_fw}' does not match scar ID '{norm_id}' "
+        f"(expected '{id_fw}')."
+    )
+  return explicit_fw or id_fw
+
+
 def build_automation_format_prompt(
     scar_id: str,
     *,
     title: str = "",
     languages: Sequence[str] = (),
     source_tier: str = "project",
+    pack_id: Optional[str] = None,
 ) -> Dict[str, Any]:
   """Builds an ``ask_question`` specification for Target 90 enforcement format selection.
 
@@ -278,7 +350,8 @@ def build_automation_format_prompt(
     title: Optional short descriptive scar title.
     languages: Optional sequence of normalized language tags for the scar.
     source_tier: Effective scar storage tier (``project``, ``user``, ``custom``,
-      or ``bundled``).
+      ``pack``, ``pack-local``, ``pack-bundled``, or ``bundled``).
+    pack_id: Optional canonical Scar Pack ID slug for pack-specific format options.
 
   Returns:
     Dictionary containing ``question``, ``options``, ``formats``, and
@@ -290,6 +363,60 @@ def build_automation_format_prompt(
   subject = f"{norm_id} ({clean_title})" if clean_title else norm_id
   if lang_note:
     subject = f"{subject} [{lang_note}]"
+
+  clean_tier = str(source_tier or "project").strip().lower()
+  clean_pack = str(pack_id or "").strip().lower()
+  if clean_pack or clean_tier in ("pack", "pack-local", "pack-bundled"):
+    pack_slug = clean_pack or "<id>"
+    options = [
+        f"(Recommended) Pack Semgrep YAML rule (packs/{pack_slug}/rules/)",
+        f"Pack custom gate script (packs/{pack_slug}/gates/)",
+        f"Declarative pack toolGuards (packs/{pack_slug}/pack.json)",
+        "Keep as prose (active or hybrid)",
+    ]
+    option_details = [
+        {
+            "format": "semgrep",
+            "label": options[0],
+            "description": (
+                f"Portable AST pattern stored under packs/{pack_slug}/rules/ "
+                "and linked via enforced_by 'semgrep:rules/<lang>/<SCAR-ID>.yaml'."
+            ),
+        },
+        {
+            "format": "pack_gate",
+            "label": options[1],
+            "description": (
+                f"Deterministic compliance gate under packs/{pack_slug}/gates/ "
+                "linked via enforced_by 'gate:<gate-id>'."
+            ),
+        },
+        {
+            "format": "tool_guard",
+            "label": options[2],
+            "description": (
+                f"Data-only PreToolUse regex guard declared in packs/{pack_slug}/pack.json "
+                f"toolGuards and linked via 'tool-guard:{pack_slug}:<rule-id>'."
+            ),
+        },
+        {
+            "format": "keep_prose",
+            "label": options[3],
+            "description": (
+                "Keep the pack scar active as prose guidance (or set hybrid "
+                "when a partial deterministic check exists)."
+            ),
+        },
+    ]
+    return {
+        "scarId": norm_id,
+        "sourceTier": clean_tier,
+        "packId": clean_pack,
+        "question": f"How would you like to enforce {subject}?",
+        "options": options,
+        "formats": list(VALID_PACK_AUTOMATION_FORMATS),
+        "optionDetails": option_details,
+    }
 
   options = [
       "(Recommended) Semgrep YAML rule",
@@ -334,7 +461,7 @@ def build_automation_format_prompt(
   ]
   return {
       "scarId": norm_id,
-      "sourceTier": str(source_tier or "project").strip().lower(),
+      "sourceTier": clean_tier,
       "question": f"How would you like to enforce {subject}?",
       "options": options,
       "formats": list(VALID_AUTOMATION_FORMATS),
@@ -350,12 +477,14 @@ def build_semgrep_storage_scope_prompt(
     agent: Optional[str] = None,
     home_dir: Optional[str] = None,
     configured_extra_dirs: Sequence[str] = (),
+    framework: Optional[str] = None,
+    pack_dir: Optional[str] = None,
 ) -> Dict[str, Any]:
   """Builds an ``ask_question`` specification for Semgrep rule storage scope selection.
 
-  Resolves exact project-local and user-global target paths alongside any
-  configured ``semgrep.extraRuleDirs`` entries so agents disclose concrete
-  destinations before writing rule files (``SCAR-HCI-0008``).
+  Resolves exact project-local, user-global, framework, or pack target paths
+  alongside any configured ``semgrep.extraRuleDirs`` entries so agents disclose
+  concrete destinations before writing rule files (``SCAR-HCI-0008``).
 
   Args:
     scar_id: Candidate scar identifier.
@@ -365,6 +494,8 @@ def build_semgrep_storage_scope_prompt(
     home_dir: Optional home directory override for hermetic testing.
     configured_extra_dirs: Optional sequence of currently configured
       ``semgrep.extraRuleDirs`` paths.
+    framework: Optional framework slug for ``SCAR-FW-*`` framework rule paths.
+    pack_dir: Optional Scar Pack directory path for ``--pack`` workflows.
 
   Returns:
     Dictionary containing ``question``, ``options``, ``tiers``,
@@ -373,15 +504,53 @@ def build_semgrep_storage_scope_prompt(
   norm_id = _validate_authoring_scar_id(scar_id)
   norm_lang = normalize_rule_language(language)
 
+  if pack_dir is not None and str(pack_dir).strip():
+    pack_target = resolve_semgrep_rule_target(
+        norm_id,
+        norm_lang,
+        rule_tier="pack",
+        pack_dir=pack_dir,
+        workspace_dir=workspace_dir,
+        home_dir=home_dir,
+    )
+    opt_label = f"(Recommended) Scar Pack rules ({pack_target.enforced_by})"
+    return {
+        "scarId": norm_id,
+        "language": norm_lang,
+        "question": f"Where should Makeflow store the Semgrep rule for {norm_id}?",
+        "options": [opt_label],
+        "tiers": ["pack"],
+        "resolvedPaths": {"pack": pack_target.rule_path},
+        "configuredExtraRuleDirs": [],
+        "optionDetails": [
+            {
+                "tier": "pack",
+                "label": opt_label,
+                "path": pack_target.rule_path,
+                "description": (
+                    "Stored inside the Scar Pack rules directory and linked via "
+                    f"{pack_target.enforced_by} after rebuilding scars_registry.db."
+                ),
+            }
+        ],
+    }
+
+  eff_fw = _resolve_framework_for_authoring(norm_id, framework)
   user_target = resolve_semgrep_rule_target(
       norm_id,
       norm_lang,
       rule_tier="user",
       agent=agent,
       home_dir=home_dir,
+      framework=eff_fw,
   )
   resolved_paths: Dict[str, str] = {"user": user_target.rule_path}
-  project_display = f"<workspace>/.workflow/rules/{norm_lang}/{norm_id}.yaml"
+  rel_suffix = (
+      f"frameworks/{eff_fw}/{norm_id}.yaml"
+      if eff_fw
+      else f"{norm_lang}/{norm_id}.yaml"
+  )
+  project_display = f"<workspace>/.workflow/rules/{rel_suffix}"
   if workspace_dir and str(workspace_dir).strip():
     proj_target = resolve_semgrep_rule_target(
         norm_id,
@@ -389,9 +558,20 @@ def build_semgrep_storage_scope_prompt(
         rule_tier="project",
         workspace_dir=workspace_dir,
         home_dir=home_dir,
+        framework=eff_fw,
     )
     resolved_paths["project"] = proj_target.rule_path
     project_display = proj_target.rule_path
+    if eff_fw and _is_makeflow_checkout_workspace(workspace_dir, home_dir=home_dir):
+      fw_target = resolve_semgrep_rule_target(
+          norm_id,
+          norm_lang,
+          rule_tier="framework",
+          workspace_dir=workspace_dir,
+          home_dir=home_dir,
+          framework=eff_fw,
+      )
+      resolved_paths["framework"] = fw_target.rule_path
 
   extra_dirs = [str(d).strip() for d in configured_extra_dirs if str(d).strip()]
   options = [
@@ -399,6 +579,7 @@ def build_semgrep_storage_scope_prompt(
       "User-global (<agent_plugin_data>/rules/)",
       "Custom configured directory (semgrep.extraRuleDirs)",
   ]
+  tiers_out: List[str] = ["project", "user", "custom"]
   option_details = [
       {
           "tier": "project",
@@ -427,16 +608,32 @@ def build_semgrep_storage_scope_prompt(
           ),
       },
   ]
-  return {
+  if eff_fw and "framework" in resolved_paths:
+    fw_label = f"Bundled framework rules (skills/makeflow/data/rules/frameworks/{eff_fw}/)"
+    options.append(fw_label)
+    tiers_out.append("framework")
+    option_details.append({
+        "tier": "framework",
+        "label": fw_label,
+        "path": resolved_paths["framework"],
+        "description": (
+            f"Bundled Layer 2 framework rule scoped to detected '{eff_fw}' manifests."
+        ),
+    })
+
+  result_payload: Dict[str, Any] = {
       "scarId": norm_id,
       "language": norm_lang,
       "question": f"Where should Makeflow store the Semgrep rule for {norm_id}?",
       "options": options,
-      "tiers": list(VALID_RULE_STORAGE_TIERS),
+      "tiers": tiers_out,
       "resolvedPaths": resolved_paths,
       "configuredExtraRuleDirs": extra_dirs,
       "optionDetails": option_details,
   }
+  if eff_fw:
+    result_payload["framework"] = eff_fw
+  return result_payload
 
 
 def resolve_semgrep_rule_target(
@@ -448,29 +645,37 @@ def resolve_semgrep_rule_target(
     custom_rule_dir: Optional[str] = None,
     agent: Optional[str] = None,
     home_dir: Optional[str] = None,
+    framework: Optional[str] = None,
+    pack_dir: Optional[str] = None,
 ) -> SemgrepRuleTarget:
   """Resolves the destination Semgrep rule file path and ``enforced_by`` pointer.
 
   Enforces canonical path containment (``SCAR-LANG-PYTHON-STORAGE-0001``) so
-  resolved rule files never escape their tier root directory.
+  resolved rule files never escape their tier root directory. Supports standard
+  language rules, Layer 2 framework rules (``frameworks/<fw>/<SCAR-FW-...>.yaml``),
+  and Layer 3 Scar Pack rules (``<pack_dir>/rules/<lang>/<SCAR-PACK-...>.yaml``).
 
   Args:
     scar_id: Canonical or tier-scoped scar identifier.
     language: Target language name or alias.
-    rule_tier: Storage tier (``project``, ``user``, or ``custom``).
-    workspace_dir: Project root directory (required when ``rule_tier == "project"``
-      or when expanding relative custom paths).
+    rule_tier: Storage tier (``project``, ``user``, ``custom``, ``framework``,
+      or ``pack``).
+    workspace_dir: Project root directory (required when ``rule_tier`` is
+      ``project`` or ``framework``, or when expanding relative custom paths).
     custom_rule_dir: Custom Semgrep rules root directory (required when
       ``rule_tier == "custom"``).
     agent: Optional active agent override for user-global paths.
     home_dir: Optional home directory override for hermetic testing.
+    framework: Optional canonical framework slug (auto-detected from
+      ``SCAR-FW-*`` when omitted).
+    pack_dir: Scar Pack root directory (required when ``rule_tier == "pack"``).
 
   Returns:
     Frozen ``SemgrepRuleTarget`` instance.
 
   Raises:
-    ValueError: If inputs are invalid, required paths are missing, or the
-      resolved rule path escapes its root directory.
+    ValueError: If inputs are invalid, parent language checks fail, required
+      paths are missing, or the resolved rule path escapes its root directory.
   """
   norm_id = _validate_authoring_scar_id(scar_id)
   norm_lang = normalize_rule_language(language)
@@ -487,17 +692,87 @@ def resolve_semgrep_rule_target(
         expand_user_path(workspace_dir.strip(), home_dir=home_dir)
     )
 
-  if clean_tier == "project":
+  if clean_tier == "pack":
+    if not isinstance(pack_dir, str) or not pack_dir.strip() or "\x00" in pack_dir:
+      raise ValueError("pack_dir is required when rule_tier is 'pack'.")
+    from lib.packs.manifest import load_pack_manifest
+
+    pack_root = Path(
+        safe_abspath(expand_user_path(pack_dir.strip(), home_dir=home_dir))
+    ).resolve()
+    manifest = load_pack_manifest(pack_root)
+    rules_rel = (manifest.rules_dir or "rules").strip().strip("/")
+    rules_root = os.path.abspath(str(pack_root / rules_rel))
+    base_resolved = Path(rules_root).resolve()
+    target_path = (base_resolved / norm_lang / f"{norm_id}.yaml").resolve()
+    if not target_path.is_relative_to(base_resolved):
+      raise ValueError(
+          f"Resolved rule path '{target_path}' escapes root directory '{base_resolved}'."
+      )
+    return SemgrepRuleTarget(
+        scar_id=norm_id,
+        language=norm_lang,
+        rule_tier="pack",
+        rules_root=rules_root,
+        rule_path=os.path.join(rules_root, norm_lang, f"{norm_id}.yaml"),
+        enforced_by=f"semgrep:{rules_rel}/{norm_lang}/{norm_id}.yaml",
+    )
+
+  eff_fw = _resolve_framework_for_authoring(norm_id, framework)
+  if eff_fw is not None:
+    allowed_parents = FRAMEWORK_PARENT_LANGUAGES.get(eff_fw, ())
+    if norm_lang not in allowed_parents:
+      allowed_str = ", ".join(allowed_parents)
+      raise ValueError(
+          f"Language '{norm_lang}' is not a valid parent language for framework "
+          f"'{eff_fw}'. Expected one of: {allowed_str}."
+      )
+
+  if clean_tier == "framework":
+    if not eff_fw:
+      raise ValueError(
+          "rule_tier 'framework' requires a SCAR-FW-* scar ID or explicit framework."
+      )
+    if not ws_abs:
+      raise ValueError(
+          "workspace_dir is required when rule_tier is 'framework'."
+      )
+    if not _is_makeflow_checkout_workspace(ws_abs, home_dir=home_dir):
+      raise ValueError(
+          "rule_tier 'framework' is only valid inside a Makeflow repository checkout "
+          "(requires plugin.json, skills/makeflow/data/rules/, and skills/makeflow/data/scars/). "
+          "Use 'project', 'user', or 'custom' in external repositories."
+      )
+    rules_root = os.path.abspath(
+        os.path.join(ws_abs, "skills", "makeflow", "data", "rules")
+    )
+    rel_parts = ("frameworks", eff_fw, f"{norm_id}.yaml")
+    enforced_by = (
+        f"semgrep:skills/makeflow/data/rules/frameworks/{eff_fw}/{norm_id}.yaml"
+    )
+  elif clean_tier == "project":
     if not ws_abs:
       raise ValueError(
           "workspace_dir is required when rule_tier is 'project'."
       )
     rules_root = os.path.abspath(os.path.join(ws_abs, ".workflow", "rules"))
-    enforced_by = f"semgrep:.workflow/rules/{norm_lang}/{norm_id}.yaml"
+    if eff_fw:
+      rel_parts = ("frameworks", eff_fw, f"{norm_id}.yaml")
+      enforced_by = f"semgrep:.workflow/rules/frameworks/{eff_fw}/{norm_id}.yaml"
+    else:
+      rel_parts = (norm_lang, f"{norm_id}.yaml")
+      enforced_by = f"semgrep:.workflow/rules/{norm_lang}/{norm_id}.yaml"
   elif clean_tier == "user":
     profile = AgentPathRegistry(home_dir=home_dir).get_profile(agent)
     rules_root = os.path.abspath(os.path.join(profile.plugin_data_dir, "rules"))
-    enforced_by = f"semgrep:{{agent_data}}/rules/{norm_lang}/{norm_id}.yaml"
+    if eff_fw:
+      rel_parts = ("frameworks", eff_fw, f"{norm_id}.yaml")
+      enforced_by = (
+          f"semgrep:{{agent_data}}/rules/frameworks/{eff_fw}/{norm_id}.yaml"
+      )
+    else:
+      rel_parts = (norm_lang, f"{norm_id}.yaml")
+      enforced_by = f"semgrep:{{agent_data}}/rules/{norm_lang}/{norm_id}.yaml"
   else:
     if (
         not isinstance(custom_rule_dir, str)
@@ -518,16 +793,21 @@ def resolve_semgrep_rule_target(
           f"Could not resolve custom_rule_dir '{custom_rule_dir}'."
       )
     rules_root = os.path.abspath(expanded)
+    rel_parts = (
+        ("frameworks", eff_fw, f"{norm_id}.yaml")
+        if eff_fw
+        else (norm_lang, f"{norm_id}.yaml")
+    )
     enforced_by = ""
 
   base_resolved = Path(rules_root).resolve()
-  target_path = (base_resolved / norm_lang / f"{norm_id}.yaml").resolve()
+  target_path = base_resolved.joinpath(*rel_parts).resolve()
   if not target_path.is_relative_to(base_resolved):
     raise ValueError(
         f"Resolved rule path '{target_path}' escapes root directory '{base_resolved}'."
     )
 
-  rule_path_str = os.path.join(rules_root, norm_lang, f"{norm_id}.yaml")
+  rule_path_str = os.path.join(rules_root, *rel_parts)
   if clean_tier == "custom":
     if ws_abs:
       ws_resolved = Path(ws_abs).resolve()
@@ -747,6 +1027,112 @@ class SemgrepRuleAuthor:
     abs_db = os.path.abspath(os.path.expanduser(str(db_path or "").strip()))
     return _read_scar_row_for_authoring(abs_db, norm_id)
 
+  def load_framework_scar_context(
+      self,
+      workspace_dir: str,
+      scar_id: str,
+      *,
+      home_dir: Optional[str] = None,
+  ) -> Dict[str, Any]:
+    """Loads existing bundled ``SCAR-FW-*`` metadata from Makeflow JSON source files.
+
+    Args:
+      workspace_dir: Verified Makeflow repository root directory.
+      scar_id: Canonical ``SCAR-FW-*`` identifier.
+      home_dir: Optional home directory override for path expansion.
+
+    Returns:
+      Dictionary containing ``id``, ``title``, ``category``, ``languages``,
+      ``reflex``, ``lifecycle``, ``enforced_by``, ``record``, and ``json_path``.
+
+    Raises:
+      ValueError: If ``workspace_dir`` is not a Makeflow checkout or the scar
+        JSON file is missing or invalid.
+    """
+    from lib.scars.builder import load_scar_json_files
+
+    norm_id = _validate_authoring_scar_id(scar_id)
+    if not _is_makeflow_checkout_workspace(workspace_dir, home_dir=home_dir):
+      raise ValueError(
+          "Bundled framework scar authoring requires a verified Makeflow repository checkout."
+      )
+    ws_abs = safe_abspath(
+        expand_user_path(workspace_dir.strip(), home_dir=home_dir)
+    )
+    scars_dir = os.path.join(ws_abs, "skills", "makeflow", "data", "scars")
+    loaded, errs = load_scar_json_files(scars_dir)
+    if errs:
+      raise ValueError("; ".join(errs))
+    for rel_path, rec in loaded:
+      if str(rec.get("id") or "").strip().upper() == norm_id:
+        return {
+            "id": str(rec.get("id") or "").strip().upper(),
+            "title": str(rec.get("title") or "").strip(),
+            "category": str(rec.get("category") or "").strip().upper(),
+            "languages": tuple(
+                str(x).strip().lower()
+                for x in (rec.get("languages") or ())
+                if str(x).strip()
+            ),
+            "reflex": str(rec.get("reflex") or "").strip(),
+            "lifecycle": str(rec.get("lifecycle") or "active").strip().lower(),
+            "enforced_by": rec.get("enforced_by"),
+            "record": dict(rec),
+            "rel_path": rel_path,
+            "json_path": os.path.abspath(os.path.join(scars_dir, rel_path)),
+            "scars_dir": scars_dir,
+            "upstream_dir": os.path.join(
+                ws_abs, "skills", "makeflow", "data", "scars_upstream"
+            ),
+            "db_path": os.path.join(
+                ws_abs, "skills", "makeflow", "data", "scars_registry.db"
+            ),
+        }
+    raise ValueError(
+        f"Framework scar '{norm_id}' not found under '{scars_dir}'."
+    )
+
+  def load_pack_scar_context(self, pack_dir: str, scar_id: str) -> Dict[str, Any]:
+    """Loads existing scar metadata from ``<pack_dir>/scars/*.json`` read-only.
+
+    Args:
+      pack_dir: Path to the Scar Pack root directory.
+      scar_id: Canonical pack scar identifier.
+
+    Returns:
+      Dictionary containing ``id``, ``title``, ``category``, ``languages``,
+      ``reflex``, ``lifecycle``, and ``enforced_by``.
+
+    Raises:
+      ValueError: If ``scar_id`` is invalid or not found under ``<pack_dir>/scars/``.
+    """
+    from lib.scars.builder import load_scar_json_files
+
+    norm_id = _validate_authoring_scar_id(scar_id)
+    abs_pack = os.path.abspath(os.path.expanduser(str(pack_dir or "").strip()))
+    scars_dir = os.path.join(abs_pack, "scars")
+    if not os.path.isdir(scars_dir):
+      raise ValueError(f"Pack scars directory not found: '{scars_dir}'.")
+    loaded, errs = load_scar_json_files(scars_dir, pack_mode=True)
+    if errs:
+      raise ValueError("; ".join(errs))
+    for _, rec in loaded:
+      if str(rec.get("id") or "").strip().upper() == norm_id:
+        return {
+            "id": str(rec.get("id") or "").strip().upper(),
+            "title": str(rec.get("title") or "").strip(),
+            "category": str(rec.get("category") or "").strip().upper(),
+            "languages": tuple(
+                str(x).strip().lower()
+                for x in (rec.get("languages") or ())
+                if str(x).strip()
+            ),
+            "reflex": str(rec.get("reflex") or "").strip(),
+            "lifecycle": str(rec.get("lifecycle") or "active").strip().lower(),
+            "enforced_by": rec.get("enforced_by"),
+        }
+    raise ValueError(f"Scar '{norm_id}' not found in pack directory '{abs_pack}'.")
+
   def author_and_automate(
       self,
       *,
@@ -770,6 +1156,8 @@ class SemgrepRuleAuthor:
       agent: Optional[str] = None,
       home_dir: Optional[str] = None,
       semgrep_path: Optional[str] = None,
+      framework: Optional[str] = None,
+      pack_dir: Optional[str] = None,
   ) -> SemgrepRuleAuthoringResult:
     """Validates, writes, optionally registers, and links a Semgrep rule to a SQLite scar.
 
@@ -803,6 +1191,8 @@ class SemgrepRuleAuthor:
       agent: Optional active agent override.
       home_dir: Optional home directory override for hermetic testing.
       semgrep_path: Optional explicit ``semgrep`` executable path override.
+      framework: Optional canonical framework slug for ``SCAR-FW-*`` rules.
+      pack_dir: Optional Scar Pack root directory for ``--pack`` workflows.
 
     Returns:
       Frozen ``SemgrepRuleAuthoringResult`` summarizing paths, validation
@@ -819,17 +1209,58 @@ class SemgrepRuleAuthor:
           f"Invalid target lifecycle '{lifecycle}'. Expected one of: {valid}."
       )
 
-    abs_db = os.path.abspath(os.path.expanduser(str(db_path or "").strip()))
-    scar_row = self.load_scar_context(abs_db, scar_id)
-    target = resolve_semgrep_rule_target(
-        scar_row["id"],
-        language,
-        rule_tier=rule_tier,
-        workspace_dir=workspace_dir,
-        custom_rule_dir=custom_rule_dir,
-        agent=agent,
-        home_dir=home_dir,
+    is_pack_workflow = bool(pack_dir and str(pack_dir).strip()) or (
+        str(rule_tier or "").strip().lower() == "pack"
     )
+    is_bundled_framework_workflow = (
+        not is_pack_workflow
+        and str(rule_tier or "").strip().lower() == "framework"
+    )
+    abs_db = ""
+    fw_json_path: Optional[str] = None
+    if is_pack_workflow:
+      if not pack_dir or not str(pack_dir).strip():
+        raise ValueError("pack_dir is required for pack Semgrep rule authoring.")
+      scar_row = self.load_pack_scar_context(pack_dir, scar_id)
+      target = resolve_semgrep_rule_target(
+          scar_row["id"],
+          language,
+          rule_tier="pack",
+          workspace_dir=workspace_dir,
+          home_dir=home_dir,
+          pack_dir=pack_dir,
+      )
+    elif is_bundled_framework_workflow:
+      if not workspace_dir or not str(workspace_dir).strip():
+        raise ValueError(
+            "workspace_dir is required when rule_tier is 'framework'."
+        )
+      scar_row = self.load_framework_scar_context(
+          workspace_dir, scar_id, home_dir=home_dir
+      )
+      fw_json_path = scar_row["json_path"]
+      abs_db = scar_row["db_path"]
+      target = resolve_semgrep_rule_target(
+          scar_row["id"],
+          language,
+          rule_tier="framework",
+          workspace_dir=workspace_dir,
+          home_dir=home_dir,
+          framework=framework,
+      )
+    else:
+      abs_db = os.path.abspath(os.path.expanduser(str(db_path or "").strip()))
+      scar_row = self.load_scar_context(abs_db, scar_id)
+      target = resolve_semgrep_rule_target(
+          scar_row["id"],
+          language,
+          rule_tier=rule_tier,
+          workspace_dir=workspace_dir,
+          custom_rule_dir=custom_rule_dir,
+          agent=agent,
+          home_dir=home_dir,
+          framework=framework,
+      )
     if register_config_scope:
       if target.rule_tier != "custom":
         raise ValueError(
@@ -943,7 +1374,10 @@ class SemgrepRuleAuthor:
         config_targets.append(os.path.join(ws_abs_cfg, ".workflow", "config.json"))
 
     snapshots: List[Tuple[str, Optional[bytes]]] = []
-    for tracked_path in [target.rule_path] + config_targets:
+    tracked_paths = [target.rule_path] + config_targets
+    if fw_json_path:
+      tracked_paths.append(fw_json_path)
+    for tracked_path in tracked_paths:
       if os.path.isfile(tracked_path):
         with open(tracked_path, "rb") as orig_fh:
           snapshots.append((tracked_path, orig_fh.read()))
@@ -969,12 +1403,65 @@ class SemgrepRuleAuthor:
         )
         registered_files = tuple(saved_cfg.get("updatedFiles") or ())
 
-      updated = automate_scar_in_db(
-          abs_db,
-          target.scar_id,
-          target.enforced_by,
-          lifecycle=norm_lifecycle,
-      )
+      if is_pack_workflow:
+        from lib.packs.management import automate_pack_scar
+
+        assert pack_dir is not None
+        pack_res = automate_pack_scar(
+            pack_dir,
+            target.scar_id,
+            target.enforced_by,
+            lifecycle=norm_lifecycle,
+        )
+        updated = {
+            "id": pack_res["id"],
+            "db_path": pack_res["dbPath"],
+            "enforced_by": pack_res["enforcedBy"],
+            "lifecycle": pack_res["lifecycle"],
+        }
+      elif is_bundled_framework_workflow:
+        from lib.scars.builder import (
+            build_scars_db,
+            format_canonical_scar_json,
+            validate_scar_json_record,
+            write_makeflow_scar_json,
+        )
+
+        updated_rec = dict(scar_row["record"])
+        updated_rec["lifecycle"] = norm_lifecycle
+        updated_rec["enforced_by"] = target.enforced_by
+        updated_rec["vetted"] = 1
+        canonical_fw = format_canonical_scar_json(updated_rec)
+        fw_val_errs = validate_scar_json_record(
+            canonical_fw, file_path=scar_row["rel_path"]
+        )
+        if fw_val_errs:
+          raise ValueError("; ".join(fw_val_errs))
+        write_makeflow_scar_json(scar_row["scars_dir"], canonical_fw)
+        upstream_arg = (
+            scar_row["upstream_dir"]
+            if os.path.isdir(scar_row["upstream_dir"])
+            else None
+        )
+        build_res = build_scars_db(
+            scar_row["db_path"],
+            scar_row["scars_dir"],
+            upstream_dir=upstream_arg,
+            allow_empty_upstream=True,
+        )
+        updated = {
+            "id": canonical_fw["id"],
+            "db_path": build_res.db_path,
+            "enforced_by": target.enforced_by,
+            "lifecycle": norm_lifecycle,
+        }
+      else:
+        updated = automate_scar_in_db(
+            abs_db,
+            target.scar_id,
+            target.enforced_by,
+            lifecycle=norm_lifecycle,
+        )
     except Exception:
       for tracked_path, prev_bytes in reversed(snapshots):
         try:

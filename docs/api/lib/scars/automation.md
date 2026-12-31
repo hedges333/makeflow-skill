@@ -184,13 +184,13 @@ Returns:
 Raises:
   ValueError: If ``override`` is provided and is not a positive integer.
 
-### `classify_enforcement_mechanisms(*, scar_id: str, category: str = '', languages: Sequence[str] = (), title: str = '', wound: str = '', trap: str = '', circuit_breaker: str = '', reflex: str = '', keywords: Sequence[str] = (), source_tier: str = 'bundled') -> Tuple[EnforcementOption, ...]`
+### `classify_enforcement_mechanisms(*, scar_id: str, category: str = '', languages: Sequence[str] = (), title: str = '', wound: str = '', trap: str = '', circuit_breaker: str = '', reflex: str = '', keywords: Sequence[str] = (), source_tier: str = 'bundled', frameworks: Sequence[str] = (), pack_id: str = '') -> Tuple[EnforcementOption, ...]`
 
 Classify candidate deterministic enforcement mechanisms for a scar.
 
-Evaluates category, language tags, tier, and prose hints to recommend
-concrete mechanisms from ``semgrep``, ``ast_check``, ``linter``, and
-``hook_script``.
+Evaluates category, language tags, framework scope, Scar Pack identity, tier,
+and prose hints to recommend concrete mechanisms from ``semgrep``,
+``ast_check``, ``linter``, ``hook_script``, ``pack_gate``, and ``tool_guard``.
 
 Args:
   scar_id: Canonical scar identifier.
@@ -202,8 +202,11 @@ Args:
   circuit_breaker: Optional circuit-breaker prose.
   reflex: Scar reflex prose.
   keywords: Optional happy-path keyword sequence.
-  source_tier: Effective scar tier (``bundled``, ``project``, ``user``, or
-    ``custom``) used to format tier-appropriate Semgrep rule paths.
+  source_tier: Effective scar tier (``bundled``, ``pack-bundled``,
+    ``pack-local``, ``project``, ``user``, or ``custom``) used to format
+    tier-appropriate rule paths.
+  frameworks: Optional sequence of framework slugs for ``SCAR-FW-*`` hints.
+  pack_id: Optional canonical Scar Pack ID slug for ``SCAR-PACK-*`` hints.
 
 Returns:
   Non-empty ordered tuple of unique ``EnforcementOption`` recommendations.

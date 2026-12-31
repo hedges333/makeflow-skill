@@ -121,6 +121,19 @@ _GITHUB_REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 _GH_SUBPROCESS_TIMEOUT_SECONDS = 30
 
 
+def _require_non_blank_optional_str(
+    value: Optional[str], flag_name: str
+) -> Optional[str]:
+  """Rejects explicit empty, whitespace-only, or null-byte CLI flag values (SCAR-API-0011)."""
+  if value is None:
+    return None
+  if not isinstance(value, str) or not value.strip() or "\x00" in value:
+    raise ValueError(
+        f"CLI option '{flag_name}' must not be blank when explicitly provided."
+    )
+  return value.strip()
+
+
 def _validate_path_string(path: Any, label: str) -> str:
   """Validate that a filesystem path is a non-empty string without null bytes.
 
@@ -1594,15 +1607,26 @@ class ScarMinerScript(BaseScript):
     )
     auto_p.add_argument(
         "--tier",
-        required=True,
-        choices=("project", "user", "custom"),
-        help="Target storage tier.",
+        required=False,
+        default=None,
+        choices=("project", "user", "custom", "pack"),
+        help="Target storage tier (optional when --pack is supplied).",
+    )
+    auto_p.add_argument(
+        "--pack",
+        default=None,
+        help="Optional Scar Pack ID or directory path (edits pack scar JSON and rebuilds SQLite).",
     )
     auto_p.add_argument("--workspace", default=None, help="Project root directory.")
     auto_p.add_argument(
         "--custom-db",
         default=None,
         help="Custom SQLite database path for custom tier.",
+    )
+    auto_p.add_argument(
+        "--plugin-root",
+        default=None,
+        help="Optional Makeflow plugin root override.",
     )
     auto_p.add_argument(
         "--id",
@@ -1655,15 +1679,31 @@ class ScarMinerScript(BaseScript):
     )
     plan_p.add_argument(
         "--tier",
-        required=True,
-        choices=("project", "user", "custom"),
-        help="Target scar database tier.",
+        required=False,
+        default=None,
+        choices=("project", "user", "custom", "framework", "pack"),
+        help="Target scar database tier (optional when --pack is supplied).",
+    )
+    plan_p.add_argument(
+        "--pack",
+        default=None,
+        help="Optional Scar Pack ID or directory path.",
+    )
+    plan_p.add_argument(
+        "--framework",
+        default=None,
+        help="Optional framework slug for SCAR-FW-* rule paths.",
     )
     plan_p.add_argument("--workspace", default=None, help="Project root directory.")
     plan_p.add_argument(
         "--custom-db",
         default=None,
         help="Custom SQLite database path for custom tier.",
+    )
+    plan_p.add_argument(
+        "--plugin-root",
+        default=None,
+        help="Optional Makeflow plugin root override.",
     )
     plan_p.add_argument(
         "--id",
@@ -1688,17 +1728,32 @@ class ScarMinerScript(BaseScript):
     )
     author_p.add_argument(
         "--tier",
-        required=True,
-        choices=("project", "user", "custom"),
-        help="SQLite scar database tier containing the scar to automate.",
+        required=False,
+        default=None,
+        choices=("project", "user", "custom", "framework", "pack"),
+        help=(
+            "SQLite scar database tier (optional when --pack is supplied or "
+            "--rule-tier is 'framework')."
+        ),
+    )
+    author_p.add_argument(
+        "--pack",
+        default=None,
+        help="Optional Scar Pack ID or directory path (writes pack rule, edits scar JSON, rebuilds SQLite).",
+    )
+    author_p.add_argument(
+        "--framework",
+        default=None,
+        help="Optional framework slug for SCAR-FW-* rule paths.",
     )
     author_p.add_argument(
         "--rule-tier",
-        required=True,
+        required=False,
+        default=None,
         choices=VALID_RULE_STORAGE_TIERS,
         help=(
-            "Semgrep rule storage tier: 'project' (.workflow/rules/), "
-            "'user' (<agent_plugin_data>/rules/), or 'custom' (--custom-rule-dir)."
+            "Semgrep rule storage tier: 'project', 'user', 'custom', 'framework', "
+            "or 'pack' (defaults to 'pack' when --pack is supplied)."
         ),
     )
     author_p.add_argument("--workspace", default=None, help="Project root directory.")
@@ -1706,6 +1761,11 @@ class ScarMinerScript(BaseScript):
         "--custom-db",
         default=None,
         help="Custom SQLite database path when --tier is custom.",
+    )
+    author_p.add_argument(
+        "--plugin-root",
+        default=None,
+        help="Optional Makeflow plugin root override.",
     )
     author_p.add_argument(
         "--custom-rule-dir",
@@ -2274,7 +2334,13 @@ class ScarMinerScript(BaseScript):
 
   def _run_automate(self) -> int:
     ns = self.parsed_args
-    target_db = self._resolve_tier_db_path(ns)
+    clean_pack = _require_non_blank_optional_str(ns.pack, "--pack")
+    clean_ws = _require_non_blank_optional_str(ns.workspace, "--workspace")
+    clean_home = _require_non_blank_optional_str(ns.home, "--home")
+    clean_agent = _require_non_blank_optional_str(ns.agent, "--agent")
+    clean_plugin = _require_non_blank_optional_str(ns.plugin_root, "--plugin-root")
+    clean_custom_db = _require_non_blank_optional_str(ns.custom_db, "--custom-db")
+
     metrics = (ns.d_cost, ns.n_runs, ns.c_cost)
     assessment = None
     if any(m is not None for m in metrics):
@@ -2286,6 +2352,49 @@ class ScarMinerScript(BaseScript):
           ns.d_cost, ns.n_runs, ns.c_cost
       ).to_dict()
 
+    if clean_pack is not None:
+      if ns.tier not in (None, "pack"):
+        raise ValueError(
+            f"Cannot combine --pack with --tier '{ns.tier}'. Omit --tier or pass --tier pack."
+        )
+      if clean_custom_db is not None:
+        raise ValueError("Cannot combine --pack with --custom-db.")
+      from lib.packs.management import automate_pack_scar, resolve_pack_directory
+
+      eff_ws = clean_ws if clean_ws is not None else safe_getcwd()
+      _, pack_dir = resolve_pack_directory(
+          clean_pack,
+          workspace_dir=eff_ws,
+          agent=clean_agent,
+          home_dir=clean_home,
+          plugin_root=clean_plugin,
+      )
+      validated_id = validate_scar_id(ns.scar_id)
+      pack_res = automate_pack_scar(
+          pack_dir,
+          validated_id,
+          ns.enforced_by,
+          lifecycle=ns.lifecycle,
+      )
+      receipt: Dict[str, Any] = {
+          "scarId": pack_res["id"],
+          "packId": pack_res["packId"],
+          "packDir": pack_res["packDir"],
+          "scarJsonPath": pack_res["scarJsonPath"],
+          "dbPath": pack_res["dbPath"],
+          "lifecycle": pack_res["lifecycle"],
+          "enforcedBy": pack_res["enforcedBy"],
+          "tier": "pack",
+          "automationPrompt": build_automation_prompt(pack_res["id"]),
+      }
+      if assessment is not None:
+        receipt["assessment"] = assessment
+      self._emit_json(receipt)
+      return 0
+
+    if not ns.tier or ns.tier == "pack":
+      raise ValueError("--tier (project, user, or custom) or --pack <id> is required.")
+    target_db = self._resolve_tier_db_path(ns)
     validated_id = validate_scar_id(ns.scar_id)
     result = automate_scar_in_db(
         target_db,
@@ -2293,7 +2402,7 @@ class ScarMinerScript(BaseScript):
         ns.enforced_by,
         lifecycle=ns.lifecycle,
     )
-    receipt: Dict[str, Any] = {
+    receipt = {
         "scarId": result["id"],
         "dbPath": result["db_path"],
         "lifecycle": result["lifecycle"],
@@ -2308,11 +2417,93 @@ class ScarMinerScript(BaseScript):
 
   def _run_automate_plan(self) -> int:
     ns = self.parsed_args
-    target_db = self._resolve_tier_db_path(ns)
+    clean_pack = _require_non_blank_optional_str(ns.pack, "--pack")
+    clean_ws = _require_non_blank_optional_str(ns.workspace, "--workspace")
+    clean_home = _require_non_blank_optional_str(ns.home, "--home")
+    clean_agent = _require_non_blank_optional_str(ns.agent, "--agent")
+    clean_plugin = _require_non_blank_optional_str(ns.plugin_root, "--plugin-root")
+    clean_custom_db = _require_non_blank_optional_str(ns.custom_db, "--custom-db")
+    clean_fw = _require_non_blank_optional_str(ns.framework, "--framework")
+    clean_lang = _require_non_blank_optional_str(ns.language, "--language")
+
     author = SemgrepRuleAuthor()
-    scar_ctx = author.load_scar_context(target_db, ns.scar_id)
-    eff_ws = ns.workspace or safe_getcwd()
-    chosen_lang = ns.language
+    eff_ws = clean_ws if clean_ws is not None else safe_getcwd()
+
+    if clean_pack is not None:
+      if ns.tier not in (None, "pack"):
+        raise ValueError(
+            f"Cannot combine --pack with --tier '{ns.tier}'. Omit --tier or pass --tier pack."
+        )
+      if clean_fw is not None:
+        raise ValueError("Cannot combine --pack with --framework.")
+      if clean_custom_db is not None:
+        raise ValueError("Cannot combine --pack with --custom-db.")
+      from lib.packs.management import resolve_pack_directory
+
+      manifest, pack_dir = resolve_pack_directory(
+          clean_pack,
+          workspace_dir=eff_ws,
+          agent=clean_agent,
+          home_dir=clean_home,
+          plugin_root=clean_plugin,
+      )
+      scar_ctx = author.load_pack_scar_context(pack_dir, ns.scar_id)
+      chosen_lang = clean_lang
+      if not chosen_lang:
+        chosen_lang = "universal"
+        for candidate_lang in scar_ctx["languages"]:
+          if not candidate_lang or candidate_lang == "universal":
+            continue
+          try:
+            chosen_lang = normalize_rule_language(candidate_lang)
+            break
+          except ValueError:
+            continue
+      fmt_prompt = build_automation_format_prompt(
+          scar_ctx["id"],
+          title=scar_ctx["title"],
+          languages=scar_ctx["languages"],
+          source_tier="pack",
+          pack_id=manifest.id,
+      )
+      storage_prompt = build_semgrep_storage_scope_prompt(
+          scar_ctx["id"],
+          chosen_lang,
+          workspace_dir=eff_ws,
+          agent=clean_agent,
+          home_dir=clean_home,
+          pack_dir=pack_dir,
+      )
+      self._emit_json({
+          "scarId": scar_ctx["id"],
+          "title": scar_ctx["title"],
+          "category": scar_ctx["category"],
+          "tier": "pack",
+          "packId": manifest.id,
+          "packDir": pack_dir,
+          "dbPath": os.path.join(pack_dir, "scars_registry.db"),
+          "language": storage_prompt["language"],
+          "formatPrompt": fmt_prompt,
+          "storageScopePrompt": storage_prompt,
+      })
+      return 0
+
+    if ns.tier == "framework":
+      if not eff_ws:
+        raise ValueError("--workspace is required when --tier is 'framework'.")
+      scar_ctx = author.load_framework_scar_context(
+          eff_ws, ns.scar_id, home_dir=clean_home
+      )
+      target_db = scar_ctx["db_path"]
+    else:
+      if not ns.tier or ns.tier == "pack":
+        raise ValueError(
+            "--tier (project, user, custom, or framework) or --pack <id> is required."
+        )
+      target_db = self._resolve_tier_db_path(ns)
+      scar_ctx = author.load_scar_context(target_db, ns.scar_id)
+
+    chosen_lang = clean_lang
     if not chosen_lang:
       chosen_lang = "universal"
       for candidate_lang in scar_ctx["languages"]:
@@ -2326,8 +2517,8 @@ class ScarMinerScript(BaseScript):
 
     cfg = resolve_workflow_config(
         workspace_dir=eff_ws,
-        agent=ns.agent,
-        home_dir=ns.home,
+        agent=clean_agent,
+        home_dir=clean_home,
     )
     extra_dirs = (cfg.get("semgrep") or {}).get("extraRuleDirs") or []
     fmt_prompt = build_automation_format_prompt(
@@ -2340,11 +2531,12 @@ class ScarMinerScript(BaseScript):
         scar_ctx["id"],
         chosen_lang,
         workspace_dir=eff_ws,
-        agent=ns.agent,
-        home_dir=ns.home,
+        agent=clean_agent,
+        home_dir=clean_home,
         configured_extra_dirs=extra_dirs,
+        framework=clean_fw,
     )
-    self._emit_json({
+    payload: Dict[str, Any] = {
         "scarId": scar_ctx["id"],
         "title": scar_ctx["title"],
         "category": scar_ctx["category"],
@@ -2353,17 +2545,31 @@ class ScarMinerScript(BaseScript):
         "language": storage_prompt["language"],
         "formatPrompt": fmt_prompt,
         "storageScopePrompt": storage_prompt,
-    })
+    }
+    if storage_prompt.get("framework"):
+      payload["framework"] = storage_prompt["framework"]
+    self._emit_json(payload)
     return 0
 
   def _run_author_rule(self) -> int:
     ns = self.parsed_args
-    target_db = self._resolve_tier_db_path(ns)
-    eff_ws = ns.workspace or safe_getcwd()
+    clean_pack = _require_non_blank_optional_str(ns.pack, "--pack")
+    clean_ws = _require_non_blank_optional_str(ns.workspace, "--workspace")
+    clean_home = _require_non_blank_optional_str(ns.home, "--home")
+    clean_agent = _require_non_blank_optional_str(ns.agent, "--agent")
+    clean_plugin = _require_non_blank_optional_str(ns.plugin_root, "--plugin-root")
+    clean_custom_db = _require_non_blank_optional_str(ns.custom_db, "--custom-db")
+    clean_custom_rule_dir = _require_non_blank_optional_str(
+        ns.custom_rule_dir, "--custom-rule-dir"
+    )
+    clean_fw = _require_non_blank_optional_str(ns.framework, "--framework")
+    clean_rule_yaml = _require_non_blank_optional_str(ns.rule_yaml, "--rule-yaml")
+
+    eff_ws = clean_ws if clean_ws is not None else safe_getcwd()
     rule_yaml_text: Optional[str] = None
-    if ns.rule_yaml:
+    if clean_rule_yaml:
       rule_yaml_path = os.path.abspath(
-          expand_user_path(ns.rule_yaml, home_dir=ns.home)
+          expand_user_path(clean_rule_yaml, home_dir=clean_home)
       )
       if not os.path.isfile(rule_yaml_path):
         raise ValueError(f"Semgrep rule YAML file not found: '{rule_yaml_path}'.")
@@ -2371,6 +2577,100 @@ class ScarMinerScript(BaseScript):
         rule_yaml_text = fh.read()
 
     author = SemgrepRuleAuthor()
+    if clean_pack is not None:
+      if ns.tier not in (None, "pack"):
+        raise ValueError(
+            f"Cannot combine --pack with --tier '{ns.tier}'. Omit --tier or pass --tier pack."
+        )
+      if ns.rule_tier not in (None, "pack"):
+        raise ValueError(
+            f"Cannot combine --pack with --rule-tier '{ns.rule_tier}'. "
+            "Omit --rule-tier or pass --rule-tier pack."
+        )
+      if clean_fw is not None:
+        raise ValueError("Cannot combine --pack with --framework.")
+      if clean_custom_db is not None:
+        raise ValueError("Cannot combine --pack with --custom-db.")
+      if clean_custom_rule_dir is not None:
+        raise ValueError("Cannot combine --pack with --custom-rule-dir.")
+      if ns.register_config_scope is not None:
+        raise ValueError("Cannot combine --pack with --register-config-scope.")
+      from lib.packs.management import resolve_pack_directory
+
+      _, pack_dir = resolve_pack_directory(
+          clean_pack,
+          workspace_dir=eff_ws,
+          agent=clean_agent,
+          home_dir=clean_home,
+          plugin_root=clean_plugin,
+      )
+      result = author.author_and_automate(
+          db_path="",
+          scar_id=ns.scar_id,
+          scar_tier="pack",
+          rule_tier="pack",
+          language=ns.language,
+          pattern=ns.pattern,
+          pattern_either=ns.pattern_either or None,
+          pattern_regex=ns.pattern_regex,
+          rule_yaml=rule_yaml_text,
+          message=ns.message,
+          severity=ns.severity,
+          lifecycle=ns.lifecycle,
+          workspace_dir=eff_ws,
+          require_mit_license=not bool(ns.allow_non_mit),
+          require_semgrep=bool(ns.require_semgrep),
+          agent=clean_agent,
+          home_dir=clean_home,
+          pack_dir=pack_dir,
+      )
+      self._emit_json(result.to_dict())
+      return 0
+
+    if ns.rule_tier == "framework":
+      if ns.tier not in (None, "framework"):
+        raise ValueError(
+            f"Cannot combine --rule-tier framework with --tier '{ns.tier}'. "
+            "Omit --tier or pass --tier framework."
+        )
+      if clean_custom_db is not None:
+        raise ValueError("Cannot combine --rule-tier framework with --custom-db.")
+      if clean_custom_rule_dir is not None:
+        raise ValueError("Cannot combine --rule-tier framework with --custom-rule-dir.")
+      if ns.register_config_scope is not None:
+        raise ValueError("Cannot combine --rule-tier framework with --register-config-scope.")
+      result = author.author_and_automate(
+          db_path="",
+          scar_id=ns.scar_id,
+          scar_tier="framework",
+          rule_tier="framework",
+          language=ns.language,
+          pattern=ns.pattern,
+          pattern_either=ns.pattern_either or None,
+          pattern_regex=ns.pattern_regex,
+          rule_yaml=rule_yaml_text,
+          message=ns.message,
+          severity=ns.severity,
+          lifecycle=ns.lifecycle,
+          workspace_dir=eff_ws,
+          require_mit_license=not bool(ns.allow_non_mit),
+          require_semgrep=bool(ns.require_semgrep),
+          agent=clean_agent,
+          home_dir=clean_home,
+          framework=clean_fw,
+      )
+      self._emit_json(result.to_dict())
+      return 0
+
+    if not ns.tier or ns.tier in ("pack", "framework"):
+      raise ValueError(
+          "--tier (project, user, or custom), --rule-tier framework, or --pack <id> is required."
+      )
+    if not ns.rule_tier or ns.rule_tier == "pack":
+      raise ValueError(
+          "--rule-tier (project, user, custom, or framework) is required when --pack is omitted."
+      )
+    target_db = self._resolve_tier_db_path(ns)
     result = author.author_and_automate(
         db_path=target_db,
         scar_id=ns.scar_id,
@@ -2385,12 +2685,13 @@ class ScarMinerScript(BaseScript):
         severity=ns.severity,
         lifecycle=ns.lifecycle,
         workspace_dir=eff_ws,
-        custom_rule_dir=ns.custom_rule_dir,
+        custom_rule_dir=clean_custom_rule_dir,
         register_config_scope=ns.register_config_scope,
         require_mit_license=not bool(ns.allow_non_mit),
         require_semgrep=bool(ns.require_semgrep),
-        agent=ns.agent,
-        home_dir=ns.home,
+        agent=clean_agent,
+        home_dir=clean_home,
+        framework=clean_fw,
     )
     self._emit_json(result.to_dict())
     return 0
