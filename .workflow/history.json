@@ -28225,5 +28225,113 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-914",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/914",
+    "title": "[FEAT] Add composite Post-Commit Autopilot targets (T50 to T90) and compact post-compact runbook",
+    "request": "Add compact arm-autopilot runbook and three fail-closed composite Post-Commit Autopilot targets with PreToolUse enforcement.",
+    "branch": "feat/914-composite-autopilot-targets",
+    "subprojects": [
+      "makeflow-skill"
+    ],
+    "started_at": "2026-12-31T02:33:01Z",
+    "completed_at": "2026-12-31T03:43:08Z",
+    "commit_sha": "d0532352d2a0251df2525fd4b07503d8991d328b",
+    "pr_number": 917,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/917",
+    "closes_issue": true,
+    "tests_added": 21,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 9,
+      "hit_calls": 8,
+      "zero_hit_calls": 1,
+      "hit_rate": 0.8889,
+      "zero_hit_rate": 0.1111,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0007",
+          "SCAR-DOC-0016",
+          "SCAR-LANG-PYTHON-SYS-0002",
+          "SCAR-SEC-0011",
+          "SCAR-TEST-0045",
+          "SCAR-TEST-0051"
+        ],
+        "returned_not_cited": [
+          "SCAR-API-0008",
+          "SCAR-API-0010",
+          "SCAR-ARCH-0003",
+          "SCAR-ARCH-0006",
+          "SCAR-ARCH-0013",
+          "SCAR-ARCH-0022",
+          "SCAR-ARCH-0023",
+          "SCAR-ASYNC-0013",
+          "SCAR-BUILD-0003",
+          "SCAR-BUILD-0004",
+          "SCAR-BUILD-0005",
+          "SCAR-CRAFT-0002",
+          "SCAR-CRAFT-0008",
+          "SCAR-DATA-0005",
+          "SCAR-DATA-0007",
+          "SCAR-DATA-0015",
+          "SCAR-DATA-0016",
+          "SCAR-DB-0004",
+          "SCAR-DOC-0011",
+          "SCAR-DOC-0015",
+          "SCAR-GEOM-0001",
+          "SCAR-GEOM-0004",
+          "SCAR-LANG-PYTHON-DATA-0003",
+          "SCAR-LANG-PYTHON-SYS-0006",
+          "SCAR-REGEX-0001",
+          "SCAR-REGEX-0003",
+          "SCAR-SCHEMA-0007",
+          "SCAR-SCRIPT-0001",
+          "SCAR-SEC-0007",
+          "SCAR-SEC-0009",
+          "SCAR-SSR-0007",
+          "SCAR-STATE-0023",
+          "SCAR-STATE-0029",
+          "SCAR-STORAGE-0003",
+          "SCAR-STORAGE-0016",
+          "SCAR-STORAGE-0017",
+          "SCAR-TEST-0003",
+          "SCAR-TEST-0006",
+          "SCAR-TEST-0017",
+          "SCAR-TEST-0019",
+          "SCAR-TEST-0022",
+          "SCAR-TEST-0026",
+          "SCAR-TEST-0027",
+          "SCAR-TEST-0029",
+          "SCAR-TEST-0044"
+        ],
+        "cited_not_returned": [
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-ARCH-0010",
+          "SCAR-DATA-0012",
+          "SCAR-GIT-0025",
+          "SCAR-GIT-0030",
+          "SCAR-INV-0003",
+          "SCAR-PROC-0102",
+          "SCAR-PROC-0159",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0024",
+          "SCAR-TEST-0047",
+          "SCAR-TEST-0050"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 4
+      },
+      "review_chat_templates": {
+        "total_checked": 3,
+        "conforming": 2,
+        "violations": 1
+      }
+    }
   }
 ]

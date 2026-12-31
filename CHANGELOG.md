@@ -187,6 +187,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-653: Add optional Airbnb JavaScript Style Guide compliance pack under packs/airbnb-js/ with 14 Semgrep rules, 12 MIT scars, ESLint gate, rubric, docs, and tests.
 - GH-886: Add framework and pack enforcement hints, pack JSON-plus-rebuild graduation CLI support, pack candidate ranking, and standalone interactive application_mcp exposure telemetry.
 - GH-797: Add FastAPI Layer 2 guide, wiring, and 36 vetted SCAR-FW-FASTAPI-* scars. Add two MIT Semgrep rules, rebuilt SQLite registry, and contract tests.
+- GH-914: Add compact arm-autopilot runbook and fail-closed composite Post-Commit Autopilot targets (autopilot-commit-push, autopilot-land, autopilot-finalize) with PreToolUse guards and 21 hermetic tests.
 
 ### Changed
 
