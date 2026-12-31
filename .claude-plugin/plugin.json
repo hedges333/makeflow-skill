@@ -1,6 +1,6 @@
 {
   "name": "makeflow",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Compaction-immune, DAG-based ticket resolution workflow with MCP server, human pause gates, subagent isolation, polyglot TDD, design pattern guides, and adversarial review.",
   "author": "hedges333",
   "repository": "https://github.com/hedges333/makeflow-skill",
