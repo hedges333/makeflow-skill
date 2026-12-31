@@ -184,6 +184,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-878: Add lib/simple_english.py to enforce Simple English across archaeology receipts, plans, critic reviews, and review chat templates. Frontload Simple English rules and remove the Target 45 sentence cap.
 - GH-883: Add framework-scoped bundled MIT Semgrep rules, stack_detect scoping, React and Next.js starter rules with fixtures, rebuilt scar database, and updated docs.
 - GH-885: Add declarative data-only toolGuards to Scar Pack pack.json manifests with pure-Python ReDoS validation, bidirectional scar linkage, scoped mounting, and non-weakening PreToolUse hook evaluation.
+- GH-653: Add optional Airbnb JavaScript Style Guide compliance pack under packs/airbnb-js/ with 14 Semgrep rules, 12 MIT scars, ESLint gate, rubric, docs, and tests.
 
 ### Changed
 
