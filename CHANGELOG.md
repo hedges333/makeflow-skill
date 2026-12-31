@@ -6,6 +6,8 @@ Historical ticket records before the first tagged release live in `.workflow/his
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-31
+
 ### Added
 
 - GH-909: Split Target 40 diff acquisition across critic prompts, add configurable guards.largeDiffMaxLines guard with hook and MCP parity, and fetch CI Git tags.
