@@ -459,11 +459,14 @@ class TestOpenCodeGuardToolParity(unittest.TestCase):
 
 
 class TestOpenCodeEsmPluginBridge(unittest.TestCase):
-  """End-to-end Node.js tests for adapters/opencode/plugins/makeflow.js (GH-480)."""
+  """End-to-end Node.js tests for adapters/opencode/plugins/makeflow/ (GH-480, GH-925)."""
 
-  PLUGIN_PATH = os.path.join(
-      REPO_ROOT, "adapters", "opencode", "plugins", "makeflow.js"
+  PLUGIN_DIR = os.path.join(
+      REPO_ROOT, "adapters", "opencode", "plugins", "makeflow"
   )
+  PLUGIN_PATH = os.path.join(PLUGIN_DIR, "index.js")
+  TUI_PLUGIN_PATH = os.path.join(PLUGIN_DIR, "tui.js")
+  RPC_PATH = os.path.join(PLUGIN_DIR, "rpc.js")
 
   def _run_node_harness(
       self, script_body: str, env_extra: dict
@@ -880,7 +883,7 @@ const failCtx = {{
 }};
 await assert.rejects(() => mod.default.setup(failCtx), /permission hook registration boom/);
 assert.equal(subscribeCalledOnFail, false, "event.subscribe must not start before hooks register");
-assert.equal(disposedOnFail.length, 5, "all 5 earlier hooks must be disposed on partial setup failure");
+assert.equal(disposedOnFail.length, 6, "all 6 earlier hooks must be disposed on partial setup failure");
 
 // 15. BLOCKER-1: dropped event stream releases active child airlock cleanly via finally
 const dropHooks = {{ tool: new Map(), session: new Map(), permission: new Map() }};
@@ -1194,7 +1197,7 @@ await onBefore({{
   input: {{ currentTarget: "T42", nextTarget: "T30", evidence: {{ humanBlockerTriageApproved: true }}, workspaceDir: {json.dumps(ws_dir)} }},
 }});
 
-// BLOCKER-1 + BLOCKER-2: T45 -> T50 via session.message.content.updated and permission evaluate preserves gate_entry.json
+// BLOCKER-1 + BLOCKER-2: T45 -> T50 via session.text.ended and permission evaluate preserves gate_entry.json
 fs.writeFileSync(
   path.join({json.dumps(state_dir)}, "40_critic_review.json"),
   JSON.stringify({{
@@ -1227,8 +1230,8 @@ const t45Summary = [
   "All scar checks pass cleanly."
 ].join("\\n");
 await mock.pushEvent({{
-  type: "session.message.content.updated",
-  data: {{ sessionID: "sess-r2", messageID: "a3", content: [{{ type: "text", text: t45Summary }}] }},
+  type: "session.text.ended",
+  data: {{ sessionID: "sess-r2", assistantMessageID: "a3", ordinal: 0, text: t45Summary }},
 }});
 await onPrompt({{ sessionID: "sess-r2", messageID: "u3", prompt: {{ text: "Review approved." }}, delivery: "steer" }});
 
@@ -1314,6 +1317,957 @@ console.log("OPENCODE_PLUGIN_REMEDIATION_OK");
           f"Node remediation harness failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
       )
       self.assertIn("OPENCODE_PLUGIN_REMEDIATION_OK", proc.stdout)
+
+  def test_plugin_stop_alerts_subagent_isolation_synthetic_continue_and_valid_events(
+      self,
+  ) -> None:
+    """Server plugin wires stop_guard.py, protects supervisorConversationId, tracks fullyIdle, emits RPC alerts, and removes invalid events (GH-925)."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      ws_dir = os.path.join(tmpdir, "repo")
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      transcript_dir = os.path.join(tmpdir, "transcripts")
+      os.makedirs(state_dir, exist_ok=True)
+      os.makedirs(transcript_dir, exist_ok=True)
+
+      ActiveStateStore(state_dir).save(
+          ActiveTargetState(
+              target="T90",
+              target_name="finish",
+              previous_target="T80",
+              ticket_id="GH-925",
+              branch="fix/925-opencode-v2-alerts-and-titles",
+              status="ACTIVE",
+          )
+      )
+
+      # Part 1: Real pre_tool_guard.py and stop_guard.py integration
+      harness_real = f"""
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import {{ pathToFileURL }} from "node:url";
+
+const mod = await import(pathToFileURL({json.dumps(self.PLUGIN_PATH)}).href);
+assert.equal(
+  mod.SUBSCRIBED_EVENT_TYPES.includes("session.message.content.updated"),
+  false,
+  "Invalid event session.message.content.updated must be removed"
+);
+assert.ok(mod.SUBSCRIBED_EVENT_TYPES.includes("session.text.ended"));
+assert.ok(mod.SUBSCRIBED_EVENT_TYPES.includes("session.execution.succeeded"));
+assert.ok(mod.SUBSCRIBED_EVENT_TYPES.includes("session.execution.failed"));
+assert.ok(mod.SUBSCRIBED_EVENT_TYPES.includes("session.execution.interrupted"));
+
+const hooks = {{ tool: new Map(), session: new Map(), permission: new Map() }};
+const queue = [];
+let waitingResolve = null;
+let aborted = false;
+const syntheticCalls = [];
+const sessions = new Map([
+  ["sup-1", {{ id: "sup-1", parentID: null }}],
+  ["child-critic", {{ id: "child-critic", parentID: "sup-1" }}],
+]);
+
+async function pushEvent(ev) {{
+  queue.push(ev);
+  if (waitingResolve) {{
+    const r = waitingResolve;
+    waitingResolve = null;
+    r();
+  }}
+  await new Promise((r) => setTimeout(r, 30));
+}}
+
+const ctx = {{
+  location: {{ directory: {json.dumps(ws_dir)} }},
+  tool: {{ async hook(n, cb) {{ hooks.tool.set(n, cb); return {{ async dispose() {{}} }}; }} }},
+  session: {{
+    async hook(n, cb) {{ hooks.session.set(n, cb); return {{ async dispose() {{}} }}; }},
+    async get({{ sessionID }}) {{ return sessions.get(sessionID) || {{ id: sessionID }}; }},
+    async synthetic(input) {{ syntheticCalls.push(input); return {{ id: "syn-1" }}; }},
+  }},
+  permission: {{ async hook(n, cb) {{ hooks.permission.set(n, cb); return {{ async dispose() {{}} }}; }} }},
+  event: {{
+    subscribe(opts = {{}}) {{
+      if (opts.signal) {{
+        opts.signal.addEventListener("abort", () => {{
+          aborted = true;
+          if (waitingResolve) {{ const r = waitingResolve; waitingResolve = null; r(); }}
+        }}, {{ once: true }});
+      }}
+      return {{
+        [Symbol.asyncIterator]() {{
+          return {{
+            async next() {{
+              while (queue.length === 0) {{
+                if (aborted) return {{ value: undefined, done: true }};
+                await new Promise((resolve) => {{ waitingResolve = resolve; }});
+              }}
+              return {{ value: queue.shift(), done: false }};
+            }},
+          }};
+        }},
+      }};
+    }},
+  }},
+}};
+
+const cleanup = await mod.MakeflowPlugin.setup(ctx);
+const onPrompt = hooks.session.get("prompt");
+const onBefore = hooks.tool.get("execute.before");
+const onAfter = hooks.tool.get("execute.after");
+
+// 1. Supervisor prompt + tool sets supervisorConversationId="sup-1"
+await onPrompt({{ sessionID: "sup-1", messageID: "u1", prompt: {{ text: "Finish GH-925" }} }});
+await onBefore({{ tool: "shell", sessionID: "sup-1", id: "c1", input: {{ command: "git status" }} }});
+const activePath = path.join({json.dumps(state_dir)}, "active_target.json");
+let stateData = JSON.parse(fs.readFileSync(activePath, "utf8"));
+assert.equal(stateData.supervisorConversationId, "sup-1");
+
+// 2. Child subagent prompt + tool must NOT hijack supervisorConversationId or write USER_EXPLICIT
+await onPrompt({{ sessionID: "child-critic", messageID: "u-child", prompt: {{ text: "Run Six Pillars" }} }});
+await onBefore({{ tool: "shell", sessionID: "child-critic", id: "c-child", input: {{ command: "git diff" }} }});
+stateData = JSON.parse(fs.readFileSync(activePath, "utf8"));
+assert.equal(
+  stateData.supervisorConversationId,
+  "sup-1",
+  "Child subagent must never overwrite supervisorConversationId"
+);
+const childTranscript = fs.readFileSync(
+  path.join({json.dumps(transcript_dir)}, "child-critic.jsonl"),
+  "utf8"
+);
+assert.equal(childTranscript.includes("USER_EXPLICIT"), false, "Child prompt must not write USER_EXPLICIT");
+
+// 3. Child ends -> no synthetic continuation; supervisor emits plain-text T90 release prompt -> stop_guard continue -> ctx.session.synthetic once
+await pushEvent({{ type: "session.execution.succeeded", data: {{ sessionID: "child-critic" }} }});
+assert.equal(syntheticCalls.length, 0);
+
+await pushEvent({{
+  type: "session.text.ended",
+  data: {{
+    sessionID: "sup-1",
+    assistantMessageID: "a-t90",
+    ordinal: 0,
+    text: "Choose release bump: keep Unreleased, patch, minor, or major.",
+  }},
+}});
+await pushEvent({{ type: "session.execution.succeeded", data: {{ sessionID: "sup-1" }} }});
+assert.equal(syntheticCalls.length, 1, "Stop continue should invoke ctx.session.synthetic once");
+assert.equal(syntheticCalls[0].sessionID, "sup-1");
+assert.match(syntheticCalls[0].text, /SCAR-HCI-0008/);
+
+// Second stop on same turn passes continuationActive=true so stop_guard allows without looping
+await pushEvent({{
+  type: "session.text.ended",
+  data: {{
+    sessionID: "sup-1",
+    assistantMessageID: "a-t90-2",
+    ordinal: 0,
+    text: "Choose release bump: keep Unreleased, patch, minor, or major.",
+  }},
+}});
+await pushEvent({{ type: "session.execution.succeeded", data: {{ sessionID: "sup-1" }} }});
+assert.equal(syntheticCalls.length, 1, "continuationActive guard must prevent infinite continuation loops");
+
+// 4. Round 2 BLOCKER-1: child runs prompt and finishes BEFORE execute.after -> SCAR-PROC-0095 airlock must release
+sessions.set("child-fast-prompt-real", {{ id: "child-fast-prompt-real", parentID: "sup-1" }});
+await onBefore({{ tool: "subagent", sessionID: "sup-1", id: "sub-fast-real", input: {{ agent: "adversarial-critic" }} }});
+await onPrompt({{ sessionID: "child-fast-prompt-real", messageID: "u-child-fast", prompt: {{ text: "Fast audit" }} }});
+await pushEvent({{ type: "session.execution.succeeded", data: {{ sessionID: "child-fast-prompt-real" }} }});
+await onAfter({{
+  tool: "subagent",
+  sessionID: "sup-1",
+  id: "sub-fast-real",
+  status: "completed",
+  input: {{ agent: "adversarial-critic" }},
+  result: {{ metadata: {{ childSessionID: "child-fast-prompt-real" }} }},
+}});
+await onBefore({{ tool: "shell", sessionID: "sup-1", id: "c-after-fast", input: {{ command: "git status" }} }});
+
+await cleanup();
+console.log("REAL_STOP_AND_SUBAGENT_OK");
+"""
+      proc_real = self._run_node_harness(
+          harness_real,
+          {
+              "MAKEFLOW_PLUGIN_ROOT": REPO_ROOT,
+              "MAKEFLOW_PYTHON": sys.executable,
+              "MAKEFLOW_OPENCODE_TRANSCRIPT_DIR": transcript_dir,
+              "MAKEFLOW_DISABLE_ALERTS": "1",
+          },
+      )
+      self.assertEqual(
+          proc_real.returncode,
+          0,
+          f"Real stop/subagent harness failed:\nSTDOUT:\n{proc_real.stdout}\nSTDERR:\n{proc_real.stderr}",
+      )
+      self.assertIn("REAL_STOP_AND_SUBAGENT_OK", proc_real.stdout)
+
+      # Part 2: Recording stub hooks verifying exact payloads (fullyIdle, terminationReason, delegateFlash, isSubagent) and RPC alert emission
+      stub_root = os.path.join(tmpdir, "stub_makeflow")
+      stub_scripts = os.path.join(stub_root, "scripts")
+      os.makedirs(stub_scripts, exist_ok=True)
+      stub_log = os.path.join(tmpdir, "stub_calls.jsonl")
+
+      with open(os.path.join(stub_scripts, "pre_tool_guard.py"), "w", encoding="utf-8") as fh:
+        fh.write(
+            "import json, sys\n"
+            "p = json.loads(sys.stdin.read() or '{}')\n"
+            f"open({stub_log!r}, 'a', encoding='utf-8').write(json.dumps({{'hook': 'pre', 'payload': p}}) + '\\n')\n"
+            "tc = (p.get('toolCall') or {}).get('name', '')\n"
+            "resp = {'decision': 'allow'}\n"
+            "if p.get('includeAlertMeta') and tc == 'question':\n"
+            "  resp['alertEvent'] = {'played': True, 'flash': True, 'pulses': 3, 'durationMs': 250, 'gapMs': 150, 'hook': 'PreToolUse', 'reason': 'spawned', 'ticketId': 'GH-925'}\n"
+            "print(json.dumps(resp))\n"
+        )
+      with open(os.path.join(stub_scripts, "stop_guard.py"), "w", encoding="utf-8") as fh:
+        fh.write(
+            "import json, sys\n"
+            "p = json.loads(sys.stdin.read() or '{}')\n"
+            f"open({stub_log!r}, 'a', encoding='utf-8').write(json.dumps({{'hook': 'stop', 'payload': p}}) + '\\n')\n"
+            "cid = str(p.get('conversationId') or '')\n"
+            "if cid.startswith('cont-') and not p.get('continuationActive'):\n"
+            "  print(json.dumps({'decision': 'continue', 'reason': 'Continue once'}))\n"
+            "else:\n"
+            "  flash = bool(p.get('fullyIdle') is True and p.get('terminationReason') in ('NO_TOOL_CALL', 'ERROR'))\n"
+            "  resp = {'decision': 'allow', 'alertEvent': {'played': flash, 'flash': flash, 'pulses': 3, 'durationMs': 250, 'gapMs': 150, 'hook': 'Stop', 'reason': 'spawned' if flash else 'silent', 'ticketId': 'GH-925'}}\n"
+            "  print(json.dumps(resp))\n"
+        )
+      with open(os.path.join(stub_scripts, "session_start.py"), "w", encoding="utf-8") as fh:
+        fh.write(
+            "import json, sys\n"
+            "p = json.loads(sys.stdin.read() or '{}')\n"
+            f"open({stub_log!r}, 'a', encoding='utf-8').write(json.dumps({{'hook': 'start', 'payload': p}}) + '\\n')\n"
+            "print(json.dumps({'systemMessage': 'Makeflow injected'}))\n"
+        )
+      with open(os.path.join(stub_scripts, "pre_invocation.py"), "w", encoding="utf-8") as fh:
+        fh.write(
+            "import json, sys\n"
+            "p = json.loads(sys.stdin.read() or '{}')\n"
+            f"open({stub_log!r}, 'a', encoding='utf-8').write(json.dumps({{'hook': 'compact', 'payload': p}}) + '\\n')\n"
+            "print(json.dumps({}))\n"
+        )
+
+      harness_stub = f"""
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import {{ pathToFileURL }} from "node:url";
+
+const mod = await import(pathToFileURL({json.dumps(self.PLUGIN_PATH)}).href);
+const hooks = {{ tool: new Map(), session: new Map(), permission: new Map() }};
+const queue = [];
+let waitingResolve = null;
+let aborted = false;
+const rpcEvents = [];
+let runningJobs = [];
+const sessions = new Map([
+  ["sup-2", {{ id: "sup-2", parentID: null }}],
+  ["child-explore", {{ id: "child-explore", parentID: "sup-2" }}],
+]);
+
+async function pushEvent(ev) {{
+  queue.push(ev);
+  if (waitingResolve) {{
+    const r = waitingResolve;
+    waitingResolve = null;
+    r();
+  }}
+  await new Promise((r) => setTimeout(r, 30));
+}}
+
+const ctx = {{
+  location: {{ directory: {json.dumps(ws_dir)} }},
+  tool: {{ async hook(n, cb) {{ hooks.tool.set(n, cb); return {{ async dispose() {{}} }}; }} }},
+  session: {{
+    async hook(n, cb) {{ hooks.session.set(n, cb); return {{ async dispose() {{}} }}; }},
+    async get({{ sessionID }}) {{ return sessions.get(sessionID) || {{ id: sessionID }}; }},
+  }},
+  permission: {{ async hook(n, cb) {{ hooks.permission.set(n, cb); return {{ async dispose() {{}} }}; }} }},
+  rpc: {{
+    async register(def, impl) {{
+      return {{
+        events: {{
+          async emit(name, payload) {{ rpcEvents.push({{ name, payload }}); }},
+        }},
+        async dispose() {{}},
+      }};
+    }},
+  }},
+  experimental: {{
+    job: {{
+      async list() {{ return {{ data: runningJobs }}; }},
+    }},
+  }},
+  event: {{
+    subscribe(opts = {{}}) {{
+      if (opts.signal) {{
+        opts.signal.addEventListener("abort", () => {{
+          aborted = true;
+          if (waitingResolve) {{ const r = waitingResolve; waitingResolve = null; r(); }}
+        }}, {{ once: true }});
+      }}
+      return {{
+        [Symbol.asyncIterator]() {{
+          return {{
+            async next() {{
+              while (queue.length === 0) {{
+                if (aborted) return {{ value: undefined, done: true }};
+                await new Promise((resolve) => {{ waitingResolve = resolve; }});
+              }}
+              return {{ value: queue.shift(), done: false }};
+            }},
+          }};
+        }},
+      }};
+    }},
+  }},
+}};
+
+const cleanup = await mod.MakeflowPlugin.setup(ctx);
+const onBefore = hooks.tool.get("execute.before");
+const onAfter = hooks.tool.get("execute.after");
+
+// 1. PreToolUse question emits RPC alert event and passes delegateFlash + includeAlertMeta
+await onBefore({{ tool: "question", sessionID: "sup-2", id: "q1", input: {{}} }});
+assert.equal(rpcEvents.length, 1);
+assert.equal(rpcEvents[0].name, "alert");
+assert.equal(rpcEvents[0].payload.sessionID, "sup-2");
+assert.equal(rpcEvents[0].payload.flash, true);
+assert.equal(rpcEvents[0].payload.hook, "PreToolUse");
+
+// 2. Non-phase subagent ('explore') marks parent non-idle until child ends
+await onBefore({{ tool: "subagent", sessionID: "sup-2", id: "s1", input: {{ agent: "explore" }} }});
+await onAfter({{ tool: "subagent", sessionID: "sup-2", id: "s1", status: "completed", input: {{ agent: "explore" }}, result: {{ metadata: {{ childSessionID: "child-explore" }} }} }});
+await onBefore({{ tool: "read", sessionID: "child-explore", id: "r1", input: {{ filePath: "README.md" }} }});
+
+await pushEvent({{ type: "session.execution.succeeded", data: {{ sessionID: "sup-2" }} }});
+assert.equal(rpcEvents.length, 1, "Supervisor stop while non-phase child runs must set fullyIdle=false");
+
+// Child finishes (silent)
+await pushEvent({{ type: "session.execution.succeeded", data: {{ sessionID: "child-explore" }} }});
+assert.equal(rpcEvents.length, 1);
+
+// 3. Active non-persistent background job keeps fullyIdle=false; persistent shell allows fullyIdle=true
+runningJobs = [{{ kind: "shell", id: "j1", sessionID: "sup-2", status: "running", persistent: false }}];
+await pushEvent({{ type: "session.execution.succeeded", data: {{ sessionID: "sup-2" }} }});
+assert.equal(rpcEvents.length, 1);
+
+runningJobs = [{{ kind: "shell", id: "j2", sessionID: "sup-2", status: "running", persistent: true }}];
+await pushEvent({{ type: "session.execution.succeeded", data: {{ sessionID: "sup-2" }} }});
+assert.equal(rpcEvents.length, 2);
+assert.equal(rpcEvents[1].payload.hook, "Stop");
+assert.equal(rpcEvents[1].payload.sessionID, "sup-2");
+
+// 4. Failed maps to ERROR (emits alert), interrupted maps to USER_CANCELED (no alert)
+runningJobs = [];
+await pushEvent({{ type: "session.execution.failed", data: {{ sessionID: "sup-2" }} }});
+assert.equal(rpcEvents.length, 3);
+await pushEvent({{ type: "session.execution.interrupted", data: {{ sessionID: "sup-2" }} }});
+assert.equal(rpcEvents.length, 3);
+
+// 5. BLOCKER-2: Resuming a completed child session keeps airlock & fullyIdle=false until resumed turn finishes
+sessions.set("child-critic-resume", {{ id: "child-critic-resume", parentID: "sup-2" }});
+await onBefore({{ tool: "subagent", sessionID: "sup-2", id: "s-res-1", input: {{ agent: "adversarial-critic" }} }});
+await onAfter({{ tool: "subagent", sessionID: "sup-2", id: "s-res-1", status: "completed", input: {{ agent: "adversarial-critic" }}, result: {{ metadata: {{ childSessionID: "child-critic-resume" }} }} }});
+await pushEvent({{ type: "session.execution.succeeded", data: {{ sessionID: "child-critic-resume" }} }});
+
+// Now resume the SAME child session ID
+await onBefore({{ tool: "subagent", sessionID: "sup-2", id: "s-res-2", input: {{ agent: "adversarial-critic", sessionID: "child-critic-resume" }} }});
+await onAfter({{ tool: "subagent", sessionID: "sup-2", id: "s-res-2", status: "completed", input: {{ agent: "adversarial-critic", sessionID: "child-critic-resume" }}, result: {{ metadata: {{ childSessionID: "child-critic-resume" }} }} }});
+await pushEvent({{ type: "session.execution.succeeded", data: {{ sessionID: "sup-2" }} }});
+assert.equal(rpcEvents.length, 3, "BLOCKER-2: resumed child session must keep fullyIdle=false");
+await pushEvent({{ type: "session.execution.succeeded", data: {{ sessionID: "child-critic-resume" }} }});
+
+// 6. NBO-3: Grandchild background job keeps supervisor fullyIdle=false
+sessions.set("grandchild-1", {{ id: "grandchild-1", parentID: "child-explore" }});
+runningJobs = [{{ kind: "shell", id: "j-grand", sessionID: "grandchild-1", status: "running", persistent: false }}];
+await pushEvent({{ type: "session.execution.succeeded", data: {{ sessionID: "sup-2" }} }});
+assert.equal(rpcEvents.length, 3, "NBO-3: grandchild running job must keep fullyIdle=false");
+runningJobs = [];
+
+// 7. NBO-1: Child compaction passes isSubagent and parentConversationId
+const onCompaction = hooks.session.get("compaction");
+await onCompaction({{ sessionID: "child-explore", system: [] }});
+
+// 8. Round 2 BLOCKER-1: child runs prompt and completes BEFORE execute.after -> fullyIdle must return true
+const onPromptStub = hooks.session.get("prompt");
+sessions.set("child-fast-prompt", {{ id: "child-fast-prompt", parentID: "sup-2" }});
+await onBefore({{ tool: "subagent", sessionID: "sup-2", id: "s-fast-p", input: {{ agent: "adversarial-critic" }} }});
+await onPromptStub({{ sessionID: "child-fast-prompt", messageID: "m-fast-p", prompt: {{ text: "Fast child prompt" }} }});
+await pushEvent({{ type: "session.execution.succeeded", data: {{ sessionID: "child-fast-prompt" }} }});
+await onAfter({{ tool: "subagent", sessionID: "sup-2", id: "s-fast-p", status: "completed", input: {{ agent: "adversarial-critic" }}, result: {{ metadata: {{ childSessionID: "child-fast-prompt" }} }} }});
+await pushEvent({{ type: "session.execution.succeeded", data: {{ sessionID: "sup-2" }} }});
+assert.equal(rpcEvents.length, 4, "Round 2 BLOCKER-1: fast child completing after prompt and before execute.after must not strand fullyIdle=false");
+
+// 9. NBO-2: Synchronous throw from rpc.events.emit fails open without crashing hook
+let shouldThrowEmit = true;
+const origRpc = ctx.rpc;
+await cleanup();
+const throwHooks = {{ tool: new Map(), session: new Map(), permission: new Map() }};
+const throwCtx = {{
+  ...ctx,
+  tool: {{ async hook(n, cb) {{ throwHooks.tool.set(n, cb); return {{ async dispose() {{}} }}; }} }},
+  session: {{
+    ...ctx.session,
+    async hook(n, cb) {{ throwHooks.session.set(n, cb); return {{ async dispose() {{}} }}; }},
+  }},
+  permission: {{ async hook(n, cb) {{ throwHooks.permission.set(n, cb); return {{ async dispose() {{}} }}; }} }},
+  rpc: {{
+    async register() {{
+      return {{
+        events: {{
+          emit() {{
+            if (shouldThrowEmit) throw new Error("sync rpc boom");
+          }},
+        }},
+        async dispose() {{}},
+      }};
+    }},
+  }},
+}};
+const throwCleanup = await mod.MakeflowPlugin.setup(throwCtx);
+await throwHooks.tool.get("execute.before")({{ tool: "question", sessionID: "sup-2", id: "q-throw", input: {{}} }});
+await throwCleanup();
+
+// 10. NBO-5: sessionInjected and continuationActive evict oldest entries when bounded
+const boundHooks = {{ tool: new Map(), session: new Map(), permission: new Map() }};
+const boundQueue = [];
+let boundResolve = null;
+let boundAborted = false;
+async function pushBoundEvent(ev) {{
+  boundQueue.push(ev);
+  if (boundResolve) {{
+    const r = boundResolve;
+    boundResolve = null;
+    r();
+  }}
+  await new Promise((r) => setTimeout(r, 30));
+}}
+const boundCtx = {{
+  location: {{ directory: {json.dumps(ws_dir)} }},
+  options: {{ _maxTrackedSessions: 2 }},
+  tool: {{ async hook(n, cb) {{ boundHooks.tool.set(n, cb); return {{ async dispose() {{}} }}; }} }},
+  session: {{
+    async hook(n, cb) {{ boundHooks.session.set(n, cb); return {{ async dispose() {{}} }}; }},
+    async get({{ sessionID }}) {{ return {{ id: sessionID }}; }},
+    async synthetic() {{ return {{ id: "syn-bound" }}; }},
+  }},
+  permission: {{ async hook(n, cb) {{ boundHooks.permission.set(n, cb); return {{ async dispose() {{}} }}; }} }},
+  event: {{
+    subscribe(opts = {{}}) {{
+      if (opts.signal) {{
+        opts.signal.addEventListener("abort", () => {{
+          boundAborted = true;
+          if (boundResolve) {{ const r = boundResolve; boundResolve = null; r(); }}
+        }}, {{ once: true }});
+      }}
+      return {{
+        [Symbol.asyncIterator]() {{
+          return {{
+            async next() {{
+              while (boundQueue.length === 0) {{
+                if (boundAborted) return {{ value: undefined, done: true }};
+                await new Promise((resolve) => {{ boundResolve = resolve; }});
+              }}
+              return {{ value: boundQueue.shift(), done: false }};
+            }},
+          }};
+        }},
+      }};
+    }},
+  }},
+}};
+const boundCleanup = await mod.MakeflowPlugin.setup(boundCtx);
+const onBoundContext = boundHooks.session.get("context");
+const c1 = {{ sessionID: "inj-1", system: [] }};
+const c2 = {{ sessionID: "inj-2", system: [] }};
+const c3 = {{ sessionID: "inj-3", system: [] }};
+const c1Again = {{ sessionID: "inj-1", system: [] }};
+const c3Again = {{ sessionID: "inj-3", system: [] }};
+await onBoundContext(c1);
+assert.equal(c1.system.length, 1, "NBO-5: first session must inject on context");
+await onBoundContext(c2);
+await onBoundContext(c3);
+await onBoundContext(c3Again);
+assert.equal(c3Again.system.length, 0, "NBO-5: recent session must remain in sessionInjected");
+await onBoundContext(c1Again);
+assert.equal(c1Again.system.length, 1, "NBO-5: evicted oldest session must re-inject on context");
+
+// continuationActive bounded to 2 sessions: cont-1, cont-2, cont-3 -> cont-1 evicted, cont-3 retained
+await pushBoundEvent({{ type: "session.execution.succeeded", data: {{ sessionID: "cont-1" }} }});
+await pushBoundEvent({{ type: "session.execution.succeeded", data: {{ sessionID: "cont-2" }} }});
+await pushBoundEvent({{ type: "session.execution.succeeded", data: {{ sessionID: "cont-3" }} }});
+await pushBoundEvent({{ type: "session.execution.succeeded", data: {{ sessionID: "cont-3" }} }});
+await pushBoundEvent({{ type: "session.execution.succeeded", data: {{ sessionID: "cont-1" }} }});
+await boundCleanup();
+
+const calls = fs.readFileSync({json.dumps(stub_log)}, "utf8").trim().split("\\n").map((l) => JSON.parse(l));
+const childPre = calls.find((c) => c.hook === "pre" && c.payload.conversationId === "child-explore");
+assert.ok(childPre, "Expected child pre_tool_guard call");
+assert.equal(childPre.payload.isSubagent, true);
+assert.equal(childPre.payload.parentConversationId, "sup-2");
+
+const childCompact = calls.find((c) => c.hook === "compact" && c.payload.conversationId === "child-explore");
+assert.ok(childCompact, "NBO-1: expected child pre_invocation call");
+assert.equal(childCompact.payload.isSubagent, true);
+assert.equal(childCompact.payload.parentConversationId, "sup-2");
+
+const stopCalls = calls.filter((c) => c.hook === "stop").map((c) => c.payload);
+assert.equal(stopCalls.length, 13);
+assert.equal(stopCalls[0].fullyIdle, false);
+assert.equal(stopCalls[1].fullyIdle, false);
+assert.equal(stopCalls[2].fullyIdle, true);
+assert.equal(stopCalls[2].terminationReason, "NO_TOOL_CALL");
+assert.equal(stopCalls[2].delegateFlash, true);
+assert.equal(stopCalls[2].includeAlertMeta, true);
+assert.equal(stopCalls[3].terminationReason, "ERROR");
+assert.equal(stopCalls[4].terminationReason, "USER_CANCELED");
+assert.equal(stopCalls[5].fullyIdle, false, "BLOCKER-2: resumed child turn must set fullyIdle=false");
+assert.equal(stopCalls[6].fullyIdle, false, "NBO-3: grandchild running job must set fullyIdle=false");
+assert.equal(stopCalls[7].fullyIdle, true, "Round 2 BLOCKER-1: fast child completing after prompt and before execute.after must leave fullyIdle=true");
+assert.equal(stopCalls[11].conversationId, "cont-3");
+assert.equal(stopCalls[11].continuationActive, true, "NBO-5: recent continuationActive entry must remain tracked");
+assert.equal(stopCalls[12].conversationId, "cont-1");
+assert.equal(stopCalls[12].continuationActive, false, "NBO-5: evicted oldest continuationActive entry must reset to false");
+
+console.log("STUB_STOP_RPC_OK");
+"""
+      proc_stub = self._run_node_harness(
+          harness_stub,
+          {
+              "MAKEFLOW_PLUGIN_ROOT": stub_root,
+              "MAKEFLOW_PYTHON": sys.executable,
+              "MAKEFLOW_OPENCODE_TRANSCRIPT_DIR": transcript_dir,
+              "MAKEFLOW_DISABLE_ALERTS": "1",
+          },
+      )
+      self.assertEqual(
+          proc_stub.returncode,
+          0,
+          f"Stub stop/RPC harness failed:\nSTDOUT:\n{proc_stub.stdout}\nSTDERR:\n{proc_stub.stderr}",
+      )
+      self.assertIn("STUB_STOP_RPC_OK", proc_stub.stdout)
+
+  def test_plugin_manages_opencode_session_title_natively_and_resets_on_finish_or_cancel(
+      self,
+  ) -> None:
+    """Server plugin sets Makeflow title via ctx.session.update and title hook, resets on finish/cancel, and skips non-Makeflow repos (GH-925)."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      ws_dir = os.path.join(tmpdir, "my_app_repo")
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      plain_ws = os.path.join(tmpdir, "plain_repo")
+      transcript_dir = os.path.join(tmpdir, "transcripts")
+      os.makedirs(state_dir, exist_ok=True)
+      os.makedirs(plain_ws, exist_ok=True)
+      os.makedirs(transcript_dir, exist_ok=True)
+
+      ticket_json = os.path.join(state_dir, "10_ticket.json")
+      with open(ticket_json, "w", encoding="utf-8") as fh:
+        json.dump(
+            {
+                "ticket_id": "GH-925",
+                "branch": "fix/925-opencode-alerts",
+                "title": "Fix OpenCode alerts",
+            },
+            fh,
+        )
+      ActiveStateStore(state_dir).save(
+          ActiveTargetState(
+              target="T15",
+              target_name="archaeology-verified",
+              previous_target="T10",
+              ticket_id="GH-925",
+              branch="fix/925-opencode-alerts",
+              status="ACTIVE",
+          )
+      )
+
+      harness = f"""
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import {{ pathToFileURL }} from "node:url";
+
+const mod = await import(pathToFileURL({json.dumps(self.PLUGIN_PATH)}).href);
+
+function buildTitleContext(dir) {{
+  const hooks = {{ tool: new Map(), session: new Map(), permission: new Map() }};
+  const updates = [];
+  const sessions = new Map([
+    ["sup-title", {{ id: "sup-title", parentID: null }}],
+    ["child-title", {{ id: "child-title", parentID: "sup-title" }}],
+  ]);
+  const ctx = {{
+    location: {{ directory: dir }},
+    tool: {{ async hook(n, cb) {{ hooks.tool.set(n, cb); return {{ async dispose() {{}} }}; }} }},
+    session: {{
+      async hook(n, cb) {{ hooks.session.set(n, cb); return {{ async dispose() {{}} }}; }},
+      async get({{ sessionID }}) {{ return sessions.get(sessionID) || {{ id: sessionID }}; }},
+      async update(input) {{ updates.push(input); }},
+    }},
+    permission: {{ async hook(n, cb) {{ hooks.permission.set(n, cb); return {{ async dispose() {{}} }}; }} }},
+  }};
+  return {{ ctx, hooks, updates }};
+}}
+
+// 1. Makeflow workspace: session start sets ticket title, title hook supplies event.result
+const mf = buildTitleContext({json.dumps(ws_dir)});
+const cleanupMf = await mod.MakeflowPlugin.setup(mf.ctx);
+const onContext = mf.hooks.session.get("context");
+const onTitle = mf.hooks.session.get("title");
+const onAfter = mf.hooks.tool.get("execute.after");
+assert.equal(typeof onTitle, "function", "Expected ctx.session.hook('title') registration");
+
+await onContext({{ sessionID: "sup-title", system: [] }});
+assert.equal(mf.updates.length, 1);
+assert.equal(mf.updates[0].sessionID, "sup-title");
+assert.ok(
+  mf.updates[0].title.startsWith("my_app_repo/: GH-925"),
+  `Unexpected active title: ${{mf.updates[0].title}}`
+);
+const activeTitle = mf.updates[0].title;
+
+const titleEv = {{ sessionID: "sup-title", system: [], messages: [], options: {{}} }};
+await onTitle(titleEv);
+assert.equal(titleEv.result, activeTitle);
+
+// Child session title generation is left untouched
+const childTitleEv = {{ sessionID: "child-title", system: [], messages: [], options: {{}} }};
+await onTitle(childTitleEv);
+assert.equal(childTitleEv.result, undefined);
+
+// Redundant shell tool without state change does not spam ctx.session.update
+await onAfter({{ tool: "shell", sessionID: "sup-title", id: "sh1", status: "completed", result: {{}} }});
+assert.equal(mf.updates.length, 1);
+
+// 2. Finish transition (COMPLETE) resets title cleanly to "<dir>/"
+fs.unlinkSync({json.dumps(ticket_json)});
+const activePath = path.join({json.dumps(state_dir)}, "active_target.json");
+const completedState = JSON.parse(fs.readFileSync(activePath, "utf8"));
+completedState.status = "COMPLETE";
+completedState.complete = true;
+completedState.target = "T90";
+fs.writeFileSync(activePath, JSON.stringify(completedState));
+
+await onAfter({{ tool: "shell", sessionID: "sup-title", id: "sh2", status: "completed", result: {{}} }});
+assert.equal(mf.updates.length, 2);
+assert.equal(mf.updates[1].title, "my_app_repo/");
+
+// 3. New ticket followed by cancel transition (CANCELED) resets title cleanly to "<dir>/"
+fs.writeFileSync(
+  {json.dumps(ticket_json)},
+  JSON.stringify({{ ticket_id: "GH-926", branch: "feat/926-next-task" }})
+);
+const activeNext = JSON.parse(fs.readFileSync(activePath, "utf8"));
+activeNext.status = "ACTIVE";
+activeNext.complete = false;
+activeNext.target = "T10";
+activeNext.ticketId = "GH-926";
+activeNext.branch = "feat/926-next-task";
+fs.writeFileSync(activePath, JSON.stringify(activeNext));
+
+await onAfter({{ tool: "shell", sessionID: "sup-title", id: "sh3", status: "completed", result: {{}} }});
+assert.equal(mf.updates.length, 3);
+assert.ok(mf.updates[2].title.startsWith("my_app_repo/: GH-926"));
+
+const canceledState = JSON.parse(fs.readFileSync(activePath, "utf8"));
+canceledState.status = "CANCELED";
+canceledState.complete = false;
+fs.writeFileSync(activePath, JSON.stringify(canceledState));
+
+await onAfter({{ tool: "shell", sessionID: "sup-title", id: "sh4", status: "completed", result: {{}} }});
+assert.equal(mf.updates.length, 4);
+assert.equal(mf.updates[3].title, "my_app_repo/");
+
+await cleanupMf();
+
+// 4. Non-Makeflow workspace leaves session title untouched
+const plain = buildTitleContext({json.dumps(plain_ws)});
+const cleanupPlain = await mod.MakeflowPlugin.setup(plain.ctx);
+await plain.hooks.session.get("context")({{ sessionID: "sup-title", system: [] }});
+assert.equal(plain.updates.length, 0);
+const plainTitleEv = {{ sessionID: "sup-title", system: [], messages: [], options: {{}} }};
+await plain.hooks.session.get("title")(plainTitleEv);
+assert.equal(plainTitleEv.result, undefined);
+await cleanupPlain();
+
+console.log("OPENCODE_TITLE_OK");
+"""
+      proc = self._run_node_harness(
+          harness,
+          {
+              "MAKEFLOW_PLUGIN_ROOT": REPO_ROOT,
+              "MAKEFLOW_PYTHON": sys.executable,
+              "MAKEFLOW_OPENCODE_TRANSCRIPT_DIR": transcript_dir,
+              "MAKEFLOW_DISABLE_ALERTS": "1",
+          },
+      )
+      self.assertEqual(
+          proc.returncode,
+          0,
+          f"Title integration harness failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
+      )
+      self.assertIn("OPENCODE_TITLE_OK", proc.stdout)
+
+  def test_tui_plugin_flashes_only_matching_window_with_signal_safe_decscnm(
+      self,
+  ) -> None:
+    """TUI plugin flashes only the OpenCode window hosting the alerted session with bounded, signal-safe DECSCNM pulses (GH-925)."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      harness = f"""
+import assert from "node:assert/strict";
+import {{ pathToFileURL }} from "node:url";
+
+const rpcMod = await import(pathToFileURL({json.dumps(self.RPC_PATH)}).href);
+const tuiMod = await import(pathToFileURL({json.dumps(self.TUI_PLUGIN_PATH)}).href);
+
+assert.equal(rpcMod.MakeflowRpc.id, "makeflow");
+assert.ok(rpcMod.MakeflowRpc.events.alert.schema.required.includes("sessionID"));
+assert.ok(rpcMod.MakeflowRpc.events.alert.schema.required.includes("flash"));
+assert.equal(tuiMod.MakeflowTuiPlugin.id, "makeflow.tui");
+
+// 1. Direct unit tests for isSessionHostedInTui
+const ctxRoute = {{
+  ui: {{
+    router: {{ current: () => ({{ type: "session", sessionID: "child-A" }}) }},
+    tabs: {{ enabled: () => true, list: () => [{{ sessionID: "sess-tab-obj" }}, "sess-tab-str"] }},
+  }},
+  data: {{
+    session: {{ root: (id) => (id === "child-A" ? "sess-A" : id) }},
+  }},
+}};
+assert.equal(tuiMod.isSessionHostedInTui(ctxRoute, "sess-A"), true);
+assert.equal(tuiMod.isSessionHostedInTui(ctxRoute, "child-A"), true);
+assert.equal(tuiMod.isSessionHostedInTui(ctxRoute, "sess-tab-obj"), true);
+assert.equal(tuiMod.isSessionHostedInTui(ctxRoute, "sess-tab-str"), true);
+assert.equal(tuiMod.isSessionHostedInTui(ctxRoute, "sess-other"), false);
+
+// 2. Direct unit tests for flashControllingTerminal: 3 pulses, clamping, env suppression, abort restore
+const written = [];
+const sleeps = [];
+const ok = await tuiMod.flashControllingTerminal({{
+  pulses: 3,
+  durationMs: 250,
+  gapMs: 150,
+  env: {{}},
+  writer: (seq) => {{ written.push(seq); return true; }},
+  sleep: async (ms) => {{ sleeps.push(ms); }},
+}});
+assert.equal(ok, true);
+assert.deepEqual(written, [
+  "\\x1b[?5h", "\\x1b[?5l",
+  "\\x1b[?5h", "\\x1b[?5l",
+  "\\x1b[?5h", "\\x1b[?5l",
+]);
+assert.deepEqual(sleeps, [250, 150, 250, 150, 250]);
+
+// Clamping bounds (SCAR-ARCH-0024): pulses 1..5, duration/gap 10..2000
+const clampedWritten = [];
+const clampedSleeps = [];
+await tuiMod.flashControllingTerminal({{
+  pulses: 99,
+  durationMs: 5000,
+  gapMs: 1,
+  env: {{}},
+  writer: (seq) => {{ clampedWritten.push(seq); return true; }},
+  sleep: async (ms) => {{ clampedSleeps.push(ms); }},
+}});
+assert.equal(clampedWritten.length, 10, "Pulses must clamp to max 5 (10 writes)");
+assert.equal(clampedSleeps[0], 2000);
+assert.equal(clampedSleeps[1], 10);
+
+// Abort mid-pulse restores normal video \\x1b[?5l SYNCHRONOUSLY before abort() returns (BLOCKER-1)
+const abortWritten = [];
+const ac = new AbortController();
+let syncRestoredBeforeReturn = false;
+await tuiMod.flashControllingTerminal({{
+  pulses: 3,
+  durationMs: 250,
+  gapMs: 150,
+  signal: ac.signal,
+  env: {{}},
+  writer: (seq) => {{ abortWritten.push(seq); return true; }},
+  sleep: async () => {{
+    ac.abort();
+    syncRestoredBeforeReturn = abortWritten[abortWritten.length - 1] === "\\x1b[?5l";
+  }},
+}});
+assert.equal(abortWritten[0], "\\x1b[?5h");
+assert.equal(syncRestoredBeforeReturn, true, "BLOCKER-1: abort must restore \\x1b[?5l synchronously");
+assert.equal(abortWritten[abortWritten.length - 1], "\\x1b[?5l");
+assert.equal(abortWritten.filter((s) => s === "\\x1b[?5l").length, 1, "No duplicate restore write after sync restore");
+
+// Overlapping alerts synchronously restore prior reverse video before emitting next \\x1b[?5h (BLOCKER-1)
+const overlapWrites = [];
+let releaseFirstSleep = null;
+let firstPulseStarted = false;
+const overlapListeners = new Set();
+const overlapCleanup = await tuiMod.MakeflowTuiPlugin.setup({{
+  options: {{
+    _flashWriter: (seq) => {{ overlapWrites.push(seq); return true; }},
+    _flashSleep: (ms, sig) => new Promise((resolve) => {{
+      if (!firstPulseStarted) {{
+        firstPulseStarted = true;
+        releaseFirstSleep = resolve;
+        sig?.addEventListener("abort", () => resolve(), {{ once: true }});
+      }} else {{
+        resolve();
+      }}
+    }}),
+    _flashEnv: {{}},
+  }},
+  ui: {{
+    router: {{ current: () => ({{ type: "session", sessionID: "sess-ov" }}) }},
+    tabs: {{ enabled: () => false, list: () => [] }},
+  }},
+  data: {{ session: {{ root: (id) => id }} }},
+  client: {{
+    rpc() {{
+      return {{
+        events: {{
+          on(_name, cb) {{
+            overlapListeners.add(cb);
+            return () => overlapListeners.delete(cb);
+          }},
+        }},
+      }};
+    }},
+  }},
+}});
+for (const cb of overlapListeners) {{
+  cb({{ data: {{ sessionID: "sess-ov", flash: true, pulses: 2, durationMs: 50, gapMs: 50 }} }});
+}}
+assert.deepEqual(overlapWrites, ["\\x1b[?5h"]);
+// Second alert fires immediately while first is inverted -> must restore \\x1b[?5l BEFORE second \\x1b[?5h
+for (const cb of overlapListeners) {{
+  cb({{ data: {{ sessionID: "sess-ov", flash: true, pulses: 1, durationMs: 10, gapMs: 10 }} }});
+}}
+assert.equal(overlapWrites[0], "\\x1b[?5h");
+assert.equal(overlapWrites[1], "\\x1b[?5l", "BLOCKER-1: overlapping alert must restore prior pulse before starting next pulse");
+assert.equal(overlapWrites[2], "\\x1b[?5h");
+await new Promise((r) => setTimeout(r, 20));
+assert.equal(overlapWrites[overlapWrites.length - 1], "\\x1b[?5l");
+await overlapCleanup();
+
+// SIGTERM while sole listener restores normal video and preserves default termination (BLOCKER-1)
+const reRaisedSignals = [];
+const sigCtx = {{
+  options: {{
+    _flashWriter: () => true,
+    _flashSleep: async () => {{}},
+    _flashEnv: {{}},
+    _reRaiseSignal: (sig) => {{ reRaisedSignals.push(sig); }},
+  }},
+  ui: {{ router: {{ current: () => ({{ type: "home" }}) }}, tabs: {{ enabled: () => false, list: () => [] }} }},
+  data: {{ session: {{ root: (id) => id }} }},
+  client: {{ rpc() {{ return {{ events: {{ on() {{ return () => {{}}; }} }} }}; }} }},
+}};
+const sigCleanup = await tuiMod.MakeflowTuiPlugin.setup(sigCtx);
+process.emit("SIGTERM");
+assert.deepEqual(reRaisedSignals, ["SIGTERM"], "BLOCKER-1: sole SIGTERM listener must preserve default termination");
+await sigCleanup();
+
+// Env disable suppresses all writes
+const disabledWritten = [];
+const okDisabled = await tuiMod.flashControllingTerminal({{
+  pulses: 3,
+  env: {{ MAKEFLOW_DISABLE_ALERTS: "1" }},
+  writer: (seq) => {{ disabledWritten.push(seq); return true; }},
+  sleep: async () => {{}},
+}});
+assert.equal(okDisabled, false);
+assert.deepEqual(disabledWritten, []);
+
+// 3. Multi-window TUI isolation over shared RPC bus + signal listener cleanup
+const listeners = new Set();
+function createTuiContext(routeSessionId, tabIds, outWrites) {{
+  return {{
+    options: {{
+      _flashWriter: (seq) => {{ outWrites.push(seq); return true; }},
+      _flashSleep: async () => {{}},
+      _flashEnv: {{}},
+    }},
+    ui: {{
+      router: {{ current: () => ({{ type: "session", sessionID: routeSessionId }}) }},
+      tabs: {{ enabled: () => true, list: () => tabIds }},
+    }},
+    data: {{
+      session: {{ root: (id) => id }},
+    }},
+    client: {{
+      rpc(def) {{
+        assert.equal(def.id, "makeflow");
+        return {{
+          events: {{
+            on(name, cb) {{
+              assert.equal(name, "alert");
+              listeners.add(cb);
+              return () => {{ listeners.delete(cb); }};
+            }},
+          }},
+        }};
+      }},
+    }},
+  }};
+}}
+
+const sigtermBefore = process.listenerCount("SIGTERM");
+const sigintBefore = process.listenerCount("SIGINT");
+
+const writesA = [];
+const writesB = [];
+const cleanupA = await tuiMod.MakeflowTuiPlugin.setup(
+  createTuiContext("sess-A", ["sess-A"], writesA)
+);
+const cleanupB = await tuiMod.MakeflowTuiPlugin.setup(
+  createTuiContext("sess-B", ["sess-B", {{ sessionID: "sess-C" }}], writesB)
+);
+assert.equal(listeners.size, 2);
+
+for (const cb of listeners) {{
+  cb({{ type: "rpc.makeflow.alert", data: {{ sessionID: "sess-A", flash: true, pulses: 3, durationMs: 10, gapMs: 10 }} }});
+}}
+await new Promise((r) => setTimeout(r, 20));
+assert.equal(writesA.length, 6);
+assert.equal(writesB.length, 0);
+
+for (const cb of listeners) {{
+  cb({{ type: "rpc.makeflow.alert", data: {{ sessionID: "sess-C", flash: true, pulses: 2, durationMs: 10, gapMs: 10 }} }});
+}}
+await new Promise((r) => setTimeout(r, 20));
+assert.equal(writesA.length, 6);
+assert.equal(writesB.length, 4);
+
+// flash: false triggers zero writes
+for (const cb of listeners) {{
+  cb({{ type: "rpc.makeflow.alert", data: {{ sessionID: "sess-A", flash: false }} }});
+}}
+await new Promise((r) => setTimeout(r, 20));
+assert.equal(writesA.length, 6);
+assert.equal(writesB.length, 4);
+
+await cleanupA();
+await cleanupB();
+assert.equal(listeners.size, 0, "Cleanup must unsubscribe RPC listeners");
+assert.equal(process.listenerCount("SIGTERM"), sigtermBefore, "Cleanup must detach SIGTERM listeners");
+assert.equal(process.listenerCount("SIGINT"), sigintBefore, "Cleanup must detach SIGINT listeners");
+
+console.log("OPENCODE_TUI_FLASH_OK");
+"""
+      proc = self._run_node_harness(
+          harness,
+          {
+              "MAKEFLOW_PLUGIN_ROOT": REPO_ROOT,
+              "MAKEFLOW_OPENCODE_TRANSCRIPT_DIR": tmpdir,
+          },
+      )
+      self.assertEqual(
+          proc.returncode,
+          0,
+          f"TUI flash harness failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
+      )
+      self.assertIn("OPENCODE_TUI_FLASH_OK", proc.stdout)
 
 
 class TestOpenCodeAdaptersAndInstaller(unittest.TestCase):
@@ -1476,16 +2430,30 @@ class TestOpenCodeAdaptersAndInstaller(unittest.TestCase):
       with open(user_mf_cfg, "w", encoding="utf-8") as fh:
         fh.write('{"planning": {"bddMode": "adaptive"}}\n')
 
+      # Pre-existing legacy single-file plugins/makeflow.js should be cleaned on upgrade (GH-925)
+      os.makedirs(paths.plugins_dir, exist_ok=True)
+      with open(paths.legacy_plugin_file_path, "w", encoding="utf-8") as fh:
+        fh.write("export default {};\n")
+
       # Dry run leaves filesystem unchanged
       dry_res = install_opencode(REPO_ROOT, home_dir=fake_home, dry_run=True)
       self.assertTrue(dry_res["dryRun"])
-      self.assertFalse(os.path.exists(paths.plugin_file_path))
+      self.assertEqual(dry_res["pluginDir"], paths.plugin_dir)
+      self.assertFalse(os.path.exists(paths.plugin_dir))
+      self.assertTrue(os.path.isfile(paths.legacy_plugin_file_path))
 
-      # Real install (twice to prove idempotency and V1 -> V2 migration)
+      # Real install (twice to prove idempotency, V1 -> V2, and legacy makeflow.js upgrade cleanup)
       install_opencode(REPO_ROOT, home_dir=fake_home)
       install_opencode(REPO_ROOT, home_dir=fake_home)
 
+      self.assertFalse(os.path.exists(paths.legacy_plugin_file_path))
+      self.assertTrue(os.path.isdir(paths.plugin_dir))
       self.assertTrue(os.path.isfile(paths.plugin_file_path))
+      for plugin_member in ("package.json", "index.js", "tui.js", "rpc.js"):
+        self.assertTrue(
+            os.path.isfile(os.path.join(paths.plugin_dir, plugin_member)),
+            f"Missing installed plugin package member: {plugin_member}",
+        )
       self.assertTrue(
           os.path.isfile(os.path.join(paths.skill_dir, "SKILL.md"))
       )
@@ -1552,9 +2520,13 @@ class TestOpenCodeAdaptersAndInstaller(unittest.TestCase):
           merged["permission"], {"bash": {"npm run deploy*": "ask"}}
       )
 
-      # Uninstall removes Makeflow assets while preserving user config & data
+      # Uninstall removes Makeflow assets (including any stray legacy file) while preserving user data
+      with open(paths.legacy_plugin_file_path, "w", encoding="utf-8") as fh:
+        fh.write("export default {};\n")
       uninstall_opencode(home_dir=fake_home)
+      self.assertFalse(os.path.exists(paths.plugin_dir))
       self.assertFalse(os.path.exists(paths.plugin_file_path))
+      self.assertFalse(os.path.exists(paths.legacy_plugin_file_path))
       self.assertFalse(os.path.exists(paths.skill_dir))
       self.assertFalse(os.path.exists(paths.runtime_dir))
       self.assertFalse(os.path.exists(paths.rules_file_path))
@@ -1630,7 +2602,7 @@ class TestOpenCodeAdaptersAndInstaller(unittest.TestCase):
       )
       self.assertEqual(dry.returncode, 0, dry.stderr)
       self.assertFalse(
-          os.path.exists(os.path.join(project_dir, ".opencode", "plugins", "makeflow.js"))
+          os.path.exists(os.path.join(project_dir, ".opencode", "plugins", "makeflow"))
       )
 
       inst = subprocess.run(
@@ -1648,11 +2620,14 @@ class TestOpenCodeAdaptersAndInstaller(unittest.TestCase):
           check=False,
       )
       self.assertEqual(inst.returncode, 0, inst.stderr)
-      self.assertTrue(
-          os.path.isfile(
-              os.path.join(project_dir, ".opencode", "plugins", "makeflow.js")
-          )
-      )
+      for plugin_member in ("package.json", "index.js", "tui.js", "rpc.js"):
+        self.assertTrue(
+            os.path.isfile(
+                os.path.join(
+                    project_dir, ".opencode", "plugins", "makeflow", plugin_member
+                )
+            )
+        )
       self.assertTrue(
           os.path.isfile(os.path.join(project_dir, "opencode.json"))
       )
@@ -1674,7 +2649,7 @@ class TestOpenCodeAdaptersAndInstaller(unittest.TestCase):
       self.assertEqual(uninst.returncode, 0, uninst.stderr)
       self.assertFalse(
           os.path.exists(
-              os.path.join(project_dir, ".opencode", "plugins", "makeflow.js")
+              os.path.join(project_dir, ".opencode", "plugins", "makeflow")
           )
       )
 

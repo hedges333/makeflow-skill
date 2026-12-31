@@ -45,6 +45,13 @@ OPENCODE_AGENT_FILES: Tuple[str, ...] = (
     "triage-worker.md",
 )
 
+OPENCODE_PLUGIN_FILES: Tuple[str, ...] = (
+    "package.json",
+    "index.js",
+    "tui.js",
+    "rpc.js",
+)
+
 OPENCODE_GATED_SHELL_PERMISSIONS: Tuple[Mapping[str, str], ...] = (
     MappingProxyType({"action": "shell", "resource": "git commit *", "effect": "ask"}),
     MappingProxyType({"action": "shell", "resource": "git push *", "effect": "ask"}),
@@ -77,7 +84,9 @@ class OpenCodeInstallPaths:
     config_dir: OpenCode configuration root (``~/.config/opencode`` or ``<project>/.opencode``).
     opencode_json_path: Path to ``opencode.json`` updated during install or uninstall.
     plugins_dir: Directory hosting auto-loaded OpenCode plugins.
-    plugin_file_path: Destination path for ``makeflow.js``.
+    plugin_dir: Destination directory for the ``makeflow`` plugin package.
+    plugin_file_path: Destination path for ``makeflow/index.js``.
+    legacy_plugin_file_path: Legacy single-file ``makeflow.js`` path cleaned on upgrade and uninstall.
     skills_dir: Directory hosting OpenCode skills.
     skill_dir: Destination directory for the ``makeflow`` skill tree.
     agents_dir: Directory hosting OpenCode custom subagent Markdown files.
@@ -90,7 +99,9 @@ class OpenCodeInstallPaths:
   config_dir: str
   opencode_json_path: str
   plugins_dir: str
+  plugin_dir: str
   plugin_file_path: str
+  legacy_plugin_file_path: str
   skills_dir: str
   skill_dir: str
   agents_dir: str
@@ -126,12 +137,16 @@ def resolve_opencode_install_paths(
     scope = "global"
 
   plugin_data_dir = os.path.join(config_dir, "plugin_data", "makeflow")
+  plugins_dir = os.path.join(config_dir, "plugins")
+  plugin_dir = os.path.join(plugins_dir, "makeflow")
   return OpenCodeInstallPaths(
       scope=scope,
       config_dir=config_dir,
       opencode_json_path=opencode_json_path,
-      plugins_dir=os.path.join(config_dir, "plugins"),
-      plugin_file_path=os.path.join(config_dir, "plugins", "makeflow.js"),
+      plugins_dir=plugins_dir,
+      plugin_dir=plugin_dir,
+      plugin_file_path=os.path.join(plugin_dir, "index.js"),
+      legacy_plugin_file_path=os.path.join(plugins_dir, "makeflow.js"),
       skills_dir=os.path.join(config_dir, "skills"),
       skill_dir=os.path.join(config_dir, "skills", "makeflow"),
       agents_dir=os.path.join(config_dir, "agents"),
@@ -412,14 +427,20 @@ def install_opencode(
   """
   src_abs = safe_abspath(source_root)
   adapter_root = os.path.join(src_abs, "adapters", "opencode")
-  plugin_src = os.path.join(adapter_root, "plugins", "makeflow.js")
+  plugin_src_dir = os.path.join(adapter_root, "plugins", "makeflow")
   rules_src = os.path.join(adapter_root, "AGENTS.md")
   skill_src = os.path.join(src_abs, "skills", "makeflow")
   agents_src_dir = os.path.join(adapter_root, "agents")
 
-  for required in (plugin_src, rules_src, os.path.join(skill_src, "SKILL.md")):
+  for required in (rules_src, os.path.join(skill_src, "SKILL.md")):
     if not os.path.isfile(required):
       raise FileNotFoundError(f"Missing OpenCode adapter asset: {required}")
+  for plugin_member in OPENCODE_PLUGIN_FILES:
+    member_src = os.path.join(plugin_src_dir, plugin_member)
+    if not os.path.isfile(member_src):
+      raise FileNotFoundError(
+          f"Missing OpenCode plugin package asset: {member_src}"
+      )
   for agent_name in OPENCODE_AGENT_FILES:
     agent_src = os.path.join(agents_src_dir, agent_name)
     if not os.path.isfile(agent_src):
@@ -433,6 +454,7 @@ def install_opencode(
       "dryRun": bool(dry_run),
       "configDir": paths.config_dir,
       "opencodeJsonPath": paths.opencode_json_path,
+      "pluginDir": paths.plugin_dir,
       "pluginFilePath": paths.plugin_file_path,
       "skillDir": paths.skill_dir,
       "agentsDir": paths.agents_dir,
@@ -448,7 +470,9 @@ def install_opencode(
   )
 
   _stage_runtime_tree(src_abs, paths.runtime_dir)
-  _copy_file_stream(plugin_src, paths.plugin_file_path)
+  _remove_path_safely(paths.legacy_plugin_file_path)
+  _remove_path_safely(paths.plugin_dir)
+  _copy_tree_stream(plugin_src_dir, paths.plugin_dir)
   _copy_file_stream(rules_src, paths.rules_file_path)
 
   _remove_path_safely(paths.skill_dir)
@@ -494,6 +518,7 @@ def uninstall_opencode(
       "scope": paths.scope,
       "dryRun": bool(dry_run),
       "opencodeJsonPath": paths.opencode_json_path,
+      "pluginDir": paths.plugin_dir,
       "pluginFilePath": paths.plugin_file_path,
       "skillDir": paths.skill_dir,
       "runtimeDir": paths.runtime_dir,
@@ -507,16 +532,15 @@ def uninstall_opencode(
     existing_cfg = _load_json_dict(paths.opencode_json_path)
     updated_cfg = remove_makeflow_from_opencode_config(existing_cfg, paths)
 
-  for file_path in (paths.plugin_file_path, paths.rules_file_path):
-    if os.path.lexists(file_path):
-      os.unlink(file_path)
+  for file_path in (paths.legacy_plugin_file_path, paths.rules_file_path):
+    _remove_path_safely(file_path)
 
   for agent_name in OPENCODE_AGENT_FILES:
     agent_path = os.path.join(paths.agents_dir, agent_name)
     if os.path.lexists(agent_path):
       os.unlink(agent_path)
 
-  for dir_path in (paths.skill_dir, paths.runtime_dir):
+  for dir_path in (paths.plugin_dir, paths.skill_dir, paths.runtime_dir):
     _remove_path_safely(dir_path)
 
   if updated_cfg is not None:

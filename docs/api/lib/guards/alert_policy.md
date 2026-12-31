@@ -20,6 +20,16 @@ Enforces a small allowlist on ``Stop`` hooks:
   ``supervisorConversationId``, refreshed when explicit human ``USER_INPUT``
   runs on the ticket.
 
+## Classes
+
+### `class AlertPlaybackOutcome(PlaybackOutcome)`
+
+``PlaybackOutcome`` carrying optional resolved ticket metadata (GH-925).
+
+Attributes:
+  ticket_id: Optional ticket identifier captured from a consumed Target 90
+    finish marker before the marker file is unlinked.
+
 ## Functions
 
 ### `is_temporary_directory_name(path_or_name: str) -> bool`
@@ -83,6 +93,23 @@ Args:
 
 Returns:
   Parsed marker dictionary when this caller consumed the marker, else ``None``.
+
+### `build_alert_event_metadata(outcome: PlaybackOutcome, *, hook: str, payload: Optional[Mapping[str, Any]] = None, state_dir: str = '', ticket_id_override: str = '') -> Dict[str, Any]`
+
+Builds structured JSON alert metadata for host plugins that delegate terminal flashes.
+
+Args:
+  outcome: ``PlaybackOutcome`` returned by ``maybe_play_pre_tool_alert`` or
+    ``maybe_play_stop_alert``.
+  hook: Hook name such as ``"PreToolUse"`` or ``"Stop"``.
+  payload: Optional hook payload used to resolve ``state_dir`` when omitted.
+  state_dir: Optional pre-resolved ``.workflow/state`` directory path.
+  ticket_id_override: Optional ticket identifier override (for example from a
+    consumed Target 90 finish marker).
+
+Returns:
+  Dictionary containing ``played``, ``flash``, ``pulses``, ``durationMs``,
+  ``gapMs``, ``hook``, ``reason``, and ``ticketId``.
 
 ### `maybe_play_pre_tool_alert(payload: Any, result: Any, *, env: Optional[Mapping[str, str]] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, which_fn: Optional[Callable[[str], Optional[str]]] = None, popen_fn: Optional[Callable[..., Any]] = None, tty_writer: Optional[Callable[[bytes], bool]] = None, pty_resolver: Optional[Callable[[], Optional[str]]] = None, flash_fn: Optional[Callable[[], bool]] = None, is_temp_dir_fn: Optional[Callable[[str], bool]] = None) -> PlaybackOutcome`
 

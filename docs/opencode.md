@@ -65,7 +65,7 @@ It also removes stale Makeflow V1 keys (`mcp.makeflow` and Makeflow-managed `per
 | Destination Path | Purpose |
 | :--- | :--- |
 | `~/.config/opencode/plugin_data/makeflow/runtime/` | Staged 13-entry Makeflow runtime tree (`lib/`, `mcp/`, `scripts/`, `skills/`, manifests). |
-| `~/.config/opencode/plugins/makeflow.js` | Zero-dependency OpenCode v2 ESM plugin auto-discovered directly by OpenCode. |
+| `~/.config/opencode/plugins/makeflow/` | Zero-dependency OpenCode v2 plugin package (`package.json`, `index.js`, `tui.js`, `rpc.js`) auto-discovered by server and TUI. |
 | `~/.config/opencode/skills/makeflow/` | Native OpenCode skill (`SKILL.md`, reference manuals, and bundled scar database). |
 | `~/.config/opencode/agents/{archaeology-worker,tdd-worker,adversarial-critic,triage-worker}.md` | Four OpenCode v2 subagent prompts (`mode: subagent`) with V2 `permissions:` rule lists. |
 | `~/.config/opencode/plugin_data/makeflow/AGENTS.md` | OpenCode-adapted Makeflow rules without Antigravity artifact requirements. |
@@ -76,18 +76,40 @@ For project-local installs, replace `~/.config/opencode/` with `<repo>/.opencode
 See [`adapters/opencode/opencode.json`](../adapters/opencode/opencode.json) for a standalone OpenCode v2 configuration template.
 If you copy that template manually, replace `/ABSOLUTE/PATH/TO` in `mcp.servers.makeflow.command` with your actual home directory path.
 
-## Native Enforcement via `makeflow.js`
+## Native Enforcement, Alerts, and Titles via `plugins/makeflow/`
 
-The ESM plugin [`adapters/opencode/plugins/makeflow.js`](../adapters/opencode/plugins/makeflow.js) exports a plain OpenCode v2 definition `{ id: "makeflow", async setup(ctx) { ... } }` with zero npm dependencies.
-It reads the workspace root from `ctx.location.directory` and delegates every safety decision to Makeflow's Python guard authority:
+The ESM plugin package [`adapters/opencode/plugins/makeflow/`](../adapters/opencode/plugins/makeflow/index.js) ships three zero-dependency modules (`index.js`, `tui.js`, and `rpc.js`) declared in `package.json`.
+OpenCode v2 discovers the server part (`.`) and the TUI part (`./tui`) automatically from `plugins/makeflow/`.
+The installer removes any legacy single-file `plugins/makeflow.js` automatically during upgrades.
 
-1. **`ctx.tool.hook("execute.before")`**: Sends `shell`, `read`, `edit`, `write`, `patch`, `question`, `subagent`, and `makeflow_workflow_advance_target` calls to `scripts/pre_tool_guard.py`. Throws an error on `"decision": "deny"`. This blocks destructive Git commands, live production databases, unauthorized governance writes, and out-of-scope harness reads (`SCAR-PROC-0124`). It also blocks pause-gate `question` calls (`SCAR-PROC-0161`) and same-turn pause-gate exits (`SCAR-PROC-0102`).
-2. **`ctx.session.hook("prompt")`**: Flushes assistant prose captured from `ctx.event.subscribe` (`session.text.ended` and `session.message.content.updated`) before recording each human turn (`USER_INPUT`). Makeflow verifies intervening human approvals before exiting Target 20, Target 42, Target 45, Target 50, Target 60, and Target 75.
-3. **`ctx.permission.hook("evaluate")`**: Runs `pre_tool_guard.py` in read-only mode on `event.action` and `event.resources`. Sets `event.effect` to `"deny"` or `"ask"` (`git commit`, `git push`, `git rebase`, `gh pr merge`) and populates `event.message`.
-4. **`ctx.tool.hook("execute.after")`**: Records completed `question` responses from `event.result`. Releases the subagent airlock (`SCAR-PROC-0095`) on `session.execution.*` completion, or immediately when no child session ID is returned.
-5. **`ctx.session.hook("context")`**: Runs `scripts/session_start.py` once per session and pushes `{ type: "text", text }` parts onto `event.system`.
-6. **`ctx.session.hook("compaction")`**: Appends a `CHECKPOINT` boundary, runs `scripts/pre_invocation.py`, and pushes reload reminders onto `event.system`.
-7. **Cleanup callback**: Returns an async teardown function from `setup(ctx)` that aborts the `ctx.event.subscribe` stream on unload.
+### Server Plugin (`index.js`) and RPC (`rpc.js`)
+
+The server plugin reads the workspace root from `ctx.location.directory` and delegates safety, alert, and title logic to Makeflow's Python modules:
+
+1. **`ctx.tool.hook("execute.before")`**: Sends tool calls (`shell`, `read`, `edit`, `write`, `patch`, `question`, `subagent`, `makeflow_workflow_advance_target`) to `scripts/pre_tool_guard.py`. Passes `isSubagent: true` and `parentConversationId` on child subagent sessions so child activity never overwrites `supervisorConversationId`. Passes `delegateFlash: true` and `includeAlertMeta: true`. Emits a typed `MakeflowRpc` `"alert"` event when a `question` alert requests a terminal flash.
+2. **`ctx.session.hook("prompt")`**: Identifies child sessions via `ctx.session.get({ sessionID })` (`parentID`). Records child prompts with `source: "SUBAGENT_PROMPT"` instead of `USER_EXPLICIT`. Resets the per-turn `continuationActive` guard for human prompts and flushes pending `session.text.ended` assistant prose.
+3. **`ctx.event.subscribe(...)` (`Stop` hook wiring)**: Subscribes only to valid OpenCode v2 events (`session.text.ended`, `session.execution.succeeded`, `session.execution.failed`, `session.execution.interrupted`). Computes `fullyIdle` across active child sessions and running non-persistent background jobs before calling `scripts/stop_guard.py`. Plays configured pause-gate and Target 90 finish sounds. Emits a `MakeflowRpc` `"alert"` event when flash is enabled. Dispatches `ctx.session.synthetic` with a per-turn `continuationActive` guard on `decision: "continue"`.
+4. **`ctx.session.hook("title")` and `ctx.session.update`**: Computes Makeflow's formatted title (`<dir>/: <ticket_id> <tag>`, or `<dir>/` after finish or cancel) via `scripts/terminal_title.py info --json`. Applies the title at session start and ticket transitions, supplies `event.result` during title generation, and leaves non-Makeflow workspaces untouched.
+5. **`ctx.permission.hook("evaluate")`**: Runs `pre_tool_guard.py` in read-only mode on `event.action` and `event.resources` with child-session metadata preserved.
+6. **`ctx.tool.hook("execute.after")`**: Records completed `question` responses, syncs session titles after state-changing tools, and tracks all background child subagents until completion (`SCAR-PROC-0095`).
+7. **`ctx.session.hook("context")` and `ctx.session.hook("compaction")`**: Runs `scripts/session_start.py` and `scripts/pre_invocation.py` with `MAKEFLOW_DISABLE_TERMINAL_TITLE=1` and pushes `{ type: "text", text }` parts onto `event.system`.
+8. **Cleanup callback**: Aborts the `ctx.event.subscribe` stream and disposes all hook and RPC registrations on unload.
+
+### Per-Window TUI Plugin (`tui.js`)
+
+Because OpenCode v2 runs one shared `opencode serve --service` daemon for all terminal windows, server-side `/proc` PTY lookup cannot target secondary TUI windows reliably.
+The TUI plugin (`tui.js`) runs inside each OpenCode terminal window process and subscribes to `MakeflowRpc` `"alert"` events via `context.client.rpc(MakeflowRpc)`:
+
+1. Verifies that the alerted `sessionID` belongs to that TUI window's active route, open tabs, or session root.
+2. Emits a bounded, signal-safe three-pulse DEC reverse-video (`\x1b[?5h` / `\x1b[?5l`) flash directly to that window's controlling `/dev/tty` when `notifications.flashTerminal` is enabled.
+3. Restores normal video (`\x1b[?5l`) in `finally` blocks and detaches `SIGTERM`, `SIGINT`, and RPC listeners on plugin unload.
+
+### Coordinating `~/.config/opencode/cli.json`
+
+Makeflow coordinates cleanly with OpenCode v2 TUI preferences in `~/.config/opencode/cli.json`:
+
+- **`terminal.title`**: Keep `"terminal": { "title": true }` (OpenCode default). OpenCode renders Makeflow's session title directly to the owning terminal window without PTY conflicts.
+- **`attention.sound`**: Makeflow plays its own configured pause-gate and Target 90 finish audio (`notifications.soundFile` and `notifications.finishSoundFile`). Set `"attention": { "sound": false }` in `~/.config/opencode/cli.json` if you want Makeflow audio alerts without duplicate OpenCode turn chimes.
 
 ## Configuration and User-Wide Scars
 
@@ -138,5 +160,5 @@ For a project-local install:
 - **Verify plugin load in OpenCode v2**: Run `opencode plugin list` and confirm no `failed to load plugin` warning appears in `~/.local/share/opencode/log/opencode.log`.
 - **MCP tools missing in OpenCode**: Check that `python3` is on your `PATH` and that `mcp.servers.makeflow.disabled` is `false` in `opencode.json`.
 - **Custom Python virtual environment**: Pass `--python /path/to/python3` to `scripts/install_opencode.py install` or set `MAKEFLOW_PYTHON` in your shell environment.
-- **Custom runtime checkout**: Set `MAKEFLOW_PLUGIN_ROOT=/path/to/makeflow-skill` to point `makeflow.js` at a local development clone.
+- **Custom runtime checkout**: Set `MAKEFLOW_PLUGIN_ROOT=/path/to/makeflow-skill` to point `plugins/makeflow/index.js` at a local development clone.
 - **Verify OpenCode support locally**: Run `make test-opencode` from a Makeflow checkout to execute Python unit tests and live Node.js OpenCode v2 plugin hook checks.

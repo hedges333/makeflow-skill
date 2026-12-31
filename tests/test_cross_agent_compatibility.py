@@ -1392,7 +1392,10 @@ class TestOpenCodeCrossAgentParity(unittest.TestCase):
 
     for rel in (
         "adapters/opencode/opencode.json",
-        "adapters/opencode/plugins/makeflow.js",
+        "adapters/opencode/plugins/makeflow/package.json",
+        "adapters/opencode/plugins/makeflow/index.js",
+        "adapters/opencode/plugins/makeflow/tui.js",
+        "adapters/opencode/plugins/makeflow/rpc.js",
         "adapters/opencode/agents/archaeology-worker.md",
         "adapters/opencode/agents/tdd-worker.md",
         "adapters/opencode/agents/adversarial-critic.md",
@@ -1410,7 +1413,9 @@ class TestOpenCodeCrossAgentParity(unittest.TestCase):
             "install.sh --opencode",
             "make install-opencode",
             "opencode.json",
-            "makeflow.js",
+            "plugins/makeflow/",
+            "tui.js",
+            "cli.json",
             "uninstall",
         ),
         "docs/configuration.md": (
