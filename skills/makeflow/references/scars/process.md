@@ -14,7 +14,7 @@ This reference manual documents core process and workflow scars (`SCAR-PROC-*`).
 | `SCAR-PROC-0102` | Human Declaration Authority | Pause Gate Enforcement |
 | `SCAR-PROC-0103` | Single Plan Artifact Lifecycle and Demotion | Antigravity Artifact Management |
 | `SCAR-PROC-0104` | Review Before Edit and Targeted Loops | Code Modification Discipline |
-| `SCAR-PROC-0105` | Explicit Critic Six Pillars Manual Path | Critic Subagent Dispatch |
+| `SCAR-PROC-0105` | Explicit Critic Protocol Manual Path | Critic Subagent Dispatch |
 | `SCAR-PROC-0106` | Predetermined Subagent Tool Mounting via tools Lists | Subagent Tool Mounting |
 | `SCAR-PROC-0107` | Full Discussion and Comment Thread Ingestion at Intake | Ticket Intake & Triage |
 | `SCAR-PROC-0108` | Critic Observation Triage and Anti-Proliferation Protocol | Review Triage & Issue Management |
@@ -91,12 +91,12 @@ This reference manual documents core process and workflow scars (`SCAR-PROC-*`).
 - **Permanent Reflex**: Always inspect target files and their type contracts before editing. Apply minimal, high-confidence diffs strictly within ticket scope. Run targeted tests in tight loops (`pytest path/to/test.py::test_name -v -x` or script equivalent) until green, leaving unrelated defects for future tickets, and run the full test suite only after the targeted test passes.
 - **Socratic Probe**: If you review files before editing, apply smaller, higher-confidence edits, stay narrowly focused on the current request, ignore unrelated problems, and iterate with targeted tests, will regressions be less likely?
 
-### SCAR-PROC-0105: Explicit Six Pillars Review Manual Path in Adversarial Critic Dispatch
+### SCAR-PROC-0105: Explicit Critic Protocol Manual Path in Adversarial Critic Dispatch
 
-- **Wound**: When launching `adversarial-critic` at Target 40, supervisors that omit the explicit path to `skills/makeflow/references/04_six_pillars_adversarial_review.md` generate shallow, un-anchored review prompts, causing the critic to miss domain invariants, relax scrutiny across canonical headings, or skip mandatory blast radius and crash antibody evaluations.
-- **Trap**: Assuming the critic subagent will instinctively remember or infer the detailed Six Pillars criteria and invariants without an explicit file path in the dispatch prompt, or providing a brief informal prompt summary that leaves out key evaluation guidelines.
-- **Permanent Reflex**: When launching the `adversarial-critic` subagent at Target 40, the supervisor must explicitly include the full relative workspace path `skills/makeflow/references/04_six_pillars_adversarial_review.md` in the dispatch prompt, instructing the critic to audit the diff against that manual and structure its report with the canonical six headings and binary verdict header.
-- **Socratic Probe**: Does the adversarial-critic dispatch prompt explicitly supply the path `skills/makeflow/references/04_six_pillars_adversarial_review.md`? If you omit this explicit manual path, will the critic rely on shallow heuristics and overlook crucial verification, blast radius, or crash antibody invariants?
+- **Wound**: When launching `adversarial-critic` at Target 40, supervisors that omit `skills/makeflow/references/04_critic_protocol.md` send shallow prompts. The critic then skips domain invariants, relaxes heading rigor, or loads bloated supervisor prose.
+- **Trap**: Assuming the critic recalls all Six Pillars criteria from memory. Passing the 45 KB supervisor manual instead of the compact worker protocol wastes context.
+- **Permanent Reflex**: When launching `adversarial-critic` at Target 40, pass `skills/makeflow/references/04_critic_protocol.md` explicitly in the dispatch prompt. Instruct the critic to audit the diff against that protocol using all six canonical headings and a binary verdict header.
+- **Socratic Probe**: Does the `adversarial-critic` dispatch prompt explicitly pass `skills/makeflow/references/04_critic_protocol.md`? Will anchoring the compact worker protocol prevent shallow reviews without loading supervisor-only pause-gate bloat?
 
 ### SCAR-PROC-0106: Predetermined Subagent Tool Mounting via tools Lists
 

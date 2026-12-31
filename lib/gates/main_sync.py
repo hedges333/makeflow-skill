@@ -729,7 +729,7 @@ def format_upstream_conflict_reflex(
       " After resolving conflicts, run verify-regression, re-lock"
       " .workflow/state/approved_tree.txt (SCAR-GIT-0023), run make test-static,"
       " and re-run Target 40 adversarial review via adversarial-critic with"
-      " skills/makeflow/references/04_six_pillars_adversarial_review.md"
+      " skills/makeflow/references/04_critic_protocol.md"
       " (SCAR-PROC-0105)."
   )
 

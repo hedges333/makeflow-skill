@@ -79,7 +79,7 @@ def _assert_uniform_conflict_reflex(
       "make test-static",
       "target 40 adversarial review",
       "adversarial-critic",
-      "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+      "skills/makeflow/references/04_critic_protocol.md",
       "scar-proc-0105",
   )
   for token in required_substrings:
@@ -173,21 +173,21 @@ def extract_phase_manual_conflict_section(rel_path: str, text: str) -> str:
   if rel_path.endswith("04_six_pillars_adversarial_review.md"):
     return _extract_required_match(
         text,
-        r"(?m)^If upstream `origin/main` introduces merge conflicts at Target 40[^\n]*$",
+        r"(?m)^If `origin/main` introduces merge conflicts at Target 40[^\n]*$",
         rel_path,
         flags=re.MULTILINE,
     )
   if rel_path.endswith("05_pre_commit_hygiene.md"):
     return _extract_required_match(
         text,
-        r"(?m)^8\.\s+If upstream `origin/main` introduces merge conflicts at Target 50[^\n]*$",
+        r"(?m)^8\.\s+If `origin/main` introduces merge conflicts at Target 50[^\n]*$",
         rel_path,
         flags=re.MULTILINE,
     )
   if rel_path.endswith("07_ci_and_bot_triage.md"):
     return _extract_required_match(
         text,
-        r"If textual or semantic conflicts occur at Target 70[^\n]*",
+        r"On textual or semantic conflicts \(`SCAR-GIT-0020`[^\n]*",
         rel_path,
         flags=re.MULTILINE,
     )
@@ -225,8 +225,8 @@ def validate_canonical_conflict_manual(text: str) -> List[str]:
       ("make test-static", "require make test-static before re-audit"),
       ("adversarial-critic", "require Target 40 adversarial-critic re-audit"),
       (
-          "skills/makeflow/references/04_six_pillars_adversarial_review.md",
-          "preserve explicit Six Pillars manual path",
+          "skills/makeflow/references/04_critic_protocol.md",
+          "preserve explicit critic protocol manual path",
       ),
       ("scar-proc-0105", "cite SCAR-PROC-0105"),
       ("scar-git-0025", "cite SCAR-GIT-0025"),
@@ -237,12 +237,6 @@ def validate_canonical_conflict_manual(text: str) -> List[str]:
       errors.append(f"06_clean_commit_and_pr.md must {desc} (missing '{token}')")
   for target_label in (
       "target 30",
-      "target 40",
-      "target 45",
-      "target 50",
-      "target 60",
-      "target 70",
-      "target 75",
       "target 80",
   ):
     if target_label not in lower:
@@ -297,7 +291,7 @@ def validate_governance_conflict_summary(section_text: str, label: str) -> List[
 
 
 def validate_phase_manual_conflict_alignment(section_text: str, label: str) -> List[str]:
-  """Validates a phase manual's extracted conflict section against GH-326 invariants."""
+  """Validates a phase manual's extracted conflict cross-reference against GH-326 and GH-907."""
   if not section_text.strip():
     return [f"{label} missing merge-conflict protocol section"]
   errors: List[str] = []
@@ -305,18 +299,8 @@ def validate_phase_manual_conflict_alignment(section_text: str, label: str) -> L
   required = (
       ("scar-git-0020", "cite SCAR-GIT-0020"),
       ("scar-git-0025", "cite SCAR-GIT-0025 without altering Git state"),
-      ("conflicting hunks", "require inspecting conflicting hunks"),
-      ("trivial", "mention trivial/mechanical tier"),
-      ("mechanical", "mention trivial/mechanical tier"),
-      ("complex", "mention complex/semantic tier"),
-      ("semantic", "mention complex/semantic tier"),
-      ("conflict-resolution plan", "mention complex-conflict planning prompt"),
-      ("20_plan.md", "mention 20_plan.md revision option"),
-      ("verify-regression", "mention verify-regression"),
-      ("approved_tree.txt", "mention approved_tree.txt re-lock"),
-      ("scar-git-0023", "cite SCAR-GIT-0023"),
-      ("target 40", "mention Target 40 re-audit"),
-      ("adversarial-critic", "mention adversarial-critic re-audit"),
+      ("06_clean_commit_and_pr.md", "cross-reference 06_clean_commit_and_pr.md Section 1"),
+      ("section 1", "cross-reference 06_clean_commit_and_pr.md Section 1"),
   )
   for token, desc in required:
     if token not in lower:

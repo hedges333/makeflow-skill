@@ -103,7 +103,7 @@ Makeflow applies the automation cost threshold `D < N * C` (automation developme
 1. **Semgrep YAML (`rules/`)**: Enforce deterministic syntax and API bans first. For example, `rules/c/no-dynamic-heap-alloc.yaml` bans `malloc`, `calloc`, `realloc`, and `free` in embedded C control paths.
 2. **Custom Deterministic Gates (`gates/`)**: Enforce structural or toolchain invariants that exceed single-pattern Semgrep matching. For example, `gates/check_c_function_length.py` verifies bounded function length, and production teams can invoke `gcc -Wall -Wextra -Werror` or `clang-tidy`. Custom gate subprocesses run inside a default-deny minimal toolchain environment (`sanitize_pack_gate_env()`), stripping unrelated ambient secrets and GNU Make recursion variables (`SCAR-LANG-PYTHON-SYS-0003`). Operators can forward specific named variables via `packs.gateEnvAllowlist`, `MAKEFILE_WORKFLOW_PACKS_GATE_ENV_ALLOWLIST`, `packs.overrides.<pack-id>.gateEnvAllowlist`, or `.workflow/state/ticket_packs.json`. Pack manifests (`pack.json`) cannot self-grant ambient environment passthrough.
 3. **Synthetic Scars (`scars/` -> `scars_registry.db`)**: Teach design intent that requires human or agent reasoning, such as `SCAR-PACK-EMBEDDED-C-0001` for bounded hardware register wait loops.
-4. **Target 40 Critic Rubric (`critic_rubric.md`)**: Anchor domain review checklists verbatim at Target 40 alongside `04_six_pillars_adversarial_review.md`.
+4. **Target 40 Critic Rubric (`critic_rubric.md`)**: Anchor domain review checklists verbatim at Target 40 alongside `04_critic_protocol.md`.
 
 ### Step 3: Author, Compile, and Validate with `scripts/scar_pack.py`
 

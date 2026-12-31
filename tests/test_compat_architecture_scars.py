@@ -294,7 +294,7 @@ SCAR_ARCH_08_TARGET_FILES = (
     "agents/tdd-worker.md",
     "skills/makeflow/references/03_tdd_and_code_quality.md",
     "agents/adversarial-critic.md",
-    "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+    "skills/makeflow/references/04_critic_protocol.md",
 ) + SCAR_ARCH_08_ADAPTER_FILES
 
 
@@ -513,10 +513,10 @@ def check_scar_arch_08_layer_separation(
       if tok not in t30_text:
         errs.append(f"{t30_rel} missing required Target 30 token '{tok}'")
 
-  # f. Target 40: agents/adversarial-critic.md and 04_six_pillars_adversarial_review.md
+  # f. Target 40: agents/adversarial-critic.md and 04_critic_protocol.md
   for t40_rel in (
       "agents/adversarial-critic.md",
-      "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+      "skills/makeflow/references/04_critic_protocol.md",
   ):
     t40_text = files_map[t40_rel]
     p3_match = re.search(
@@ -634,7 +634,7 @@ def validate_polyglot_layer_separation_scar_arch_08() -> list[str]:
           "and treat pre-existing structural debt in adjacent legacy files as Non-Blocking Observations (`SCAR-PROC-0108`).\n"
           "### 4. Blast Radius\n"
       ),
-      "skills/makeflow/references/04_six_pillars_adversarial_review.md": (
+      "skills/makeflow/references/04_critic_protocol.md": (
           "### 3. Architecture\n"
           "Enforce `SCAR-ARCH-0008`: treat new layer-boundary violations in the diff as Pillar 3 Blockers, "
           "and treat pre-existing structural debt in adjacent legacy files as Non-Blocking Observations (`SCAR-PROC-0108`).\n"
@@ -791,6 +791,7 @@ SCAR_ARCH_09_TARGET_FILES = (
     "skills/makeflow/references/09_synthetic_scars_catalog.md",
     "agents/tdd-worker.md",
     "skills/makeflow/references/02_archaeology_and_planning.md",
+    "skills/makeflow/references/04_critic_protocol.md",
     "skills/makeflow/references/04_six_pillars_adversarial_review.md",
     "agents/adversarial-critic.md",
 )
@@ -948,23 +949,26 @@ def check_scar_arch_09_upstream_root_cause(
             f"{r02_rel} Section 2.1 must include SCAR-ARCH-0009 probe question: '{q_text}'"
         )
 
-  # e. Target 40/42: skills/makeflow/references/04_six_pillars_adversarial_review.md
-  r04_rel = "skills/makeflow/references/04_six_pillars_adversarial_review.md"
-  r04_text = files_map[r04_rel]
+  # e. Target 40/42: 04_critic_protocol.md Pillar 3 and 04_six_pillars_adversarial_review.md Section 5.2
+  r04_proto_rel = "skills/makeflow/references/04_critic_protocol.md"
+  r04_proto_text = files_map[r04_proto_rel]
   p3_match = re.search(
       r"(?m)^###\s+3\.\s+Architecture\b.*?(?=^###\s+4\b|\Z)",
-      r04_text,
+      r04_proto_text,
       re.DOTALL,
   )
   p3_sec = p3_match.group(0) if p3_match else ""
   p3_lower = p3_sec.lower()
   if "SCAR-ARCH-0009" not in p3_sec or "Upstream Root-Cause Remediation" not in p3_sec:
     errs.append(
-        f"{r04_rel} Pillar 3 must reference Upstream Root-Cause Remediation (SCAR-ARCH-0009)"
+        f"{r04_proto_rel} Pillar 3 must reference Upstream Root-Cause Remediation (SCAR-ARCH-0009)"
     )
   for tok in ("upstream", "workaround"):
     if tok not in p3_lower:
-      errs.append(f"{r04_rel} Pillar 3 must address '{tok}' remediation")
+      errs.append(f"{r04_proto_rel} Pillar 3 must address '{tok}' remediation")
+
+  r04_rel = "skills/makeflow/references/04_six_pillars_adversarial_review.md"
+  r04_text = files_map[r04_rel]
 
   s52_match = re.search(
       r"(?m)^###\s+5\.2\s+The Blocker Digest\b.*?(?=^###\s+5\.3\b|\Z)",
@@ -1067,10 +1071,12 @@ def validate_scar_arch_09_upstream_root_cause() -> list[str]:
           "Can you remove downstream workarounds instead of patching symptoms further down the control flow?\n"
           "### 2.2 Socratic Invariant Audit Table\n"
       ),
-      "skills/makeflow/references/04_six_pillars_adversarial_review.md": (
+      "skills/makeflow/references/04_critic_protocol.md": (
           "### 3. Architecture\n"
           "- **Upstream Root-Cause Remediation (`SCAR-ARCH-0009`)**: Fix defects upstream instead of adding downstream workarounds.\n"
           "### 4. Blast Radius\n"
+      ),
+      "skills/makeflow/references/04_six_pillars_adversarial_review.md": (
           "### 5.2 The Blocker Digest\n"
           "2. **Remediation Strategy**: Propose a failing reproduction test and upstream root-cause fix for each blocker (`SCAR-ARCH-0009`). Avoid downstream workarounds.\n"
           "### 5.3 Sovereign Human Direction\n"
@@ -1176,11 +1182,11 @@ def validate_scar_arch_09_upstream_root_cause() -> list[str]:
         "Negative falsification failed: missing SCAR-ARCH-0009 in 02_archaeology_and_planning.md Section 2.1 was not rejected"
     )
 
-  # 6) Missing SCAR-ARCH-0009 in 04_six_pillars_adversarial_review.md Pillar 3 or Section 5.2 item 2
+  # 6) Missing SCAR-ARCH-0009 in 04_critic_protocol.md Pillar 3 or 04_six_pillars Section 5.2 item 2
   bad_r04_p3 = dict(sample_files)
-  bad_r04_p3["skills/makeflow/references/04_six_pillars_adversarial_review.md"] = (
+  bad_r04_p3["skills/makeflow/references/04_critic_protocol.md"] = (
       bad_r04_p3[
-          "skills/makeflow/references/04_six_pillars_adversarial_review.md"
+          "skills/makeflow/references/04_critic_protocol.md"
       ].replace("Upstream Root-Cause Remediation (`SCAR-ARCH-0009`)", "Removed")
   )
   if not any(
@@ -1228,7 +1234,7 @@ SCAR_ARCH_10_TARGET_FILES = (
     "skills/makeflow/references/scars/architecture.md",
     "skills/makeflow/references/09_synthetic_scars_catalog.md",
     "skills/makeflow/references/02_archaeology_and_planning.md",
-    "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+    "skills/makeflow/references/04_critic_protocol.md",
     "rules/AGENTS.md",
 )
 
@@ -1353,8 +1359,8 @@ def check_scar_arch_10_structured_data(
             f"{r02_rel} Section 2.1 must include SCAR-ARCH-0010 probe question: '{q_text}'"
         )
 
-  # d. Target 40: skills/makeflow/references/04_six_pillars_adversarial_review.md Pillar 3
-  r04_rel = "skills/makeflow/references/04_six_pillars_adversarial_review.md"
+  # d. Target 40: skills/makeflow/references/04_critic_protocol.md Pillar 3
+  r04_rel = "skills/makeflow/references/04_critic_protocol.md"
   r04_text = files_map[r04_rel]
   p3_match = re.search(
       r"(?m)^###\s+3\.\s+Architecture\b.*?(?=^###\s+4\b|\Z)",
@@ -1425,7 +1431,7 @@ def validate_scar_arch_10_structured_data() -> list[str]:
           "Can consumers read one shared structured store instead?\n"
           "### 2.2 Socratic Invariant Audit Table\n"
       ),
-      "skills/makeflow/references/04_six_pillars_adversarial_review.md": (
+      "skills/makeflow/references/04_critic_protocol.md": (
           "### 3. Architecture\n"
           "- **Preserve Structured Data (`SCAR-ARCH-0010`)**: Preserve structured JSON instead of regex-scraping prose.\n"
           "### 4. Blast Radius\n"
@@ -1608,8 +1614,8 @@ def validate_anti_speculation_scar():
           f"{cat_rel} must route SCAR-ARCH-0007 to scars/architecture.md"
       )
 
-  # 3. Six pillars manual: skills/makeflow/references/04_six_pillars_adversarial_review.md
-  rev_rel = "skills/makeflow/references/04_six_pillars_adversarial_review.md"
+  # 3. Critic protocol manual: skills/makeflow/references/04_critic_protocol.md
+  rev_rel = "skills/makeflow/references/04_critic_protocol.md"
   rev_path = repo_path(rev_rel)
   if not os.path.exists(rev_path):
     errors.append(f"Missing {rev_rel}")

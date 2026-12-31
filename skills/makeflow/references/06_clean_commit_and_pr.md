@@ -5,7 +5,7 @@ This manual covers the pre-push merge check, the human push gate, and pull reque
 ## 1. Pre-Push Merge Check and Workflow-Wide Conflict Protocol (`SCAR-GIT-0020`)
 
 Never push a branch that conflicts with the remote default branch.
-Apply the same conflict inspection, complexity analysis, planning prompt, verification, and critic re-audit sequence at every workflow target (`Target 30`, `Target 40`, `Target 45`, `Target 50`, `Target 60`, `Target 70`, `Target 75`, and `Target 80`).
+Apply the same conflict inspection, complexity analysis, planning prompt, verification, and critic re-audit sequence across `Target 30` through `Target 80`.
 
 1. Run the deterministic upstream sync gate from `.workflow/state/Makefile`:
    ```bash
@@ -39,7 +39,7 @@ Apply the same conflict inspection, complexity analysis, planning prompt, verifi
     ```bash
     make test-static
     ```
-12. Re-dispatch `adversarial-critic` with explicit manual path `skills/makeflow/references/04_six_pillars_adversarial_review.md` (`SCAR-PROC-0105`) before pushing or landing.
+12. Re-dispatch `adversarial-critic` with explicit manual path `skills/makeflow/references/04_critic_protocol.md` (`SCAR-PROC-0105`) before pushing or landing.
 13. At Target 60, run `make -f .workflow/state/Makefile adversarial-review FROM=T60` to advance from `T60` to `T40` and complete the fresh review. At other targets, return to Target 30 (and Target 20 when revising `20_plan.md`) and advance through Target 40 for the fresh critic re-audit.
 
 ### 1.1 Early Upstream Sync Across Target Transitions
@@ -48,7 +48,7 @@ Both `.workflow/state/Makefile` targets and the `workflow_advance_target` MCP to
 
 1. From Target 10 through Target 40, if `origin/main` advances without conflicts, offer an operator-approved `git rebase origin/main` (`SCAR-GIT-0025`).
 2. At Target 45 and Target 50, preserve `.workflow/state/approved_tree.txt` (`SCAR-GIT-0023`) when `origin/main` has zero conflicts.
-3. If `origin/main` introduces merge conflicts at any transition (`Target 30`, `Target 40`, `Target 45`, `Target 50`, `Target 60`, `Target 70`, `Target 75`, or `Target 80`), stop tool calls immediately without altering Git state (`SCAR-GIT-0025`).
+3. If `origin/main` introduces merge conflicts at any transition (`Target 30` through `Target 80`), stop tool calls immediately without altering Git state (`SCAR-GIT-0025`).
 4. Follow Steps 4 through 13 in Section 1 consistently at every target. Inspect upstream commits and conflicting hunks, classify trivial/mechanical versus complex/semantic complexity, and report trade-offs. For complex conflicts, prompt for a conflict-resolution plan or Target 20 `20_plan.md` revision. Obtain explicit operator direction and resolve conflicts. Run `verify-regression`, re-lock `.workflow/state/approved_tree.txt` (`SCAR-GIT-0023`), run `make test-static` (skip when `static_checks_included` is `true` on that tree hash), and re-run Target 40 `adversarial-critic` (`SCAR-PROC-0105`).
 5. At Target 70, Target 75, and Target 80, never rebase an open pull request (`SCAR-GIT-0018`, `SCAR-GIT-0025`). Use operator-approved forward `git merge origin/main` and run the same inspection, complexity-gating, planning-prompt, `verify-regression`, Merkle tree re-lock, and Target 40 critic re-audit sequence.
 6. If the open pull request is `BEHIND_CLEAN`, a clean merge does not prove the combined code works (`SCAR-GIT-0018`). Target 75 and Target 80 run an ephemeral trial-merge. The gate merges `origin/main` into a temporary detached `git worktree` and runs the regression command there. It never changes your branch, workspace, or `approved_tree.txt`. Read the `git log --oneline --stat HEAD..origin/main` summary that the gate prints.

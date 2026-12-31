@@ -235,7 +235,10 @@ class TestReferenceManualRegistry(unittest.TestCase):
       )
       self.assertEqual(
           t40_sub.companion_manuals,
-          (exp("skills/makeflow/references/08_subagent_orchestration.md"),),
+          (
+              exp("skills/makeflow/references/04_critic_protocol.md"),
+              exp("skills/makeflow/references/08_subagent_orchestration.md"),
+          ),
       )
       self.assertEqual(
           resolve_gate_breadcrumbs(
@@ -248,7 +251,10 @@ class TestReferenceManualRegistry(unittest.TestCase):
       t40_sup = resolve_target_breadcrumbs(
           "T40", plugin_root=fake_plugin_root, critic_mode="supervisor"
       )
-      self.assertEqual(t40_sup.companion_manuals, ())
+      self.assertEqual(
+          t40_sup.companion_manuals,
+          (exp("skills/makeflow/references/04_critic_protocol.md"),),
+      )
 
       # T42 and T45 (next-after-approval hint on T45 only)
       t42 = resolve_target_breadcrumbs("T42", plugin_root=fake_plugin_root)
@@ -1243,7 +1249,15 @@ class TestMcpServerBreadcrumbsAndZeroDuplication(unittest.TestCase):
               "skills/makeflow/references/04_six_pillars_adversarial_review.md",
           ),
       )
-      self.assertEqual(data_t40["companionManuals"], [])
+      self.assertEqual(
+          data_t40["companionManuals"],
+          [
+              os.path.join(
+                  PLUGIN_ROOT,
+                  "skills/makeflow/references/04_critic_protocol.md",
+              )
+          ],
+      )
 
   def test_workflow_advance_target_exposes_additive_breadcrumbs_and_preserves_success_text(
       self,

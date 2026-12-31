@@ -244,7 +244,7 @@ Args:
     append ``frameworks/<guide>.md`` manuals at ``T15``.
   pack_critic_rubrics: Optional active matching Scar Pack ``critic_rubric.md``
     paths anchored verbatim at ``T40`` alongside
-    ``04_six_pillars_adversarial_review.md`` (SCAR-PROC-0105).
+    ``04_critic_protocol.md`` (SCAR-PROC-0105).
 
 Returns:
   Immutable ``ManualBreadcrumbs`` instance with ``PLUGIN_ROOT``-resolved paths.

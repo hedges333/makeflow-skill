@@ -857,6 +857,35 @@ def _collect_compatibility_errors():
     if "agyModelTiers" in r07_text:
       errors.append(f"{ref_07_rel} must not reference deprecated agyModelTiers")
 
+  ref_04_protocol_rel = "skills/makeflow/references/04_critic_protocol.md"
+  ref_04_protocol = repo_path(ref_04_protocol_rel)
+  if not os.path.exists(ref_04_protocol):
+    errors.append(f"Missing {ref_04_protocol_rel}")
+  else:
+    with open(ref_04_protocol, encoding="utf-8") as f:
+      r04_proto_text = f.read()
+    for pillar in canonical_pillars:
+      if f"### {pillar}" not in r04_proto_text:
+        errors.append(f"{ref_04_protocol_rel} must contain canonical heading '### {pillar}'")
+    if "comprehensiveness" not in r04_proto_text.lower() and "comprehensive" not in r04_proto_text.lower():
+      errors.append(f"{ref_04_protocol_rel} Pillar 2 must evaluate test comprehensiveness")
+    if "tdd" not in r04_proto_text.lower() and "test-driven" not in r04_proto_text.lower():
+      errors.append(f"{ref_04_protocol_rel} Pillar 2 must mandate TDD methodology")
+    if "failure falsification" not in r04_proto_text.lower():
+      errors.append(f"{ref_04_protocol_rel} Pillar 2 must mandate failure falsification")
+    if "boundary" not in r04_proto_text.lower():
+      errors.append(f"{ref_04_protocol_rel} Pillar 2 must evaluate boundary limits testing")
+    if "counterfeit" not in r04_proto_text.lower():
+      errors.append(f"{ref_04_protocol_rel} Pillar 2 must prohibit counterfeit mock-only passes")
+    if "burden" not in r04_proto_text.lower():
+      errors.append(f"{ref_04_protocol_rel} Pillar 2 must evaluate test burden balance")
+    if "ephemeral" not in r04_proto_text.lower():
+      errors.append(f"{ref_04_protocol_rel} Pillar 2 must clarify ephemeral loopback socket permissions")
+    if "simple english" not in r04_proto_text.lower():
+      errors.append(f"{ref_04_protocol_rel} Pillar 5 must evaluate Simple English compliance")
+    if "20 words" not in r04_proto_text:
+      errors.append(f"{ref_04_protocol_rel} Pillar 5 must document sentence length caps (20 words)")
+
   ref_04_review_rel = "skills/makeflow/references/04_six_pillars_adversarial_review.md"
   ref_04_review = repo_path(ref_04_review_rel)
   if not os.path.exists(ref_04_review):
@@ -885,24 +914,6 @@ def _collect_compatibility_errors():
       errors.append(f"{ref_04_review_rel} must document Anti-Single-Blocker Satisficing (SCAR-PROC-0115)")
     if "scar-proc-0121" not in r04_rev_text.lower() and "rubric anchoring" not in r04_rev_text.lower():
       errors.append(f"{ref_04_review_rel} must document Post-Compaction Rubric Anchoring (SCAR-PROC-0121)")
-    if "comprehensiveness" not in r04_rev_text.lower() and "comprehensive" not in r04_rev_text.lower():
-      errors.append(f"{ref_04_review_rel} Pillar 2 must evaluate test comprehensiveness")
-    if "tdd" not in r04_rev_text.lower() and "test-driven" not in r04_rev_text.lower():
-      errors.append(f"{ref_04_review_rel} Pillar 2 must mandate TDD methodology")
-    if "failure falsification" not in r04_rev_text.lower():
-      errors.append(f"{ref_04_review_rel} Pillar 2 must mandate failure falsification")
-    if "boundary" not in r04_rev_text.lower():
-      errors.append(f"{ref_04_review_rel} Pillar 2 must evaluate boundary limits testing")
-    if "counterfeit" not in r04_rev_text.lower():
-      errors.append(f"{ref_04_review_rel} Pillar 2 must prohibit counterfeit mock-only passes")
-    if "burden" not in r04_rev_text.lower():
-      errors.append(f"{ref_04_review_rel} Pillar 2 must evaluate test burden balance")
-    if "ephemeral" not in r04_rev_text.lower():
-      errors.append(f"{ref_04_review_rel} Pillar 2 must clarify ephemeral loopback socket permissions")
-    if "simple english" not in r04_rev_text.lower():
-      errors.append(f"{ref_04_review_rel} Pillar 5 must evaluate Simple English compliance")
-    if "20 words" not in r04_rev_text:
-      errors.append(f"{ref_04_review_rel} Pillar 5 must document sentence length caps (20 words)")
 
   ref_10_rel = "skills/makeflow/references/10_security_and_data_isolation.md"
   ref_10 = repo_path(ref_10_rel)

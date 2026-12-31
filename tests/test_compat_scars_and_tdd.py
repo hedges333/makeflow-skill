@@ -263,7 +263,7 @@ def validate_two_tier_scar_lifecycle_and_discovery() -> list[str]:
       "agents/adversarial-critic.md",
       "skills/makeflow/references/02_archaeology_and_planning.md",
       "skills/makeflow/references/03_tdd_and_code_quality.md",
-      "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+      "skills/makeflow/references/04_critic_protocol.md",
       "skills/makeflow/references/08_subagent_orchestration.md",
       "rules/AGENTS.md",
   )
@@ -1684,7 +1684,7 @@ SCAR_QUERY_LIMIT_PROMPT_FILES = (
     "rules/AGENTS.md",
     "skills/makeflow/references/02_archaeology_and_planning.md",
     "skills/makeflow/references/03_tdd_and_code_quality.md",
-    "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+    "skills/makeflow/references/04_critic_protocol.md",
     "skills/makeflow/references/08_subagent_orchestration.md",
     "skills/makeflow/references/09_synthetic_scars_catalog.md",
 )

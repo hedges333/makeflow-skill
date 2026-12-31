@@ -1574,6 +1574,7 @@ class TestTechnicalEnglishContracts(unittest.TestCase):
         "adapters/grok/agents/adversarial-critic.md",
         "adapters/opencode/agents/adversarial-critic.md",
         "skills/makeflow/references/02_archaeology_and_planning.md",
+        "skills/makeflow/references/04_critic_protocol.md",
         "skills/makeflow/references/04_six_pillars_adversarial_review.md",
         "rules/AGENTS.md",
         "skills/makeflow/SKILL.md",
@@ -1586,6 +1587,7 @@ class TestTechnicalEnglishContracts(unittest.TestCase):
         "adapters/grok/agents/adversarial-critic.md",
         "adapters/opencode/agents/adversarial-critic.md",
         "skills/makeflow/references/02_archaeology_and_planning.md",
+        "skills/makeflow/references/04_critic_protocol.md",
         "skills/makeflow/references/04_six_pillars_adversarial_review.md",
         "rules/AGENTS.md",
     )

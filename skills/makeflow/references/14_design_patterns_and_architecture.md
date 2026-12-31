@@ -98,7 +98,7 @@ Game engines include Godot, Haxe Flixel or Heaps, Unity, Unreal, SDL, and Raylib
 
 ## 4. Testable Object-Oriented Script Pattern (BaseScript / Template Method)
 
-Procedural CLI scripts and standalone automation utilities often resist clean unit testing. When scripts execute procedural code at the top level or within a monolithic procedural block, test suites are forced to invoke slow OS subprocesses or mutate global variables. Moreover, calling process termination functions (`sys.exit()`, `process.exit()`, `os.Exit()`) inside business logic aborts the test runner itself.
+Procedural CLI scripts and standalone automation utilities often resist clean unit testing. Procedural scripts executing top-level logic force tests to spawn slow OS subprocesses or mutate globals. Moreover, calling process termination functions (`sys.exit()`, `process.exit()`, `os.Exit()`) inside business logic aborts the test runner itself.
 
 Under `SCAR-ARCH-0005`, encapsulate script execution in class objects or runner structures using the classic GoF **Template Method** pattern (`BaseScript`). Separate Python modules into three layers:
 

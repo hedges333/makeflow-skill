@@ -47,7 +47,7 @@ def validate_adversarial_critic_manual_reference():
      - Corrupted scar entries missing Four-Part Anatomy trigger validation errors.
   """
   errors = []
-  manual_path = "skills/makeflow/references/04_six_pillars_adversarial_review.md"
+  manual_path = "skills/makeflow/references/04_critic_protocol.md"
 
   # 1. rules/AGENTS.md
   agents_rel = "rules/AGENTS.md"

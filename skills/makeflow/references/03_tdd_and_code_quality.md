@@ -29,7 +29,7 @@ Check `workers["tdd-worker"].mode` (default `"supervisor"`). When `"supervisor"`
 
 1. Write the smallest production code change that makes the failing test pass.
 2. Follow [`14_design_patterns_and_architecture.md`](./14_design_patterns_and_architecture.md): favor object composition over deep inheritance, and apply Game Programming Patterns in game subprojects.
-3. Balance encapsulation with speed: use an ORM (a library that maps database rows to objects) by default, and place parameterized SQL or NoSQL queries inside repositories for large datasets.
+3. Balance encapsulation with speed. Use an ORM (a library mapping database rows to objects) by default, and use parameterized repository queries for large datasets.
 4. Run the targeted subproject test command and make sure that all targeted tests pass (`green_exit == 0`).
 5. If `.workflow/state/30_tdd_receipt.json` exists, run `make -f .workflow/state/Makefile verify-green` (`SCAR-TEST-0012`). Keep sealed test files, commands, and commits unchanged.
 
@@ -157,10 +157,5 @@ When full subproject regression tests pass and `.workflow/state/30_regression_re
 
 ## 5. Upstream Merge-Conflict Protocol During Target 30 (`SCAR-GIT-0020`)
 
-If upstream `origin/main` introduces merge conflicts at Target 30 (or when returning to Target 30 after conflicts at a later target), follow `06_clean_commit_and_pr.md` Section 1 consistently:
-
-1. Stop without altering Git state (`SCAR-GIT-0025`). Inspect the upstream commit summary (`git log --oneline --stat HEAD..origin/main`) and conflicting hunks before dispatching `tdd-worker`.
-2. Classify conflicts as trivial/mechanical or complex/semantic, and report affected hunks and trade-offs to the operator.
-3. For complex conflicts, prompt the operator whether to draft and approve a conflict-resolution plan or revise `.workflow/state/20_plan.md` at Target 20 before dispatching `tdd-worker`.
-4. Never run `git stash push` on uncommitted edits (`SCAR-GIT-0031`). Run `make -f .workflow/state/Makefile prepare-sync` at Target 20 through Target 45. Save pending actions in `.workflow/state/pending_review_actions.json`. Create an operator-approved `wip(sync):` checkpoint commit. Run operator-approved `git rebase origin/main` and resolve conflicts natively. Finish with `make -f .workflow/state/Makefile complete-sync` to return to Target 20 or Target 30.
-5. After operator-approved conflict resolution, run `verify-regression`, re-lock `.workflow/state/approved_tree.txt` (`SCAR-GIT-0023`), run `make test-static`, and advance to Target 40 for `adversarial-critic` review (`SCAR-PROC-0105`).
+If `origin/main` introduces merge conflicts at Target 30, stop without altering Git state (`SCAR-GIT-0025`). Follow [`06_clean_commit_and_pr.md`](./06_clean_commit_and_pr.md) Section 1 for inspection, complexity gating, planning prompts, verification, and critic re-audit (`SCAR-GIT-0023`, `SCAR-PROC-0105`).
+Never run `git stash push` on uncommitted edits (`SCAR-GIT-0031`). Use `prepare-sync`, an operator-approved `wip(sync):` checkpoint commit, operator-approved `git rebase origin/main`, and `complete-sync` as defined in `06_clean_commit_and_pr.md` Section 1.
