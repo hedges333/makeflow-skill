@@ -241,6 +241,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-834: Acquire the per-host make-test lock in Target 75 trial-merge outside regressionTimeoutSeconds. Align MCP advance timeouts with testLockWaitSeconds and share lock helpers in lib/concurrency_gate.py.
 - GH-783: Split hook alert policy from playback, use a supervisorConversationId Stop allowlist, isolate test alerts, and upgrade DECSCNM flash pulses.
 - GH-711: Split slow hook, Semgrep, and state machine test suites into ten modules, refresh test timings, and expand CI to 6 LPT shards.
+- GH-907: Split critic protocol into 04_critic_protocol.md, deduplicate core manuals in Simple English, and cut critic Turn 1 load by 38,232 bytes.
 
 ### Fixed
 
