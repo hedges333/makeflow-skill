@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-PACK-AIRBNB-JS-0002",
+  "original_id": null,
+  "title": "Prevent Accidental Global Variables and Chained Assignment Leaks",
+  "category": "STATE",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Initializing multiple variables or assigning state inside JavaScript and TypeScript functions",
+  "wound": "Chained assignments like const a = b = 1 omit declarations on trailing targets and create implicit globals. Mutating window or globalThis couples unrelated modules.",
+  "trap": "Developers chain assignments on one line for brevity or stash shared helpers on globalThis.",
+  "circuit_breaker": "Stop before chaining assignments or writing properties onto window or globalThis.",
+  "reflex": "Declare each variable explicitly with its own const or let statement. Pass shared dependencies through module exports or function parameters instead of global objects.",
+  "socratic_probe": "Does this assignment declare every target variable explicitly? Are shared dependencies passed through module boundaries instead of window or globalThis?",
+  "keywords": [
+    "accidental global variable",
+    "chained assignment leak",
+    "implicit global binding",
+    "window global mutation",
+    "globalThis namespace pollution",
+    "explicit variable declaration",
+    "airbnb javascript variables"
+  ],
+  "license": "MIT",
+  "reference_source": "Airbnb JavaScript Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)",
+  "reference_url": "https://github.com/airbnb/javascript#variables--no-chain-assignment",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

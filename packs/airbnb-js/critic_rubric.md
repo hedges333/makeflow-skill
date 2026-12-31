@@ -1,0 +1,13 @@
+# Target 40 Critic Rubric: Airbnb JavaScript Style Guide Compliance Pack
+
+Apply this checklist alongside Makeflow's Six Pillars Adversarial Review whenever `airbnb-js` is active.
+This original rubric uses the MIT license with attribution to Airbnb (`airbnb/javascript`, `Copyright (c) 2012 Airbnb`, `https://github.com/airbnb/javascript`, MIT).
+
+## Airbnb JavaScript and React Verification Checklist
+
+1. **Side-Effect Isolation and Scoping Hygiene (`SCAR-PACK-AIRBNB-JS-0001`, `0002`, `0003`)**: Confirm all bindings use `const` by default or `let` in the narrowest block, with zero `var` declarations. Confirm zero chained assignments or accidental writes to `window` or `globalThis`. Confirm functions avoid reassigning parameters or mutating caller-owned parameter properties.
+2. **Immutability Across Shared Objects and Arrays (`SCAR-PACK-AIRBNB-JS-0004`, `0010`)**: Confirm shallow spread copies do not leave nested mutable arrays or maps aliased. Confirm collection pipelines avoid in-place `sort`, `reverse`, `push`, or `splice` during iteration. Confirm `for..in` loops guard own properties or use `Object.keys` and `Object.entries`.
+3. **Module Boundary Cleanliness and Destructuring Clarity (`SCAR-PACK-AIRBNB-JS-0005`, `0006`)**: Confirm imports from each module path stay consolidated into one explicit import statement. Avoid duplicate and wildcard imports. Confirm exports stay immutable without exported mutable `let` bindings. Confirm multi-property reads use object destructuring and multi-value returns use named objects instead of positional arrays.
+4. **Coercion Safety and Runtime Security (`SCAR-PACK-AIRBNB-JS-0007`, `0008`, `0009`)**: Confirm comparisons use strict `===` and `!==` operators and `parseInt` passes an explicit radix such as `10`. Confirm zero `eval()` or `new Function()` calls exist. Confirm own-property checks use `Object.hasOwn()` or `Object.prototype.hasOwnProperty.call()` instead of calling prototype builtins directly on untrusted objects.
+5. **React Render Purity and Component Safety (`SCAR-PACK-AIRBNB-JS-0011`, `0012`)**: Confirm dynamic JSX lists use stable unique domain IDs for `key` props instead of array indices. Confirm components never mutate `this.state` directly and update state immutably. Confirm `dangerouslySetInnerHTML` payloads pass through explicit HTML sanitization such as `DOMPurify.sanitize()`. Confirm component render paths stay pure with zero network, storage, or shared-state side effects during render.
+6. **Waiver Governance**: Verify any strict-mode waiver records a human approver, rationale, and expiry within 30 days. Reject any waiver targeting `nonWaivableRules` (`airbnb-js-no-eval`, `airbnb-js-no-new-func`, `airbnb-js-react-no-danger-without-sanitize`).

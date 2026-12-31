@@ -1,0 +1,96 @@
+{
+  "id": "airbnb-js",
+  "name": "Airbnb JavaScript Style Guide Compliance Pack",
+  "kind": "compliance",
+  "version": "1.0.0",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "license": "MIT",
+  "description": "Optional JavaScript and TypeScript compliance pack encoding enforceable Airbnb JavaScript and React Style Guide semantic, scoping, immutability, coercion-safety, and component rules via 14 Semgrep rules, an optional ESLint config-aware gate, 12 compiled MIT scars, and a Target 40 critic rubric.",
+  "provenance": {
+    "standard": "Airbnb JavaScript Style Guide",
+    "version": "master",
+    "citation": "Airbnb, Inc., Airbnb JavaScript Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT).",
+    "licenseNotice": "Original Makeflow Semgrep rules, optional ESLint adapter gate, Target 40 critic rubric, and concise Simple English scars licensed under MIT with attribution to Airbnb, Inc. (Copyright (c) 2012 Airbnb) and upstream airbnb/javascript (https://github.com/airbnb/javascript, MIT).",
+    "url": "https://github.com/airbnb/javascript",
+    "urls": [
+      "https://github.com/airbnb/javascript",
+      "https://github.com/airbnb/javascript/tree/master/react"
+    ]
+  },
+  "rulesDir": "rules",
+  "criticRubric": "critic_rubric.md",
+  "gates": [
+    {
+      "id": "airbnb-js-eslint",
+      "command": [
+        "python3",
+        "{script}"
+      ],
+      "script": "gates/check_airbnb_eslint.py",
+      "languages": [
+        "javascript",
+        "typescript"
+      ],
+      "description": "Optional ESLint integration gate that detects existing repository ESLint configurations and runs allowlisted local or PATH eslint (or validates JSON/SARIF ESLint receipts) when enabled via .workflow/airbnb_js_gates.json.",
+      "timeoutSeconds": 60
+    }
+  ],
+  "waiverPolicy": {
+    "allowed": true,
+    "requireRationale": true,
+    "requireApprover": true,
+    "maxDurationDays": 30,
+    "nonWaivableRules": [
+      "airbnb-js-no-eval",
+      "airbnb-js-no-new-func",
+      "airbnb-js-react-no-danger-without-sanitize"
+    ]
+  },
+  "watchlist": {
+    "upstream_repos": [
+      {
+        "repo": "airbnb/javascript",
+        "branch": "master"
+      }
+    ],
+    "upstream_docs": [
+      {
+        "url": "https://github.com/airbnb/javascript",
+        "role": "normative"
+      },
+      {
+        "url": "https://github.com/airbnb/javascript/tree/master/react",
+        "role": "normative"
+      }
+    ],
+    "tested_versions": {
+      "python": ">=3.9",
+      "semgrep": ">=1.90.0"
+    },
+    "last_verified_at": "2026-12-30",
+    "review_cadence_days": 90,
+    "smoke_probes": [
+      {
+        "id": "python3-runtime-check",
+        "binary": "python3",
+        "args": [
+          "--version"
+        ],
+        "expect_exit_code": 0,
+        "expect_stdout_regex": "Python 3\\."
+      },
+      {
+        "id": "eslint-version-check",
+        "binary": "eslint",
+        "args": [
+          "--version"
+        ],
+        "expect_exit_code": 0,
+        "expect_stdout_regex": "v?\\d+\\.\\d+"
+      }
+    ]
+  }
+}

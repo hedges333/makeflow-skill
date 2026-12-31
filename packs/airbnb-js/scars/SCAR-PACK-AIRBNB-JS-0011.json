@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-PACK-AIRBNB-JS-0011",
+  "original_id": null,
+  "title": "Keep React List Keys Stable and Treat Component State as Immutable",
+  "category": "UI",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Rendering dynamic React lists or updating component state in JSX and TSX",
+  "wound": "Using array indices as React keys breaks component identity during reordering, insertion, or filtering. Mutating this.state directly skips reconciliation and leaves stale UI.",
+  "trap": "Developers pass the map index as key for convenience or push items directly into this.state arrays.",
+  "circuit_breaker": "Stop before passing a map index to a React key prop or mutating this.state directly.",
+  "reflex": "Assign a stable unique domain identifier to every dynamic React key prop. Update state immutably through setState or state hooks with fresh object and array copies.",
+  "socratic_probe": "Does every dynamic React list item use a stable domain ID key instead of its array index? Are all state updates created immutably through setState or state hooks?",
+  "keywords": [
+    "react stable list key",
+    "array index key bug",
+    "react direct state mutation",
+    "immutable setState update",
+    "react reconciliation identity",
+    "jsx map key prop",
+    "airbnb react props state"
+  ],
+  "license": "MIT",
+  "reference_source": "Airbnb React/JSX Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)",
+  "reference_url": "https://github.com/airbnb/javascript/tree/master/react#props",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

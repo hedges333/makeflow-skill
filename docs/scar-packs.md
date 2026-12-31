@@ -82,7 +82,7 @@ Keep licensed institutional prose inside private packs hosted under `packs.paths
 | `Rust API Guidelines` | Idiomatic public Rust crate design and safety | Pair `clippy` custom gates with `critic_rubric.md` API audits. |
 | `OpenSSF` | OpenSSF Concise Guide and MITRE CWE Top 25 | Bundled MIT opt-in compliance pack at [`packs/openssf-cwe/`](../packs/openssf-cwe/pack.json). |
 | `Google Style Guides` | Multi-language style conventions (`CC-BY-3.0`) | Bundled `CC-BY-3.0` opt-in compliance pack at [`packs/google-style/`](../packs/google-style/pack.json). |
-| `Airbnb JS` | JavaScript and TypeScript style rules | Pair ESLint custom gates with `rules/javascript/` and `rules/typescript/`. |
+| `Airbnb JS` | JavaScript and TypeScript style rules (`MIT`) | Bundled MIT opt-in compliance pack at [`packs/airbnb-js/`](../packs/airbnb-js/pack.json). |
 
 ---
 
@@ -644,5 +644,38 @@ Supported `target` values are `run_command` and `call_mcp_tool`:
 2. **Non-weakening precedence**: Core Makeflow guards always run first with `deny > force_ask > allow` precedence. A pack `deny` can tighten a core `force_ask`. No pack can downgrade a core `deny` or `force_ask`.
 3. **Strict opt-in and scope isolation**: Only explicitly enabled, scope-matched packs trigger `toolGuards`. Disabled packs, unmatched `includePaths`, and unmatched language packs never fire. When zero enabled packs declare `toolGuards`, evaluation skips immediately.
 4. **Vector 4 Reflex output**: Matching `deny` and `ask` (`force_ask`) rules emit standard `SCAR-ID`, `TRIGGER`, `REJECTED`, and `REFLEX` lines.
+
+---
+
+## 13. Bundled Airbnb JavaScript Style Guide Compliance Pack (`packs/airbnb-js/`)
+
+Makeflow bundles the optional MIT compliance pack [`packs/airbnb-js/`](../packs/airbnb-js/pack.json) inside `{plugin_root}/packs/`.
+The pack encodes enforceable semantic rules from Airbnb's [`airbnb/javascript`](https://github.com/airbnb/javascript) (`Copyright (c) 2012 Airbnb`, MIT).
+Supported languages are JavaScript and TypeScript, including JSX and TSX React components.
+Like every Scar Pack, `airbnb-js` stays strictly opt-in until you enable it:
+
+```bash
+python3 scripts/scar_pack.py enable airbnb-js --scope project --enforcement strict
+python3 scripts/scar_pack.py build packs/airbnb-js
+python3 scripts/scar_pack.py validate packs/airbnb-js --workspace .
+```
+
+The `airbnb-js` pack includes five components:
+
+1. **14 Semgrep YAML Rules (`rules/javascript/` and `rules/tests/`)**: Targets enforceable non-formatting rules across JavaScript, TypeScript, JSX, and TSX. Covers `var` declarations, chained assignments, global writes, parameter reassignment, loose equality, `eval()`, `new Function()`, and direct `Object.prototype` calls. Also covers unguarded `for..in` loops, mutating array iterations, missing `parseInt` radix, array-index React `key`, direct `this.state` mutation, and unsanitized `dangerouslySetInnerHTML`.
+2. **Optional ESLint Integration Gate (`airbnb-js-eslint`)**: Disabled by default. Detects existing project ESLint configs (`eslint.config.*`, `.eslintrc*`, or `package.json` `eslintConfig`) and runs repo-local or `PATH` `eslint`. Supports native ESLint JSON arrays, summary JSON objects, and SARIF receipt validation via `.workflow/airbnb_js_gates.json`.
+3. **12 Compiled MIT Scars (`SCAR-PACK-AIRBNB-JS-0001` through `0012`)**: Covers block scoping, accidental globals, parameter immutability, shallow-copy aliasing, destructuring, module hygiene, strict equality, and React component safety. Records `Copyright (c) 2012 Airbnb` attribution and verified upstream section anchors.
+4. **Target 40 Critic Rubric and License Notice (`critic_rubric.md`, `LICENSE`)**: Audits side-effect isolation, shared object immutability, module boundaries, React render purity, and waiver governance. Preserves explicit Airbnb MIT attribution.
+5. **Watchlist Freshness**: Tracks `airbnb/javascript` (`master` branch) and the core and React style guide URLs. Works with `scripts/scar_pack.py check-freshness` and `scripts/doc_refs.py`.
+
+Enable optional ESLint integration checks by adding `.workflow/airbnb_js_gates.json`:
+
+```json
+{
+  "enabled": true,
+  "requireConfig": false,
+  "requireLinter": false
+}
+```
 
 Read [Configuration and Custom Models](configuration.md) and [Semgrep Rules and User Rulesets](semgrep.md) for related settings.

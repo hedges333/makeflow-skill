@@ -7059,13 +7059,15 @@
     "https://github.com/airbnb/javascript": {
       "url": "https://github.com/airbnb/javascript",
       "scope_types": [
+        "compliance",
         "language"
       ],
       "scope_keys": [
+        "airbnb-js",
         "javascript"
       ],
-      "link_role": "reference",
-      "license": null,
+      "link_role": "normative",
+      "license": "MIT",
       "http_status": null,
       "final_url": null,
       "redirected": false,
@@ -7131,6 +7133,56 @@
       "lifecycle_detail": null,
       "status": "UNCHECKED"
     },
+    "https://github.com/airbnb/javascript#comparison--eqeqeq": {
+      "url": "https://github.com/airbnb/javascript#comparison--eqeqeq",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "airbnb-js"
+      ],
+      "link_role": "normative",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/airbnb/javascript#destructuring--object": {
+      "url": "https://github.com/airbnb/javascript#destructuring--object",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "airbnb-js"
+      ],
+      "link_role": "normative",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
     "https://github.com/airbnb/javascript#functions--defaults": {
       "url": "https://github.com/airbnb/javascript#functions--defaults",
       "scope_types": [
@@ -7156,6 +7208,56 @@
       "lifecycle_detail": null,
       "status": "UNCHECKED"
     },
+    "https://github.com/airbnb/javascript#functions--reassign-params": {
+      "url": "https://github.com/airbnb/javascript#functions--reassign-params",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "airbnb-js"
+      ],
+      "link_role": "normative",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/airbnb/javascript#iterators--nope": {
+      "url": "https://github.com/airbnb/javascript#iterators--nope",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "airbnb-js"
+      ],
+      "link_role": "normative",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
     "https://github.com/airbnb/javascript#iterators-and-generators": {
       "url": "https://github.com/airbnb/javascript#iterators-and-generators",
       "scope_types": [
@@ -7165,6 +7267,231 @@
         "javascript"
       ],
       "link_role": "reference",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/airbnb/javascript#modules--no-wildcard": {
+      "url": "https://github.com/airbnb/javascript#modules--no-wildcard",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "airbnb-js"
+      ],
+      "link_role": "normative",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/airbnb/javascript#objects--prototype-builtins": {
+      "url": "https://github.com/airbnb/javascript#objects--prototype-builtins",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "airbnb-js"
+      ],
+      "link_role": "normative",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/airbnb/javascript#objects--rest-spread": {
+      "url": "https://github.com/airbnb/javascript#objects--rest-spread",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "airbnb-js"
+      ],
+      "link_role": "normative",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/airbnb/javascript#references--disallow-var": {
+      "url": "https://github.com/airbnb/javascript#references--disallow-var",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "airbnb-js"
+      ],
+      "link_role": "normative",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/airbnb/javascript#strings--eval": {
+      "url": "https://github.com/airbnb/javascript#strings--eval",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "airbnb-js"
+      ],
+      "link_role": "normative",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/airbnb/javascript#variables--no-chain-assignment": {
+      "url": "https://github.com/airbnb/javascript#variables--no-chain-assignment",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "airbnb-js"
+      ],
+      "link_role": "normative",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/airbnb/javascript/tree/master/react": {
+      "url": "https://github.com/airbnb/javascript/tree/master/react",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "airbnb-js"
+      ],
+      "link_role": "normative",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/airbnb/javascript/tree/master/react#basic-rules": {
+      "url": "https://github.com/airbnb/javascript/tree/master/react#basic-rules",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "airbnb-js"
+      ],
+      "link_role": "normative",
+      "license": "MIT",
+      "http_status": null,
+      "final_url": null,
+      "redirected": false,
+      "etag": null,
+      "content_sha256": null,
+      "source_last_modified": null,
+      "content_changed_detected_at": null,
+      "last_checked_at": null,
+      "last_incorporated_at": null,
+      "lifecycle_status": null,
+      "previous_lifecycle_status": null,
+      "lifecycle_transition": null,
+      "lifecycle_detail": null,
+      "status": "UNCHECKED"
+    },
+    "https://github.com/airbnb/javascript/tree/master/react#props": {
+      "url": "https://github.com/airbnb/javascript/tree/master/react#props",
+      "scope_types": [
+        "compliance"
+      ],
+      "scope_keys": [
+        "airbnb-js"
+      ],
+      "link_role": "normative",
       "license": "MIT",
       "http_status": null,
       "final_url": null,
@@ -36755,6 +37082,15 @@
     },
     {
       "url": "https://github.com/airbnb/javascript",
+      "rel_path": "packs/airbnb-js/pack.json",
+      "file_kind": "pack",
+      "scope_type": "compliance",
+      "scope_key": "airbnb-js",
+      "link_role": "normative",
+      "reference_source": "Airbnb JavaScript Style Guide"
+    },
+    {
+      "url": "https://github.com/airbnb/javascript",
       "rel_path": "skills/makeflow/references/polyglot/javascript.md",
       "file_kind": "md",
       "scope_type": "language",
@@ -36781,6 +37117,24 @@
       "reference_source": "Airbnb JavaScript Style Guide (Type Casting and Coercion)"
     },
     {
+      "url": "https://github.com/airbnb/javascript#comparison--eqeqeq",
+      "rel_path": "packs/airbnb-js/scars/SCAR-PACK-AIRBNB-JS-0007.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "airbnb-js",
+      "link_role": "normative",
+      "reference_source": "Airbnb JavaScript Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)"
+    },
+    {
+      "url": "https://github.com/airbnb/javascript#destructuring--object",
+      "rel_path": "packs/airbnb-js/scars/SCAR-PACK-AIRBNB-JS-0005.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "airbnb-js",
+      "link_role": "normative",
+      "reference_source": "Airbnb JavaScript Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)"
+    },
+    {
       "url": "https://github.com/airbnb/javascript#functions--defaults",
       "rel_path": "skills/makeflow/data/scars/javascript/SCAR-LANG-JAVASCRIPT-API-0003.json",
       "file_kind": "json",
@@ -36799,6 +37153,24 @@
       "reference_source": "Airbnb JavaScript Style Guide (Functions Default Parameters)"
     },
     {
+      "url": "https://github.com/airbnb/javascript#functions--reassign-params",
+      "rel_path": "packs/airbnb-js/scars/SCAR-PACK-AIRBNB-JS-0003.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "airbnb-js",
+      "link_role": "normative",
+      "reference_source": "Airbnb JavaScript Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)"
+    },
+    {
+      "url": "https://github.com/airbnb/javascript#iterators--nope",
+      "rel_path": "packs/airbnb-js/scars/SCAR-PACK-AIRBNB-JS-0010.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "airbnb-js",
+      "link_role": "normative",
+      "reference_source": "Airbnb JavaScript Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)"
+    },
+    {
       "url": "https://github.com/airbnb/javascript#iterators-and-generators",
       "rel_path": "skills/makeflow/data/scars/javascript/SCAR-LANG-JAVASCRIPT-ASYNC-0005.json",
       "file_kind": "json",
@@ -36806,6 +37178,87 @@
       "scope_key": "javascript",
       "link_role": "reference",
       "reference_source": "Airbnb JavaScript Style Guide (Iterators and Generators)"
+    },
+    {
+      "url": "https://github.com/airbnb/javascript#modules--no-wildcard",
+      "rel_path": "packs/airbnb-js/scars/SCAR-PACK-AIRBNB-JS-0006.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "airbnb-js",
+      "link_role": "normative",
+      "reference_source": "Airbnb JavaScript Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)"
+    },
+    {
+      "url": "https://github.com/airbnb/javascript#objects--prototype-builtins",
+      "rel_path": "packs/airbnb-js/scars/SCAR-PACK-AIRBNB-JS-0009.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "airbnb-js",
+      "link_role": "normative",
+      "reference_source": "Airbnb JavaScript Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)"
+    },
+    {
+      "url": "https://github.com/airbnb/javascript#objects--rest-spread",
+      "rel_path": "packs/airbnb-js/scars/SCAR-PACK-AIRBNB-JS-0004.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "airbnb-js",
+      "link_role": "normative",
+      "reference_source": "Airbnb JavaScript Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)"
+    },
+    {
+      "url": "https://github.com/airbnb/javascript#references--disallow-var",
+      "rel_path": "packs/airbnb-js/scars/SCAR-PACK-AIRBNB-JS-0001.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "airbnb-js",
+      "link_role": "normative",
+      "reference_source": "Airbnb JavaScript Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)"
+    },
+    {
+      "url": "https://github.com/airbnb/javascript#strings--eval",
+      "rel_path": "packs/airbnb-js/scars/SCAR-PACK-AIRBNB-JS-0008.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "airbnb-js",
+      "link_role": "normative",
+      "reference_source": "Airbnb JavaScript Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)"
+    },
+    {
+      "url": "https://github.com/airbnb/javascript#variables--no-chain-assignment",
+      "rel_path": "packs/airbnb-js/scars/SCAR-PACK-AIRBNB-JS-0002.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "airbnb-js",
+      "link_role": "normative",
+      "reference_source": "Airbnb JavaScript Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)"
+    },
+    {
+      "url": "https://github.com/airbnb/javascript/tree/master/react",
+      "rel_path": "packs/airbnb-js/pack.json",
+      "file_kind": "pack",
+      "scope_type": "compliance",
+      "scope_key": "airbnb-js",
+      "link_role": "normative",
+      "reference_source": null
+    },
+    {
+      "url": "https://github.com/airbnb/javascript/tree/master/react#basic-rules",
+      "rel_path": "packs/airbnb-js/scars/SCAR-PACK-AIRBNB-JS-0012.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "airbnb-js",
+      "link_role": "normative",
+      "reference_source": "Airbnb React/JSX Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)"
+    },
+    {
+      "url": "https://github.com/airbnb/javascript/tree/master/react#props",
+      "rel_path": "packs/airbnb-js/scars/SCAR-PACK-AIRBNB-JS-0011.json",
+      "file_kind": "json",
+      "scope_type": "compliance",
+      "scope_key": "airbnb-js",
+      "link_role": "normative",
+      "reference_source": "Airbnb React/JSX Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)"
     },
     {
       "url": "https://github.com/apple/swift-crypto/blob/main/README.md",

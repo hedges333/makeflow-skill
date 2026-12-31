@@ -1,0 +1,16 @@
+# License and Attribution Notice: Airbnb JavaScript Style Guide Compliance Pack
+
+SPDX-License-Identifier: MIT
+
+This Scar Pack (`packs/airbnb-js/`) is licensed under the MIT License.
+
+## Upstream Attribution
+
+This pack encodes original Makeflow Semgrep rules, an optional ESLint adapter gate, concise Simple English synthetic scars, and a Target 40 critic rubric informed by the Airbnb JavaScript Style Guide:
+
+- Upstream Repository: https://github.com/airbnb/javascript (MIT License)
+- Upstream React/JSX Style Guide: https://github.com/airbnb/javascript/tree/master/react (MIT License)
+- Upstream Copyright Notice: Copyright (c) 2012 Airbnb
+
+No endorsement by Airbnb, Inc. is implied.
+All prose, Semgrep rule definitions, fixtures, and gate code in this pack are original adaptations authored for Makeflow.

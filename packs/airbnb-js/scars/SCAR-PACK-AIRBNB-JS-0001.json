@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-PACK-AIRBNB-JS-0001",
+  "original_id": null,
+  "title": "Declare Block-Scoped Bindings With Const and Let Instead of Var",
+  "category": "STATE",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Declaring variables, loop counters, and intermediate bindings in JavaScript or TypeScript",
+  "wound": "Function-scoped var declarations hoist across block boundaries and leak loop bindings into closures. Shared mutable bindings cause silent state corruption across branches.",
+  "trap": "Developers write var out of habit or reuse one mutable binding across unrelated conditional paths.",
+  "circuit_breaker": "Stop before declaring any variable with var in JavaScript or TypeScript.",
+  "reflex": "Declare references with const by default and use let only when reassignment is required. Keep every binding scoped to the narrowest enclosing block.",
+  "socratic_probe": "Can this binding use const instead of let or var? Does block scoping prevent hoisted or leaked state across closures?",
+  "keywords": [
+    "javascript const declaration",
+    "block scoped let variable",
+    "avoid var hoisting",
+    "closure loop binding",
+    "airbnb javascript references",
+    "immutable reference binding",
+    "temporal dead zone scoping"
+  ],
+  "license": "MIT",
+  "reference_source": "Airbnb JavaScript Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)",
+  "reference_url": "https://github.com/airbnb/javascript#references--disallow-var",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

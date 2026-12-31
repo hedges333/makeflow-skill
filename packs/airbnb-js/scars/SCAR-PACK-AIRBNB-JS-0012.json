@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-PACK-AIRBNB-JS-0012",
+  "original_id": null,
+  "title": "Sanitize Raw HTML Injection and Keep React Render Paths Pure",
+  "category": "SEC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Rendering rich text, user content, or JSX component bodies in React applications",
+  "wound": "Passing unsanitized HTML to dangerouslySetInnerHTML creates cross-site scripting vulnerabilities. Running network calls, storage writes, or object mutations during render triggers duplicate side effects under React StrictMode.",
+  "trap": "Developers inject CMS or Markdown HTML without a DOM sanitizer or trigger mutations inline during component rendering.",
+  "circuit_breaker": "Stop before passing unsanitized strings to dangerouslySetInnerHTML or executing side effects inside render.",
+  "reflex": "Render structured React elements by default or sanitize HTML explicitly with DOMPurify.sanitize before injection. Keep render functions pure and isolate side effects in event handlers or effects.",
+  "socratic_probe": "Is every dangerouslySetInnerHTML payload sanitized explicitly with DOMPurify.sanitize? Does this component render function avoid side effects and external mutations?",
+  "keywords": [
+    "react dangerouslySetInnerHTML xss",
+    "dompurify html sanitization",
+    "react render purity",
+    "side effect isolation",
+    "strict mode pure render",
+    "jsx component safety",
+    "airbnb react safety"
+  ],
+  "license": "MIT",
+  "reference_source": "Airbnb React/JSX Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)",
+  "reference_url": "https://github.com/airbnb/javascript/tree/master/react#basic-rules",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

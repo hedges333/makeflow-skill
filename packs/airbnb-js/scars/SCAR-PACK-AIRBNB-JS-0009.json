@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-PACK-AIRBNB-JS-0009",
+  "original_id": null,
+  "title": "Call Object Prototype Builtins via Object.prototype.call or Object.hasOwn",
+  "category": "SEC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Checking own properties on parsed JSON, maps, or untrusted JavaScript and TypeScript objects",
+  "wound": "Direct obj.hasOwnProperty calls throw TypeError on Object.create(null) objects. Untrusted JSON keys can shadow hasOwnProperty and execute attacker-controlled functions.",
+  "trap": "Developers assume every plain object inherits an unmodified Object.prototype.hasOwnProperty method.",
+  "circuit_breaker": "Stop before calling hasOwnProperty, isPrototypeOf, or propertyIsEnumerable directly on an arbitrary object instance.",
+  "reflex": "Check own keys with Object.hasOwn(obj, key) or Object.prototype.hasOwnProperty.call(obj, key). Use Map for arbitrary untrusted key-value dictionaries.",
+  "socratic_probe": "Could a null-prototype object or shadowed key break this direct hasOwnProperty call? Can Object.hasOwn or Object.prototype.hasOwnProperty.call replace it?",
+  "keywords": [
+    "object prototype builtins",
+    "hasOwnProperty call safety",
+    "null prototype object",
+    "shadowed property key",
+    "object hasOwn check",
+    "untrusted json property lookup",
+    "airbnb prototype builtins"
+  ],
+  "license": "MIT",
+  "reference_source": "Airbnb JavaScript Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)",
+  "reference_url": "https://github.com/airbnb/javascript#objects--prototype-builtins",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

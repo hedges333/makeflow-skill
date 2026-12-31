@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-PACK-AIRBNB-JS-0008",
+  "original_id": null,
+  "title": "Ban Dynamic Code Execution via Eval and Function Constructor",
+  "category": "SEC",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Parsing expressions, loading dynamic configuration, or evaluating templates in JavaScript and TypeScript",
+  "wound": "Calling eval or new Function executes arbitrary strings as JavaScript code with active scope privileges. Untrusted input leads directly to remote code execution and cross-site scripting.",
+  "trap": "Developers reach for eval or new Function to parse JSON, math formulas, or dynamic property paths quickly.",
+  "circuit_breaker": "Stop immediately before calling eval or the Function constructor.",
+  "reflex": "Parse structured data with JSON.parse, dispatch behavior via explicit lookup maps, and use dedicated safe parsers for domain expressions.",
+  "socratic_probe": "Can JSON.parse or a static lookup table replace dynamic code evaluation here? Is every eval and Function constructor call absent from the diff?",
+  "keywords": [
+    "ban eval execution",
+    "function constructor injection",
+    "dynamic code execution",
+    "safe json parse",
+    "static dispatch map",
+    "code injection prevention",
+    "airbnb strings eval"
+  ],
+  "license": "MIT",
+  "reference_source": "Airbnb JavaScript Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)",
+  "reference_url": "https://github.com/airbnb/javascript#strings--eval",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

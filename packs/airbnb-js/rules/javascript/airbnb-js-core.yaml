@@ -1,0 +1,250 @@
+rules:
+  - id: airbnb-js-no-var
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Airbnb JavaScript Style Guide: Avoid function-scoped 'var' declarations.
+      Use 'const' by default or 'let' when reassignment is required.
+    patterns:
+      - pattern-either:
+          - pattern: 'var $X = ...;'
+          - pattern: 'var $X;'
+          - pattern: 'export var $X = ...;'
+          - pattern: 'export var $X;'
+      - pattern-regex: '(?m)^\s*(?:export\s+)?(?:declare\s+)?var\b[^\n]*'
+    metadata:
+      license: MIT
+      standard: Airbnb JavaScript Style Guide
+      source_url: https://github.com/airbnb/javascript#references--disallow-var
+      scar_id: SCAR-PACK-AIRBNB-JS-0001
+
+  - id: airbnb-js-no-chain-assignment
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Airbnb JavaScript Style Guide: Do not chain variable assignments ('const a = b = 1').
+      Declare each variable explicitly to prevent accidental global variables.
+    patterns:
+      - pattern-either:
+          - pattern: 'const $A = $B = $VAL;'
+          - pattern: 'let $A = $B = $VAL;'
+          - pattern: 'var $A = $B = $VAL;'
+      - pattern-regex: '\b(?:const|let|var)\s+[A-Za-z_$][A-Za-z0-9_$]*(?:\s*:\s*[^=;\n]+)?\s*=\s*\(?\s*[A-Za-z_$][A-Za-z0-9_$]*\s*='
+    metadata:
+      license: MIT
+      standard: Airbnb JavaScript Style Guide
+      source_url: https://github.com/airbnb/javascript#variables--no-chain-assignment
+      scar_id: SCAR-PACK-AIRBNB-JS-0002
+
+  - id: airbnb-js-no-global-assign
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      Airbnb JavaScript Style Guide: Avoid assigning properties onto 'window',
+      'globalThis', or 'global'. Share state through explicit module exports or parameters.
+    pattern-either:
+      - pattern: 'window.$PROP = $VAL;'
+      - pattern: 'globalThis.$PROP = $VAL;'
+      - pattern: 'global.$PROP = $VAL;'
+    metadata:
+      license: MIT
+      standard: Airbnb JavaScript Style Guide
+      source_url: https://github.com/airbnb/javascript#variables--const
+      scar_id: SCAR-PACK-AIRBNB-JS-0002
+
+  - id: airbnb-js-no-param-reassign
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      Airbnb JavaScript Style Guide: Never reassign function parameters or mutate
+      properties on parameter objects. Assign normalized values to a new local binding.
+    pattern-either:
+      - patterns:
+          - pattern-inside: 'function $F(..., $PARAM, ...) { ... }'
+          - pattern-either:
+              - pattern: '$PARAM = $VAL;'
+              - pattern: '$PARAM.$PROP = $VAL;'
+          - pattern-not: 'const $PARAM = $VAL;'
+          - pattern-not: 'let $PARAM = $VAL;'
+      - patterns:
+          - pattern-inside: '(..., $PARAM, ...) => { ... }'
+          - pattern-either:
+              - pattern: '$PARAM = $VAL;'
+              - pattern: '$PARAM.$PROP = $VAL;'
+          - pattern-not: 'const $PARAM = $VAL;'
+          - pattern-not: 'let $PARAM = $VAL;'
+    metadata:
+      license: MIT
+      standard: Airbnb JavaScript Style Guide
+      source_url: https://github.com/airbnb/javascript#functions--reassign-params
+      scar_id: SCAR-PACK-AIRBNB-JS-0003
+
+  - id: airbnb-js-eqeqeq
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      Airbnb JavaScript Style Guide: Use strict equality ('===' and '!==') instead
+      of coercing equality ('==' and '!=').
+    pattern-either:
+      - pattern: '$A == $B'
+      - pattern: '$A != $B'
+    metadata:
+      license: MIT
+      standard: Airbnb JavaScript Style Guide
+      source_url: https://github.com/airbnb/javascript#comparison--eqeqeq
+      scar_id: SCAR-PACK-AIRBNB-JS-0007
+
+  - id: airbnb-js-no-eval
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Airbnb JavaScript Style Guide: Never call 'eval()'. Parse structured input
+      with 'JSON.parse()' or dispatch via explicit lookup maps.
+    pattern-either:
+      - pattern: 'eval(...)'
+      - pattern: 'window.eval(...)'
+      - pattern: 'globalThis.eval(...)'
+      - pattern: 'global.eval(...)'
+    metadata:
+      license: MIT
+      standard: Airbnb JavaScript Style Guide
+      source_url: https://github.com/airbnb/javascript#strings--eval
+      scar_id: SCAR-PACK-AIRBNB-JS-0008
+
+  - id: airbnb-js-no-new-func
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Airbnb JavaScript Style Guide: Never construct code dynamically with
+      'new Function()' or 'Function()'.
+    pattern-either:
+      - pattern: 'new Function(...)'
+      - pattern: 'Function(...)'
+    metadata:
+      license: MIT
+      standard: Airbnb JavaScript Style Guide
+      source_url: https://github.com/airbnb/javascript#functions--constructor
+      scar_id: SCAR-PACK-AIRBNB-JS-0008
+
+  - id: airbnb-js-no-prototype-builtins
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Airbnb JavaScript Style Guide: Do not call Object.prototype builtins directly
+      on arbitrary objects. Use 'Object.hasOwn(obj, key)' or
+      'Object.prototype.hasOwnProperty.call(obj, key)'.
+    patterns:
+      - pattern-either:
+          - pattern: '$OBJ.hasOwnProperty(...)'
+          - pattern: '$OBJ.isPrototypeOf(...)'
+          - pattern: '$OBJ.propertyIsEnumerable(...)'
+      - pattern-not: 'Object.prototype.hasOwnProperty.call(...)'
+      - pattern-not: 'Object.prototype.isPrototypeOf.call(...)'
+      - pattern-not: 'Object.prototype.propertyIsEnumerable.call(...)'
+      - pattern-not: 'Object.prototype.hasOwnProperty.apply(...)'
+      - pattern-not: 'Object.prototype.isPrototypeOf.apply(...)'
+      - pattern-not: 'Object.prototype.propertyIsEnumerable.apply(...)'
+    metadata:
+      license: MIT
+      standard: Airbnb JavaScript Style Guide
+      source_url: https://github.com/airbnb/javascript#objects--prototype-builtins
+      scar_id: SCAR-PACK-AIRBNB-JS-0009
+
+  - id: airbnb-js-guard-for-in
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      Airbnb JavaScript Style Guide: Guard 'for..in' loops with 'Object.hasOwn()'
+      or 'Object.prototype.hasOwnProperty.call()', or iterate with 'Object.keys()'
+      and 'Object.entries()'.
+    patterns:
+      - pattern: |
+          for ($KEY in $OBJ) {
+            ...
+          }
+      - pattern-not: |
+          for ($KEY in $OBJ) {
+            if (Object.prototype.hasOwnProperty.call($OBJ, $KEY)) {
+              ...
+            }
+          }
+      - pattern-not: |
+          for ($KEY in $OBJ) {
+            if (!Object.prototype.hasOwnProperty.call($OBJ, $KEY)) {
+              continue;
+            }
+            ...
+          }
+      - pattern-not: |
+          for ($KEY in $OBJ) {
+            if (Object.hasOwn($OBJ, $KEY)) {
+              ...
+            }
+          }
+      - pattern-not: |
+          for ($KEY in $OBJ) {
+            if (!Object.hasOwn($OBJ, $KEY)) {
+              continue;
+            }
+            ...
+          }
+    metadata:
+      license: MIT
+      standard: Airbnb JavaScript Style Guide
+      source_url: https://github.com/airbnb/javascript#iterators--nope
+      scar_id: SCAR-PACK-AIRBNB-JS-0010
+
+  - id: airbnb-js-no-mutating-array-iter
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      Airbnb JavaScript Style Guide: Avoid mutating arrays in place via '.sort()'
+      or '.reverse()' on uncopied arrays, or mutating the iterated array inside
+      '.forEach()' or '.map()'. Use 'toSorted()', 'toReversed()', or spread copies.
+    pattern-either:
+      - patterns:
+          - pattern-inside: '$ARR.forEach(...)'
+          - pattern-either:
+              - pattern: '$ARR.push(...)'
+              - pattern: '$ARR.splice(...)'
+              - pattern: '$ARR.pop()'
+              - pattern: '$ARR.shift()'
+              - pattern: '$ARR.unshift(...)'
+      - patterns:
+          - pattern-inside: '$ARR.map(...)'
+          - pattern-either:
+              - pattern: '$ARR.push(...)'
+              - pattern: '$ARR.splice(...)'
+              - pattern: '$ARR.pop()'
+              - pattern: '$ARR.shift()'
+              - pattern: '$ARR.unshift(...)'
+      - patterns:
+          - pattern-either:
+              - pattern: '$ARR.sort(...)'
+              - pattern: '$ARR.reverse()'
+          - pattern-not: '[...$X].sort(...)'
+          - pattern-not: '[...$X].reverse()'
+          - pattern-not: '$X.slice().sort(...)'
+          - pattern-not: '$X.slice().reverse()'
+          - pattern-not: 'Array.from(...).sort(...)'
+          - pattern-not: 'Array.from(...).reverse()'
+    metadata:
+      license: MIT
+      standard: Airbnb JavaScript Style Guide
+      source_url: https://github.com/airbnb/javascript#iterators--nope
+      scar_id: SCAR-PACK-AIRBNB-JS-0010
+
+  - id: airbnb-js-radix
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      Airbnb JavaScript Style Guide: Always pass an explicit radix argument (such
+      as 10) to 'parseInt()' or 'Number.parseInt()'.
+    pattern-either:
+      - pattern: 'parseInt($STR)'
+      - pattern: 'Number.parseInt($STR)'
+    metadata:
+      license: MIT
+      standard: Airbnb JavaScript Style Guide
+      source_url: https://github.com/airbnb/javascript#coercion--numbers
+      scar_id: SCAR-PACK-AIRBNB-JS-0007

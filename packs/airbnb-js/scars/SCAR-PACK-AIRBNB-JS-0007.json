@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-PACK-AIRBNB-JS-0007",
+  "original_id": null,
+  "title": "Use Strict Equality and Explicit Type Coercion With ParseInt Radix",
+  "category": "TYPE",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Comparing values or parsing numeric strings in JavaScript and TypeScript",
+  "wound": "Loose equality operators coerce types unpredictably across empty strings, zero, false, and null. Calling parseInt without a radix misparses leading hex prefixes or unexpected number formats.",
+  "trap": "Developers write double-equals checks or omit the base 10 radix argument in parseInt calls.",
+  "circuit_breaker": "Stop before writing loose equality operators or calling parseInt without an explicit radix.",
+  "reflex": "Compare values with strict triple-equals and strict inequality operators. Pass explicit base 10 radix to parseInt or use Number with finite range validation.",
+  "socratic_probe": "Does every comparison use strict equality without implicit coercion? Does every parseInt call pass an explicit radix such as 10?",
+  "keywords": [
+    "strict equality comparison",
+    "triple equals operator",
+    "implicit type coercion",
+    "parseInt explicit radix",
+    "numeric string parsing",
+    "loose equality pitfall",
+    "airbnb comparison coercion"
+  ],
+  "license": "MIT",
+  "reference_source": "Airbnb JavaScript Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)",
+  "reference_url": "https://github.com/airbnb/javascript#comparison--eqeqeq",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
