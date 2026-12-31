@@ -11,7 +11,7 @@ import stat
 import subprocess
 import sys
 import tempfile
-from typing import Tuple
+from typing import Dict, List, Tuple
 import unittest
 from unittest import mock
 
@@ -3924,6 +3924,597 @@ class TestRound1BlockerAndNboRemediation(unittest.TestCase):
       with self.assertRaises(CloseoutValidationError) as ctx_unknown:
         parse_candidate_disposition_spec("1:bogus:axis1")
       self.assertNotIn("autopilot_deferred", str(ctx_unknown.exception))
+
+
+class TestCompactCloseoutStdout(unittest.TestCase):
+  """GH-915: Verifies compact closeout summary formatting and CLI stdout modes."""
+
+  def test_build_compact_closeout_summary_allowlist_isolation_and_size_cap(
+      self,
+  ) -> None:
+    """GH-915: build_compact_closeout_summary allowlists 21 keys, isolates lists, and caps large automationSummary."""
+    from lib.scars.closeout import (
+        COMPACT_CLOSEOUT_SUMMARY_KEYS,
+        build_compact_closeout_summary,
+    )
+
+    candidates = [
+        {
+            "scarId": f"SCAR-LANG-PYTHON-ARCH-{idx:04d}",
+            "tier": "bundled",
+            "nExposed": 10 + idx,
+            "nCited": 5,
+            "summary": "Large candidate payload " * 30,
+        }
+        for idx in range(1, 51)
+    ]
+    raw_summary = (
+        "50 non-enforced session-exposed scars reached the exposure "
+        "threshold (3): "
+        + ", ".join(c["scarId"] for c in candidates)
+        + ". Review D < N * C automation options optionally without blocking closeout."
+    )
+    saved_src = ["SCAR-LOCAL-ARCH-0001"]
+    hybrid_src = ["SCAR-LOCAL-TEST-0002"]
+    auto_src = ["SCAR-LOCAL-PROC-0003"]
+    full_payload = {
+        "schemaVersion": 1,
+        "ticketId": "GH-915",
+        "disposition": "autopilot_deferred",
+        "reason": "Post-commit autopilot closeout.",
+        "regretSignalCount": 2,
+        "actionableCount": 0,
+        "alreadyHandledCount": 0,
+        "deferredCount": 2,
+        "axisTriage": [{"candidateIndex": 1, "axis": "deferred"}],
+        "savedScarIds": saved_src,
+        "hybridScarIds": hybrid_src,
+        "automatedScarIds": auto_src,
+        "scarsExposed": [
+            {"scarId": f"SCAR-ARCH-{i:04d}", "sourceTier": "bundled"}
+            for i in range(1, 61)
+        ],
+        "criticRounds": 2,
+        "criticBlockers": 1,
+        "botFindingsAccepted": 1,
+        "retractedPremiseBounces": 0,
+        "tddForensicAnomalies": 0,
+        "sealedAt": "2026-12-30T20:00:00Z",
+        "sessionAudit": {"totalQueries": 120, "hitRate": 0.95},
+        "queryRelevanceDeltas": [
+            {
+                "query_term": f"term{i}",
+                "scar_id": f"SCAR-ARCH-{i:04d}",
+                "relevant_delta": 1,
+                "irrelevant_delta": 0,
+            }
+            for i in range(1, 151)
+        ],
+        "packFeedback": [{"packId": "docker-mcp", "itemId": "SCAR-DOCKER-0001"}],
+        "receiptPath": "/tmp/ws/.workflow/state/90_scar_mining_receipt.json",
+        "telemetryIngested": True,
+        "telemetryDbPath": "/tmp/home/scar_telemetry.db",
+        "runId": "run-915-abc",
+        "queryRelevanceRecorded": 150,
+        "historyUpdated": True,
+        "automationExposureThreshold": 3,
+        "automationCandidateCount": 50,
+        "automationCandidates": candidates,
+        "automationSummary": raw_summary,
+    }
+
+    compact = build_compact_closeout_summary(full_payload)
+    expected_keys = {
+        "schemaVersion",
+        "ticketId",
+        "disposition",
+        "reason",
+        "regretSignalCount",
+        "actionableCount",
+        "alreadyHandledCount",
+        "deferredCount",
+        "savedScarIds",
+        "hybridScarIds",
+        "automatedScarIds",
+        "criticRounds",
+        "criticBlockers",
+        "botFindingsAccepted",
+        "receiptPath",
+        "telemetryIngested",
+        "runId",
+        "queryRelevanceRecorded",
+        "historyUpdated",
+        "automationCandidateCount",
+        "automationSummary",
+    }
+    self.assertEqual(set(COMPACT_CLOSEOUT_SUMMARY_KEYS), expected_keys)
+    self.assertEqual(set(compact.keys()), expected_keys)
+
+    for omitted in (
+        "automationCandidates",
+        "queryRelevanceDeltas",
+        "scarsExposed",
+        "sessionAudit",
+        "axisTriage",
+        "packFeedback",
+        "telemetryDbPath",
+    ):
+      self.assertNotIn(omitted, compact)
+
+    self.assertEqual(compact["ticketId"], "GH-915")
+    self.assertEqual(compact["runId"], "run-915-abc")
+    self.assertEqual(compact["queryRelevanceRecorded"], 150)
+    self.assertIs(compact["historyUpdated"], True)
+    self.assertEqual(compact["automationCandidateCount"], 50)
+    self.assertIn("SCAR-LANG-PYTHON-ARCH-0005", compact["automationSummary"])
+    self.assertIn("(+45 more)", compact["automationSummary"])
+    self.assertNotIn("SCAR-LANG-PYTHON-ARCH-0006", compact["automationSummary"])
+
+    encoded = json.dumps(compact, indent=2, allow_nan=False).encode("utf-8")
+    self.assertLess(len(encoded), 1536)
+
+    # SCAR-LANG-PYTHON-DATA-0003: mutating returned lists must not alias source lists
+    compact["savedScarIds"].append("SCAR-MUTATED")
+    compact["hybridScarIds"].append("SCAR-MUTATED")
+    compact["automatedScarIds"].append("SCAR-MUTATED")
+    self.assertEqual(saved_src, ["SCAR-LOCAL-ARCH-0001"])
+    self.assertEqual(hybrid_src, ["SCAR-LOCAL-TEST-0002"])
+    self.assertEqual(auto_src, ["SCAR-LOCAL-PROC-0003"])
+
+    # Small candidate count (<= 5) keeps summary verbatim and defaults historyUpdated to False
+    small_payload = dict(full_payload)
+    small_payload.pop("historyUpdated", None)
+    small_payload["automationCandidates"] = candidates[:2]
+    small_payload["automationCandidateCount"] = 2
+    small_payload["automationSummary"] = (
+        "2 non-enforced session-exposed scars reached the exposure threshold (3): "
+        "SCAR-LANG-PYTHON-ARCH-0001, SCAR-LANG-PYTHON-ARCH-0002."
+    )
+    compact_small = build_compact_closeout_summary(small_payload)
+    self.assertIs(compact_small["historyUpdated"], False)
+    self.assertEqual(
+        compact_small["automationSummary"], small_payload["automationSummary"]
+    )
+
+    # NBO-2: exact 5-vs-6 candidate preview boundary
+    five_payload = dict(full_payload)
+    five_payload["automationCandidates"] = candidates[:5]
+    five_payload["automationCandidateCount"] = 5
+    five_payload["automationSummary"] = (
+        "5 non-enforced session-exposed scars reached the exposure threshold (3): "
+        + ", ".join(c["scarId"] for c in candidates[:5])
+        + "."
+    )
+    compact_five = build_compact_closeout_summary(five_payload)
+    self.assertEqual(
+        compact_five["automationSummary"], five_payload["automationSummary"]
+    )
+    self.assertNotIn("more)", compact_five["automationSummary"])
+
+    six_payload = dict(full_payload)
+    six_payload["automationCandidates"] = candidates[:6]
+    six_payload["automationCandidateCount"] = 6
+    compact_six = build_compact_closeout_summary(six_payload)
+    self.assertIn("SCAR-LANG-PYTHON-ARCH-0005", compact_six["automationSummary"])
+    self.assertIn("(+1 more)", compact_six["automationSummary"])
+    self.assertNotIn(
+        "SCAR-LANG-PYTHON-ARCH-0006", compact_six["automationSummary"]
+    )
+
+    # NBO-1 + NBO-2: >5 candidates lacking scarId omits preview colon and double space
+    empty_id_payload = dict(full_payload)
+    empty_id_payload["automationCandidates"] = [{"tier": "bundled"} for _ in range(6)]
+    empty_id_payload["automationCandidateCount"] = 6
+    compact_empty_id = build_compact_closeout_summary(empty_id_payload)
+    self.assertEqual(
+        compact_empty_id["automationSummary"],
+        "6 non-enforced session-exposed scars reached the exposure threshold (3). "
+        "See receiptPath for full details.",
+    )
+    self.assertNotIn("  ", compact_empty_id["automationSummary"])
+    self.assertNotIn("(+", compact_empty_id["automationSummary"])
+
+    # NBO-2: _emit_json rejects non-standard float("nan") per SCAR-LANG-PYTHON-WIRE-0001
+    script = ScarMinerScript()
+    script.stdout = io.StringIO()
+    with self.assertRaises(ValueError):
+      script._emit_json({"bad": float("nan")})
+
+  def _setup_heavy_autopilot_workspace(
+      self, tmp: str, *, num_project_scars: int = 45
+  ) -> Dict[str, str]:
+    """Builds a hermetic armed-autopilot workspace with many scars and deltas."""
+    from lib.active_state import ActiveStateStore, ActiveTargetState
+    from lib.approval_state import ApprovalStateStore
+    from lib.guards.turn_boundary import record_gate_entry
+    from lib.scars.db import upsert_scar
+    from lib.ticket_state import TicketMetadata, TicketStateStore
+
+    ws_dir = os.path.join(tmp, "ws")
+    fake_home = os.path.join(tmp, "home")
+    state_dir = os.path.join(ws_dir, ".workflow", "state")
+    scars_dir = os.path.join(ws_dir, ".workflow", "scars")
+    os.makedirs(state_dir, exist_ok=True)
+    os.makedirs(scars_dir, exist_ok=True)
+    os.makedirs(fake_home, exist_ok=True)
+
+    proj_db = os.path.join(scars_dir, "scars_registry.db")
+    scar_ids: List[str] = []
+    for idx in range(1, num_project_scars + 1):
+      sid = f"SCAR-LOCAL-ARCH-{idx:04d}"
+      scar_ids.append(sid)
+      upsert_scar(
+          proj_db,
+          {
+              "id": sid,
+              "title": f"Local architecture guard {idx}",
+              "category": "ARCH",
+              "languages": ["python"],
+              "workflow_phases": ["Target 30: tdd"],
+              "applies_when": "When writing Python CLI summaries.",
+              "wound": f"Verbose payload overflowed stdout in case {idx}.",
+              "trap": f"Dumped full arrays blindly in case {idx}.",
+              "reflex": f"Emit allowlisted compact summaries in case {idx}.",
+              "socratic_probe": f"Did case {idx} bound stdout size?",
+              "keywords": f"compact stdout summary case{idx}",
+              "source": "local",
+              "lifecycle": "active",
+          },
+      )
+
+    tr_path = os.path.join(tmp, "transcript.jsonl")
+    transcript_steps = [
+        {
+            "step_index": 0,
+            "type": "PLANNER_RESPONSE",
+            "content": "Entering Target 50",
+            "tool_calls": [
+                {
+                    "name": "run_command",
+                    "args": {
+                        "CommandLine": (
+                            "make -f .workflow/state/Makefile commit APPROVED=1"
+                        )
+                    },
+                }
+            ],
+        },
+        {
+            "step_index": 1,
+            "type": "USER_INPUT",
+            "content": "Commit approved with autopilot to make finish.",
+        },
+    ]
+    with open(tr_path, "w", encoding="utf-8") as fh:
+      for step in transcript_steps:
+        fh.write(json.dumps(step) + "\n")
+
+    TicketStateStore(state_dir).save(
+        TicketMetadata(
+            ticket_id="GH-915",
+            title="Compact closeout stdout",
+            branch="feat/915-compact-closeout-stdout",
+        )
+    )
+    ActiveStateStore(state_dir).save(
+        ActiveTargetState(
+            target="T90",
+            target_name="finish",
+            previous_target="T80",
+            status="ACTIVE",
+            ticket_id="GH-915",
+            branch="feat/915-compact-closeout-stdout",
+        )
+    )
+    approvals = ApprovalStateStore(state_dir)
+    approvals.record_plan_approval("a" * 64, ())
+    approvals.record_review_approval(1, "f" * 40)
+    approvals.arm_autopilot(
+        ticket_id="GH-915",
+        human_turn_step_index=1,
+        transcript_path=tr_path,
+    )
+    record_gate_entry(state_dir, "T45", "T50", transcript_path=tr_path)
+
+    with open(
+        os.path.join(ws_dir, ".workflow", "history.json"),
+        "w",
+        encoding="utf-8",
+    ) as fh:
+      json.dump([{"id": "GH-915", "title": "Compact closeout stdout"}], fh)
+
+    # Populate 45 exposed scars + 150 bundled query relevance ratings + 1 critic blocker
+    relevance_entries = [
+        {
+            "query": f"compact_term_{i}",
+            "scar_id": "SCAR-ARCH-0010",
+            "relevant": True,
+        }
+        for i in range(1, 151)
+    ]
+    with open(
+        os.path.join(state_dir, "15_archaeology_receipt.json"),
+        "w",
+        encoding="utf-8",
+    ) as fh:
+      json.dump(
+          {
+              "ticket_id": "GH-915",
+              "hosting_mode": "GITHUB",
+              "subprojects": ["."],
+              "belnap_facts": [
+                  {
+                      "claim": "Closeout dumps full JSON.",
+                      "truth_state": "ESTABLISHED",
+                      "evidence": "lib/scars/miner.py:3032",
+                  }
+              ],
+              "testing_strategy": {
+                  "failure_mechanism": "Verbose stdout.",
+                  "burden_balance": "Fast unittest.",
+                  "scenarios": ["Compact stdout under 1.5 KB."],
+              },
+              "consulted_references": ["skills/makeflow/references/02_archaeology_and_planning.md"],
+              "applicable_scars": [
+                  {"id": sid, "probe": f"Probe for {sid}?"} for sid in scar_ids
+              ]
+              + [{"id": "SCAR-ARCH-0010", "probe": "Preserve structured data?"}],
+              "scar_relevance": relevance_entries,
+          },
+          fh,
+      )
+
+    with open(
+        os.path.join(state_dir, "40_critic_review_round1.json"),
+        "w",
+        encoding="utf-8",
+    ) as fh:
+      json.dump(
+          {
+              "round": 1,
+              "verdict": "REJECTED",
+              "pillars": {
+                  "intent": "ok",
+                  "verification": "ok",
+                  "architecture": "ok",
+                  "blast_radius": "ok",
+                  "reviewer_defense": "ok",
+                  "immune_defenses": "ok",
+              },
+              "blockers": [
+                  {
+                      "id": "BLOCKER-1",
+                      "pillar": "verification",
+                      "location": "lib/scars/miner.py:3032",
+                      "wound": "Stdout payload exceeded 98 KB under autopilot.",
+                      "trap": "Emitted unabridged arrays unconditionally.",
+                      "diagnostic_invariant": "Keep compact stdout under 1.5 KB.",
+                  }
+              ],
+              "non_blocking_observations": [],
+          },
+          fh,
+      )
+
+    return {
+        "ws_dir": ws_dir,
+        "fake_home": fake_home,
+        "state_dir": state_dir,
+        "tr_path": tr_path,
+        "tel_db": os.path.join(tmp, "scar_telemetry.db"),
+    }
+
+  def test_closeout_cli_autopilot_emits_compact_stdout_and_persists_full_receipt(
+      self,
+  ) -> None:
+    """GH-915: closeout --autopilot --update-history emits <1.5 KB JSON with 21 keys while persisting full receipt."""
+    from lib.scars.closeout import (
+        COMPACT_CLOSEOUT_SUMMARY_KEYS,
+        SCAR_MINING_RECEIPT_FILENAME,
+    )
+
+    with tempfile.TemporaryDirectory() as tmp:
+      env = self._setup_heavy_autopilot_workspace(tmp, num_project_scars=45)
+      out_c, err_c = io.StringIO(), io.StringIO()
+      rc = ScarMinerScript().execute(
+          args=[
+              "closeout",
+              "--workspace",
+              env["ws_dir"],
+              "--home",
+              env["fake_home"],
+              "--autopilot",
+              "--update-history",
+              "--threshold",
+              "1",
+              "--transcript",
+              env["tr_path"],
+              "--telemetry-db",
+              env["tel_db"],
+          ],
+          stdout=out_c,
+          stderr=err_c,
+      )
+      self.assertEqual(rc, 0, msg=err_c.getvalue())
+      raw_stdout = out_c.getvalue()
+      self.assertLess(len(raw_stdout.encode("utf-8")), 1536)
+
+      payload = json.loads(raw_stdout)
+      self.assertEqual(set(payload.keys()), set(COMPACT_CLOSEOUT_SUMMARY_KEYS))
+      for omitted in (
+          "automationCandidates",
+          "queryRelevanceDeltas",
+          "scarsExposed",
+          "sessionAudit",
+          "axisTriage",
+          "packFeedback",
+      ):
+        self.assertNotIn(omitted, payload)
+
+      self.assertEqual(payload["schemaVersion"], 1)
+      self.assertEqual(payload["ticketId"], "GH-915")
+      self.assertEqual(payload["disposition"], "autopilot_deferred")
+      self.assertEqual(payload["regretSignalCount"], 1)
+      self.assertEqual(payload["deferredCount"], 1)
+      self.assertEqual(payload["actionableCount"], 0)
+      self.assertEqual(payload["criticRounds"], 1)
+      self.assertEqual(payload["criticBlockers"], 1)
+      self.assertIs(payload["telemetryIngested"], True)
+      self.assertTrue(payload["runId"])
+      self.assertEqual(payload["queryRelevanceRecorded"], 150)
+      self.assertIs(payload["historyUpdated"], True)
+      self.assertEqual(payload["automationCandidateCount"], 45)
+      self.assertIn("(+40 more)", payload["automationSummary"])
+      expected_receipt_path = os.path.join(
+          env["state_dir"], SCAR_MINING_RECEIPT_FILENAME
+      )
+      self.assertEqual(payload["receiptPath"], expected_receipt_path)
+
+      # Verify unabridged receipt on disk
+      with open(expected_receipt_path, "r", encoding="utf-8") as fh:
+        disk_receipt = json.load(fh)
+      self.assertEqual(len(disk_receipt["automationCandidates"]), 45)
+      self.assertEqual(len(disk_receipt["queryRelevanceDeltas"]), 150)
+      self.assertGreaterEqual(len(disk_receipt["scarsExposed"]), 45)
+      self.assertEqual(len(disk_receipt["axisTriage"]), 1)
+      self.assertIn("sessionAudit", disk_receipt)
+
+      # Verify --verbose and --full-output restore full stdout under --autopilot
+      for flag in ("--verbose", "--full-output"):
+        with self.subTest(flag=flag):
+          out_v, err_v = io.StringIO(), io.StringIO()
+          rc_v = ScarMinerScript().execute(
+              args=[
+                  "closeout",
+                  "--workspace",
+                  env["ws_dir"],
+                  "--home",
+                  env["fake_home"],
+                  "--autopilot",
+                  "--update-history",
+                  "--threshold",
+                  "1",
+                  "--transcript",
+                  env["tr_path"],
+                  "--telemetry-db",
+                  env["tel_db"],
+                  flag,
+              ],
+              stdout=out_v,
+              stderr=err_v,
+          )
+          self.assertEqual(rc_v, 0, msg=err_v.getvalue())
+          verbose_payload = json.loads(out_v.getvalue())
+          self.assertEqual(len(verbose_payload["automationCandidates"]), 45)
+          self.assertEqual(len(verbose_payload["queryRelevanceDeltas"]), 150)
+          self.assertGreaterEqual(len(verbose_payload["scarsExposed"]), 45)
+          self.assertIn("sessionAudit", verbose_payload)
+          self.assertIn("axisTriage", verbose_payload)
+          self.assertTrue(verbose_payload["runId"])
+          self.assertEqual(verbose_payload["queryRelevanceRecorded"], 150)
+
+  def test_closeout_cli_interactive_default_compact_and_conflicting_flags(
+      self,
+  ) -> None:
+    """GH-915: interactive closeout keeps full default, supports --compact, and rejects conflicting flags."""
+    from lib.scars.closeout import (
+        COMPACT_CLOSEOUT_SUMMARY_KEYS,
+        SCAR_MINING_RECEIPT_FILENAME,
+    )
+
+    with tempfile.TemporaryDirectory() as tmp:
+      ws_dir = os.path.join(tmp, "ws")
+      fake_home = os.path.join(tmp, "home")
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir, exist_ok=True)
+      os.makedirs(fake_home, exist_ok=True)
+      with open(
+          os.path.join(state_dir, "10_ticket.json"), "w", encoding="utf-8"
+      ) as fh:
+        json.dump({"ticket_id": "GH-915", "title": "Compact interactive"}, fh)
+      tel_db = os.path.join(tmp, "scar_telemetry.db")
+      receipt_path = os.path.join(state_dir, SCAR_MINING_RECEIPT_FILENAME)
+
+      # 1. Conflicting --compact with --verbose or --full-output exits 2 before writing receipt
+      for conflict_flag in ("--verbose", "--full-output"):
+        with self.subTest(conflict_flag=conflict_flag):
+          out_bad, err_bad = io.StringIO(), io.StringIO()
+          rc_bad = ScarMinerScript().execute(
+              args=[
+                  "closeout",
+                  "--workspace",
+                  ws_dir,
+                  "--home",
+                  fake_home,
+                  "--no-scars",
+                  "--reason",
+                  "Conflict check.",
+                  "--telemetry-db",
+                  tel_db,
+                  "--compact",
+                  conflict_flag,
+              ],
+              stdout=out_bad,
+              stderr=err_bad,
+          )
+          self.assertEqual(rc_bad, 2)
+          self.assertIn("not allowed with argument", err_bad.getvalue())
+          self.assertFalse(os.path.exists(receipt_path))
+
+      # 2. Interactive --compact emits compact stdout and full receipt on disk
+      out_cmp, err_cmp = io.StringIO(), io.StringIO()
+      rc_cmp = ScarMinerScript().execute(
+          args=[
+              "closeout",
+              "--workspace",
+              ws_dir,
+              "--home",
+              fake_home,
+              "--no-scars",
+              "--reason",
+              "Clean interactive compact run.",
+              "--telemetry-db",
+              tel_db,
+              "--compact",
+          ],
+          stdout=out_cmp,
+          stderr=err_cmp,
+      )
+      self.assertEqual(rc_cmp, 0, msg=err_cmp.getvalue())
+      cmp_payload = json.loads(out_cmp.getvalue())
+      self.assertEqual(set(cmp_payload.keys()), set(COMPACT_CLOSEOUT_SUMMARY_KEYS))
+      self.assertIs(cmp_payload["historyUpdated"], False)
+      self.assertTrue(cmp_payload["runId"])
+      self.assertEqual(cmp_payload["queryRelevanceRecorded"], 0)
+      self.assertEqual(cmp_payload["receiptPath"], receipt_path)
+      self.assertNotIn("axisTriage", cmp_payload)
+      self.assertNotIn("scarsExposed", cmp_payload)
+      self.assertTrue(os.path.isfile(receipt_path))
+
+      # 3. Default interactive closeout preserves backward-compatible full stdout
+      out_full, err_full = io.StringIO(), io.StringIO()
+      rc_full = ScarMinerScript().execute(
+          args=[
+              "closeout",
+              "--workspace",
+              ws_dir,
+              "--home",
+              fake_home,
+              "--no-scars",
+              "--reason",
+              "Clean interactive default run.",
+              "--telemetry-db",
+              tel_db,
+          ],
+          stdout=out_full,
+          stderr=err_full,
+      )
+      self.assertEqual(rc_full, 0, msg=err_full.getvalue())
+      full_payload = json.loads(out_full.getvalue())
+      self.assertIn("axisTriage", full_payload)
+      self.assertIn("scarsExposed", full_payload)
+      self.assertIn("automationCandidates", full_payload)
+      self.assertIn("telemetryDbPath", full_payload)
 
 
 if __name__ == "__main__":

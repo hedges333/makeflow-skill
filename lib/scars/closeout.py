@@ -13,7 +13,7 @@ import io
 import json
 import os
 import re
-from typing import Any, Dict, FrozenSet, List, Optional, Sequence, Set, Tuple
+from typing import Any, Dict, FrozenSet, List, Mapping, Optional, Sequence, Set, Tuple
 
 from lib.active_state import atomic_write_text
 from lib.reflex import emit_reflex
@@ -26,6 +26,30 @@ _DEFAULT_AUTOMATION_QUESTION = (
 
 SCAR_MINING_RECEIPT_FILENAME = "90_scar_mining_receipt.json"
 SCAR_MINING_RECEIPT_SCHEMA_VERSION = 1
+
+COMPACT_CLOSEOUT_SUMMARY_KEYS: Tuple[str, ...] = (
+    "schemaVersion",
+    "ticketId",
+    "disposition",
+    "reason",
+    "regretSignalCount",
+    "actionableCount",
+    "alreadyHandledCount",
+    "deferredCount",
+    "savedScarIds",
+    "hybridScarIds",
+    "automatedScarIds",
+    "criticRounds",
+    "criticBlockers",
+    "botFindingsAccepted",
+    "receiptPath",
+    "telemetryIngested",
+    "runId",
+    "queryRelevanceRecorded",
+    "historyUpdated",
+    "automationCandidateCount",
+    "automationSummary",
+)
 
 VALID_TRI_AXIS: Tuple[str, ...] = ("axis1", "axis2", "axis3a", "axis3b")
 DEFERRED_AXIS = "deferred"
@@ -1069,6 +1093,99 @@ def format_target90_closing_telemetry_hint(
       "to preview bundled telemetry before any GitHub post."
   )
   return "\n".join(lines)
+
+
+def _compact_automation_summary(full_payload: Mapping[str, Any]) -> str:
+  """Returns a bounded automation summary capping preview IDs at five entries."""
+  raw_summary = str(full_payload.get("automationSummary") or "")
+  raw_candidates = full_payload.get("automationCandidates")
+  if not isinstance(raw_candidates, (list, tuple)) or len(raw_candidates) <= 5:
+    return raw_summary
+
+  cand_ids: List[str] = []
+  for item in raw_candidates:
+    if isinstance(item, Mapping):
+      sid = str(item.get("scarId") or item.get("scar_id") or "").strip().upper()
+      if sid and sid not in cand_ids:
+        cand_ids.append(sid)
+
+  count = len(cand_ids) if cand_ids else len(raw_candidates)
+  if count <= 5:
+    return raw_summary
+
+  threshold = full_payload.get("automationExposureThreshold")
+  thresh_part = (
+      f" ({threshold})"
+      if isinstance(threshold, int) and not isinstance(threshold, bool)
+      else ""
+  )
+  if not cand_ids:
+    return (
+        f"{count} non-enforced session-exposed scars reached the exposure "
+        f"threshold{thresh_part}. See receiptPath for full details."
+    )
+  preview = ", ".join(cand_ids[:5]) + f" (+{count - 5} more)"
+  return (
+      f"{count} non-enforced session-exposed scars reached the exposure "
+      f"threshold{thresh_part}: {preview}. See receiptPath for full details."
+  )
+
+
+def build_compact_closeout_summary(
+    full_payload: Mapping[str, Any],
+) -> Dict[str, Any]:
+  """Projects a full Target 90 closeout CLI payload into a compact summary.
+
+  Retains the 21 essential closeout and transient telemetry ingestion keys
+  defined in ``COMPACT_CLOSEOUT_SUMMARY_KEYS`` while omitting large arrays and
+  nested audit objects (``automationCandidates``, ``queryRelevanceDeltas``,
+  ``scarsExposed``, ``sessionAudit``, ``axisTriage``, and ``packFeedback``).
+  Caps ``automationSummary`` to five preview scar IDs when more than five
+  candidates exist so stdout remains under 1.5 KB regardless of scar count.
+
+  Args:
+    full_payload: Unabridged closeout dictionary assembled by
+      ``ScarMinerScript._run_closeout()``.
+
+  Returns:
+    Compact JSON-serializable summary dictionary with copied list fields.
+  """
+
+  def _copy_str_list(key: str) -> List[str]:
+    raw = full_payload.get(key)
+    if isinstance(raw, (list, tuple)):
+      return [str(item) for item in raw]
+    return []
+
+  def _int_or_zero(key: str) -> int:
+    val = full_payload.get(key, 0)
+    if isinstance(val, int) and not isinstance(val, bool):
+      return val
+    return 0
+
+  return {
+      "schemaVersion": _int_or_zero("schemaVersion"),
+      "ticketId": str(full_payload.get("ticketId") or ""),
+      "disposition": str(full_payload.get("disposition") or ""),
+      "reason": str(full_payload.get("reason") or ""),
+      "regretSignalCount": _int_or_zero("regretSignalCount"),
+      "actionableCount": _int_or_zero("actionableCount"),
+      "alreadyHandledCount": _int_or_zero("alreadyHandledCount"),
+      "deferredCount": _int_or_zero("deferredCount"),
+      "savedScarIds": _copy_str_list("savedScarIds"),
+      "hybridScarIds": _copy_str_list("hybridScarIds"),
+      "automatedScarIds": _copy_str_list("automatedScarIds"),
+      "criticRounds": _int_or_zero("criticRounds"),
+      "criticBlockers": _int_or_zero("criticBlockers"),
+      "botFindingsAccepted": _int_or_zero("botFindingsAccepted"),
+      "receiptPath": str(full_payload.get("receiptPath") or ""),
+      "telemetryIngested": bool(full_payload.get("telemetryIngested", False)),
+      "runId": str(full_payload.get("runId") or ""),
+      "queryRelevanceRecorded": _int_or_zero("queryRelevanceRecorded"),
+      "historyUpdated": bool(full_payload.get("historyUpdated", False)),
+      "automationCandidateCount": _int_or_zero("automationCandidateCount"),
+      "automationSummary": _compact_automation_summary(full_payload),
+  }
 
 
 def _extract_cited_scar_ids(state_dir: str) -> Tuple[str, ...]:
