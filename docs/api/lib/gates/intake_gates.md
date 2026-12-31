@@ -40,9 +40,11 @@ Attributes:
 
 Validates intake preconditions, acquires canonical mutex lock, and persists 10_ticket.json.
 
-Safely unlinks an orphaned regular-file ``30_static_receipt.json`` when no
-ticket is active in ``.workflow/state/`` so pre-existing cache leftovers never
-block Target 10 intake behind ``PreToolUse``.
+Safely unlinks orphaned regular-file ``30_static_receipt.json`` and
+``30_regression_failure.log`` artifacts when no ticket is active in
+``.workflow/state/`` so pre-existing cache or failure-log leftovers never
+block Target 10 intake behind ``PreToolUse``. Symlinks and active-ticket
+leftovers always fail closed.
 
 Args:
   request: Frozen ``IntakeGateRequest`` with workspace and ticket options.

@@ -17,6 +17,20 @@ ACTIVE_TARGET_FILENAME = "active_target.json"
 COMPACTION_CURSOR_FILENAME = "compaction_cursor.json"
 TICKET_JSON_FILENAME = "10_ticket.json"
 FINISH_ALERT_PENDING_FILENAME = ".finish_alert_pending"
+REGRESSION_FAILURE_LOG_FILENAME = "30_regression_failure.log"
+
+CLEANABLE_STATE_ARTIFACTS: Tuple[str, ...] = (
+    "30_tdd_receipt.json",
+    "30_static_receipt.json",
+    "30_regression_receipt.json",
+    REGRESSION_FAILURE_LOG_FILENAME,
+    "30_advisory_pack_report.md",
+    "75_trial_merge_receipt.json",
+    "90_pack_feedback.json",
+    "90_scar_mining_receipt.json",
+    "loaded_scars.json",
+    "ticket_packs.json",
+)
 
 VALID_ACTIVE_STATUSES: FrozenSet[str] = frozenset({
     "ACTIVE",

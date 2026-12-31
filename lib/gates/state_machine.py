@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from lib.active_state import (
     ACTIVE_TARGET_FILENAME,
+    CLEANABLE_STATE_ARTIFACTS,
     COMPACTION_CURSOR_FILENAME,
     ActiveStateStore,
     ActiveTargetState,
@@ -2315,18 +2316,7 @@ def _finalize_completed_ticket(
   removable = [
       fname
       for fname in os.listdir(state_dir)
-      if _LEFTOVER_CARD_RE.match(fname)
-      or fname
-      in (
-          "30_tdd_receipt.json",
-          "30_static_receipt.json",
-          "30_regression_receipt.json",
-          "30_advisory_pack_report.md",
-          "90_pack_feedback.json",
-          "90_scar_mining_receipt.json",
-          "loaded_scars.json",
-          "ticket_packs.json",
-      )
+      if _LEFTOVER_CARD_RE.match(fname) or fname in CLEANABLE_STATE_ARTIFACTS
   ]
   for fname in sorted(removable):
     src = os.path.join(state_dir, fname)

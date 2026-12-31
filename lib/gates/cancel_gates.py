@@ -18,6 +18,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from lib.active_state import (
     ActiveStateStore,
     ActiveTargetState,
+    CLEANABLE_STATE_ARTIFACTS,
     COMPACTION_CURSOR_FILENAME,
     FINISH_ALERT_PENDING_FILENAME,
 )
@@ -27,17 +28,7 @@ from lib.gates.main_sync import _run_repo_git
 from lib.reflex import GateFailure
 from lib.ticket_state import canonicalize_ticket_id
 
-_CANCEL_RECEIPT_FILES: Tuple[str, ...] = (
-    "30_tdd_receipt.json",
-    "30_static_receipt.json",
-    "30_regression_receipt.json",
-    "30_advisory_pack_report.md",
-    "75_trial_merge_receipt.json",
-    "90_pack_feedback.json",
-    "90_scar_mining_receipt.json",
-    "loaded_scars.json",
-    "ticket_packs.json",
-)
+_CANCEL_RECEIPT_FILES: Tuple[str, ...] = CLEANABLE_STATE_ARTIFACTS
 
 _CANCEL_TRANSIENT_FILES: Tuple[str, ...] = (
     "gate_entry.json",
