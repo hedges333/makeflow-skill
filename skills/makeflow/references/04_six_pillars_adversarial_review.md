@@ -90,6 +90,7 @@ When model selection is unconfigured in interactive IDEs, prompt the user to sel
 
 ### 3.3 Direct Merkle Tree Diff
 Compute the diff directly from the Git object database per [`04_critic_protocol.md`](./04_critic_protocol.md) Section 2 without writing intermediate diff files to disk.
+Run `git diff --stat --summary` first, inspect non-added files with path-scoped `--diff-filter=a -- <path-group>`, and read newly added (`A`) files directly.
 
 ### 3.4 Mandatory Machine-Readable Binary Verdict Header (`SCAR-PROC-0089`)
 The critic report must end with `VERDICT: APPROVED (0 BLOCKERS)` or `VERDICT: REJECTED (<N> BLOCKERS)` per [`04_critic_protocol.md`](./04_critic_protocol.md) Section 4. Soft tokens and copy-paste code blocks are prohibited.

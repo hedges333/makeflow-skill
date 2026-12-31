@@ -1609,6 +1609,25 @@ class TestTarget90ChangelogAndReleaseInvariants(unittest.TestCase):
         f"Expected fabricated 0.9.0 rejection, got: {errs_bad}",
     )
 
+  def test_ci_test_shard_checkout_fetches_tags(self):
+    """Verifies CI test-shard checkout fetches SemVer tags for CHANGELOG.md verification."""
+    ci_path = repo_path(".github/workflows/ci.yml")
+    with open(ci_path, "r", encoding="utf-8") as f:
+      ci_text = f.read()
+    shard_match = re.search(
+        r"(?ms)^  test-shard:\n.*?(?=^  \S|\Z)",
+        ci_text,
+    )
+    self.assertIsNotNone(
+        shard_match, "Missing test-shard job in .github/workflows/ci.yml"
+    )
+    shard_block = shard_match.group(0)
+    self.assertRegex(
+        shard_block,
+        r"(?ms)uses:\s*actions/checkout@v\d+\s*\n\s*with:\s*\n(?:\s+[a-z0-9-]+:[^\n]*\n)*?\s+fetch-tags:\s*true\b",
+        ".github/workflows/ci.yml test-shard checkout step must set fetch-tags: true so git tag -l sees historical release tags",
+    )
+
 
 class TestGitAndReleaseContracts(unittest.TestCase):
   """Unittest wrappers for hosting discovery, pre-push conflicts, and Target 60 rebase critic re-audit invariants."""

@@ -560,6 +560,22 @@ class WorkflowConfigLoader:
     cfg, _ = self.get_workflow_config(workspace_paths)
     return cfg["guards"]["inlineScriptMode"]
 
+  def load_large_diff_max_lines(
+      self, payload: Optional[Mapping[str, Any]] = None
+  ) -> int:
+    """Loads cascaded ``guards.largeDiffMaxLines`` from global, workspace, and env layers.
+
+    Args:
+      payload: Optional hook payload dictionary containing ``workspacePaths``.
+
+    Returns:
+      Validated non-negative integer line threshold where ``0`` disables the
+      large-diff guard.
+    """
+    workspace_paths = (payload or {}).get("workspacePaths") or []
+    cfg, _ = self.get_workflow_config(workspace_paths)
+    return cfg["guards"]["largeDiffMaxLines"]
+
   def load_notifications_bundle(
       self, payload: Optional[Mapping[str, Any]] = None
   ) -> NotificationsConfigBundle:
@@ -965,6 +981,21 @@ def load_inline_script_mode(payload=None, agent=None, home_dir=None) -> str:
   """
   ctx = PathContext(agent=agent, home_dir=home_dir)
   return WorkflowConfigLoader(context=ctx).load_inline_script_mode(payload)
+
+
+def load_large_diff_max_lines(payload=None, agent=None, home_dir=None) -> int:
+  """Loads cascaded ``guards.largeDiffMaxLines`` from global config, workspace config, and env.
+
+  Args:
+    payload: Optional hook payload dictionary containing ``workspacePaths``.
+    agent: Optional agent profile name for resolving user-global config.
+    home_dir: Optional home directory override for tests.
+
+  Returns:
+    Validated non-negative integer line threshold (``0`` disables the guard).
+  """
+  ctx = PathContext(agent=agent, home_dir=home_dir)
+  return WorkflowConfigLoader(context=ctx).load_large_diff_max_lines(payload)
 
 
 def load_notifications_bundle(

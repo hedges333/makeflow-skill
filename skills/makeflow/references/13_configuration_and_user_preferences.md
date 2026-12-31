@@ -120,6 +120,7 @@ Canonical defaults in `./default_config.json`:
    - `guards.outputLimitMode`: `"approve"` (default). Controls `SCAR-TOOL-0016` shell output-limit enforcement in `lib/guards/output_limit_guard.py`. `"approve"` denies without `MAKEFLOW_LIMIT_REASON` and escalates justified retries to `force_ask`. `"reason"` allows unattended retries with a non-trivial `MAKEFLOW_LIMIT_REASON` after a turn-local bump or volume check. `"strict"` always denies with zero env-var override. Invalid values fall back safely to `"approve"`.
    - `guards.schedulePollMode`: `"approve"` (default). Controls `SCAR-TOOL-0024` `schedule` timer-polling enforcement in `lib/guards/schedule_poll_guard.py`. Intercepts `DurationSeconds` timers and short-interval crons (`< 15` min) while allowing long-horizon crons (`>= 15` min). `"approve"` denies without `MAKEFLOW_TIMER_REASON` in `Prompt` and escalates justified retries to `force_ask`. `"reason"` allows unattended retries with `MAKEFLOW_TIMER_REASON` after a turn-local denial bump. `"strict"` always denies agents. `"allow"` bypasses the guard for operator workflows. Invalid values fall back safely to `"approve"`.
    - `guards.inlineScriptMode`: `"deny"` (default). Controls `SCAR-SH-0001` inline interpreter enforcement in `lib/guards/inline_script_guard.py`. Inspects `python`/`python3 -c`, shell `-c` (`bash`, `sh`, `zsh`, `dash`, `ksh`), `node -e`, `ruby -e`, and `perl -e`. Flags multiline payloads (`>= 3` lines or `>= 2` newlines), length `> 240` chars, or fragile Python quote escapes. `"deny"` blocks with a temp-file reflex. `"warn"` allows with a warning reason. `"allow"` bypasses the guard. Override with `MAKEFILE_WORKFLOW_GUARDS_INLINE_SCRIPT_MODE`. Invalid values fall back safely to `"deny"`.
+   - `guards.largeDiffMaxLines`: `400` (default). Sets the changed-line cap for unscoped `git diff` calls (including unscoped `--diff-filter`) and oversized multi-file diffs in `lib/guards/large_diff_guard.py`. Metadata-only flags (`--stat`, `--numstat`, `--shortstat`, `--summary`, `--name-only`, `--name-status`, `--check`) and single-file path-scoped diffs remain allowed. Set `0` to disable the guard. Override with `MAKEFILE_WORKFLOW_GUARDS_LARGE_DIFF_MAX_LINES`. Invalid values fall back safely to `400`.
    - `notifications`: `{"soundFile": "ui_interaction_bell", "finishSoundFile": "horns_tada", "logFile": "~/.workflow/alerts.log", "flashTerminal": true, "onAskQuestion": true, "onStop": true, "onError": true, "activeTicketOnly": true}`. Plays detached audio alerts and a 3-pulse `DECSCNM` terminal flash on human-facing hooks. Covers allowed `ask_question` or `question` calls and supervisor-owned `NO_TOOL_CALL` or error `Stop` events. Active tickets enforce the `supervisorConversationId` allowlist so `/compact` (`TERMINAL_CUSTOM_HOOK`) and temp workspaces stay silent. Supports bundled CC0 sound names (`ui_interaction_bell`, `bell_hit`, `horns_tada`, `satisfy_fx`, `synth_trumpet_reverb`, `victory_fanfare`), file paths, `"bell"`, or `""`/`"off"`/`"none"`. Run `python3 scripts/play_alert.py --test` to verify.
    - Database guard: blocks standalone `prod` and `production` names automatically.
 
@@ -204,7 +205,8 @@ Copy [`.workflow/config.json.example`](../../../.workflow/config.json.example) t
   "guards": {
     "outputLimitMode": "approve",
     "schedulePollMode": "approve",
-    "inlineScriptMode": "deny"
+    "inlineScriptMode": "deny",
+    "largeDiffMaxLines": 400
   },
   "state": {
     "completedCardAction": "unlink"

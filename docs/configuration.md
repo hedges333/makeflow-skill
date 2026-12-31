@@ -107,7 +107,8 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
   "guards": {
     "outputLimitMode": "approve",
     "schedulePollMode": "approve",
-    "inlineScriptMode": "deny"
+    "inlineScriptMode": "deny",
+    "largeDiffMaxLines": 400
   },
   "state": {
     "completedCardAction": "unlink"
@@ -339,6 +340,19 @@ Configure opt-in behavior under `review` in `.workflow/config.json`, user-global
 - `"deny"` (default): Blocks complex inline scripts with a `SCAR-SH-0001` reflex directing temp-file execution (`<brain>/scratch/` or a temporary directory).
 - `"warn"`: Allows execution while returning a `SCAR-SH-0001` warning reason.
 - `"allow"`: Operator bypass permitting inline scripts without denial or warning.
+
+---
+
+## Large-Diff Guard Threshold (`guards.largeDiffMaxLines`)
+
+`PreToolUse` (`lib/guards/large_diff_guard.py`) and MCP `workflow_safety_check` measure total changed lines via `git diff --numstat` (`shell=False`).
+They check unscoped `git diff` commands, unscoped `--diff-filter` calls, canonical Target 40 `$APPROVED_TREE` forms, and oversized multi-file diffs.
+Metadata-only flags (`--stat`, `--numstat`, `--shortstat`, `--summary`, `--name-only`, `--name-status`, `--check`) and single-file path-scoped diffs remain allowed unconditionally.
+Configure the threshold via `guards.largeDiffMaxLines` or `MAKEFILE_WORKFLOW_GUARDS_LARGE_DIFF_MAX_LINES`:
+
+- `400` (default): Blocks oversized unscoped or multi-file diffs with a Vector 4 Reflex. The reflex directs `--stat --summary`, path-scoped `--diff-filter=a`, and `read_file` for added (`A`) files.
+- `<N>` (`>= 1`): Sets a custom changed-line cap.
+- `0`: Disables the large-diff guard cleanly. Invalid values fall back safely to `400`.
 
 ---
 

@@ -78,10 +78,11 @@
     "prodHosts": []
   },
   "guards": {
-    "$comment": "SCAR-TOOL-0016 outputLimitMode ('approve', 'reason', 'strict'; env MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE), SCAR-TOOL-0024 schedulePollMode ('approve' default; deny timer polling without MAKEFLOW_TIMER_REASON, then force_ask; 'reason' unattended speed-bump; 'strict' always deny; 'allow' operator bypass; env MAKEFILE_WORKFLOW_GUARDS_SCHEDULE_POLL_MODE), and SCAR-SH-0001 inlineScriptMode ('deny' default, 'warn', 'allow'; env MAKEFILE_WORKFLOW_GUARDS_INLINE_SCRIPT_MODE).",
+    "$comment": "SCAR-TOOL-0016 outputLimitMode ('approve', 'reason', 'strict'; env MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE), SCAR-TOOL-0024 schedulePollMode ('approve' default; deny timer polling without MAKEFLOW_TIMER_REASON, then force_ask; 'reason' unattended speed-bump; 'strict' always deny; 'allow' operator bypass; env MAKEFILE_WORKFLOW_GUARDS_SCHEDULE_POLL_MODE), SCAR-SH-0001 inlineScriptMode ('deny' default, 'warn', 'allow'; env MAKEFILE_WORKFLOW_GUARDS_INLINE_SCRIPT_MODE), and largeDiffMaxLines (400 default changed-line cap for unscoped or oversized multi-file git diff calls, 0 disables; env MAKEFILE_WORKFLOW_GUARDS_LARGE_DIFF_MAX_LINES).",
     "outputLimitMode": "approve",
     "schedulePollMode": "approve",
-    "inlineScriptMode": "deny"
+    "inlineScriptMode": "deny",
+    "largeDiffMaxLines": 400
   },
   "state": {
     "completedCardAction": "unlink"

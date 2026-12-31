@@ -31,6 +31,7 @@ from lib.config import (
     is_ticket_active,
     load_database_config,
     load_inline_script_mode,
+    load_large_diff_max_lines,
     load_output_limit_mode,
     load_schedule_poll_mode,
     resolve_state_dir,
@@ -59,6 +60,9 @@ from lib.guards.git_safety import (
 )
 from lib.guards.inline_script_guard import (
     evaluate_inline_script_safety,
+)
+from lib.guards.large_diff_guard import (
+    evaluate_large_diff_safety,
 )
 from lib.guards.output_limit_guard import (
     evaluate_output_limit_safety,
@@ -1208,6 +1212,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "lib/guards/git_safety.py",
     "lib/guards/harness_boundary.py",
     "lib/guards/inline_script_guard.py",
+    "lib/guards/large_diff_guard.py",
     "lib/guards/output_limit_guard.py",
     "lib/guards/pre_tool_guard.py",
     "lib/guards/regression_gate.py",
@@ -2291,6 +2296,27 @@ def evaluate_tool_call(payload):
     return {
         "decision": "deny",
         "reason": inline_reason,
+    }
+
+  # 6b. Large unscoped git diff guard (GH-909)
+  large_diff_max = load_large_diff_max_lines(payload)
+  cmd_cwd = (
+      args.get("Cwd")
+      or args.get("workdir")
+      or payload.get("cwd")
+      or None
+  )
+  diff_dec, diff_reason = evaluate_large_diff_safety(
+      cmd,
+      workspace_paths=workspace_paths,
+      state_dir=state_dir,
+      cwd=cmd_cwd,
+      max_lines=large_diff_max,
+  )
+  if diff_dec == "deny":
+    return {
+        "decision": "deny",
+        "reason": diff_reason,
     }
 
   # 7. Declarative Scar Pack toolGuards (data-only, strictly non-weakening)

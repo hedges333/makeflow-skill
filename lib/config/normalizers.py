@@ -18,6 +18,7 @@ from lib.config.defaults import (
     CI_STR_ENV_MAPPINGS,
     DEFAULT_CI_HUMAN_COMMENT_POLICY,
     DEFAULT_GUARDS_INLINE_SCRIPT_MODE,
+    DEFAULT_GUARDS_LARGE_DIFF_MAX_LINES,
     DEFAULT_GUARDS_OUTPUT_LIMIT_MODE,
     DEFAULT_GUARDS_SCHEDULE_POLL_MODE,
     DEFAULT_NOTIFICATIONS_FINISH_SOUND_FILE,
@@ -49,6 +50,7 @@ from lib.config.defaults import (
     ENV_MAPPINGS,
     FORGE_STR_ENV_MAPPINGS,
     GUARDS_INLINE_SCRIPT_MODE_ENV_VAR,
+    GUARDS_LARGE_DIFF_MAX_LINES_ENV_VAR,
     GUARDS_OUTPUT_LIMIT_MODE_ENV_VAR,
     GUARDS_SCHEDULE_POLL_MODE_ENV_VAR,
     NOTIFICATIONS_BOOL_ENV_MAPPINGS,
@@ -1007,6 +1009,10 @@ def _normalize_guards_config(raw_guards):
       if isinstance(raw_inline_mode, str)
       else ""
   )
+  raw_large_diff_max = guards_dict.get("largeDiffMaxLines")
+  large_diff_max = _parse_non_negative_int(
+      raw_large_diff_max, DEFAULT_GUARDS_LARGE_DIFF_MAX_LINES
+  )
   return {
       "outputLimitMode": (
           cleaned
@@ -1023,6 +1029,7 @@ def _normalize_guards_config(raw_guards):
           if cleaned_inline in VALID_GUARDS_INLINE_SCRIPT_MODES
           else DEFAULT_GUARDS_INLINE_SCRIPT_MODE
       ),
+      "largeDiffMaxLines": large_diff_max,
   }
 
 
@@ -1050,6 +1057,12 @@ def _apply_guards_env_overrides(
     if cleaned_inline in VALID_GUARDS_INLINE_SCRIPT_MODES:
       guards_cfg["inlineScriptMode"] = cleaned_inline
       applied.append((GUARDS_INLINE_SCRIPT_MODE_ENV_VAR, cleaned_inline))
+  raw_large_diff_max = source.get(GUARDS_LARGE_DIFF_MAX_LINES_ENV_VAR)
+  if raw_large_diff_max is not None:
+    parsed_large_diff = _parse_non_negative_int(raw_large_diff_max, None)
+    if parsed_large_diff is not None:
+      guards_cfg["largeDiffMaxLines"] = parsed_large_diff
+      applied.append((GUARDS_LARGE_DIFF_MAX_LINES_ENV_VAR, parsed_large_diff))
   return applied
 
 
