@@ -28032,5 +28032,107 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-797",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/797",
+    "title": "Add FastAPI Layer 2 framework guide, wiring, and synthetic scars",
+    "request": "Add FastAPI framework guide, registry and stack detection wiring, docs row, 36 vetted SCAR-FW-FASTAPI-* synthetic scars, two MIT Semgrep rules with fixtures, rebuilt SQLite registry, and hermetic contract tests.",
+    "branch": "feat/797-fastapi-framework-guide-scars",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-30T23:30:00Z",
+    "completed_at": "2026-12-31T00:57:00Z",
+    "commit_sha": "cf831393b95bd2bdb7a582e788f12a091df208c4",
+    "pr_number": 904,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/904",
+    "closes_issue": true,
+    "tests_added": 10,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 6,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0009",
+          "SCAR-ARCH-0010",
+          "SCAR-TEST-0045",
+          "SCAR-TEST-0051",
+          "SCAR-WIRE-0001"
+        ],
+        "returned_not_cited": [
+          "SCAR-DATA-0016",
+          "SCAR-DB-0001",
+          "SCAR-DB-0004",
+          "SCAR-DOC-0004",
+          "SCAR-DOC-0005",
+          "SCAR-DOC-0010",
+          "SCAR-LANG-PYTHON-SYS-0006",
+          "SCAR-SCHEMA-0001",
+          "SCAR-SCHEMA-0004",
+          "SCAR-SCHEMA-0007",
+          "SCAR-STORAGE-0006",
+          "SCAR-STORAGE-0017"
+        ],
+        "cited_not_returned": [
+          "SCAR-ARCH-0008",
+          "SCAR-DOC-0016",
+          "SCAR-FW-FASTAPI-API-0001",
+          "SCAR-FW-FASTAPI-API-0002",
+          "SCAR-FW-FASTAPI-API-0003",
+          "SCAR-FW-FASTAPI-API-0004",
+          "SCAR-FW-FASTAPI-API-0005",
+          "SCAR-FW-FASTAPI-API-0006",
+          "SCAR-FW-FASTAPI-ARCH-0001",
+          "SCAR-FW-FASTAPI-ASYNC-0001",
+          "SCAR-FW-FASTAPI-ASYNC-0002",
+          "SCAR-FW-FASTAPI-ASYNC-0003",
+          "SCAR-FW-FASTAPI-ASYNC-0004",
+          "SCAR-FW-FASTAPI-AUTH-0001",
+          "SCAR-FW-FASTAPI-AUTH-0002",
+          "SCAR-FW-FASTAPI-DATA-0001",
+          "SCAR-FW-FASTAPI-DATA-0002",
+          "SCAR-FW-FASTAPI-DEP-0001",
+          "SCAR-FW-FASTAPI-DEP-0002",
+          "SCAR-FW-FASTAPI-DEP-0003",
+          "SCAR-FW-FASTAPI-ENV-0001",
+          "SCAR-FW-FASTAPI-ERR-0001",
+          "SCAR-FW-FASTAPI-ERR-0002",
+          "SCAR-FW-FASTAPI-NET-0001",
+          "SCAR-FW-FASTAPI-PERF-0001",
+          "SCAR-FW-FASTAPI-PERF-0002",
+          "SCAR-FW-FASTAPI-SCHEMA-0001",
+          "SCAR-FW-FASTAPI-SCHEMA-0002",
+          "SCAR-FW-FASTAPI-SEC-0001",
+          "SCAR-FW-FASTAPI-SEC-0002",
+          "SCAR-FW-FASTAPI-SEC-0003",
+          "SCAR-FW-FASTAPI-SEC-0004",
+          "SCAR-FW-FASTAPI-STATE-0001",
+          "SCAR-FW-FASTAPI-SYS-0001",
+          "SCAR-FW-FASTAPI-SYS-0002",
+          "SCAR-FW-FASTAPI-TEST-0001",
+          "SCAR-FW-FASTAPI-TEST-0002",
+          "SCAR-FW-FASTAPI-WIRE-0001",
+          "SCAR-PROC-0108",
+          "SCAR-PROC-0159",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 1,
+        "conforming": 1,
+        "violations": 0
+      }
+    }
   }
 ]
