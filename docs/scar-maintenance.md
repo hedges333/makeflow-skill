@@ -341,6 +341,8 @@ It excludes executed `run_command` reflex output and unit test stdout.
 During Target 90, `scar_miner.py audit`, `scar_miner.py closeout`, and `make finish` run this audit on the active session transcript.
 The audit runs before state cleanup removes `20_plan.md` and `40_critic_review.md`.
 Pass `--update-history` to `scripts/scar_miner.py closeout` to save path-free `session_audit` metrics in `.workflow/history.json`.
+Under `--autopilot` or `--compact`, `scar_miner.py closeout` prints a compact JSON summary under 1.5 KB to stdout while writing the unabridged receipt to `.workflow/state/90_scar_mining_receipt.json`.
+Pass `--verbose` (or `--full-output`) to emit the complete JSON payload to stdout.
 
 ## Target 90 Session-Wide Automation Candidate Evaluation
 

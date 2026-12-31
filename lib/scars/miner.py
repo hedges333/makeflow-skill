@@ -35,6 +35,7 @@ from lib.scars.closeout import (
     _audit_target90_core,
     _extract_cited_scar_ids,
     audit_target90_state,
+    build_compact_closeout_summary,
     evaluate_session_automation_candidates,
     load_candidate_triage_json,
     parse_candidate_disposition_spec,
@@ -2215,6 +2216,28 @@ class ScarMinerScript(BaseScript):
             "entry inside .workflow/history.json when present."
         ),
     )
+    output_group = closeout_p.add_mutually_exclusive_group(required=False)
+    output_group.add_argument(
+        "--compact",
+        action="store_true",
+        default=False,
+        help=(
+            "Emit a compact JSON summary to stdout while persisting the "
+            "unabridged receipt to 90_scar_mining_receipt.json. Enabled by "
+            "default under --autopilot."
+        ),
+    )
+    output_group.add_argument(
+        "--verbose",
+        "--full-output",
+        action="store_true",
+        default=False,
+        dest="verbose",
+        help=(
+            "Emit the complete unabridged closeout JSON payload to stdout "
+            "(overrides default compact output under --autopilot)."
+        ),
+    )
 
     return parser
 
@@ -2271,7 +2294,7 @@ class ScarMinerScript(BaseScript):
 
   def _emit_json(self, data: Dict[str, Any]) -> None:
     """Write formatted JSON output to ``self.stdout``."""
-    self.stdout.write(json.dumps(data, indent=2) + "\n")
+    self.stdout.write(json.dumps(data, indent=2, allow_nan=False) + "\n")
 
   def _run_paths(self) -> int:
     ns = self.parsed_args
@@ -3029,7 +3052,13 @@ class ScarMinerScript(BaseScript):
           receipt.ticket_id,
           receipt.session_audit,
       )
-    self._emit_json(payload)
+    use_compact = not bool(getattr(ns, "verbose", False)) and (
+        bool(getattr(ns, "compact", False))
+        or bool(getattr(ns, "autopilot", False))
+    )
+    self._emit_json(
+        build_compact_closeout_summary(payload) if use_compact else payload
+    )
     return 0
 
   def _run_pack_feedback(self) -> int:

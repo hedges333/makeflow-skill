@@ -2300,12 +2300,8 @@ class TestRound2CriticRemediations(unittest.TestCase):
       self.assertEqual(payload["disposition"], "autopilot_deferred")
       self.assertEqual(payload["deferredCount"], 1)
       self.assertEqual(payload["actionableCount"], 0)
-      self.assertEqual(len(payload["axisTriage"]), 1)
-      entry = payload["axisTriage"][0]
-      self.assertEqual(entry["disposition"], "autopilot_deferred")
-      self.assertEqual(entry["axis"], "deferred")
-      self.assertIs(entry["autopilotDeferred"], True)
-      self.assertEqual(entry["reference"], "GH-663")
+      self.assertNotIn("axisTriage", payload)
+      self.assertIn("receiptPath", payload)
 
       valid, reason, loaded = validate_scar_mining_receipt(
           state_dir, expected_ticket_id="GH-663"
@@ -2314,6 +2310,12 @@ class TestRound2CriticRemediations(unittest.TestCase):
       self.assertIsNotNone(loaded)
       assert loaded is not None
       self.assertEqual(loaded.disposition, "autopilot_deferred")
+      self.assertEqual(len(loaded.axis_triage), 1)
+      entry = loaded.axis_triage[0]
+      self.assertEqual(entry["disposition"], "autopilot_deferred")
+      self.assertEqual(entry["axis"], "deferred")
+      self.assertIs(entry["autopilotDeferred"], True)
+      self.assertEqual(entry["reference"], "GH-663")
 
       store = ScarTelemetryStore(telemetry_db)
       stats = store.compute_stats(tier="all")

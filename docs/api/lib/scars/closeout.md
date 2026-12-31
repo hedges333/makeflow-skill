@@ -245,6 +245,24 @@ Returns:
   Concise 2 to 4 line Simple English summary string, or ``""`` when nothing
   needs offline follow-up.
 
+### `build_compact_closeout_summary(full_payload: Mapping[str, Any]) -> Dict[str, Any]`
+
+Projects a full Target 90 closeout CLI payload into a compact summary.
+
+Retains the 21 essential closeout and transient telemetry ingestion keys
+defined in ``COMPACT_CLOSEOUT_SUMMARY_KEYS`` while omitting large arrays and
+nested audit objects (``automationCandidates``, ``queryRelevanceDeltas``,
+``scarsExposed``, ``sessionAudit``, ``axisTriage``, and ``packFeedback``).
+Caps ``automationSummary`` to five preview scar IDs when more than five
+candidates exist so stdout remains under 1.5 KB regardless of scar count.
+
+Args:
+  full_payload: Unabridged closeout dictionary assembled by
+    ``ScarMinerScript._run_closeout()``.
+
+Returns:
+  Compact JSON-serializable summary dictionary with copied list fields.
+
 ### `evaluate_session_automation_candidates(scars_exposed: Sequence[Any], *, cited_scar_ids: Sequence[str] = (), ticket_id: str = '', workspace_dir: Optional[str] = None, telemetry_db_path: Optional[str] = None, exposure_threshold: Optional[int] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, config: Optional[Dict[str, Any]] = None, current_run_id: str = '') -> Any`
 
 Evaluate session-exposed scars against configured registries and telemetry read-only.
