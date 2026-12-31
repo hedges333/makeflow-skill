@@ -343,8 +343,9 @@ def get_server_info():
 
 SERVER_INFO = get_server_info()
 
+MCP_2026_07_28_VERSION = "2026-07-28"
 SUPPORTED_PROTOCOL_VERSIONS = (
-    "2026-07-28",
+    MCP_2026_07_28_VERSION,
     "2025-11-25",
     "2025-06-18",
     "2025-03-26",
@@ -355,6 +356,75 @@ DEFAULT_INITIALIZE_PROTOCOL_VERSION = "2025-11-25"
 UNSUPPORTED_PROTOCOL_VERSION_CODE = -32022
 MCP_PROTOCOL_VERSION_META_KEY = "io.modelcontextprotocol/protocolVersion"
 MCP_SERVER_INFO_META_KEY = "io.modelcontextprotocol/serverInfo"
+_MCP_2026_COMPLETE_RESULT_METHODS = frozenset({
+    "server/discover",
+    "tools/list",
+    "tools/call",
+    "resources/list",
+    "resources/templates/list",
+    "prompts/list",
+})
+_MCP_2026_CACHEABLE_METHODS = frozenset({
+    "server/discover",
+    "tools/list",
+    "resources/list",
+    "resources/templates/list",
+    "prompts/list",
+})
+
+
+class McpSessionState:
+  """Tracks negotiated stateful MCP protocol state for one connection."""
+
+  def __init__(self, protocol_version=None):
+    """Initializes per-session negotiated MCP protocol state.
+
+    Args:
+      protocol_version: Optional initial negotiated MCP protocol version string.
+    """
+    self.protocol_version = protocol_version
+
+  def record_initialize(self, negotiated_version):
+    """Records the protocol version negotiated by ``handle_initialize``.
+
+    Args:
+      negotiated_version: Negotiated MCP protocol version string.
+    """
+    self.protocol_version = negotiated_version
+
+  def resolve_protocol_version(self, requested_version):
+    """Resolves the effective protocol version for a request.
+
+    Args:
+      requested_version: Optional per-request version extracted from ``_meta``.
+
+    Returns:
+      Per-request version when supplied, otherwise the negotiated session version.
+    """
+    if requested_version is not None:
+      return requested_version
+    return self.protocol_version
+
+
+def _decorate_protocol_response(method, response, protocol_version):
+  """Shapes JSON-RPC result envelopes for active MCP 2026-07-28 responses."""
+  if protocol_version != MCP_2026_07_28_VERSION:
+    return response
+  if method not in _MCP_2026_COMPLETE_RESULT_METHODS:
+    return response
+  if not isinstance(response, dict):
+    return response
+  raw_result = response.get("result")
+  if not isinstance(raw_result, dict):
+    return response
+  shaped_result = dict(raw_result)
+  shaped_result.setdefault("resultType", "complete")
+  if method in _MCP_2026_CACHEABLE_METHODS:
+    shaped_result.setdefault("ttlMs", 0)
+    shaped_result.setdefault("cacheScope", "private")
+  shaped_response = dict(response)
+  shaped_response["result"] = shaped_result
+  return shaped_response
 
 
 def handle_server_discover(request_id):
@@ -364,13 +434,16 @@ def handle_server_discover(request_id):
     request_id: Valid JSON-RPC 2.0 string or integer request identifier.
 
   Returns:
-    JSON-RPC 2.0 response dictionary containing supportedVersions,
-    capabilities, and serverInfo metadata.
+    JSON-RPC 2.0 response dictionary containing resultType, ttlMs, cacheScope,
+    supportedVersions, capabilities, and serverInfo metadata.
   """
   return {
       "jsonrpc": "2.0",
       "id": request_id,
       "result": {
+          "resultType": "complete",
+          "ttlMs": 0,
+          "cacheScope": "private",
           "supportedVersions": list(SUPPORTED_PROTOCOL_VERSIONS),
           "capabilities": {"tools": {}},
           "_meta": {
@@ -2551,18 +2624,21 @@ def _extract_requested_protocol_version(req, params):
   return None
 
 
-def dispatch_jsonrpc_line(line, stderr=None):
+def dispatch_jsonrpc_line(line, stderr=None, session=None):
   """Parses and dispatches a single JSON-RPC 2.0 line without null-id frames.
 
   Args:
     line: Raw single-line text read from standard input.
     stderr: Optional text stream for parse, framing, and internal diagnostics.
+    session: Optional ``McpSessionState`` tracking stateful ``initialize``
+      negotiation across requests.
 
   Returns:
     JSON-RPC 2.0 response dictionary for valid requests, or None for blank
     lines, notifications, malformed payloads, and invalid request identifiers.
   """
   err_stream = stderr if stderr is not None else sys.stderr
+  active_session = session if session is not None else McpSessionState()
   if not line or not line.strip():
     return None
 
@@ -2620,7 +2696,11 @@ def dispatch_jsonrpc_line(line, stderr=None):
       return handle_server_discover(req_id)
 
     if method == "initialize":
-      return handle_initialize(req_id, params)
+      init_resp = handle_initialize(req_id, params)
+      negotiated_ver = init_resp.get("result", {}).get("protocolVersion")
+      if isinstance(negotiated_ver, str):
+        active_session.record_initialize(negotiated_ver)
+      return init_resp
 
     requested_version = _extract_requested_protocol_version(req, params)
     if requested_version is not None and (
@@ -2637,24 +2717,42 @@ def dispatch_jsonrpc_line(line, stderr=None):
           },
       )
 
+    effective_version = active_session.resolve_protocol_version(
+        requested_version
+    )
+
     if method == "ping":
       return {"jsonrpc": "2.0", "id": req_id, "result": {}}
 
     if method == "tools/list":
-      return handle_tools_list(req_id)
+      return _decorate_protocol_response(
+          method, handle_tools_list(req_id), effective_version
+      )
 
     if method == "resources/list":
-      return {"jsonrpc": "2.0", "id": req_id, "result": {"resources": []}}
+      return _decorate_protocol_response(
+          method,
+          {"jsonrpc": "2.0", "id": req_id, "result": {"resources": []}},
+          effective_version,
+      )
 
     if method == "resources/templates/list":
-      return {
-          "jsonrpc": "2.0",
-          "id": req_id,
-          "result": {"resourceTemplates": []},
-      }
+      return _decorate_protocol_response(
+          method,
+          {
+              "jsonrpc": "2.0",
+              "id": req_id,
+              "result": {"resourceTemplates": []},
+          },
+          effective_version,
+      )
 
     if method == "prompts/list":
-      return {"jsonrpc": "2.0", "id": req_id, "result": {"prompts": []}}
+      return _decorate_protocol_response(
+          method,
+          {"jsonrpc": "2.0", "id": req_id, "result": {"prompts": []}},
+          effective_version,
+      )
 
     if method == "tools/call":
       name = params.get("name")
@@ -2665,7 +2763,9 @@ def dispatch_jsonrpc_line(line, stderr=None):
             "Invalid params: tools/call requires a non-empty string 'name'",
         )
       args = params.get("arguments", {})
-      return handle_tools_call(req_id, name, args)
+      return _decorate_protocol_response(
+          method, handle_tools_call(req_id, name, args), effective_version
+      )
 
     return _jsonrpc_error(req_id, -32601, f"Unknown method: {method}")
   except Exception as exc:
@@ -2678,8 +2778,9 @@ def dispatch_jsonrpc_line(line, stderr=None):
 
 def main():
   """Reads JSON-RPC 2.0 requests from stdin and writes responses to stdout."""
+  session = McpSessionState()
   for line in sys.stdin:
-    resp = dispatch_jsonrpc_line(line, stderr=sys.stderr)
+    resp = dispatch_jsonrpc_line(line, stderr=sys.stderr, session=session)
     if resp is not None:
       sys.stdout.write(json.dumps(resp) + "\n")
       sys.stdout.flush()

@@ -10,6 +10,36 @@ Implements Model Context Protocol (MCP) JSON-RPC 2.0 over standard input/output.
 Provides state queries, DAG transition checks, Git tree checks, safety checks,
 and user configuration lookup.
 
+## Classes
+
+### `class McpSessionState`
+
+Tracks negotiated stateful MCP protocol state for one connection.
+
+#### `McpSessionState.__init__(self, protocol_version = None)`
+
+Initializes per-session negotiated MCP protocol state.
+
+Args:
+  protocol_version: Optional initial negotiated MCP protocol version string.
+
+#### `McpSessionState.record_initialize(self, negotiated_version)`
+
+Records the protocol version negotiated by ``handle_initialize``.
+
+Args:
+  negotiated_version: Negotiated MCP protocol version string.
+
+#### `McpSessionState.resolve_protocol_version(self, requested_version)`
+
+Resolves the effective protocol version for a request.
+
+Args:
+  requested_version: Optional per-request version extracted from ``_meta``.
+
+Returns:
+  Per-request version when supplied, otherwise the negotiated session version.
+
 ## Functions
 
 ### `reset_standalone_mcp_session_id(session_id = None)`
@@ -48,8 +78,8 @@ Args:
   request_id: Valid JSON-RPC 2.0 string or integer request identifier.
 
 Returns:
-  JSON-RPC 2.0 response dictionary containing supportedVersions,
-  capabilities, and serverInfo metadata.
+  JSON-RPC 2.0 response dictionary containing resultType, ttlMs, cacheScope,
+  supportedVersions, capabilities, and serverInfo metadata.
 
 ### `handle_initialize(request_id, params = None)`
 
@@ -85,13 +115,15 @@ Args:
 Returns:
   JSON-RPC 2.0 response dictionary correlated with request_id.
 
-### `dispatch_jsonrpc_line(line, stderr = None)`
+### `dispatch_jsonrpc_line(line, stderr = None, session = None)`
 
 Parses and dispatches a single JSON-RPC 2.0 line without null-id frames.
 
 Args:
   line: Raw single-line text read from standard input.
   stderr: Optional text stream for parse, framing, and internal diagnostics.
+  session: Optional ``McpSessionState`` tracking stateful ``initialize``
+    negotiation across requests.
 
 Returns:
   JSON-RPC 2.0 response dictionary for valid requests, or None for blank
