@@ -185,6 +185,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-883: Add framework-scoped bundled MIT Semgrep rules, stack_detect scoping, React and Next.js starter rules with fixtures, rebuilt scar database, and updated docs.
 - GH-885: Add declarative data-only toolGuards to Scar Pack pack.json manifests with pure-Python ReDoS validation, bidirectional scar linkage, scoped mounting, and non-weakening PreToolUse hook evaluation.
 - GH-653: Add optional Airbnb JavaScript Style Guide compliance pack under packs/airbnb-js/ with 14 Semgrep rules, 12 MIT scars, ESLint gate, rubric, docs, and tests.
+- GH-886: Add framework and pack enforcement hints, pack JSON-plus-rebuild graduation CLI support, pack candidate ranking, and standalone interactive application_mcp exposure telemetry.
 
 ### Changed
 

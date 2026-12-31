@@ -27957,5 +27957,80 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-886",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/886",
+    "title": "Unify scar automation graduation CLI and standalone MCP exposure telemetry for frameworks and packs",
+    "request": "Add framework and pack enforcement hints, pack JSON-plus-rebuild graduation CLI support, pack candidate ranking, and standalone interactive application_mcp exposure telemetry.",
+    "branch": "feat/886-unify-scar-automation-mcp-telemetry",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-30T23:45:00Z",
+    "completed_at": "2026-12-31T00:48:32Z",
+    "commit_sha": "cf773a062b0d6e24f105208f8c0c11ec9bc018a0",
+    "pr_number": 903,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/903",
+    "closes_issue": true,
+    "tests_added": 15,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 6,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-API-0011",
+          "SCAR-ARCH-0010",
+          "SCAR-ARCH-0022",
+          "SCAR-LANG-PYTHON-ARCH-0001",
+          "SCAR-LANG-PYTHON-ARCH-0002",
+          "SCAR-LANG-PYTHON-DB-0002",
+          "SCAR-LANG-PYTHON-SYS-0002",
+          "SCAR-LANG-PYTHON-SYS-0003",
+          "SCAR-SEC-0014",
+          "SCAR-STORAGE-0002"
+        ],
+        "returned_not_cited": [
+          "SCAR-API-0008",
+          "SCAR-ARCH-0012",
+          "SCAR-ASYNC-0010",
+          "SCAR-CRAFT-0003",
+          "SCAR-SCHEMA-0007",
+          "SCAR-SEC-0003",
+          "SCAR-SEC-0009",
+          "SCAR-STATE-0007",
+          "SCAR-STATE-0008",
+          "SCAR-STATE-0019",
+          "SCAR-STORAGE-0014"
+        ],
+        "cited_not_returned": [
+          "SCAR-ARCH-0005",
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-DOC-0016",
+          "SCAR-FW-REACT-ASYNC-0003",
+          "SCAR-PACK-DOCKER-0004",
+          "SCAR-PROC-0108",
+          "SCAR-PROC-0159",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0045"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 1,
+        "conforming": 1,
+        "violations": 0
+      }
+    }
   }
 ]
