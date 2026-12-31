@@ -95,7 +95,10 @@ If any Git remote exists, enter Target 60 even when `HOSTING_MODE: PURE_GIT` is 
 
 ## 3. Push Branch and Open Pull Request
 
-After the user approves the push, run these steps:
+Under armed Post-Commit Autopilot, `make -f .workflow/state/Makefile autopilot-commit-push` already committed, entered `T60`, and pushed with `--no-progress`.
+Skip step 1 below and proceed directly to PR creation and `bot-quiescence APPROVED=1`.
+
+After the user approves the push in standard mode, run these steps:
 
 1. Push the feature branch to `origin`:
    ```bash

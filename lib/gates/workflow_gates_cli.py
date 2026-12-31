@@ -11,7 +11,13 @@ import shlex
 from typing import Any, List, Mapping, Optional, Tuple
 
 from lib.base_script import ReflexArgumentError, SilentArgumentParser
-from lib.gates.autopilot_gates import ArmAutopilotRequest, DisarmAutopilotRequest
+from lib.gates.autopilot_gates import (
+    ArmAutopilotRequest,
+    AutopilotCommitPushRequest,
+    AutopilotFinalizeRequest,
+    AutopilotLandRequest,
+    DisarmAutopilotRequest,
+)
 from lib.gates.cancel_gates import CancelTicketRequest
 from lib.gates.parking_gates import ParkSessionRequest, ResumeParkedRequest
 from lib.gates.plugin_gates import DEFAULT_AGENTS_MAX_BYTES, DEFAULT_SKILL_MAX_BYTES
@@ -692,6 +698,46 @@ def _register_autopilot_subparsers(subparsers: Any) -> None:
       help="Hydrate REASON from environment.",
   )
 
+  p_cp = subparsers.add_parser(
+      "autopilot-commit-push",
+      help="Composite armed-autopilot commit, check-post-commit, T50 advance, and non-TTY push.",
+      description="Commit staged changes, verify post-commit invariants, advance T50, and push with --no-progress under armed Post-Commit Autopilot.",
+      epilog="Example:\n  python3 scripts/workflow_gates.py --repo-root . autopilot-commit-push",
+      formatter_class=argparse.RawDescriptionHelpFormatter,
+  )
+  p_cp.add_argument("--file", dest="commit_msg_file", default=None, help="Optional commit message file path override.")
+  p_cp.add_argument("--no-fetch", action="store_true", dest="no_fetch", help="Skip remote fetch during upstream sync inspection.")
+  p_cp.add_argument("--transcript", dest="adv_transcript", default="", help="Optional active session transcript JSONL path.")
+  p_cp.add_argument("--json", action="store_true", dest="sub_json", help="Emit output or Vector 4 Reflex errors as JSON.")
+  p_cp.add_argument("--make-env", action="store_true", dest="sub_make_env", help="Hydrate FILE, NO_FETCH, and TRANSCRIPT from environment.")
+
+  p_land = subparsers.add_parser(
+      "autopilot-land",
+      help="Composite armed-autopilot triage check, T70->T80 advance, merge, worktree-safe sync, and T90 entry.",
+      description="Validate 70_bot_triage.json, advance T70->T75->T80, merge non-TTY, sync HEAD safely in multi-worktree setups, delete feature branch, and enter T90.",
+      epilog="Example:\n  python3 scripts/workflow_gates.py --repo-root . autopilot-land --pr 914",
+      formatter_class=argparse.RawDescriptionHelpFormatter,
+  )
+  p_land.add_argument("--pr", dest="autopilot_pr", default="", help="Optional PR or MR number override.")
+  p_land.add_argument("--branch", dest="autopilot_branch", default="", help="Optional feature branch override.")
+  p_land.add_argument("--no-fetch", action="store_true", dest="no_fetch", help="Skip remote fetch during T70->T80 checks.")
+  p_land.add_argument("--transcript", dest="adv_transcript", default="", help="Optional active session transcript JSONL path.")
+  p_land.add_argument("--json", action="store_true", dest="sub_json", help="Emit output or Vector 4 Reflex errors as JSON.")
+  p_land.add_argument("--make-env", action="store_true", dest="sub_make_env", help="Hydrate PR, BRANCH, NO_FETCH, and TRANSCRIPT from environment.")
+
+  p_fin = subparsers.add_parser(
+      "autopilot-finalize",
+      help="Composite armed-autopilot T90 validation, ledger commit/push, lock release, and make finish.",
+      description="Validate history, changelog, and docs-check, commit/push dirty ledger files, release locks idempotently, and complete make finish.",
+      epilog="Example:\n  python3 scripts/workflow_gates.py --repo-root . autopilot-finalize",
+      formatter_class=argparse.RawDescriptionHelpFormatter,
+  )
+  p_fin.add_argument("--ticket", dest="ticket", default=None, help="Optional explicit ticket identifier override.")
+  p_fin.add_argument("--lock-dir", dest="sub_lock_dir", default=None, help="Optional workspace mutex lock directory override.")
+  p_fin.add_argument("--transcript", dest="adv_transcript", default="", help="Optional active session transcript JSONL path.")
+  p_fin.add_argument("--json", action="store_true", dest="sub_json", help="Emit output or Vector 4 Reflex errors as JSON.")
+  p_fin.add_argument("--make-env", action="store_true", dest="sub_make_env", help="Hydrate TICKET and TRANSCRIPT from environment.")
+
 
 def _register_cancel_subparser(subparsers: Any) -> None:
   """Registers the cancel subparser for clean ticket cancellation (GH-784)."""
@@ -1316,6 +1362,14 @@ def hydrate_from_make_env(
     )
   if not getattr(target, "autopilot_reason", "") and env.get("REASON", "").strip():
     target.autopilot_reason = env["REASON"].strip()
+  if getattr(target, "gate", "") == "autopilot-land":
+    if getattr(target, "autopilot_pr", None) is None and env.get("PR", "").strip():
+      raw_pr = env["PR"].strip()
+      if not raw_pr.isascii() or not raw_pr.isdigit() or int(raw_pr) <= 0:
+        raise ReflexArgumentError("PR must be a positive integer.")
+      target.autopilot_pr = int(raw_pr)
+    if not getattr(target, "autopilot_branch", "") and env.get("BRANCH", "").strip():
+      target.autopilot_branch = env["BRANCH"].strip()
   if not getattr(target, "cancel_reason", "") and env.get("REASON", "").strip():
     target.cancel_reason = env["REASON"].strip()
   if target.adv_blockers is None and env.get("BLOCKERS", "").strip():
@@ -1452,7 +1506,8 @@ def parse_workflow_gates_args(
         "Specify a gate subcommand: init-makefile, plugin-files, skill-budget, "
         "agents-budget, intake, sync-plan, check-plan, check-report, approved-tree, commit-msg, post-commit, main-sync, "
         "prepare-sync, complete-sync, rebuild-artifacts, relock-artifacts, "
-        "relock-nbo-remediation, arm-autopilot, disarm-autopilot, cancel, "
+        "relock-nbo-remediation, arm-autopilot, disarm-autopilot, "
+        "autopilot-commit-push, autopilot-land, autopilot-finalize, cancel, "
         "verify-regression, check-regression, verify-trial-merge, pack-gates, run-test-static, repo-tree, git-ancestry, promote-review, "
         "park-session, resume-parked, terminal-title, release-intake, "
         "release-lock, read-init-d, or advance."
@@ -1615,6 +1670,24 @@ def parse_workflow_gates_args(
     target.autopilot_reason = str(
         getattr(ns, "autopilot_reason", "") or ""
     ).strip()
+  elif ns.gate == "autopilot-commit-push":
+    target.commit_msg_file = getattr(ns, "commit_msg_file", None)
+    target.no_fetch = bool(getattr(ns, "no_fetch", False))
+    target.adv_transcript = str(getattr(ns, "adv_transcript", "") or "").strip()
+  elif ns.gate == "autopilot-land":
+    raw_pr = str(getattr(ns, "autopilot_pr", "") or "").strip()
+    if raw_pr:
+      if not raw_pr.isascii() or not raw_pr.isdigit() or int(raw_pr) <= 0:
+        parser.error("--pr must be a positive integer.")
+      target.autopilot_pr = int(raw_pr)
+    else:
+      target.autopilot_pr = None
+    target.autopilot_branch = str(getattr(ns, "autopilot_branch", "") or "").strip()
+    target.no_fetch = bool(getattr(ns, "no_fetch", False))
+    target.adv_transcript = str(getattr(ns, "adv_transcript", "") or "").strip()
+  elif ns.gate == "autopilot-finalize":
+    target.ticket = getattr(ns, "ticket", None)
+    target.adv_transcript = str(getattr(ns, "adv_transcript", "") or "").strip()
   elif ns.gate == "cancel":
     target.cancel_reason = str(
         getattr(ns, "cancel_reason", "") or ""
@@ -1657,6 +1730,28 @@ def parse_workflow_gates_args(
     target.disarm_autopilot_request = DisarmAutopilotRequest(
         repo_root=target.repo_root,
         reason=getattr(target, "autopilot_reason", ""),
+    )
+  elif target.gate == "autopilot-commit-push":
+    target.autopilot_composite_request = AutopilotCommitPushRequest(
+        repo_root=target.repo_root,
+        commit_msg_file=getattr(target, "commit_msg_file", None),
+        no_fetch=bool(getattr(target, "no_fetch", False)),
+        transcript_path=getattr(target, "adv_transcript", ""),
+    )
+  elif target.gate == "autopilot-land":
+    target.autopilot_composite_request = AutopilotLandRequest(
+        repo_root=target.repo_root,
+        pr_number=getattr(target, "autopilot_pr", None),
+        branch=getattr(target, "autopilot_branch", ""),
+        no_fetch=bool(getattr(target, "no_fetch", False)),
+        transcript_path=getattr(target, "adv_transcript", ""),
+    )
+  elif target.gate == "autopilot-finalize":
+    target.autopilot_composite_request = AutopilotFinalizeRequest(
+        repo_root=target.repo_root,
+        ticket=getattr(target, "ticket", None),
+        lock_dir=target.lock_dir,
+        transcript_path=getattr(target, "adv_transcript", ""),
     )
   elif target.gate == "cancel":
     target.cancel_request = CancelTicketRequest(

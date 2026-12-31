@@ -16,6 +16,7 @@ from lib.active_state import ActiveStateStore
 from lib.approval_state import ApprovalStateStore
 from lib.config.defaults import (
     DEFAULT_CI_HUMAN_COMMENT_POLICY,
+    PLUGIN_ROOT,
     VALID_CI_HUMAN_COMMENT_POLICIES,
 )
 from lib.reflex import GateFailure
@@ -56,6 +57,95 @@ class DisarmAutopilotRequest:
 
   repo_root: str
   reason: str = "Autopilot disarmed by operator or fail-closed guard."
+
+
+@dataclass(frozen=True)
+class AutopilotCommitPushRequest:
+  """Typed request payload for ``autopilot-commit-push`` (GH-914).
+
+  Attributes:
+    repo_root: Workspace Git repository root directory.
+    commit_msg_file: Optional override path for the approved commit message.
+    no_fetch: When True, skip remote fetch during upstream sync check.
+    transcript_path: Optional active session transcript JSONL path.
+  """
+
+  repo_root: str
+  commit_msg_file: Optional[str] = None
+  no_fetch: bool = False
+  transcript_path: str = ""
+
+
+@dataclass(frozen=True)
+class AutopilotLandRequest:
+  """Typed request payload for ``autopilot-land`` (GH-914).
+
+  Attributes:
+    repo_root: Workspace Git repository root directory.
+    pr_number: Optional explicit pull request or merge request number.
+    branch: Optional explicit feature branch override.
+    no_fetch: When True, skip upstream fetch on state transitions.
+    transcript_path: Optional active session transcript JSONL path.
+  """
+
+  repo_root: str
+  pr_number: Optional[int] = None
+  branch: str = ""
+  no_fetch: bool = False
+  transcript_path: str = ""
+
+
+@dataclass(frozen=True)
+class AutopilotFinalizeRequest:
+  """Typed request payload for ``autopilot-finalize`` (GH-914).
+
+  Attributes:
+    repo_root: Workspace Git repository root directory.
+    ticket: Optional explicit ticket identifier override.
+    lock_dir: Optional override directory for ``WorkspaceMutex`` locks.
+    transcript_path: Optional active session transcript JSONL path.
+  """
+
+  repo_root: str
+  ticket: Optional[str] = None
+  lock_dir: Optional[str] = None
+  transcript_path: str = ""
+
+
+def format_autopilot_runbook(
+    ticket_id: str = "", plugin_root: str = ""
+) -> str:
+  """Builds the compact 17-line Post-Commit Autopilot runbook printed on arm.
+
+  Args:
+    ticket_id: Optional active canonical ticket identifier.
+    plugin_root: Optional plugin installation root path for Makeflow CLI scripts.
+
+  Returns:
+    Compact multi-line runbook string sufficient to drive ``T50`` through
+    ``T90`` after ``/compact`` without reloading full reference manuals.
+  """
+  eff_ticket = (ticket_id or "").strip() or "<ID>"
+  eff_plugin = (plugin_root or PLUGIN_ROOT).rstrip("/")
+  return "\n".join([
+      f"Post-Commit Autopilot Runbook ({eff_ticket}, T50 -> T90):",
+      "1. Commit and push (T50 -> T60/T70): make -f .workflow/state/Makefile autopilot-commit-push",
+      "2. Open PR (hosted only): gh pr create --title \"<title>\" --body-file <file> (GitLab: glab mr create)",
+      "3. Advance to T70: make -f .workflow/state/Makefile bot-quiescence APPROVED=1",
+      f"4. Watch CI async and yield: python3 {eff_plugin}/scripts/wait_ci.py --pr <PR> --repo-root . --expected-branch <branch> --max-wait-seconds 900",
+      "5. Persist triage: MCP workflow_submit_report(reportType=\"bot_triage\", payload=...) with ready_to_land: true",
+      "6. Land, sync HEAD, enter T90: make -f .workflow/state/Makefile autopilot-land PR=<PR>",
+      "7. Update history ledger (omit --issue-url/--pr-*/--closes-issue for LOCAL-<N>):",
+      f"   python3 {eff_plugin}/scripts/history_ledger.py add --id {eff_ticket} --issue-url <URL> --title \"<title>\" --request \"<req>\" --branch <branch> --subprojects <subs> --started-at <ISO> --completed-at <ISO> --commit-sha <SHA> --pr-number <PR> --pr-url <URL> --closes-issue --tests-added <N>",
+      "8. Update changelog under Unreleased:",
+      f"   python3 {eff_plugin}/scripts/changelog.py add --file CHANGELOG.md --ticket {eff_ticket} --section <Added|Changed|Fixed> --summary \"<summary>\"",
+      "9. Seal Target 90 closeout (updates session_audit in history.json):",
+      f"   python3 {eff_plugin}/scripts/scar_miner.py closeout --workspace . --autopilot --update-history",
+      "10. Post ticket closure comment BEFORE finalize cleans .workflow/state/:",
+      f"    GitHub: gh issue comment <number> --body-file <file> | Local: python3 {eff_plugin}/scripts/local_tickets.py close --ticket {eff_ticket} --comment-file <file>",
+      "11. Validate, push ledger, release lock, finish: make -f .workflow/state/Makefile autopilot-finalize",
+      "12. Any sub-step failure disarms autopilot fail-closed and prints the exact recovery command.",
+  ])
 
 
 @dataclass(frozen=True)
@@ -441,12 +531,14 @@ def run_arm_autopilot_gate(req: ArmAutopilotRequest) -> AutopilotGateOutcome:
       human_turn_step_index=step_idx,
       transcript_path=eff_transcript,
   )
+  runbook = format_autopilot_runbook(ticket_id=ticket_id)
   payload = {
       "ok": True,
       "autopilotArmed": True,
       "ticketId": ticket_id,
       "humanTurnStepIndex": step_idx,
       "approvals": state.summary_dict(),
+      "runbook": runbook,
   }
   return AutopilotGateOutcome(
       ok=True,
@@ -454,6 +546,7 @@ def run_arm_autopilot_gate(req: ArmAutopilotRequest) -> AutopilotGateOutcome:
       text_output=(
           f"SUCCESS: Post-Commit Autopilot armed for {ticket_id}"
           f" (T50 -> T90, verified human turn step {step_idx}).\n"
+          f"{runbook}\n"
       ),
   )
 
@@ -501,7 +594,7 @@ def run_disarm_autopilot_gate(
 
 
 def dispatch_autopilot_gate(script: Any) -> int:
-  """Dispatches ``arm-autopilot`` and ``disarm-autopilot`` from ``WorkflowGatesScript``.
+  """Dispatches autopilot arm, disarm, and composite gates from ``WorkflowGatesScript``.
 
   Args:
     script: Active ``WorkflowGatesScript`` instance holding parsed CLI state.
@@ -509,6 +602,14 @@ def dispatch_autopilot_gate(script: Any) -> int:
   Returns:
     Process exit code (0 on success, 2 on fail-closed Vector 4 Reflex error).
   """
+  if script.gate in (
+      "autopilot-commit-push",
+      "autopilot-land",
+      "autopilot-finalize",
+  ):
+    from lib.gates.autopilot_composite import dispatch_autopilot_composite_gate
+
+    return dispatch_autopilot_composite_gate(script)
   if script.gate == "arm-autopilot":
     req = getattr(script, "arm_autopilot_request", None) or ArmAutopilotRequest(
         repo_root=script.repo_root,

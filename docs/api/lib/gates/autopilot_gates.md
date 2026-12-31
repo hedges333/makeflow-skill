@@ -30,6 +30,37 @@ Attributes:
   repo_root: Workspace Git repository root directory.
   reason: Human-readable reason explaining why autopilot was disarmed.
 
+### `class AutopilotCommitPushRequest`
+
+Typed request payload for ``autopilot-commit-push`` (GH-914).
+
+Attributes:
+  repo_root: Workspace Git repository root directory.
+  commit_msg_file: Optional override path for the approved commit message.
+  no_fetch: When True, skip remote fetch during upstream sync check.
+  transcript_path: Optional active session transcript JSONL path.
+
+### `class AutopilotLandRequest`
+
+Typed request payload for ``autopilot-land`` (GH-914).
+
+Attributes:
+  repo_root: Workspace Git repository root directory.
+  pr_number: Optional explicit pull request or merge request number.
+  branch: Optional explicit feature branch override.
+  no_fetch: When True, skip upstream fetch on state transitions.
+  transcript_path: Optional active session transcript JSONL path.
+
+### `class AutopilotFinalizeRequest`
+
+Typed request payload for ``autopilot-finalize`` (GH-914).
+
+Attributes:
+  repo_root: Workspace Git repository root directory.
+  ticket: Optional explicit ticket identifier override.
+  lock_dir: Optional override directory for ``WorkspaceMutex`` locks.
+  transcript_path: Optional active session transcript JSONL path.
+
 ### `class AutopilotGateOutcome`
 
 Structured outcome returned by ``arm-autopilot`` and ``disarm-autopilot``.
@@ -41,6 +72,18 @@ Attributes:
   failure: Populated ``GateFailure`` when ``ok`` is False; ``None`` otherwise.
 
 ## Functions
+
+### `format_autopilot_runbook(ticket_id: str = '', plugin_root: str = '') -> str`
+
+Builds the compact 17-line Post-Commit Autopilot runbook printed on arm.
+
+Args:
+  ticket_id: Optional active canonical ticket identifier.
+  plugin_root: Optional plugin installation root path for Makeflow CLI scripts.
+
+Returns:
+  Compact multi-line runbook string sufficient to drive ``T50`` through
+  ``T90`` after ``/compact`` without reloading full reference manuals.
 
 ### `resolve_active_ticket_id(state_dir: str) -> str`
 
@@ -150,7 +193,7 @@ Returns:
 
 ### `dispatch_autopilot_gate(script: Any) -> int`
 
-Dispatches ``arm-autopilot`` and ``disarm-autopilot`` from ``WorkflowGatesScript``.
+Dispatches autopilot arm, disarm, and composite gates from ``WorkflowGatesScript``.
 
 Args:
   script: Active ``WorkflowGatesScript`` instance holding parsed CLI state.

@@ -54,6 +54,21 @@ Args:
 Returns:
   List of dicts with ``workspaceDir`` and ``stateDir`` for each matching call.
 
+### `extract_autopilot_composite_calls(tool_calls, default_state_dir = '')`
+
+Extracts shell invocations targeting composite Post-Commit Autopilot gates.
+
+Matches ``make -f .workflow/state/Makefile autopilot-*``,
+``make -C .workflow/state autopilot-*``, and ``workflow_gates.py ... autopilot-*``.
+
+Args:
+  tool_calls: Sequence of serialized tool-call dictionaries.
+  default_state_dir: Optional fallback ``.workflow/state`` directory path.
+
+Returns:
+  List of dicts with ``gate``, ``workspaceDir``, and ``stateDir`` per matched
+  composite target invocation.
+
 ### `extract_cancel_calls(tool_calls, default_state_dir = '')`
 
 Extracts shell invocations targeting Makeflow ``cancel`` from ``tool_calls``.
