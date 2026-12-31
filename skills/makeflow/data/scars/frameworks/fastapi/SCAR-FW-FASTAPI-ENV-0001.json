@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-FASTAPI-ENV-0001",
+  "original_id": null,
+  "title": "Instantiating `pydantic_settings.BaseSettings` at Module Import Time",
+  "category": "ENV",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "ValidationError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Loading environment configuration via `pydantic_settings.BaseSettings` in FastAPI services",
+  "wound": "Calling `settings = Settings()` at module top level runs validation during `import`, aborting unit test collection when production secrets are absent and blocking `app.dependency_overrides`.",
+  "trap": "Developers instantiate a global `settings = Settings()` inside `config.py` and import it directly across routers and services.",
+  "circuit_breaker": "If `BaseSettings()` executes unconditionally at module import time, stop and wrap it in a cached dependency provider.",
+  "reflex": "Wrap settings creation in `@lru_cache def get_settings() -> Settings`. Inject it via `Depends(get_settings)` and override `get_settings` in tests.",
+  "socratic_probe": "Does importing your FastAPI package construct `BaseSettings()` before test fixtures run? If settings instantiate at import time, will you halt and inject `Depends(get_settings)`?",
+  "keywords": [
+    "fastapi pydantic_settings BaseSettings lru_cache",
+    "fastapi settings dependency_overrides testing",
+    "fastapi get_settings depends config",
+    "fastapi environment variables configuration",
+    "pydantic settings avoid import time validation",
+    "fastapi test settings override fixture",
+    "fastapi config module factory pattern",
+    "pydantic_settings SettingsConfigDict env",
+    "fastapi lru_cache get_settings dependency injection",
+    "fastapi lazy BaseSettings instantiation testing",
+    "fastapi override settings via dependency_overrides",
+    "fastapi pydantic_settings env file configuration"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (Settings and Environment Variables)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/advanced/settings.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-FW-FASTAPI-ERR-0001",
+  "original_id": null,
+  "title": "Raising `HTTPException` Inside `yield` Dependency Teardown After Response Starts",
+  "category": "ERR",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "RuntimeError",
+    "ResponseAlreadyStarted"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing FastAPI `yield` dependencies that catch or raise exceptions after `yield`",
+  "wound": "Code after `yield` runs during cleanup and cannot reliably alter an already started HTTP response or stream. Raising `HTTPException` in teardown causes unhandled 500 responses or dropped headers.",
+  "trap": "Developers commit database transactions or run validation checks after `yield` and raise `HTTPException` when cleanup hits a conflict.",
+  "circuit_breaker": "If a `yield` dependency raises `HTTPException` or commits business rules after `yield`, stop and move validation earlier.",
+  "reflex": "Commit transactions and raise `HTTPException` inside the endpoint or before `yield`. Keep post-`yield` `finally` blocks strictly for rollback and resource closure.",
+  "socratic_probe": "Does any `yield` dependency raise `HTTPException` or commit domain state after `yield`? If teardown mutates HTTP status, will you halt and limit post-`yield` code to cleanup?",
+  "keywords": [
+    "fastapi dependencies with yield cleanup",
+    "fastapi yield dependency exception handling",
+    "fastapi db session commit rollback yield",
+    "fastapi HTTPException dependency teardown",
+    "fastapi yield dependency finally close",
+    "fastapi request scoped resource cleanup",
+    "fastapi transaction boundary endpoint yield",
+    "fastapi streaming response yield dependency",
+    "fastapi yield dependency transaction commit boundary",
+    "fastapi raise HTTPException before yield",
+    "fastapi dependency cleanup finally rollback close",
+    "fastapi 0.106 yield dependency lifecycle rules"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (Dependencies with yield)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/dependencies/dependencies-with-yield.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applies_versions": ">=0.106.0"
+}

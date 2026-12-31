@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-FASTAPI-ASYNC-0002",
+  "original_id": null,
+  "title": "Synchronous `def` Endpoints Exhausting the Default 40-Thread AnyIO Limiter",
+  "category": "ASYNC",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "CapacityLimiterExhausted"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Serving high-concurrency traffic through synchronous `def` FastAPI routes or sync dependencies",
+  "wound": "Starlette dispatches `def` endpoints and sync dependencies onto an AnyIO threadpool capped at 40 tokens by default. Slow sync handlers saturate all 40 worker threads and queue unrelated sync routes.",
+  "trap": "Developers assume sync `def` handlers scale automatically across hundreds of concurrent I/O requests without configuring threadpool capacity.",
+  "circuit_breaker": "If high-concurrency `def` endpoints run slow blocking I/O on the default 40-thread pool, stop and size concurrency.",
+  "reflex": "Move high-concurrency I/O routes to `async def` with async drivers. Otherwise tune `anyio.to_thread.current_default_thread_limiter().total_tokens` explicitly inside `lifespan`.",
+  "socratic_probe": "Could slow `def` handlers saturate the 40-token AnyIO threadpool under concurrency? If sync I/O shares the default limiter, will you halt and tune `total_tokens` or switch to `async def`?",
+  "keywords": [
+    "fastapi def endpoint anyio threadpool",
+    "starlette current_default_thread_limiter total_tokens",
+    "fastapi sync path operation thread pool",
+    "fastapi configure threadpool size lifespan",
+    "fastapi high concurrency sync route",
+    "starlette anyio to_thread worker limit",
+    "fastapi threadpool tuning production",
+    "fastapi sync handler throughput scaling",
+    "fastapi anyio CapacityLimiter thread tokens",
+    "fastapi sync def endpoint concurrency limit",
+    "fastapi starlette default 40 threads pool",
+    "fastapi scale blocking python endpoints"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Starlette Documentation (Thread Pool)",
+  "reference_url": "https://github.com/Kludex/starlette/blob/main/docs/threadpool.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

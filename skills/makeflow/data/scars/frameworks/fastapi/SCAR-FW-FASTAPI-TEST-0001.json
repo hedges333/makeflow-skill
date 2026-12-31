@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-FW-FASTAPI-TEST-0001",
+  "original_id": null,
+  "title": "Using `TestClient(app)` Without a Context Manager Skipping `lifespan`",
+  "category": "TEST",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "AttributeError",
+    "LifespanSkipped"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing FastAPI unit and integration tests using `fastapi.testclient.TestClient` or `httpx.AsyncClient`",
+  "wound": "Calling `client = TestClient(app)` without `with` never runs `lifespan` startup or shutdown. Tests break with uninitialized `app.state` or leave open clients after completion.",
+  "trap": "Developers instantiate `TestClient(app)` directly at module scope or inside tests without entering a `with` block.",
+  "circuit_breaker": "If a test creates `TestClient(app)` without `with` on an app with `lifespan`, stop and wrap it.",
+  "reflex": "Always enter `with TestClient(app) as client:` inside fixtures. Wrap `httpx.AsyncClient(transport=httpx.ASGITransport(app=app))` with `asgi-lifespan` when testing lifespan.",
+  "socratic_probe": "Does every `TestClient(app)` fixture enter a `with` block to run `lifespan` startup and shutdown? If `lifespan` is skipped, will you halt and wrap the client?",
+  "keywords": [
+    "fastapi TestClient with context manager lifespan",
+    "fastapi pytest fixture TestClient startup shutdown",
+    "fastapi httpx AsyncClient ASGITransport testing",
+    "fastapi async tests lifespan manager",
+    "starlette TestClient lifespan execution",
+    "fastapi testing events fixture teardown",
+    "fastapi integration test client setup",
+    "pytest-asyncio fastapi ASGITransport",
+    "fastapi with TestClient app lifespan fixture",
+    "fastapi pytest async client ASGITransport",
+    "fastapi test startup shutdown lifespan events",
+    "fastapi asgi-lifespan httpx AsyncClient test"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (Testing Events: Lifespan)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/advanced/testing-lifespan.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

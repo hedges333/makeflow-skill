@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-FW-FASTAPI-ARCH-0001",
+  "original_id": null,
+  "title": "Importing a Global `app` Singleton Inside `APIRouter` Modules",
+  "category": "ARCH",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "ImportError",
+    "CircularImport"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Organizing multi-module FastAPI applications with routers, dependencies, and application factories",
+  "wound": "Importing module-level `app = FastAPI()` into route modules creates circular imports and couples every test to one shared global `app` instance.",
+  "trap": "Developers start with `@app.get(...)` in `main.py` and keep importing `app` across feature modules instead of using `APIRouter`.",
+  "circuit_breaker": "If a router or service module imports `app` from `main.py`, stop and switch to `APIRouter` and `create_app()`.",
+  "reflex": "Define isolated `APIRouter` instances per domain module. Wire them inside a `create_app()` factory using `app.include_router()`.",
+  "socratic_probe": "Does any router or service module import a global `app` singleton? If so, will you halt and wire `APIRouter` modules inside a `create_app()` factory?",
+  "keywords": [
+    "fastapi bigger applications apirouter structure",
+    "fastapi create_app factory include_router",
+    "fastapi multi file project layout",
+    "fastapi organize routers dependencies services",
+    "fastapi avoid global app singleton",
+    "fastapi modular router architecture",
+    "fastapi application factory testing",
+    "fastapi include_router prefix tags",
+    "fastapi application factory create_app pattern",
+    "fastapi modular APIRouter domain packages",
+    "fastapi mount routers in main factory",
+    "fastapi decouple routers from app instance"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (Bigger Applications - Multiple Files)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/bigger-applications.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-FW-FASTAPI-PERF-0002",
+  "original_id": null,
+  "title": "Using Starlette `BaseHTTPMiddleware` on Streaming or Context-Sensitive Routes",
+  "category": "PERF",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "StreamingBuffered",
+    "ContextVarReset"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing custom HTTP middleware in FastAPI or Starlette applications",
+  "wound": "`BaseHTTPMiddleware` and `@app.middleware(\"http\")` spawn extra AnyIO task groups and memory streams per request. They buffer streaming responses, add latency, and break `ContextVar` propagation during teardown.",
+  "trap": "Developers use `@app.middleware(\"http\")` for every cross-cutting concern without checking its task-group and streaming overhead.",
+  "circuit_breaker": "If custom middleware wraps streaming routes or `ContextVar` scopes with `BaseHTTPMiddleware`, stop and write pure ASGI middleware.",
+  "reflex": "Implement production middleware as a pure ASGI class using `__init__(app)` and `async def __call__(scope, receive, send)`. Use `Depends` for route-scoped logic.",
+  "socratic_probe": "Does this custom middleware use `BaseHTTPMiddleware` on streaming or `ContextVar` paths? If pure ASGI avoids buffering overhead, will you halt and convert it?",
+  "keywords": [
+    "fastapi custom asgi middleware class",
+    "starlette BaseHTTPMiddleware streaming response",
+    "fastapi app middleware http performance",
+    "starlette pure asgi scope receive send",
+    "fastapi request logging middleware contextvar",
+    "fastapi middleware correlation id propagation",
+    "starlette middleware task group overhead",
+    "fastapi add_middleware pure asgi",
+    "fastapi pure asgi middleware StreamingResponse",
+    "fastapi replace app middleware http decorator",
+    "starlette asgi middleware scope type http",
+    "fastapi low overhead request tracing middleware"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Starlette Documentation (Middleware)",
+  "reference_url": "https://github.com/Kludex/starlette/blob/main/docs/middleware.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

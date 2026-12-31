@@ -189,6 +189,7 @@ _JS_DEPENDENCY_TO_FRAMEWORKS: Mapping[str, Tuple[str, ...]] = MappingProxyType({
 _PYTHON_DEPENDENCY_TO_FRAMEWORK: Mapping[str, str] = MappingProxyType({
     "django": "django",
     "fastapi": "fastapi",
+    "fastapi-slim": "fastapi",
     "flask": "flask",
     "torch": "pytorch",
     "tensorflow": "tensorflow",

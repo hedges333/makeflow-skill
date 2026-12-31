@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-FASTAPI-SYS-0001",
+  "original_id": null,
+  "title": "Running Uvicorn With `--reload` in Production or Combining `--reload` and `--workers`",
+  "category": "SYS",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "UvicornReloadConflict"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing Dockerfiles, systemd units, or deployment commands for Uvicorn or `fastapi run`",
+  "wound": "Uvicorn `--reload` watcher consumes extra CPU and memory, restarts unexpectedly on file writes, and conflicts with `--workers` multi-process scaling.",
+  "trap": "Developers copy local `uvicorn app.main:app --reload` or `fastapi dev` commands directly into production Dockerfiles.",
+  "circuit_breaker": "If a production Dockerfile or service manifest passes `--reload` or `fastapi dev`, stop and switch to production workers.",
+  "reflex": "Run production FastAPI with `fastapi run`, `uvicorn --host 0.0.0.0 --workers <N>`, or Gunicorn `uvicorn_worker.UvicornWorker`. Keep `--reload` out of production.",
+  "socratic_probe": "Does this production startup command omit `--reload` and `fastapi dev`? If development reload flags appear in deployment manifests, will you halt and configure production workers?",
+  "keywords": [
+    "fastapi uvicorn production workers dockerfile",
+    "fastapi run vs fastapi dev deployment",
+    "uvicorn gunicorn UvicornWorker multi process",
+    "uvicorn workers reload mutually exclusive",
+    "fastapi container cmd uvicorn host 0.0.0.0",
+    "fastapi deployment worker process count",
+    "uvicorn production server configuration",
+    "fastapi kubernetes uvicorn workers",
+    "uvicorn production cmd workers no reload",
+    "fastapi run production container entrypoint",
+    "gunicorn uvicorn_worker UvicornWorker deployment",
+    "fastapi docker uvicorn host 0.0.0.0 workers"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Uvicorn Documentation (Deployment)",
+  "reference_url": "https://github.com/Kludex/uvicorn/blob/main/docs/deployment/index.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

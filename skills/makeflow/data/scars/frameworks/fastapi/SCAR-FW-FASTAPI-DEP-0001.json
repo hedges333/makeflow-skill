@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-FW-FASTAPI-DEP-0001",
+  "original_id": null,
+  "title": "Sharing Request-Scoped `yield` Dependency Sessions With `BackgroundTasks`",
+  "category": "DEP",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "ResourceClosedError",
+    "DetachedInstanceError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing database sessions, HTTP clients, or open files from `Depends` into `BackgroundTasks.add_task()`",
+  "wound": "Since FastAPI 0.106.0, `yield` dependency teardown executes before `BackgroundTasks` start. Background jobs handed a request DB session or `UploadFile` hit closed resources immediately.",
+  "trap": "Developers pass `db: AsyncSession = Depends(get_db)` directly into `background_tasks.add_task(send_audit, db, user_id)`.",
+  "circuit_breaker": "If `background_tasks.add_task()` receives a `yield`-managed session or `UploadFile`, stop and pass plain IDs instead.",
+  "reflex": "Pass only immutable IDs or serialized payloads into `BackgroundTasks.add_task()`. Open a fresh database session inside the background task function.",
+  "socratic_probe": "Does any `background_tasks.add_task()` call receive a request-scoped DB session or `UploadFile`? If a `yield` dependency closes first, will you halt and open a fresh session?",
+  "keywords": [
+    "fastapi background tasks database session",
+    "fastapi yield dependency background tasks order",
+    "fastapi add_task pass primitive id",
+    "fastapi background task fresh session factory",
+    "fastapi uploadfile background task closed",
+    "fastapi 0.106 yield cleanup background",
+    "fastapi async session background worker",
+    "fastapi detach orm object background task",
+    "fastapi background task independent db session",
+    "fastapi pass id to background_tasks add_task",
+    "fastapi yield dependency closes before background",
+    "fastapi post response background db query"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (Dependencies with yield and Background Tasks)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/dependencies/dependencies-with-yield.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1,
+  "applies_versions": ">=0.106.0"
+}

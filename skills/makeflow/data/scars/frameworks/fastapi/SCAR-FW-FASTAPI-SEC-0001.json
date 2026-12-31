@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-FASTAPI-SEC-0001",
+  "original_id": null,
+  "title": "Combining Wildcard `allow_origins=[\"*\"]` With `allow_credentials=True` in `CORSMiddleware`",
+  "category": "SEC",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "CORSWildcardCredentials"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring Starlette or FastAPI `CORSMiddleware` for browser-facing APIs",
+  "wound": "Setting `allow_origins=[\"*\"]` alongside `allow_credentials=True` violates browser Fetch rules or reflects arbitrary origins under `allow_origin_regex`, exposing authenticated cookies and bearer responses cross-site.",
+  "trap": "Developers enable `allow_origins=[\"*\"]` and `allow_credentials=True` together to clear local browser CORS prompts quickly.",
+  "circuit_breaker": "If `CORSMiddleware` sets `allow_credentials=True` with wildcard origins, stop and specify an explicit origin allowlist.",
+  "reflex": "Pass explicit static origin URLs to `allow_origins` whenever `allow_credentials=True` is enabled. Anchor `allow_origin_regex` tightly to trusted domains.",
+  "socratic_probe": "Does `CORSMiddleware` combine `allow_credentials=True` with wildcard `allow_origins=[\"*\"]` requiring an immediate halt? Are allowed browser origins pinned to an explicit static allowlist?",
+  "keywords": [
+    "fastapi CORSMiddleware allow_origins allow_credentials",
+    "fastapi cors configuration browser cookies",
+    "starlette CORSMiddleware static origin allowlist",
+    "fastapi add_middleware cors security",
+    "fastapi cross origin frontend backend setup",
+    "fastapi allow_origin_regex trusted domain",
+    "fastapi cors preflight credentials headers",
+    "fastapi configure cors production origins",
+    "fastapi explicit allow_origins list credentials",
+    "fastapi CORSMiddleware production origin allowlist",
+    "fastapi browser credentials cors allow_origins",
+    "starlette CORSMiddleware origin configuration"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (CORS - Cross-Origin Resource Sharing)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/cors.md",
+  "lifecycle": "automated",
+  "enforced_by": "semgrep:skills/makeflow/data/rules/frameworks/fastapi/SCAR-FW-FASTAPI-SEC-0001.yaml",
+  "active": 1,
+  "vetted": 1
+}

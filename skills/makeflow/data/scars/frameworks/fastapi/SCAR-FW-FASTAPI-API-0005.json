@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-FASTAPI-API-0005",
+  "original_id": null,
+  "title": "Mixing JSON `Body` Models With `Form` or `File` Parameters in One Endpoint",
+  "category": "API",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "HTTP_422_UNPROCESSABLE_ENTITY"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing FastAPI endpoints that accept file uploads alongside structured metadata",
+  "wound": "HTTP allows only one request `Content-Type`, either `application/json` or `multipart/form-data`. Declaring both a Pydantic JSON body and `UploadFile` forces clients into incompatible multipart parsing.",
+  "trap": "Developers add `file: UploadFile` to an endpoint that already accepts `payload: ItemCreate` as a JSON body model.",
+  "circuit_breaker": "If one FastAPI route combines `UploadFile` or `Form` with a raw JSON `Body` model, stop and redesign the contract.",
+  "reflex": "Accept metadata as explicit `Form()` fields or a `Json[Model]` form field alongside `UploadFile`. Otherwise split metadata and upload endpoints.",
+  "socratic_probe": "Does this upload endpoint mix a raw JSON `Body` model with `UploadFile` or `Form`? If both appear together, will you halt and use `Form` fields or separate routes?",
+  "keywords": [
+    "fastapi uploadfile with pydantic metadata",
+    "fastapi multipart form data json payload",
+    "fastapi form fields alongside file upload",
+    "fastapi pydantic Json form field upload",
+    "fastapi request files content type",
+    "fastapi file upload endpoint schema",
+    "fastapi combine form and file parameters",
+    "fastapi multipart request body design",
+    "fastapi multipart upload metadata Form field",
+    "fastapi Json pydantic model Form parameter",
+    "fastapi split file upload metadata endpoints",
+    "fastapi UploadFile Form content type multipart"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (Request Forms and Files)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/request-files.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-FW-FASTAPI-AUTH-0002",
+  "original_id": null,
+  "title": "Declaring `SecurityScopes` Without Enforcing Required Scopes Against Token Claims",
+  "category": "AUTH",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "HTTP_403_FORBIDDEN",
+    "InsufficientScope"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Applying OAuth2 scopes with `Security(get_current_user, scopes=[...])` in FastAPI routes",
+  "wound": "FastAPI collects `Security(scopes=...)` into `SecurityScopes` automatically but does not enforce authorization itself. Omitting the scope loop allows any authenticated user into privileged routes.",
+  "trap": "Developers add `scopes=[\"admin:write\"]` to `Security(...)` assuming FastAPI rejects missing scopes automatically.",
+  "circuit_breaker": "If a route uses `Security(scopes=...)` without checking `security_scopes.scopes` inside the dependency, stop and add scope verification.",
+  "reflex": "Iterate over `security_scopes.scopes` inside the auth dependency and verify each scope against token claims. Raise HTTP 401 or 403 otherwise.",
+  "socratic_probe": "Does the auth dependency check every entry in `security_scopes.scopes` against verified token claims? If scope verification is missing, will you halt and enforce it?",
+  "keywords": [
+    "fastapi Security SecurityScopes oauth2 scopes",
+    "fastapi role scope authorization dependency",
+    "fastapi enforce oauth2 permissions route",
+    "fastapi security scopes dependency check",
+    "fastapi rbac scope verification token",
+    "fastapi fine grained authorization security",
+    "fastapi oauth2 scopes 403 forbidden",
+    "fastapi security vs depends scopes",
+    "fastapi SecurityScopes verify required scopes",
+    "fastapi Security dependency oauth2 scopes check",
+    "fastapi token scope authorization loop",
+    "fastapi route permission scopes enforcement"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (OAuth2 Scopes)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/advanced/security/oauth2-scopes.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

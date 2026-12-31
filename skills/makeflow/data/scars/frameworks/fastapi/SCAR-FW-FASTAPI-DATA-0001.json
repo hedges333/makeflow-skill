@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-FW-FASTAPI-DATA-0001",
+  "original_id": null,
+  "title": "Serializing Async ORM Objects With Unloaded Lazy Relationships via `from_attributes=True`",
+  "category": "DATA",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "MissingGreenlet",
+    "DetachedInstanceError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Returning SQLAlchemy async ORM entities validated by Pydantic v2 `ConfigDict(from_attributes=True)`",
+  "wound": "Pydantic v2 attribute access on an async SQLAlchemy entity triggers implicit synchronous I/O for unloaded lazy relationships. That raises `MissingGreenlet` or runs hidden N+1 queries.",
+  "trap": "Developers add nested relationship fields to a response model with `from_attributes=True` without eager-loading them in the repository query.",
+  "circuit_breaker": "If an async FastAPI route serializes an ORM entity with unloaded lazy relationships, stop and eager-load them explicitly.",
+  "reflex": "Eager-load every serialized relationship with `selectinload()` or `joinedload()`. Otherwise map explicit repository DTOs before returning to FastAPI.",
+  "socratic_probe": "Are every nested attribute and relationship on this response model eager-loaded before Pydantic serialization? If lazy ORM attributes remain unloaded, will you halt and add explicit eager loading?",
+  "keywords": [
+    "fastapi sqlalchemy async from_attributes serialization",
+    "fastapi pydantic response model nested relationship",
+    "fastapi selectinload joinedload response schema",
+    "fastapi sqlalchemy MissingGreenlet response serialization",
+    "fastapi orm dto mapping async session",
+    "fastapi prevent n plus 1 serialization",
+    "pydantic from_attributes sqlalchemy async",
+    "fastapi eager load orm response",
+    "fastapi sqlalchemy async selectinload response",
+    "fastapi eager load relationships pydantic serialization",
+    "fastapi async orm response_model from_attributes",
+    "fastapi map repository dto pydantic schema"
+  ],
+  "license": "MIT",
+  "reference_source": "Pydantic v2 Documentation (Arbitrary Class Instances / from_attributes)",
+  "reference_url": "https://github.com/pydantic/pydantic/blob/main/docs/concepts/models.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

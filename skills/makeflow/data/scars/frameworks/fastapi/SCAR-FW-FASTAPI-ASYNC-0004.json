@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-FW-FASTAPI-ASYNC-0004",
+  "original_id": null,
+  "title": "Unsynchronized Shared In-Memory State Across Coroutines and Uvicorn Workers",
+  "category": "ASYNC",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "RaceCondition",
+    "StaleWorkerState"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Caching tokens, rate limits, or mutable dictionaries on module globals or `app.state` in FastAPI services",
+  "wound": "Storing rate limits, sessions, or mutable caches in module globals races across `await` yields and splits state across separate Uvicorn worker processes.",
+  "trap": "Developers test with one local Uvicorn worker and assume in-memory dicts stay consistent across production workers and concurrent coroutines.",
+  "circuit_breaker": "If a FastAPI service stores shared user sessions, locks, or rate limits in process RAM, halt and externalize state.",
+  "reflex": "Store cross-worker mutable state in Redis or a database. Guard per-process async resources with `asyncio.Lock`.",
+  "socratic_probe": "Does any mutable global or `app.state` cache need consistency across Uvicorn workers? If shared state lives in process RAM, will you halt and externalize it?",
+  "keywords": [
+    "fastapi multi worker shared state",
+    "fastapi uvicorn workers in memory cache",
+    "fastapi app state asyncio lock",
+    "fastapi distributed rate limit redis",
+    "fastapi session storage multi process",
+    "fastapi token refresh lock coroutine",
+    "fastapi worker process memory isolation",
+    "fastapi shared cache deployment",
+    "fastapi gunicorn uvicorn multi process state",
+    "fastapi externalize cache redis memcached",
+    "fastapi shared mutable dict coroutine lock",
+    "fastapi horizontal scaling stateless workers"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (Server Workers)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/deployment/server-workers.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

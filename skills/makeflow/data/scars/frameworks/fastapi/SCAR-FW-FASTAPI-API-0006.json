@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-FASTAPI-API-0006",
+  "original_id": null,
+  "title": "Returning Direct `JSONResponse` Objects Bypassing `response_model` Filtering",
+  "category": "API",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "ResponseModelBypassed"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Customizing HTTP status codes or headers while returning structured payloads from FastAPI routes",
+  "wound": "Returning `JSONResponse(content=data)` directly skips FastAPI `response_model` validation, field filtering, and `jsonable_encoder` conversion. Unfiltered internal keys flow straight to clients.",
+  "trap": "Developers wrap a return dict in `JSONResponse(content=..., status_code=201)` to set headers or status codes without noticing that `response_model` stops running.",
+  "circuit_breaker": "If a FastAPI route returns `JSONResponse` directly with unvalidated domain objects, stop and inject `Response` instead.",
+  "reflex": "Return Pydantic model instances matching `response_model`. Inject `response: Response` to set custom headers or dynamic status codes.",
+  "socratic_probe": "Does this route return `JSONResponse` directly and bypass `response_model` filtering? If custom headers or status codes are needed, will you halt and inject `Response` instead?",
+  "keywords": [
+    "fastapi custom response headers status code",
+    "fastapi inject Response parameter route",
+    "fastapi JSONResponse response_model validation",
+    "fastapi return pydantic model custom header",
+    "fastapi dynamic status code response_model",
+    "fastapi response directly serialization",
+    "fastapi set cookie response_model filter",
+    "fastapi jsonable_encoder response",
+    "fastapi set response headers via Response",
+    "fastapi preserve response_model filtering headers",
+    "fastapi dynamic response status_code injection",
+    "fastapi avoid direct JSONResponse schema bypass"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (Return a Response Directly)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/advanced/response-directly.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

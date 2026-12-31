@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-FW-FASTAPI-SEC-0002",
+  "original_id": null,
+  "title": "Unbounded `await file.read()` Loading Entire `UploadFile` Payloads Into Memory",
+  "category": "SEC",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "MemoryError",
+    "HTTP_413_REQUEST_ENTITY_TOO_LARGE"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Accepting `UploadFile` multipart uploads in FastAPI endpoints",
+  "wound": "Calling `await file.read()` without chunked byte caps loads arbitrarily large uploads into worker RAM and triggers out-of-memory kills across concurrent requests.",
+  "trap": "Developers call `data = await file.read()` directly and trust client `Content-Length` headers or skip size enforcement entirely.",
+  "circuit_breaker": "If an upload handler calls unbounded `await file.read()` without a byte cap, stop and stream fixed chunks.",
+  "reflex": "Read `UploadFile` in fixed chunks like `await file.read(65536)` and track cumulative bytes. Reject oversize payloads with HTTP 413 and close the file.",
+  "socratic_probe": "Does this upload endpoint stream fixed-size chunks with a cumulative byte cap and HTTP 413 rejection? If `await file.read()` runs unbounded, will you halt and bound reads?",
+  "keywords": [
+    "fastapi UploadFile chunked read streaming",
+    "fastapi file upload size limit 413",
+    "fastapi SpooledTemporaryFile memory bound",
+    "fastapi multipart upload max bytes",
+    "fastapi async read upload chunks",
+    "fastapi validate uploaded file size",
+    "fastapi stream file upload to storage",
+    "fastapi request files UploadFile close",
+    "fastapi chunked UploadFile read byte cap",
+    "fastapi enforce max upload size 413",
+    "fastapi bounded multipart file upload streaming",
+    "fastapi async file upload memory limit"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (Request Files - UploadFile)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/request-files.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

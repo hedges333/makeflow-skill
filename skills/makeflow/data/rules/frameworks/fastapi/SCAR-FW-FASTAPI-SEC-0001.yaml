@@ -1,0 +1,20 @@
+rules:
+  - id: SCAR-FW-FASTAPI-SEC-0001
+    languages: [python]
+    severity: ERROR
+    message: "SCAR-FW-FASTAPI-SEC-0001: Avoid combining CORSMiddleware wildcard allow_origins=['*'] with allow_credentials=True. Specify an explicit static origin allowlist."
+    pattern-either:
+      - pattern: $APP.add_middleware(CORSMiddleware, ..., allow_credentials=True, ..., allow_origins=[..., "*", ...], ...)
+      - pattern: $APP.add_middleware(CORSMiddleware, ..., allow_origins=[..., "*", ...], ..., allow_credentials=True, ...)
+      - pattern: $APP.add_middleware(CORSMiddleware, ..., allow_credentials=True, ..., allow_origins=(..., "*", ...), ...)
+      - pattern: $APP.add_middleware(CORSMiddleware, ..., allow_origins=(..., "*", ...), ..., allow_credentials=True, ...)
+      - pattern: Middleware(CORSMiddleware, ..., allow_credentials=True, ..., allow_origins=[..., "*", ...], ...)
+      - pattern: Middleware(CORSMiddleware, ..., allow_origins=[..., "*", ...], ..., allow_credentials=True, ...)
+      - pattern: Middleware(CORSMiddleware, ..., allow_credentials=True, ..., allow_origins=(..., "*", ...), ...)
+      - pattern: Middleware(CORSMiddleware, ..., allow_origins=(..., "*", ...), ..., allow_credentials=True, ...)
+    metadata:
+      scar_id: SCAR-FW-FASTAPI-SEC-0001
+      license: MIT
+      author: makeflow
+      category: SEC
+      framework: fastapi

@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-FW-FASTAPI-API-0003",
+  "original_id": null,
+  "title": "Returning a Response Body on `204 No Content` Endpoints",
+  "category": "API",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "RuntimeError",
+    "ContentLengthMismatch"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing `DELETE` or `PUT` endpoints with `status_code=204` in FastAPI",
+  "wound": "Returning a dict, string, or serialized `null` JSON body from a `status_code=204` route violates HTTP semantics and triggers ASGI server runtime rejections.",
+  "trap": "Developers set `status_code=204` on a route while leaving a JSON return value or `response_model` attached.",
+  "circuit_breaker": "If a `status_code=204` FastAPI route declares a `response_model` or returns JSON content, stop and return an empty `Response`.",
+  "reflex": "Set `status_code=status.HTTP_204_NO_CONTENT` with `response_class=Response`. Return `None` or `Response(status_code=status.HTTP_204_NO_CONTENT)`.",
+  "socratic_probe": "Does this `204 No Content` endpoint omit `response_model` and return an empty `Response`? If a `204` route returns JSON content, will you halt and remove the body?",
+  "keywords": [
+    "fastapi status code 204 no content",
+    "fastapi delete endpoint empty response",
+    "fastapi response_class Response 204",
+    "fastapi http 204 return none",
+    "starlette 204 response no body",
+    "fastapi delete route status 204",
+    "fastapi custom response class empty",
+    "fastapi no content endpoint signature",
+    "fastapi HTTP_204_NO_CONTENT Response return",
+    "fastapi delete route without response body",
+    "fastapi 204 endpoint response_class Response",
+    "fastapi empty http 204 status handler"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (Custom Response)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/advanced/custom-response.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -51,6 +51,7 @@ Individual framework guides register in `FRAMEWORK_GUIDE_BY_KEY` (`lib/reference
 
 | Framework / Library | Key | Parent Languages | Detection Markers | Guide |
 | :--- | :--- | :--- | :--- | :--- |
+| FastAPI | `fastapi` | `python` | `pyproject.toml`, `requirements*.txt` (`fastapi`, `fastapi-slim`) | [fastapi.md](../skills/makeflow/references/frameworks/fastapi.md) |
 | Next.js | `nextjs` | `javascript`, `typescript` | `package.json` (`next`), `next.config.*` | [nextjs.md](../skills/makeflow/references/frameworks/nextjs.md) |
 | Node.js | `nodejs` | `javascript`, `typescript` | `package.json` (`engines.node`, `express`, `fastify`, `koa`, `hono`, `@nestjs/core`, `@types/node`), `.nvmrc` | [nodejs.md](../skills/makeflow/references/frameworks/nodejs.md) |
 | React | `react` | `javascript`, `typescript` | `package.json` (`react`, `react-dom`) | [react.md](../skills/makeflow/references/frameworks/react.md) |

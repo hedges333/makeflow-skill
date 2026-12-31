@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-FASTAPI-SEC-0003",
+  "original_id": null,
+  "title": "Trusting Forwarded Proxy Headers Without Constraining Uvicorn `--forwarded-allow-ips`",
+  "category": "SEC",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "SpoofedForwardedHeader"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Deploying FastAPI with Uvicorn behind Nginx, Envoy, Traefik, or cloud load balancers",
+  "wound": "Setting `--forwarded-allow-ips=\"*\"` on internet-reachable Uvicorn workers lets external callers spoof `X-Forwarded-For` and `X-Forwarded-Proto`, bypassing IP rate limits and forging redirect URLs.",
+  "trap": "Developers pass `--proxy-headers --forwarded-allow-ips=\"*\"` in Dockerfiles even when containers accept untrusted network traffic.",
+  "circuit_breaker": "If Uvicorn enables `--forwarded-allow-ips=\"*\"` on a publicly reachable interface, stop and pin exact proxy IPs.",
+  "reflex": "Pin `--forwarded-allow-ips` to exact reverse-proxy IP addresses or internal CIDRs. Mount `TrustedHostMiddleware` with explicit `allowed_hosts`.",
+  "socratic_probe": "Does Uvicorn restrict `--forwarded-allow-ips` strictly to your trusted reverse proxy addresses? If wildcard proxy trust is configured, will you halt and pin proxy CIDRs?",
+  "keywords": [
+    "fastapi uvicorn proxy-headers forwarded-allow-ips",
+    "fastapi behind nginx traefik load balancer",
+    "starlette TrustedHostMiddleware allowed_hosts",
+    "fastapi client ip x-forwarded-for proxy",
+    "uvicorn dockerfile proxy headers production",
+    "fastapi https redirect x-forwarded-proto",
+    "uvicorn trusted proxy cidr configuration",
+    "fastapi reverse proxy host validation",
+    "uvicorn forwarded-allow-ips trusted proxy list",
+    "fastapi proxy headers nginx envoy traefik",
+    "fastapi TrustedHostMiddleware production hosts",
+    "uvicorn configure proxy headers client ip"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Uvicorn Documentation (Settings and Proxy Headers)",
+  "reference_url": "https://github.com/Kludex/uvicorn/blob/main/docs/settings.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-FW-FASTAPI-SCHEMA-0002",
+  "original_id": null,
+  "title": "Omitting Explicit `response_model` Exposing Internal ORM Fields and Secrets",
+  "category": "SCHEMA",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "diagnostic_codes": [
+    "SensitiveDataExposure"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Returning database records, user objects, or dicts from FastAPI path operations",
+  "wound": "Returning ORM models or raw dictionaries without a dedicated response schema serializes password hashes, internal flags, and audit fields directly into public JSON responses.",
+  "trap": "Developers return the database model directly or reuse one shared `User` model for both database storage and API output.",
+  "circuit_breaker": "If an endpoint returns an ORM entity or untyped dict without an explicit response schema, stop and add `response_model`.",
+  "reflex": "Declare a dedicated output Pydantic model via return type annotation or `response_model=` on every route. FastAPI then strips undeclared fields automatically.",
+  "socratic_probe": "Does this endpoint declare a dedicated output schema that excludes secrets and internal ORM fields? If a route returns raw dicts or ORM rows, will you halt and add `response_model`?",
+  "keywords": [
+    "fastapi response_model output schema filtering",
+    "fastapi separate request and response schemas",
+    "fastapi return type annotation pydantic model",
+    "fastapi prevent password hash response exposure",
+    "fastapi orm entity to response dto",
+    "fastapi public api response model",
+    "fastapi exclude internal fields serialization",
+    "fastapi user output schema",
+    "fastapi explicit response_model pydantic output",
+    "fastapi filter orm attributes response schema",
+    "fastapi user public response model dto",
+    "fastapi hide internal columns response_model"
+  ],
+  "license": "MIT",
+  "reference_source": "FastAPI Documentation (Response Model - Return Type)",
+  "reference_url": "https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/response-model.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
