@@ -1,11 +1,13 @@
 ---
 description: Runs Red-Green-Refactor test-driven development and targeted test loops in subproject directories.
 mode: subagent
-tools:
-  read: true
-  write: true
-  edit: true
-  bash: true
+permissions:
+  - action: edit
+    resource: "*"
+    effect: allow
+  - action: shell
+    resource: "*"
+    effect: allow
 ---
 
 # TDD Implementation Worker

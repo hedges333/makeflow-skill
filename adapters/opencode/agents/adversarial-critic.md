@@ -1,10 +1,13 @@
 ---
 description: Runs Six-Pillar code reviews on Git diffs before commit.
 mode: subagent
-tools:
-  write: false
-  edit: false
-  bash: true
+permissions:
+  - action: edit
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "*"
+    effect: allow
 ---
 
 # Adversarial Code Reviewer

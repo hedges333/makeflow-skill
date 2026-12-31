@@ -29,6 +29,7 @@ PROJECT_MCP_CONFIG_FILENAMES: FrozenSet[str] = frozenset({
     "mcp.json",
     "mcp_config.json",
     "opencode.json",
+    "opencode.jsonc",
 })
 
 PROJECT_MCP_CONFIG_NESTED_SUFFIXES: Tuple[str, ...] = (
@@ -36,6 +37,8 @@ PROJECT_MCP_CONFIG_NESTED_SUFFIXES: Tuple[str, ...] = (
     ".vscode/mcp.json",
     ".gemini/settings.json",
     ".claude/settings.json",
+    ".opencode/opencode.json",
+    ".opencode/opencode.jsonc",
     ".grok/config.toml",
 )
 
@@ -48,6 +51,9 @@ PROJECT_ROOT_MCP_CONFIG_CANDIDATES: Tuple[str, ...] = (
     ".gemini/settings.json",
     ".claude/settings.json",
     "opencode.json",
+    "opencode.jsonc",
+    ".opencode/opencode.json",
+    ".opencode/opencode.jsonc",
     ".grok/config.toml",
 )
 
@@ -523,15 +529,103 @@ def is_project_mcp_config_path(rel_path: str) -> bool:
   return False
 
 
+_OPENCODE_RESERVED_MCP_KEYS: FrozenSet[str] = frozenset({
+    "servers",
+    "timeout",
+})
+
+
+def _strip_jsonc(text: str) -> str:
+  """Strips // comments, /* */ comments, and trailing commas outside JSON strings."""
+  no_comments: List[str] = []
+  n = len(text)
+  i = 0
+  in_string = False
+  while i < n:
+    ch = text[i]
+    if in_string:
+      no_comments.append(ch)
+      if ch == "\\" and i + 1 < n:
+        no_comments.append(text[i + 1])
+        i += 2
+        continue
+      if ch == '"':
+        in_string = False
+      i += 1
+      continue
+    if ch == '"':
+      in_string = True
+      no_comments.append(ch)
+      i += 1
+      continue
+    if ch == "/" and i + 1 < n and text[i + 1] == "/":
+      i += 2
+      while i < n and text[i] != "\n":
+        i += 1
+      continue
+    if ch == "/" and i + 1 < n and text[i + 1] == "*":
+      i += 2
+      while i + 1 < n and not (text[i] == "*" and text[i + 1] == "/"):
+        i += 1
+      i = i + 2 if i + 1 < n else n
+      no_comments.append(" ")
+      continue
+    no_comments.append(ch)
+    i += 1
+
+  cleaned = "".join(no_comments)
+  out: List[str] = []
+  m = len(cleaned)
+  j = 0
+  in_string = False
+  while j < m:
+    ch = cleaned[j]
+    if in_string:
+      out.append(ch)
+      if ch == "\\" and j + 1 < m:
+        out.append(cleaned[j + 1])
+        j += 2
+        continue
+      if ch == '"':
+        in_string = False
+      j += 1
+      continue
+    if ch == '"':
+      in_string = True
+      out.append(ch)
+      j += 1
+      continue
+    if ch == ",":
+      k = j + 1
+      while k < m and cleaned[k] in " \t\r\n":
+        k += 1
+      if k < m and cleaned[k] in "}]":
+        j += 1
+        continue
+    out.append(ch)
+    j += 1
+  return "".join(out)
+
+
 def _select_json_servers_mapping(
     rel_or_path: str, data: Mapping[str, Any]
 ) -> Optional[Mapping[str, Any]]:
-  """Extracts the server mapping dictionary for a JSON MCP config file."""
+  """Extracts the server mapping dictionary for a JSON or JSONC MCP config file."""
   norm = rel_or_path.replace("\\", "/").lower()
   basename = os.path.basename(norm)
-  if basename == "opencode.json":
+  if basename in ("opencode.json", "opencode.jsonc"):
     section = data.get("mcp")
-    return section if isinstance(section, dict) else None
+    if not isinstance(section, dict):
+      return None
+    servers = section.get("servers")
+    if isinstance(servers, dict):
+      return servers
+    legacy = {
+        k: v
+        for k, v in section.items()
+        if k not in _OPENCODE_RESERVED_MCP_KEYS and isinstance(v, dict)
+    }
+    return legacy or None
   if norm.endswith(".vscode/mcp.json"):
     section = data.get("servers")
     if isinstance(section, dict):
@@ -545,7 +639,7 @@ def _select_json_servers_mapping(
 def _parse_mcp_config_text(
     rel_or_path: str, text: str
 ) -> List[Tuple[str, Optional[str]]]:
-  """Parses JSON or TOML MCP config text into ``(canonical_id, application)`` pairs."""
+  """Parses JSON, JSONC, or TOML MCP config text into ``(canonical_id, application)`` pairs."""
   norm = rel_or_path.replace("\\", "/").lower()
   servers_map: Optional[Mapping[str, Any]] = None
 
@@ -561,8 +655,9 @@ def _parse_mcp_config_text(
       if isinstance(raw_section, dict):
         servers_map = raw_section
   else:
+    json_text = _strip_jsonc(text) if norm.endswith(".jsonc") else text
     try:
-      data = json.loads(text)
+      data = json.loads(json_text)
     except (json.JSONDecodeError, ValueError):
       return []
     if isinstance(data, dict):

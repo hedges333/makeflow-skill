@@ -564,11 +564,17 @@ def check_archaeology_file_tree_dispatch_contract(
     errs.append(f"{aw_rel} must forbid blind path probing")
 
   # 1b. adapters/opencode/agents/archaeology-worker.md: read-only, on-demand workflow_repo_tree
+  from tests.cross_agent_helpers import parse_opencode_permissions_frontmatter
+
   oc_aw_rel = "adapters/opencode/agents/archaeology-worker.md"
   oc_aw_text = files_map[oc_aw_rel]
-  for ro_tok in ("write: false", "edit: false", "bash: false"):
-    if ro_tok not in oc_aw_text:
-      errs.append(f"{oc_aw_rel} must keep '{ro_tok}'")
+  oc_aw_fm = oc_aw_text.split("---", 2)[1] if oc_aw_text.startswith("---\n") else oc_aw_text
+  oc_aw_rules = parse_opencode_permissions_frontmatter(oc_aw_text)
+  for expected_rule in (("edit", "*", "deny"), ("shell", "*", "deny")):
+    if expected_rule not in oc_aw_rules:
+      errs.append(f"{oc_aw_rel} must declare V2 read-only rule {expected_rule}")
+  if "tools:" in oc_aw_fm:
+    errs.append(f"{oc_aw_rel} must not use legacy V1 'tools:' frontmatter")
   for tok in (
       "workflow_repo_tree",
       "countOnly",
@@ -823,8 +829,15 @@ class TestSubagentContracts(unittest.TestCase):
     self.assertIn("03_tdd_and_code_quality.md", aw)
     self.assertIn("04_six_pillars_adversarial_review.md", aw)
 
+    from tests.cross_agent_helpers import parse_opencode_permissions_frontmatter
+
     oc_aw = _read_rel("adapters/opencode/agents/archaeology-worker.md")
-    for tok in ("write: false", "edit: false", "bash: false", "workflow_repo_grep", "400"):
+    oc_aw_fm = oc_aw.split("---", 2)[1]
+    oc_aw_rules = parse_opencode_permissions_frontmatter(oc_aw)
+    self.assertIn(("edit", "*", "deny"), oc_aw_rules)
+    self.assertIn(("shell", "*", "deny"), oc_aw_rules)
+    self.assertNotIn("tools:", oc_aw_fm)
+    for tok in ("workflow_repo_grep", "400"):
       self.assertIn(tok, oc_aw, f"adapters/opencode/agents/archaeology-worker.md missing '{tok}'")
 
     r02 = _read_rel("skills/makeflow/references/02_archaeology_and_planning.md")

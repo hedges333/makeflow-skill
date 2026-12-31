@@ -64,6 +64,7 @@ _OPENCODE_INSPECTION_TOOLS = frozenset({
     "AskUserQuestion",
     "bash",
     "Bash",
+    "shell",
     "run_terminal_cmd",
 })
 _ALL_SUPERVISOR_INSPECTION_TOOLS = (
@@ -4409,12 +4410,12 @@ def is_human_user_input_step(step):
 def _maybe_record_phase_dispatch(
     tool_name, args, state_dir, caller_cid, transcript_path
 ):
-  """Records active_subagent.json when invoke_subagent or OpenCode/Grok task starts a phase worker."""
+  """Records active_subagent.json when invoke_subagent or OpenCode/Grok task/subagent starts a phase worker."""
   if tool_name == "invoke_subagent":
     worker_type = str(
         _unwrap_json_val(args.get("TypeName") or args.get("typeName") or "")
     ).strip()
-  elif tool_name in ("task", "Task"):
+  elif tool_name in ("task", "Task", "subagent"):
     worker_type = str(
         _unwrap_json_val(
             args.get("subagent_type")

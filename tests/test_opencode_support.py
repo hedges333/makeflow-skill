@@ -282,6 +282,78 @@ class TestOpenCodeGuardToolParity(unittest.TestCase):
       )
       self.assertTrue(released, rel_reason)
 
+  def test_subagent_airlock_tracks_opencode_v2_subagent_and_blocks_shell(
+      self,
+  ) -> None:
+    """OpenCode v2 subagent tool locks concurrent supervisor shell calls until wakeup (GH-921)."""
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = self._init_active_state(ws_dir, "T40", "adversarial-review")
+      transcript_path = os.path.join(ws_dir, "session.jsonl")
+      with open(transcript_path, "w", encoding="utf-8") as handle:
+        handle.write(
+            json.dumps({
+                "step_index": 0,
+                "type": "USER_INPUT",
+                "source": "USER_EXPLICIT",
+                "content": "Review diff",
+            })
+            + "\n"
+        )
+
+      ok, reason = evaluate_subagent_airlock(
+          {
+              "conversationId": "oc-v2-session-1",
+              "transcriptPath": transcript_path,
+              "toolCall": {
+                  "name": "subagent",
+                  "args": {
+                      "agent": "adversarial-critic",
+                      "prompt": "Audit diff",
+                      "description": "Six-pillar review",
+                  },
+              },
+          },
+          state_dir,
+      )
+      self.assertTrue(ok, reason)
+
+      blocked, block_reason = evaluate_subagent_airlock(
+          {
+              "conversationId": "oc-v2-session-1",
+              "transcriptPath": transcript_path,
+              "toolCall": {
+                  "name": "shell",
+                  "args": {"command": "git status"},
+              },
+          },
+          state_dir,
+      )
+      self.assertFalse(blocked)
+      self.assertIn("SCAR-PROC-0095", block_reason)
+
+      with open(transcript_path, "a", encoding="utf-8") as handle:
+        handle.write(
+            json.dumps({
+                "step_index": 1,
+                "type": "SYSTEM_MESSAGE",
+                "content": "Subagent adversarial-critic completed.",
+            })
+            + "\n"
+        )
+
+      released, rel_reason = evaluate_subagent_airlock(
+          {
+              "conversationId": "oc-v2-session-1",
+              "transcriptPath": transcript_path,
+              "toolCall": {
+                  "name": "shell",
+                  "args": {"command": "git status"},
+              },
+          },
+          state_dir,
+      )
+      self.assertTrue(released, rel_reason)
+
   def test_read_only_flag_prevents_gate_and_subagent_state_mutation(self) -> None:
     """evaluate_tool_call with readOnly=True evaluates rules without writing gate_entry.json or active_subagent.json (BLOCKER-2)."""
     with tempfile.TemporaryDirectory() as ws_dir:
@@ -414,7 +486,7 @@ class TestOpenCodeEsmPluginBridge(unittest.TestCase):
   def test_plugin_blocks_destructive_git_prod_db_and_enforces_pause_gate_turn_boundary(
       self,
   ) -> None:
-    """OpenCode plugin denies destructive Git, prod DB, and same-turn T20->T30, then allows after chat.message."""
+    """OpenCode v2 plugin denies destructive Git, prod DB, and same-turn T20->T30, then allows after prompt admission (GH-921)."""
     self.assertTrue(
         os.path.isfile(self.PLUGIN_PATH),
         f"Missing OpenCode plugin file: {self.PLUGIN_PATH}",
@@ -447,96 +519,418 @@ class TestOpenCodeEsmPluginBridge(unittest.TestCase):
 import assert from "node:assert/strict";
 import {{ pathToFileURL }} from "node:url";
 
+function createMockV2Context(wsDir) {{
+  const hooks = {{
+    tool: new Map(),
+    session: new Map(),
+    permission: new Map(),
+  }};
+  const queue = [];
+  let waitingResolve = null;
+  let subscribedTypes = null;
+  let aborted = false;
+
+  async function pushEvent(ev) {{
+    if (aborted) return;
+    queue.push(ev);
+    if (waitingResolve) {{
+      const resolve = waitingResolve;
+      waitingResolve = null;
+      resolve();
+    }}
+    await new Promise((r) => setImmediate(r));
+  }}
+
+  const ctx = {{
+    location: {{
+      directory: wsDir,
+      project: {{ id: "proj-test", directory: wsDir, canonical: wsDir }},
+    }},
+    worktree: {{ list: async () => [] }},
+    tool: {{
+      async hook(name, cb) {{
+        hooks.tool.set(name, cb);
+        return {{ async dispose() {{ hooks.tool.delete(name); }} }};
+      }},
+    }},
+    session: {{
+      async hook(name, cb) {{
+        hooks.session.set(name, cb);
+        return {{ async dispose() {{ hooks.session.delete(name); }} }};
+      }},
+    }},
+    permission: {{
+      async hook(name, cb) {{
+        hooks.permission.set(name, cb);
+        return {{ async dispose() {{ hooks.permission.delete(name); }} }};
+      }},
+    }},
+    event: {{
+      subscribe(opts = {{}}) {{
+        subscribedTypes = opts.types || null;
+        const signal = opts.signal;
+        if (signal) {{
+          signal.addEventListener("abort", () => {{
+            aborted = true;
+            if (waitingResolve) {{
+              const resolve = waitingResolve;
+              waitingResolve = null;
+              resolve();
+            }}
+          }}, {{ once: true }});
+        }}
+        return {{
+          [Symbol.asyncIterator]() {{
+            return {{
+              async next() {{
+                while (queue.length === 0) {{
+                  if (aborted) return {{ value: undefined, done: true }};
+                  await new Promise((resolve) => {{ waitingResolve = resolve; }});
+                }}
+                return {{ value: queue.shift(), done: false }};
+              }},
+            }};
+          }},
+        }};
+      }},
+    }},
+  }};
+  return {{ ctx, hooks, pushEvent, isAborted: () => aborted, getSubscribedTypes: () => subscribedTypes }};
+}}
+
 const mod = await import(pathToFileURL({json.dumps(self.PLUGIN_PATH)}).href);
-const hooks = await mod.MakeflowPlugin({{ directory: {json.dumps(ws_dir)} }});
+assert.equal(typeof mod.default, "object", "OpenCode v2 requires default export object");
+assert.equal(mod.default.id, "makeflow", "OpenCode v2 requires string id");
+assert.equal(typeof mod.default.setup, "function", "OpenCode v2 requires setup(ctx)");
+assert.equal(mod.MakeflowPlugin, mod.default, "named MakeflowPlugin aliases default export");
 
-// 1. Session start system transform injects Makeflow state once
-const sysOut1 = {{ system: [] }};
-await hooks["experimental.chat.system.transform"]({{ sessionID: "sess-1" }}, sysOut1);
-assert.ok(sysOut1.system.some((s) => s.includes("Makefile Workflow")), "expected session_start injection");
-const sysOut2 = {{ system: [] }};
-await hooks["experimental.chat.system.transform"]({{ sessionID: "sess-1" }}, sysOut2);
-assert.equal(sysOut2.system.length, 0, "session_start should inject once per session");
+const mock = createMockV2Context({json.dumps(ws_dir)});
+const cleanup = await mod.default.setup(mock.ctx);
+assert.equal(typeof cleanup, "function", "setup(ctx) should return cleanup callback");
 
-// 2. Destructive Git command is blocked
+const onContext = mock.hooks.session.get("context");
+const onPrompt = mock.hooks.session.get("prompt");
+const onCompaction = mock.hooks.session.get("compaction");
+const onBefore = mock.hooks.tool.get("execute.before");
+const onAfter = mock.hooks.tool.get("execute.after");
+const onPerm = mock.hooks.permission.get("evaluate");
+assert.ok(onContext && onPrompt && onCompaction && onBefore && onAfter && onPerm, "expected all V2 hooks registered");
+
+// 1. Session context hook injects Makeflow state once as SystemPart objects
+const ctxEv1 = {{ sessionID: "sess-1", system: [], messages: [], options: {{}}, agent: "build", tools: {{}} }};
+await onContext(ctxEv1);
+assert.ok(
+  ctxEv1.system.some((part) => part && part.type === "text" && part.text.includes("Makefile Workflow")),
+  "expected session_start SystemPart injection"
+);
+const ctxEv2 = {{ sessionID: "sess-1", system: [], messages: [], options: {{}}, agent: "build", tools: {{}} }};
+await onContext(ctxEv2);
+assert.equal(ctxEv2.system.length, 0, "session_start should inject once per session");
+
+// 2. Destructive Git command via V2 shell tool is blocked
 await assert.rejects(
-  () => hooks["tool.execute.before"](
-    {{ tool: "bash", sessionID: "sess-1", callID: "c1" }},
-    {{ args: {{ command: "git push --force origin main" }} }}
-  ),
+  () => onBefore({{
+    tool: "shell",
+    sessionID: "sess-1",
+    id: "c1",
+    input: {{ command: "git push --force origin main" }},
+  }}),
   /force-push/i
 );
 
-// 3. Production database command is blocked
+// 3. Production database command via V2 shell tool is blocked
 await assert.rejects(
-  () => hooks["tool.execute.before"](
-    {{ tool: "bash", sessionID: "sess-1", callID: "c2" }},
-    {{ args: {{ command: "psql prod_billing -c 'DROP TABLE users;'" }} }}
-  ),
+  () => onBefore({{
+    tool: "shell",
+    sessionID: "sess-1",
+    id: "c2",
+    input: {{ command: "psql prod_billing -c 'DROP TABLE users;'" }},
+  }}),
   /prod_billing/i
 );
 
-// 4. Enter pause gate T20 and verify same-turn T20->T30 is denied
-await hooks["chat.message"]({{ sessionID: "sess-1" }}, {{ message: {{ role: "user" }}, parts: [{{ type: "text", text: "Create plan" }}] }});
-await hooks["tool.execute.before"](
-  {{ tool: "makeflow_workflow_advance_target", sessionID: "sess-1", callID: "c3" }},
-  {{ args: {{ currentTarget: "T15", nextTarget: "T20", workspaceDir: {json.dumps(ws_dir)} }} }}
-);
+// 4. Enter pause gate T20 and verify same-turn T20->T30 is denied (with prompt messageID dedup)
+await onPrompt({{ sessionID: "sess-1", messageID: "m1", prompt: {{ text: "Create plan" }}, delivery: "steer" }});
+await onPrompt({{ sessionID: "sess-1", messageID: "m1", prompt: {{ text: "Create plan" }}, delivery: "steer" }});
+await onBefore({{
+  tool: "makeflow_workflow_advance_target",
+  sessionID: "sess-1",
+  id: "c3",
+  input: {{ currentTarget: "T15", nextTarget: "T20", workspaceDir: {json.dumps(ws_dir)} }},
+}});
 await assert.rejects(
-  () => hooks["tool.execute.before"](
-    {{ tool: "makeflow_workflow_advance_target", sessionID: "sess-1", callID: "c4" }},
-    {{ args: {{ currentTarget: "T20", nextTarget: "T30", evidence: {{ humanPlanApproved: true }}, workspaceDir: {json.dumps(ws_dir)} }} }}
-  ),
+  () => onBefore({{
+    tool: "makeflow_workflow_advance_target",
+    sessionID: "sess-1",
+    id: "c4",
+    input: {{ currentTarget: "T20", nextTarget: "T30", evidence: {{ humanPlanApproved: true }}, workspaceDir: {json.dumps(ws_dir)} }},
+  }}),
   /SCAR-PROC-0102/
 );
 
-// 5. After human chat.message turn, T20->T30 is allowed
-await hooks["chat.message"]({{ sessionID: "sess-1" }}, {{ message: {{ role: "user" }}, parts: [{{ type: "text", text: "Plan approved. Proceed." }}] }});
-await hooks["tool.execute.before"](
-  {{ tool: "makeflow_workflow_advance_target", sessionID: "sess-1", callID: "c5" }},
-  {{ args: {{ currentTarget: "T20", nextTarget: "T30", evidence: {{ humanPlanApproved: true }}, workspaceDir: {json.dumps(ws_dir)} }} }}
+// 5. After human prompt admission turn, T20->T30 is allowed
+await onPrompt({{ sessionID: "sess-1", messageID: "m2", prompt: {{ text: "Plan approved. Proceed." }}, delivery: "steer" }});
+await onBefore({{
+  tool: "makeflow_workflow_advance_target",
+  sessionID: "sess-1",
+  id: "c5",
+  input: {{ currentTarget: "T20", nextTarget: "T30", evidence: {{ humanPlanApproved: true }}, workspaceDir: {json.dumps(ws_dir)} }},
+}});
+
+// 6. permission evaluate hook maps force_ask -> ask and deny -> deny with event.message
+const askEv = {{
+  sessionID: "sess-1",
+  action: "shell",
+  resources: ["git rebase origin/main"],
+  metadata: {{ command: "git rebase origin/main" }},
+  effect: "allow",
+}};
+await onPerm(askEv);
+assert.equal(askEv.effect, "ask");
+assert.ok(typeof askEv.message === "string" && askEv.message.length > 0, "expected permission message on ask");
+
+const denyEv = {{
+  sessionID: "sess-1",
+  action: "shell",
+  resources: ["git push --force origin main"],
+  metadata: {{ command: "git push --force origin main" }},
+  effect: "allow",
+}};
+await onPerm(denyEv);
+assert.equal(denyEv.effect, "deny");
+assert.ok(typeof denyEv.message === "string" && denyEv.message.length > 0, "expected permission message on deny");
+
+// 7. Compaction hook appends CHECKPOINT and injects pre_invocation reload into event.system
+const compactEv = {{ sessionID: "sess-1", system: [], messages: [], options: {{}}, agent: "build", tools: {{}} }};
+await onCompaction(compactEv);
+assert.ok(
+  compactEv.system.some((part) => part && part.type === "text" && part.text.includes("context compaction")),
+  "expected pre_invocation compaction reload in event.system"
 );
 
-// 6. permission.ask maps force_ask -> ask and deny -> deny
-const askOut = {{ status: "allow" }};
-await hooks["permission.ask"](
-  {{ permission: "bash", sessionID: "sess-1", patterns: ["git rebase origin/main"], metadata: {{ command: "git rebase origin/main" }} }},
-  askOut
-);
-assert.equal(askOut.status, "ask");
-
-const denyOut = {{ status: "allow" }};
-await hooks["permission.ask"](
-  {{ permission: "bash", sessionID: "sess-1", patterns: ["git push --force origin main"], metadata: {{ command: "git push --force origin main" }} }},
-  denyOut
-);
-assert.equal(denyOut.status, "deny");
-
-// 7. Compaction hook appends CHECKPOINT and injects pre_invocation reload context
-const compactOut = {{ context: [] }};
-await hooks["experimental.session.compacting"]({{ sessionID: "sess-1" }}, compactOut);
-assert.ok(compactOut.context.some((s) => s.includes("context compaction")), "expected pre_invocation compaction reload");
-
-// 8. Subagent task airlock blocks concurrent supervisor read and releases on tool.execute.after
-await hooks["tool.execute.before"](
-  {{ tool: "task", sessionID: "sess-1", callID: "c6" }},
-  {{ args: {{ subagent_type: "adversarial-critic" }} }}
-);
+// 8. V2 subagent tool airlock blocks concurrent supervisor shell/read until background child finishes
+await onBefore({{
+  tool: "subagent",
+  sessionID: "sess-1",
+  id: "c6",
+  input: {{ agent: "adversarial-critic", prompt: "Audit diff", description: "Review" }},
+}});
 await assert.rejects(
-  () => hooks["tool.execute.before"](
-    {{ tool: "read", sessionID: "sess-1", callID: "c7" }},
-    {{ args: {{ filePath: {json.dumps(os.path.join(ws_dir, "README.md"))} }} }}
-  ),
+  () => onBefore({{
+    tool: "shell",
+    sessionID: "sess-1",
+    id: "c7",
+    input: {{ command: "git status" }},
+  }}),
   /SCAR-PROC-0095/
 );
-await hooks["tool.execute.after"](
-  {{ tool: "task", sessionID: "sess-1", callID: "c6", args: {{ subagent_type: "adversarial-critic" }} }},
-  {{}}
+// Background child session returned by execute.after keeps airlock active until session.execution.succeeded
+await onAfter({{
+  tool: "subagent",
+  sessionID: "sess-1",
+  id: "c6",
+  input: {{ agent: "adversarial-critic" }},
+  status: "completed",
+  result: {{ output: {{ sessionID: "child-sess-1" }}, content: "Started child-sess-1" }},
+}});
+await assert.rejects(
+  () => onBefore({{
+    tool: "read",
+    sessionID: "sess-1",
+    id: "c7b",
+    input: {{ filePath: {json.dumps(os.path.join(ws_dir, "README.md"))} }},
+  }}),
+  /SCAR-PROC-0095/
 );
-await hooks["tool.execute.before"](
-  {{ tool: "read", sessionID: "sess-1", callID: "c8" }},
-  {{ args: {{ filePath: {json.dumps(os.path.join(ws_dir, "README.md"))} }} }}
-);
+await mock.pushEvent({{
+  type: "session.execution.succeeded",
+  data: {{ sessionID: "child-sess-1" }},
+}});
+await onBefore({{
+  tool: "read",
+  sessionID: "sess-1",
+  id: "c8",
+  input: {{ filePath: {json.dumps(os.path.join(ws_dir, "README.md"))} }},
+}});
+
+// 9. Synchronous subagent completion (no child sessionID in result) releases immediately on execute.after
+await onBefore({{
+  tool: "subagent",
+  sessionID: "sess-1",
+  id: "c9",
+  input: {{ agent: "archaeology-worker" }},
+}});
+await onAfter({{
+  tool: "subagent",
+  sessionID: "sess-1",
+  id: "c9",
+  input: {{ agent: "archaeology-worker" }},
+  status: "completed",
+  result: {{ content: "Done" }},
+}});
+await onBefore({{
+  tool: "shell",
+  sessionID: "sess-1",
+  id: "c10",
+  input: {{ command: "git status" }},
+}});
+
+// 10. BLOCKER-1: child finishes BEFORE execute.after runs -> no deadlock
+await onBefore({{
+  tool: "subagent",
+  sessionID: "sess-1",
+  id: "c11",
+  input: {{ agent: "tdd-worker" }},
+}});
+await mock.pushEvent({{
+  type: "session.execution.succeeded",
+  data: {{ sessionID: "child-fast-1" }},
+}});
+await onAfter({{
+  tool: "subagent",
+  sessionID: "sess-1",
+  id: "c11",
+  input: {{ agent: "tdd-worker" }},
+  status: "completed",
+  result: {{ output: {{ sessionID: "child-fast-1" }} }},
+}});
+await onBefore({{
+  tool: "shell",
+  sessionID: "sess-1",
+  id: "c12",
+  input: {{ command: "git status" }},
+}});
+
+// 11. BLOCKER-1: parent sessionID echo in result -> releases immediately
+await onBefore({{
+  tool: "subagent",
+  sessionID: "sess-1",
+  id: "c13",
+  input: {{ agent: "triage-worker" }},
+}});
+await onAfter({{
+  tool: "subagent",
+  sessionID: "sess-1",
+  id: "c13",
+  input: {{ agent: "triage-worker" }},
+  status: "completed",
+  result: {{ output: {{ sessionID: "sess-1" }} }},
+}});
+await onBefore({{
+  tool: "shell",
+  sessionID: "sess-1",
+  id: "c14",
+  input: {{ command: "git status" }},
+}});
+
+// 12. NBO-3: multi-resource permission evaluate inspects later resources (deny beats ask)
+const multiDenyEv = {{
+  sessionID: "sess-1",
+  action: "shell",
+  resources: ["git status", "git rebase origin/main", "git push --force origin main"],
+  metadata: {{}},
+  effect: "allow",
+}};
+await onPerm(multiDenyEv);
+assert.equal(multiDenyEv.effect, "deny", "expected deny from later resource");
+
+const multiAskEv = {{
+  sessionID: "sess-1",
+  action: "shell",
+  resources: ["git status", "git rebase origin/main"],
+  metadata: {{}},
+  effect: "allow",
+}};
+await onPerm(multiAskEv);
+assert.equal(multiAskEv.effect, "ask", "expected ask from later resource");
+
+// 13. BLOCKER-2: cleanup aborts stream and disposes all registered hook handles
+await cleanup();
+assert.equal(mock.isAborted(), true, "cleanup should abort event subscription");
+assert.equal(mock.hooks.tool.size, 0, "cleanup should dispose tool hooks");
+assert.equal(mock.hooks.session.size, 0, "cleanup should dispose session hooks");
+assert.equal(mock.hooks.permission.size, 0, "cleanup should dispose permission hooks");
+
+// 14. BLOCKER-2: partial setup failure disposes prior hooks and never subscribes
+const disposedOnFail = [];
+let subscribeCalledOnFail = false;
+const failCtx = {{
+  location: {{ directory: {json.dumps(ws_dir)} }},
+  session: {{
+    async hook(name) {{
+      return {{ async dispose() {{ disposedOnFail.push("session:" + name); }} }};
+    }},
+  }},
+  tool: {{
+    async hook(name) {{
+      return {{ async dispose() {{ disposedOnFail.push("tool:" + name); }} }};
+    }},
+  }},
+  permission: {{
+    async hook() {{
+      throw new Error("permission hook registration boom");
+    }},
+  }},
+  event: {{
+    subscribe() {{
+      subscribeCalledOnFail = true;
+      return (async function* () {{}})();
+    }},
+  }},
+}};
+await assert.rejects(() => mod.default.setup(failCtx), /permission hook registration boom/);
+assert.equal(subscribeCalledOnFail, false, "event.subscribe must not start before hooks register");
+assert.equal(disposedOnFail.length, 5, "all 5 earlier hooks must be disposed on partial setup failure");
+
+// 15. BLOCKER-1: dropped event stream releases active child airlock cleanly via finally
+const dropHooks = {{ tool: new Map(), session: new Map(), permission: new Map() }};
+let triggerDrop = null;
+const dropCtx = {{
+  location: {{ directory: {json.dumps(ws_dir)} }},
+  session: {{ async hook(n, cb) {{ dropHooks.session.set(n, cb); return {{ async dispose() {{}} }}; }} }},
+  tool: {{ async hook(n, cb) {{ dropHooks.tool.set(n, cb); return {{ async dispose() {{}} }}; }} }},
+  permission: {{ async hook(n, cb) {{ dropHooks.permission.set(n, cb); return {{ async dispose() {{}} }}; }} }},
+  event: {{
+    subscribe() {{
+      return {{
+        [Symbol.asyncIterator]() {{
+          return {{
+            async next() {{
+              await new Promise((resolve) => {{ triggerDrop = resolve; }});
+              const err = new Error("stream dropped");
+              err.code = "ECONNRESET";
+              throw err;
+            }},
+          }};
+        }},
+      }};
+    }},
+  }},
+}};
+const dropCleanup = await mod.default.setup(dropCtx);
+await dropHooks.tool.get("execute.before")({{
+  tool: "subagent",
+  sessionID: "sess-drop",
+  id: "d1",
+  input: {{ agent: "adversarial-critic" }},
+}});
+await dropHooks.tool.get("execute.after")({{
+  tool: "subagent",
+  sessionID: "sess-drop",
+  id: "d1",
+  input: {{ agent: "adversarial-critic" }},
+  status: "completed",
+  result: {{ output: {{ sessionID: "child-drop-1" }} }},
+}});
+triggerDrop();
+await new Promise((r) => setImmediate(r));
+await dropHooks.tool.get("execute.before")({{
+  tool: "shell",
+  sessionID: "sess-drop",
+  id: "d2",
+  input: {{ command: "git status" }},
+}});
+await dropCleanup();
 console.log("OPENCODE_PLUGIN_OK");
 """
       proc = self._run_node_harness(
@@ -559,7 +953,7 @@ console.log("OPENCODE_PLUGIN_OK");
   def test_plugin_review_chat_flush_question_flows_t90_finish_and_permission_readonly(
       self,
   ) -> None:
-    """Node harness proves BLOCKER-1 (T42/T45 flush + role filter), BLOCKER-2 (permission.ask read-only), BLOCKER-3 (chained question + T90), and NBO-1 (UID transcript dir)."""
+    """Node harness proves V2 assistant prose flush, permission evaluate read-only, chained question + T90, and UID transcript dir (GH-921)."""
     with tempfile.TemporaryDirectory() as tmpdir:
       ws_dir = os.path.join(tmpdir, "repo")
       state_dir = os.path.join(ws_dir, ".workflow", "state")
@@ -602,8 +996,8 @@ console.log("OPENCODE_PLUGIN_OK");
               target="T15",
               target_name="archaeology-verified",
               previous_target="T10",
-              ticket_id="GH-480",
-              branch="feat/480-native-opencode-support",
+              ticket_id="GH-921",
+              branch="fix/921-opencode-v2-migration",
               status="ACTIVE",
           )
       )
@@ -613,6 +1007,68 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {{ pathToFileURL }} from "node:url";
+
+function createMockV2Context(wsDir) {{
+  const hooks = {{ tool: new Map(), session: new Map(), permission: new Map() }};
+  const queue = [];
+  let waitingResolve = null;
+  let aborted = false;
+
+  async function pushEvent(ev) {{
+    if (aborted) return;
+    queue.push(ev);
+    if (waitingResolve) {{
+      const resolve = waitingResolve;
+      waitingResolve = null;
+      resolve();
+    }}
+    await new Promise((r) => setImmediate(r));
+  }}
+
+  const ctx = {{
+    location: {{
+      directory: wsDir,
+      project: {{ id: "proj-r2", directory: wsDir, canonical: wsDir }},
+    }},
+    tool: {{
+      async hook(name, cb) {{ hooks.tool.set(name, cb); return {{ async dispose() {{}} }}; }},
+    }},
+    session: {{
+      async hook(name, cb) {{ hooks.session.set(name, cb); return {{ async dispose() {{}} }}; }},
+    }},
+    permission: {{
+      async hook(name, cb) {{ hooks.permission.set(name, cb); return {{ async dispose() {{}} }}; }},
+    }},
+    event: {{
+      subscribe(opts = {{}}) {{
+        if (opts.signal) {{
+          opts.signal.addEventListener("abort", () => {{
+            aborted = true;
+            if (waitingResolve) {{
+              const resolve = waitingResolve;
+              waitingResolve = null;
+              resolve();
+            }}
+          }}, {{ once: true }});
+        }}
+        return {{
+          [Symbol.asyncIterator]() {{
+            return {{
+              async next() {{
+                while (queue.length === 0) {{
+                  if (aborted) return {{ value: undefined, done: true }};
+                  await new Promise((resolve) => {{ waitingResolve = resolve; }});
+                }}
+                return {{ value: queue.shift(), done: false }};
+              }},
+            }};
+          }},
+        }};
+      }},
+    }},
+  }};
+  return {{ ctx, hooks, pushEvent }};
+}}
 
 const mod = await import(pathToFileURL({json.dumps(self.PLUGIN_PATH)}).href);
 
@@ -626,55 +1082,91 @@ if (uidToken) {{
 }}
 process.env.MAKEFLOW_OPENCODE_TRANSCRIPT_DIR = savedEnv;
 
-const hooks = await mod.MakeflowPlugin({{ directory: {json.dumps(ws_dir)} }});
+const mock = createMockV2Context({json.dumps(ws_dir)});
+const cleanup = await mod.default.setup(mock.ctx);
+const onPrompt = mock.hooks.session.get("prompt");
+const onBefore = mock.hooks.tool.get("execute.before");
+const onAfter = mock.hooks.tool.get("execute.after");
+const onPerm = mock.hooks.permission.get("evaluate");
 const gateEntryPath = path.join({json.dumps(state_dir)}, "gate_entry.json");
 
-// BLOCKER-2: permission.ask on T15 -> T20 does NOT create gate_entry.json
-const permOut = {{ status: "allow" }};
-await hooks["permission.ask"](
-  {{ permission: "bash", sessionID: "sess-r2", metadata: {{ command: "make -f .workflow/state/Makefile approved-plan" }} }},
-  permOut
-);
-assert.equal(fs.existsSync(gateEntryPath), false, "permission.ask must not mutate gate_entry.json");
+// BLOCKER-2: permission evaluate on T15 -> T20 does NOT create gate_entry.json
+const permEv = {{
+  sessionID: "sess-r2",
+  action: "shell",
+  resources: ["make -f .workflow/state/Makefile approved-plan"],
+  metadata: {{ command: "make -f .workflow/state/Makefile approved-plan" }},
+  effect: "allow",
+}};
+await onPerm(permEv);
+assert.equal(fs.existsSync(gateEntryPath), false, "permission evaluate must not mutate gate_entry.json");
 
-// BLOCKER-1: user-role message.part.updated does NOT count as assistant prose for question
-await hooks["chat.message"]({{ sessionID: "sess-r2" }}, {{ message: {{ id: "u1", role: "user" }}, parts: [{{ type: "text", text: "Start discovery" }}] }});
-await hooks["event"]({{ event: {{ type: "message.updated", properties: {{ info: {{ id: "u1", sessionID: "sess-r2", role: "user" }} }} }} }});
-await hooks["event"]({{ event: {{ type: "message.part.updated", properties: {{ part: {{ sessionID: "sess-r2", messageID: "u1", type: "text", text: "User prose only" }} }} }} }});
+// BLOCKER-1 + NBO-2: question without assistant prose is denied, including user-role / seenPromptId content updates
+await onPrompt({{ sessionID: "sess-r2", messageID: "u1", prompt: {{ text: "Start discovery" }}, delivery: "steer" }});
+await mock.pushEvent({{
+  type: "session.message.content.updated",
+  data: {{ sessionID: "sess-r2", messageID: "u1", content: [{{ type: "text", text: "Prompt echo should be ignored" }}] }},
+}});
+await mock.pushEvent({{
+  type: "session.message.content.updated",
+  data: {{ sessionID: "sess-r2", messageID: "u-other", role: "user", content: [{{ type: "text", text: "User role update should be ignored" }}] }},
+}});
 await assert.rejects(
-  () => hooks["tool.execute.before"](
-    {{ tool: "question", sessionID: "sess-r2", callID: "q0" }},
-    {{ args: {{ questions: [{{ question: "Mode?", options: [{{ label: "adaptive", description: "Adaptive" }}] }}] }} }}
-  ),
+  () => onBefore({{
+    tool: "question",
+    sessionID: "sess-r2",
+    id: "q0",
+    input: {{ questions: [{{ question: "Mode?", options: [{{ label: "adaptive", description: "Adaptive" }}] }}] }},
+  }}),
   /ASK_QUESTION_WITHOUT_CHAT_CONTEXT/
 );
 
-// BLOCKER-1 + BLOCKER-3: assistant prose unlocks question #1 and chained question #2
-await hooks["event"]({{ event: {{ type: "message.updated", properties: {{ info: {{ id: "a1", sessionID: "sess-r2", role: "assistant" }} }} }} }});
-await hooks["event"]({{ event: {{ type: "message.part.updated", properties: {{ part: {{ sessionID: "sess-r2", messageID: "a1", type: "text", text: "Choose your BDD mode: adaptive or planning_only." }} }} }} }});
-await hooks["tool.execute.before"](
-  {{ tool: "question", sessionID: "sess-r2", callID: "q1" }},
-  {{ args: {{ questions: [{{ question: "Mode?", options: [{{ label: "adaptive", description: "Adaptive" }}] }}] }} }}
-);
-await hooks["tool.execute.after"](
-  {{ tool: "question", sessionID: "sess-r2", callID: "q1" }},
-  {{ output: "Selected: adaptive" }}
-);
-// Chained question #2 without extra prose succeeds because question #1 is recognized as ask tool
-await hooks["tool.execute.before"](
-  {{ tool: "question", sessionID: "sess-r2", callID: "q2" }},
-  {{ args: {{ questions: [{{ question: "Save choice?", options: [{{ label: "Save", description: "Save" }}] }}] }} }}
-);
-await hooks["tool.execute.after"](
-  {{ tool: "question", sessionID: "sess-r2", callID: "q2" }},
-  {{ output: "Selected: Save" }}
-);
+// BLOCKER-1 + BLOCKER-3: V2 session.text.ended unlocks question #1 and chained question #2
+await mock.pushEvent({{
+  type: "session.text.ended",
+  data: {{
+    sessionID: "sess-r2",
+    assistantMessageID: "a1",
+    ordinal: 0,
+    text: "Choose your BDD mode: adaptive or planning_only.",
+  }},
+}});
+await onBefore({{
+  tool: "question",
+  sessionID: "sess-r2",
+  id: "q1",
+  input: {{ questions: [{{ question: "Mode?", options: [{{ label: "adaptive", description: "Adaptive" }}] }}] }},
+}});
+await onAfter({{
+  tool: "question",
+  sessionID: "sess-r2",
+  id: "q1",
+  input: {{}},
+  status: "completed",
+  result: {{ content: [{{ type: "text", text: "Selected: adaptive" }}] }},
+}});
+await onBefore({{
+  tool: "question",
+  sessionID: "sess-r2",
+  id: "q2",
+  input: {{ questions: [{{ question: "Save choice?", options: [{{ label: "Save", description: "Save" }}] }}] }},
+}});
+await onAfter({{
+  tool: "question",
+  sessionID: "sess-r2",
+  id: "q2",
+  input: {{}},
+  status: "completed",
+  result: {{ content: "Selected: Save" }},
+}});
 
-// BLOCKER-1: T42 -> T30 succeeds when assistant Blocker Digest prose is flushed before human reply
-await hooks["tool.execute.before"](
-  {{ tool: "makeflow_workflow_advance_target", sessionID: "sess-r2", callID: "t42-enter" }},
-  {{ args: {{ currentTarget: "T40", nextTarget: "T42", evidence: {{ blockersCount: 1 }}, workspaceDir: {json.dumps(ws_dir)} }} }}
-);
+// BLOCKER-1: T42 -> T30 succeeds when assistant Blocker Digest arrives via session.text.ended
+await onBefore({{
+  tool: "makeflow_workflow_advance_target",
+  sessionID: "sess-r2",
+  id: "t42-enter",
+  input: {{ currentTarget: "T40", nextTarget: "T42", evidence: {{ blockersCount: 1 }}, workspaceDir: {json.dumps(ws_dir)} }},
+}});
 const t42Digest = [
   "## Target 42: Blocker Digest (Round 1 - VERDICT: REJECTED (1 BLOCKERS))",
   "Full review report: [40_critic_review.md](file://{ws_dir}/.workflow/state/40_critic_review.md).",
@@ -690,15 +1182,19 @@ const t42Digest = [
   "### 4. Non-Blocking Observations (NBO) Summary",
   "- None."
 ].join("\\n");
-await hooks["event"]({{ event: {{ type: "message.updated", properties: {{ info: {{ id: "a2", sessionID: "sess-r2", role: "assistant" }} }} }} }});
-await hooks["event"]({{ event: {{ type: "message.part.updated", properties: {{ part: {{ sessionID: "sess-r2", messageID: "a2", type: "text", text: t42Digest }} }} }} }});
-await hooks["chat.message"]({{ sessionID: "sess-r2" }}, {{ message: {{ id: "u2", role: "user" }}, parts: [{{ type: "text", text: "Proceed with remediation." }}] }});
-await hooks["tool.execute.before"](
-  {{ tool: "makeflow_workflow_advance_target", sessionID: "sess-r2", callID: "t42-exit" }},
-  {{ args: {{ currentTarget: "T42", nextTarget: "T30", evidence: {{ humanBlockerTriageApproved: true }}, workspaceDir: {json.dumps(ws_dir)} }} }}
-);
+await mock.pushEvent({{
+  type: "session.text.ended",
+  data: {{ sessionID: "sess-r2", assistantMessageID: "a2", ordinal: 0, text: t42Digest }},
+}});
+await onPrompt({{ sessionID: "sess-r2", messageID: "u2", prompt: {{ text: "Proceed with remediation." }}, delivery: "steer" }});
+await onBefore({{
+  tool: "makeflow_workflow_advance_target",
+  sessionID: "sess-r2",
+  id: "t42-exit",
+  input: {{ currentTarget: "T42", nextTarget: "T30", evidence: {{ humanBlockerTriageApproved: true }}, workspaceDir: {json.dumps(ws_dir)} }},
+}});
 
-// BLOCKER-1 + BLOCKER-2: T45 -> T50 permission.ask does NOT overwrite gate_entry.json, then tool.execute.before succeeds
+// BLOCKER-1 + BLOCKER-2: T45 -> T50 via session.message.content.updated and permission evaluate preserves gate_entry.json
 fs.writeFileSync(
   path.join({json.dumps(state_dir)}, "40_critic_review.json"),
   JSON.stringify({{
@@ -709,10 +1205,12 @@ fs.writeFileSync(
     pillars: {{ intent: "ok", verification: "ok", architecture: "ok", blast_radius: "ok", reviewer_defense: "ok", immune_defenses: "ok" }}
   }})
 );
-await hooks["tool.execute.before"](
-  {{ tool: "makeflow_workflow_advance_target", sessionID: "sess-r2", callID: "t45-enter" }},
-  {{ args: {{ currentTarget: "T40", nextTarget: "T45", evidence: {{ blockersCount: 0 }}, workspaceDir: {json.dumps(ws_dir)} }} }}
-);
+await onBefore({{
+  tool: "makeflow_workflow_advance_target",
+  sessionID: "sess-r2",
+  id: "t45-enter",
+  input: {{ currentTarget: "T40", nextTarget: "T45", evidence: {{ blockersCount: 0 }}, workspaceDir: {json.dumps(ws_dir)} }},
+}});
 const t45Summary = [
   "Full review report: [40_critic_review.md](file://{ws_dir}/.workflow/state/40_critic_review.md).",
   "### 1. Intent",
@@ -728,49 +1226,76 @@ const t45Summary = [
   "### 6. Immune Defenses & Crash Antibodies",
   "All scar checks pass cleanly."
 ].join("\\n");
-await hooks["event"]({{ event: {{ type: "message.updated", properties: {{ info: {{ id: "a3", sessionID: "sess-r2", role: "assistant" }} }} }} }});
-await hooks["event"]({{ event: {{ type: "message.part.updated", properties: {{ part: {{ sessionID: "sess-r2", messageID: "a3", type: "text", text: t45Summary }} }} }} }});
-await hooks["chat.message"]({{ sessionID: "sess-r2" }}, {{ message: {{ id: "u3", role: "user" }}, parts: [{{ type: "text", text: "Review approved." }}] }});
+await mock.pushEvent({{
+  type: "session.message.content.updated",
+  data: {{ sessionID: "sess-r2", messageID: "a3", content: [{{ type: "text", text: t45Summary }}] }},
+}});
+await onPrompt({{ sessionID: "sess-r2", messageID: "u3", prompt: {{ text: "Review approved." }}, delivery: "steer" }});
 
 const gateBeforePerm = fs.readFileSync(gateEntryPath, "utf8");
-const permT45 = {{ status: "allow" }};
-await hooks["permission.ask"](
-  {{ permission: "bash", sessionID: "sess-r2", metadata: {{ command: "make -f .workflow/state/Makefile commit APPROVED=1" }} }},
-  permT45
-);
-assert.equal(fs.readFileSync(gateEntryPath, "utf8"), gateBeforePerm, "permission.ask must preserve T45 gate_entry.json");
-await hooks["tool.execute.before"](
-  {{ tool: "makeflow_workflow_advance_target", sessionID: "sess-r2", callID: "t45-exit" }},
-  {{ args: {{ currentTarget: "T45", nextTarget: "T50", evidence: {{ humanReviewApproved: true }}, workspaceDir: {json.dumps(ws_dir)} }} }}
-);
+const permT45 = {{
+  sessionID: "sess-r2",
+  action: "shell",
+  resources: ["make -f .workflow/state/Makefile commit APPROVED=1"],
+  metadata: {{ command: "make -f .workflow/state/Makefile commit APPROVED=1" }},
+  effect: "allow",
+}};
+await onPerm(permT45);
+assert.equal(fs.readFileSync(gateEntryPath, "utf8"), gateBeforePerm, "permission evaluate must preserve T45 gate_entry.json");
+await onBefore({{
+  tool: "makeflow_workflow_advance_target",
+  sessionID: "sess-r2",
+  id: "t45-exit",
+  input: {{ currentTarget: "T45", nextTarget: "T50", evidence: {{ humanReviewApproved: true }}, workspaceDir: {json.dumps(ws_dir)} }},
+}});
 
-// BLOCKER-3: Target 90 question release prompt unlocks make finish
-await hooks["tool.execute.before"](
-  {{ tool: "makeflow_workflow_advance_target", sessionID: "sess-r2", callID: "t90-enter" }},
-  {{ args: {{ currentTarget: "T80", nextTarget: "T90", workspaceDir: {json.dumps(ws_dir)} }} }}
-);
+// BLOCKER-3: Target 90 question release prompt unlocks make finish via V2 shell tool
+await onBefore({{
+  tool: "makeflow_workflow_advance_target",
+  sessionID: "sess-r2",
+  id: "t90-enter",
+  input: {{ currentTarget: "T80", nextTarget: "T90", workspaceDir: {json.dumps(ws_dir)} }},
+}});
 await assert.rejects(
-  () => hooks["tool.execute.before"](
-    {{ tool: "bash", sessionID: "sess-r2", callID: "t90-finish-blocked" }},
-    {{ args: {{ command: "make -f .workflow/state/Makefile finish" }} }}
-  ),
+  () => onBefore({{
+    tool: "shell",
+    sessionID: "sess-r2",
+    id: "t90-finish-blocked",
+    input: {{ command: "make -f .workflow/state/Makefile finish" }},
+  }}),
   /RELEASE_PROMPT/i
 );
-await hooks["event"]({{ event: {{ type: "message.updated", properties: {{ info: {{ id: "a4", sessionID: "sess-r2", role: "assistant" }} }} }} }});
-await hooks["event"]({{ event: {{ type: "message.part.updated", properties: {{ part: {{ sessionID: "sess-r2", messageID: "a4", type: "text", text: "Choose release: Keep Unreleased, Patch, Minor, or Major." }} }} }} }});
-await hooks["tool.execute.before"](
-  {{ tool: "question", sessionID: "sess-r2", callID: "q-rel" }},
-  {{ args: {{ questions: [{{ question: "Release?", options: [{{ label: "Keep Unreleased", description: "Stay unreleased" }}, {{ label: "Patch", description: "Patch bump" }}] }}] }} }}
-);
-await hooks["tool.execute.after"](
-  {{ tool: "question", sessionID: "sess-r2", callID: "q-rel" }},
-  {{ output: "Selected: Keep Unreleased" }}
-);
-await hooks["tool.execute.before"](
-  {{ tool: "bash", sessionID: "sess-r2", callID: "t90-finish-ok" }},
-  {{ args: {{ command: "make -f .workflow/state/Makefile finish" }} }}
-);
+await mock.pushEvent({{
+  type: "session.text.ended",
+  data: {{
+    sessionID: "sess-r2",
+    assistantMessageID: "a4",
+    ordinal: 0,
+    text: "Choose release: Keep Unreleased, Patch, Minor, or Major.",
+  }},
+}});
+await onBefore({{
+  tool: "question",
+  sessionID: "sess-r2",
+  id: "q-rel",
+  input: {{ questions: [{{ question: "Release?", options: [{{ label: "Keep Unreleased", description: "Stay unreleased" }}, {{ label: "Patch", description: "Patch bump" }}] }}] }},
+}});
+await onAfter({{
+  tool: "question",
+  sessionID: "sess-r2",
+  id: "q-rel",
+  input: {{}},
+  status: "completed",
+  result: {{ content: [{{ type: "text", text: "Selected: Keep Unreleased" }}] }},
+}});
+await onBefore({{
+  tool: "shell",
+  sessionID: "sess-r2",
+  id: "t90-finish-ok",
+  input: {{ command: "make -f .workflow/state/Makefile finish" }},
+}});
 
+await cleanup();
 console.log("OPENCODE_PLUGIN_REMEDIATION_OK");
 """
       proc = self._run_node_harness(
@@ -809,23 +1334,54 @@ class TestOpenCodeAdaptersAndInstaller(unittest.TestCase):
     with open(cfg_path, "r", encoding="utf-8") as fh:
       cfg = json.load(fh)
     self.assertEqual(cfg.get("$schema"), "https://opencode.ai/config.json")
-    self.assertEqual(cfg["mcp"]["makeflow"]["type"], "local")
-    self.assertEqual(
-        cfg["mcp"]["makeflow"]["environment"]["MAKEFLOW_AGENT"], "opencode"
-    )
+    self.assertNotIn("makeflow", cfg["mcp"])
+    mf_server = cfg["mcp"]["servers"]["makeflow"]
+    self.assertEqual(mf_server["type"], "local")
+    self.assertIs(mf_server["disabled"], False)
+    self.assertNotIn("enabled", mf_server)
+    self.assertEqual(mf_server["environment"]["MAKEFLOW_AGENT"], "opencode")
     self.assertFalse(
-        cfg["mcp"]["makeflow"]["command"][1].startswith("~/"),
+        mf_server["command"][1].startswith("~/"),
         "NBO-3: command argv must not contain an unexpanded tilde path",
     )
-    self.assertIn("permission", cfg)
+    self.assertNotIn("permission", cfg)
+    self.assertIsInstance(cfg.get("permissions"), list)
+    self.assertIn(
+        {"action": "shell", "resource": "git commit *", "effect": "ask"},
+        cfg["permissions"],
+    )
+    self.assertIn(
+        {"action": "shell", "resource": "git push *", "effect": "ask"},
+        cfg["permissions"],
+    )
+
+    from lib.opencode_installer import OPENCODE_GATED_SHELL_PERMISSIONS
+    from tests.cross_agent_helpers import parse_opencode_permissions_frontmatter
+
+    # NBO-4: OPENCODE_GATED_SHELL_PERMISSIONS entries are immutable mappings
+    for rule in OPENCODE_GATED_SHELL_PERMISSIONS:
+      with self.assertRaises(TypeError):
+        rule["effect"] = "allow"  # type: ignore[index]
 
     expected_agents = {
-        "archaeology-worker.md": False,
-        "tdd-worker.md": True,
-        "adversarial-critic.md": False,
-        "triage-worker.md": False,
+        "archaeology-worker.md": [
+            ("edit", "*", "deny"),
+            ("shell", "*", "deny"),
+        ],
+        "tdd-worker.md": [
+            ("edit", "*", "allow"),
+            ("shell", "*", "allow"),
+        ],
+        "adversarial-critic.md": [
+            ("edit", "*", "deny"),
+            ("shell", "*", "allow"),
+        ],
+        "triage-worker.md": [
+            ("edit", "*", "deny"),
+            ("shell", "*", "allow"),
+        ],
     }
-    for filename, can_write in expected_agents.items():
+    for filename, expected_rules in expected_agents.items():
       path = os.path.join(
           REPO_ROOT, "adapters", "opencode", "agents", filename
       )
@@ -834,13 +1390,16 @@ class TestOpenCodeAdaptersAndInstaller(unittest.TestCase):
         with open(path, "r", encoding="utf-8") as fh:
           content = fh.read()
         self.assertTrue(content.startswith("---\n"))
-        self.assertIn("mode: subagent", content)
-        self.assertIn("description:", content)
-        if not can_write:
-          self.assertIn("write: false", content)
-          self.assertIn("edit: false", content)
+        frontmatter = content.split("---", 2)[1]
+        self.assertIn("mode: subagent", frontmatter)
+        self.assertIn("description:", frontmatter)
+        self.assertNotIn("tools:", frontmatter)
+        self.assertNotIn("bash:", frontmatter)
+        self.assertEqual(
+            parse_opencode_permissions_frontmatter(content),
+            expected_rules,
+        )
         if filename == "archaeology-worker.md":
-          self.assertIn("bash: false", content)
           self.assertIn("workflow_repo_grep", content)
 
   def test_lib_opencode_installer_has_no_shebang_and_cli_is_thin_wrapper(
@@ -875,18 +1434,35 @@ class TestOpenCodeAdaptersAndInstaller(unittest.TestCase):
       os.makedirs(paths.agents_dir, exist_ok=True)
       os.makedirs(paths.plugin_data_dir, exist_ok=True)
 
-      # Pre-existing user config, custom agent, and user scars DB
+      # Pre-existing user config with V2 servers/permissions + legacy V1 Makeflow entries
       existing_cfg = {
           "$schema": "https://opencode.ai/config.json",
           "model": "anthropic/claude-sonnet-4-5",
           "instructions": ["~/my-personal-rules.md"],
           "mcp": {
-              "context7": {
-                  "type": "remote",
-                  "url": "https://mcp.context7.com/mcp",
+              "makeflow": {
+                  "type": "local",
+                  "command": ["python3", "/legacy/makeflow/mcp/server.py"],
                   "enabled": True,
+              },
+              "servers": {
+                  "context7": {
+                      "type": "remote",
+                      "url": "https://mcp.context7.com/mcp",
+                      "disabled": False,
+                  }
+              },
+          },
+          "permission": {
+              "bash": {
+                  "git commit*": "ask",
+                  "git push*": "ask",
+                  "npm run deploy*": "ask",
               }
           },
+          "permissions": [
+              {"action": "shell", "resource": "git push *", "effect": "deny"},
+          ],
       }
       with open(paths.opencode_json_path, "w", encoding="utf-8") as fh:
         json.dump(existing_cfg, fh, indent=2)
@@ -905,7 +1481,7 @@ class TestOpenCodeAdaptersAndInstaller(unittest.TestCase):
       self.assertTrue(dry_res["dryRun"])
       self.assertFalse(os.path.exists(paths.plugin_file_path))
 
-      # Real install (twice to prove idempotency)
+      # Real install (twice to prove idempotency and V1 -> V2 migration)
       install_opencode(REPO_ROOT, home_dir=fake_home)
       install_opencode(REPO_ROOT, home_dir=fake_home)
 
@@ -941,16 +1517,40 @@ class TestOpenCodeAdaptersAndInstaller(unittest.TestCase):
       with open(paths.opencode_json_path, "r", encoding="utf-8") as fh:
         merged = json.load(fh)
       self.assertEqual(merged["model"], "anthropic/claude-sonnet-4-5")
-      self.assertIn("context7", merged["mcp"])
-      self.assertEqual(merged["mcp"]["makeflow"]["type"], "local")
+      self.assertNotIn("makeflow", merged["mcp"])
+      self.assertIn("context7", merged["mcp"]["servers"])
+      mf_srv = merged["mcp"]["servers"]["makeflow"]
+      self.assertEqual(mf_srv["type"], "local")
+      self.assertIs(mf_srv["disabled"], False)
+      self.assertNotIn("enabled", mf_srv)
       self.assertEqual(
-          merged["mcp"]["makeflow"]["command"],
+          mf_srv["command"],
           ["python3", os.path.join(paths.runtime_dir, "mcp", "server.py")],
       )
       self.assertEqual(
           merged["instructions"].count(paths.rules_file_path), 1
       )
       self.assertIn("~/my-personal-rules.md", merged["instructions"])
+      # V2 permissions preserve user's custom git push deny rule (SCAR-DATA-0016) and stay idempotent
+      perms = merged["permissions"]
+      self.assertIn(
+          {"action": "shell", "resource": "git push *", "effect": "deny"},
+          perms,
+      )
+      self.assertNotIn(
+          {"action": "shell", "resource": "git push *", "effect": "ask"},
+          perms,
+      )
+      self.assertEqual(
+          perms.count(
+              {"action": "shell", "resource": "git commit *", "effect": "ask"}
+          ),
+          1,
+      )
+      # Legacy V1 Makeflow bash keys are stripped while custom V1 user rule remains
+      self.assertEqual(
+          merged["permission"], {"bash": {"npm run deploy*": "ask"}}
+      )
 
       # Uninstall removes Makeflow assets while preserving user config & data
       uninstall_opencode(home_dir=fake_home)
@@ -963,10 +1563,45 @@ class TestOpenCodeAdaptersAndInstaller(unittest.TestCase):
       self.assertTrue(os.path.isfile(user_mf_cfg))
       with open(paths.opencode_json_path, "r", encoding="utf-8") as fh:
         after = json.load(fh)
-      self.assertNotIn("makeflow", after.get("mcp", {}))
-      self.assertIn("context7", after["mcp"])
+      self.assertNotIn("makeflow", after.get("mcp", {}).get("servers", {}))
+      self.assertIn("context7", after["mcp"]["servers"])
       self.assertNotIn(paths.rules_file_path, after.get("instructions", []))
       self.assertIn("~/my-personal-rules.md", after["instructions"])
+      self.assertEqual(
+          after["permissions"],
+          [{"action": "shell", "resource": "git push *", "effect": "deny"}],
+      )
+      self.assertEqual(
+          after["permission"], {"bash": {"npm run deploy*": "ask"}}
+      )
+
+      # Pure V1 uninstall removes legacy mcp.makeflow and legacy Makeflow permission.bash cleanly
+      with open(paths.opencode_json_path, "w", encoding="utf-8") as fh:
+        json.dump(
+            {
+                "$schema": "https://opencode.ai/config.json",
+                "mcp": {
+                    "makeflow": {
+                        "type": "local",
+                        "command": ["python3", "/old/server.py"],
+                        "enabled": True,
+                    }
+                },
+                "permission": {
+                    "bash": {
+                        "git commit*": "ask",
+                        "git push*": "ask",
+                    }
+                },
+            },
+            fh,
+        )
+      uninstall_opencode(home_dir=fake_home)
+      with open(paths.opencode_json_path, "r", encoding="utf-8") as fh:
+        after_v1 = json.load(fh)
+      self.assertNotIn("mcp", after_v1)
+      self.assertNotIn("permission", after_v1)
+      self.assertNotIn("permissions", after_v1)
 
   def test_project_install_and_install_sh_opencode_flags(self) -> None:
     """install.sh --opencode supports global, --project, --dry-run, and --uninstall-opencode."""

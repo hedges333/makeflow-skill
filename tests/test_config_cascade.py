@@ -215,6 +215,7 @@ class TestAgentPathRegistry(unittest.TestCase):
           "chatgpt": (os.path.join(fake_home, ".chatgpt", "mcp.json"),),
           "opencode": (
               os.path.join(fake_home, ".config", "opencode", "opencode.json"),
+              os.path.join(fake_home, ".config", "opencode", "opencode.jsonc"),
           ),
           "grok": (os.path.join(fake_home, ".grok", "config.toml"),),
       }
@@ -228,8 +229,8 @@ class TestAgentPathRegistry(unittest.TestCase):
           self.assertIsInstance(hash(profile), int)
 
       ordered_cursor = registry.mcp_config_paths(active_agent="cursor")
-      self.assertEqual(len(ordered_cursor), 11)
-      self.assertEqual(len(set(ordered_cursor)), 11)
+      self.assertEqual(len(ordered_cursor), 12)
+      self.assertEqual(len(set(ordered_cursor)), 12)
       self.assertEqual(ordered_cursor[0], expected_mcp_path_tuples["cursor"][0])
 
       ordered_gemini = registry.mcp_config_paths(active_agent="gemini")

@@ -1,10 +1,13 @@
 ---
 description: Polls remote CI checks, waits for review bots to finish, and builds triage tables.
 mode: subagent
-tools:
-  write: false
-  edit: false
-  bash: true
+permissions:
+  - action: edit
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "*"
+    effect: allow
 ---
 
 # CI and Bot Review Triager

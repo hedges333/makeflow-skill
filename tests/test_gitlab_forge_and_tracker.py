@@ -35,7 +35,7 @@ from lib.guards.turn_boundary import (
     DEFAULT_TARGETS_CONFIG,
     is_denied_gated_git_pause_bundle,
 )
-from lib.opencode_installer import OPENCODE_GATED_BASH_PERMISSIONS
+from lib.opencode_installer import OPENCODE_GATED_SHELL_PERMISSIONS
 from lib.state_reports import (
     StateReportStore,
     load_archaeology_hosting_mode,
@@ -106,7 +106,10 @@ class TestGitLabConfigAndGovernanceGeneralization(unittest.TestCase):
     )
     self.assertIn("glab mr merge", disk_defaults["targets"]["T75"]["gatedCommands"])
     self.assertIn("glab mr merge", DEFAULT_TARGETS_CONFIG["T75"]["gatedCommands"])
-    self.assertEqual(OPENCODE_GATED_BASH_PERMISSIONS.get("glab mr merge*"), "ask")
+    self.assertIn(
+        {"action": "shell", "resource": "glab mr merge *", "effect": "ask"},
+        OPENCODE_GATED_SHELL_PERMISSIONS,
+    )
 
   def test_forge_edition_normalizes_and_supports_env_override(self) -> None:
     """forge.edition normalizes to 'ce'/'ee', rejects junk to 'ce', and honors env overrides."""
@@ -1621,7 +1624,10 @@ class TestGitLabLifecycleSeams(unittest.TestCase):
     )
     disk_defaults = load_default_config(plugin_root=REPO_ROOT)
     self.assertIn("glab mr accept", disk_defaults["targets"]["T75"]["gatedCommands"])
-    self.assertEqual(OPENCODE_GATED_BASH_PERMISSIONS.get("glab mr accept*"), "ask")
+    self.assertIn(
+        {"action": "shell", "resource": "glab mr accept *", "effect": "ask"},
+        OPENCODE_GATED_SHELL_PERMISSIONS,
+    )
 
     # NBO-2: malformed non-numeric ticket ID fails closed without REST call
     tracker = GitLabTrackerProvider(repo_root="/fake/repo", client=client)

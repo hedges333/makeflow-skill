@@ -63,10 +63,13 @@ Returns:
 
 ### `merge_opencode_config(existing: Optional[Dict[str, Any]], paths: OpenCodeInstallPaths, python_bin: str = 'python3') -> Dict[str, Any]`
 
-Merges Makeflow MCP, instructions, and bash permissions into opencode.json.
+Merges Makeflow V2 MCP, instructions, and shell permissions into opencode.json.
 
-Preserves all existing user settings, third-party MCP servers, instructions,
-and custom permissions while remaining idempotent across repeated installs.
+Writes ``mcp.servers.makeflow`` with ``disabled: false`` and appends missing
+Makeflow shell ask rules to the plural ``permissions`` array without
+clobbering user-customized rules (SCAR-DATA-0016). Removes stale legacy V1
+``mcp.makeflow`` and Makeflow ``permission.bash`` entries while preserving
+all existing user settings, third-party servers, and instructions.
 
 Args:
   existing: Existing parsed ``opencode.json`` dictionary, or None.
@@ -78,7 +81,10 @@ Returns:
 
 ### `remove_makeflow_from_opencode_config(existing: Optional[Dict[str, Any]], paths: OpenCodeInstallPaths) -> Dict[str, Any]`
 
-Removes Makeflow-managed entries from opencode.json while keeping user keys.
+Removes Makeflow-managed V2 and legacy V1 entries from opencode.json.
+
+Preserves all user settings, third-party MCP servers, custom instructions,
+and non-Makeflow permissions.
 
 Args:
   existing: Existing parsed ``opencode.json`` dictionary, or None.

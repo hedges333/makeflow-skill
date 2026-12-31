@@ -130,7 +130,10 @@ _AGENT_MCP_CONFIG_SEGMENTS: Dict[str, Tuple[Tuple[str, ...], ...]] = {
     "copilot": ((".copilot", "mcp-config.json"),),
     "codex": ((".codex", "config.toml"),),
     "chatgpt": ((".chatgpt", "mcp.json"),),
-    "opencode": ((".config", "opencode", "opencode.json"),),
+    "opencode": (
+        (".config", "opencode", "opencode.json"),
+        (".config", "opencode", "opencode.jsonc"),
+    ),
     "grok": ((".grok", "config.toml"),),
 }
 
