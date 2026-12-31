@@ -304,7 +304,7 @@ from lib.gates.workflow_gates import (
     inspect_main_sync,
 )
 
-DEFAULT_PLUGIN_VERSION = "1.0.0"
+DEFAULT_PLUGIN_VERSION = "1.0.1"
 
 
 def get_plugin_version(plugin_path=None):
