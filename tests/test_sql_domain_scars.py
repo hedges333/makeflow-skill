@@ -45,7 +45,7 @@ SIX_PILLARS_MANUAL = os.path.join(
     "skills",
     "makeflow",
     "references",
-    "04_six_pillars_adversarial_review.md",
+    "04_critic_protocol.md",
 )
 
 EXPECTED_MF_TARGETS = [15, 20, 30, 40]
@@ -223,7 +223,7 @@ class TestSqlDomainScarsSchemaAndManuals(unittest.TestCase):
     with open(SIX_PILLARS_MANUAL, "r", encoding="utf-8") as handle:
       review_manual = handle.read()
     for token in ("SCAR-SEC-0014", "SCAR-DATA-0012"):
-      with self.subTest(manual="04_six_pillars_adversarial_review.md", token=token):
+      with self.subTest(manual="04_critic_protocol.md", token=token):
         self.assertIn(token, review_manual)
 
 

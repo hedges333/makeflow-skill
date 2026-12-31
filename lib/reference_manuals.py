@@ -17,6 +17,7 @@ from lib.config.defaults import PLUGIN_ROOT
 
 _REF_PREFIX = "skills/makeflow/references"
 FALLBACK_PHASE_MANUAL = "skills/makeflow/SKILL.md"
+CRITIC_PROTOCOL_MANUAL = f"{_REF_PREFIX}/04_critic_protocol.md"
 
 ALL_CANONICAL_TARGETS: Tuple[str, ...] = (
     "T00",
@@ -195,6 +196,7 @@ TARGET_MANUAL_SPECS: Mapping[str, TargetManualSpec] = MappingProxyType({
     ),
     "T40": TargetManualSpec(
         primary=f"{_REF_PREFIX}/04_six_pillars_adversarial_review.md",
+        companions=(CRITIC_PROTOCOL_MANUAL,),
         subagent_companion=f"{_REF_PREFIX}/08_subagent_orchestration.md",
     ),
     "T42": TargetManualSpec(
@@ -996,7 +998,7 @@ def resolve_target_breadcrumbs(
       append ``frameworks/<guide>.md`` manuals at ``T15``.
     pack_critic_rubrics: Optional active matching Scar Pack ``critic_rubric.md``
       paths anchored verbatim at ``T40`` alongside
-      ``04_six_pillars_adversarial_review.md`` (SCAR-PROC-0105).
+      ``04_critic_protocol.md`` (SCAR-PROC-0105).
 
   Returns:
     Immutable ``ManualBreadcrumbs`` instance with ``PLUGIN_ROOT``-resolved paths.

@@ -1128,6 +1128,12 @@ _STAGE_SPEC_CONTRACT_REQUIREMENTS = {
         "test_commands_run",
         "check-report",
     ),
+    "skills/makeflow/references/04_critic_protocol.md": (
+        "SCAR-PROC-0162",
+        "40_critic_review_round",
+        "non_blocking_observations",
+        "workflow_submit_report",
+    ),
     "skills/makeflow/references/04_six_pillars_adversarial_review.md": (
         "SCAR-PROC-0162",
         "40_critic_review.json",

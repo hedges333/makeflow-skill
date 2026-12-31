@@ -794,7 +794,7 @@ SCAR_PROC_159_TARGET_FILES = (
     "skills/makeflow/references/scars/tooling_and_hci.md",
     "skills/makeflow/references/09_synthetic_scars_catalog.md",
     "skills/makeflow/references/03_tdd_and_code_quality.md",
-    "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+    "skills/makeflow/references/04_critic_protocol.md",
     "agents/adversarial-critic.md",
     "skills/makeflow/references/02_archaeology_and_planning.md",
     "skills/makeflow/references/11_polyglot_monorepos.md",
@@ -992,7 +992,7 @@ def check_scar_proc_159_documentation_standards(
   )
 
   for t40_rel in (
-      "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+      "skills/makeflow/references/04_critic_protocol.md",
       "agents/adversarial-critic.md",
   ):
     t40_text = files_map[t40_rel]
@@ -1285,7 +1285,7 @@ class TestScarProc159DocumentationStandards(unittest.TestCase):
       for rel_159 in (
           "skills/makeflow/references/scars/process.md",
           "skills/makeflow/references/09_synthetic_scars_catalog.md",
-          "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+          "skills/makeflow/references/04_critic_protocol.md",
           "skills/makeflow/references/02_archaeology_and_planning.md",
       ):
         mut_no_159 = dict(base_files)
@@ -1299,7 +1299,7 @@ class TestScarProc159DocumentationStandards(unittest.TestCase):
         )
 
       # 6. Removing ONLY "documentation tree" (keeping "doc comment") or ONLY "broken link" (keeping "warning") in Pillar 6
-      r04_rel = "skills/makeflow/references/04_six_pillars_adversarial_review.md"
+      r04_rel = "skills/makeflow/references/04_critic_protocol.md"
       mut_no_doc_tree_p6 = dict(base_files)
       p6_start = mut_no_doc_tree_p6[r04_rel].index("### 6. Immune Defenses")
       mut_no_doc_tree_p6[r04_rel] = (
@@ -1337,7 +1337,7 @@ class TestScarProc159DocumentationStandards(unittest.TestCase):
 
       # 7. Injecting a >25-word descriptive sentence into Pillar 1/5/6 of 04_six_pillars or adversarial-critic.md
       for target_p_rel in (
-          "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+          "skills/makeflow/references/04_critic_protocol.md",
           "agents/adversarial-critic.md",
       ):
         mut_long_pillar = dict(base_files)

@@ -48,7 +48,7 @@ SIX_PILLARS_MANUAL = os.path.join(
     "skills",
     "makeflow",
     "references",
-    "04_six_pillars_adversarial_review.md",
+    "04_critic_protocol.md",
 )
 ADVERSARIAL_CRITIC_AGENT = os.path.join(
     REPO_ROOT, "agents", "adversarial-critic.md"

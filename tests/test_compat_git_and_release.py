@@ -369,9 +369,9 @@ def check_clean_commit_rebase_reaudit(commit_text):
     errors.append(
         "06_clean_commit_and_pr.md Section 1 must mandate re-dispatching adversarial-critic"
     )
-  if "skills/makeflow/references/04_six_pillars_adversarial_review.md" not in sec1_text:
+  if "skills/makeflow/references/04_critic_protocol.md" not in sec1_text:
     errors.append(
-        "06_clean_commit_and_pr.md Section 1 must include explicit manual path skills/makeflow/references/04_six_pillars_adversarial_review.md"
+        "06_clean_commit_and_pr.md Section 1 must include explicit manual path skills/makeflow/references/04_critic_protocol.md"
     )
   if "scar-proc-0105" not in sec1_lower:
     errors.append(
@@ -428,8 +428,8 @@ def check_agents_rule_1_10_rebase_reaudit(agents_text):
     errors.append("rules/AGENTS.md Section 1.10 must require make test-static")
   if "adversarial-critic" not in sec1_10_lower:
     errors.append("rules/AGENTS.md Section 1.10 must mandate re-dispatching adversarial-critic")
-  if "skills/makeflow/references/04_six_pillars_adversarial_review.md" not in sec1_10:
-    errors.append("rules/AGENTS.md Section 1.10 must include explicit manual path skills/makeflow/references/04_six_pillars_adversarial_review.md")
+  if "skills/makeflow/references/04_critic_protocol.md" not in sec1_10:
+    errors.append("rules/AGENTS.md Section 1.10 must include explicit manual path skills/makeflow/references/04_critic_protocol.md")
   if "scar-proc-0105" not in sec1_10_lower:
     errors.append("rules/AGENTS.md Section 1.10 must reference SCAR-PROC-0105")
   return errors
@@ -528,7 +528,7 @@ def validate_target_60_rebase_critic_reaudit_invariants():
   bad_commit_no_tree = (
       "## 1. Pre-Push Merge Check (`SCAR-GIT-0020`)\n"
       "make test-static\n"
-      "adversarial-critic skills/makeflow/references/04_six_pillars_adversarial_review.md SCAR-PROC-0105\n"
+      "adversarial-critic skills/makeflow/references/04_critic_protocol.md SCAR-PROC-0105\n"
       "## 2. Push Gate\n"
   )
   if not check_clean_commit_rebase_reaudit(bad_commit_no_tree):
@@ -830,7 +830,7 @@ TARGET_90_CHANGELOG_FILES = (
     "skills/makeflow/SKILL.md",
     "skills/makeflow/references/12_request_history_ledger.md",
     "skills/makeflow/references/03_tdd_and_code_quality.md",
-    "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+    "skills/makeflow/references/04_critic_protocol.md",
     "skills/makeflow/references/07_ci_and_bot_triage.md",
     "skills/makeflow/references/09_synthetic_scars_catalog.md",
     "README.md",
@@ -1185,7 +1185,7 @@ def check_target_90_changelog_and_release_invariants(
         f"{r03_rel} must document CHANGELOG.md and ## [Unreleased] with condition-first syntax and valid SCAR-DOC-0016 citation"
     )
 
-  r04_rel = "skills/makeflow/references/04_six_pillars_adversarial_review.md"
+  r04_rel = "skills/makeflow/references/04_critic_protocol.md"
   if "## [Unreleased]" not in files_map[r04_rel] or "CHANGELOG.md" not in files_map[r04_rel]:
     errs.append(
         f"{r04_rel} Pillar 1 must check CHANGELOG.md and ## [Unreleased] hygiene"
@@ -1527,7 +1527,7 @@ class TestTarget90ChangelogAndReleaseInvariants(unittest.TestCase):
     # 8. Omitting CHANGELOG.md from sibling docs and summary adapters
     for sibling_rel in (
         "skills/makeflow/references/03_tdd_and_code_quality.md",
-        "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+        "skills/makeflow/references/04_critic_protocol.md",
         "skills/makeflow/references/07_ci_and_bot_triage.md",
         "skills/makeflow/references/09_synthetic_scars_catalog.md",
         "README.md",

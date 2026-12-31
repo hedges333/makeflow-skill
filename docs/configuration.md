@@ -378,7 +378,7 @@ Active matching packs auto-mount `rules/` directories into offline Semgrep check
 They also run pack-declared `gates/` checks across `static_check.py`, `pack-gates`, `test-static`, and `verify-regression`.
 Strict packs fail closed on `ERROR` Semgrep findings and unwaived failing gates.
 Advisory packs report non-blocking findings.
-At Target 40, Makeflow anchors each active pack `critic_rubric.md` path verbatim alongside `04_six_pillars_adversarial_review.md` (`SCAR-PROC-0105`).
+At Target 40, Makeflow anchors each active pack `critic_rubric.md` path verbatim alongside `04_critic_protocol.md` (`SCAR-PROC-0105`).
 Skipped and inactive packs never inject `critic_rubric.md`.
 When packs are active, `.workflow/state/30_regression_receipt.json`, `.workflow/state/40_critic_review.md`, and `.workflow/state/approvals.json` record `packCompliance`:
 

@@ -34,7 +34,7 @@ Prefix local tasks `LOCAL-<N>` and GitHub issues `GH-<N>`. Name local branches `
 
 Anchor explicit manual paths across Targets 15, 30, and 40:
 
-1. Target 40 (`adversarial-critic`): Pass `skills/makeflow/references/04_six_pillars_adversarial_review.md` verbatim. Format findings under the six canonical headings.
+1. Target 40 (`adversarial-critic`): Pass `skills/makeflow/references/04_critic_protocol.md` verbatim. Format findings under the six canonical headings.
 2. Target 15 (`archaeology-worker`): Anchor `02_archaeology_and_planning.md`, `11_polyglot_monorepos.md`, `14_design_patterns_and_architecture.md`, and `09_synthetic_scars_catalog.md`.
 3. Target 30 (`tdd-worker`): Anchor `.workflow/state/20_plan.md`, `03_tdd_and_code_quality.md`, `04_testing_isolation.md`, `14_design_patterns_and_architecture.md`, `09_synthetic_scars_catalog.md`, and `skills/makeflow/references/resources/tdd/00_index_and_tdd_synthesis.md`.
 4. Full Plan Reading (`SCAR-PROC-0160`): Read `.workflow/state/20_plan.md` in full from disk rather than a summary in fresh `tdd-worker` subagents, after `/compact`, or on resume. Uncompacted same-session supervisors may skip a duplicate `read_file`.
@@ -55,22 +55,20 @@ At Target 10, fetch full issue threads with `gh issue view <number> --comments` 
 
 ### 1.8 Critic Observation Triage and Anti-Proliferation Protocol (SCAR-PROC-0108)
 
-1. Run `gh issue list` to deduplicate before proposing tickets.
-2. Treat very related items as blockers. Offer plain chat rollup or ticket choice without `ask_question` for somewhat related items. Propose deduplicated tickets for unrelated items or document conscious dismissal.
-3. Require explicit human confirmation before creating any issue.
+Follow `04_six_pillars_adversarial_review.md` Section 6.3 and run `gh issue list` to deduplicate. Treat very related items as blockers. Offer plain chat rollup or ticket choices without calling `ask_question` for somewhat related items. Propose deduplicated tickets or conscious dismissal for unrelated items and require human confirmation before creating issues.
 
 ### 1.9 Target 40 Model Picker Configuration Bypass and Turn Pause Invariant (GH-81)
 
 Bypass the model picker when `.workflow/config.json` sets `workers` or `"inherit"`. When unconfigured, prompt for a deep-reasoning model and pause (`tool_calls: []`) before `adversarial-critic`. Recommend `/compact` or a fresh session before `"subagent"` critic runs.
 
-### 1.10 Workflow-Wide Merge-Conflict Inspection, Complexity Gating, and Critic Re-Audit Invariant (GH-126, GH-326)
+### 1.10 Workflow-Wide Merge-Conflict Protocol (GH-126, GH-326)
 
-`PreToolUse` gates `git rebase` (`SCAR-GIT-0025`). Apply one sequence at any workflow target (Target 30 through Target 80) on conflicts (`SCAR-GIT-0020`):
+`PreToolUse` gates `git rebase` (`SCAR-GIT-0025`). On conflicts at Target 30 through Target 80 (`SCAR-GIT-0020`), follow `06_clean_commit_and_pr.md` Section 1:
 
-1. Stop without altering Git state (`SCAR-GIT-0025`). Inspect upstream commits (`git log --oneline --stat HEAD..origin/main`) and conflicting hunks before `tdd-worker`.
-2. Classify conflicts (trivial/mechanical vs complex/semantic) and report hunks and trade-offs. For complex conflicts, prompt for a conflict-resolution plan or `20_plan.md` revision.
-3. Obtain explicit operator approval for `git rebase origin/main` (pre-PR targets including Target 60) or forward `git merge origin/main` (open PRs per `SCAR-GIT-0018`).
-4. After resolution, run `verify-regression`, re-lock `approved_tree.txt` (`SCAR-GIT-0023`), and run `make test-static` unless `static_checks_included`. Re-run Target 40 `adversarial-critic` (`T60 -> T40` at Target 60) with `skills/makeflow/references/04_six_pillars_adversarial_review.md` (`SCAR-PROC-0105`).
+1. Stop without altering Git state (`SCAR-GIT-0025`). Inspect `git log --oneline --stat HEAD..origin/main` and conflicting hunks before `tdd-worker`.
+2. Classify trivial/mechanical vs complex/semantic conflicts and report hunks and trade-offs. On complex conflicts, prompt for a conflict-resolution plan or `20_plan.md` revision.
+3. Get operator approval for `git rebase origin/main` (pre-PR including Target 60) or forward `git merge origin/main` (open PRs, `SCAR-GIT-0018`).
+4. Run `verify-regression`, re-lock `approved_tree.txt` (`SCAR-GIT-0023`), run `make test-static` unless `static_checks_included`, and re-run Target 40 `adversarial-critic` (`T60 -> T40`) with `skills/makeflow/references/04_critic_protocol.md` (`SCAR-PROC-0105`).
 
 ### 1.11 Prohibit Arbitrary Output Limits and Require Volume Triage Interview (SCAR-TOOL-0016)
 
@@ -117,7 +115,7 @@ Never connect tests or commands to live production databases or mutable producti
 5. Anti-speculative defenses (`SCAR-ARCH-0007`): Defend only against inputs reachable by verified real callers.
 6. Polyglot layer separation (`SCAR-ARCH-0008`): Follow `skills/makeflow/references/polyglot/<lang>.md` (`entrypoints -> library`) and offer a Target 20 user choice if an existing layout is messy.
 7. Preserve structured data (`SCAR-ARCH-0010`, `SCAR-TOOL-0013`): Persist upstream JSON via `workflow_submit_report` instead of regex-scraping Markdown.
-8. Automatic documentation sync (`SCAR-PROC-0159`, `SCAR-DOC-0016`): Inventory affected docs at Target 15, disclose in `20_plan.md`, update in Target 30, and verify builds at Targets 40 and 50.
+8. Automatic documentation sync (`SCAR-PROC-0159`, `SCAR-DOC-0016`): Inventory affected docs at Target 15 and disclose them in `20_plan.md`. Update docs in Target 30 and verify builds at Targets 40 and 50.
 9. Semgrep discovery: On `"Please add my semgrep libraries to makeflow-skill config"`, run `scripts/discover_semgrep_rules.py --json`, list results, prompt with `ask_question` for `.workflow/config.json` or global config, and save via `--add --scope`.
 
 ### 3.1 Temporary Script and Automation Rules (`SCAR-SH-0001`, `SCAR-ARCH-0005`)
