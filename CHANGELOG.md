@@ -6,6 +6,10 @@ Historical ticket records before the first tagged release live in `.workflow/his
 
 ## [Unreleased]
 
+### Added
+
+- GH-924: Add verified-tree stamps for pre-push skip checks and dynamic push timeouts. Defer Target 90 main pushes until after release decisions.
+
 ## [1.0.3] - 2026-12-31
 
 ### Fixed

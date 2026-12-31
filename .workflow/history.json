@@ -28751,5 +28751,68 @@
         "violations": 1
       }
     }
+  },
+  {
+    "id": "GH-924",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/924",
+    "title": "[FEAT] Run Target 90 make test once after SemVer release decision and fix autopilot-finalize push timeout",
+    "request": "Defer Mode 2 and Mode 3 main pushes until after the SemVer release decision, skip duplicate pre-push make test runs with verified-tree stamps, and scale composite autopilot push timeouts.",
+    "branch": "feat/924-target-90-single-test-push-timeout",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-31T20:00:00Z",
+    "completed_at": "2026-12-31T22:04:54Z",
+    "commit_sha": "b530b7ef4d6e2e6d0f9c69c551eeb73286258bba",
+    "pr_number": 933,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/933",
+    "closes_issue": true,
+    "tests_added": 25,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 0,
+      "hit_calls": 0,
+      "zero_hit_calls": 0,
+      "hit_rate": 0.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [],
+        "returned_not_cited": [],
+        "cited_not_returned": [
+          "SCAR-ARCH-0005",
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0010",
+          "SCAR-ARCH-0023",
+          "SCAR-ARCH-0024",
+          "SCAR-DOC-0016",
+          "SCAR-GIT-0023",
+          "SCAR-GIT-0025",
+          "SCAR-LANG-BASH-ENV-0001",
+          "SCAR-LANG-BASH-SYNTAX-0005",
+          "SCAR-LANG-JAVA-SEC-0004",
+          "SCAR-LANG-PYTHON-STORAGE-0002",
+          "SCAR-LANG-PYTHON-SYS-0002",
+          "SCAR-LANG-PYTHON-SYS-0003",
+          "SCAR-PROC-0159",
+          "SCAR-SH-0001",
+          "SCAR-SH-0004",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0045",
+          "SCAR-TEST-0047",
+          "SCAR-TEST-0050"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 1,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 1,
+        "conforming": 0,
+        "violations": 1
+      }
+    }
   }
 ]
