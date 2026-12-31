@@ -1113,6 +1113,140 @@ class TestMcpConfigDetector(unittest.TestCase):
         )
         self.assertNotIn("terraform-mcp-server", scan_no_toml.mcp_servers)
 
+  def test_detects_opencode_v2_mcp_servers_jsonc_and_nested_config(
+      self,
+  ) -> None:
+    """Detects OpenCode v2 mcp.servers in opencode.json, opencode.jsonc, and .opencode/ without leaking secrets (GH-921)."""
+    import json
+    from lib.mcp_config_detect import (
+        McpConfigDetector,
+        is_project_mcp_config_path,
+    )
+
+    for rel in (
+        "opencode.json",
+        "opencode.jsonc",
+        ".opencode/opencode.json",
+        ".opencode/opencode.jsonc",
+    ):
+      self.assertTrue(is_project_mcp_config_path(rel), f"Expected match: {rel}")
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      fake_home = os.path.join(tmp_dir, "home")
+      ws_dir = os.path.join(tmp_dir, "repo")
+      os.makedirs(os.path.join(fake_home, ".config", "opencode"), exist_ok=True)
+      os.makedirs(ws_dir, exist_ok=True)
+
+      # V2 opencode.json with mcp.servers + timeout + legacy top-level key (V2 wins per SCAR-DATA-0016)
+      files = _write_files(
+          ws_dir,
+          {
+              "opencode.json": json.dumps({
+                  "$schema": "https://opencode.ai/config.json",
+                  "mcp": {
+                      "timeout": {"startup": 30000, "catalog": 30000},
+                      "legacy-ignored": {
+                          "type": "local",
+                          "command": ["npx", "-y", "godot-mcp"],
+                          "enabled": True,
+                      },
+                      "servers": {
+                          "makeflow": {
+                              "type": "local",
+                              "command": ["python3", "/opt/mf/mcp/server.py"],
+                              "disabled": False,
+                          },
+                          "blender": {
+                              "type": "local",
+                              "command": ["uvx", "blender-mcp"],
+                              "environment": {
+                                  "API_KEY": "OPENCODE_V2_SECRET_VALUE",
+                              },
+                              "disabled": False,
+                          },
+                          "disabled-k8s": {
+                              "type": "local",
+                              "command": ["npx", "-y", "kubernetes-mcp-server"],
+                              "disabled": True,
+                          },
+                      },
+                  },
+              }),
+              ".opencode/opencode.jsonc": (
+                  "{\n"
+                  "  // Leading line comment\n"
+                  '  "$schema": "https://opencode.ai/config.json",\n'
+                  '  "mcp": {\n'
+                  "    /* Block comment before servers */\n"
+                  '    "servers": {\n'
+                  '      "playwright": {\n'
+                  '        "type": "local",\n'
+                  '        "command": ["npx", "-y", "@playwright/mcp"],\n'
+                  '        "disabled": false,\n'
+                  "      },\n"
+                  '      "remote-docs": {\n'
+                  '        "type": "remote",\n'
+                  '        "url": "https://mcp.example.com/mcp",\n'
+                  '        "disabled": false,\n'
+                  "      },\n"
+                  "    },\n"
+                  "  },\n"
+                  "}\n"
+              ),
+          },
+      )
+
+      # User-global opencode.jsonc with comments and trailing comma
+      user_jsonc = os.path.join(
+          fake_home, ".config", "opencode", "opencode.jsonc"
+      )
+      with open(user_jsonc, "w", encoding="utf-8") as fh:
+        fh.write(
+            "{\n"
+            "  // User global OpenCode v2 config\n"
+            '  "mcp": {\n'
+            '    "servers": {\n'
+            '      "terraform": {\n'
+            '        "type": "local",\n'
+            '        "command": ["npx", "-y", "terraform-mcp-server"],\n'
+            '        "disabled": false,\n'
+            "      },\n"
+            "    },\n"
+            "  },\n"
+            "}\n"
+        )
+
+      scan = McpConfigDetector(
+          ws_dir,
+          include_user_mcp_config=True,
+          home_dir=fake_home,
+          agent="opencode",
+      ).detect(tree_files=files)
+      self.assertEqual(scan.mcp_servers["blender-mcp"], ("opencode.json",))
+      self.assertEqual(
+          scan.mcp_servers["@playwright/mcp"], (".opencode/opencode.jsonc",)
+      )
+      self.assertEqual(
+          scan.mcp_servers["remote-docs"], (".opencode/opencode.jsonc",)
+      )
+      self.assertEqual(
+          scan.mcp_servers["terraform-mcp-server"],
+          ("~/.config/opencode/opencode.jsonc",),
+      )
+      self.assertNotIn("servers", scan.mcp_servers)
+      self.assertNotIn("timeout", scan.mcp_servers)
+      self.assertNotIn("makeflow", scan.mcp_servers)
+      self.assertNotIn("kubernetes-mcp-server", scan.mcp_servers)
+      self.assertNotIn("godot-mcp", scan.mcp_servers)
+      self.assertEqual(
+          scan.applications,
+          frozenset({"blender", "playwright", "terraform"}),
+      )
+      self.assertNotIn(
+          "OPENCODE_V2_SECRET_VALUE",
+          json.dumps({k: list(v) for k, v in scan.mcp_servers.items()}),
+      )
+
   def test_oversized_config_docker_image_and_dot_slash_path_matching(
       self,
   ) -> None:

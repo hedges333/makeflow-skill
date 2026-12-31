@@ -24,6 +24,7 @@ This repository uses the Makefile Workflow. Follow these rules for every coding 
 
 ## Model Selection and Configuration
 
+Use OpenCode v2 tool names (`shell`, `subagent`, `read`, `edit`, `question`) and native `mcp.servers.makeflow` plus plural `permissions` rules in `opencode.json`.
 Read cascaded config from `~/.config/opencode/plugin_data/makeflow/config.json` and `.workflow/config.json`.
 Store user scars in `~/.config/opencode/plugin_data/makeflow/scars_registry.db` alongside `.workflow/scars/scars_registry.db` and `scars.databases`.
 Bypass the model switch prompt when `.workflow/config.json` sets `workers` or `"inherit"`. When unconfigured, prompt to switch to a deep-reasoning model and pause before Target 40.

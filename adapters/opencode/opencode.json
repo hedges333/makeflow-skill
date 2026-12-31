@@ -4,24 +4,50 @@
     "~/.config/opencode/plugin_data/makeflow/AGENTS.md"
   ],
   "mcp": {
-    "makeflow": {
-      "type": "local",
-      "command": [
-        "python3",
-        "/ABSOLUTE/PATH/TO/.config/opencode/plugin_data/makeflow/runtime/mcp/server.py"
-      ],
-      "environment": {
-        "MAKEFLOW_AGENT": "opencode"
-      },
-      "enabled": true
+    "servers": {
+      "makeflow": {
+        "type": "local",
+        "command": [
+          "python3",
+          "/ABSOLUTE/PATH/TO/.config/opencode/plugin_data/makeflow/runtime/mcp/server.py"
+        ],
+        "environment": {
+          "MAKEFLOW_AGENT": "opencode"
+        },
+        "disabled": false
+      }
     }
   },
-  "permission": {
-    "bash": {
-      "git commit*": "ask",
-      "git push*": "ask",
-      "git rebase*": "ask",
-      "gh pr merge*": "ask"
+  "permissions": [
+    {
+      "action": "shell",
+      "resource": "git commit *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git push *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git rebase *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr merge *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "glab mr merge *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "glab mr accept *",
+      "effect": "ask"
     }
-  }
+  ]
 }

@@ -6,11 +6,13 @@ removes Makeflow entries in ``opencode.json`` without disturbing user settings
 or user-wide SQLite scar databases.
 """
 
+import copy
 from dataclasses import dataclass
 import json
 import os
 import shutil
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from types import MappingProxyType
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from lib.active_state import atomic_write_text
 from lib.base_script import BaseScript, SilentArgumentParser
@@ -43,7 +45,16 @@ OPENCODE_AGENT_FILES: Tuple[str, ...] = (
     "triage-worker.md",
 )
 
-OPENCODE_GATED_BASH_PERMISSIONS: Dict[str, str] = {
+OPENCODE_GATED_SHELL_PERMISSIONS: Tuple[Mapping[str, str], ...] = (
+    MappingProxyType({"action": "shell", "resource": "git commit *", "effect": "ask"}),
+    MappingProxyType({"action": "shell", "resource": "git push *", "effect": "ask"}),
+    MappingProxyType({"action": "shell", "resource": "git rebase *", "effect": "ask"}),
+    MappingProxyType({"action": "shell", "resource": "gh pr merge *", "effect": "ask"}),
+    MappingProxyType({"action": "shell", "resource": "glab mr merge *", "effect": "ask"}),
+    MappingProxyType({"action": "shell", "resource": "glab mr accept *", "effect": "ask"}),
+)
+
+_LEGACY_V1_GATED_BASH_PERMISSIONS: Dict[str, str] = {
     "git commit*": "ask",
     "git push*": "ask",
     "git rebase*": "ask",
@@ -184,15 +195,44 @@ def _stage_runtime_tree(source_root: str, runtime_dir: str) -> None:
       _copy_file_stream(src, dst)
 
 
+def _prune_legacy_v1_makeflow_permissions(cfg: Dict[str, Any]) -> None:
+  """Removes Makeflow-managed legacy V1 permission.bash keys while preserving user rules."""
+  raw_perm = cfg.get("permission")
+  if not isinstance(raw_perm, dict):
+    return
+  perm_map = copy.deepcopy(raw_perm)
+  raw_bash = perm_map.get("bash")
+  if isinstance(raw_bash, dict):
+    bash_map = {
+        k: v
+        for k, v in raw_bash.items()
+        if not (
+            k in _LEGACY_V1_GATED_BASH_PERMISSIONS
+            and v == _LEGACY_V1_GATED_BASH_PERMISSIONS[k]
+        )
+    }
+    if bash_map:
+      perm_map["bash"] = bash_map
+    else:
+      perm_map.pop("bash", None)
+  if perm_map:
+    cfg["permission"] = perm_map
+  else:
+    cfg.pop("permission", None)
+
+
 def merge_opencode_config(
     existing: Optional[Dict[str, Any]],
     paths: OpenCodeInstallPaths,
     python_bin: str = "python3",
 ) -> Dict[str, Any]:
-  """Merges Makeflow MCP, instructions, and bash permissions into opencode.json.
+  """Merges Makeflow V2 MCP, instructions, and shell permissions into opencode.json.
 
-  Preserves all existing user settings, third-party MCP servers, instructions,
-  and custom permissions while remaining idempotent across repeated installs.
+  Writes ``mcp.servers.makeflow`` with ``disabled: false`` and appends missing
+  Makeflow shell ask rules to the plural ``permissions`` array without
+  clobbering user-customized rules (SCAR-DATA-0016). Removes stale legacy V1
+  ``mcp.makeflow`` and Makeflow ``permission.bash`` entries while preserving
+  all existing user settings, third-party servers, and instructions.
 
   Args:
     existing: Existing parsed ``opencode.json`` dictionary, or None.
@@ -202,7 +242,9 @@ def merge_opencode_config(
   Returns:
     New merged configuration dictionary ready for JSON serialization.
   """
-  merged: Dict[str, Any] = dict(existing) if isinstance(existing, dict) else {}
+  merged: Dict[str, Any] = (
+      copy.deepcopy(existing) if isinstance(existing, dict) else {}
+  )
   merged.setdefault("$schema", OPENCODE_SCHEMA_URL)
 
   raw_instructions = merged.get("instructions")
@@ -216,8 +258,15 @@ def merge_opencode_config(
   merged["instructions"] = instructions
 
   raw_mcp = merged.get("mcp")
-  mcp_map: Dict[str, Any] = dict(raw_mcp) if isinstance(raw_mcp, dict) else {}
-  mcp_map["makeflow"] = {
+  mcp_map: Dict[str, Any] = (
+      copy.deepcopy(raw_mcp) if isinstance(raw_mcp, dict) else {}
+  )
+  mcp_map.pop("makeflow", None)
+  raw_servers = mcp_map.get("servers")
+  servers_map: Dict[str, Any] = (
+      copy.deepcopy(raw_servers) if isinstance(raw_servers, dict) else {}
+  )
+  servers_map["makeflow"] = {
       "type": "local",
       "command": [
           python_bin,
@@ -226,24 +275,28 @@ def merge_opencode_config(
       "environment": {
           "MAKEFLOW_AGENT": "opencode",
       },
-      "enabled": True,
+      "disabled": False,
   }
+  mcp_map["servers"] = servers_map
   merged["mcp"] = mcp_map
 
-  raw_perm = merged.get("permission")
-  if raw_perm is None:
-    merged["permission"] = {"bash": dict(OPENCODE_GATED_BASH_PERMISSIONS)}
-  elif isinstance(raw_perm, dict):
-    perm_map: Dict[str, Any] = dict(raw_perm)
-    raw_bash = perm_map.get("bash")
-    if isinstance(raw_bash, dict):
-      bash_perm: Dict[str, Any] = dict(raw_bash)
-      for pattern, rule in OPENCODE_GATED_BASH_PERMISSIONS.items():
-        bash_perm.setdefault(pattern, rule)
-      perm_map["bash"] = bash_perm
-    elif raw_bash is None:
-      perm_map["bash"] = dict(OPENCODE_GATED_BASH_PERMISSIONS)
-    merged["permission"] = perm_map
+  raw_perms = merged.get("permissions")
+  perms_list: List[Any] = (
+      copy.deepcopy(raw_perms) if isinstance(raw_perms, list) else []
+  )
+  existing_pairs = {
+      (item.get("action"), item.get("resource"))
+      for item in perms_list
+      if isinstance(item, dict)
+  }
+  for rule in OPENCODE_GATED_SHELL_PERMISSIONS:
+    pair = (rule["action"], rule["resource"])
+    if pair not in existing_pairs:
+      perms_list.append(dict(rule))
+      existing_pairs.add(pair)
+  merged["permissions"] = perms_list
+
+  _prune_legacy_v1_makeflow_permissions(merged)
 
   return merged
 
@@ -252,7 +305,10 @@ def remove_makeflow_from_opencode_config(
     existing: Optional[Dict[str, Any]],
     paths: OpenCodeInstallPaths,
 ) -> Dict[str, Any]:
-  """Removes Makeflow-managed entries from opencode.json while keeping user keys.
+  """Removes Makeflow-managed V2 and legacy V1 entries from opencode.json.
+
+  Preserves all user settings, third-party MCP servers, custom instructions,
+  and non-Makeflow permissions.
 
   Args:
     existing: Existing parsed ``opencode.json`` dictionary, or None.
@@ -261,11 +317,21 @@ def remove_makeflow_from_opencode_config(
   Returns:
     Updated configuration dictionary with Makeflow entries removed.
   """
-  updated: Dict[str, Any] = dict(existing) if isinstance(existing, dict) else {}
+  updated: Dict[str, Any] = (
+      copy.deepcopy(existing) if isinstance(existing, dict) else {}
+  )
 
   raw_mcp = updated.get("mcp")
-  if isinstance(raw_mcp, dict) and "makeflow" in raw_mcp:
-    mcp_map = {k: v for k, v in raw_mcp.items() if k != "makeflow"}
+  if isinstance(raw_mcp, dict):
+    mcp_map = copy.deepcopy(raw_mcp)
+    mcp_map.pop("makeflow", None)
+    raw_servers = mcp_map.get("servers")
+    if isinstance(raw_servers, dict) and "makeflow" in raw_servers:
+      servers_map = {k: v for k, v in raw_servers.items() if k != "makeflow"}
+      if servers_map:
+        mcp_map["servers"] = servers_map
+      else:
+        mcp_map.pop("servers", None)
     if mcp_map:
       updated["mcp"] = mcp_map
     else:
@@ -281,27 +347,31 @@ def remove_makeflow_from_opencode_config(
     else:
       updated.pop("instructions", None)
 
-  raw_perm = updated.get("permission")
-  if isinstance(raw_perm, dict):
-    perm_map = dict(raw_perm)
-    raw_bash = perm_map.get("bash")
-    if isinstance(raw_bash, dict):
-      bash_map = {
-          k: v
-          for k, v in raw_bash.items()
-          if not (
-              k in OPENCODE_GATED_BASH_PERMISSIONS
-              and v == OPENCODE_GATED_BASH_PERMISSIONS[k]
-          )
-      }
-      if bash_map:
-        perm_map["bash"] = bash_map
-      else:
-        perm_map.pop("bash", None)
-    if perm_map:
-      updated["permission"] = perm_map
+  raw_perms = updated.get("permissions")
+  if isinstance(raw_perms, list):
+    managed_rules = {
+        (rule["action"], rule["resource"], rule["effect"])
+        for rule in OPENCODE_GATED_SHELL_PERMISSIONS
+    }
+    kept_perms = [
+        item
+        for item in raw_perms
+        if not (
+            isinstance(item, dict)
+            and (
+                item.get("action"),
+                item.get("resource"),
+                item.get("effect"),
+            )
+            in managed_rules
+        )
+    ]
+    if kept_perms:
+      updated["permissions"] = kept_perms
     else:
-      updated.pop("permission", None)
+      updated.pop("permissions", None)
+
+  _prune_legacy_v1_makeflow_permissions(updated)
 
   return updated
 

@@ -1,10 +1,13 @@
 ---
 description: Scans repositories, detects polyglot subprojects, checks API patterns, and finds existing tests.
 mode: subagent
-tools:
-  write: false
-  edit: false
-  bash: false
+permissions:
+  - action: edit
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "*"
+    effect: deny
 ---
 
 # Archaeology Worker

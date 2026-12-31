@@ -2258,14 +2258,20 @@ class TestNboRelockAndPreToolGuards(unittest.TestCase):
     ):
       self.assertNotIn(forbidden_tool, frontmatter)
 
-    # 2. OpenCode adapter adversarial-critic.md explicitly disables write and edit
+    # 2. OpenCode adapter adversarial-critic.md explicitly denies edit in V2 permissions
+    from tests.cross_agent_helpers import parse_opencode_permissions_frontmatter
+
     oc_critic = os.path.join(
         _REPO_ROOT, "adapters", "opencode", "agents", "adversarial-critic.md"
     )
     with open(oc_critic, "r", encoding="utf-8") as fh:
-      oc_fm = fh.read().split("---", 2)[1]
-    self.assertIn("write: false", oc_fm)
-    self.assertIn("edit: false", oc_fm)
+      oc_text = fh.read()
+    oc_fm = oc_text.split("---", 2)[1]
+    self.assertNotIn("tools:", oc_fm)
+    self.assertIn(
+        ("edit", "*", "deny"),
+        parse_opencode_permissions_frontmatter(oc_text),
+    )
 
     # 3. Governance registry parity and workflow_gates.py < 800 lines
     self.assertIn("lib/gates/auto_remediate.py", CORE_GOVERNANCE_FILES)

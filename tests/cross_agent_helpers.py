@@ -264,6 +264,51 @@ def parse_frontmatter(content):
   return result
 
 
+def parse_opencode_permissions_frontmatter(
+    content: str,
+) -> list[tuple[str, str, str]]:
+  """Parses OpenCode v2 YAML `permissions:` rule blocks into (action, resource, effect) tuples."""
+  if not content.startswith("---"):
+    return []
+  parts = content.split("---", 2)
+  if len(parts) < 3:
+    return []
+  frontmatter_str = parts[1]
+  rules: list[tuple[str, str, str]] = []
+  in_permissions = False
+  current: dict[str, str] | None = None
+
+  def _flush() -> None:
+    if current and {"action", "resource", "effect"} <= set(current):
+      rules.append((current["action"], current["resource"], current["effect"]))
+
+  for raw_line in frontmatter_str.splitlines():
+    stripped = raw_line.strip()
+    if not stripped or stripped.startswith("#"):
+      continue
+    if not raw_line.startswith((" ", "\t")):
+      if in_permissions:
+        _flush()
+        current = None
+      in_permissions = stripped == "permissions:"
+      continue
+    if not in_permissions:
+      continue
+    if stripped.startswith("- "):
+      _flush()
+      current = {}
+      rest = stripped[2:].strip()
+      if ":" in rest:
+        k, v = rest.split(":", 1)
+        current[k.strip()] = v.strip().strip('"').strip("'")
+    elif current is not None and ":" in stripped:
+      k, v = stripped.split(":", 1)
+      current[k.strip()] = v.strip().strip('"').strip("'")
+  if in_permissions:
+    _flush()
+  return rules
+
+
 def _check_prose_punctuation(fname: str, text: str) -> list[str]:
   """Verifies prose lines outside code blocks, inline code, tables, and headings have zero ';' or '—'."""
   errs = []
