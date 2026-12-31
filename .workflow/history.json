@@ -28687,5 +28687,69 @@
         "violations": 1
       }
     }
+  },
+  {
+    "id": "GH-925",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/925",
+    "title": "[BUG] Fix OpenCode v2 pause-gate audio alerts, per-window terminal flash, subagent supervisorConversationId hijack, and terminal title override",
+    "request": "Please start work on GH-925.",
+    "branch": "fix/925-opencode-v2-alerts-and-titles",
+    "subprojects": [
+      ".",
+      "adapters/opencode/plugins"
+    ],
+    "started_at": "2026-12-31T17:05:52Z",
+    "completed_at": "2026-12-31T21:04:50Z",
+    "commit_sha": "3bd9a697742c05d1654334fc32ef11d7e22c7b49",
+    "pr_number": 931,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/931",
+    "closes_issue": true,
+    "tests_added": 5,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 0,
+      "hit_calls": 0,
+      "zero_hit_calls": 0,
+      "hit_rate": 0.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [],
+        "returned_not_cited": [],
+        "cited_not_returned": [
+          "SCAR-API-0008",
+          "SCAR-ARCH-0005",
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-ARCH-0010",
+          "SCAR-ARCH-0022",
+          "SCAR-ARCH-0023",
+          "SCAR-ARCH-0024",
+          "SCAR-DOC-0016",
+          "SCAR-HCI-0008",
+          "SCAR-LANG-JAVASCRIPT-ARCH-0001",
+          "SCAR-LANG-JAVASCRIPT-ASYNC-0001",
+          "SCAR-LANG-JAVASCRIPT-ASYNC-0006",
+          "SCAR-LANG-JAVASCRIPT-CONC-0001",
+          "SCAR-LANG-JAVASCRIPT-PERF-0002",
+          "SCAR-PROC-0095",
+          "SCAR-PROC-0159",
+          "SCAR-SYS-0005",
+          "SCAR-SYS-0007",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0045"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 2,
+        "conforming": 1,
+        "violations": 1
+      }
+    }
   }
 ]
