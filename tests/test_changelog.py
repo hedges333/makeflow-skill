@@ -1320,7 +1320,8 @@ class TestChangelogSimpleEnglishValidation(unittest.TestCase):
     with open(repo_cl, "r", encoding="utf-8") as f:
       content = f.read()
     bullets = validate_changelog_unreleased(content)
-    self.assertGreater(len(bullets), 0)
+    has_release_section = bool(re.search(r"(?m)^##\s+\[\d+\.\d+\.\d+\]", content))
+    self.assertTrue(len(bullets) > 0 or has_release_section)
 
     stdout = io.StringIO()
     stderr = io.StringIO()
@@ -1469,7 +1470,16 @@ class TestChangelogShowUnreleased(unittest.TestCase):
     code, out, err = self._run_cli(["show-unreleased", "--file", repo_cl])
     self.assertEqual(code, 0, err)
     self.assertTrue(out.startswith("## [Unreleased]\n"))
-    self.assertIn("GH-228:", out)
+    self.assertIsNone(re.search(r"(?m)^##\s+\[\d+\.\d+\.\d+\]", out))
+    code_json, out_json, err_json = self._run_cli(
+        ["show-unreleased", "--file", repo_cl, "--json"]
+    )
+    self.assertEqual(code_json, 0, err_json)
+    payload = json.loads(out_json)
+    self.assertEqual(payload["file"], repo_cl)
+    self.assertTrue(payload["unreleased"].startswith("## [Unreleased]\n"))
+    self.assertIsInstance(payload["bullets"], list)
+    self.assertEqual(payload["bullet_count"], len(payload["bullets"]))
 
 
 if __name__ == "__main__":

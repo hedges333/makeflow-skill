@@ -1,6 +1,6 @@
 {
   "name": "makeflow",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "description": "Compaction-immune, DAG-based ticket resolution workflow with hardware hooks, cross-agent MCP server, human pause gates, polyglot TDD, design pattern guides, and adversarial review.",
   "author": {
     "name": "Mark Hedges",

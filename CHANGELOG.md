@@ -6,6 +6,8 @@ Historical ticket records before the first tagged release live in `.workflow/his
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-31
+
 ### Added
 
 - GH-26: Codify `SCAR-DATA-0010` (`Immutable Audit Ledger Preservation (ON DELETE SET NULL over CASCADE)`) in `skills/makeflow/data/scars_registry.db`, cross-reference it in `sql_migrations.md` and `10_security_and_data_isolation.md`, and add hermetic contract tests.
