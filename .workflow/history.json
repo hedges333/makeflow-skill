@@ -28333,5 +28333,71 @@
         "violations": 1
       }
     }
+  },
+  {
+    "id": "GH-916",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/916",
+    "title": "Emit required resultType for MCP 2026-07-28 responses in mcp/server.py",
+    "request": "Emit MCP 2026-07-28 resultType and cache hints on server/discover, list methods, and tools/call with stateful initialize and stateless _meta protocol tracking.",
+    "branch": "fix/916-mcp-2026-07-28-result-type",
+    "subprojects": [
+      "mcp",
+      "tests",
+      "docs"
+    ],
+    "started_at": "2026-12-31T03:45:00Z",
+    "completed_at": "2026-12-31T04:22:08Z",
+    "commit_sha": "da2def5c7fdc1362320dce55e6bf6dd9a194fb50",
+    "pr_number": 918,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/918",
+    "closes_issue": true,
+    "tests_added": 4,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 6,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0022",
+          "SCAR-LANG-PYTHON-CONC-0002",
+          "SCAR-LANG-PYTHON-DATA-0002",
+          "SCAR-LANG-PYTHON-STATE-0002",
+          "SCAR-WIRE-0001"
+        ],
+        "returned_not_cited": [
+          "SCAR-LANG-PYTHON-INTEROP-0001",
+          "SCAR-LANG-PYTHON-SEC-0002",
+          "SCAR-PUB-0006"
+        ],
+        "cited_not_returned": [
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-DOC-0016",
+          "SCAR-PROC-0108",
+          "SCAR-PROC-0159",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0012",
+          "SCAR-TEST-0045",
+          "SCAR-TEST-0047",
+          "SCAR-TEST-0048",
+          "SCAR-TEST-0049",
+          "SCAR-TEST-0051"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 1,
+        "conforming": 0,
+        "violations": 1
+      }
+    }
   }
 ]

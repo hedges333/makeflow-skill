@@ -310,6 +310,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-877: Gate static receipt caching on active tickets and unlink idle regular-file 30_static_receipt.json orphans during Target 10 intake.
 - GH-884: Fix SCAR-FW-* and bundled SCAR-PACK-* telemetry drops, align pack-bundled and pack-local tiers, and replace unsafe --tier custom pack automation hints.
 - GH-889: Remove undeclared top-level keys from SessionStart stdout and keep manual breadcrumbs inline. Add 6 hermetic five-hook protojson schema tests with allow_nan=False.
+- GH-916: Emit MCP 2026-07-28 resultType and cache hints in mcp/server.py with McpSessionState negotiation, preserving legacy envelopes and adding four hermetic tests.
 
 ### Removed
 
