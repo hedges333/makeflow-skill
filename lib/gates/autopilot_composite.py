@@ -9,6 +9,7 @@ closure (SCAR-ARCH-0008).
 
 import io
 import json
+import math
 import os
 import re
 import subprocess
@@ -47,6 +48,62 @@ from lib.ticket_state import canonicalize_ticket_id
 _PROTECTED_DEFAULT_BRANCHES = frozenset({"main", "master"})
 _GH_TICKET_NUM_RE = re.compile(r"^GH-(\d+)$", re.IGNORECASE)
 _MAKEFILE_CANDIDATES = ("GNUmakefile", "Makefile", "makefile")
+DEFAULT_GIT_PUSH_TIMEOUT_SECONDS = 600.0
+GIT_PUSH_TIMEOUT_BUFFER_SECONDS = 60.0
+
+
+def resolve_git_push_timeout_seconds(repo_root: str) -> float:
+  """Resolves the subprocess timeout for composite ``git push`` commands.
+
+  Repositories with a ``pre-push`` test hook (such as ``make test``) can take
+  several minutes during ``git push``, and serialized host locks can add queue
+  wait time before the hook begins executing tests. Derives the base timeout
+  from configured ``testing.regressionTimeoutSeconds`` plus
+  ``GIT_PUSH_TIMEOUT_BUFFER_SECONDS`` while enforcing a minimum floor of
+  ``DEFAULT_GIT_PUSH_TIMEOUT_SECONDS``. Adds ``testing.testLockWaitSeconds``
+  when ``testing.serializeHostTests`` is enabled.
+
+  Args:
+    repo_root: Workspace Git repository root directory used for config lookup.
+
+  Returns:
+    Positive finite timeout in seconds (at least ``600.0``).
+  """
+  try:
+    ws = repo_root if repo_root and os.path.isdir(repo_root) else None
+    cfg = resolve_workflow_config(workspace_dir=ws)
+  except (OSError, ValueError, RuntimeError):
+    return DEFAULT_GIT_PUSH_TIMEOUT_SECONDS
+
+  testing_cfg = cfg.get("testing") if isinstance(cfg, dict) else None
+  if not isinstance(testing_cfg, dict):
+    return DEFAULT_GIT_PUSH_TIMEOUT_SECONDS
+
+  base_timeout = DEFAULT_GIT_PUSH_TIMEOUT_SECONDS
+  raw_timeout = testing_cfg.get("regressionTimeoutSeconds")
+  if (
+      not isinstance(raw_timeout, bool)
+      and isinstance(raw_timeout, (int, float))
+      and math.isfinite(float(raw_timeout))
+      and float(raw_timeout) >= 1.0
+  ):
+    base_timeout = max(
+        DEFAULT_GIT_PUSH_TIMEOUT_SECONDS,
+        float(raw_timeout) + GIT_PUSH_TIMEOUT_BUFFER_SECONDS,
+    )
+
+  serialize_host_tests = testing_cfg.get("serializeHostTests")
+  raw_lock_wait = testing_cfg.get("testLockWaitSeconds")
+  if (
+      serialize_host_tests is True
+      and not isinstance(raw_lock_wait, bool)
+      and isinstance(raw_lock_wait, (int, float))
+      and math.isfinite(float(raw_lock_wait))
+      and float(raw_lock_wait) >= 0.0
+  ):
+    return base_timeout + float(raw_lock_wait)
+
+  return base_timeout
 
 
 def scrub_progress_text(raw: str) -> str:
@@ -512,7 +569,8 @@ def run_autopilot_commit_push(
   push_proc = _run_non_tty(
       ["git", "push", "--no-progress", "-u", remote_name, branch],
       repo_root,
-      timeout=120.0,
+      timeout=resolve_git_push_timeout_seconds(repo_root),
+      env=sanitize_make_subprocess_env(),
   )
   if push_proc.returncode != 0:
     detail = scrub_progress_text(push_proc.stderr or push_proc.stdout)
@@ -880,7 +938,8 @@ def run_autopilot_land(req: AutopilotLandRequest) -> AutopilotGateOutcome:
       p_pg = _run_non_tty(
           ["git", "push", "--no-progress", remote_name, push_ref],
           repo_root,
-          timeout=120.0,
+          timeout=resolve_git_push_timeout_seconds(repo_root),
+          env=sanitize_make_subprocess_env(),
       )
       if p_pg.returncode != 0:
         return _disarm_and_fail(
@@ -1437,7 +1496,8 @@ def run_autopilot_finalize(
       push_proc = _run_non_tty(
           ["git", "push", "--no-progress", remote_name, push_ref],
           repo_root,
-          timeout=120.0,
+          timeout=resolve_git_push_timeout_seconds(repo_root),
+          env=sanitize_make_subprocess_env(),
       )
       if push_proc.returncode != 0:
         detail = scrub_progress_text(push_proc.stderr or push_proc.stdout)

@@ -6,6 +6,7 @@ import os
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 from typing import Any, Dict, List, Optional, Tuple
 
 
@@ -1807,6 +1808,246 @@ class TestAutopilotCompositePreToolGuard(unittest.TestCase):
       with open(os.path.join(repo_root, rel_path), "r", encoding="utf-8") as fh:
         content = fh.read()
       self.assertIn(token, content, f"Missing '{token}' in {rel_path}")
+
+  def test_resolve_git_push_timeout_seconds_scales_with_regression_timeout_and_floor(self) -> None:
+    """resolve_git_push_timeout_seconds enforces 600s floor, scales with regressionTimeoutSeconds, and adds testLockWaitSeconds (GH-924)."""
+    from lib.gates.autopilot_composite import (
+        DEFAULT_GIT_PUSH_TIMEOUT_SECONDS,
+        resolve_git_push_timeout_seconds,
+    )
+
+    self.assertEqual(DEFAULT_GIT_PUSH_TIMEOUT_SECONDS, 600.0)
+    with tempfile.TemporaryDirectory() as tmp:
+      ws_dir = os.path.join(tmp, "ws")
+      fake_home = os.path.join(tmp, "home")
+      os.makedirs(ws_dir, exist_ok=True)
+      os.makedirs(fake_home, exist_ok=True)
+      clean_env = {
+          k: v
+          for k, v in os.environ.items()
+          if not k.startswith("MAKEFILE_WORKFLOW_TESTING_")
+      }
+      clean_env.update({
+          "HOME": fake_home,
+          "USERPROFILE": fake_home,
+          "XDG_CONFIG_HOME": os.path.join(fake_home, ".config"),
+      })
+      with mock.patch.dict(os.environ, clean_env, clear=True):
+        # Default config (300s -> 600s floor, serializeHostTests=true, testLockWaitSeconds=1800) -> 2400.0s.
+        self.assertEqual(resolve_git_push_timeout_seconds(ws_dir), 2400.0)
+
+        wf_dir = os.path.join(ws_dir, ".workflow")
+        os.makedirs(wf_dir, exist_ok=True)
+        cfg_path = os.path.join(wf_dir, "config.json")
+
+        # Disabling serializeHostTests drops lock wait budget -> 600.0s floor on default 300s regression timeout.
+        with open(cfg_path, "w", encoding="utf-8") as f:
+          json.dump({"testing": {"serializeHostTests": False}}, f)
+        self.assertEqual(resolve_git_push_timeout_seconds(ws_dir), 600.0)
+
+        # 600s regressionTimeoutSeconds + 60s buffer + 1800s default lock wait -> 2460.0s.
+        with open(cfg_path, "w", encoding="utf-8") as f:
+          json.dump({"testing": {"regressionTimeoutSeconds": 600}}, f)
+        self.assertEqual(resolve_git_push_timeout_seconds(ws_dir), 2460.0)
+
+        # Custom testLockWaitSeconds=120 adds 120.0s -> 780.0s.
+        with open(cfg_path, "w", encoding="utf-8") as f:
+          json.dump(
+              {
+                  "testing": {
+                      "regressionTimeoutSeconds": 600,
+                      "serializeHostTests": True,
+                      "testLockWaitSeconds": 120,
+                  }
+              },
+              f,
+          )
+        self.assertEqual(resolve_git_push_timeout_seconds(ws_dir), 780.0)
+
+        # testLockWaitSeconds=0 adds 0.0s -> 660.0s.
+        with open(cfg_path, "w", encoding="utf-8") as f:
+          json.dump(
+              {
+                  "testing": {
+                      "regressionTimeoutSeconds": 600,
+                      "serializeHostTests": True,
+                      "testLockWaitSeconds": 0,
+                  }
+              },
+              f,
+          )
+        self.assertEqual(resolve_git_push_timeout_seconds(ws_dir), 660.0)
+
+        # serializeHostTests=False ignores testLockWaitSeconds -> 660.0s.
+        with open(cfg_path, "w", encoding="utf-8") as f:
+          json.dump(
+              {
+                  "testing": {
+                      "regressionTimeoutSeconds": 600,
+                      "serializeHostTests": False,
+                      "testLockWaitSeconds": 1800,
+                  }
+              },
+              f,
+          )
+        self.assertEqual(resolve_git_push_timeout_seconds(ws_dir), 660.0)
+
+        # 900s regressionTimeoutSeconds with serializeHostTests=False -> 960.0s.
+        with open(cfg_path, "w", encoding="utf-8") as f:
+          json.dump(
+              {
+                  "testing": {
+                      "regressionTimeoutSeconds": 900,
+                      "serializeHostTests": False,
+                  }
+              },
+              f,
+          )
+        self.assertEqual(resolve_git_push_timeout_seconds(ws_dir), 960.0)
+
+        # Invalid values fall back safely to normalized defaults (600.0s floor when unserialized, +1800.0s when serialized).
+        for bad, expected in (
+            ({"testing": {"regressionTimeoutSeconds": True, "serializeHostTests": False}}, 600.0),
+            ({"testing": {"regressionTimeoutSeconds": -10, "serializeHostTests": False}}, 600.0),
+            ({"testing": {"regressionTimeoutSeconds": 600, "serializeHostTests": True, "testLockWaitSeconds": -5}}, 2460.0),
+            ({"testing": {"regressionTimeoutSeconds": 600, "serializeHostTests": True, "testLockWaitSeconds": True}}, 2460.0),
+        ):
+          with open(cfg_path, "w", encoding="utf-8") as f:
+            json.dump(bad, f)
+          self.assertEqual(resolve_git_push_timeout_seconds(ws_dir), expected)
+
+  def test_composite_git_push_calls_use_resolved_timeout_and_sanitized_make_env(self) -> None:
+    """All three composite git push calls pass resolved >=600s timeout and strip inherited MAKEFLAGS (GH-924)."""
+    import lib.gates.autopilot_composite as ac
+    from lib.gates.workflow_gates import WorkflowGatesScript
+
+    real_run = ac._run_non_tty
+    push_calls: list[tuple[str, float, dict | None]] = []
+
+    def _spy_run(cmd, cwd, *, timeout=60.0, env=None):
+      if len(cmd) >= 2 and cmd[0] == "git" and cmd[1] == "push" and "--delete" not in cmd:
+        push_calls.append((cwd, timeout, dict(env) if env is not None else None))
+      return real_run(cmd, cwd, timeout=timeout, env=env)
+
+    with tempfile.TemporaryDirectory() as tmp:
+      fake_home = os.path.join(tmp, "home")
+      os.makedirs(fake_home, exist_ok=True)
+      clean_env = {
+          k: v
+          for k, v in os.environ.items()
+          if not k.startswith("MAKEFILE_WORKFLOW_TESTING_")
+      }
+      clean_env.update({
+          "HOME": fake_home,
+          "USERPROFILE": fake_home,
+          "XDG_CONFIG_HOME": os.path.join(fake_home, ".config"),
+          "MAKEFLAGS": "-f .workflow/state/Makefile",
+          "MAKELEVEL": "2",
+      })
+      with mock.patch.object(ac, "_run_non_tty", side_effect=_spy_run):
+        with mock.patch.dict(os.environ, clean_env, clear=True):
+          # 1. autopilot-commit-push
+          cp_repo, _ = _init_git_repo(
+              os.path.join(tmp, "cp_repo"),
+              branch="feat/924-push-timeout",
+              with_bare_remote=True,
+              remote_dir=os.path.join(tmp, "cp_origin.git"),
+          )
+          cp_state, cp_tr = _seed_t50_state(
+              cp_repo,
+              ticket_id="GH-924",
+              branch="feat/924-push-timeout",
+              arm_autopilot=True,
+          )
+          with open(os.path.join(cp_repo, ".workflow", "config.json"), "w", encoding="utf-8") as f:
+            json.dump(
+                {"forge": {"provider": "github"}, "testing": {"regressionTimeoutSeconds": 600}},
+                f,
+            )
+          _run_git(cp_repo, "add", "-A")
+          _write_text(
+              os.path.join(cp_state, "approved_tree.txt"),
+              _run_git(cp_repo, "write-tree").stdout.strip() + "\n",
+          )
+          out, err = io.StringIO(), io.StringIO()
+          rc_cp = WorkflowGatesScript().execute(
+              args=["--repo-root", cp_repo, "autopilot-commit-push", "--transcript", cp_tr, "--json"],
+              stdout=out,
+              stderr=err,
+          )
+          self.assertEqual(rc_cp, 0, err.getvalue())
+
+          # 2. autopilot-land (Pure Git with remote)
+          pg_repo, _ = _init_git_repo(
+              os.path.join(tmp, "pg_repo"),
+              branch="feat/local-924-land",
+              with_bare_remote=True,
+              remote_dir=os.path.join(tmp, "pg_origin.git"),
+          )
+          _, pg_tr = _seed_t70_workspace(
+              pg_repo,
+              ticket_id="LOCAL-924",
+              branch="feat/local-924-land",
+              hosting_mode="PURE_GIT",
+              pr_number=None,
+          )
+          with open(os.path.join(pg_repo, ".workflow", "config.json"), "w", encoding="utf-8") as f:
+            json.dump(
+                {"forge": {"provider": "pure_git"}, "testing": {"regressionTimeoutSeconds": 600}},
+                f,
+            )
+          out, err = io.StringIO(), io.StringIO()
+          rc_land = WorkflowGatesScript().execute(
+              args=["--repo-root", pg_repo, "autopilot-land", "--no-fetch", "--transcript", pg_tr, "--json"],
+              stdout=out,
+              stderr=err,
+          )
+          self.assertEqual(rc_land, 0, err.getvalue())
+
+          # 3. autopilot-finalize
+          fin_repo, _ = _init_git_repo(
+              os.path.join(tmp, "fin_repo"),
+              branch="main",
+              with_bare_remote=True,
+              remote_dir=os.path.join(tmp, "fin_origin.git"),
+          )
+          os.makedirs(os.path.join(fin_repo, ".workflow"), exist_ok=True)
+          with open(os.path.join(fin_repo, ".workflow", "config.json"), "w", encoding="utf-8") as f:
+            json.dump({"testing": {"regressionTimeoutSeconds": 600}}, f)
+          _run_git(fin_repo, "add", ".workflow/config.json")
+          _run_git(fin_repo, "commit", "-q", "-m", "chore: add workflow config")
+          lock_dir = os.path.join(tmp, "locks")
+          _, fin_tr = _seed_t90_finalize_workspace(
+              fin_repo,
+              ticket_id="GH-924",
+              commit_ledger_already=False,
+              docs_check_exit=0,
+              lock_dir=lock_dir,
+          )
+          _run_git(fin_repo, "push", "--no-progress", "origin", "main")
+          out, err = io.StringIO(), io.StringIO()
+          rc_fin = WorkflowGatesScript().execute(
+              args=[
+                  "--repo-root",
+                  fin_repo,
+                  "autopilot-finalize",
+                  "--lock-dir",
+                  lock_dir,
+                  "--transcript",
+                  fin_tr,
+                  "--json",
+              ],
+              stdout=out,
+              stderr=err,
+          )
+          self.assertEqual(rc_fin, 0, err.getvalue())
+
+    self.assertEqual(len(push_calls), 3, f"Expected 3 git push calls, got {len(push_calls)}")
+    for idx, (_cwd, timeout_val, passed_env) in enumerate(push_calls):
+      self.assertEqual(timeout_val, 2460.0, f"Push call #{idx} used wrong timeout {timeout_val}")
+      self.assertIsNotNone(passed_env, f"Push call #{idx} omitted sanitized env")
+      self.assertNotIn("MAKEFLAGS", passed_env, f"Push call #{idx} leaked MAKEFLAGS")
+      self.assertNotIn("MAKELEVEL", passed_env, f"Push call #{idx} leaked MAKELEVEL")
 
 
 if __name__ == "__main__":

@@ -14,6 +14,24 @@ closure (SCAR-ARCH-0008).
 
 ## Functions
 
+### `resolve_git_push_timeout_seconds(repo_root: str) -> float`
+
+Resolves the subprocess timeout for composite ``git push`` commands.
+
+Repositories with a ``pre-push`` test hook (such as ``make test``) can take
+several minutes during ``git push``, and serialized host locks can add queue
+wait time before the hook begins executing tests. Derives the base timeout
+from configured ``testing.regressionTimeoutSeconds`` plus
+``GIT_PUSH_TIMEOUT_BUFFER_SECONDS`` while enforcing a minimum floor of
+``DEFAULT_GIT_PUSH_TIMEOUT_SECONDS``. Adds ``testing.testLockWaitSeconds``
+when ``testing.serializeHostTests`` is enabled.
+
+Args:
+  repo_root: Workspace Git repository root directory used for config lookup.
+
+Returns:
+  Positive finite timeout in seconds (at least ``600.0``).
+
 ### `scrub_progress_text(raw: str) -> str`
 
 Removes carriage-return progress-bar frames from captured CLI output.
