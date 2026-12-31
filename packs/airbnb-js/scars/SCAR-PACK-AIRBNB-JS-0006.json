@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-PACK-AIRBNB-JS-0006",
+  "original_id": null,
+  "title": "Enforce Clean ES Module Boundaries Without Wildcards or Mutable Exports",
+  "category": "ARCH",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Organizing ES module imports and exports across JavaScript and TypeScript files",
+  "wound": "Duplicate imports fragment dependency tracking and wildcard imports pull in unneeded symbols. Exporting mutable let bindings allows hidden cross-module state changes that break encapsulation.",
+  "trap": "Developers import one module on several lines, use star imports for convenience, or export mutable counters directly.",
+  "circuit_breaker": "Stop before adding duplicate imports, wildcard namespace re-exports, or mutable let exports.",
+  "reflex": "Combine all imports from one path into one explicit import statement at the top of the file. Export immutable const bindings or functions instead of mutable let variables.",
+  "socratic_probe": "Are all imports from each module consolidated into explicit named imports? Do all module exports stay immutable instead of exposing mutable let bindings?",
+  "keywords": [
+    "es module hygiene",
+    "duplicate import consolidation",
+    "wildcard import avoidance",
+    "mutable module export",
+    "explicit named imports",
+    "module boundary cleanliness",
+    "airbnb modules"
+  ],
+  "license": "MIT",
+  "reference_source": "Airbnb JavaScript Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)",
+  "reference_url": "https://github.com/airbnb/javascript#modules--no-wildcard",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

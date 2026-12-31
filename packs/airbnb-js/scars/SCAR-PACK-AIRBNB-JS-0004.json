@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-PACK-AIRBNB-JS-0004",
+  "original_id": null,
+  "title": "Guard Shared Objects and Arrays Against Shallow-Copy Aliasing",
+  "category": "DATA",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Cloning configuration objects, updating nested state, or copying arrays in JavaScript and TypeScript",
+  "wound": "Object spread and array spread copy only top-level references. Mutating nested objects or arrays inside a shallow copy silently corrupts the original shared structure.",
+  "trap": "Developers assume object spread syntax or Object.assign isolates nested arrays and child maps from later mutations.",
+  "circuit_breaker": "Stop when cloning nested mutable structures with shallow spread syntax.",
+  "reflex": "Copy every modified nesting level explicitly with spread syntax, or call structuredClone for independent deep copies of nested data structures.",
+  "socratic_probe": "Do nested objects or arrays inside this spread copy still alias caller state? Should you copy nested levels or use structuredClone?",
+  "keywords": [
+    "shallow copy aliasing",
+    "object spread nested mutation",
+    "array spread immutability",
+    "structuredClone deep copy",
+    "shared state cloning",
+    "object assign aliasing",
+    "airbnb object rest spread"
+  ],
+  "license": "MIT",
+  "reference_source": "Airbnb JavaScript Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)",
+  "reference_url": "https://github.com/airbnb/javascript#objects--rest-spread",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

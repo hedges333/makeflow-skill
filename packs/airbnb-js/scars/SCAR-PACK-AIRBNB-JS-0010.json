@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-PACK-AIRBNB-JS-0010",
+  "original_id": null,
+  "title": "Guard For-In Loops and Avoid Mutating Arrays During Iteration",
+  "category": "DATA",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Iterating over object keys or transforming collections in JavaScript and TypeScript",
+  "wound": "Unguarded for-in loops traverse inherited prototype properties unexpectedly. Calling mutating methods like sort, reverse, push, or splice during iteration corrupts caller arrays and skips elements.",
+  "trap": "Developers iterate objects with raw for-in loops or mutate source arrays inside forEach and map callbacks.",
+  "circuit_breaker": "Stop before writing an unguarded for-in loop or mutating an array during iteration.",
+  "reflex": "Iterate own keys with Object.keys, Object.entries, or guarded for-in checks. Transform arrays immutably with map, filter, reduce, toSorted, or copied arrays.",
+  "socratic_probe": "Does this object iteration skip inherited prototype properties? Does this array pipeline produce fresh output without mutating its input array?",
+  "keywords": [
+    "guard for in loop",
+    "inherited prototype keys",
+    "mutating array iteration",
+    "immutable array transform",
+    "object entries keys",
+    "in place sort reverse mutation",
+    "airbnb iterators arrays"
+  ],
+  "license": "MIT",
+  "reference_source": "Airbnb JavaScript Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)",
+  "reference_url": "https://github.com/airbnb/javascript#iterators--nope",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-PACK-AIRBNB-JS-0003",
+  "original_id": null,
+  "title": "Keep Function Parameters Immutable and Avoid Parameter Reassignment",
+  "category": "STATE",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing functions, reducers, transformers, and event handlers in JavaScript or TypeScript",
+  "wound": "Reassigning parameters hides original call arguments and breaks debugging. Mutating parameter objects or arrays corrupts caller-owned state unexpectedly across distant modules.",
+  "trap": "Developers normalize inputs by overwriting parameter properties or pushing into caller arrays in place.",
+  "circuit_breaker": "Stop before reassigning a function parameter or mutating properties on an input argument.",
+  "reflex": "Create a new local const variable for normalized values. Return a new object or array copy instead of mutating caller inputs in place.",
+  "socratic_probe": "Does this function overwrite any input parameter or mutate a caller object? Can you return a fresh derived value instead?",
+  "keywords": [
+    "function parameter reassignment",
+    "immutable function arguments",
+    "caller state mutation",
+    "pure function transform",
+    "normalize input parameter",
+    "no param reassign",
+    "airbnb javascript functions"
+  ],
+  "license": "MIT",
+  "reference_source": "Airbnb JavaScript Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)",
+  "reference_url": "https://github.com/airbnb/javascript#functions--reassign-params",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

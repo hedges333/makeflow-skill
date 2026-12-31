@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-PACK-AIRBNB-JS-0005",
+  "original_id": null,
+  "title": "Use Destructuring for Multi-Property Access and Named Multi-Value Returns",
+  "category": "API",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading multiple fields from objects or returning multiple values from functions in JavaScript and TypeScript",
+  "wound": "Repeating nested property paths invites typo bugs and boilerplate. Returning positional arrays couples callers to element indices when fields change order later.",
+  "trap": "Developers return multi-element tuples for unrelated values or repeat long object chains across every statement.",
+  "circuit_breaker": "Stop before returning an ad-hoc positional array for multiple named concepts.",
+  "reflex": "Use object destructuring when reading multiple properties from an object. Return named objects instead of positional arrays so callers destructure by property name.",
+  "socratic_probe": "Would object destructuring clarify multi-property access here? Should this multi-value return use a named object instead of a positional array?",
+  "keywords": [
+    "object destructuring clarity",
+    "named multi value return",
+    "positional array return hazard",
+    "function parameter destructuring",
+    "api readability",
+    "multiple return values",
+    "airbnb destructuring"
+  ],
+  "license": "MIT",
+  "reference_source": "Airbnb JavaScript Style Guide (airbnb/javascript, Copyright (c) 2012 Airbnb, MIT)",
+  "reference_url": "https://github.com/airbnb/javascript#destructuring--object",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

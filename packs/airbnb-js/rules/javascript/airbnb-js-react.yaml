@@ -1,0 +1,63 @@
+rules:
+  - id: airbnb-js-react-no-array-index-key
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      Airbnb React/JSX Style Guide: Avoid using an array index as a dynamic React
+      'key' prop. Use a stable unique identifier from each item instead.
+    pattern-either:
+      - patterns:
+          - pattern-inside: '$ARR.map(($ITEM, $IDX) => ...)'
+          - pattern-either:
+              - pattern: '<$EL ... key={$IDX} ... />'
+              - pattern: '<$EL ... key={$IDX} ...>...</$EL>'
+      - patterns:
+          - pattern-inside: '$ARR.map(function ($ITEM, $IDX) { ... })'
+          - pattern-either:
+              - pattern: '<$EL ... key={$IDX} ... />'
+              - pattern: '<$EL ... key={$IDX} ...>...</$EL>'
+    metadata:
+      license: MIT
+      standard: Airbnb JavaScript Style Guide
+      source_url: https://github.com/airbnb/javascript/tree/master/react#props
+      scar_id: SCAR-PACK-AIRBNB-JS-0011
+
+  - id: airbnb-js-react-no-direct-mutation-state
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Airbnb React/JSX Style Guide: Never mutate 'this.state' directly. Update
+      component state immutably through 'this.setState()' or React state hooks.
+    pattern-either:
+      - pattern: 'this.state.$PROP = $VAL'
+      - pattern: 'this.state.$PROP.push(...)'
+      - pattern: 'this.state.$PROP.splice(...)'
+      - pattern: 'this.state.$PROP.pop()'
+      - pattern: 'this.state.$PROP.shift()'
+      - pattern: 'this.state.$PROP.unshift(...)'
+      - pattern: 'this.state.$PROP.sort(...)'
+      - pattern: 'this.state.$PROP.reverse()'
+    metadata:
+      license: MIT
+      standard: Airbnb JavaScript Style Guide
+      source_url: https://github.com/airbnb/javascript/tree/master/react#methods
+      scar_id: SCAR-PACK-AIRBNB-JS-0011
+
+  - id: airbnb-js-react-no-danger-without-sanitize
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Airbnb React/JSX Style Guide: Avoid passing unsanitized HTML to
+      'dangerouslySetInnerHTML'. Render React elements or sanitize with
+      'DOMPurify.sanitize()'.
+    patterns:
+      - pattern-either:
+          - pattern: '<$EL ... dangerouslySetInnerHTML={{ __html: $HTML }} ... />'
+          - pattern: '<$EL ... dangerouslySetInnerHTML={{ __html: $HTML }} ...>...</$EL>'
+      - pattern-not: '<$EL ... dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(...) }} ... />'
+      - pattern-not: '<$EL ... dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(...) }} ...>...</$EL>'
+    metadata:
+      license: MIT
+      standard: Airbnb JavaScript Style Guide
+      source_url: https://github.com/airbnb/javascript/tree/master/react#basic-rules
+      scar_id: SCAR-PACK-AIRBNB-JS-0012
