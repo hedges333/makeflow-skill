@@ -97,6 +97,8 @@ def _init_git_repo(
   os.makedirs(repo_dir, exist_ok=True)
   _run_git(repo_dir, "init", "-b", "main")
   _run_git(repo_dir, "config", "commit.gpgsign", "false")
+  _run_git(repo_dir, "config", "user.name", "Test User")
+  _run_git(repo_dir, "config", "user.email", "test@example.com")
   _write_text(os.path.join(repo_dir, "README.md"), "# Demo\n")
   _write_text(os.path.join(repo_dir, ".git", "info", "exclude"), ".workflow/state/\n.workflow/archive/\n")
   _run_git(repo_dir, "add", "-A")
