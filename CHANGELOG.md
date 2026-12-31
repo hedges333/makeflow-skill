@@ -10,6 +10,10 @@ Historical ticket records before the first tagged release live in `.workflow/his
 
 - GH-915: Emit compact JSON stdout summary under 1.5 KB from scar_miner.py closeout --autopilot and --compact while persisting unabridged 90_scar_mining_receipt.json and supporting --verbose/--full-output overrides.
 
+### Fixed
+
+- GH-921: Migrate OpenCode plugin, installer, MCP detection, turn boundary guard, agent files, docs, and tests to OpenCode v2 API and config schema.
+
 ## [1.0.0] - 2026-12-31
 
 ### Added
