@@ -10,6 +10,10 @@ Historical ticket records before the first tagged release live in `.workflow/his
 
 - GH-909: Split Target 40 diff acquisition across critic prompts, add configurable guards.largeDiffMaxLines guard with hook and MCP parity, and fetch CI Git tags.
 
+### Fixed
+
+- GH-905: Surface failing test summary lines and persist full captured output to .workflow/state/30_regression_failure.log on verify-regression and trial-merge failures with pre-hash unlinking and lifecycle cleanup.
+
 ## [1.0.1] - 2026-12-31
 
 ### Added

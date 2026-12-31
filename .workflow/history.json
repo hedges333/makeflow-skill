@@ -28622,5 +28622,70 @@
         "violations": 1
       }
     }
+  },
+  {
+    "id": "GH-905",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/905",
+    "title": "[BUG][P1] Surface failing test names and persist failure log on verify-regression failure",
+    "request": "Surface failing test summary lines and persist full captured stdout/stderr to .workflow/state/30_regression_failure.log on direct and detached trial-merge verify-regression failures with unignored hash safety and lifecycle cleanup.",
+    "branch": "fix/905-regression-failure-log",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-31T17:06:39Z",
+    "completed_at": "2026-12-31T20:46:43Z",
+    "commit_sha": "df5ff29acea878438fd24ecca294592e8d1be906",
+    "pr_number": 930,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/930",
+    "closes_issue": true,
+    "tests_added": 16,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 0,
+      "hit_calls": 0,
+      "zero_hit_calls": 0,
+      "hit_rate": 0.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [],
+        "returned_not_cited": [],
+        "cited_not_returned": [
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-ARCH-0023",
+          "SCAR-DOC-0016",
+          "SCAR-GIT-0025",
+          "SCAR-INV-0003",
+          "SCAR-LANG-PYTHON-ARCH-0002",
+          "SCAR-LANG-PYTHON-STORAGE-0002",
+          "SCAR-LANG-PYTHON-STORAGE-0003",
+          "SCAR-PROC-0108",
+          "SCAR-PROC-0159",
+          "SCAR-SEC-0009",
+          "SCAR-SYS-0007",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0009",
+          "SCAR-TEST-0010",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0012",
+          "SCAR-TEST-0045",
+          "SCAR-TEST-0046",
+          "SCAR-TEST-0048",
+          "SCAR-TEST-0049",
+          "SCAR-TEST-0051",
+          "SCAR-TOOL-0013"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 1
+      },
+      "review_chat_templates": {
+        "total_checked": 1,
+        "conforming": 0,
+        "violations": 1
+      }
+    }
   }
 ]
