@@ -19,7 +19,9 @@ from lib.packs.management import (
     VALID_ACTIVATION_SCOPES,
     build_pack_scars,
     compute_pack_coverage,
+    evaluate_pack_automation_candidates,
     format_coverage_matrix,
+    format_pack_automation_candidates,
     format_pack_list_table,
     format_validation_report,
     init_pack_skeleton,
@@ -28,6 +30,7 @@ from lib.packs.management import (
     validate_pack_directory,
 )
 from lib.packs.manifest import VALID_PACK_KINDS, PackValidationError
+from lib.scars.automation import VALID_AUTOMATION_SORT_KEYS
 
 
 def _require_non_blank_optional_path(value: Optional[str], flag_name: str) -> Optional[str]:
@@ -54,7 +57,10 @@ class ScarPackScript(BaseScript):
     """Constructs the argument parser for ``scar_pack.py`` subcommands."""
     parser = SilentArgumentParser(
         prog="scar_pack.py",
-        description="Manage Makeflow Scar Packs (list, enable, disable, init, validate, build, coverage, check-freshness).",
+        description=(
+            "Manage Makeflow Scar Packs (list, enable, disable, init, validate, "
+            "build, coverage, check-freshness, automation-candidates)."
+        ),
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -159,6 +165,38 @@ class ScarPackScript(BaseScript):
         help="HTTP and probe timeout in seconds (default: 15.0).",
     )
     p_fresh.add_argument("--json", action="store_true", dest="as_json", help="Emit structured JSON output.")
+
+    p_ac = sub.add_parser(
+        "automation-candidates",
+        help="Rank non-enforced active pack scars by cumulative exposure and citation telemetry.",
+    )
+    p_ac.add_argument("pack_dir", help="Path to the Scar Pack directory.")
+    p_ac.add_argument(
+        "--threshold",
+        type=int,
+        default=None,
+        help="Optional positive integer exposure threshold override.",
+    )
+    p_ac.add_argument(
+        "--min-cited",
+        dest="min_cited",
+        type=int,
+        default=0,
+        help="Minimum N_cited count required to include a scar (default: 0).",
+    )
+    p_ac.add_argument(
+        "--sort",
+        choices=VALID_AUTOMATION_SORT_KEYS,
+        default="exposed",
+        help="Sort order: exposed (default), cited, or regressions.",
+    )
+    p_ac.add_argument(
+        "--telemetry-db",
+        default=None,
+        help="Optional explicit scar_telemetry.db path.",
+    )
+    p_ac.add_argument("--json", action="store_true", dest="as_json", help="Emit structured JSON output.")
+    _add_context_flags(p_ac, include_state=False)
 
     return parser
 
@@ -342,6 +380,32 @@ class ScarPackScript(BaseScript):
       self.stdout.write(format_freshness_report(reports))
     return 0 if all_fresh else 1
 
+  def _cmd_automation_candidates(self, ns: argparse.Namespace) -> int:
+    """Handles the ``automation-candidates`` subcommand."""
+    pack_dir = _require_non_blank_optional_path(ns.pack_dir, "pack_dir")
+    assert pack_dir is not None
+    ws = _require_non_blank_optional_path(ns.workspace, "--workspace")
+    home = _require_non_blank_optional_path(ns.home, "--home")
+    plugin_root = _require_non_blank_optional_path(ns.plugin_root, "--plugin-root")
+    agent = _require_non_blank_optional_path(ns.agent, "--agent")
+    telemetry_db = _require_non_blank_optional_path(ns.telemetry_db, "--telemetry-db")
+    result = evaluate_pack_automation_candidates(
+        pack_dir,
+        threshold=ns.threshold,
+        min_cited=int(ns.min_cited),
+        sort_by=str(ns.sort),
+        telemetry_db=telemetry_db,
+        workspace_dir=ws,
+        agent=agent,
+        home_dir=home,
+        plugin_root=plugin_root,
+    )
+    if ns.as_json:
+      self.stdout.write(json.dumps(result, indent=2) + "\n")
+    else:
+      self.stdout.write(format_pack_automation_candidates(result))
+    return 0
+
   def run(self) -> int:
     """Executes the selected ``scar_pack.py`` subcommand.
 
@@ -370,4 +434,6 @@ class ScarPackScript(BaseScript):
       return self._cmd_coverage(ns)
     if cmd == "check-freshness":
       return self._cmd_check_freshness(ns)
+    if cmd == "automation-candidates":
+      return self._cmd_automation_candidates(ns)
     raise PackValidationError(f"Unsupported scar_pack subcommand: '{cmd}'.")

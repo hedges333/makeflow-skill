@@ -242,3 +242,88 @@ Args:
 
 Returns:
   Deterministic formatted text matrix string.
+
+### `resolve_pack_directory(pack_ref: str, *, workspace_dir: Optional[str] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, context: Optional[PathContext] = None) -> Tuple[PackManifest, str]`
+
+Resolves a Scar Pack ID or filesystem directory to a validated manifest and path.
+
+Accepts either an explicit pack directory path containing ``pack.json`` or a
+canonical lowercase pack ID discovered across ``.workflow/packs/``,
+``{agent_data}/packs/``, ``{plugin_root}/packs/``, and configured
+``packs.paths`` entries.
+
+Args:
+  pack_ref: Canonical pack ID slug or path to a Scar Pack root directory.
+  workspace_dir: Optional project repository root directory.
+  agent: Optional active agent override.
+  home_dir: Optional home directory override for hermetic testing.
+  plugin_root: Optional Makeflow plugin root override.
+  context: Optional bundled ``PathContext`` overriding legacy path kwargs.
+
+Returns:
+  Tuple of ``(PackManifest, resolved_pack_dir)``.
+
+Raises:
+  PackValidationError: If ``pack_ref`` is blank, invalid, or cannot be found.
+
+### `automate_pack_scar(pack_dir: Union[str, os.PathLike], scar_id: str, enforced_by: str, *, lifecycle: str = LIFECYCLE_AUTOMATED) -> Dict[str, Any]`
+
+Graduates one Scar Pack scar by editing source JSON and running ``build_pack_scars()``.
+
+Updates ``<pack_dir>/scars/<SCAR-ID>.json`` atomically and recompiles
+``<pack_dir>/scars_registry.db`` without mutating SQLite directly. Rolls back
+the source JSON file atomically if compilation fails.
+
+Args:
+  pack_dir: Path to the Scar Pack root directory.
+  scar_id: Canonical pack scar identifier to graduate.
+  enforced_by: Deterministic enforcement reference (for example
+    ``semgrep:rules/<lang>/<id>.yaml``, ``gate:<gate-id>``, or
+    ``tool-guard:<pack-id>:<rule-id>``).
+  lifecycle: Target enforced lifecycle (``automated`` or ``hybrid``).
+
+Returns:
+  Dictionary summarizing the updated JSON path, compiled database path,
+  pack ID, lifecycle, ``enforcedBy``, total scars, and ``dbSizeBytes``.
+
+Raises:
+  PackValidationError: If the pack, scar ID, lifecycle, or rebuild fails.
+
+### `evaluate_pack_automation_candidates(pack_dir: Union[str, os.PathLike], *, threshold: Optional[int] = None, min_cited: int = 0, sort_by: str = 'exposed', telemetry_db: Optional[str] = None, workspace_dir: Optional[str] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, context: Optional[PathContext] = None) -> Dict[str, Any]`
+
+Ranks non-enforced active scars inside one Scar Pack against ``scar_telemetry.db``.
+
+Joins cumulative exposure, citation, trigger, and soak telemetry from
+``scar_telemetry.db`` strictly against the scar IDs compiled in
+``<pack_dir>/scars_registry.db`` read-only.
+
+Args:
+  pack_dir: Path to the Scar Pack root directory.
+  threshold: Optional positive integer exposure threshold override.
+  min_cited: Non-negative minimum ``N_cited`` filter (default ``0``).
+  sort_by: Ranking sort key (``exposed``, ``cited``, or ``regressions``).
+  telemetry_db: Optional explicit ``scar_telemetry.db`` file path.
+  workspace_dir: Optional repository root directory for config defaults.
+  agent: Optional active agent override.
+  home_dir: Optional home directory override for hermetic testing.
+  plugin_root: Optional Makeflow plugin root override.
+  context: Optional bundled ``PathContext`` overriding legacy path kwargs.
+
+Returns:
+  Dictionary containing pack metadata, telemetry path, and
+  ``AutomationEvaluationReport.to_dict()`` fields.
+
+Raises:
+  PackValidationError: If ``pack_dir`` is invalid or lacks a compiled
+    ``scars_registry.db``.
+  ValueError: If ``threshold``, ``min_cited``, or ``sort_by`` is invalid.
+
+### `format_pack_automation_candidates(result: Mapping[str, Any]) -> str`
+
+Formats an ``evaluate_pack_automation_candidates()`` payload as plain text.
+
+Args:
+  result: Dictionary returned by ``evaluate_pack_automation_candidates()``.
+
+Returns:
+  Human-readable multi-line plain-text summary of ranked pack candidates.

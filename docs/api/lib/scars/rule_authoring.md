@@ -102,7 +102,39 @@ Returns:
 Raises:
   ValueError: If ``scar_id`` is invalid or the database or scar row is missing.
 
-#### `SemgrepRuleAuthor.author_and_automate(self, *, db_path: str, scar_id: str, scar_tier: str, rule_tier: str, language: str, pattern: Optional[str] = None, pattern_either: Optional[Sequence[str]] = None, pattern_regex: Optional[str] = None, rule_yaml: Optional[str] = None, message: str = '', severity: str = 'ERROR', lifecycle: str = LIFECYCLE_AUTOMATED, workspace_dir: Optional[str] = None, custom_rule_dir: Optional[str] = None, register_config_scope: Optional[str] = None, require_mit_license: bool = True, require_semgrep: bool = False, agent: Optional[str] = None, home_dir: Optional[str] = None, semgrep_path: Optional[str] = None) -> SemgrepRuleAuthoringResult`
+#### `SemgrepRuleAuthor.load_framework_scar_context(self, workspace_dir: str, scar_id: str, *, home_dir: Optional[str] = None) -> Dict[str, Any]`
+
+Loads existing bundled ``SCAR-FW-*`` metadata from Makeflow JSON source files.
+
+Args:
+  workspace_dir: Verified Makeflow repository root directory.
+  scar_id: Canonical ``SCAR-FW-*`` identifier.
+  home_dir: Optional home directory override for path expansion.
+
+Returns:
+  Dictionary containing ``id``, ``title``, ``category``, ``languages``,
+  ``reflex``, ``lifecycle``, ``enforced_by``, ``record``, and ``json_path``.
+
+Raises:
+  ValueError: If ``workspace_dir`` is not a Makeflow checkout or the scar
+    JSON file is missing or invalid.
+
+#### `SemgrepRuleAuthor.load_pack_scar_context(self, pack_dir: str, scar_id: str) -> Dict[str, Any]`
+
+Loads existing scar metadata from ``<pack_dir>/scars/*.json`` read-only.
+
+Args:
+  pack_dir: Path to the Scar Pack root directory.
+  scar_id: Canonical pack scar identifier.
+
+Returns:
+  Dictionary containing ``id``, ``title``, ``category``, ``languages``,
+  ``reflex``, ``lifecycle``, and ``enforced_by``.
+
+Raises:
+  ValueError: If ``scar_id`` is invalid or not found under ``<pack_dir>/scars/``.
+
+#### `SemgrepRuleAuthor.author_and_automate(self, *, db_path: str, scar_id: str, scar_tier: str, rule_tier: str, language: str, pattern: Optional[str] = None, pattern_either: Optional[Sequence[str]] = None, pattern_regex: Optional[str] = None, rule_yaml: Optional[str] = None, message: str = '', severity: str = 'ERROR', lifecycle: str = LIFECYCLE_AUTOMATED, workspace_dir: Optional[str] = None, custom_rule_dir: Optional[str] = None, register_config_scope: Optional[str] = None, require_mit_license: bool = True, require_semgrep: bool = False, agent: Optional[str] = None, home_dir: Optional[str] = None, semgrep_path: Optional[str] = None, framework: Optional[str] = None, pack_dir: Optional[str] = None) -> SemgrepRuleAuthoringResult`
 
 Validates, writes, optionally registers, and links a Semgrep rule to a SQLite scar.
 
@@ -136,6 +168,8 @@ Args:
   agent: Optional active agent override.
   home_dir: Optional home directory override for hermetic testing.
   semgrep_path: Optional explicit ``semgrep`` executable path override.
+  framework: Optional canonical framework slug for ``SCAR-FW-*`` rules.
+  pack_dir: Optional Scar Pack root directory for ``--pack`` workflows.
 
 Returns:
   Frozen ``SemgrepRuleAuthoringResult`` summarizing paths, validation
@@ -162,7 +196,7 @@ Returns:
 Raises:
   ValueError: If ``language`` is empty or unsupported.
 
-### `build_automation_format_prompt(scar_id: str, *, title: str = '', languages: Sequence[str] = (), source_tier: str = 'project') -> Dict[str, Any]`
+### `build_automation_format_prompt(scar_id: str, *, title: str = '', languages: Sequence[str] = (), source_tier: str = 'project', pack_id: Optional[str] = None) -> Dict[str, Any]`
 
 Builds an ``ask_question`` specification for Target 90 enforcement format selection.
 
@@ -174,19 +208,20 @@ Args:
   title: Optional short descriptive scar title.
   languages: Optional sequence of normalized language tags for the scar.
   source_tier: Effective scar storage tier (``project``, ``user``, ``custom``,
-    or ``bundled``).
+    ``pack``, ``pack-local``, ``pack-bundled``, or ``bundled``).
+  pack_id: Optional canonical Scar Pack ID slug for pack-specific format options.
 
 Returns:
   Dictionary containing ``question``, ``options``, ``formats``, and
   ``optionDetails``.
 
-### `build_semgrep_storage_scope_prompt(scar_id: str, language: str, *, workspace_dir: Optional[str] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, configured_extra_dirs: Sequence[str] = ()) -> Dict[str, Any]`
+### `build_semgrep_storage_scope_prompt(scar_id: str, language: str, *, workspace_dir: Optional[str] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, configured_extra_dirs: Sequence[str] = (), framework: Optional[str] = None, pack_dir: Optional[str] = None) -> Dict[str, Any]`
 
 Builds an ``ask_question`` specification for Semgrep rule storage scope selection.
 
-Resolves exact project-local and user-global target paths alongside any
-configured ``semgrep.extraRuleDirs`` entries so agents disclose concrete
-destinations before writing rule files (``SCAR-HCI-0008``).
+Resolves exact project-local, user-global, framework, or pack target paths
+alongside any configured ``semgrep.extraRuleDirs`` entries so agents disclose
+concrete destinations before writing rule files (``SCAR-HCI-0008``).
 
 Args:
   scar_id: Candidate scar identifier.
@@ -196,35 +231,43 @@ Args:
   home_dir: Optional home directory override for hermetic testing.
   configured_extra_dirs: Optional sequence of currently configured
     ``semgrep.extraRuleDirs`` paths.
+  framework: Optional framework slug for ``SCAR-FW-*`` framework rule paths.
+  pack_dir: Optional Scar Pack directory path for ``--pack`` workflows.
 
 Returns:
   Dictionary containing ``question``, ``options``, ``tiers``,
   ``resolvedPaths``, ``configuredExtraRuleDirs``, and ``optionDetails``.
 
-### `resolve_semgrep_rule_target(scar_id: str, language: str, *, rule_tier: str, workspace_dir: Optional[str] = None, custom_rule_dir: Optional[str] = None, agent: Optional[str] = None, home_dir: Optional[str] = None) -> SemgrepRuleTarget`
+### `resolve_semgrep_rule_target(scar_id: str, language: str, *, rule_tier: str, workspace_dir: Optional[str] = None, custom_rule_dir: Optional[str] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, framework: Optional[str] = None, pack_dir: Optional[str] = None) -> SemgrepRuleTarget`
 
 Resolves the destination Semgrep rule file path and ``enforced_by`` pointer.
 
 Enforces canonical path containment (``SCAR-LANG-PYTHON-STORAGE-0001``) so
-resolved rule files never escape their tier root directory.
+resolved rule files never escape their tier root directory. Supports standard
+language rules, Layer 2 framework rules (``frameworks/<fw>/<SCAR-FW-...>.yaml``),
+and Layer 3 Scar Pack rules (``<pack_dir>/rules/<lang>/<SCAR-PACK-...>.yaml``).
 
 Args:
   scar_id: Canonical or tier-scoped scar identifier.
   language: Target language name or alias.
-  rule_tier: Storage tier (``project``, ``user``, or ``custom``).
-  workspace_dir: Project root directory (required when ``rule_tier == "project"``
-    or when expanding relative custom paths).
+  rule_tier: Storage tier (``project``, ``user``, ``custom``, ``framework``,
+    or ``pack``).
+  workspace_dir: Project root directory (required when ``rule_tier`` is
+    ``project`` or ``framework``, or when expanding relative custom paths).
   custom_rule_dir: Custom Semgrep rules root directory (required when
     ``rule_tier == "custom"``).
   agent: Optional active agent override for user-global paths.
   home_dir: Optional home directory override for hermetic testing.
+  framework: Optional canonical framework slug (auto-detected from
+    ``SCAR-FW-*`` when omitted).
+  pack_dir: Scar Pack root directory (required when ``rule_tier == "pack"``).
 
 Returns:
   Frozen ``SemgrepRuleTarget`` instance.
 
 Raises:
-  ValueError: If inputs are invalid, required paths are missing, or the
-    resolved rule path escapes its root directory.
+  ValueError: If inputs are invalid, parent language checks fail, required
+    paths are missing, or the resolved rule path escapes its root directory.
 
 ### `scaffold_semgrep_rule_yaml(scar_id: str, *, language: str, message: str, severity: str = 'ERROR', pattern: Optional[str] = None, pattern_either: Optional[Sequence[str]] = None, pattern_regex: Optional[str] = None, category: str = '', author: str = 'user', license_id: str = 'MIT') -> str`
 

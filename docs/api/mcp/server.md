@@ -12,6 +12,17 @@ and user configuration lookup.
 
 ## Functions
 
+### `reset_standalone_mcp_session_id(session_id = None)`
+
+Resets the per-process standalone MCP telemetry session identifier.
+
+Args:
+  session_id: Optional explicit non-empty session token string. When omitted,
+    allocates a fresh random 16-character hexadecimal token.
+
+Returns:
+  Active standalone session identifier string.
+
 ### `get_plugin_version(plugin_path = None)`
 
 Return plugin version from ``plugin.json`` with safe fallback when unreadable.

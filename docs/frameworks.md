@@ -42,6 +42,7 @@ Framework Semgrep rules follow five strict invariants:
 3. **Bidirectional Scar Linking**: Each automated or hybrid framework scar records `enforced_by: "semgrep:skills/makeflow/data/rules/frameworks/<fw>/<SCAR-FW-...>.yaml"` in its JSON file and compiles into `skills/makeflow/data/scars_registry.db` via `make build-scars`.
 4. **Missing-Semgrep Prose Fallback**: When `semgrep` is unavailable locally, `workflow_query_scars` keeps `automated` `SCAR-FW-*` scars active as prose and emits an install warning while preserving bare-language isolation.
 5. **`D < N * C` Authoring Guidance for `#786` Tickets**: Add a framework Semgrep rule only when deterministic AST detection cost (`D`) stays lower than repeated incident frequency (`N`) times fix cost (`C`). Target concrete, zero-false-positive API or config traps. Set `lifecycle: "automated"` when the rule enforces the entire scar, or `lifecycle: "hybrid"` when design prose must remain visible.
+6. **Unified Graduation CLI Support**: `classify_enforcement_mechanisms()` recommends `skills/makeflow/data/rules/frameworks/<fw>/<SCAR-ID>.yaml` for `SCAR-FW-*` scars. Use `scripts/scar_miner.py automate-plan` and `scripts/scar_miner.py author-rule --rule-tier framework` to validate parent languages and write framework Semgrep rules. Use `scripts/maintain_scars.py automate` to update `skills/makeflow/data/scars/frameworks/<fw>/<SCAR-ID>.json` and rebuild `scars_registry.db`.
 
 Read [Semgrep Rules and User Rulesets](semgrep.md) for full CLI flags, tier discovery, and offline runtime controls.
 

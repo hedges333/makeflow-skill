@@ -330,31 +330,34 @@ class TestDockerMcpScarPackCore(unittest.TestCase):
           ("docker logs since", "SCAR-PACK-DOCKER-0010"),
           ("compose ports 127.0.0.1", "SCAR-PACK-DOCKER-0012"),
       )
+      from unittest import mock
+
       expected_db = str((_PACK_DIR / "scars_registry.db").resolve())
-      for req_id, (query_text, expected_scar_id) in enumerate(
-          family_probes, start=301
-      ):
-        resp = mcp_server.handle_tools_call(
-            req_id,
-            "workflow_query_scars",
-            {
-                "workspaceDir": str(ws),
-                "application": "docker",
-                "query": query_text,
-                "includeMetadata": True,
-                "refreshLoaded": True,
-            },
-        )
-        payload = json.loads(resp["result"]["content"][0]["text"])
-        self.assertEqual(payload["status"], "OK", payload)
-        returned_ids = [item["id"] for item in payload["scars"]]
-        self.assertIn(
-            expected_scar_id,
-            returned_ids,
-            f"Query '{query_text}' missed {expected_scar_id}",
-        )
-        searched = [os.path.realpath(p) for p in payload["searchedDatabases"]]
-        self.assertEqual(searched[0], expected_db)
+      with mock.patch.dict(os.environ, {"HOME": str(tmp)}, clear=False):
+        for req_id, (query_text, expected_scar_id) in enumerate(
+            family_probes, start=301
+        ):
+          resp = mcp_server.handle_tools_call(
+              req_id,
+              "workflow_query_scars",
+              {
+                  "workspaceDir": str(ws),
+                  "application": "docker",
+                  "query": query_text,
+                  "includeMetadata": True,
+                  "refreshLoaded": True,
+              },
+          )
+          payload = json.loads(resp["result"]["content"][0]["text"])
+          self.assertEqual(payload["status"], "OK", payload)
+          returned_ids = [item["id"] for item in payload["scars"]]
+          self.assertIn(
+              expected_scar_id,
+              returned_ids,
+              f"Query '{query_text}' missed {expected_scar_id}",
+          )
+          searched = [os.path.realpath(p) for p in payload["searchedDatabases"]]
+          self.assertEqual(searched[0], expected_db)
 
       rust_dbs = resolve_active_pack_scar_databases(
           ticket_files=("src/main.rs",),

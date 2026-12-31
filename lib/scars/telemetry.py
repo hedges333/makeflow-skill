@@ -13,7 +13,7 @@ import json
 import os
 import re
 import sqlite3
-from typing import Any, Dict, FrozenSet, List, Optional, Sequence, Set, Tuple
+from typing import Any, Dict, FrozenSet, List, Mapping, Optional, Sequence, Set, Tuple
 import urllib.parse
 
 from lib.config.agent_paths import AgentPathRegistry, PathContext, safe_abspath
@@ -862,6 +862,8 @@ class ScarTelemetryStore:
     """
     if not isinstance(repo_fingerprint, str) or not repo_fingerprint.strip():
       raise ValueError("repo_fingerprint must be a non-empty string.")
+    if "\n" in repo_fingerprint or "\r" in repo_fingerprint or "\x00" in repo_fingerprint:
+      raise ValueError("repo_fingerprint must not contain control characters.")
     clean_fp = repo_fingerprint.strip()
     raw_ticket = (
         canonicalize_ticket_id(receipt.ticket_id)
@@ -1137,6 +1139,141 @@ class ScarTelemetryStore:
         "exposuresRecorded": len(exposures),
         "axisEventsRecorded": len(axis_rows),
         "queryRelevanceRecorded": len(rel_rows),
+    }
+
+  def record_standalone_mcp_exposures(
+      self,
+      exposed_scars: Sequence[Mapping[str, Any]],
+      *,
+      session_id: str,
+      repo_fingerprint: str = "standalone-mcp",
+      makeflow_version: str = "unknown",
+      recorded_at: Optional[str] = None,
+  ) -> Dict[str, Any]:
+    """Idempotently record standalone interactive ``application_mcp`` scar exposures.
+
+    Persists one deterministic ``ticket_runs`` session row keyed by
+    ``(repo_fingerprint, session_id)`` and inserts deduplicated ``queried`` rows
+    into ``scar_exposures`` via ``INSERT OR IGNORE``. Repeated queries inside the
+    same standalone session never inflate ``nExposed``, while distinct sessions
+    accumulate exposure counts across runs.
+
+    Args:
+      exposed_scars: Sequence of dicts containing ``scarId`` (or ``scar_id``)
+        and optional ``sourceTier`` (or ``source_tier``).
+      session_id: Non-empty standalone interactive session token.
+      repo_fingerprint: Local hashed repository identifier or
+        ``"standalone-mcp"`` when outside a workspace.
+      makeflow_version: Installed Makeflow version string.
+      recorded_at: Optional ISO-8601 UTC timestamp override.
+
+    Returns:
+      Dictionary summarizing ``runId``, ``sessionId``, ``ticketId``, ``dbPath``,
+      ``exposuresRecorded``, and ``newExposuresInserted``.
+
+    Raises:
+      ValueError: If ``session_id`` or ``repo_fingerprint`` is empty or contains
+        control characters.
+    """
+    if not isinstance(session_id, str) or not session_id.strip():
+      raise ValueError("session_id must be a non-empty string.")
+    if "\n" in session_id or "\r" in session_id or "\x00" in session_id:
+      raise ValueError("session_id must not contain control characters.")
+    if not isinstance(repo_fingerprint, str) or not repo_fingerprint.strip():
+      raise ValueError("repo_fingerprint must be a non-empty string.")
+    if "\n" in repo_fingerprint or "\r" in repo_fingerprint or "\x00" in repo_fingerprint:
+      raise ValueError("repo_fingerprint must not contain control characters.")
+
+    clean_session = session_id.strip()
+    clean_fp = repo_fingerprint.strip()
+    clean_ver = str(makeflow_version or "unknown").strip() or "unknown"
+    eff_ts = str(recorded_at or "").strip() or _utc_now_iso()
+    eff_run_id = hashlib.sha256(
+        f"mcp-standalone:{clean_fp}:{clean_session}".encode("utf-8")
+    ).hexdigest()[:32]
+    ticket_id = f"MCP-STANDALONE-{clean_session[:16].upper()}"
+
+    core_md_ids = load_core_md_scar_ids(plugin_root=self.plugin_root)
+    bundled_pack_ids = load_bundled_pack_scar_ids(plugin_root=self.plugin_root)
+    exposures: List[Tuple[str, str]] = []
+    seen_pairs: Set[Tuple[str, str]] = set()
+    for item in exposed_scars:
+      if not isinstance(item, Mapping):
+        continue
+      sid = str(item.get("scarId") or item.get("scar_id") or "").strip().upper()
+      if not sid:
+        continue
+      raw_tier = str(
+          item.get("sourceTier") or item.get("source_tier") or ""
+      ).strip().lower()
+      tier = (
+          _normalize_legacy_source_tier(
+              sid, raw_tier, bundled_pack_ids=bundled_pack_ids
+          )
+          or raw_tier
+          if raw_tier in VALID_SOURCE_TIERS
+          else _classify_scar_tier(
+              sid,
+              core_md_ids=core_md_ids,
+              bundled_pack_ids=bundled_pack_ids,
+              plugin_root=self.plugin_root,
+          )
+      )
+      pair = (sid, tier)
+      if pair not in seen_pairs:
+        seen_pairs.add(pair)
+        exposures.append(pair)
+
+    if not exposures:
+      return {
+          "runId": eff_run_id,
+          "sessionId": clean_session,
+          "ticketId": ticket_id,
+          "dbPath": self.db_path,
+          "exposuresRecorded": 0,
+          "newExposuresInserted": 0,
+      }
+
+    conn = self._connect_rw()
+    inserted_count = 0
+    try:
+      cur = conn.cursor()
+      cur.execute("BEGIN TRANSACTION")
+      cur.execute(
+          """
+          INSERT OR IGNORE INTO ticket_runs (
+              run_id, repo_fingerprint, ticket_id, makeflow_version,
+              completed_at, critic_rounds, critic_blockers,
+              bot_findings_accepted, soak_status
+          ) VALUES (?, ?, ?, ?, ?, 0, 0, 0, 'pending')
+          """,
+          (eff_run_id, clean_fp, ticket_id, clean_ver, eff_ts),
+      )
+      for sid, tier in exposures:
+        cur.execute(
+            """
+            INSERT OR IGNORE INTO scar_exposures (
+                run_id, scar_id, source_tier, exposure_kind
+            ) VALUES (?, ?, ?, 'queried')
+            """,
+            (eff_run_id, sid, tier),
+        )
+        if cur.rowcount and cur.rowcount > 0:
+          inserted_count += int(cur.rowcount)
+      conn.commit()
+    except Exception:
+      conn.rollback()
+      raise
+    finally:
+      conn.close()
+
+    return {
+        "runId": eff_run_id,
+        "sessionId": clean_session,
+        "ticketId": ticket_id,
+        "dbPath": self.db_path,
+        "exposuresRecorded": len(exposures),
+        "newExposuresInserted": inserted_count,
     }
 
   def record_axis_event(

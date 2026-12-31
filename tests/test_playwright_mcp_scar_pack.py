@@ -344,27 +344,30 @@ class TestPlaywrightMcpScarPackCore(unittest.TestCase):
           ("isolated ephemeral context", "SCAR-PACK-PLAYWRIGHT-0010"),
           ("console messages screenshot", "SCAR-PACK-PLAYWRIGHT-0013"),
       )
+      from unittest import mock
+
       expected_db = str((_PACK_DIR / "scars_registry.db").resolve())
-      for req_id, (query_text, expected_scar_id) in enumerate(
-          family_probes, start=201
-      ):
-        resp = mcp_server.handle_tools_call(
-            req_id,
-            "workflow_query_scars",
-            {
-                "workspaceDir": str(ws),
-                "application": "playwright",
-                "query": query_text,
-                "includeMetadata": True,
-                "refreshLoaded": True,
-            },
-        )
-        payload = json.loads(resp["result"]["content"][0]["text"])
-        self.assertEqual(payload["status"], "OK", payload)
-        returned_ids = [item["id"] for item in payload["scars"]]
-        self.assertIn(expected_scar_id, returned_ids, f"Query '{query_text}' missed {expected_scar_id}")
-        searched = [os.path.realpath(p) for p in payload["searchedDatabases"]]
-        self.assertEqual(searched[0], expected_db)
+      with mock.patch.dict(os.environ, {"HOME": str(tmp)}, clear=False):
+        for req_id, (query_text, expected_scar_id) in enumerate(
+            family_probes, start=201
+        ):
+          resp = mcp_server.handle_tools_call(
+              req_id,
+              "workflow_query_scars",
+              {
+                  "workspaceDir": str(ws),
+                  "application": "playwright",
+                  "query": query_text,
+                  "includeMetadata": True,
+                  "refreshLoaded": True,
+              },
+          )
+          payload = json.loads(resp["result"]["content"][0]["text"])
+          self.assertEqual(payload["status"], "OK", payload)
+          returned_ids = [item["id"] for item in payload["scars"]]
+          self.assertIn(expected_scar_id, returned_ids, f"Query '{query_text}' missed {expected_scar_id}")
+          searched = [os.path.realpath(p) for p in payload["searchedDatabases"]]
+          self.assertEqual(searched[0], expected_db)
 
       # Unrelated Rust ticket diff skips playwright-mcp cleanly across DBs, Semgrep rules, and rubrics
       rust_dbs = resolve_active_pack_scar_databases(

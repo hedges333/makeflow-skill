@@ -106,6 +106,33 @@ Returns:
 Raises:
   ValueError: If ``repo_fingerprint`` is empty.
 
+#### `ScarTelemetryStore.record_standalone_mcp_exposures(self, exposed_scars: Sequence[Mapping[str, Any]], *, session_id: str, repo_fingerprint: str = 'standalone-mcp', makeflow_version: str = 'unknown', recorded_at: Optional[str] = None) -> Dict[str, Any]`
+
+Idempotently record standalone interactive ``application_mcp`` scar exposures.
+
+Persists one deterministic ``ticket_runs`` session row keyed by
+``(repo_fingerprint, session_id)`` and inserts deduplicated ``queried`` rows
+into ``scar_exposures`` via ``INSERT OR IGNORE``. Repeated queries inside the
+same standalone session never inflate ``nExposed``, while distinct sessions
+accumulate exposure counts across runs.
+
+Args:
+  exposed_scars: Sequence of dicts containing ``scarId`` (or ``scar_id``)
+    and optional ``sourceTier`` (or ``source_tier``).
+  session_id: Non-empty standalone interactive session token.
+  repo_fingerprint: Local hashed repository identifier or
+    ``"standalone-mcp"`` when outside a workspace.
+  makeflow_version: Installed Makeflow version string.
+  recorded_at: Optional ISO-8601 UTC timestamp override.
+
+Returns:
+  Dictionary summarizing ``runId``, ``sessionId``, ``ticketId``, ``dbPath``,
+  ``exposuresRecorded``, and ``newExposuresInserted``.
+
+Raises:
+  ValueError: If ``session_id`` or ``repo_fingerprint`` is empty or contains
+    control characters.
+
 #### `ScarTelemetryStore.record_axis_event(self, *, run_id: str, axis: str, disposition: str, scar_id: Optional[str] = None, source_tier: Optional[str] = None, recorded_at: Optional[str] = None, summary: Optional[str] = None, reference: Optional[str] = None) -> Dict[str, Any]`
 
 Append one validated Tri-Axis event to ``axis_events`` for an existing run.

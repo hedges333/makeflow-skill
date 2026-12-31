@@ -11,10 +11,146 @@ import os
 import sqlite3
 import subprocess
 import sys
+import uuid
 
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _REPO_ROOT not in sys.path:
   sys.path.insert(0, _REPO_ROOT)
+
+_STANDALONE_MCP_SESSION_ID = uuid.uuid4().hex[:16]
+
+
+def reset_standalone_mcp_session_id(session_id=None):
+  """Resets the per-process standalone MCP telemetry session identifier.
+
+  Args:
+    session_id: Optional explicit non-empty session token string. When omitted,
+      allocates a fresh random 16-character hexadecimal token.
+
+  Returns:
+    Active standalone session identifier string.
+  """
+  global _STANDALONE_MCP_SESSION_ID
+  if isinstance(session_id, str) and session_id.strip():
+    _STANDALONE_MCP_SESSION_ID = session_id.strip()
+  else:
+    _STANDALONE_MCP_SESSION_ID = uuid.uuid4().hex[:16]
+  return _STANDALONE_MCP_SESSION_ID
+
+
+def _is_active_git_ticket_session(state_dir):
+  """Returns True when ``state_dir`` contains an active non-terminal ticket session."""
+  if not state_dir or not os.path.isdir(state_dir):
+    return False
+  active_record = ActiveStateStore(state_dir).load()
+  if active_record is not None:
+    if active_record.is_canceled() or active_record.is_complete():
+      return False
+    return True
+  if is_ticket_active(state_dir):
+    return True
+  ticket_summary = _summarize_ticket_json(state_dir)
+  return bool(ticket_summary and ticket_summary.get("ticketId"))
+
+
+def _is_application_mcp_pack_db(db_path):
+  """Returns True when ``db_path`` belongs to an ``application_mcp`` Scar Pack."""
+  from lib.scars.sanitizer import is_pack_db_path
+
+  if not db_path or not is_pack_db_path(db_path, plugin_root=_REPO_ROOT):
+    return False
+  pack_dir = os.path.dirname(os.path.abspath(db_path))
+  manifest_path = os.path.join(pack_dir, "pack.json")
+  if not os.path.isfile(manifest_path):
+    return False
+  try:
+    with open(manifest_path, "r", encoding="utf-8") as fh:
+      raw = json.load(fh)
+    return isinstance(raw, dict) and str(raw.get("kind") or "").strip().lower() == "application_mcp"
+  except (OSError, ValueError, TypeError):
+    return False
+
+
+def _record_standalone_application_mcp_exposures(
+    *,
+    db_paths,
+    returned_entries,
+    workspace_dir,
+    state_dir,
+):
+  """Idempotently records mounted ``application_mcp`` pack exposures outside active tickets."""
+  if str(os.environ.get("MAKEFLOW_DISABLE_STANDALONE_TELEMETRY", "")).strip().lower() in (
+      "1",
+      "true",
+      "yes",
+      "on",
+  ):
+    return
+  if _is_active_git_ticket_session(state_dir):
+    return
+  if not db_paths or not returned_entries:
+    return
+
+  try:
+    from lib.scars.sanitizer import (
+        _read_pack_db_scar_ids_readonly,
+        is_bundled_pack_db_path,
+    )
+    from lib.scars.telemetry import (
+        ScarTelemetryStore,
+        compute_repo_fingerprint,
+        resolve_telemetry_db_path,
+    )
+  except ImportError:
+    return
+
+  tier_by_scar_id = {}
+  for p_db in db_paths:
+    if not _is_application_mcp_pack_db(p_db):
+      continue
+    tier = (
+        "pack-bundled"
+        if is_bundled_pack_db_path(p_db, plugin_root=_REPO_ROOT)
+        else "pack-local"
+    )
+    for sid in _read_pack_db_scar_ids_readonly(p_db):
+      if sid not in tier_by_scar_id:
+        tier_by_scar_id[sid] = tier
+
+  if not tier_by_scar_id:
+    return
+
+  exposed_rows = []
+  seen_ids = set()
+  for entry in returned_entries:
+    if not isinstance(entry, dict):
+      continue
+    sid = str(entry.get("id") or "").strip().upper()
+    if not sid or sid in seen_ids or sid not in tier_by_scar_id:
+      continue
+    seen_ids.add(sid)
+    exposed_rows.append({"scarId": sid, "sourceTier": tier_by_scar_id[sid]})
+
+  if not exposed_rows:
+    return
+
+  try:
+    telemetry_db = resolve_telemetry_db_path()
+    repo_fp = (
+        compute_repo_fingerprint(workspace_dir)
+        if workspace_dir and os.path.isdir(workspace_dir)
+        else "standalone-mcp"
+    )
+    ScarTelemetryStore(
+        telemetry_db, plugin_root=_REPO_ROOT
+    ).record_standalone_mcp_exposures(
+        exposed_rows,
+        session_id=_STANDALONE_MCP_SESSION_ID,
+        repo_fingerprint=repo_fp,
+        makeflow_version=get_plugin_version(_REPO_ROOT),
+    )
+  except (OSError, sqlite3.Error, ValueError):
+    return
 
 try:
   from lib.scars.metadata import _normalize_workflow_phases
@@ -2311,6 +2447,14 @@ def handle_tools_call(request_id, tool_name, arguments):
         else rem
         for rem in already_loaded_out
     ]
+
+    if not explicit_db:
+      _record_standalone_application_mcp_exposures(
+          db_paths=db_paths,
+          returned_entries=list(scars_out) + list(already_loaded_out),
+          workspace_dir=ws,
+          state_dir=state_dir,
+      )
 
     response_payload = {
         "status": "OK",

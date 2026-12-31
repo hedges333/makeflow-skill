@@ -404,57 +404,60 @@ class TestPackManifestApplicationsAndStandaloneMcpMounting(unittest.TestCase):
       cfg = {"packs": {"enabled": ["blender-mcp", "cpp-compliance"]}}
       _write_json(ws / ".workflow" / "config.json", cfg)
 
-      # 1. Explicit application="blender" mounts blender-mcp with zero Git repo or language filter
-      resp_app = mcp_server.handle_tools_call(
-          91,
-          "workflow_query_scars",
-          {
-              "workspaceDir": str(ws),
-              "application": "blender",
-              "query": "viewport normals",
-              "includeMetadata": True,
-              "refreshLoaded": True,
-          },
-      )
-      payload_app = json.loads(resp_app["result"]["content"][0]["text"])
-      self.assertEqual(payload_app["status"], "OK")
-      self.assertIn("SCAR-PACK-BLENDER-9901", [s["id"] for s in payload_app["scars"]])
-      self.assertNotIn("SCAR-PACK-CPP-9901", [s["id"] for s in payload_app["scars"]])
-      searched_app = [os.path.realpath(p) for p in payload_app["searchedDatabases"]]
-      self.assertEqual(
-          searched_app[0],
-          str((blender_dir / "scars_registry.db").resolve()),
-      )
-      self.assertNotIn(str((cpp_dir / "scars_registry.db").resolve()), searched_app)
+      from unittest import mock
 
-      # 2. Standalone query without language or application mounts application_mcp pack only
-      resp_standalone = mcp_server.handle_tools_call(
-          92,
-          "workflow_query_scars",
-          {
-              "workspaceDir": str(ws),
-              "query": "blender direct mesh",
-              "includeMetadata": True,
-              "refreshLoaded": True,
-          },
-      )
-      payload_standalone = json.loads(resp_standalone["result"]["content"][0]["text"])
-      self.assertEqual(payload_standalone["status"], "OK")
-      self.assertIn(
-          "SCAR-PACK-BLENDER-9901",
-          [s["id"] for s in payload_standalone["scars"]],
-      )
-      searched_standalone = [
-          os.path.realpath(p) for p in payload_standalone["searchedDatabases"]
-      ]
-      self.assertIn(
-          str((blender_dir / "scars_registry.db").resolve()),
-          searched_standalone,
-      )
-      self.assertNotIn(
-          str((cpp_dir / "scars_registry.db").resolve()),
-          searched_standalone,
-      )
+      with mock.patch.dict(os.environ, {"HOME": str(tmp)}, clear=False):
+        # 1. Explicit application="blender" mounts blender-mcp with zero Git repo or language filter
+        resp_app = mcp_server.handle_tools_call(
+            91,
+            "workflow_query_scars",
+            {
+                "workspaceDir": str(ws),
+                "application": "blender",
+                "query": "viewport normals",
+                "includeMetadata": True,
+                "refreshLoaded": True,
+            },
+        )
+        payload_app = json.loads(resp_app["result"]["content"][0]["text"])
+        self.assertEqual(payload_app["status"], "OK")
+        self.assertIn("SCAR-PACK-BLENDER-9901", [s["id"] for s in payload_app["scars"]])
+        self.assertNotIn("SCAR-PACK-CPP-9901", [s["id"] for s in payload_app["scars"]])
+        searched_app = [os.path.realpath(p) for p in payload_app["searchedDatabases"]]
+        self.assertEqual(
+            searched_app[0],
+            str((blender_dir / "scars_registry.db").resolve()),
+        )
+        self.assertNotIn(str((cpp_dir / "scars_registry.db").resolve()), searched_app)
+
+        # 2. Standalone query without language or application mounts application_mcp pack only
+        resp_standalone = mcp_server.handle_tools_call(
+            92,
+            "workflow_query_scars",
+            {
+                "workspaceDir": str(ws),
+                "query": "blender direct mesh",
+                "includeMetadata": True,
+                "refreshLoaded": True,
+            },
+        )
+        payload_standalone = json.loads(resp_standalone["result"]["content"][0]["text"])
+        self.assertEqual(payload_standalone["status"], "OK")
+        self.assertIn(
+            "SCAR-PACK-BLENDER-9901",
+            [s["id"] for s in payload_standalone["scars"]],
+        )
+        searched_standalone = [
+            os.path.realpath(p) for p in payload_standalone["searchedDatabases"]
+        ]
+        self.assertIn(
+            str((blender_dir / "scars_registry.db").resolve()),
+            searched_standalone,
+        )
+        self.assertNotIn(
+            str((cpp_dir / "scars_registry.db").resolve()),
+            searched_standalone,
+        )
 
       # 3. Unrelated Rust ticket diff skips blender-mcp cleanly
       rust_dbs = resolve_active_pack_scar_databases(
