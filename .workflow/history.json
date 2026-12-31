@@ -28399,5 +28399,69 @@
         "violations": 1
       }
     }
+  },
+  {
+    "id": "GH-915",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/915",
+    "title": "Emit compact stdout summary from scar_miner.py closeout --autopilot",
+    "request": "Emit compact JSON stdout summary under 1.5 KB from scar_miner.py closeout --autopilot and --compact while persisting unabridged 90_scar_mining_receipt.json and supporting --verbose/--full-output.",
+    "branch": "feat/915-compact-closeout-stdout",
+    "subprojects": [
+      "lib/scars",
+      "tests",
+      "docs"
+    ],
+    "started_at": "2026-12-31T03:50:00Z",
+    "completed_at": "2026-12-31T04:48:41Z",
+    "commit_sha": "1759e071fbf92dd20e3ff69270e6b73a9c05a33a",
+    "pr_number": 920,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/920",
+    "closes_issue": true,
+    "tests_added": 3,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 6,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0010",
+          "SCAR-LANG-PYTHON-ARCH-0001",
+          "SCAR-LANG-PYTHON-ARCH-0002",
+          "SCAR-LANG-PYTHON-DATA-0003",
+          "SCAR-LANG-PYTHON-DATA-0004",
+          "SCAR-LANG-PYTHON-MATH-0001",
+          "SCAR-LANG-PYTHON-SYS-0002",
+          "SCAR-LANG-PYTHON-SYS-0003",
+          "SCAR-LANG-PYTHON-WIRE-0001"
+        ],
+        "returned_not_cited": [],
+        "cited_not_returned": [
+          "SCAR-ARCH-0005",
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-DOC-0016",
+          "SCAR-LOCAL-PROC-0001",
+          "SCAR-PROC-0108",
+          "SCAR-PROC-0159",
+          "SCAR-TEST-0008",
+          "SCAR-TEST-0011",
+          "SCAR-TEST-0045",
+          "SCAR-TEST-0047"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 1,
+        "conforming": 1,
+        "violations": 0
+      }
+    }
   }
 ]
