@@ -1427,5 +1427,203 @@ class TestTrialMergeStructuredReflexPropagation(unittest.TestCase):
     self.assertFalse(hasattr(trial_merge_mod, "failure_from_blocked_message"))
 
 
+class TestTrialMergeFailureLogPersistence(unittest.TestCase):
+  """GH-905: Primary-workspace failure log persistence before worktree teardown."""
+
+  def test_working_tree_trial_merge_failure_persists_log_before_teardown_and_surfaces_summary(
+      self,
+  ) -> None:
+    """GH-905: run_working_tree_trial_merge persists full log before worktree removal and surfaces test names."""
+    from lib.gates.trial_merge import run_working_tree_trial_merge
+    from lib.guards.regression_gate import (
+        DEFAULT_REGRESSION_FAILURE_LOG_REL,
+        compute_working_tree_hash,
+    )
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      repos = _create_bare_and_clone_repo(tmpdir)
+      work = repos["work"]
+      _advance_main(
+          repos,
+          "shared.py",
+          "def compute(x):\n  return x + 100\n",
+          "fix: change compute contract",
+      )
+      _git(work, "fetch", "origin", "main")
+
+      # Add a wrapper script in the working tree that appends a long reflex footer.
+      wrapper_path = os.path.join(work, "run_wrapped_tm.py")
+      with open(wrapper_path, "w", encoding="utf-8") as fh:
+        fh.write(
+            "import subprocess, sys\n"
+            "p = subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', '.', '-p', 'test_*.py'], capture_output=True, text=True)\n"
+            "sys.stdout.write('TM_STDOUT_MARKER\\n' + p.stdout)\n"
+            "sys.stderr.write(p.stderr)\n"
+            "if p.returncode != 0:\n"
+            "  sys.stderr.write('=' * 80 + '\\n')\n"
+            "  sys.stderr.write('[SCAR-ID: TEST-0009] WRAPPER_FAIL\\n')\n"
+            "  sys.stderr.write('REFLEX (ACTION): ' + ('Y' * 280) + '\\n')\n"
+            "  sys.stderr.write('=' * 80 + '\\n')\n"
+            "  sys.stderr.write('make: *** [Makefile:442: _test-body] Error 2\\n')\n"
+            "sys.exit(p.returncode)\n"
+        )
+
+      head_sha = _git(work, "rev-parse", "HEAD")
+      upstream_sha = _git(work, "rev-parse", "origin/main")
+      tree_hash = compute_working_tree_hash(work)
+      log_path = os.path.join(work, DEFAULT_REGRESSION_FAILURE_LOG_REL)
+
+      saw_log_before_teardown = []
+      real_run_repo_git = trial_merge_mod._run_repo_git
+
+      def _spy_run_repo_git(cwd, *args, **kwargs):
+        if len(args) >= 2 and args[0] == "worktree" and args[1] == "remove":
+          saw_log_before_teardown.append(os.path.isfile(log_path))
+        return real_run_repo_git(cwd, *args, **kwargs)
+
+      with patch.object(trial_merge_mod, "_run_repo_git", side_effect=_spy_run_repo_git):
+        decision = run_working_tree_trial_merge(
+            work,
+            head_sha=head_sha,
+            tree_hash=tree_hash,
+            upstream_sha=upstream_sha,
+            upstream_ref="origin/main",
+            behind_count=1,
+            rel_sub=".",
+            resolved_cmd=f"{sys.executable} run_wrapped_tm.py",
+            timeout_seconds=30.0,
+        )
+
+      self.assertFalse(decision.ok)
+      self.assertEqual(decision.status, "SEMANTIC_CONFLICT")
+      self.assertIsNotNone(decision.failure)
+      self.assertEqual(decision.failure.code, "TRIAL_MERGE_SEMANTIC_CONFLICT")
+      self.assertTrue(
+          saw_log_before_teardown and all(saw_log_before_teardown),
+          f"Expected 30_regression_failure.log written before worktree teardown, got {saw_log_before_teardown}",
+      )
+      self.assertIn("FAIL:", decision.failure.trigger)
+      self.assertIn("test_feature", decision.failure.trigger)
+      self.assertIn(DEFAULT_REGRESSION_FAILURE_LOG_REL, decision.failure.trigger)
+      self.assertIn(DEFAULT_REGRESSION_FAILURE_LOG_REL, decision.failure.reflex)
+      self.assertTrue(os.path.isfile(log_path))
+      with open(log_path, "r", encoding="utf-8") as fh:
+        log_text = fh.read()
+      self.assertIn("TM_STDOUT_MARKER", log_text)
+      self.assertIn("test_feature", log_text)
+      self.assertIn("make: *** [Makefile:442: _test-body] Error 2", log_text)
+      self.assertEqual(_list_worktree_paths(work), [os.path.realpath(work)])
+
+  def test_trial_merge_verification_failure_persists_log_and_pass_cleans_stale_log(
+      self,
+  ) -> None:
+    """GH-905: Target 75 trial-merge persists failure log on conflict and unlinks it on pass."""
+    from lib.guards.regression_gate import DEFAULT_REGRESSION_FAILURE_LOG_REL
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      repos = _create_bare_and_clone_repo(tmpdir)
+      work = repos["work"]
+      _advance_main(
+          repos,
+          "shared.py",
+          "def compute(x):\n  return x + 100\n",
+          "fix: break compute contract",
+      )
+      _git(work, "fetch", "origin", "main")
+
+      fail_dec = run_trial_merge_verification(work, no_fetch=True)
+      self.assertFalse(fail_dec.ok)
+      self.assertEqual(fail_dec.failure.code, "TRIAL_MERGE_SEMANTIC_CONFLICT")
+      self.assertIn("test_feature", fail_dec.failure.trigger)
+      self.assertIn(DEFAULT_REGRESSION_FAILURE_LOG_REL, fail_dec.failure.trigger)
+      log_path = os.path.join(work, DEFAULT_REGRESSION_FAILURE_LOG_REL)
+      self.assertTrue(os.path.isfile(log_path))
+
+      # Restore compatible contract on origin/main and verify passing run removes stale log.
+      _advance_main(
+          repos,
+          "shared.py",
+          "def compute(x):\n  return x + 1\n",
+          "fix: restore compute contract",
+      )
+      _git(work, "fetch", "origin", "main")
+      pass_dec = run_trial_merge_verification(work, no_fetch=True)
+      self.assertTrue(pass_dec.ok, f"Unexpected failure: {pass_dec.failure}")
+      self.assertFalse(os.path.exists(log_path))
+
+  def test_trial_merge_cleans_up_worktree_even_when_failure_log_is_symlink(
+      self,
+  ) -> None:
+    """GH-905: Symlink failure log never blocks worktree cleanup or mutates symlink targets."""
+    from lib.guards.regression_gate import DEFAULT_REGRESSION_FAILURE_LOG_REL
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      repos = _create_bare_and_clone_repo(tmpdir)
+      work = repos["work"]
+      outside = os.path.join(tmpdir, "outside.txt")
+      with open(outside, "w", encoding="utf-8") as fh:
+        fh.write("KEEP_ME\n")
+      log_path = os.path.join(work, DEFAULT_REGRESSION_FAILURE_LOG_REL)
+      os.makedirs(os.path.dirname(log_path), exist_ok=True)
+      os.symlink(outside, log_path)
+
+      _advance_main(
+          repos,
+          "shared.py",
+          "def compute(x):\n  return x + 100\n",
+          "fix: break compute contract",
+      )
+      _git(work, "fetch", "origin", "main")
+
+      fail_dec = run_trial_merge_verification(work, no_fetch=True)
+      self.assertFalse(fail_dec.ok)
+      self.assertEqual(fail_dec.failure.code, "TRIAL_MERGE_SEMANTIC_CONFLICT")
+      self.assertIn("test_feature", fail_dec.failure.trigger)
+      self.assertEqual(_list_worktree_paths(work), [os.path.realpath(work)])
+      with open(outside, "r", encoding="utf-8") as fh:
+        self.assertEqual(fh.read(), "KEEP_ME\n")
+
+  def test_nbo2_and_nbo3_custom_state_dir_and_reflex_omits_inspect_on_log_error(
+      self,
+  ) -> None:
+    """GH-905 NBO-2/NBO-3: Custom state_dir hosts failure log, log_err is single-line, and reflex omits inspect on failure."""
+    from lib.active_state import REGRESSION_FAILURE_LOG_FILENAME
+    from lib.guards.regression_gate import DEFAULT_REGRESSION_FAILURE_LOG_REL
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      repos = _create_bare_and_clone_repo(tmpdir)
+      work = repos["work"]
+      _advance_main(
+          repos,
+          "shared.py",
+          "def compute(x):\n  return x + 100\n",
+          "fix: break compute contract",
+      )
+      _git(work, "fetch", "origin", "main")
+
+      custom_state_dir = os.path.join(tmpdir, "custom_state")
+      os.makedirs(custom_state_dir, exist_ok=True)
+      fail_custom = run_trial_merge_verification(
+          work, no_fetch=True, state_dir=custom_state_dir
+      )
+      self.assertFalse(fail_custom.ok)
+      self.assertEqual(fail_custom.failure.code, "TRIAL_MERGE_SEMANTIC_CONFLICT")
+      custom_log = os.path.join(custom_state_dir, REGRESSION_FAILURE_LOG_FILENAME)
+      self.assertTrue(os.path.isfile(custom_log))
+      self.assertFalse(os.path.exists(os.path.join(work, DEFAULT_REGRESSION_FAILURE_LOG_REL)))
+
+      # Simulate multiline write error -> trigger stays single-line and reflex omits Inspect hint.
+      with patch.object(
+          trial_merge_mod,
+          "write_regression_failure_log",
+          return_value="line1\nline2 write error",
+      ):
+        fail_err = run_trial_merge_verification(work, no_fetch=True)
+      self.assertFalse(fail_err.ok)
+      self.assertNotIn("\n", fail_err.failure.trigger)
+      self.assertIn("line1 line2 write error", fail_err.failure.trigger)
+      self.assertNotIn(DEFAULT_REGRESSION_FAILURE_LOG_REL, fail_err.failure.reflex)
+
+
 if __name__ == "__main__":
   unittest.main()

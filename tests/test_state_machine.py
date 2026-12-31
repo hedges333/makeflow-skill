@@ -1552,6 +1552,71 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
           os.path.exists(os.path.join(repo, ".workflow", "archive", "100"))
       )
 
+  def test_finish_and_release_intake_clean_and_archive_regression_failure_log(
+      self,
+  ) -> None:
+    """GH-905: finish and release-intake remove or archive 30_regression_failure.log."""
+    from lib.active_state import REGRESSION_FAILURE_LOG_FILENAME
+    from lib.gates.intake_gates import cleanup_tdd_receipt
+    from lib.gates.state_machine import _finalize_completed_ticket
+
+    for action in ("unlink", "archive"):
+      with self.subTest(phase="finish", action=action):
+        with tempfile.TemporaryDirectory() as tmp:
+          repo = os.path.join(tmp, "repo_finish")
+          state_dir = os.path.join(repo, ".workflow", "state")
+          os.makedirs(state_dir, exist_ok=True)
+          _write_file(
+              os.path.join(repo, ".workflow", "config.json"),
+              json.dumps({"state": {"completedCardAction": action}}) + "\n",
+          )
+          _write_file(
+              os.path.join(state_dir, "10_ticket.json"),
+              json.dumps({"ticket_id": "GH-905", "title": "Failure log"}) + "\n",
+          )
+          log_path = os.path.join(state_dir, REGRESSION_FAILURE_LOG_FILENAME)
+          _write_file(log_path, "FAIL: test_finish_cleanup\n")
+
+          _finalize_completed_ticket(state_dir, repo, "T90")
+          self.assertFalse(os.path.exists(log_path))
+          archived = os.path.join(
+              repo,
+              ".workflow",
+              "archive",
+              "GH-905",
+              REGRESSION_FAILURE_LOG_FILENAME,
+          )
+          if action == "archive":
+            self.assertTrue(os.path.isfile(archived))
+          else:
+            self.assertFalse(os.path.exists(archived))
+
+      with self.subTest(phase="release-intake", action=action):
+        with tempfile.TemporaryDirectory() as tmp:
+          repo = os.path.join(tmp, "repo_release")
+          state_dir = os.path.join(repo, ".workflow", "state")
+          os.makedirs(state_dir, exist_ok=True)
+          _write_file(
+              os.path.join(repo, ".workflow", "config.json"),
+              json.dumps({"state": {"completedCardAction": action}}) + "\n",
+          )
+          log_path = os.path.join(state_dir, REGRESSION_FAILURE_LOG_FILENAME)
+          _write_file(log_path, "FAIL: test_release_cleanup\n")
+
+          cleanup_tdd_receipt(repo, "GH-905")
+          self.assertFalse(os.path.exists(log_path))
+          archived = os.path.join(
+              repo,
+              ".workflow",
+              "archive",
+              "GH-905",
+              REGRESSION_FAILURE_LOG_FILENAME,
+          )
+          if action == "archive":
+            self.assertTrue(os.path.isfile(archived))
+          else:
+            self.assertFalse(os.path.exists(archived))
+
 
 if __name__ == "__main__":
   unittest.main()

@@ -20,8 +20,9 @@ import shutil
 import signal
 import subprocess
 import tempfile
-from typing import Any, Dict, Mapping, Optional, Set, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Set, Tuple
 
+from lib.active_state import REGRESSION_FAILURE_LOG_FILENAME, atomic_write_text
 from lib.config import resolve_workflow_config, sanitize_make_subprocess_env
 from lib.git_index import ephemeral_git_index
 from lib.gnu_make import resolve_gnu_make
@@ -29,12 +30,38 @@ from lib.gnu_make import resolve_gnu_make
 DEFAULT_REGRESSION_RECEIPT_REL = os.path.join(
     ".workflow", "state", "30_regression_receipt.json"
 )
+DEFAULT_REGRESSION_FAILURE_LOG_REL = os.path.join(
+    ".workflow", "state", REGRESSION_FAILURE_LOG_FILENAME
+)
 DEFAULT_ADVISORY_PACK_REPORT_REL = os.path.join(
     ".workflow", "state", "30_advisory_pack_report.md"
 )
 DEFAULT_REGRESSION_TIMEOUT_SECONDS = 300.0
 RECEIPT_SCHEMA_VERSION = 1
 _SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
+_FAILURE_TIER1_PATTERNS: Tuple[re.Pattern, ...] = (
+    re.compile(r"^(?:FAIL|ERROR):\s+\S+"),
+    re.compile(r"^(?:FAILED|ERROR)\s+\S+"),
+    re.compile(r"^---\s+FAIL:\s+\S+"),
+    re.compile(r"^test\s+\S+\s+\.\.\.\s+FAILED\b"),
+    re.compile(r"^FAIL\s+\S+"),
+    re.compile(r"^not ok\s+\d+"),
+    re.compile(r"^test result:\s+FAILED\b"),
+    re.compile(r"^\[FAIL\]\s+\S+"),
+    re.compile(r"\b[1-9]\d*\s+failed\b"),
+)
+_FAILURE_TIER2_PATTERNS: Tuple[re.Pattern, ...] = (
+    re.compile(
+        r"^(?:E\s+)?(?:AssertionError|Exception|[A-Za-z_][A-Za-z0-9_]*Error)\s*:"
+    ),
+    re.compile(r"^Assertion\s+failed\b"),
+    re.compile(r"^TRIGGER\s*(?:\([^)]*\))?:\s+\S+"),
+)
+_FAILURE_NOISE_PATTERNS: Tuple[re.Pattern, ...] = (
+    re.compile(r"^[-=]{4,}$"),
+    re.compile(r"^make(?:\[\d+\])?:\s+\*\*\*.*Error\s+\d+"),
+    re.compile(r"\b0\s+failed\b"),
+)
 SYNC_METADATA_KEYS: Tuple[str, ...] = (
     "fast_forward_synced",
     "previous_head_sha",
@@ -975,6 +1002,175 @@ def _unlink_receipt(receipt_path: str) -> None:
       pass
 
 
+def _unlink_failure_log(log_path: str) -> None:
+  """Removes a stale regular-file regression failure log when present.
+
+  Never follows or unlinks symlinks so external targets remain untouched.
+
+  Args:
+    log_path: Absolute path to ``.workflow/state/30_regression_failure.log``.
+  """
+  if os.path.isfile(log_path) and not os.path.islink(log_path):
+    try:
+      os.unlink(log_path)
+    except OSError:
+      pass
+
+
+def extract_regression_failure_summary(
+    stdout: str,
+    stderr: str,
+    *,
+    max_lines: int = 8,
+    max_chars: int = 600,
+) -> str:
+  """Extracts failing test summary lines from captured regression output.
+
+  Scans combined ``stderr`` and ``stdout`` for test failure headers (unittest
+  ``FAIL:``/``ERROR:``, pytest ``FAILED``/summary lines, Go/Cargo/Jest/TAP
+  failure headers, assertion/exception headers, and inner ``TRIGGER:`` lines),
+  ignoring Vector 4 Reflex borders and generic Make exit footers. Falls back to
+  trailing non-noise lines when no structured failure headers match.
+
+  Args:
+    stdout: Captured standard output from the failed regression subprocess.
+    stderr: Captured standard error from the failed regression subprocess.
+    max_lines: Maximum number of summary lines included in the preview.
+    max_chars: Maximum character length of the returned single-line preview.
+
+  Returns:
+    Bounded single-line summary string, or empty string when both streams are
+    empty.
+  """
+  if max_lines <= 0 or max_chars <= 0:
+    return ""
+
+  combined_lines: List[str] = []
+  for stream in (stderr or "", stdout or ""):
+    for raw in stream.splitlines():
+      line = _single_line(raw)
+      if line:
+        combined_lines.append(line)
+
+  if not combined_lines:
+    return ""
+
+  tier1: List[str] = []
+  tier2: List[str] = []
+  seen: Set[str] = set()
+
+  for line in combined_lines:
+    if line in seen:
+      continue
+    if any(pat.search(line) for pat in _FAILURE_TIER1_PATTERNS):
+      seen.add(line)
+      tier1.append(line)
+    elif any(pat.search(line) for pat in _FAILURE_TIER2_PATTERNS):
+      seen.add(line)
+      tier2.append(line)
+
+  selected: List[str] = []
+  for bucket in (tier1, tier2):
+    for item in bucket:
+      if len(selected) >= max_lines:
+        break
+      selected.append(item)
+    if len(selected) >= max_lines:
+      break
+
+  if not selected:
+    non_noise = [
+        ln
+        for ln in combined_lines
+        if not any(pat.search(ln) for pat in _FAILURE_NOISE_PATTERNS)
+    ]
+    tail_source = non_noise if non_noise else combined_lines
+    selected = tail_source[-max_lines:]
+
+  joined = " | ".join(selected)
+  if len(joined) <= max_chars:
+    return joined
+  if max_chars <= 3:
+    return joined[:max_chars]
+  return joined[: max_chars - 3].rstrip() + "..."
+
+
+def write_regression_failure_log(
+    log_path: str,
+    *,
+    command: str,
+    subproject: str,
+    exit_code: int,
+    stdout: str,
+    stderr: str,
+    mode: str = "direct",
+) -> Optional[str]:
+  """Atomically persists full regression failure output to disk.
+
+  Refuses symlinks and directories so arbitrary external paths can never be
+  overwritten. Uses ``atomic_write_text`` (temporary file, fsync, and
+  ``os.replace``) to avoid partial logs (SCAR-TOOL-0013).
+
+  Args:
+    log_path: Destination file path (typically
+      ``.workflow/state/30_regression_failure.log``).
+    command: Executed regression command string.
+    subproject: Normalized relative subproject path.
+    exit_code: Non-zero subprocess exit code.
+    stdout: Full captured standard output text.
+    stderr: Full captured standard error text.
+    mode: Execution context label (for example ``"direct"`` or
+      ``"trial-merge"``).
+
+  Returns:
+    ``None`` on success, or an error description string when persistence fails.
+  """
+  if os.path.islink(log_path):
+    return f"Refusing to write regression failure log to symlink: {log_path}"
+  if os.path.isdir(log_path):
+    return f"Refusing to write regression failure log to directory: {log_path}"
+
+  parent_dir = os.path.dirname(os.path.abspath(log_path))
+  if os.path.islink(parent_dir):
+    return f"Refusing to write regression failure log inside symlink directory: {parent_dir}"
+  grandparent_dir = os.path.dirname(parent_dir)
+  if os.path.basename(grandparent_dir) == ".workflow" and os.path.islink(
+      grandparent_dir
+  ):
+    return f"Refusing to write regression failure log inside symlink directory: {grandparent_dir}"
+
+  timestamp = datetime.now(timezone.utc).isoformat()
+  stdout_body = stdout or ""
+  stderr_body = stderr or ""
+  if stdout_body and not stdout_body.endswith("\n"):
+    stdout_body += "\n"
+  if stderr_body and not stderr_body.endswith("\n"):
+    stderr_body += "\n"
+
+  content = (
+      f"# Makeflow Regression Failure Log\n"
+      f"timestamp: {timestamp}\n"
+      f"mode: {mode}\n"
+      f"subproject: {subproject}\n"
+      f"command: {command}\n"
+      f"exit_code: {exit_code}\n\n"
+      f"=== STDOUT ===\n"
+      f"{stdout_body}\n"
+      f"=== STDERR ===\n"
+      f"{stderr_body}"
+  )
+  try:
+    atomic_write_text(
+        log_path,
+        content,
+        prefix=".tmp_regression_failure_",
+        suffix=".log",
+    )
+    return None
+  except OSError as exc:
+    return str(exc)
+
+
 def _write_receipt_atomic(
     receipt_path: str, receipt: Dict[str, Any]
 ) -> Optional[str]:
@@ -1121,10 +1317,15 @@ def run_verify_regression(
   inspects upstream ``origin/main`` sync (blocking ``CONFLICT`` under
   ``SCAR-GIT-0020``, auto fast-forwarding disjoint ``BEHIND_CLEAN`` trees when
   enabled and permitted, or falling back to an ephemeral detached worktree
-  trial-merge when fast-forward is skipped), executes the command once, rejects
-  any live working-tree mutation during execution, and atomically writes the
-  sealed receipt. Any failure unlinks stale receipts and returns a Vector 4
-  Reflex failure payload.
+  trial-merge when fast-forward is skipped), unlinks any stale regular-file
+  ``.workflow/state/30_regression_failure.log`` before computing
+  ``before_tree_hash`` (preventing false ``REGRESSION_WORKSPACE_MUTATED`` errors
+  in unignored consumer repositories), executes the command once, rejects any
+  live working-tree mutation during execution, and atomically writes the sealed
+  receipt. On test failure, persists full captured ``stdout`` and ``stderr`` to
+  ``.workflow/state/30_regression_failure.log`` and surfaces extracted failing
+  test summary lines plus the log path in the Vector 4 Reflex payload. Any
+  failure unlinks stale receipts.
 
   Args:
     repo_root: Repository root directory.
@@ -1150,6 +1351,7 @@ def run_verify_regression(
 
   abs_repo = os.path.abspath(repo_root)
   receipt_path = os.path.join(abs_repo, DEFAULT_REGRESSION_RECEIPT_REL)
+  failure_log_path = os.path.join(abs_repo, DEFAULT_REGRESSION_FAILURE_LOG_REL)
 
   mk_ok, makefile_sha256, mk_err = _check_state_makefile_integrity(abs_repo)
   if not mk_ok:
@@ -1322,6 +1524,11 @@ def run_verify_regression(
       and bool(sync_res.upstream_sha)
   )
 
+  # Unlink stale regular-file failure log BEFORE computing before_tree_hash so
+  # unignored consumer repos never trigger false REGRESSION_WORKSPACE_MUTATED
+  # errors and trial-merge snapshots stay clean (GH-905).
+  _unlink_failure_log(failure_log_path)
+
   try:
     before_tree_hash = compute_working_tree_hash(abs_repo)
   except (RuntimeError, OSError) as exc:
@@ -1431,27 +1638,80 @@ def run_verify_regression(
       )
       if proc is None:
         _unlink_receipt(receipt_path)
+        log_err = write_regression_failure_log(
+            failure_log_path,
+            command=resolved_cmd,
+            subproject=rel_sub,
+            exit_code=124,
+            stdout="",
+            stderr=exec_err,
+            mode="direct",
+        )
+        log_note = (
+            f" Full log: {DEFAULT_REGRESSION_FAILURE_LOG_REL}."
+            if log_err is None
+            else (
+                f" (Failed to persist {DEFAULT_REGRESSION_FAILURE_LOG_REL}:"
+                f" {_single_line(log_err)})"
+            )
+        )
+        reflex_prefix = (
+            f"Inspect {DEFAULT_REGRESSION_FAILURE_LOG_REL}, fix"
+            if log_err is None
+            else "Fix"
+        )
         return False, _failure_payload(
             scar_id="TEST-0012",
             code="REGRESSION_SUITE_FAILED",
-            trigger=exec_err,
+            trigger=f"{exec_err}{log_note}",
             rejected="Advancing to Target 40 when the full regression suite timed out or failed to launch.",
-            reflex="Fix hangs or runner errors in the active subproject and re-run verify-regression.",
+            reflex=(
+                f"{reflex_prefix} hangs or runner"
+                " errors in the active subproject, and re-run verify-regression."
+            ),
         )
 
       if proc.returncode != 0:
         _unlink_receipt(receipt_path)
-        tail = _single_line((proc.stderr or proc.stdout or "")[-240:])
-        detail = f" Output tail: {tail}" if tail else ""
+        log_err = write_regression_failure_log(
+            failure_log_path,
+            command=resolved_cmd,
+            subproject=rel_sub,
+            exit_code=proc.returncode,
+            stdout=proc.stdout or "",
+            stderr=proc.stderr or "",
+            mode="direct",
+        )
+        summary = extract_regression_failure_summary(
+            proc.stdout or "", proc.stderr or ""
+        )
+        summary_part = f" Failing summary: {summary}." if summary else ""
+        log_part = (
+            f" Full log: {DEFAULT_REGRESSION_FAILURE_LOG_REL}."
+            if log_err is None
+            else (
+                f" (Failed to persist {DEFAULT_REGRESSION_FAILURE_LOG_REL}:"
+                f" {_single_line(log_err)})"
+            )
+        )
+        reflex_prefix = (
+            f"Inspect {DEFAULT_REGRESSION_FAILURE_LOG_REL}, fix"
+            if log_err is None
+            else "Fix"
+        )
         return False, _failure_payload(
             scar_id="TEST-0012",
             code="REGRESSION_SUITE_FAILED",
             trigger=(
                 f"Full regression command '{resolved_cmd}' in '{rel_sub}'"
-                f" exited {proc.returncode}.{detail}"
+                f" exited {proc.returncode}.{summary_part}{log_part}"
             ),
             rejected="Locking approved_tree.txt or entering Target 40 while subproject regression tests fail.",
-            reflex="Fix all failing regression tests in the active subproject and re-run verify-regression.",
+            reflex=(
+                f"{reflex_prefix} all failing"
+                " regression tests in the active subproject, and re-run"
+                " verify-regression."
+            ),
         )
 
   try:
@@ -1538,7 +1798,6 @@ def run_verify_regression(
       else None
   )
   if isinstance(raw_adv_diags, list) and raw_adv_diags:
-    from lib.active_state import atomic_write_text
     from lib.report_renderers import render_advisory_pack_report_markdown
 
     report_md = render_advisory_pack_report_markdown(
@@ -1603,6 +1862,7 @@ def run_verify_regression(
   if advisory_report_sha256 is not None:
     receipt["advisoryReportPath"] = DEFAULT_ADVISORY_PACK_REPORT_REL
     receipt["advisoryReportSha256"] = advisory_report_sha256
+  _unlink_failure_log(failure_log_path)
   write_err = _write_receipt_atomic(receipt_path, receipt)
   if write_err is not None:
     return False, _failure_payload(

@@ -11,12 +11,14 @@ import functools
 import os
 import re
 import subprocess
-from typing import Any, Callable, Mapping, Optional, TextIO
+from typing import Any, Callable, Mapping, Optional, TextIO, Tuple
 
 from lib.active_state import (
     ActiveStateStore,
+    CLEANABLE_STATE_ARTIFACTS,
     COMPACTION_CURSOR_FILENAME,
     FINISH_ALERT_PENDING_FILENAME,
+    REGRESSION_FAILURE_LOG_FILENAME,
 )
 from lib.config import is_ticket_active, resolve_workflow_config
 from lib.forges.registry import (
@@ -35,6 +37,10 @@ _LEFTOVER_CARD_RE = re.compile(
     r"^(?:[1-8][0-9]_.*|approved_tree\.txt|approvals\.json)$"
 )
 _STATIC_RECEIPT_FILENAME = "30_static_receipt.json"
+_IDLE_ORPHAN_CLEANABLE_FILES: Tuple[str, ...] = (
+    _STATIC_RECEIPT_FILENAME,
+    REGRESSION_FAILURE_LOG_FILENAME,
+)
 
 
 def _format_blocker_ref(blocker: Mapping[str, Any]) -> str:
@@ -101,9 +107,11 @@ def run_intake_gate(
 ) -> Optional[GateFailure]:
   """Validates intake preconditions, acquires canonical mutex lock, and persists 10_ticket.json.
 
-  Safely unlinks an orphaned regular-file ``30_static_receipt.json`` when no
-  ticket is active in ``.workflow/state/`` so pre-existing cache leftovers never
-  block Target 10 intake behind ``PreToolUse``.
+  Safely unlinks orphaned regular-file ``30_static_receipt.json`` and
+  ``30_regression_failure.log`` artifacts when no ticket is active in
+  ``.workflow/state/`` so pre-existing cache or failure-log leftovers never
+  block Target 10 intake behind ``PreToolUse``. Symlinks and active-ticket
+  leftovers always fail closed.
 
   Args:
     request: Frozen ``IntakeGateRequest`` with workspace and ticket options.
@@ -164,15 +172,21 @@ def run_intake_gate(
         for fname in os.listdir(state_dir)
         if _LEFTOVER_CARD_RE.match(fname)
     )
-    if _STATIC_RECEIPT_FILENAME in leftovers and not is_ticket_active(state_dir):
-      orphan_receipt = os.path.join(state_dir, _STATIC_RECEIPT_FILENAME)
-      if os.path.isfile(orphan_receipt) and not os.path.islink(orphan_receipt):
-        try:
-          os.unlink(orphan_receipt)
-        except OSError:
-          pass
-      if not os.path.exists(orphan_receipt) and not os.path.islink(orphan_receipt):
-        leftovers = [f for f in leftovers if f != _STATIC_RECEIPT_FILENAME]
+    if leftovers and not is_ticket_active(state_dir):
+      cleaned_orphans = set()
+      for orphan_name in _IDLE_ORPHAN_CLEANABLE_FILES:
+        if orphan_name not in leftovers:
+          continue
+        orphan_path = os.path.join(state_dir, orphan_name)
+        if os.path.isfile(orphan_path) and not os.path.islink(orphan_path):
+          try:
+            os.unlink(orphan_path)
+          except OSError:
+            pass
+        if not os.path.exists(orphan_path) and not os.path.islink(orphan_path):
+          cleaned_orphans.add(orphan_name)
+      if cleaned_orphans:
+        leftovers = [f for f in leftovers if f not in cleaned_orphans]
     if leftovers == [TICKET_JSON_FILENAME] and request.ticket:
       existing_meta = TicketStateStore(state_dir).load()
       requested_ticket_id = canonicalize_ticket_id(request.ticket)
@@ -531,17 +545,10 @@ def cleanup_tdd_receipt(
     pass
 
   json_artifacts = [
-      "30_tdd_receipt.json",
-      _STATIC_RECEIPT_FILENAME,
-      "30_regression_receipt.json",
-      "30_advisory_pack_report.md",
-      "75_trial_merge_receipt.json",
-      "loaded_scars.json",
-      "ticket_packs.json",
-      "90_pack_feedback.json",
+      name
+      for name in CLEANABLE_STATE_ARTIFACTS
+      if not (ticket_active and name == "90_scar_mining_receipt.json")
   ]
-  if not ticket_active:
-    json_artifacts.append("90_scar_mining_receipt.json")
   existing = [
       name
       for name in json_artifacts

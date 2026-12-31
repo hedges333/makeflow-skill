@@ -23,6 +23,7 @@ import tempfile
 import time
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
+from lib.active_state import REGRESSION_FAILURE_LOG_FILENAME
 from lib.config import resolve_workflow_config
 from lib.gates.artifact_relock import record_artifact_sync_snapshot
 from lib.gates.main_sync import (
@@ -36,14 +37,18 @@ from lib.gates.main_sync import (
 )
 from lib.reflex import GateFailure
 from lib.guards.regression_gate import (
+    DEFAULT_REGRESSION_FAILURE_LOG_REL,
     _resolve_host_test_lock_config,
     _resolve_timeout,
     _run_regression_shell,
     _single_line,
+    _unlink_failure_log,
     _unlink_receipt,
     _write_receipt_atomic,
+    extract_regression_failure_summary,
     resolve_regression_command,
     validate_subproject,
+    write_regression_failure_log,
 )
 from lib.signal_trap import SignalTrap
 
@@ -525,10 +530,13 @@ def run_trial_merge_verification(
   hooks disabled, merges ``upstream_sha`` into ``head_sha`` with GPG commit
   signing disabled via ``-c commit.gpgsign=false``, applies optional
   ``testing.trialMergeSymlinkPaths`` and ``testing.trialMergeSetupCommand``,
-  runs the subproject regression command, unlinks symlinks and removes the
-  worktree via ``SignalTrap`` and ``try/finally``, releases the host lock, and
-  persists ``75_trial_merge_receipt.json`` on success. Never mutates the live
-  workspace, branch ref, or ``approved_tree.txt``.
+  runs the subproject regression command, persists full failure output into
+  the primary workspace state directory's ``30_regression_failure.log`` before
+  worktree teardown on failure (or unlinks stale logs on pass), unlinks
+  symlinks and removes the worktree via ``SignalTrap`` and ``try/finally``,
+  releases the host lock, and persists ``75_trial_merge_receipt.json`` on
+  success. Never mutates the live workspace, branch ref, or
+  ``approved_tree.txt``.
 
   Args:
     repo_root: Repository root directory.
@@ -863,6 +871,24 @@ def _execute_detached_trial_merge_worktree(
     if receipt_path:
       _unlink_receipt(receipt_path)
 
+  default_failure_log_path = os.path.join(
+      abs_repo, DEFAULT_REGRESSION_FAILURE_LOG_REL
+  )
+  failure_log_path = (
+      os.path.join(
+          os.path.dirname(os.path.abspath(receipt_path)),
+          REGRESSION_FAILURE_LOG_FILENAME,
+      )
+      if receipt_path
+      else default_failure_log_path
+  )
+  failure_log_display = (
+      DEFAULT_REGRESSION_FAILURE_LOG_REL
+      if os.path.abspath(failure_log_path) == os.path.abspath(default_failure_log_path)
+      else failure_log_path
+  )
+  log_err: Optional[str] = None
+
   with tempfile.TemporaryDirectory(prefix="makeflow-trial-merge-") as tmp_root:
     worktree_dir = os.path.join(tmp_root, "wt")
     worktree_added = False
@@ -1136,23 +1162,56 @@ def _execute_detached_trial_merge_worktree(
           proc, exec_err = _run_regression_shell(
               resolved_cmd, wt_sub_dir, remaining_timeout
           )
+        if proc is None or proc.returncode != 0:
+          # Persist full output to primary workspace before worktree teardown (GH-905).
+          log_err = write_regression_failure_log(
+              failure_log_path,
+              command=resolved_cmd,
+              subproject=rel_sub,
+              exit_code=proc.returncode if proc is not None else 124,
+              stdout="" if proc is None else (proc.stdout or ""),
+              stderr=exec_err if proc is None else (proc.stderr or ""),
+              mode="trial-merge",
+          )
+        else:
+          _unlink_failure_log(failure_log_path)
       finally:
         _cleanup_worktree()
 
   if proc is None or proc.returncode != 0:
     _clear_stale()
     exit_code = proc.returncode if proc is not None else 124
-    raw_tail = (
-        exec_err
+    summary = (
+        _single_line(exec_err)
         if proc is None
-        else ((proc.stderr or proc.stdout or "")[-280:])
+        else extract_regression_failure_summary(
+            proc.stdout or "", proc.stderr or ""
+        )
     )
-    tail = _single_line(raw_tail)
-    detail = f" Output tail: {tail}" if tail else ""
+    summary_part = f" Failing summary: {summary}." if summary else ""
+    log_part = (
+        f" Full log: {failure_log_display}."
+        if log_err is None
+        else (
+            f" (Failed to persist {failure_log_display}:"
+            f" {_single_line(log_err)})"
+        )
+    )
     delta_clause = (
         f" Upstream commits: {_single_line(upstream_delta)}"
         if include_delta_in_trigger and upstream_delta
         else ""
+    )
+    base_reflex = format_upstream_conflict_reflex(
+        upstream_ref,
+        (),
+        integration_mode=integration_mode,
+        conflict_kind="semantic",
+    )
+    reflex_text = (
+        f"Inspect {failure_log_display} for full test output. {base_reflex}"
+        if log_err is None
+        else base_reflex
     )
     return TrialMergeDecision(
         ok=False,
@@ -1171,18 +1230,13 @@ def _execute_detached_trial_merge_worktree(
             trigger=(
                 f"Ephemeral trial-merge regression command '{resolved_cmd}' "
                 f"failed (exit {exit_code}) on combined HEAD ({head_sha[:8]}) "
-                f"+ {upstream_ref} ({upstream_sha[:8]}).{detail}{delta_clause}"
+                f"+ {upstream_ref} ({upstream_sha[:8]}).{summary_part}{log_part}{delta_clause}"
             ),
             rejected=(
                 "Proceeding with a BEHIND_CLEAN branch whose combined tree with "
                 "origin/main fails regression tests (semantic conflict)."
             ),
-            reflex=format_upstream_conflict_reflex(
-                upstream_ref,
-                (),
-                integration_mode=integration_mode,
-                conflict_kind="semantic",
-            ),
+            reflex=reflex_text,
         ),
     )
 
@@ -1223,7 +1277,10 @@ def run_working_tree_trial_merge(
   ``tree_hash`` (which captures tracked edits, deletions, and untracked files
   from ``ephemeral_git_index``) when the working tree differs from
   ``HEAD^{tree}``, merges ``upstream_sha`` inside an ephemeral detached
-  worktree with hooks and GPG signing disabled, runs ``resolved_cmd`` once, and
+  worktree with hooks and GPG signing disabled, runs ``resolved_cmd`` once,
+  persists full failure output into the primary workspace
+  ``.workflow/state/30_regression_failure.log`` before temporary worktree
+  teardown when tests fail (or unlinks stale failure logs on pass), and
   guarantees worktree and symlink teardown via ``SignalTrap`` and
   ``try/finally``. Never mutates live Git refs, ``HEAD``, ``.git/index``, or
   working-tree files (``SCAR-GIT-0025``).

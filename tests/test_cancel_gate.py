@@ -1055,6 +1055,55 @@ class TestPreToolUseCancelGuard(unittest.TestCase):
       self.assertTrue(outcome.ok)
       self.assertEqual(outcome.json_payload["locksReleased"], [])
 
+  def test_cancel_cleans_and_archives_regression_failure_log(self) -> None:
+    """GH-905: make cancel registers and removes or archives 30_regression_failure.log."""
+    from lib.active_state import REGRESSION_FAILURE_LOG_FILENAME
+    from lib.gates.cancel_gates import (
+        CancelTicketRequest,
+        _CANCEL_RECEIPT_FILES,
+        run_cancel_ticket_gate,
+    )
+
+    self.assertIn(REGRESSION_FAILURE_LOG_FILENAME, _CANCEL_RECEIPT_FILES)
+    for action in ("unlink", "archive"):
+      with self.subTest(action=action):
+        with tempfile.TemporaryDirectory() as tmp:
+          repo = os.path.join(tmp, f"repo_{action}")
+          lock_dir = os.path.join(tmp, "locks")
+          _init_repo_with_main(repo)
+          os.makedirs(os.path.join(repo, ".workflow"), exist_ok=True)
+          with open(
+              os.path.join(repo, ".workflow", "config.json"),
+              "w",
+              encoding="utf-8",
+          ) as fh:
+            json.dump({"state": {"completedCardAction": action}}, fh)
+          state_dir = _seed_active_ticket_state(
+              repo, target="T30", ticket_id="GH-905", lock_dir=lock_dir
+          )
+          log_path = os.path.join(state_dir, REGRESSION_FAILURE_LOG_FILENAME)
+          with open(log_path, "w", encoding="utf-8") as fh:
+            fh.write("FAIL: test_demo\n")
+
+          outcome = run_cancel_ticket_gate(
+              CancelTicketRequest(
+                  repo_root=repo, reason="Canceled", lock_dir=lock_dir
+              )
+          )
+          self.assertTrue(outcome.ok, outcome.failure)
+          self.assertFalse(os.path.exists(log_path))
+          archived = os.path.join(
+              repo,
+              ".workflow",
+              "archive",
+              "GH-905",
+              REGRESSION_FAILURE_LOG_FILENAME,
+          )
+          if action == "archive":
+            self.assertTrue(os.path.isfile(archived))
+          else:
+            self.assertFalse(os.path.exists(archived))
+
 
 if __name__ == "__main__":
   unittest.main()

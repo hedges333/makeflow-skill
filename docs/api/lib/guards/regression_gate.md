@@ -119,6 +119,48 @@ Args:
 Returns:
   Hexadecimal SHA-256 digest string.
 
+### `extract_regression_failure_summary(stdout: str, stderr: str, *, max_lines: int = 8, max_chars: int = 600) -> str`
+
+Extracts failing test summary lines from captured regression output.
+
+Scans combined ``stderr`` and ``stdout`` for test failure headers (unittest
+``FAIL:``/``ERROR:``, pytest ``FAILED``/summary lines, Go/Cargo/Jest/TAP
+failure headers, assertion/exception headers, and inner ``TRIGGER:`` lines),
+ignoring Vector 4 Reflex borders and generic Make exit footers. Falls back to
+trailing non-noise lines when no structured failure headers match.
+
+Args:
+  stdout: Captured standard output from the failed regression subprocess.
+  stderr: Captured standard error from the failed regression subprocess.
+  max_lines: Maximum number of summary lines included in the preview.
+  max_chars: Maximum character length of the returned single-line preview.
+
+Returns:
+  Bounded single-line summary string, or empty string when both streams are
+  empty.
+
+### `write_regression_failure_log(log_path: str, *, command: str, subproject: str, exit_code: int, stdout: str, stderr: str, mode: str = 'direct') -> Optional[str]`
+
+Atomically persists full regression failure output to disk.
+
+Refuses symlinks and directories so arbitrary external paths can never be
+overwritten. Uses ``atomic_write_text`` (temporary file, fsync, and
+``os.replace``) to avoid partial logs (SCAR-TOOL-0013).
+
+Args:
+  log_path: Destination file path (typically
+    ``.workflow/state/30_regression_failure.log``).
+  command: Executed regression command string.
+  subproject: Normalized relative subproject path.
+  exit_code: Non-zero subprocess exit code.
+  stdout: Full captured standard output text.
+  stderr: Full captured standard error text.
+  mode: Execution context label (for example ``"direct"`` or
+    ``"trial-merge"``).
+
+Returns:
+  ``None`` on success, or an error description string when persistence fails.
+
 ### `run_verify_regression(repo_root: str, *, explicit_cmd: str = '', subproject: str = '.', timeout_seconds: Optional[float] = None, no_fetch: bool = False, allow_fast_forward: bool = True) -> Tuple[bool, Dict[str, Any]]`
 
 Runs the full subproject regression suite and seals 30_regression_receipt.json.
@@ -127,10 +169,15 @@ Verifies state Makefile integrity, resolves the regression command and timeout,
 inspects upstream ``origin/main`` sync (blocking ``CONFLICT`` under
 ``SCAR-GIT-0020``, auto fast-forwarding disjoint ``BEHIND_CLEAN`` trees when
 enabled and permitted, or falling back to an ephemeral detached worktree
-trial-merge when fast-forward is skipped), executes the command once, rejects
-any live working-tree mutation during execution, and atomically writes the
-sealed receipt. Any failure unlinks stale receipts and returns a Vector 4
-Reflex failure payload.
+trial-merge when fast-forward is skipped), unlinks any stale regular-file
+``.workflow/state/30_regression_failure.log`` before computing
+``before_tree_hash`` (preventing false ``REGRESSION_WORKSPACE_MUTATED`` errors
+in unignored consumer repositories), executes the command once, rejects any
+live working-tree mutation during execution, and atomically writes the sealed
+receipt. On test failure, persists full captured ``stdout`` and ``stderr`` to
+``.workflow/state/30_regression_failure.log`` and surfaces extracted failing
+test summary lines plus the log path in the Vector 4 Reflex payload. Any
+failure unlinks stale receipts.
 
 Args:
   repo_root: Repository root directory.

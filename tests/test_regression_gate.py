@@ -1952,5 +1952,415 @@ class TestNativeGitIndexPlumbing(unittest.TestCase):
       self.assertIn("REGRESSION_TREE_DRIFT", res_stale.stderr)
 
 
+class TestRegressionFailureLogAndSummary(unittest.TestCase):
+  """GH-905: Failure summary extraction, full log persistence, and hash-window safety."""
+
+  def test_active_state_registers_regression_failure_log_constant(self) -> None:
+    """GH-905: active_state exports REGRESSION_FAILURE_LOG_FILENAME and CLEANABLE_STATE_ARTIFACTS."""
+    from lib.active_state import (
+        CLEANABLE_STATE_ARTIFACTS,
+        REGRESSION_FAILURE_LOG_FILENAME,
+        is_state_card_filename,
+    )
+
+    self.assertEqual(REGRESSION_FAILURE_LOG_FILENAME, "30_regression_failure.log")
+    self.assertIn(REGRESSION_FAILURE_LOG_FILENAME, CLEANABLE_STATE_ARTIFACTS)
+    self.assertFalse(is_state_card_filename(REGRESSION_FAILURE_LOG_FILENAME))
+
+  def test_extract_regression_failure_summary_unittest_and_reflex_border(self) -> None:
+    """GH-905: Unittest FAIL/ERROR lines survive long Vector 4 Reflex borders."""
+    from lib.guards.regression_gate import extract_regression_failure_summary
+
+    unittest_stderr = (
+        "======================================================================\n"
+        "FAIL: test_add_more (tests.test_beta.TestBeta.test_add_more)\n"
+        "----------------------------------------------------------------------\n"
+        "Traceback (most recent call last):\n"
+        "  File \"tests/test_beta.py\", line 7, in test_add_more\n"
+        "    self.assertEqual(add(2, 3), 999)\n"
+        "AssertionError: 5 != 999\n\n"
+        "======================================================================\n"
+        "ERROR: test_broken_setup (tests.test_gamma.TestGamma.test_broken_setup)\n"
+        "----------------------------------------------------------------------\n"
+        "RuntimeError: fixture unavailable\n\n"
+        "Ran 42 tests in 1.203s\n\n"
+        "FAILED (failures=1, errors=1)\n"
+        "================================================================================\n"
+        "[SCAR-ID: TEST-0009] REGRESSION_BODY_FAILED\n"
+        "--------------------------------------------------------------------------------\n"
+        "TRIGGER (THIS):  make test body failed across parallel workers.\n"
+        "REJECTED (TRAP): Ignoring test failures in full regression runs.\n"
+        "REFLEX (ACTION): Inspect failing test modules and re-run make test.\n"
+        "================================================================================\n"
+        "make: *** [Makefile:442: _test-body] Error 2\n"
+    )
+    summary = extract_regression_failure_summary("", unittest_stderr)
+    self.assertIn("FAIL: test_add_more (tests.test_beta.TestBeta.test_add_more)", summary)
+    self.assertIn("ERROR: test_broken_setup (tests.test_gamma.TestGamma.test_broken_setup)", summary)
+    self.assertIn("FAILED (failures=1, errors=1)", summary)
+    self.assertNotIn("make: *** [Makefile:442: _test-body] Error 2", summary)
+    self.assertNotIn("\n", summary)
+
+  def test_extract_regression_failure_summary_polyglot_and_fallback(self) -> None:
+    """GH-905: Extracts pytest, Go, Cargo, Jest, inner TRIGGER, and unstructured fallback."""
+    from lib.guards.regression_gate import extract_regression_failure_summary
+
+    pytest_out = (
+        "=========================== short test summary info ============================\n"
+        "FAILED tests/test_auth.py::TestLogin::test_expired_token - AssertionError: 401 != 200\n"
+        "1 failed, 19 passed in 0.84s\n"
+    )
+    s_pytest = extract_regression_failure_summary(pytest_out, "")
+    self.assertIn("FAILED tests/test_auth.py::TestLogin::test_expired_token", s_pytest)
+    self.assertIn("1 failed, 19 passed in 0.84s", s_pytest)
+
+    go_out = "--- FAIL: TestCalculateTotals (0.02s)\nFAIL\tgithub.com/acme/billing\t0.14s\n"
+    s_go = extract_regression_failure_summary(go_out, "")
+    self.assertIn("--- FAIL: TestCalculateTotals (0.02s)", s_go)
+
+    cargo_out = "test parser::tests::rejects_malformed_header ... FAILED\ntest result: FAILED. 3 passed; 1 failed;\n"
+    s_cargo = extract_regression_failure_summary(cargo_out, "")
+    self.assertIn("test parser::tests::rejects_malformed_header ... FAILED", s_cargo)
+
+    jest_out = "FAIL src/components/Button.test.tsx\n"
+    s_jest = extract_regression_failure_summary(jest_out, "")
+    self.assertIn("FAIL src/components/Button.test.tsx", s_jest)
+
+    reflex_only = (
+        "================================================================================\n"
+        "[SCAR-ID: TEST-0010] AST_LINT_FAILED\n"
+        "TRIGGER (THIS):  scripts/ast_scrub.py detected bare except in lib/foo.py.\n"
+        "================================================================================\n"
+        "make: *** [Makefile:139: test-static] Error 2\n"
+    )
+    s_reflex = extract_regression_failure_summary("", reflex_only)
+    self.assertIn("scripts/ast_scrub.py detected bare except in lib/foo.py.", s_reflex)
+
+    unstructured = "custom runner exploded on widget_42\n"
+    s_fallback = extract_regression_failure_summary("", unstructured)
+    self.assertIn("custom runner exploded on widget_42", s_fallback)
+
+    long_lines = "\n".join(f"FAIL: test_case_{i} (tests.test_many.TestMany)" for i in range(40))
+    s_bounded = extract_regression_failure_summary("", long_lines, max_lines=4, max_chars=180)
+    self.assertLessEqual(len(s_bounded), 180)
+    self.assertIn("FAIL: test_case_0", s_bounded)
+
+  def test_direct_verify_regression_failure_persists_full_log_and_surfaces_test_name(
+      self,
+  ) -> None:
+    """GH-905: Direct failing verify-regression writes full log and surfaces failing test in reflex."""
+    from lib.gates.state_makefile import generate_state_makefile
+    from lib.guards.regression_gate import (
+        DEFAULT_REGRESSION_FAILURE_LOG_REL,
+        run_verify_regression,
+    )
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      repo = os.path.join(tmpdir, "repo")
+      os.makedirs(repo)
+      _init_git_repo(repo)
+      _write_file(os.path.join(repo, ".git", "info", "exclude"), ".workflow/state/\n")
+      _write_file(
+          os.path.join(repo, ".workflow", "state", "Makefile"),
+          generate_state_makefile(repo),
+      )
+      _seed_two_test_files(repo, beta_passes=False)
+      # Wrap unittest with a long Vector 4 Reflex border footer mirroring make test.
+      runner_script = os.path.join(repo, "run_wrapped.py")
+      _write_file(
+          runner_script,
+          "import subprocess, sys\n"
+          "p = subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_*.py'], capture_output=True, text=True)\n"
+          "sys.stdout.write('STDOUT_MARKER_START\\n' + p.stdout)\n"
+          "sys.stderr.write(p.stderr)\n"
+          "if p.returncode != 0:\n"
+          "  sys.stderr.write('=' * 80 + '\\n')\n"
+          "  sys.stderr.write('[SCAR-ID: TEST-0009] SUITE_WRAPPER_FAILED\\n')\n"
+          "  sys.stderr.write('REFLEX (ACTION): ' + ('X' * 260) + '\\n')\n"
+          "  sys.stderr.write('=' * 80 + '\\n')\n"
+          "  sys.stderr.write('make: *** [Makefile:442: _test-body] Error 2\\n')\n"
+          "sys.exit(p.returncode)\n",
+      )
+
+      ok, payload = run_verify_regression(
+          repo,
+          explicit_cmd=f"{shlex.quote(sys.executable)} run_wrapped.py",
+          no_fetch=True,
+      )
+      self.assertFalse(ok)
+      self.assertEqual(payload["code"], "REGRESSION_SUITE_FAILED")
+      self.assertIn("test_add_more", payload["trigger"])
+      self.assertIn(DEFAULT_REGRESSION_FAILURE_LOG_REL, payload["trigger"])
+      self.assertIn(DEFAULT_REGRESSION_FAILURE_LOG_REL, payload["reflex"])
+
+      log_path = os.path.join(repo, DEFAULT_REGRESSION_FAILURE_LOG_REL)
+      self.assertTrue(os.path.isfile(log_path))
+      with open(log_path, "r", encoding="utf-8") as fh:
+        log_text = fh.read()
+      self.assertIn("STDOUT_MARKER_START", log_text)
+      self.assertIn("FAIL: test_add_more", log_text)
+      self.assertIn("AssertionError: 5 != 999", log_text)
+      self.assertIn("make: *** [Makefile:442: _test-body] Error 2", log_text)
+
+  def test_passing_verify_regression_after_failure_in_unignored_state_repo_avoids_mutation_error(
+      self,
+  ) -> None:
+    """GH-905: Unignored consumer repo never hits REGRESSION_WORKSPACE_MUTATED after prior failure."""
+    from lib.gates.state_makefile import generate_state_makefile
+    from lib.guards.regression_gate import (
+        DEFAULT_REGRESSION_FAILURE_LOG_REL,
+        DEFAULT_REGRESSION_RECEIPT_REL,
+        run_verify_regression,
+    )
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      repo = os.path.join(tmpdir, "consumer")
+      os.makedirs(repo)
+      _init_git_repo(repo)
+      # Deliberately DO NOT ignore .workflow/state/ in .gitignore or .git/info/exclude.
+      _write_file(
+          os.path.join(repo, ".workflow", "state", "Makefile"),
+          generate_state_makefile(repo),
+      )
+      _seed_two_test_files(repo, beta_passes=False)
+
+      cmd = f"{shlex.quote(sys.executable)} -m unittest discover -s tests -p 'test_*.py'"
+      ok_fail, payload_fail = run_verify_regression(
+          repo, explicit_cmd=cmd, no_fetch=True
+      )
+      self.assertFalse(ok_fail)
+      self.assertEqual(payload_fail["code"], "REGRESSION_SUITE_FAILED")
+      log_path = os.path.join(repo, DEFAULT_REGRESSION_FAILURE_LOG_REL)
+      self.assertTrue(os.path.isfile(log_path))
+
+      # Fix the failing test and re-run verify-regression while stale log is present.
+      _seed_two_test_files(repo, beta_passes=True)
+      ok_pass, payload_pass = run_verify_regression(
+          repo, explicit_cmd=cmd, no_fetch=True
+      )
+      self.assertTrue(ok_pass, f"Expected pass without mutation error, got: {payload_pass}")
+      self.assertFalse(os.path.exists(log_path))
+      self.assertTrue(os.path.isfile(os.path.join(repo, DEFAULT_REGRESSION_RECEIPT_REL)))
+
+  def test_write_regression_failure_log_refuses_symlink_and_preserves_target(
+      self,
+  ) -> None:
+    """GH-905: Failure log writer refuses symlinks and never modifies symlink targets."""
+    from lib.guards.regression_gate import write_regression_failure_log
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      outside = os.path.join(tmpdir, "outside.txt")
+      _write_file(outside, "ORIGINAL_CONTENT\n")
+      state_dir = os.path.join(tmpdir, "repo", ".workflow", "state")
+      os.makedirs(state_dir, exist_ok=True)
+      symlink_log = os.path.join(state_dir, "30_regression_failure.log")
+      os.symlink(outside, symlink_log)
+
+      err = write_regression_failure_log(
+          symlink_log,
+          command="make test",
+          subproject=".",
+          exit_code=1,
+          stdout="out",
+          stderr="err",
+      )
+      self.assertIsNotNone(err)
+      with open(outside, "r", encoding="utf-8") as fh:
+        self.assertEqual(fh.read(), "ORIGINAL_CONTENT\n")
+
+  def test_intake_gate_unlinks_idle_orphan_failure_log_and_fails_closed_on_symlink_or_active(
+      self,
+  ) -> None:
+    """GH-905: Idle intake unlinks regular orphan failure log; symlinks and active tickets fail closed."""
+    from lib.active_state import (
+        ActiveStateStore,
+        ActiveTargetState,
+        REGRESSION_FAILURE_LOG_FILENAME,
+    )
+    from lib.gates.intake_gates import IntakeGateRequest, run_intake_gate
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      lock_dir = os.path.join(tmpdir, "locks")
+
+      # 1. Idle repo with regular-file orphan failure log -> unlinks cleanly and allows intake.
+      repo_idle = os.path.join(tmpdir, "repo_idle")
+      os.makedirs(repo_idle)
+      _init_git_repo(repo_idle, branch="main")
+      _write_file(
+          os.path.join(repo_idle, ".git", "info", "exclude"),
+          ".workflow/state/\n.workflow/archive/\n",
+      )
+      state_idle = os.path.join(repo_idle, ".workflow", "state")
+      os.makedirs(state_idle, exist_ok=True)
+      ActiveStateStore(state_idle).save(
+          ActiveTargetState(
+              target="T90",
+              target_name="finish",
+              status="COMPLETE",
+              complete=True,
+              ticket_id="GH-900",
+          )
+      )
+      orphan_log = os.path.join(state_idle, REGRESSION_FAILURE_LOG_FILENAME)
+      _write_file(orphan_log, "FAIL: old_run\n")
+
+      fail_idle = run_intake_gate(
+          IntakeGateRequest(repo_root=repo_idle, ticket="GH-905", lock_dir=lock_dir)
+      )
+      self.assertIsNone(fail_idle, f"Expected idle intake to pass, got: {fail_idle}")
+      self.assertFalse(os.path.exists(orphan_log))
+
+      # 2. Idle repo with symlink failure log -> fails closed and preserves external target.
+      repo_sym = os.path.join(tmpdir, "repo_sym")
+      os.makedirs(repo_sym)
+      _init_git_repo(repo_sym, branch="main")
+      _write_file(
+          os.path.join(repo_sym, ".git", "info", "exclude"),
+          ".workflow/state/\n.workflow/archive/\n",
+      )
+      state_sym = os.path.join(repo_sym, ".workflow", "state")
+      os.makedirs(state_sym, exist_ok=True)
+      target_file = os.path.join(tmpdir, "external_secret.txt")
+      _write_file(target_file, "DO_NOT_DELETE\n")
+      sym_log = os.path.join(state_sym, REGRESSION_FAILURE_LOG_FILENAME)
+      os.symlink(target_file, sym_log)
+
+      fail_sym = run_intake_gate(
+          IntakeGateRequest(repo_root=repo_sym, ticket="GH-906", lock_dir=lock_dir)
+      )
+      self.assertIsNotNone(fail_sym)
+      self.assertEqual(fail_sym.code, "UNCLEAN_INTAKE_STATE")
+      self.assertTrue(os.path.islink(sym_log))
+      self.assertTrue(os.path.isfile(target_file))
+
+      # 3. Active ticket with leftover failure log -> fails closed and keeps file.
+      repo_active = os.path.join(tmpdir, "repo_active")
+      os.makedirs(repo_active)
+      _init_git_repo(repo_active, branch="main")
+      _write_file(
+          os.path.join(repo_active, ".git", "info", "exclude"),
+          ".workflow/state/\n.workflow/archive/\n",
+      )
+      state_active = os.path.join(repo_active, ".workflow", "state")
+      os.makedirs(state_active, exist_ok=True)
+      ActiveStateStore(state_active).save(
+          ActiveTargetState(
+              target="T30",
+              target_name="implementation-diff",
+              status="ACTIVE",
+              ticket_id="GH-904",
+          )
+      )
+      active_log = os.path.join(state_active, REGRESSION_FAILURE_LOG_FILENAME)
+      _write_file(active_log, "FAIL: active_run\n")
+
+      fail_active = run_intake_gate(
+          IntakeGateRequest(repo_root=repo_active, ticket="GH-907", lock_dir=lock_dir)
+      )
+      self.assertIsNotNone(fail_active)
+      self.assertEqual(fail_active.code, "UNCLEAN_INTAKE_STATE")
+      self.assertTrue(os.path.isfile(active_log))
+
+  def test_blocker1_zero_failed_summary_never_displaces_failures_or_fallback(
+      self,
+  ) -> None:
+    """GH-905 BLOCKER-1: Passing '0 failed' summaries never crowd out real failures or fallback."""
+    from lib.guards.regression_gate import extract_regression_failure_summary
+
+    # Passing parallel suite followed by unstructured downstream failure.
+    downstream_stdout = (
+        "Parallel test summary: 198 passed, 0 failed, 0 cancelled (198 selected, jobs=8) in 12.10s\n"
+        "custom_validator_failed: broken link in docs/usage.md\n"
+    )
+    summary_downstream = extract_regression_failure_summary(downstream_stdout, "")
+    self.assertIn("broken link in docs/usage.md", summary_downstream)
+    self.assertNotIn("0 failed", summary_downstream)
+
+    # Multi-crate cargo output with 10 passing crates before one real failure.
+    cargo_lines = [
+        f"test result: ok. {i + 1} passed; 0 failed; 0 ignored;" for i in range(10)
+    ]
+    cargo_lines.append("test parser::tests::rejects_bad_header ... FAILED")
+    cargo_lines.append("test result: FAILED. 2 passed; 1 failed; 0 ignored;")
+    summary_cargo = extract_regression_failure_summary("\n".join(cargo_lines), "")
+    self.assertIn("test parser::tests::rejects_bad_header ... FAILED", summary_cargo)
+    self.assertNotIn("0 failed", summary_cargo)
+
+    # TAP line, empty streams, and non-positive bounds.
+    tap_summary = extract_regression_failure_summary("ok 1 - works\nnot ok 2 - rejects empty input\n", "")
+    self.assertIn("not ok 2 - rejects empty input", tap_summary)
+    self.assertEqual(extract_regression_failure_summary("", ""), "")
+    self.assertEqual(extract_regression_failure_summary("FAIL: test_a", "", max_lines=0), "")
+    self.assertEqual(extract_regression_failure_summary("FAIL: test_a", "", max_chars=0), "")
+
+  def test_nbo3_and_nbo4_grandparent_symlink_and_reflex_omits_inspect_on_log_error(
+      self,
+  ) -> None:
+    """GH-905 NBO-3/NBO-4: Rejects symlinked .workflow grandparent and omits inspect hint on log failure."""
+    from lib.gates.state_makefile import generate_state_makefile
+    from lib.guards.regression_gate import (
+        DEFAULT_REGRESSION_FAILURE_LOG_REL,
+        run_verify_regression,
+        write_regression_failure_log,
+    )
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      # NBO-4: Symlinked grandparent .workflow directory is refused.
+      outside_dir = os.path.join(tmpdir, "outside_dir")
+      os.makedirs(os.path.join(outside_dir, "state"), exist_ok=True)
+      repo_gp = os.path.join(tmpdir, "repo_gp")
+      os.makedirs(repo_gp, exist_ok=True)
+      os.symlink(outside_dir, os.path.join(repo_gp, ".workflow"))
+      gp_log = os.path.join(repo_gp, DEFAULT_REGRESSION_FAILURE_LOG_REL)
+
+      gp_err = write_regression_failure_log(
+          gp_log,
+          command="make test",
+          subproject=".",
+          exit_code=1,
+          stdout="out",
+          stderr="err",
+      )
+      self.assertIsNotNone(gp_err)
+      self.assertFalse(os.path.exists(os.path.join(outside_dir, "state", "30_regression_failure.log")))
+
+      # NBO-3: When log persistence fails, reflex does not instruct inspecting the missing log.
+      repo_ref = os.path.join(tmpdir, "repo_ref")
+      os.makedirs(repo_ref)
+      _init_git_repo(repo_ref)
+      _write_file(os.path.join(repo_ref, ".git", "info", "exclude"), ".workflow/state/\n")
+      _write_file(
+          os.path.join(repo_ref, ".workflow", "state", "Makefile"),
+          generate_state_makefile(repo_ref),
+      )
+      _seed_two_test_files(repo_ref, beta_passes=False)
+      outside_file = os.path.join(tmpdir, "external_keep.txt")
+      _write_file(outside_file, "UNCHANGED\n")
+      os.symlink(outside_file, os.path.join(repo_ref, DEFAULT_REGRESSION_FAILURE_LOG_REL))
+
+      ok, payload = run_verify_regression(
+          repo_ref,
+          explicit_cmd=f"{shlex.quote(sys.executable)} -m unittest discover -s tests -p 'test_*.py'",
+          no_fetch=True,
+      )
+      self.assertFalse(ok)
+      self.assertEqual(payload["code"], "REGRESSION_SUITE_FAILED")
+      self.assertIn("test_add_more", payload["trigger"])
+      self.assertNotIn("Inspect .workflow/state/30_regression_failure.log", payload["reflex"])
+      with open(outside_file, "r", encoding="utf-8") as fh:
+        self.assertEqual(fh.read(), "UNCHANGED\n")
+
+  def test_nbo1_cleanup_modules_reuse_cleanable_state_artifacts(self) -> None:
+    """GH-905 NBO-1: cancel_gates, state_machine, and intake_gates share CLEANABLE_STATE_ARTIFACTS."""
+    from lib.active_state import CLEANABLE_STATE_ARTIFACTS
+    from lib.gates.cancel_gates import _CANCEL_RECEIPT_FILES
+    import lib.gates.intake_gates as intake_gates_mod
+    import lib.gates.state_machine as state_machine_mod
+
+    self.assertEqual(_CANCEL_RECEIPT_FILES, CLEANABLE_STATE_ARTIFACTS)
+    self.assertIs(state_machine_mod.CLEANABLE_STATE_ARTIFACTS, CLEANABLE_STATE_ARTIFACTS)
+    self.assertIs(intake_gates_mod.CLEANABLE_STATE_ARTIFACTS, CLEANABLE_STATE_ARTIFACTS)
+
+
 if __name__ == "__main__":
   unittest.main()
