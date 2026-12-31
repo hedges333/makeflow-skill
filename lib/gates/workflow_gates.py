@@ -726,11 +726,11 @@ class WorkflowGatesScript(BaseScript):
     return dispatch_artifact_gate(self)
 
   def _run_autopilot_gate(self) -> int:
-    """Delegates arm-autopilot and disarm-autopilot to lib/gates/autopilot_gates.py."""
+    """Delegates autopilot arm, disarm, and composite gates to autopilot_gates.py."""
     return dispatch_autopilot_gate(self)
 
   def _park_session(self) -> int:
-    """Delegates Target 70 park-session execution to lib/gates/parking_gates.py."""
+    """Delegates Target 70 park-session execution to parking_gates.py."""
     return self._emit_parking_outcome(run_park_session_gate(self.park_request or ParkSessionRequest(repo_root=self.repo_root)))
 
   def _resume_parked(self) -> int:
@@ -782,11 +782,10 @@ class WorkflowGatesScript(BaseScript):
         "complete-sync": self._run_sync_gate, "rebuild-artifacts": self._run_artifact_gate,
         "relock-artifacts": self._run_artifact_gate, "relock-nbo-remediation": lambda: dispatch_nbo_relock_gate(self),
         "arm-autopilot": self._run_autopilot_gate, "disarm-autopilot": self._run_autopilot_gate,
-        "cancel": lambda: dispatch_cancel_gate(self),
-        "verify-regression": self._verify_regression, "check-regression": self._check_regression,
-        "verify-trial-merge": self._verify_trial_merge, "repo-tree": self._repo_tree,
-        "git-ancestry": self._git_ancestry, "promote-review": self._promote_review,
-        "park-session": self._park_session, "resume-parked": self._resume_parked,
+        "autopilot-commit-push": self._run_autopilot_gate, "autopilot-land": self._run_autopilot_gate, "autopilot-finalize": self._run_autopilot_gate,
+        "cancel": lambda: dispatch_cancel_gate(self), "verify-regression": self._verify_regression, "check-regression": self._check_regression,
+        "verify-trial-merge": self._verify_trial_merge, "repo-tree": self._repo_tree, "git-ancestry": self._git_ancestry,
+        "promote-review": self._promote_review, "park-session": self._park_session, "resume-parked": self._resume_parked,
         "sync-plan": lambda: dispatch_sync_plan_gate(self), "check-plan": self._check_plan,
         "check-report": self._check_report, "pack-gates": self._pack_gates,
         "run-test-static": lambda: dispatch_run_test_static_gate(self),

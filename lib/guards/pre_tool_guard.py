@@ -138,6 +138,7 @@ from lib.guards.turn_boundary import (
     evaluate_t90_release_prompt_boundary,
     extract_advance_target_calls,
     extract_arm_autopilot_calls,
+    extract_autopilot_composite_calls,
     extract_cancel_calls,
     format_missing_from_recovery_message,
     has_verified_t50_ask_question_commit_approval,
@@ -2101,19 +2102,22 @@ def evaluate_tool_call(payload):
   arm_auto_calls = extract_arm_autopilot_calls(
       [tool_call], default_state_dir=state_dir
   )
+  composite_auto_calls = extract_autopilot_composite_calls(
+      [tool_call], default_state_dir=state_dir
+  )
   cancel_calls = extract_cancel_calls(
       [tool_call], default_state_dir=state_dir
   )
   cancel_force_ask_reason = ""
   if cancel_calls:
-    if arm_auto_calls or shell_adv_calls:
+    if arm_auto_calls or shell_adv_calls or composite_auto_calls:
       return {
           "decision": "deny",
           "reason": (
               "BLOCKED: [SCAR-PROC-0102] Cannot bundle cancel with"
-              " arm-autopilot or a workflow target transition in one shell"
-              " command. Run 'make -f .workflow/state/Makefile cancel' in its"
-              " own shell call."
+              " arm-autopilot, composite autopilot targets, or a workflow"
+              " target transition in one shell command. Run 'make -f"
+              " .workflow/state/Makefile cancel' in its own shell call."
           ),
       }
     for cancel_call in cancel_calls:
@@ -2126,6 +2130,16 @@ def evaluate_tool_call(payload):
       if not cancel_force_ask_reason:
         cancel_force_ask_reason = cancel_reason
   if arm_auto_calls:
+    if composite_auto_calls:
+      return {
+          "decision": "deny",
+          "reason": (
+              "BLOCKED: [SCAR-PROC-0102] Cannot bundle arm-autopilot with a"
+              " composite autopilot target in one shell command. Run"
+              " 'make -f .workflow/state/Makefile arm-autopilot' first in its"
+              " own shell call."
+          ),
+      }
     if shell_adv_calls and any(
         a["nextTarget"] in PAUSE_GATE_TARGETS for a in shell_adv_calls
     ):
@@ -2143,6 +2157,32 @@ def evaluate_tool_call(payload):
       )
       if not ok_arm:
         return {"decision": "deny", "reason": reason_arm}
+  if composite_auto_calls:
+    if len(composite_auto_calls) > 1 or shell_adv_calls:
+      return {
+          "decision": "deny",
+          "reason": (
+              "BLOCKED: [SCAR-PROC-0102] Cannot chain multiple composite"
+              " autopilot targets or bundle them with manual workflow target"
+              " transitions in one shell command. Run each composite target in"
+              " its own shell call."
+          ),
+      }
+    for comp_call in composite_auto_calls:
+      comp_state_dir = _resolve_adv_state_dir(comp_call, state_dir)
+      if not comp_state_dir or not is_verified_autopilot_armed(
+          comp_state_dir, transcript_path=transcript_path
+      ):
+        return {
+            "decision": "deny",
+            "reason": (
+                "BLOCKED: [SCAR-PROC-0102] Composite autopilot target"
+                f" '{comp_call['gate']}' requires verified human-armed"
+                " Post-Commit Autopilot. Run 'make -f"
+                " .workflow/state/Makefile arm-autopilot' after human Target"
+                " 50 approval, or follow standard manual pause gates."
+            ),
+        }
   if shell_adv_calls:
     adv_deny = _validate_advance_calls_guard(
         shell_adv_calls, state_dir, transcript_path
@@ -2202,6 +2242,19 @@ def evaluate_tool_call(payload):
             " own shell call before running git commit."
         ),
     }
+  if composite_auto_calls and (
+      has_gated_git
+      or git_res.get("decision") in ("force_ask", "deny")
+      or is_commit_msg_deny
+  ):
+    return {
+        "decision": "deny",
+        "reason": (
+            "BLOCKED: [SCAR-PROC-0102] Cannot bundle a composite autopilot"
+            " target with a gated Git command in one shell command. Run the"
+            " composite target in its own shell call."
+        ),
+    }
   if cancel_calls and (
       has_gated_git
       or git_res.get("decision") in ("force_ask", "deny")
@@ -2250,13 +2303,14 @@ def evaluate_tool_call(payload):
         "reason": pack_reason,
     }
   if pack_dec == "force_ask":
-    if enters_pause_gate or cancel_calls:
+    if enters_pause_gate or cancel_calls or composite_auto_calls:
       return {
           "decision": "deny",
           "reason": (
               "BLOCKED: [SCAR-PROC-0102] Cannot bundle a gated Scar Pack"
-              " toolGuard confirmation with a pause-gate target transition or"
-              " cancel in one shell command. Run them in separate shell calls."
+              " toolGuard confirmation with a pause-gate target transition,"
+              " composite autopilot target, or cancel in one shell command."
+              " Run them in separate shell calls."
           ),
       }
     if (
@@ -2287,6 +2341,15 @@ def evaluate_tool_call(payload):
             " SCAR-TOOL-0016 output-limit override in one shell command."
             " Run 'make -f .workflow/state/Makefile cancel' in its own"
             " shell call."
+        ),
+    }
+  if composite_auto_calls and limit_dec == "force_ask":
+    return {
+        "decision": "deny",
+        "reason": (
+            "BLOCKED: [SCAR-PROC-0102] Cannot bundle a composite autopilot"
+            " target with a gated SCAR-TOOL-0016 output-limit override in one"
+            " shell command. Run the composite target in its own shell call."
         ),
     }
   if limit_dec == "force_ask" and git_res.get("decision") == "allow":

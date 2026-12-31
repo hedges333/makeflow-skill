@@ -955,6 +955,97 @@ def extract_arm_autopilot_calls(tool_calls, default_state_dir=""):
   return extracted
 
 
+AUTOPILOT_COMPOSITE_GATES = frozenset({
+    "autopilot-commit-push",
+    "autopilot-land",
+    "autopilot-finalize",
+})
+
+
+def extract_autopilot_composite_calls(tool_calls, default_state_dir=""):
+  """Extracts shell invocations targeting composite Post-Commit Autopilot gates.
+
+  Matches ``make -f .workflow/state/Makefile autopilot-*``,
+  ``make -C .workflow/state autopilot-*``, and ``workflow_gates.py ... autopilot-*``.
+
+  Args:
+    tool_calls: Sequence of serialized tool-call dictionaries.
+    default_state_dir: Optional fallback ``.workflow/state`` directory path.
+
+  Returns:
+    List of dicts with ``gate``, ``workspaceDir``, and ``stateDir`` per matched
+    composite target invocation.
+  """
+  if not isinstance(tool_calls, list):
+    return []
+  extracted = []
+  for tc in tool_calls:
+    cmd_str = _extract_shell_tool_command(tc)
+    if not cmd_str:
+      continue
+    cwd_override = ""
+    for subcmd in _expand_shell_subcommands(cmd_str):
+      for tokens in _tokenize_subcommand(subcmd):
+        exe, rem, _ = _unwrap_tokens_preserving_env(tokens)
+        if not exe:
+          continue
+        base_exe = os.path.basename(exe).lower()
+        if base_exe == "cd" and rem:
+          cwd_override = rem[0]
+          continue
+        if base_exe in ("make", "gmake"):
+          mf_arg, dir_arg, _, goals = _parse_make_tokens(rem)
+          ws_dir, st_dir = _resolve_shell_state_dirs(
+              mf_arg, dir_arg or cwd_override, default_state_dir
+          )
+          if st_dir is not None or ws_dir is not None:
+            for goal in goals:
+              if goal in AUTOPILOT_COMPOSITE_GATES:
+                extracted.append({
+                    "gate": goal,
+                    "workspaceDir": ws_dir or "",
+                    "stateDir": st_dir or "",
+                })
+          continue
+        cli_args = list(rem)
+        if _consume_workflow_gates_entry(exe, cli_args):
+          repo_root = cwd_override or ""
+          subcmd_gate = ""
+          idx = 0
+          _top_val_flags = frozenset({"--repo-root", "--lock-dir"})
+          while idx < len(cli_args):
+            tok = cli_args[idx]
+            if tok == "--repo-root" and idx + 1 < len(cli_args):
+              repo_root, idx = cli_args[idx + 1], idx + 2
+              continue
+            if tok.startswith("--repo-root="):
+              repo_root = tok.split("=", 1)[1]
+              idx += 1
+              continue
+            if tok in _top_val_flags and idx + 1 < len(cli_args):
+              idx += 2
+              continue
+            if tok.startswith("-"):
+              idx += 1
+              continue
+            if not subcmd_gate:
+              subcmd_gate = tok
+            break
+          if subcmd_gate in AUTOPILOT_COMPOSITE_GATES:
+            eff_root = "" if repo_root in ("", ".") else repo_root
+            st_dir = (
+                os.path.join(eff_root, ".workflow", "state")
+                if eff_root
+                else default_state_dir
+            )
+            extracted.append({
+                "gate": subcmd_gate,
+                "workspaceDir": eff_root,
+                "stateDir": st_dir or "",
+            })
+  return extracted
+
+
 def extract_cancel_calls(tool_calls, default_state_dir=""):
   """Extracts shell invocations targeting Makeflow ``cancel`` from ``tool_calls``.
 
