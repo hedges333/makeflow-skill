@@ -6,6 +6,8 @@ Historical ticket records before the first tagged release live in `.workflow/his
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-31
+
 ### Fixed
 
 - GH-925: Wire OpenCode v2 stop alerts, per-window DECSCNM terminal flashing, child subagent session isolation, native titles, and bounded session maps via a plugin package directory.
