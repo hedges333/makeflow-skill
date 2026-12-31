@@ -6,7 +6,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 
 ## Sections
 
-- [CLI Entrypoints (`scripts/`)](scripts/index.md) (37 scripts)
+- [CLI Entrypoints (`scripts/`)](scripts/index.md) (38 scripts)
 - [MCP Server (`mcp/__init__.py`)](mcp/__init__.md): Makeflow Model Context Protocol (MCP) server package.
 - [MCP Server (`mcp/server.py`)](mcp/server.md): Makefile Workflow MCP Server.
 
@@ -169,4 +169,5 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/trackers/openproject.py`](lib/trackers/openproject.md) | OpenProject REST API v3 HAL+JSON issue tracker provider (GH-305). |
 | [`lib/trackers/registry.py`](lib/trackers/registry.md) | Registry and auto-resolution factory for ``IssueTrackerProvider`` subclasses (GH-314). |
 | [`lib/transcript_audit.py`](lib/transcript_audit.md) | Audit raw agy transcript.jsonl logs for workflow_query_scars usage (GH-365). |
+| [`lib/verified_tree.py`](lib/verified_tree.md) | Verified-tree stamp recorder for Makeflow pre-push deduplication (GH-924). |
 | [`lib/workspace_mutex.py`](lib/workspace_mutex.md) | Multi-Workspace Ticket Mutual Exclusion and Collision Detection (GH-100, SCAR-SYS-0008). |

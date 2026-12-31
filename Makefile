@@ -491,6 +491,7 @@ _test-body: test-static
 	@$(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" agents-budget
 	@$(MAKE) -f "$(firstword $(MAKEFILE_LIST))" docs-check
 	@$(MAKE) -f "$(firstword $(MAKEFILE_LIST))" validate SKIP_SEMGREP_RULE_VALIDATE=1
+	@$(PYTHON) "$(SCRIPTS_DIR)/record_verified_tree.py" --repo-root "$(REPO_ROOT)" --shard "$(SHARD)"
 	@echo "All tests passed."
 
 ifneq (,$(filter 1 true TRUE yes YES on ON,$(MAKEFLOW_TEST_LOCK_HELD) $(MAKEFLOW_DISABLE_TEST_LOCK)))

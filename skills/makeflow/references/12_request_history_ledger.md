@@ -141,7 +141,7 @@ If direct pushes to `main` are permitted for automated workflows, follow this li
 3. Update `.workflow/history.json`, `.workflow/history.md`, and `CHANGELOG.md` `## [Unreleased]` with a ticket-prefixed bullet at Target 90.
 4. For ledger-only commits, validate changed files with `python3 scripts/history_ledger.py validate`, `python3 scripts/changelog.py validate --file CHANGELOG.md`, and `make docs-check` and confirm zero failures.
 5. Commit the updates with `git commit -m "docs(history): record <id>"` or `git commit -m "docs(changelog): add <id>"`.
-6. Push the commits directly to `main` with `git push origin main`.
+6. Defer pushing `main` until after the Section 4 SemVer release decision so `git push origin main` runs once.
 
 ### Mode 3: Pure Git Mode
 
@@ -150,7 +150,7 @@ If the repository runs without pull requests, follow this lifecycle:
 2. At Target 90, update `.workflow/history.json`, `.workflow/history.md`, and `CHANGELOG.md` `## [Unreleased]` with a ticket-prefixed bullet.
 3. For ledger-only commits, validate changed files with `python3 scripts/history_ledger.py validate`, `python3 scripts/changelog.py validate --file CHANGELOG.md`, and `make docs-check` and confirm zero failures.
 4. Commit the updates with `git commit -m "docs(history): record <id>"` or `git commit -m "docs(changelog): add <id>"`.
-5. Push `main` to the remote repository with `git push origin main`.
+5. Defer pushing `main` until after the Section 4 SemVer release decision so `git push origin main` runs once.
 
 ## 4. Update Steps at Target 90
 
@@ -179,15 +179,15 @@ Run these steps during Target 90 after a pull request merges:
 6. Verify ledger parity with `python3 scripts/history_ledger.py validate` if needed.
 7. If the ticket is a local ticket, run `python3 scripts/local_tickets.py close --ticket <id> --comment-file <file>` with the resolution summary.
 8. For ledger-only commits, validate changed files with `python3 scripts/history_ledger.py validate`, `python3 scripts/changelog.py validate --file CHANGELOG.md`, and `make docs-check` before committing.
-9. Commit the ledger and changelog updates when tracked in Git: `git commit -m "docs(history): record <id>"` or `git commit -m "docs(changelog): add <id>"`.
-10. If direct push to `main` is permitted, push the updates with `git push origin main`.
-11. If the ticket is a GitHub issue, post the "Target 90: Workflow Complete" summary with `gh issue comment <number> --body-file <file>`. If `planning.bddMode` is `full_gherkin`, include the executed BDD/Gherkin scenario names in the resolution comment. Use the same "Target 90: Workflow Complete" chat message to give a brief, high-level overview of delivered changes.
-12. Release the ticket lock by running `make -f .workflow/state/Makefile release-intake` (`SCAR-SYS-0008`).
-13. Describe the `Unreleased`, `patch`, `minor`, and `major` options in chat `content` on the `PLANNER_RESPONSE` step calling `ask_question` (`SCAR-HCI-0008`). If they stay unreleased, skip to step 18.
-14. Move `## [Unreleased]` entries into `## [X.Y.Z] - YYYY-MM-DD` inside `CHANGELOG.md`. Keep an empty `## [Unreleased]` heading at the top.
-15. Bump versions across all project manifests (such as `./plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, or `package.json`) and docs (`SCAR-DOC-0020`).
-16. Run the full repository test suite and confirm zero failures before committing (`make test`).
-17. Under Mode 1, cut `release/vX.Y.Z`, commit with `git commit -m "docs(release): cut vX.Y.Z"`, and open a pull request. Under Mode 2 or Mode 3, commit with `git commit -m "docs(release): cut vX.Y.Z"`, push to `main`, and optionally run `gh release create vX.Y.Z --generate-notes` or tag `vX.Y.Z`.
+9. Commit the ledger and changelog updates locally when tracked in Git: `git commit -m "docs(history): record <id>"` or `git commit -m "docs(changelog): add <id>"`. Do not push yet under Mode 2 or Mode 3.
+10. Describe the `Unreleased`, `patch`, `minor`, and `major` options in chat `content` on the `PLANNER_RESPONSE` step calling `ask_question` (`SCAR-HCI-0008`).
+11. If the user selects `Unreleased` (or `release.promptOnFinish` is `false`), push once with `git push origin main` under Mode 2 or Mode 3. Then skip to step 16.
+12. Move `## [Unreleased]` entries into `## [X.Y.Z] - YYYY-MM-DD` inside `CHANGELOG.md`. Keep an empty `## [Unreleased]` heading at the top.
+13. Bump versions across all project manifests (such as `./plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, or `package.json`) and docs (`SCAR-DOC-0020`).
+14. Run the full repository test suite (`make test`) once and confirm zero failures before committing and tagging.
+15. Under Mode 1, cut `release/vX.Y.Z`, commit with `git commit -m "docs(release): cut vX.Y.Z"`, and open a pull request. Under Mode 2 or Mode 3, commit with `git commit -m "docs(release): cut vX.Y.Z"`, create tag `vX.Y.Z`, and run `git push origin main vX.Y.Z`. Optionally run `gh release create vX.Y.Z --generate-notes`.
+16. After the push succeeds for a GitHub issue, post `"Target 90: Workflow Complete"` with `gh issue comment <number> --body-file <file>`. If `planning.bddMode` is `full_gherkin`, include the executed BDD scenario names in the resolution comment. Use the same chat message to give a brief, high-level summary of delivered changes.
+17. Release the ticket lock by running `make -f .workflow/state/Makefile release-intake` (`SCAR-SYS-0008`).
 18. Run `make -f .workflow/state/Makefile finish` to print the pre-cleanup session audit summary and release the intake lock. It cleans up completed state cards per `state.completedCardAction` and renders `COMPLETE (make finish satisfied)` in `.workflow/state/99_next_action.md`:
    - If `state.completedCardAction` is `unlink` (default), `finish` removes intermediate cards `10_` through `80_` and `approved_tree.txt` from `.workflow/state/`.
    - If `state.completedCardAction` is `archive`, `finish` moves intermediate cards `10_` through `80_` and `approved_tree.txt` to `.workflow/archive/<ticket-id>/`.

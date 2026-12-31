@@ -1167,6 +1167,20 @@ def check_target_90_changelog_and_release_invariants(
       errs.append(
           f"{ledger_rel} Section 4 release steps must still require running 'make test'"
       )
+    semver_prompt_idx = post_history_commit.find("ask_question")
+    push_main_idx = post_history_commit.find("git push origin main")
+    if push_main_idx == -1:
+      errs.append(
+          f"{ledger_rel} Section 4 must reference 'git push origin main' after the SemVer decision"
+      )
+    elif semver_prompt_idx == -1 or push_main_idx < semver_prompt_idx:
+      errs.append(
+          f"{ledger_rel} Section 4 must defer 'git push origin main' until after the SemVer ask_question prompt (GH-924)"
+      )
+    if "git push origin main vX.Y.Z" not in post_history_commit:
+      errs.append(
+          f"{ledger_rel} Section 4 release step must push commits and tag together via 'git push origin main vX.Y.Z' (GH-924)"
+      )
   if sec4.count('git commit -m "docs(release): cut vX.Y.Z"') < 2:
     errs.append(
         f"{ledger_rel} Section 4 release step must specify 'git commit -m \"docs(release): cut vX.Y.Z\"' for both Mode 1 and Mode 2/3"
@@ -1466,6 +1480,35 @@ class TestTarget90ChangelogAndReleaseInvariants(unittest.TestCase):
     self.assertTrue(
         any("Section 4 release" in e and "make test" in e for e in errs_sec4_release),
         f"Expected Section 4 release make test rejection, got: {errs_sec4_release}",
+    )
+
+    mut_sec4_early_push = dict(base)
+    mut_sec4_early_push[ledger_rel] = (
+        base[ledger_rel][:hist_commit_idx]
+        + base[ledger_rel][hist_commit_idx:].replace(
+            'docs(changelog): add <id>"`.',
+            'docs(changelog): add <id>"`. Push early with `git push origin main`.',
+            1,
+        )
+    )
+    errs_early_push = check_target_90_changelog_and_release_invariants(
+        mut_sec4_early_push
+    )
+    self.assertTrue(
+        any("defer 'git push origin main'" in e for e in errs_early_push),
+        f"Expected early push before SemVer prompt rejection, got: {errs_early_push}",
+    )
+
+    mut_sec4_no_tag_push = dict(base)
+    mut_sec4_no_tag_push[ledger_rel] = base[ledger_rel].replace(
+        "git push origin main vX.Y.Z", "git push origin main"
+    )
+    errs_no_tag_push = check_target_90_changelog_and_release_invariants(
+        mut_sec4_no_tag_push
+    )
+    self.assertTrue(
+        any("git push origin main vX.Y.Z" in e for e in errs_no_tag_push),
+        f"Expected missing single tag push rejection, got: {errs_no_tag_push}",
     )
 
     # 7. Omitting CHANGELOG.md, ticket-prefix examples, or ledger validation from SKILL.md Step 6

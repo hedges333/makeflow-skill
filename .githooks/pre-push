@@ -4,12 +4,18 @@
 set -eu
 
 ZERO_SHA="0000000000000000000000000000000000000000"
+DEFAULT_TTL=900
 pushing_main=0
+main_shas=""
 
 while read -r local_ref local_sha remote_ref remote_sha; do
   if [ "$remote_ref" = "refs/heads/main" ] && [ "$local_sha" != "$ZERO_SHA" ]; then
     pushing_main=1
-    break
+    if [ -z "$main_shas" ]; then
+      main_shas="$local_sha"
+    else
+      main_shas="$main_shas $local_sha"
+    fi
   fi
 done
 
@@ -18,11 +24,63 @@ if [ "$pushing_main" -eq 0 ]; then
 fi
 
 repo_root="$(git rev-parse --show-toplevel)"
+cd "$repo_root"
+
+# Skip duplicate `make test` only when all four safety checks hold:
+# 1. MAKEFLOW_FORCE_PRE_PUSH_TEST is not set to 1.
+# 2. A valid `<tree_sha> <unix_epoch>` stamp exists in the worktree git-dir.
+# 3. Stamp age is non-negative and within TTL (default 900 seconds).
+# 4. Every pushed refs/heads/main commit resolves to that exact verified tree.
+if [ "${MAKEFLOW_FORCE_PRE_PUSH_TEST:-0}" != "1" ]; then
+  git_dir="$(git rev-parse --git-dir)"
+  stamp_file="$git_dir/makeflow_verified_tree"
+  if [ -f "$stamp_file" ]; then
+    stamp_tree=""
+    stamp_epoch=""
+    stamp_extra=""
+    if read -r stamp_tree stamp_epoch stamp_extra < "$stamp_file" && [ -z "$stamp_extra" ]; then
+      valid_stamp=1
+      case "${#stamp_tree}" in
+        40|64) ;;
+        *) valid_stamp=0 ;;
+      esac
+      case "$stamp_tree" in
+        ""|*[!0123456789abcdef]*) valid_stamp=0 ;;
+      esac
+      case "$stamp_epoch" in
+        ""|0?*|*[!0123456789]*) valid_stamp=0 ;;
+      esac
+      if [ "$valid_stamp" -eq 1 ]; then
+        ttl="${MAKEFLOW_VERIFIED_TREE_TTL:-$DEFAULT_TTL}"
+        case "$ttl" in
+          ""|0?*|*[!0123456789]*) ttl="$DEFAULT_TTL" ;;
+        esac
+        now_epoch="$(date +%s)"
+        age=$((now_epoch - stamp_epoch))
+        if [ "$age" -ge 0 ] && [ "$age" -le "$ttl" ]; then
+          all_match=1
+          for pushed_sha in $main_shas; do
+            pushed_tree="$(git rev-parse --verify --quiet "${pushed_sha}^{tree}" 2>/dev/null || true)"
+            if [ -z "$pushed_tree" ] || [ "$pushed_tree" != "$stamp_tree" ]; then
+              all_match=0
+              break
+            fi
+          done
+          if [ "$all_match" -eq 1 ]; then
+            printf "pre-push: tree %s already verified by 'make test' %ss ago; skipping duplicate run.\n" "$stamp_tree" "$age" >&2
+            exit 0
+          fi
+        fi
+      fi
+    fi
+  fi
+fi
+
 make_bin="${MAKE:-make}"
 
 printf "pre-push: running 'make test' before pushing to main...\n" >&2
 status=0
-(cd "$repo_root" && "$make_bin" test) || status=$?
+"$make_bin" test || status=$?
 if [ "$status" -ne 0 ]; then
   printf "pre-push: 'make test' failed; aborting push to main.\n" >&2
   exit "$status"
