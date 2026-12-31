@@ -216,6 +216,10 @@ from lib.guards.git_safety import (
 from lib.guards.inline_script_guard import (
     evaluate_inline_script_safety,
 )
+from lib.config.defaults import DEFAULT_GUARDS_LARGE_DIFF_MAX_LINES
+from lib.guards.large_diff_guard import (
+    evaluate_large_diff_safety,
+)
 from lib.guards.output_limit_guard import (
     evaluate_output_limit_safety,
 )
@@ -1993,6 +1997,7 @@ def handle_tools_call(request_id, tool_name, arguments):
     ctx = PathContext(workspace_dir=ws, plugin_root=_REPO_ROOT)
     cfg = resolve_workflow_config(context=ctx)
     is_safe, reason = evaluate_database_safety(cmd, cfg.get("database"))
+    state_dir = None
     if is_safe:
       explicit_ws = arguments.get("workspaceDir")
       state_dir = (
@@ -2027,6 +2032,18 @@ def handle_tools_call(request_id, tool_name, arguments):
         is_safe, reason = False, inline_reason
       elif inline_dec == "warn" and reason == "OK":
         reason = inline_reason
+    if is_safe:
+      large_diff_max = cfg.get("guards", {}).get(
+          "largeDiffMaxLines", DEFAULT_GUARDS_LARGE_DIFF_MAX_LINES
+      )
+      diff_dec, diff_reason = evaluate_large_diff_safety(
+          cmd,
+          workspace_paths=[ws] if ws else None,
+          state_dir=state_dir,
+          max_lines=large_diff_max,
+      )
+      if diff_dec == "deny":
+        is_safe, reason = False, diff_reason
     return {
         "jsonrpc": "2.0",
         "id": request_id,

@@ -98,6 +98,17 @@ Returns:
   Validated inline-script guard mode (``"deny"``, ``"warn"``, or
   ``"allow"``).
 
+#### `WorkflowConfigLoader.load_large_diff_max_lines(self, payload: Optional[Mapping[str, Any]] = None) -> int`
+
+Loads cascaded ``guards.largeDiffMaxLines`` from global, workspace, and env layers.
+
+Args:
+  payload: Optional hook payload dictionary containing ``workspacePaths``.
+
+Returns:
+  Validated non-negative integer line threshold where ``0`` disables the
+  large-diff guard.
+
 #### `WorkflowConfigLoader.load_notifications_bundle(self, payload: Optional[Mapping[str, Any]] = None) -> NotificationsConfigBundle`
 
 Loads cascaded ``notifications`` settings with per-field declaring base dirs.
@@ -213,6 +224,18 @@ Args:
 
 Returns:
   Validated guard mode string (``"deny"``, ``"warn"``, or ``"allow"``).
+
+### `load_large_diff_max_lines(payload = None, agent = None, home_dir = None) -> int`
+
+Loads cascaded ``guards.largeDiffMaxLines`` from global config, workspace config, and env.
+
+Args:
+  payload: Optional hook payload dictionary containing ``workspacePaths``.
+  agent: Optional agent profile name for resolving user-global config.
+  home_dir: Optional home directory override for tests.
+
+Returns:
+  Validated non-negative integer line threshold (``0`` disables the guard).
 
 ### `load_notifications_bundle(payload = None, agent = None, home_dir = None, plugin_root = None, workspace_dir = None, *, env: Optional[Mapping[str, str]] = None) -> NotificationsConfigBundle`
 

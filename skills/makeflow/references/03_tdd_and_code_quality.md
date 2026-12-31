@@ -80,6 +80,7 @@ The `witness-red` gate writes `.workflow/state/30_tdd_receipt.json` with a crypt
 - `lib/gnu_make.py`
 - `lib/guards/__init__.py`
 - `lib/guards/db_safety.py`
+- `lib/guards/large_diff_guard.py`
 - `lib/guards/regression_gate.py`
 - `lib/guards/shell_safety.py`
 - `lib/guards/static_receipt.py`

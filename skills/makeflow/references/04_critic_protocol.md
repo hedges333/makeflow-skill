@@ -17,24 +17,33 @@ Write all Six Pillars prose, `pillar_summaries`, blockers, and non-blocking obse
 
 ## 2. Direct Merkle Tree Diff and Incremental Delta Audit
 
-Compute the diff directly from the Git object database without writing intermediate diff files to disk.
+Compute diffs directly from the Git object database without writing intermediate diff files to disk.
+Never dump monolithic unscoped `git diff` output across large changes (`guards.largeDiffMaxLines`, default `400`).
 
 ### 2.1 Full Audit (Round 1 or Fallback)
 
-```bash
-APPROVED_TREE=$(cat .workflow/state/approved_tree.txt)
-git diff $(git merge-base HEAD origin/main) "$APPROVED_TREE"
-```
+1. Run `--stat --summary` first to inspect per-file line counts and identify newly added (`A`) files:
+   ```bash
+   APPROVED_TREE=$(cat .workflow/state/approved_tree.txt)
+   git diff --stat --summary $(git merge-base HEAD origin/main) "$APPROVED_TREE"
+   ```
+2. Inspect non-added changed files in bounded path groups using lowercase `--diff-filter=a`:
+   ```bash
+   git diff --diff-filter=a $(git merge-base HEAD origin/main) "$APPROVED_TREE" -- <path-group>
+   ```
+   Lowercase `a` excludes only Added (`A`) files. It keeps Modified (`M`), Deleted (`D`), Renamed (`R`), Copied (`C`), and Type-changed (`T`) files visible so deleted tests or fallbacks (`SCAR-TEST-0024`) stay audited.
+3. Inspect newly added (`A`) files directly with `read_file` instead of dumping them through `git diff`. This eliminates double-reads and relies on the deterministic `T30 -> T40` working-tree parity check against `approved_tree.txt`.
 
 ### 2.2 Incremental Delta Audit (Round 2+)
 
 When `T30 -> T40` emits `auditScope: incremental`:
 
 1. Read `.workflow/state/40_critic_review_round<N>.json` for prior blockers, non-blocking observations, and verified findings.
-2. Inspect `git diff --stat <prev_tree_sha> <current_tree_sha>` and `git diff <prev_tree_sha> <current_tree_sha>`.
-3. Verify every Round N blocker and applied non-blocking observation is resolved cleanly.
-4. Audit the remediation delta across all Six Pillars. Inspect untouched callers whenever the delta alters a public signature, schema, or shared constant.
-5. Carry forward unchanged Round N findings for untouched files. Rely on full-repo `verify-regression` and `make test-static` already sealed on `<current_tree_sha>`.
+2. Run `git diff --stat --summary <prev_tree_sha> <current_tree_sha>` first. Inspect non-added delta files with `git diff --diff-filter=a <prev_tree_sha> <current_tree_sha> -- <path-group>`.
+3. Read files newly added (`A`) in `<prev_tree_sha>..<current_tree_sha>` directly with `read_file`. Files added in Round 1 and edited in Round 2 appear as `M` in the delta.
+4. Verify every Round N blocker and applied non-blocking observation is resolved cleanly.
+5. Audit the remediation delta across all Six Pillars. Inspect untouched callers whenever the delta alters a public signature, schema, or shared constant.
+6. Carry forward unchanged Round N findings for untouched files. Rely on full-repo `verify-regression` and `make test-static` already sealed on `<current_tree_sha>`.
 
 ## 3. The Canonical Six Pillars
 

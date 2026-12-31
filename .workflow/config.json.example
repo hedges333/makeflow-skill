@@ -144,7 +144,9 @@
     "$comment_schedulePollMode": "Timer-poll guard: approve, reason, strict, allow",
     "schedulePollMode": "approve",
     "$comment_inlineScriptMode": "Inline script guard: deny, warn, or allow",
-    "inlineScriptMode": "deny"
+    "inlineScriptMode": "deny",
+    "$comment_largeDiffMaxLines": "Large git diff line cap (0 disables, default 400)",
+    "largeDiffMaxLines": 400
   },
   "state": {
     "$comment": "Workflow state card retention settings",

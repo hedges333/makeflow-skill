@@ -2485,6 +2485,7 @@ class TestPathContextBoundary(unittest.TestCase):
             "outputLimitMode": "approve",
             "schedulePollMode": "approve",
             "inlineScriptMode": "deny",
+            "largeDiffMaxLines": 400,
         },
     )
     self.assertEqual(
@@ -2534,6 +2535,7 @@ class TestPathContextBoundary(unittest.TestCase):
                 "outputLimitMode": "approve",
                 "schedulePollMode": "approve",
                 "inlineScriptMode": "deny",
+                "largeDiffMaxLines": 400,
             },
         )
 
@@ -3089,6 +3091,174 @@ class TestPathContextBoundary(unittest.TestCase):
                 home_dir=fake_home,
             ),
             "allow",
+        )
+
+  def test_guards_large_diff_max_lines_defaults_cascade_and_env_override(self):
+    """GH-909: Verifies guards.largeDiffMaxLines defaults to 400, cascades, supports 0 opt-out, and honors env override."""
+    from lib.config import (
+        DEFAULT_GUARDS_LARGE_DIFF_MAX_LINES,
+        GUARDS_LARGE_DIFF_MAX_LINES_ENV_VAR,
+        WorkflowConfigLoader,
+        _normalize_guards_config,
+        load_large_diff_max_lines,
+    )
+
+    self.assertEqual(DEFAULT_GUARDS_LARGE_DIFF_MAX_LINES, 400)
+    self.assertEqual(
+        GUARDS_LARGE_DIFF_MAX_LINES_ENV_VAR,
+        "MAKEFILE_WORKFLOW_GUARDS_LARGE_DIFF_MAX_LINES",
+    )
+    self.assertEqual(
+        DEFAULT_WORKFLOW_CONFIG["guards"]["largeDiffMaxLines"], 400
+    )
+    self.assertEqual(
+        load_default_config()["guards"]["largeDiffMaxLines"], 400
+    )
+
+    for rel_path in (
+        "default_config.json",
+        os.path.join(".workflow", "config.json.example"),
+    ):
+      with open(os.path.join(REPO_ROOT, rel_path), "r", encoding="utf-8") as fh:
+        data = json.load(fh)
+      self.assertEqual(
+          data["guards"]["largeDiffMaxLines"],
+          400,
+          msg=f"Missing guards.largeDiffMaxLines in {rel_path}",
+      )
+      if rel_path == "default_config.json":
+        comment = str(data["guards"].get("$comment") or "")
+        for tok in (
+            "largeDiffMaxLines",
+            "400",
+            "0",
+            "MAKEFILE_WORKFLOW_GUARDS_LARGE_DIFF_MAX_LINES",
+        ):
+          self.assertIn(
+              tok,
+              comment,
+              msg=f"{rel_path} guards.$comment missing '{tok}'",
+          )
+      else:
+        field_comment = str(
+            data["guards"].get("$comment_largeDiffMaxLines") or ""
+        )
+        self.assertLessEqual(len(field_comment), 50)
+        self.assertTrue(field_comment.strip())
+
+    for invalid_val in (None, "", "   ", -1, -50, True, False, 3.5, "abc", [400]):
+      with self.subTest(invalid_val=invalid_val):
+        norm = _normalize_guards_config({"largeDiffMaxLines": invalid_val})
+        self.assertEqual(norm["largeDiffMaxLines"], 400)
+
+    for valid_val, expected in ((0, 0), (1, 1), (250, 250), (400, 400), (1200, 1200)):
+      with self.subTest(valid_val=valid_val):
+        norm = _normalize_guards_config({"largeDiffMaxLines": valid_val})
+        self.assertEqual(norm["largeDiffMaxLines"], expected)
+
+    with (
+        tempfile.TemporaryDirectory() as ws_dir,
+        tempfile.TemporaryDirectory() as fake_home,
+    ):
+      registry = AgentPathRegistry(home_dir=fake_home)
+      global_cfg = registry.get_profile("gemini").global_config_path
+      os.makedirs(os.path.dirname(global_cfg), exist_ok=True)
+      with open(global_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"guards": {"largeDiffMaxLines": 250}}, fh)
+
+      ctx = PathContext(
+          workspace_dir=ws_dir,
+          agent="gemini",
+          home_dir=fake_home,
+          plugin_root=REPO_ROOT,
+      )
+      mcp_global = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).resolve_workflow_config()
+      hook_global, _ = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).get_workflow_config([ws_dir])
+      self.assertEqual(mcp_global["guards"]["largeDiffMaxLines"], 250)
+      self.assertEqual(hook_global["guards"]["largeDiffMaxLines"], 250)
+
+      local_cfg = os.path.join(ws_dir, ".workflow", "config.json")
+      os.makedirs(os.path.dirname(local_cfg), exist_ok=True)
+      with open(local_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"guards": {"largeDiffMaxLines": 0}}, fh)
+
+      mcp_local = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).resolve_workflow_config()
+      hook_local, _ = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).get_workflow_config([ws_dir])
+      self.assertEqual(mcp_local["guards"]["largeDiffMaxLines"], 0)
+      self.assertEqual(hook_local["guards"]["largeDiffMaxLines"], 0)
+      self.assertEqual(
+          WorkflowConfigLoader(
+              context=ctx, env=_isolated_env(fake_home)
+          ).load_large_diff_max_lines({"workspacePaths": [ws_dir]}),
+          0,
+      )
+
+      env_valid = _isolated_env(
+          fake_home,
+          {"MAKEFILE_WORKFLOW_GUARDS_LARGE_DIFF_MAX_LINES": " 600 "},
+      )
+      mcp_env = WorkflowConfigLoader(
+          context=ctx, env=env_valid
+      ).resolve_workflow_config()
+      hook_env, hook_src = WorkflowConfigLoader(
+          context=ctx, env=env_valid
+      ).get_workflow_config([ws_dir])
+      self.assertEqual(mcp_env["guards"]["largeDiffMaxLines"], 600)
+      self.assertEqual(hook_env["guards"]["largeDiffMaxLines"], 600)
+      self.assertIn(
+          "MAKEFILE_WORKFLOW_GUARDS_LARGE_DIFF_MAX_LINES=600",
+          mcp_env["envOverrides"],
+      )
+      self.assertIn(
+          "MAKEFILE_WORKFLOW_GUARDS_LARGE_DIFF_MAX_LINES", hook_src or ""
+      )
+      self.assertEqual(
+          WorkflowConfigLoader(
+              context=ctx, env=env_valid
+          ).load_large_diff_max_lines({"workspacePaths": [ws_dir]}),
+          600,
+      )
+
+      env_zero = _isolated_env(
+          fake_home,
+          {"MAKEFILE_WORKFLOW_GUARDS_LARGE_DIFF_MAX_LINES": "0"},
+      )
+      mcp_zero = WorkflowConfigLoader(
+          context=ctx, env=env_zero
+      ).resolve_workflow_config()
+      self.assertEqual(mcp_zero["guards"]["largeDiffMaxLines"], 0)
+
+      env_bad = _isolated_env(
+          fake_home,
+          {"MAKEFILE_WORKFLOW_GUARDS_LARGE_DIFF_MAX_LINES": "-5"},
+      )
+      mcp_bad = WorkflowConfigLoader(
+          context=ctx, env=env_bad
+      ).resolve_workflow_config()
+      self.assertEqual(mcp_bad["guards"]["largeDiffMaxLines"], 0)
+      self.assertFalse(
+          any(
+              item.startswith("MAKEFILE_WORKFLOW_GUARDS_LARGE_DIFF_MAX_LINES=")
+              for item in mcp_bad["envOverrides"]
+          )
+      )
+
+      with mock.patch.dict(os.environ, _isolated_env(fake_home), clear=True):
+        self.assertEqual(
+            load_large_diff_max_lines(
+                {"workspacePaths": [ws_dir]},
+                agent="gemini",
+                home_dir=fake_home,
+            ),
+            0,
         )
 
 
