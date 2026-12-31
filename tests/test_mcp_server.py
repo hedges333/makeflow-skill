@@ -3670,6 +3670,432 @@ class TestMcpDualEraProtocolAndScarsSchema(unittest.TestCase):
       self.assertNotEqual(proc.stderr.strip(), "")
 
 
+class TestMcp2026ProtocolResultType(unittest.TestCase):
+  """Tests MCP 2026-07-28 resultType, cache hints, and stateful session tracking."""
+
+  def _load_mcp_server(self):
+    """Imports mcp.server after adding REPO_ROOT to sys.path."""
+    return _load_mcp_server_module()
+
+  def test_server_discover_emits_2026_result_type_and_cache_hints(self):
+    """Checks GH-916 MCP 2026-07-28 resultType and cache hints on server/discover."""
+    import io
+
+    mcp_server = self._load_mcp_server()
+    direct = mcp_server.handle_server_discover("disc-1")
+    self.assertEqual(direct["id"], "disc-1")
+    self.assertEqual(direct["result"].get("resultType"), "complete")
+    self.assertEqual(direct["result"].get("ttlMs"), 0)
+    self.assertEqual(direct["result"].get("cacheScope"), "private")
+
+    wire = mcp_server.dispatch_jsonrpc_line(
+        json.dumps({
+            "jsonrpc": "2.0",
+            "id": "disc-2",
+            "method": "server/discover",
+        }),
+        stderr=io.StringIO(),
+    )
+    self.assertIsNotNone(wire)
+    self.assertEqual(wire["result"].get("resultType"), "complete")
+    self.assertEqual(wire["result"].get("ttlMs"), 0)
+    self.assertEqual(wire["result"].get("cacheScope"), "private")
+
+  def test_stateless_2026_meta_emits_result_type_and_preserves_legacy_clients(self):
+    """Checks GH-916 stateless 2026-07-28 response shaping and legacy preservation."""
+    import io
+
+    mcp_server = self._load_mcp_server()
+    meta_2026 = {"io.modelcontextprotocol/protocolVersion": "2026-07-28"}
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      list_methods = (
+          ("tools/list", "tools"),
+          ("resources/list", "resources"),
+          ("resources/templates/list", "resourceTemplates"),
+          ("prompts/list", "prompts"),
+      )
+      for idx, (method, payload_key) in enumerate(list_methods, start=1):
+        resp = mcp_server.dispatch_jsonrpc_line(
+            json.dumps({
+                "jsonrpc": "2.0",
+                "id": f"s2-list-{idx}",
+                "method": method,
+                "params": {"_meta": meta_2026},
+            }),
+            stderr=io.StringIO(),
+        )
+        self.assertEqual(resp["result"].get("resultType"), "complete")
+        self.assertEqual(resp["result"].get("ttlMs"), 0)
+        self.assertEqual(resp["result"].get("cacheScope"), "private")
+        self.assertIn(payload_key, resp["result"])
+
+      # Top-level _meta also triggers 2026-07-28 shaping.
+      top_meta_resp = mcp_server.dispatch_jsonrpc_line(
+          json.dumps({
+              "jsonrpc": "2.0",
+              "id": "s2-top-meta",
+              "method": "tools/list",
+              "_meta": meta_2026,
+              "params": {},
+          }),
+          stderr=io.StringIO(),
+      )
+      self.assertEqual(top_meta_resp["result"].get("resultType"), "complete")
+      self.assertEqual(top_meta_resp["result"].get("ttlMs"), 0)
+      self.assertEqual(top_meta_resp["result"].get("cacheScope"), "private")
+
+      # tools/call success emits resultType complete without cache hints.
+      call_ok = mcp_server.dispatch_jsonrpc_line(
+          json.dumps({
+              "jsonrpc": "2.0",
+              "id": "s2-call-ok",
+              "method": "tools/call",
+              "params": {
+                  "name": "workflow_get_config",
+                  "arguments": {"workspaceDir": tmp_dir},
+                  "_meta": meta_2026,
+              },
+          }),
+          stderr=io.StringIO(),
+      )
+      self.assertEqual(call_ok["result"].get("resultType"), "complete")
+      self.assertNotIn("ttlMs", call_ok["result"])
+      self.assertNotIn("cacheScope", call_ok["result"])
+      self.assertFalse(call_ok["result"].get("isError"))
+
+      # tools/call isError: true emits resultType complete without cache hints.
+      call_err = mcp_server.dispatch_jsonrpc_line(
+          json.dumps({
+              "jsonrpc": "2.0",
+              "id": "s2-call-is-error",
+              "method": "tools/call",
+              "params": {
+                  "name": "workflow_get_config",
+                  "arguments": "{invalid-json",
+                  "_meta": meta_2026,
+              },
+          }),
+          stderr=io.StringIO(),
+      )
+      self.assertTrue(call_err["result"].get("isError"))
+      self.assertEqual(call_err["result"].get("resultType"), "complete")
+      self.assertNotIn("ttlMs", call_err["result"])
+      self.assertNotIn("cacheScope", call_err["result"])
+
+      # JSON-RPC error envelope stays untouched under 2026-07-28.
+      rpc_err = mcp_server.dispatch_jsonrpc_line(
+          json.dumps({
+              "jsonrpc": "2.0",
+              "id": "s2-rpc-err",
+              "method": "tools/call",
+              "params": {
+                  "name": "nonexistent_tool",
+                  "arguments": {},
+                  "_meta": meta_2026,
+              },
+          }),
+          stderr=io.StringIO(),
+      )
+      self.assertIn("error", rpc_err)
+      self.assertNotIn("result", rpc_err)
+      self.assertEqual(rpc_err["error"]["code"], -32601)
+
+      # ping under 2026-07-28 remains an empty result object.
+      ping_2026 = mcp_server.dispatch_jsonrpc_line(
+          json.dumps({
+              "jsonrpc": "2.0",
+              "id": "s2-ping-2026",
+              "method": "ping",
+              "params": {"_meta": meta_2026},
+          }),
+          stderr=io.StringIO(),
+      )
+      self.assertEqual(ping_2026["result"], {})
+
+      # Legacy protocol versions and omitted _meta never receive 2026-07-28 fields.
+      legacy_versions = (
+          "2025-11-25",
+          "2025-06-18",
+          "2025-03-26",
+          "2024-11-05",
+          None,
+      )
+      for ver in legacy_versions:
+        for method, base_params in (
+            ("tools/list", {}),
+            (
+                "tools/call",
+                {
+                    "name": "workflow_get_config",
+                    "arguments": {"workspaceDir": tmp_dir},
+                },
+            ),
+            (
+                "tools/call",
+                {
+                    "name": "workflow_get_config",
+                    "arguments": "{invalid-json",
+                },
+            ),
+            ("resources/list", {}),
+            ("resources/templates/list", {}),
+            ("prompts/list", {}),
+        ):
+          params = dict(base_params)
+          if ver is not None:
+            params["_meta"] = {"io.modelcontextprotocol/protocolVersion": ver}
+          legacy_resp = mcp_server.dispatch_jsonrpc_line(
+              json.dumps({
+                  "jsonrpc": "2.0",
+                  "id": f"s2-legacy-{ver}-{method}",
+                  "method": method,
+                  "params": params,
+              }),
+              stderr=io.StringIO(),
+          )
+          self.assertNotIn("resultType", legacy_resp["result"])
+          self.assertNotIn("ttlMs", legacy_resp["result"])
+          self.assertNotIn("cacheScope", legacy_resp["result"])
+
+  def test_stateful_initialize_session_tracks_2026_and_honors_meta_override(self):
+    """Checks GH-916 explicit McpSessionState tracking and per-request overrides."""
+    import io
+
+    mcp_server = self._load_mcp_server()
+    self.assertTrue(hasattr(mcp_server, "McpSessionState"))
+
+    session_2026 = mcp_server.McpSessionState()
+    session_legacy = mcp_server.McpSessionState()
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      init_2026 = mcp_server.dispatch_jsonrpc_line(
+          json.dumps({
+              "jsonrpc": "2.0",
+              "id": 1,
+              "method": "initialize",
+              "params": {"protocolVersion": "2026-07-28"},
+          }),
+          stderr=io.StringIO(),
+          session=session_2026,
+      )
+      self.assertEqual(init_2026["result"]["protocolVersion"], "2026-07-28")
+      self.assertNotIn("resultType", init_2026["result"])
+      self.assertEqual(session_2026.protocol_version, "2026-07-28")
+      self.assertIsNone(session_legacy.protocol_version)
+
+      # Subsequent omitted-_meta calls inherit 2026-07-28 from session_2026.
+      for method, payload_key in (
+          ("tools/list", "tools"),
+          ("resources/list", "resources"),
+          ("resources/templates/list", "resourceTemplates"),
+          ("prompts/list", "prompts"),
+      ):
+        resp = mcp_server.dispatch_jsonrpc_line(
+            json.dumps({"jsonrpc": "2.0", "id": f"st-{method}", "method": method}),
+            stderr=io.StringIO(),
+            session=session_2026,
+        )
+        self.assertEqual(resp["result"].get("resultType"), "complete")
+        self.assertEqual(resp["result"].get("ttlMs"), 0)
+        self.assertEqual(resp["result"].get("cacheScope"), "private")
+        self.assertIn(payload_key, resp["result"])
+
+      call_ok = mcp_server.dispatch_jsonrpc_line(
+          json.dumps({
+              "jsonrpc": "2.0",
+              "id": "st-call-ok",
+              "method": "tools/call",
+              "params": {
+                  "name": "workflow_get_config",
+                  "arguments": {"workspaceDir": tmp_dir},
+              },
+          }),
+          stderr=io.StringIO(),
+          session=session_2026,
+      )
+      self.assertEqual(call_ok["result"].get("resultType"), "complete")
+      self.assertNotIn("ttlMs", call_ok["result"])
+      self.assertNotIn("cacheScope", call_ok["result"])
+
+      call_err = mcp_server.dispatch_jsonrpc_line(
+          json.dumps({
+              "jsonrpc": "2.0",
+              "id": "st-call-err",
+              "method": "tools/call",
+              "params": {
+                  "name": "workflow_get_config",
+                  "arguments": "{invalid-json",
+              },
+          }),
+          stderr=io.StringIO(),
+          session=session_2026,
+      )
+      self.assertTrue(call_err["result"].get("isError"))
+      self.assertEqual(call_err["result"].get("resultType"), "complete")
+      self.assertNotIn("ttlMs", call_err["result"])
+
+      ping_resp = mcp_server.dispatch_jsonrpc_line(
+          json.dumps({"jsonrpc": "2.0", "id": "st-ping", "method": "ping"}),
+          stderr=io.StringIO(),
+          session=session_2026,
+      )
+      self.assertEqual(ping_resp["result"], {})
+
+      # Per-request _meta overrides session_2026 back to legacy shape without
+      # mutating the session version.
+      override_legacy = mcp_server.dispatch_jsonrpc_line(
+          json.dumps({
+              "jsonrpc": "2.0",
+              "id": "st-override-legacy",
+              "method": "tools/list",
+              "params": {
+                  "_meta": {
+                      "io.modelcontextprotocol/protocolVersion": "2025-11-25"
+                  }
+              },
+          }),
+          stderr=io.StringIO(),
+          session=session_2026,
+      )
+      self.assertNotIn("resultType", override_legacy["result"])
+      self.assertNotIn("ttlMs", override_legacy["result"])
+      self.assertNotIn("cacheScope", override_legacy["result"])
+      self.assertEqual(session_2026.protocol_version, "2026-07-28")
+
+      # Sibling session negotiating 2025-11-25 stays legacy unless overridden.
+      mcp_server.dispatch_jsonrpc_line(
+          json.dumps({
+              "jsonrpc": "2.0",
+              "id": "leg-init",
+              "method": "initialize",
+              "params": {"protocolVersion": "2025-11-25"},
+          }),
+          stderr=io.StringIO(),
+          session=session_legacy,
+      )
+      legacy_list = mcp_server.dispatch_jsonrpc_line(
+          json.dumps({"jsonrpc": "2.0", "id": "leg-list", "method": "tools/list"}),
+          stderr=io.StringIO(),
+          session=session_legacy,
+      )
+      self.assertNotIn("resultType", legacy_list["result"])
+
+      override_2026 = mcp_server.dispatch_jsonrpc_line(
+          json.dumps({
+              "jsonrpc": "2.0",
+              "id": "leg-override-2026",
+              "method": "tools/list",
+              "params": {
+                  "_meta": {
+                      "io.modelcontextprotocol/protocolVersion": "2026-07-28"
+                  }
+              },
+          }),
+          stderr=io.StringIO(),
+          session=session_legacy,
+      )
+      self.assertEqual(override_2026["result"].get("resultType"), "complete")
+      self.assertEqual(override_2026["result"].get("ttlMs"), 0)
+      self.assertEqual(override_2026["result"].get("cacheScope"), "private")
+      self.assertEqual(session_legacy.protocol_version, "2025-11-25")
+
+  def test_stdio_subprocess_stateful_initialize_2026_wire_session(self):
+    """Checks GH-916 stateful initialize(2026-07-28) over the stdio main loop."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      wire_lines = [
+          json.dumps({
+              "jsonrpc": "2.0",
+              "id": 1,
+              "method": "initialize",
+              "params": {"protocolVersion": "2026-07-28"},
+          }),
+          json.dumps({
+              "jsonrpc": "2.0",
+              "method": "notifications/initialized",
+              "params": {},
+          }),
+          json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}),
+          json.dumps({
+              "jsonrpc": "2.0",
+              "id": 3,
+              "method": "tools/call",
+              "params": {
+                  "name": "workflow_get_config",
+                  "arguments": {"workspaceDir": tmp_dir},
+              },
+          }),
+          json.dumps({
+              "jsonrpc": "2.0",
+              "id": 4,
+              "method": "tools/call",
+              "params": {
+                  "name": "workflow_get_config",
+                  "arguments": "{invalid-json",
+              },
+          }),
+          json.dumps({"jsonrpc": "2.0", "id": 5, "method": "resources/list"}),
+          json.dumps({
+              "jsonrpc": "2.0",
+              "id": 6,
+              "method": "resources/templates/list",
+          }),
+          json.dumps({"jsonrpc": "2.0", "id": 7, "method": "prompts/list"}),
+          json.dumps({"jsonrpc": "2.0", "id": 8, "method": "ping"}),
+          json.dumps({
+              "jsonrpc": "2.0",
+              "id": 9,
+              "method": "tools/list",
+              "params": {
+                  "_meta": {
+                      "io.modelcontextprotocol/protocolVersion": "2025-11-25"
+                  }
+              },
+          }),
+      ]
+
+      proc = subprocess.run(
+          [sys.executable, SERVER_SCRIPT],
+          input="\n".join(wire_lines) + "\n",
+          cwd=tmp_dir,
+          capture_output=True,
+          text=True,
+          check=False,
+          timeout=10,
+      )
+      self.assertEqual(proc.returncode, 0, proc.stderr)
+      responses = [
+          json.loads(ln) for ln in proc.stdout.splitlines() if ln.strip()
+      ]
+      self.assertEqual([r["id"] for r in responses], [1, 2, 3, 4, 5, 6, 7, 8, 9])
+
+      # 1: initialize echoes 2026-07-28 without resultType.
+      self.assertEqual(responses[0]["result"]["protocolVersion"], "2026-07-28")
+      self.assertNotIn("resultType", responses[0]["result"])
+
+      # 2, 5, 6, 7: list responses carry resultType complete and cache hints.
+      for idx in (1, 4, 5, 6):
+        self.assertEqual(responses[idx]["result"].get("resultType"), "complete")
+        self.assertEqual(responses[idx]["result"].get("ttlMs"), 0)
+        self.assertEqual(responses[idx]["result"].get("cacheScope"), "private")
+
+      # 3, 4: tools/call success and isError: true carry resultType complete only.
+      self.assertEqual(responses[2]["result"].get("resultType"), "complete")
+      self.assertFalse(responses[2]["result"].get("isError"))
+      self.assertNotIn("ttlMs", responses[2]["result"])
+      self.assertEqual(responses[3]["result"].get("resultType"), "complete")
+      self.assertTrue(responses[3]["result"].get("isError"))
+      self.assertNotIn("ttlMs", responses[3]["result"])
+
+      # 8: ping stays {}.
+      self.assertEqual(responses[7]["result"], {})
+
+      # 9: explicit 2025-11-25 _meta returns legacy tools/list payload.
+      self.assertNotIn("resultType", responses[8]["result"])
+      self.assertNotIn("ttlMs", responses[8]["result"])
+      self.assertNotIn("cacheScope", responses[8]["result"])
+
+
 class TestMcpDynamicVersionAndTarget90Parity(unittest.TestCase):
   """Tests dynamic plugin.json version loading and Target 90 MCP safety parity."""
 
