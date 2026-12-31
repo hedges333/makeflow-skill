@@ -1,11 +1,12 @@
 /**
- * Makeflow native OpenCode v2 server plugin bridge (GH-480, GH-921).
+ * Makeflow native OpenCode v2 server plugin bridge (GH-480, GH-921, GH-925).
  *
  * Exports an OpenCode v2 plugin definition (`{ id: "makeflow", setup(ctx) }`)
  * with zero third-party npm dependencies. Registers domain hooks on `ctx.tool`,
- * `ctx.session`, `ctx.permission`, and `ctx.event.subscribe` to enforce
+ * `ctx.session`, `ctx.permission`, `ctx.rpc`, and `ctx.event.subscribe` to enforce
  * Makeflow's canonical Python guards (`scripts/pre_tool_guard.py`,
- * `scripts/session_start.py`, and `scripts/pre_invocation.py`).
+ * `scripts/stop_guard.py`, `scripts/session_start.py`, and
+ * `scripts/pre_invocation.py`).
  */
 
 import { spawnSync } from "node:child_process";
@@ -13,6 +14,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { MakeflowRpc } from "./rpc.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -26,20 +29,27 @@ const PHASE_WORKERS = new Set([
 
 const SUBAGENT_TOOL_NAMES = new Set(["subagent", "task"]);
 const QUESTION_TOOL_NAMES = new Set(["question", "ask_question"]);
-const EXECUTION_END_EVENTS = new Set([
-  "session.execution.succeeded",
-  "session.execution.failed",
-  "session.execution.interrupted",
+const TITLE_SYNC_TOOL_NAMES = new Set([
+  "shell",
+  "bash",
+  "question",
+  "ask_question",
 ]);
-const SUBSCRIBED_EVENT_TYPES = [
+const EXECUTION_END_REASON_MAP = new Map([
+  ["session.execution.succeeded", "NO_TOOL_CALL"],
+  ["session.execution.failed", "ERROR"],
+  ["session.execution.interrupted", "USER_CANCELED"],
+]);
+export const SUBSCRIBED_EVENT_TYPES = [
   "session.text.ended",
-  "session.message.content.updated",
   "session.execution.succeeded",
   "session.execution.failed",
   "session.execution.interrupted",
 ];
 const MAX_SEEN_PROMPT_IDS = 512;
 const MAX_FINISHED_SESSIONS = 512;
+const MAX_SESSION_PARENTS = 512;
+const MAX_TRACKED_SESSIONS = 512;
 
 /**
  * Resolves the Makeflow runtime root containing `scripts/pre_tool_guard.py`.
@@ -54,7 +64,9 @@ export function resolveMakeflowRoot(options = {}) {
   const candidates = [
     options.makeflowRoot,
     process.env.MAKEFLOW_PLUGIN_ROOT,
+    path.resolve(baseDir, "../../plugin_data/makeflow/runtime"),
     path.resolve(baseDir, "../plugin_data/makeflow/runtime"),
+    path.resolve(baseDir, "../../../.."),
     path.resolve(baseDir, "../../.."),
   ].filter((item) => typeof item === "string" && item.trim().length > 0);
 
@@ -64,7 +76,7 @@ export function resolveMakeflowRoot(options = {}) {
       return absPath;
     }
   }
-  return path.resolve(candidates[0] || path.resolve(baseDir, "../../.."));
+  return path.resolve(candidates[0] || path.resolve(baseDir, "../../../.."));
 }
 
 /**
@@ -172,6 +184,7 @@ export function createTranscriptStore(baseDir) {
  * @param {string} [options.pythonBin] Python interpreter executable.
  * @param {string} [options.cwd] Working directory for subprocess execution.
  * @param {number} [options.timeoutMs] Subprocess timeout in milliseconds.
+ * @param {object} [options.env] Extra environment variables merged into subprocess env.
  * @returns {object} Decoded JSON object from stdout, or `{}` on error.
  */
 export function invokePythonHook(scriptPath, payload, options = {}) {
@@ -183,6 +196,7 @@ export function invokePythonHook(scriptPath, payload, options = {}) {
   const env = {
     ...process.env,
     MAKEFLOW_AGENT: process.env.MAKEFLOW_AGENT || "opencode",
+    ...(options.env || {}),
   };
 
   let proc;
@@ -220,6 +234,68 @@ export function invokePythonHook(scriptPath, payload, options = {}) {
 }
 
 /**
+ * Invokes a Makeflow Python CLI script with arguments and parses JSON stdout.
+ *
+ * @param {string} scriptPath Absolute path to the Python CLI script.
+ * @param {string[]} cliArgs CLI argument array.
+ * @param {object} [options] Optional runtime overrides.
+ * @returns {object} Decoded JSON object from stdout, or `{}` on error.
+ */
+function invokePythonCliJson(scriptPath, cliArgs, options = {}) {
+  if (!scriptPath || !fs.existsSync(scriptPath)) {
+    return {};
+  }
+  const pythonBin = options.pythonBin || process.env.MAKEFLOW_PYTHON || "python3";
+  const timeoutMs = options.timeoutMs || 5000;
+  const env = {
+    ...process.env,
+    MAKEFLOW_AGENT: process.env.MAKEFLOW_AGENT || "opencode",
+    ...(options.env || {}),
+  };
+  let proc;
+  try {
+    proc = spawnSync(pythonBin, [scriptPath, ...cliArgs], {
+      encoding: "utf8",
+      cwd: options.cwd || undefined,
+      timeout: timeoutMs,
+      env,
+    });
+  } catch (err) {
+    if (err instanceof TypeError || (err && typeof err === "object" && "code" in err)) {
+      return {};
+    }
+    throw err;
+  }
+  if (proc.error || proc.status !== 0 || typeof proc.stdout !== "string") {
+    return {};
+  }
+  const raw = proc.stdout.trim();
+  if (!raw) {
+    return {};
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch (err) {
+    if (err instanceof SyntaxError) {
+      return {};
+    }
+    throw err;
+  }
+}
+
+/**
+ * Sanitizes a directory basename for idle `<dir>/` titles.
+ *
+ * @param {string} dirPath Workspace directory path.
+ * @returns {string} Sanitized basename without control characters or slashes.
+ */
+function sanitizeDirectoryBaseName(dirPath) {
+  const base = path.basename(String(dirPath || "").trim());
+  return base.replace(/[\x00-\x1f\x7f/\\]/g, "").trim();
+}
+
+/**
  * Extracts plain text from an OpenCode v2 `session` `"prompt"` event.
  *
  * @param {object} event OpenCode v2 `SessionPrompt` hook event.
@@ -237,10 +313,6 @@ function extractPromptText(event) {
 
 /**
  * Extracts injected system message strings from Makeflow hook JSON output.
- *
- * Supports both canonical `injectSteps[*].systemMessage.systemMessage`
- * envelopes emitted by `session_start.py` / `pre_invocation.py` and flat
- * `systemMessage` fields.
  *
  * @param {object} hookOutput Decoded JSON object from a Python hook script.
  * @returns {string[]} Non-empty system message strings.
@@ -292,9 +364,6 @@ function appendSystemParts(systemParts, messages) {
 
 /**
  * Maps an OpenCode v2 `permission` `"evaluate"` event to Makeflow `toolCall` objects.
- *
- * When metadata omits `command` or `filePath`/`path`, emits one tool call per
- * non-empty string in `event.resources` so multi-resource checks evaluate every item.
  *
  * @param {object} event OpenCode v2 `PermissionEvaluation` event object.
  * @returns {object[]} Normalized `{ name, args }` tool calls to evaluate.
@@ -404,24 +473,43 @@ function extractToolResultText(result) {
 }
 
 /**
- * Extracts assistant text parts from an OpenCode v2 `session.message.content.updated` array.
+ * Normalizes a hook `alertEvent` into a schema-valid Makeflow RPC alert payload.
  *
- * @param {unknown} content Array of V2 assistant message content parts.
- * @returns {string} Joined non-empty text content.
+ * @param {string} sessionId Alerted OpenCode session identifier.
+ * @param {unknown} alertEvent Structured `alertEvent` metadata from a Python guard.
+ * @returns {object | null} Valid RPC alert payload when flash is requested, else `null`.
  */
-function extractAssistantContentText(content) {
-  if (!Array.isArray(content)) {
-    return "";
+function buildRpcAlertPayload(sessionId, alertEvent) {
+  if (!sessionId || !alertEvent || typeof alertEvent !== "object") {
+    return null;
   }
-  const texts = content
-    .filter((part) => part && part.type === "text" && typeof part.text === "string")
-    .map((part) => part.text.trim())
-    .filter(Boolean);
-  return texts.join("\n");
+  if (alertEvent.flash !== true) {
+    return null;
+  }
+  const payload = {
+    sessionID: sessionId,
+    flash: true,
+  };
+  if (typeof alertEvent.pulses === "number" && Number.isFinite(alertEvent.pulses)) {
+    payload.pulses = alertEvent.pulses;
+  }
+  if (typeof alertEvent.durationMs === "number" && Number.isFinite(alertEvent.durationMs)) {
+    payload.durationMs = alertEvent.durationMs;
+  }
+  if (typeof alertEvent.gapMs === "number" && Number.isFinite(alertEvent.gapMs)) {
+    payload.gapMs = alertEvent.gapMs;
+  }
+  if (typeof alertEvent.hook === "string" && alertEvent.hook.trim()) {
+    payload.hook = alertEvent.hook.trim();
+  }
+  if (typeof alertEvent.ticketId === "string" && alertEvent.ticketId.trim()) {
+    payload.ticketId = alertEvent.ticketId.trim();
+  }
+  return payload;
 }
 
 /**
- * OpenCode v2 plugin definition wiring Makeflow guards, session start, and compaction reload.
+ * OpenCode v2 plugin definition wiring Makeflow guards, alerts, subagent isolation, and RPC.
  *
  * @type {{ id: string, setup: (ctx?: object) => Promise<() => Promise<void>> }}
  */
@@ -429,7 +517,7 @@ export const MakeflowPlugin = {
   id: "makeflow",
 
   /**
-   * Registers Makeflow lifecycle hooks and event subscriptions on an OpenCode v2 context.
+   * Registers Makeflow lifecycle hooks, RPC events, and event subscriptions on OpenCode v2.
    *
    * @param {object} [ctx] OpenCode v2 plugin context (`@opencode/plugin`).
    * @returns {Promise<() => Promise<void>>} Async cleanup callback aborting subscriptions.
@@ -442,13 +530,18 @@ export const MakeflowPlugin = {
     const workspaceDir = path.resolve(rawDir);
     const makeflowRoot = resolveMakeflowRoot();
     const preToolScript = path.join(makeflowRoot, "scripts", "pre_tool_guard.py");
+    const stopGuardScript = path.join(makeflowRoot, "scripts", "stop_guard.py");
     const sessionStartScript = path.join(makeflowRoot, "scripts", "session_start.py");
     const preInvocationScript = path.join(makeflowRoot, "scripts", "pre_invocation.py");
+    const terminalTitleScript = path.join(makeflowRoot, "scripts", "terminal_title.py");
 
     const transcriptStore = createTranscriptStore();
     const sessionInjected = new Set();
     const seenPromptIds = new Set();
     const finishedChildSessions = new Set();
+    const sessionParents = new Map();
+    const continuationActive = new Map();
+    const lastAppliedTitle = new Map();
     const pendingAssistantParts = new Map();
     const pendingAssistantText = new Map();
     const activeSubagentCalls = new Map();
@@ -459,15 +552,40 @@ export const MakeflowPlugin = {
       ctx?.event && typeof ctx.event.subscribe === "function"
     );
     let eventStreamActive = false;
+    let rpcRegistration = null;
+    let cachedTitleFingerprint = "";
+    let cachedTitleInfo = { managed: false, active: false, title: "" };
+    const rawMaxTracked = Number(ctx?.options?._maxTrackedSessions);
+    const maxTrackedSessions =
+      Number.isInteger(rawMaxTracked) && rawMaxTracked >= 1
+        ? Math.min(rawMaxTracked, MAX_TRACKED_SESSIONS)
+        : MAX_TRACKED_SESSIONS;
 
     function addBounded(setObj, value, maxSize) {
       if (!value) {
         return;
       }
+      if (setObj.has(value)) {
+        setObj.delete(value);
+      }
       setObj.add(value);
       if (setObj.size > maxSize) {
         const oldest = setObj.values().next().value;
         setObj.delete(oldest);
+      }
+    }
+
+    function setBoundedMap(mapObj, key, value, maxSize) {
+      if (!key) {
+        return;
+      }
+      if (mapObj.has(key)) {
+        mapObj.delete(key);
+      }
+      mapObj.set(key, value);
+      if (mapObj.size > maxSize) {
+        const oldest = mapObj.keys().next().value;
+        mapObj.delete(oldest);
       }
     }
 
@@ -483,6 +601,9 @@ export const MakeflowPlugin = {
     }
 
     function appendSubagentCompleted(sessionId, worker) {
+      if (!worker) {
+        return;
+      }
       transcriptStore.append(sessionId, {
         type: "SYSTEM_MESSAGE",
         content: `Subagent ${worker} completed.`,
@@ -492,7 +613,9 @@ export const MakeflowPlugin = {
     function releaseOrphanedChildSessions() {
       for (const [childId, tracked] of activeChildSessions.entries()) {
         activeChildSessions.delete(childId);
-        appendSubagentCompleted(tracked.parentSessionId, tracked.worker);
+        if (tracked.worker) {
+          appendSubagentCompleted(tracked.parentSessionId, tracked.worker);
+        }
       }
     }
 
@@ -503,6 +626,249 @@ export const MakeflowPlugin = {
           await reg.dispose();
         }
       }
+      rpcRegistration = null;
+    }
+
+    function emitAlertIfRequested(sessionId, alertEvent) {
+      const emitFn = rpcRegistration?.events?.emit;
+      if (typeof emitFn !== "function") {
+        return;
+      }
+      const rpcPayload = buildRpcAlertPayload(sessionId, alertEvent);
+      if (!rpcPayload) {
+        return;
+      }
+      Promise.resolve()
+        .then(() => emitFn("alert", rpcPayload))
+        .catch(() => {});
+    }
+
+    function computeMakeflowTitle() {
+      const stateDir = path.join(workspaceDir, ".workflow", "state");
+      const activePath = path.join(stateDir, "active_target.json");
+      if (!fs.existsSync(activePath)) {
+        cachedTitleFingerprint = "";
+        cachedTitleInfo = { managed: false, active: false, title: "" };
+        return cachedTitleInfo;
+      }
+      let activeRaw = "";
+      try {
+        activeRaw = fs.readFileSync(activePath, "utf8");
+      } catch {
+        return { managed: false, active: false, title: "" };
+      }
+      const ticketPath = path.join(stateDir, "10_ticket.json");
+      let ticketStamp = "none";
+      try {
+        if (fs.existsSync(ticketPath)) {
+          const st = fs.statSync(ticketPath);
+          ticketStamp = `${st.mtimeMs}:${st.size}`;
+        }
+      } catch {
+        ticketStamp = "none";
+      }
+      const fingerprint = `${activeRaw}|${ticketStamp}`;
+      if (fingerprint === cachedTitleFingerprint && cachedTitleInfo.managed) {
+        return cachedTitleInfo;
+      }
+
+      let stateObj = null;
+      try {
+        stateObj = JSON.parse(activeRaw);
+      } catch {
+        return { managed: false, active: false, title: "" };
+      }
+      if (!stateObj || typeof stateObj !== "object") {
+        return { managed: false, active: false, title: "" };
+      }
+
+      const status = String(stateObj.status || "").trim().toUpperCase();
+      const isComplete =
+        stateObj.complete === true ||
+        status === "COMPLETE" ||
+        status === "CANCELED";
+      const dirName = sanitizeDirectoryBaseName(workspaceDir);
+
+      let title = "";
+      if (isComplete) {
+        title = dirName ? `${dirName}/` : "";
+      } else {
+        const info = invokePythonCliJson(
+          terminalTitleScript,
+          ["info", "--repo-root", workspaceDir, "--json"],
+          {
+            cwd: workspaceDir,
+            env: { MAKEFLOW_DISABLE_TERMINAL_TITLE: "1" },
+          }
+        );
+        if (typeof info.title === "string" && info.title.trim()) {
+          title = info.title.trim();
+        } else if (dirName) {
+          const fallbackTicket = String(stateObj.ticketId || "").trim();
+          title = fallbackTicket ? `${dirName}/: ${fallbackTicket}` : `${dirName}/`;
+        }
+      }
+
+      cachedTitleFingerprint = fingerprint;
+      cachedTitleInfo = {
+        managed: Boolean(title),
+        active: !isComplete,
+        title,
+      };
+      return cachedTitleInfo;
+    }
+
+    async function syncSessionTitle(sessionId) {
+      if (!ctx?.session || typeof ctx.session.update !== "function") {
+        return;
+      }
+      const parentId = await resolveParentSessionId(sessionId);
+      if (parentId) {
+        return;
+      }
+      const info = computeMakeflowTitle();
+      if (!info.managed || !info.title) {
+        return;
+      }
+      if (lastAppliedTitle.get(sessionId) === info.title) {
+        return;
+      }
+      try {
+        await ctx.session.update({ sessionID: sessionId, title: info.title });
+        setBoundedMap(lastAppliedTitle, sessionId, info.title, MAX_SESSION_PARENTS);
+      } catch {
+        // Fail open if OpenCode rejects a session title update.
+      }
+    }
+
+    async function resolveParentSessionId(sessionId) {
+      const sid = String(sessionId || "").trim();
+      if (!sid) {
+        return "";
+      }
+      const tracked = activeChildSessions.get(sid);
+      if (tracked?.parentSessionId) {
+        return tracked.parentSessionId;
+      }
+      if (sessionParents.has(sid)) {
+        return sessionParents.get(sid);
+      }
+      if (ctx?.session && typeof ctx.session.get === "function") {
+        try {
+          const info = await ctx.session.get({ sessionID: sid });
+          const rawParent = info?.parentID ?? info?.data?.parentID ?? "";
+          const parentId = typeof rawParent === "string" ? rawParent.trim() : "";
+          setBoundedMap(sessionParents, sid, parentId, MAX_SESSION_PARENTS);
+          return parentId;
+        } catch {
+          return "";
+        }
+      }
+      return "";
+    }
+
+    function hasActiveTrackedChildren(parentSessionId) {
+      for (const tracked of activeChildSessions.values()) {
+        if (tracked.parentSessionId === parentSessionId) {
+          return true;
+        }
+      }
+      for (const callInfo of activeSubagentCalls.values()) {
+        if (callInfo.sessionId === parentSessionId) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function hasInFlightSubagentCallForParent(parentSessionId) {
+      if (!parentSessionId) {
+        return false;
+      }
+      for (const callInfo of activeSubagentCalls.values()) {
+        if (callInfo.sessionId === parentSessionId) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function hasInFlightSubagentCallForOtherSession(sessionId) {
+      for (const callInfo of activeSubagentCalls.values()) {
+        if (callInfo.sessionId && callInfo.sessionId !== sessionId) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    async function isDescendantSession(candidateId, ancestorId) {
+      let current = String(candidateId || "").trim();
+      const target = String(ancestorId || "").trim();
+      if (!current || !target) {
+        return false;
+      }
+      const visited = new Set();
+      for (let hop = 0; hop < 8; hop += 1) {
+        if (visited.has(current)) {
+          return false;
+        }
+        visited.add(current);
+        const parentId = await resolveParentSessionId(current);
+        if (!parentId) {
+          return false;
+        }
+        if (parentId === target) {
+          return true;
+        }
+        current = parentId;
+      }
+      return false;
+    }
+
+    async function computeFullyIdle(sessionId) {
+      if (hasActiveTrackedChildren(sessionId)) {
+        return false;
+      }
+      const listJobs = ctx?.experimental?.job?.list;
+      if (typeof listJobs === "function") {
+        try {
+          const res = await listJobs({
+            sessionID: sessionId,
+            status: "running",
+            descendants: true,
+          });
+          const jobs = Array.isArray(res)
+            ? res
+            : Array.isArray(res?.data)
+              ? res.data
+              : [];
+          for (const job of jobs) {
+            if (!job || typeof job !== "object") {
+              continue;
+            }
+            if (job.status !== "running") {
+              continue;
+            }
+            if (job.persistent === true) {
+              continue;
+            }
+            if (job.sessionID && job.sessionID !== sessionId) {
+              const isDescendant = await isDescendantSession(
+                job.sessionID,
+                sessionId
+              );
+              if (!isDescendant) {
+                continue;
+              }
+            }
+            return false;
+          }
+        } catch {
+          // Fail open if job listing is unavailable.
+        }
+      }
+      return true;
     }
 
     function flushPendingAssistantProse(sessionId) {
@@ -539,7 +905,7 @@ export const MakeflowPlugin = {
       }
     }
 
-    function handleServerEvent(event) {
+    async function handleServerEvent(event) {
       if (!event || typeof event !== "object") {
         return;
       }
@@ -551,36 +917,93 @@ export const MakeflowPlugin = {
         recordAssistantTextPart(sessionId, messageId, data.ordinal, text);
         return;
       }
-      if (event.type === "session.message.content.updated") {
-        const sessionId = String(data.sessionID || "").trim();
-        const messageId = String(data.messageID || "").trim();
-        const role = String(data.role || "").trim().toLowerCase();
-        if ((role && role !== "assistant") || (messageId && seenPromptIds.has(messageId))) {
-          return;
+      if (!EXECUTION_END_REASON_MAP.has(event.type)) {
+        return;
+      }
+      const sessionId = String(data.sessionID || "").trim();
+      if (!sessionId) {
+        return;
+      }
+
+      const tracked = activeChildSessions.get(sessionId);
+      if (tracked) {
+        activeChildSessions.delete(sessionId);
+        if (tracked.worker) {
+          appendSubagentCompleted(tracked.parentSessionId, tracked.worker);
         }
-        const text = extractAssistantContentText(data.content);
-        if (sessionId && text) {
-          pendingAssistantParts.delete(sessionId);
-          pendingAssistantText.set(sessionId, text);
+        if (
+          tracked.provisional &&
+          hasInFlightSubagentCallForParent(tracked.parentSessionId)
+        ) {
+          addBounded(finishedChildSessions, sessionId, MAX_FINISHED_SESSIONS);
         }
         return;
       }
-      if (EXECUTION_END_EVENTS.has(event.type)) {
-        const childSessionId = String(data.sessionID || "").trim();
-        if (!childSessionId) {
-          return;
+
+      const parentId = await resolveParentSessionId(sessionId);
+      if (parentId) {
+        if (hasInFlightSubagentCallForParent(parentId)) {
+          addBounded(finishedChildSessions, sessionId, MAX_FINISHED_SESSIONS);
         }
-        const tracked = activeChildSessions.get(childSessionId);
-        if (tracked) {
-          activeChildSessions.delete(childSessionId);
-          appendSubagentCompleted(tracked.parentSessionId, tracked.worker);
-          return;
-        }
-        addBounded(finishedChildSessions, childSessionId, MAX_FINISHED_SESSIONS);
+        return;
       }
+      if (hasInFlightSubagentCallForOtherSession(sessionId)) {
+        addBounded(finishedChildSessions, sessionId, MAX_FINISHED_SESSIONS);
+      }
+
+      flushPendingAssistantProse(sessionId);
+      await syncSessionTitle(sessionId);
+      const terminationReason =
+        EXECUTION_END_REASON_MAP.get(event.type) || "NO_TOOL_CALL";
+      const fullyIdle = await computeFullyIdle(sessionId);
+      const transcriptPath = transcriptStore.getPath(sessionId);
+      const isContinuing = Boolean(continuationActive.get(sessionId));
+
+      const stopDecision = invokePythonHook(
+        stopGuardScript,
+        {
+          workspacePaths: [workspaceDir],
+          conversationId: sessionId,
+          transcriptPath,
+          terminationReason,
+          fullyIdle,
+          continuationActive: isContinuing,
+          delegateFlash: true,
+          includeAlertMeta: true,
+        },
+        { cwd: workspaceDir }
+      );
+
+      if (
+        stopDecision.decision === "continue" &&
+        typeof stopDecision.reason === "string" &&
+        stopDecision.reason.trim()
+      ) {
+        setBoundedMap(continuationActive, sessionId, true, maxTrackedSessions);
+        if (ctx?.session && typeof ctx.session.synthetic === "function") {
+          try {
+            await ctx.session.synthetic({
+              sessionID: sessionId,
+              text: stopDecision.reason.trim(),
+            });
+          } catch {
+            // Fail open if synthetic continuation fails.
+          }
+        }
+        return;
+      }
+
+      emitAlertIfRequested(sessionId, stopDecision.alertEvent);
     }
 
     try {
+      if (ctx?.rpc && typeof ctx.rpc.register === "function") {
+        rpcRegistration = await ctx.rpc.register(MakeflowRpc, {});
+        if (rpcRegistration) {
+          registrations.push(rpcRegistration);
+        }
+      }
+
       if (ctx?.session && typeof ctx.session.hook === "function") {
         registrations.push(
           await ctx.session.hook("prompt", async (event) => {
@@ -589,6 +1012,24 @@ export const MakeflowPlugin = {
             if (recordSeenPromptId(messageId)) {
               return;
             }
+            const parentId = await resolveParentSessionId(sessionId);
+            if (parentId) {
+              finishedChildSessions.delete(sessionId);
+              if (eventStreamActive && !activeChildSessions.has(sessionId)) {
+                activeChildSessions.set(sessionId, {
+                  parentSessionId: parentId,
+                  worker: "",
+                  provisional: true,
+                });
+              }
+              transcriptStore.append(sessionId, {
+                type: "USER_INPUT",
+                source: "SUBAGENT_PROMPT",
+                content: extractPromptText(event),
+              });
+              return;
+            }
+            continuationActive.delete(sessionId);
             flushPendingAssistantProse(sessionId);
             transcriptStore.append(sessionId, {
               type: "USER_INPUT",
@@ -604,19 +1045,42 @@ export const MakeflowPlugin = {
             if (sessionInjected.has(sessionId)) {
               return;
             }
-            sessionInjected.add(sessionId);
+            addBounded(sessionInjected, sessionId, maxTrackedSessions);
             const result = invokePythonHook(
               sessionStartScript,
               { workspacePaths: [workspaceDir] },
-              { cwd: workspaceDir }
+              {
+                cwd: workspaceDir,
+                env: { MAKEFLOW_DISABLE_TERMINAL_TITLE: "1" },
+              }
             );
             appendSystemParts(event?.system, extractSystemMessages(result));
+            await syncSessionTitle(sessionId);
+          })
+        );
+
+        registrations.push(
+          await ctx.session.hook("title", async (event) => {
+            const sessionId = String(event?.sessionID || "").trim();
+            if (!sessionId) {
+              return;
+            }
+            const parentId = await resolveParentSessionId(sessionId);
+            if (parentId) {
+              return;
+            }
+            const info = computeMakeflowTitle();
+            if (info.managed && info.title) {
+              event.result = info.title;
+              setBoundedMap(lastAppliedTitle, sessionId, info.title, MAX_SESSION_PARENTS);
+            }
           })
         );
 
         registrations.push(
           await ctx.session.hook("compaction", async (event) => {
             const sessionId = String(event?.sessionID || "default");
+            const parentId = await resolveParentSessionId(sessionId);
             flushPendingAssistantProse(sessionId);
             const transcriptPath = transcriptStore.append(sessionId, {
               type: "CHECKPOINT",
@@ -628,8 +1092,14 @@ export const MakeflowPlugin = {
                 workspacePaths: [workspaceDir],
                 conversationId: sessionId,
                 transcriptPath,
+                ...(parentId
+                  ? { isSubagent: true, parentConversationId: parentId }
+                  : {}),
               },
-              { cwd: workspaceDir }
+              {
+                cwd: workspaceDir,
+                env: { MAKEFLOW_DISABLE_TERMINAL_TITLE: "1" },
+              }
             );
             appendSystemParts(event?.system, extractSystemMessages(result));
           })
@@ -643,6 +1113,7 @@ export const MakeflowPlugin = {
             const toolName = String(event?.tool || "").trim();
             const args =
               event?.input && typeof event.input === "object" ? event.input : {};
+            const parentId = await resolveParentSessionId(sessionId);
 
             flushPendingAssistantProse(sessionId);
             const transcriptPath = transcriptStore.getPath(sessionId);
@@ -654,6 +1125,11 @@ export const MakeflowPlugin = {
                 workspacePaths: [workspaceDir],
                 conversationId: sessionId,
                 transcriptPath,
+                delegateFlash: true,
+                includeAlertMeta: true,
+                ...(parentId
+                  ? { isSubagent: true, parentConversationId: parentId }
+                  : {}),
               },
               { cwd: workspaceDir }
             );
@@ -664,10 +1140,20 @@ export const MakeflowPlugin = {
               );
             }
 
+            if (!parentId) {
+              emitAlertIfRequested(sessionId, decision.alertEvent);
+            }
+
             if (SUBAGENT_TOOL_NAMES.has(toolName)) {
               const worker = extractPhaseWorker(args);
+              const resumedChildId = String(
+                args.sessionID || args.sessionId || ""
+              ).trim();
+              if (resumedChildId) {
+                finishedChildSessions.delete(resumedChildId);
+              }
               const callKey = event?.id ? String(event.id) : "";
-              if (worker && callKey) {
+              if (callKey) {
                 activeSubagentCalls.set(callKey, { sessionId, worker });
               }
             }
@@ -686,14 +1172,21 @@ export const MakeflowPlugin = {
             const toolName = String(event?.tool || "").trim();
 
             if (QUESTION_TOOL_NAMES.has(toolName)) {
-              if (event?.status === "error") {
-                return;
+              if (event?.status !== "error") {
+                transcriptStore.append(sessionId, {
+                  type: "TOOL_RESULT",
+                  content: extractToolResultText(event?.result),
+                });
               }
-              transcriptStore.append(sessionId, {
-                type: "TOOL_RESULT",
-                content: extractToolResultText(event?.result),
-              });
+              await syncSessionTitle(sessionId);
               return;
+            }
+
+            if (
+              TITLE_SYNC_TOOL_NAMES.has(toolName) ||
+              toolName.startsWith("makeflow_")
+            ) {
+              await syncSessionTitle(sessionId);
             }
 
             if (!SUBAGENT_TOOL_NAMES.has(toolName)) {
@@ -706,9 +1199,6 @@ export const MakeflowPlugin = {
               activeSubagentCalls.delete(callKey);
             }
             const worker = trackedCall?.worker || extractPhaseWorker(event?.input);
-            if (!worker) {
-              return;
-            }
 
             const childSessionId =
               event?.status === "completed"
@@ -719,19 +1209,30 @@ export const MakeflowPlugin = {
               childSessionId !== sessionId &&
               eventStreamActive
             ) {
+              setBoundedMap(
+                sessionParents,
+                childSessionId,
+                sessionId,
+                MAX_SESSION_PARENTS
+              );
               if (finishedChildSessions.has(childSessionId)) {
                 finishedChildSessions.delete(childSessionId);
-                appendSubagentCompleted(sessionId, worker);
+                if (worker) {
+                  appendSubagentCompleted(sessionId, worker);
+                }
                 return;
               }
               activeChildSessions.set(childSessionId, {
                 parentSessionId: sessionId,
                 worker,
+                provisional: false,
               });
               return;
             }
 
-            appendSubagentCompleted(sessionId, worker);
+            if (worker) {
+              appendSubagentCompleted(sessionId, worker);
+            }
           })
         );
       }
@@ -744,6 +1245,7 @@ export const MakeflowPlugin = {
               return;
             }
             const sessionId = String(event?.sessionID || "default");
+            const parentId = await resolveParentSessionId(sessionId);
             const transcriptPath = transcriptStore.getPath(sessionId);
             let askReason = "";
             let shouldAsk = false;
@@ -757,6 +1259,9 @@ export const MakeflowPlugin = {
                   conversationId: sessionId,
                   transcriptPath,
                   readOnly: true,
+                  ...(parentId
+                    ? { isSubagent: true, parentConversationId: parentId }
+                    : {}),
                 },
                 { cwd: workspaceDir }
               );
@@ -804,7 +1309,7 @@ export const MakeflowPlugin = {
             if (eventAbortController.signal.aborted) {
               break;
             }
-            handleServerEvent(event);
+            await handleServerEvent(event);
           }
         } catch (err) {
           const isExpectedAbort =

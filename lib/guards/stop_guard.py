@@ -13,7 +13,10 @@ import re
 from typing import Any, Dict, List, Optional, Sequence, TextIO
 
 from lib.active_state import ActiveStateStore
-from lib.guards.alert_policy import maybe_play_stop_alert
+from lib.guards.alert_policy import (
+    build_alert_event_metadata,
+    maybe_play_stop_alert,
+)
 from lib.base_script import BaseScript, SilentArgumentParser
 from lib.config import find_state_dir, resolve_workflow_config
 from lib.guards.t50_commit_prompt import (
@@ -411,13 +414,31 @@ class StopGuardScript(BaseScript):
     try:
       payload = read_hook_payload(self.stdin)
       result = evaluate_stop_hook(payload)
-      self.stdout.write(json.dumps(result) + "\n")
-      if hasattr(self.stdout, "flush"):
-        self.stdout.flush()
-      try:
-        maybe_play_stop_alert(payload, result)
-      except Exception:  # pylint: disable=broad-except
-        pass
+      include_meta = isinstance(payload, dict) and bool(
+          payload.get("includeAlertMeta")
+      )
+      if include_meta:
+        emit_payload: Dict[str, Any] = (
+            dict(result) if isinstance(result, dict) else _allow_result()
+        )
+        try:
+          outcome = maybe_play_stop_alert(payload, result)
+          emit_payload["alertEvent"] = build_alert_event_metadata(
+              outcome, hook="Stop", payload=payload
+          )
+        except Exception:  # pylint: disable=broad-except
+          pass
+        self.stdout.write(json.dumps(emit_payload) + "\n")
+        if hasattr(self.stdout, "flush"):
+          self.stdout.flush()
+      else:
+        self.stdout.write(json.dumps(result) + "\n")
+        if hasattr(self.stdout, "flush"):
+          self.stdout.flush()
+        try:
+          maybe_play_stop_alert(payload, result)
+        except Exception:  # pylint: disable=broad-except
+          pass
       return 0
     except Exception:  # pylint: disable=broad-except
       return self._emit_allow()

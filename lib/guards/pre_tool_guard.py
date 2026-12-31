@@ -11,6 +11,7 @@ from typing import List, Optional, Tuple
 
 from lib.active_state import ActiveStateStore
 from lib.guards.alert_policy import (
+    build_alert_event_metadata,
     maybe_play_pre_tool_alert,
     refresh_supervisor_conversation_id,
 )
@@ -2451,13 +2452,29 @@ class PreToolGuardScript(BaseScript):
         refresh_supervisor_conversation_id(payload)
       except Exception:  # pylint: disable=broad-except
         pass
-      self.stdout.write(json.dumps(result) + "\n")
-      if hasattr(self.stdout, "flush"):
-        self.stdout.flush()
-      try:
-        maybe_play_pre_tool_alert(payload, result)
-      except Exception:  # pylint: disable=broad-except
-        pass
+      include_meta = isinstance(payload, dict) and bool(
+          payload.get("includeAlertMeta")
+      )
+      if include_meta:
+        emit_payload = dict(result) if isinstance(result, dict) else {"decision": "allow"}
+        try:
+          outcome = maybe_play_pre_tool_alert(payload, result)
+          emit_payload["alertEvent"] = build_alert_event_metadata(
+              outcome, hook="PreToolUse", payload=payload
+          )
+        except Exception:  # pylint: disable=broad-except
+          pass
+        self.stdout.write(json.dumps(emit_payload) + "\n")
+        if hasattr(self.stdout, "flush"):
+          self.stdout.flush()
+      else:
+        self.stdout.write(json.dumps(result) + "\n")
+        if hasattr(self.stdout, "flush"):
+          self.stdout.flush()
+        try:
+          maybe_play_pre_tool_alert(payload, result)
+        except Exception:  # pylint: disable=broad-except
+          pass
     except Exception as exc:  # pylint: disable=broad-except
       self.stdout.write(
           json.dumps({"decision": "allow", "reason": f"Hook error: {exc}"})

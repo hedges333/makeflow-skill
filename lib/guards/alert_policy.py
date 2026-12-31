@@ -15,7 +15,7 @@ Enforces a small allowlist on ``Stop`` hooks:
   runs on the ticket.
 """
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 import json
 import os
@@ -27,10 +27,14 @@ from lib.active_state import (
     atomic_write_text,
 )
 from lib.alert_sound import (
+    DEFAULT_FLASH_DURATION_MS,
+    DEFAULT_FLASH_GAP_MS,
+    DEFAULT_FLASH_PULSES,
     PlaybackOutcome,
     append_alert_log_entry,
     flash_terminal_detached,
     is_alerts_disabled,
+    is_terminal_flash_disabled,
     play_alert_detached,
     resolve_alert_log_path,
     resolve_sound_target,
@@ -328,6 +332,62 @@ def _log_alert_evaluation(
   append_alert_log_entry(log_path, record, env=env)
 
 
+@dataclass(frozen=True)
+class AlertPlaybackOutcome(PlaybackOutcome):
+  """``PlaybackOutcome`` carrying optional resolved ticket metadata (GH-925).
+
+  Attributes:
+    ticket_id: Optional ticket identifier captured from a consumed Target 90
+      finish marker before the marker file is unlinked.
+  """
+
+  ticket_id: str = ""
+
+
+def build_alert_event_metadata(
+    outcome: PlaybackOutcome,
+    *,
+    hook: str,
+    payload: Optional[Mapping[str, Any]] = None,
+    state_dir: str = "",
+    ticket_id_override: str = "",
+) -> Dict[str, Any]:
+  """Builds structured JSON alert metadata for host plugins that delegate terminal flashes.
+
+  Args:
+    outcome: ``PlaybackOutcome`` returned by ``maybe_play_pre_tool_alert`` or
+      ``maybe_play_stop_alert``.
+    hook: Hook name such as ``"PreToolUse"`` or ``"Stop"``.
+    payload: Optional hook payload used to resolve ``state_dir`` when omitted.
+    state_dir: Optional pre-resolved ``.workflow/state`` directory path.
+    ticket_id_override: Optional ticket identifier override (for example from a
+      consumed Target 90 finish marker).
+
+  Returns:
+    Dictionary containing ``played``, ``flash``, ``pulses``, ``durationMs``,
+    ``gapMs``, ``hook``, ``reason``, and ``ticketId``.
+  """
+  eff_state_dir = state_dir
+  if not eff_state_dir and isinstance(payload, Mapping):
+    _, eff_state_dir = _resolve_hook_state_dir(payload)
+  fallback_ticket = str(
+      ticket_id_override or getattr(outcome, "ticket_id", "") or ""
+  ).strip()
+  ticket_id, _ = _load_state_ticket_and_target(
+      eff_state_dir, fallback_ticket_id=fallback_ticket
+  )
+  return {
+      "played": bool(outcome.played),
+      "flash": bool(outcome.played and outcome.flashed),
+      "pulses": DEFAULT_FLASH_PULSES,
+      "durationMs": DEFAULT_FLASH_DURATION_MS,
+      "gapMs": DEFAULT_FLASH_GAP_MS,
+      "hook": str(hook or "").strip(),
+      "reason": str(outcome.reason or "").strip(),
+      "ticketId": ticket_id,
+  }
+
+
 def _trigger_flash_if_enabled(
     outcome: PlaybackOutcome,
     notif_cfg: Mapping[str, Any],
@@ -336,10 +396,22 @@ def _trigger_flash_if_enabled(
     pty_resolver: Optional[Callable[[], Optional[str]]] = None,
     popen_fn: Optional[Callable[..., Any]] = None,
     flash_fn: Optional[Callable[[], bool]] = None,
+    delegate_flash: bool = False,
 ) -> PlaybackOutcome:
-  """Triggers detached terminal flash when playback succeeded and ``flashTerminal`` is True."""
+  """Triggers detached terminal flash when playback succeeded and ``flashTerminal`` is True.
+
+  When ``delegate_flash`` is True, skips spawning ``flash_terminal_detached()``
+  so a host plugin (such as OpenCode's per-window TUI plugin) can emit the
+  reverse-video flash directly on its own controlling TTY, while still setting
+  ``outcome.flashed = True`` unless terminal flashing is disabled by config or
+  environment.
+  """
   if not (outcome.played and notif_cfg.get("flashTerminal", True)):
     return outcome
+  if delegate_flash:
+    if is_terminal_flash_disabled(env):
+      return outcome
+    return replace(outcome, flashed=True)
   flashed = False
   try:
     flashed = (
@@ -535,6 +607,7 @@ def maybe_play_pre_tool_alert(
       pty_resolver=pty_resolver,
       popen_fn=popen_fn,
       flash_fn=flash_fn,
+      delegate_flash=bool(payload.get("delegateFlash")),
   )
   return _finish(outcome)
 
@@ -634,6 +707,15 @@ def maybe_play_stop_alert(
         ticket_id_override=ticket_id_override,
         env=env,
     )
+    if ticket_id_override and not getattr(out, "ticket_id", ""):
+      return AlertPlaybackOutcome(
+          played=out.played,
+          backend=out.backend,
+          resolved_path=out.resolved_path,
+          reason=out.reason,
+          flashed=out.flashed,
+          ticket_id=ticket_id_override,
+      )
     return out
 
   if str(result.get("decision") or "").strip().lower() != "allow":
@@ -780,5 +862,6 @@ def maybe_play_stop_alert(
       pty_resolver=pty_resolver,
       popen_fn=popen_fn,
       flash_fn=flash_fn,
+      delegate_flash=bool(payload.get("delegateFlash")),
   )
   return _finish(outcome, ticket_id_override=marker_ticket_id)

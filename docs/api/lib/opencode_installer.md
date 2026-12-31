@@ -22,7 +22,9 @@ Attributes:
   config_dir: OpenCode configuration root (``~/.config/opencode`` or ``<project>/.opencode``).
   opencode_json_path: Path to ``opencode.json`` updated during install or uninstall.
   plugins_dir: Directory hosting auto-loaded OpenCode plugins.
-  plugin_file_path: Destination path for ``makeflow.js``.
+  plugin_dir: Destination directory for the ``makeflow`` plugin package.
+  plugin_file_path: Destination path for ``makeflow/index.js``.
+  legacy_plugin_file_path: Legacy single-file ``makeflow.js`` path cleaned on upgrade and uninstall.
   skills_dir: Directory hosting OpenCode skills.
   skill_dir: Destination directory for the ``makeflow`` skill tree.
   agents_dir: Directory hosting OpenCode custom subagent Markdown files.

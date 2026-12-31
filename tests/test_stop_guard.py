@@ -1540,6 +1540,154 @@ class TestStopHookAlertNotifications(unittest.TestCase):
       self.assertEqual(flashes, [])
       self.assertFalse(os.path.exists(log_file))
 
+  def test_stop_guard_delegate_flash_and_include_alert_meta_contract(
+      self,
+  ) -> None:
+    """StopGuardScript omits alertEvent by default, attaches alertEvent when requested, and delegateFlash skips daemon PTY flash (GH-925)."""
+    from lib.guards.alert_policy import maybe_play_stop_alert
+    from lib.guards.stop_guard import StopGuardScript
+
+    with _isolated_workspace(
+        target="T45", supervisor_conversation_id="sup-cid-925"
+    ) as (ws_dir, _state_dir, _tr_path, home_dir):
+      sound_file = os.path.join(ws_dir, "chime.mp3")
+      with open(sound_file, "wb") as fh:
+        fh.write(b"ID3dummy")
+      log_file = os.path.join(ws_dir, "alerts.log")
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          "w",
+          encoding="utf-8",
+      ) as fh:
+        json.dump(
+            {
+                "notifications": {
+                    "soundFile": sound_file,
+                    "logFile": log_file,
+                    "flashTerminal": True,
+                    "onStop": True,
+                    "activeTicketOnly": True,
+                }
+            },
+            fh,
+        )
+
+      spawned = []
+      flashes = []
+      outcome = maybe_play_stop_alert(
+          {
+              "workspacePaths": [ws_dir],
+              "conversationId": "sup-cid-925",
+              "fullyIdle": True,
+              "terminationReason": "NO_TOOL_CALL",
+              "delegateFlash": True,
+          },
+          {"decision": "allow"},
+          env={},
+          home_dir=home_dir,
+          which_fn=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None,
+          popen_fn=lambda argv, **kw: spawned.append((argv, kw)),
+          flash_fn=lambda: flashes.append("daemon_flash") or True,
+          is_temp_dir_fn=lambda _p: False,
+      )
+      self.assertTrue(outcome.played)
+      self.assertTrue(outcome.flashed)
+      self.assertEqual(len(spawned), 1)
+      self.assertEqual(flashes, [])
+
+      # Default StopGuardScript stdout keeps strict protojson without alertEvent
+      with mock.patch(
+          "lib.guards.stop_guard.maybe_play_stop_alert", return_value=outcome
+      ):
+        out_default = io.StringIO()
+        rc1 = StopGuardScript().execute(
+            args=[],
+            stdout=out_default,
+            stderr=io.StringIO(),
+            stdin=io.StringIO(
+                json.dumps({
+                    "workspacePaths": [ws_dir],
+                    "conversationId": "sup-cid-925",
+                    "fullyIdle": True,
+                    "terminationReason": "NO_TOOL_CALL",
+                })
+            ),
+        )
+        self.assertEqual(rc1, 0)
+        parsed_default = json.loads(out_default.getvalue())
+        self.assertEqual(parsed_default, {"decision": "allow"})
+        self.assertNotIn("alertEvent", parsed_default)
+
+        out_meta = io.StringIO()
+        rc2 = StopGuardScript().execute(
+            args=[],
+            stdout=out_meta,
+            stderr=io.StringIO(),
+            stdin=io.StringIO(
+                json.dumps({
+                    "workspacePaths": [ws_dir],
+                    "conversationId": "sup-cid-925",
+                    "fullyIdle": True,
+                    "terminationReason": "NO_TOOL_CALL",
+                    "delegateFlash": True,
+                    "includeAlertMeta": True,
+                })
+            ),
+        )
+        self.assertEqual(rc2, 0)
+        parsed_meta = json.loads(out_meta.getvalue())
+        self.assertEqual(parsed_meta["decision"], "allow")
+        self.assertIn("alertEvent", parsed_meta)
+        self.assertTrue(parsed_meta["alertEvent"]["played"])
+        self.assertTrue(parsed_meta["alertEvent"]["flash"])
+        self.assertEqual(parsed_meta["alertEvent"]["hook"], "Stop")
+        self.assertEqual(parsed_meta["alertEvent"]["pulses"], 3)
+
+      # Finish alert marker ticketId propagates into alertEvent even when active_target.json is COMPLETE with empty ticketId
+      from lib.guards.alert_policy import write_finish_alert_marker
+
+      ActiveStateStore(_state_dir).save(
+          ActiveTargetState(
+              target="T90",
+              target_name="finish",
+              previous_target="T80",
+              ticket_id="",
+              branch="main",
+              status="COMPLETE",
+              supervisor_conversation_id="sup-cid-925",
+          )
+      )
+      write_finish_alert_marker(
+          _state_dir,
+          ticket_id="GH-925",
+          supervisor_conversation_id="sup-cid-925",
+      )
+      out_finish = maybe_play_stop_alert(
+          {
+              "workspacePaths": [ws_dir],
+              "conversationId": "sup-cid-925",
+              "fullyIdle": True,
+              "terminationReason": "NO_TOOL_CALL",
+              "delegateFlash": True,
+          },
+          {"decision": "allow"},
+          env={},
+          home_dir=home_dir,
+          which_fn=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None,
+          popen_fn=lambda argv, **kw: spawned.append((argv, kw)),
+          flash_fn=lambda: flashes.append("daemon_flash") or True,
+          is_temp_dir_fn=lambda _p: False,
+      )
+      from lib.guards.alert_policy import build_alert_event_metadata
+
+      finish_meta = build_alert_event_metadata(
+          out_finish,
+          hook="Stop",
+          payload={"workspacePaths": [ws_dir]},
+          state_dir=_state_dir,
+      )
+      self.assertEqual(finish_meta["ticketId"], "GH-925")
+
 
 if __name__ == "__main__":
   unittest.main()

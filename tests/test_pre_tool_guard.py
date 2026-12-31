@@ -9562,5 +9562,171 @@ class TestInlineScriptGuardPreToolIntegration(unittest.TestCase):
         self.assertEqual(res_allow, {"decision": "allow"})
 
 
+class TestPreToolAlertDelegationAndMetadata(unittest.TestCase):
+  """Tests opt-in delegateFlash and includeAlertMeta for OpenCode v2 (GH-925)."""
+
+  def test_pre_tool_delegate_flash_skips_daemon_pty_and_emits_alert_event(
+      self,
+  ) -> None:
+    """delegateFlash skips flash_fn while includeAlertMeta emits structured alertEvent (GH-925)."""
+    import io
+    from lib.active_state import ActiveStateStore, ActiveTargetState
+    from lib.guards.alert_policy import (
+        build_alert_event_metadata,
+        maybe_play_pre_tool_alert,
+    )
+    from lib.guards.pre_tool_guard import PreToolGuardScript
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      ws_dir = os.path.join(tmpdir, "repo")
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir, exist_ok=True)
+      ActiveStateStore(state_dir).save(
+          ActiveTargetState(
+              target="T15",
+              target_name="archaeology-verified",
+              previous_target="T10",
+              ticket_id="GH-925",
+              branch="fix/925-opencode-v2-alerts-and-titles",
+              status="ACTIVE",
+              supervisor_conversation_id="sup-oc-1",
+          )
+      )
+      sound_file = os.path.join(ws_dir, "bell.mp3")
+      with open(sound_file, "wb") as fh:
+        fh.write(b"ID3dummy")
+      log_file = os.path.join(ws_dir, "alerts.log")
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          "w",
+          encoding="utf-8",
+      ) as fh:
+        json.dump(
+            {
+                "notifications": {
+                    "soundFile": sound_file,
+                    "logFile": log_file,
+                    "flashTerminal": True,
+                    "onAskQuestion": True,
+                    "activeTicketOnly": True,
+                }
+            },
+            fh,
+        )
+
+      spawned = []
+      flashes = []
+      payload = {
+          "workspacePaths": [ws_dir],
+          "conversationId": "sup-oc-1",
+          "toolCall": {"name": "question", "args": {}},
+          "delegateFlash": True,
+      }
+      outcome = maybe_play_pre_tool_alert(
+          payload,
+          {"decision": "allow"},
+          env={},
+          home_dir=tmpdir,
+          which_fn=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None,
+          popen_fn=lambda argv, **kw: spawned.append((argv, kw)),
+          flash_fn=lambda: flashes.append("daemon_flash") or True,
+          is_temp_dir_fn=lambda _p: False,
+      )
+      self.assertTrue(outcome.played)
+      self.assertTrue(outcome.flashed)
+      self.assertEqual(len(spawned), 1)
+      self.assertEqual(flashes, [])
+
+      meta = build_alert_event_metadata(
+          outcome, hook="PreToolUse", payload=payload, state_dir=state_dir
+      )
+      self.assertEqual(meta["played"], True)
+      self.assertEqual(meta["flash"], True)
+      self.assertEqual(meta["pulses"], 3)
+      self.assertEqual(meta["durationMs"], 250)
+      self.assertEqual(meta["gapMs"], 150)
+      self.assertEqual(meta["hook"], "PreToolUse")
+      self.assertEqual(meta["ticketId"], "GH-925")
+
+      # When flashTerminal is False, delegateFlash reports flashed=False
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"),
+          "w",
+          encoding="utf-8",
+      ) as fh:
+        json.dump(
+            {
+                "notifications": {
+                    "soundFile": sound_file,
+                    "logFile": log_file,
+                    "flashTerminal": False,
+                    "onAskQuestion": True,
+                    "activeTicketOnly": True,
+                }
+            },
+            fh,
+        )
+      outcome_no_flash = maybe_play_pre_tool_alert(
+          payload,
+          {"decision": "allow"},
+          env={},
+          home_dir=tmpdir,
+          which_fn=lambda b: "/usr/bin/ffplay" if b == "ffplay" else None,
+          popen_fn=lambda argv, **kw: spawned.append((argv, kw)),
+          flash_fn=lambda: flashes.append("daemon_flash") or True,
+          is_temp_dir_fn=lambda _p: False,
+      )
+      self.assertTrue(outcome_no_flash.played)
+      self.assertFalse(outcome_no_flash.flashed)
+      self.assertEqual(flashes, [])
+
+      # PreToolGuardScript omits alertEvent by default and attaches it when includeAlertMeta=True
+      with mock.patch(
+          "lib.guards.pre_tool_guard.maybe_play_pre_tool_alert",
+          return_value=outcome,
+      ):
+        out_default = io.StringIO()
+        rc1 = PreToolGuardScript().execute(
+            args=[],
+            stdout=out_default,
+            stderr=io.StringIO(),
+            stdin=io.StringIO(
+                json.dumps({
+                    "workspacePaths": [ws_dir],
+                    "conversationId": "sup-oc-1",
+                    "toolCall": {"name": "question", "args": {}},
+                })
+            ),
+        )
+        self.assertEqual(rc1, 0)
+        parsed_default = json.loads(out_default.getvalue())
+        self.assertEqual(parsed_default, {"decision": "allow"})
+        self.assertNotIn("alertEvent", parsed_default)
+
+        out_meta = io.StringIO()
+        rc2 = PreToolGuardScript().execute(
+            args=[],
+            stdout=out_meta,
+            stderr=io.StringIO(),
+            stdin=io.StringIO(
+                json.dumps({
+                    "workspacePaths": [ws_dir],
+                    "conversationId": "sup-oc-1",
+                    "toolCall": {"name": "question", "args": {}},
+                    "delegateFlash": True,
+                    "includeAlertMeta": True,
+                })
+            ),
+        )
+        self.assertEqual(rc2, 0)
+        parsed_meta = json.loads(out_meta.getvalue())
+        self.assertEqual(parsed_meta["decision"], "allow")
+        self.assertIn("alertEvent", parsed_meta)
+        self.assertTrue(parsed_meta["alertEvent"]["played"])
+        self.assertTrue(parsed_meta["alertEvent"]["flash"])
+        self.assertEqual(parsed_meta["alertEvent"]["hook"], "PreToolUse")
+        self.assertEqual(parsed_meta["alertEvent"]["ticketId"], "GH-925")
+
+
 if __name__ == "__main__":
   unittest.main()
